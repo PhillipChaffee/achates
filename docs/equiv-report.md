@@ -79,15 +79,15 @@ theorem's file, whose hoisted theorems have a budget of 3,000,000 each:
 
 | Theorem | Heartbeats | Seconds | Template |
 | --- | ---: | ---: | --- |
-| `write_json_str` | 289,506 | 108.4 | a string written with escapes |
-| `json_append` | 223,874 | 72.5 | a tree written |
-| `json_append_str` | 7,860 | 3.4 | a tree appended to a C string |
-| `json_write` | 353 | 2.3 | a call handed on |
-| `json_write_pretty` | 354 | 2.1 | a call handed on |
-| `read_id` | 10,417 | 3.8 | a name read |
-| `read_str` | 284,706 | 74.5 | a string in quotes read |
-| `read_sub` | 412,059 | 79.2 | a value and a list read |
-| `json_parse` | 412,068 | 71.0 | a value and a list read |
+| `write_json_str` | 289,508 | 96.6 | a string written with escapes |
+| `json_append` | 223,882 | 77.6 | a tree written |
+| `json_append_str` | 7,860 | 3.5 | a tree appended to a C string |
+| `json_write` | 353 | 2.7 | a call handed on |
+| `json_write_pretty` | 354 | 2.9 | a call handed on |
+| `read_id` | 10,418 | 4.0 | a name read |
+| `read_str` | 284,702 | 74.4 | a string in quotes read |
+| `read_sub` | 412,068 | 65.3 | a value and a list read |
+| `json_parse` | 412,080 | 81.6 | a value and a list read |
 
 **The templates.** Each takes a function by the types of both sides and
 the exact list of its C side's operations (`sims::ops`), never by name.
@@ -149,7 +149,7 @@ does: its statement is one fact stronger than the escape2 round's
 script states the theorems of `bstr_xappend`, `mp_append_utf8_bstr` and
 `mp_parse_escape` again with that fact and proves each by its own
 script; those functions' own theorems are stated as before. It took
-367.8 s and 5,720,349 heartbeats over its file.
+337.0 s and 5,720,365 heartbeats over its file.
 
 **The hypotheses that are new, and their checks.** In plain words:
 
@@ -200,16 +200,17 @@ NUL, and a number takes no more bytes than the string has.
 after the escape2 round. The other five paired functions have no
 statement; `equiv/summary.txt` gives the reason for each.
 
-**Checks.** The full search of each selection, whose results the tables
-give; the last one of `misc/` took the theorems it had proved from the
-cache, and the readers needed three searches, as a proved callee is a
-step only in the next one. `lake build Equiv StreamEquiv`, and then the
-same with `--no-build`, which finds every module up to date. The tests
-of `src/equiv` (467), which compare the committed proofs with what the
-generator writes. Full-lint's gates `code` and `hygiene`: all pass but
-the link check, which github.com answers with 403 here. The checkers
-above, each also with its planted bugs. The port did not change, so its
-difftests were not run again.
+**Checks.** One full search of `misc/` and one of `stream/` on the merge
+with the urls round, and a second of `misc/`, which searched the two
+theorems whose callee's module the first had written. `lake build Equiv
+StreamEquiv`, and then the same with `--no-build`, which finds every
+module up to date. A scratch file that imports every module of the
+library but the proofs, which finds a name defined twice: there was one,
+and this round's is renamed. The tests of `src/equiv`, which compare the
+committed proofs with what the generator writes. Full-lint's gates
+`code` and `hygiene`: all pass but the link check, which github.com
+answers with 403 here. The checkers above, each also with its planted
+bugs. The port did not change, so its difftests were not run again.
 
 ## Status after the urls round: 110 of 114 proved in `misc/`, 92 of 121 in `stream/`
 
