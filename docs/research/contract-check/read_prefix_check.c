@@ -3,7 +3,8 @@
    `Equiv.Host.ReadInto`): a call asked for
    `len` bytes at `buf` returns a count `r` of at most `len`, writes the
    first `r` bytes at `buf` (none where `r` is 0 or negative) and no other
-   byte. Each check fills a buffer with a mark, runs the call into the
+   byte. A `read` returns -1 at least (POSIX), which `Equiv.Host.read` says
+   too; an error of `avio_read_partial` may be any negative number. Each check fills a buffer with a mark, runs the call into the
    middle of it, and reports whether every byte outside the first `r`
    still holds the mark. `read` runs on a file, on a pipe, at the end of a
    file and on a closed descriptor; `avio_read_partial` on a context over
@@ -58,7 +59,7 @@ static void report(const char *what, long asked, long r, const unsigned char *b)
     int prefix = only_prefix(b, r);
     printf("%s, asked %ld: %ld, at most asked: %s, only the first %ld: %s\n", what, asked, r,
            at_most ? "yes" : "no", r > 0 ? r : 0, prefix ? "yes" : "no");
-    if (!at_most || !prefix)
+    if (!at_most || !prefix || (what[0] == 'r' && r < -1))
         failed = 1;
 }
 
