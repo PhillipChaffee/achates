@@ -1,5 +1,3 @@
-import StreamEquiv.TreeRead
-import StreamEquiv.TreeFuel
 import StreamEquiv.Wip.Resize
 import StreamEquiv.Wip.ReadUnbuffered
 import Stream
@@ -24,7 +22,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
     (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg)
     (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test)
     (c : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c) :
-    Equal (fun r m' y => y.1 = r ∧ ∃ N', Tree wd K d m' s y.2.2 N' ∧ Moved m m' N N' Nowhere)
+    Equal (fun r m' y => y.1 = r ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => readMore c fuel s forward) m
       (rmpv_stream.stream.stream_read_more inst h v_s (Equiv.i32 forward)) := by
   obtain ⟨forward, rfl⟩ := ex_i32 forward
@@ -46,7 +44,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_port
   tree_if
   · subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, _, hS.tree_self, hS.moved⟩
+    exact Sim.leaf ⟨_, rfl, rfl, hS.after_self⟩
   tree_steps
   tree_math half hhalf hhalfv
   port_ok hhalf
@@ -98,7 +96,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_port
   refine Sim.call (stream_resize_buffer _ inst h m wd K d hS.kept (.obj b 0) v_s _ hS.tree_self (imI32 keep) (imI32 size) hsize contract_mp_msg)
     (by tree_mono) ?_
-  rintro a M1 ⟨a', h1, s1⟩ - ⟨ha, hge, N1, hT, hm1⟩
+  rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, hge⟩, N1, hT, hm1⟩
   have ha : a' = a := ha
   have hge : size.val ≤ s1.buffer_mask.val + 1 := hge
   have hT : Tree wd K d M1 (.obj b 0) s1 N1 := hT
@@ -111,7 +109,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_if
   · have hq : a' = false := by simpa using hq
     subst hq hP
-    exact Sim.leaf ⟨_, rfl, rfl, _, hS.tree_self, hS.moved⟩
+    exact Sim.leaf ⟨_, rfl, rfl, hS.after_self⟩
   have hsz1 := hS.size
   tree_steps
   tree_img
@@ -179,7 +177,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   · change len.val ≤ ((Aeneas.Std.Slice.from _ _ : Aeneas.Std.Slice Aeneas.Std.U8).val.length : Int)
     rw [Aeneas.Std.Slice.from_val, length_slice (by omega)]
     omega
-  rintro x M2 ⟨x', h2, s3, t3⟩ - ⟨⟨hx, hF, N2, hB, hm2⟩, hx0, hR⟩
+  rintro x M2 ⟨x', h2, s3, t3⟩ - ⟨⟨⟨hx, hx0, hF⟩, hR⟩, N2, hB, hm2⟩
   obtain ⟨x, rfl⟩ := ex_i32 x
   have hx : x' = x := hx
   subst hx
@@ -263,5 +261,5 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_steps
   tree_port
   subst hP
-  exact Sim.leaf ⟨_, rfl, (bool_int x').symm, _, hS.tree_of rfl rfl rfl rfl, hS.moved⟩
+  exact Sim.leaf ⟨_, rfl, (bool_int x').symm, hS.after rfl rfl rfl rfl⟩
 end Equiv.StreamGen

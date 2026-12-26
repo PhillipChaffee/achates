@@ -1,4 +1,4 @@
-import StreamEquiv.TreeCalls
+import StreamEquiv.TreeCallee
 import Stream
 set_option maxHeartbeats 400000
 namespace Equiv.StreamGen
@@ -10,9 +10,8 @@ theorem ring_copy (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat)
     (dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (len pos : Achates.I32)
     (h_dst : Host.Writable m dst (SInt.toInt len).toNat 1) (h_dst_off : Outside K N dst)
     (h_dst_room : SInt.toInt len ≤ s_dst.length) :
-    Equal (fun r m' y => y.1 = i32 r ∧ 0 ≤ SInt.toInt r ∧ Tree wd K d m' s v_s N ∧
-        Moved m m' N N (Span dst (SInt.toInt r).toNat) ∧
-        Filled m' dst (SInt.toInt len) (SInt.toInt r) s_dst.val y.2.val)
+    Equal (fun r m' y => Got dst (SInt.toInt len) s_dst.val r m' y.1 y.2.val ∧
+        After wd K d m s N (Span dst (SInt.toInt r).toNat) m' v_s)
       (fun fuel => Stream.Stream.Stream_c.ring_copy fuel s dst len pos) m
       (rmpv_stream.stream.ring_copy v_s s_dst (i32 len) (i32 pos)) := by
   obtain ⟨len, rfl⟩ := ex_i32 len
@@ -32,9 +31,8 @@ theorem ring_copy (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat)
   tree_assert
   have leaf0 : Sim P0 (fun _ => pure (imI32 0#i32)) m (.ok (0#i32, s_dst)) := by
     subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, by decide, hS.tree_self, hS.moved,
-      show Filled m (.obj bd od) len.val 0 _ _ from
-        .none hw (show (0 : Int) ≤ len.val by img_omega) (by omega) _⟩
+    exact Sim.leaf ⟨_, rfl, ⟨rfl, by decide, show Filled m (.obj bd od) len.val 0 _ _ from
+        .none hw (show (0 : Int) ≤ len.val by img_omega) (by omega) _⟩, hS.after_self⟩
   tree_steps
   tree_if
   · tree_steps
@@ -127,7 +125,7 @@ theorem ring_copy (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat)
         Sim P0 (fun _ => pure (imI32 c)) M (.ok (c, dst1)) := by
       intro M c dst1 hS hF c0
       subst hP
-      exact Sim.leaf ⟨_, rfl, rfl, c0, hS.tree_self, hS.moved, hF⟩
+      exact Sim.leaf ⟨_, rfl, ⟨rfl, c0, hF⟩, hS.after_self⟩
     tree_port
     tree_if
     · refine Sim.step_or (add_or M bd od 1 _) ?_

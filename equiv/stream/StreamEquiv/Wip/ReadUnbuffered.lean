@@ -1,4 +1,4 @@
-import StreamEquiv.TreeFill
+import StreamEquiv.TreeCallee
 import Stream
 set_option maxHeartbeats 400000
 namespace Equiv.StreamGen
@@ -22,8 +22,8 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
     (h_buf_room : SInt.toInt len ≤ s_buf.length)
     (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test)
     (c : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c) :
-    Equal (fun r m' y => ReadOf wd K d m s q N buf len s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
-        0 ≤ SInt.toInt r ∧ SameRing v_s y.2.2.1)
+    Equal (fun r m' y => (Got buf (SInt.toInt len) s_buf.val r m' y.1 y.2.2.2.val ∧ SameRing v_s y.2.2.1) ∧
+        AfterBare wd K d m s q N (Span buf (SInt.toInt r).toNat) m' y.2.2.1)
       (fun fuel => readUnbuffered c fuel s buf len) m
       (rmpv_stream.stream.stream_read_unbuffered inst h v_s s_buf (Equiv.i32 len)) := by
   obtain ⟨len, rfl⟩ := ex_i32 len
@@ -41,7 +41,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   tree_steps
   tree_if
   · subst hP
-    refine Sim.leaf ⟨_, rfl, ⟨rfl, Filled.none' h_buf h0 (Int.le_refl _) _, _, hS.bare_self, hS.moved⟩, Int.le_refl _, rfl, rfl, rfl, rfl, rfl⟩
+    refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, Filled.none' h_buf h0 (Int.le_refl _) _⟩, rfl, rfl, rfl, rfl, rfl⟩, _, hS.bare_self, hS.moved⟩
   tree_steps
   tree_port
   port_ok (by cases v_s.fill_buffer <;> rfl :
@@ -96,7 +96,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
       tree_steps
       subst hP
       have h1 : res.val ≤ 0 := by img_omega
-      refine Sim.leaf ⟨_, rfl, ⟨rfl, ?_, _, hS.bare rfl, ?_⟩, Int.le_refl _, hR⟩
+      refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, ?_⟩, hR⟩, _, hS.bare rfl, ?_⟩
       · exact (hF.zero h1 h0).outside hS.moved ho
       · have := hm.own_after hS.moved
         rwa [show res.val.toNat = 0 by omega] at this
@@ -110,7 +110,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
     port_ok hz
     tree_steps
     subst hP
-    exact Sim.leaf ⟨_, rfl, ⟨rfl, hF.outside hS.moved ho, _, hS.bare rfl, hm.own_after hS.moved⟩, by change 0 ≤ res.val; img_omega, hR⟩
+    exact Sim.leaf ⟨_, rfl, ⟨⟨rfl, by change 0 ≤ res.val; img_omega, hF.outside hS.moved ho⟩, hR⟩, _, hS.bare rfl, hm.own_after hS.moved⟩
   tree_steps
   tree_port
   port_ok (massert_ok (by simp))
@@ -118,7 +118,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   tree_inline
   tree_steps
   subst hP
-  refine Sim.leaf ⟨_, rfl, ⟨rfl, ?_, _, hS.bare rfl, hS.moved⟩, Int.le_refl _, ?_⟩
+  refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, ?_⟩, ?_⟩, _, hS.bare rfl, hS.moved⟩
   · exact (Filled.none' h_buf h0 (Int.le_refl _) _).outside hS.moved.nowhere h_buf_off
   · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 end Equiv.StreamGen

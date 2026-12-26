@@ -10,7 +10,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     (keep new : Achates.I32)
     (h_new_ask : SInt.toInt new ≤ 2 ^ 25 ∨ SInt.toInt new = v_s.buffer_mask.val + 1)
     [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
-    Equal (fun r m' y => y.1 = r ∧ SInt.toInt new ≤ y.2.2.buffer_mask.val + 1 ∧ ∃ N', Tree wd K d m' s y.2.2 N' ∧ Moved m m' N N' Nowhere)
+    Equal (fun r m' y => (y.1 = r ∧ SInt.toInt new ≤ y.2.2.buffer_mask.val + 1) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_resize_buffer _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s keep new) m
       (rmpv_stream.stream.stream_resize_buffer inst h v_s (Equiv.i32 keep) (Equiv.i32 new)) := by
   obtain ⟨keep, rfl⟩ := ex_i32 keep
@@ -70,7 +70,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   tree_port
   tree_if
   · subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, by change new.val ≤ v_s.buffer_mask.val + 1; img_omega, _, hS.tree_self, hS.moved⟩
+    exact Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ v_s.buffer_mask.val + 1; img_omega⟩, hS.after_self⟩
   tree_steps
   tree_join fun J rk => ∀ z : Aeneas.Std.I32, Sim P0 (fun f => J f () (imI32 z)) m (rk z)
   · tree_if
@@ -111,7 +111,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     cases he; exact hnb
   · change nw.val ≤ (List.length _ : Int)
     rw [new_vec_length]; img_omega
-  rintro a M2 ⟨a', s2⟩ - ⟨ha, h0, hT, hm2, hF⟩
+  rintro a M2 ⟨a', s2⟩ - ⟨⟨ha, h0, hF⟩, N1, hT, hm2⟩
   obtain ⟨a, rfl⟩ := ex_i32 a
   have ha : a' = a := ha
   subst ha
@@ -120,8 +120,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   change Filled M2 _ nw.val a'.val _ s2.val at hF
   have hS2 := hS.call hT hm2 (by rintro _ _ ⟨rfl, -⟩; exact hnb.2)
     (W1 := fun _ _ => True) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
-  obtain ⟨_, _, _, he, hS2⟩ := hS2
-  cases he
+  obtain ⟨r1, pp1, P1, rfl, hS2⟩ := hS2
   replace hS := hS2.root
   have hm12 := moved_new hm1 hm2
   tree_steps
@@ -138,14 +137,16 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   refine Sim.sub32_again ht ?_
   tree_steps
   obtain ⟨M3, hf, hS3, hm3⟩ := hS.free
-  have hnbr : nb ∉ [r] := fun h => hnb.1 (by simp at h ⊢; exact .inr (.inl h))
+  have hnb1 : nb ∉ b :: r1 :: P1 := fun hc => (hm2.own nb hc).elim hnb.1 fun h => by
+    have := hnew1.1; omega
+  have hnbr : nb ∉ [r1] := fun h => hnb1 (by simp at h ⊢; exact .inr (.inl h))
   have hlen : s2.val.length = nw.val.toNat := by
     have := hF.length
     rw [new_vec_length] at this; img_omega
   have hR : Ring M3 nb s2.val a'.val.toNat (nw.val.toNat - 1) := by
-    refine Fresh.ring ?_ ((hF.moved hS.moved hnb.1 (fun _ _ _ h => h)).moved hm3 hnbr
+    refine Fresh.ring ?_ ((hF.moved hS.moved hnb1 (fun _ _ _ h => h)).moved hm3 hnbr
       (fun _ _ _ h => h)).region (by img_omega) ?_
-    · have := ((hnew1.moved hm2 hnb.1).moved hS.moved hnb.1).moved hm3 hnbr
+    · have := ((hnew1.moved hm2 hnb.1).moved hS.moved hnb1).moved hm3 hnbr
       rwa [show (imU64 (Aeneas.Std.IScalar.hcast .U64 nw)).toNat = s2.val.length by
         change (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val = _; img_omega] at this
     · rw [show s2.val.length = (Aeneas.Std.IScalar.hcast .U32 nw : Aeneas.Std.U32).val by img_omega]
@@ -153,12 +154,12 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   replace hS := hS3
   refine Sim.step hf ?_
   tree_step
-  refine Sim.step_ex (hS.ring hm0 hm12 hR ⟨fun h => hnb.1 (by simp at h ⊢; tauto), hnb.2⟩)
+  refine Sim.step_ex (hS.ring hm0 hm12 hR ⟨fun h => hnb1 (by simp at h ⊢; tauto), hnb.2⟩)
     (fun M hS => ?_)
   tree_steps
   tree_math z hz hzv
   port_ok hz
   tree_steps
   subst hP
-  exact Sim.leaf ⟨_, rfl, rfl, by change new.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega, _, hS.tree_of rfl rfl (by img_omega) (by img_omega), hS.moved⟩
+  exact Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega⟩, hS.after rfl rfl (by img_omega) (by img_omega)⟩
 end Equiv.StreamGen

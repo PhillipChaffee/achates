@@ -215,13 +215,15 @@ theorem Held.free (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
       exact .inl ((hi.resolve_left hn.1).resolve_right hn.2)
 
 /-- A block allocated and then filled is, seen from before, a new block. -/
-theorem moved_new {m1 m2 M : Mem} {A : List Nat} {nb x : Nat} (ha : Moved m1 m2 A (nb :: A) Nowhere)
-    (hf : Moved m2 M A A (Span (.obj nb 0) x)) : Moved m1 M A (nb :: A) Nowhere := by
+theorem moved_new {m1 m2 M : Mem} {A A' : List Nat} {nb x : Nat} (ha : Moved m1 m2 A (nb :: A) Nowhere)
+    (hf : Moved m2 M A A' (Span (.obj nb 0) x)) : Moved m1 M A (nb :: A') Nowhere := by
   refine ha.trans (hf.widen (fun _ h => List.mem_cons_of_mem _ h) (fun _ h => List.mem_cons_of_mem _ h)
-    (fun i hi => ?_) (fun i hi hn => absurd hi hn) ?_)
+    (fun i hi => ?_) (fun i hi hn => ?_) ?_)
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inr (by simp)
     · exact .inl h
+  · simp only [List.mem_cons, not_or] at hi hn
+    exact hi.resolve_left hn.1
   · rintro i j ⟨rfl, -⟩; exact .inl (by simp)
 
 /-- `Held.tree` of the stream the port returns, `v'`. -/
@@ -239,10 +241,10 @@ theorem Held.root (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
 
 /-- The new ring in the struct: the state again, as the caller sees it. `m1`
 is the memory before its allocation, `m2` the one with it filled. -/
-theorem Loose.ring {m1 m2 M : Mem} {nb r0 : Nat} {Pp : List Nat} {q : Ptr}
+theorem Loose.ring {m1 m2 M : Mem} {nb r0 : Nat} {A Pp : List Nat} {q : Ptr}
     (h : Loose init wd K d m2 (b :: r0 :: Pp) Nowhere b q pp P v n M)
-    (hm : Moved m0 m1 N0 (b :: r0 :: Pp) W)
-    (ha : Moved m1 m2 (b :: r0 :: Pp) (nb :: b :: r0 :: Pp) Nowhere)
+    (hm : Moved m0 m1 N0 A W)
+    (ha : Moved m1 m2 A (nb :: b :: r0 :: Pp) Nowhere)
     (hr : Ring M nb buf e k) (hnb : nb ∉ b :: P ∧ ¬ K nb) :
     ∃ M', (Mem.store (.obj b 216) (Ptr.obj nb 0)).run M = .ok ((), M') ∧
       Held init wd K d m0 N0 W b nb pp P v n buf e k M' := by
