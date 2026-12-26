@@ -24,9 +24,206 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 110 of 114 proved in `misc/`, 76 of 114 in `stream/`
+## Status now: 110 of 114 proved in `misc/`, 92 of 121 in `stream/`
 
-This round, escape2 (`equiv-escape2`, from the escape round, fc25d66,
+This is the state after the urls round ("Status after the urls round",
+the next section).
+
+## Status after the urls round: 110 of 114 proved in `misc/`, 92 of 121 in `stream/`
+
+That round, urls (`equiv-urls`, from the handles round, merged with main
+at the tree3 round, 3e3f087, and at the escape2 round, 74909a7, before
+its last searches), brought the step logic of the escape rounds
+(`equiv/Equiv/Sim.lean`) to `stream/`'s functions about strings, URLs
+and lists of names. Its 14 targets had no proof. 13 have one now, and so
+do three functions that were not on its list: `stream/`'s copy of
+`bstrrchr`, `mp_charset_guess` and `stream_print_proto_list`. One target
+stays open, `mp_parse_content_disposition`. `misc/` stays at 110 of 114
+generated theorems (110 of the 127 functions paired with a Rust
+function), and `stream/` is at 92 of 121 (92 of 148; `bstrrchr` is new
+in the selection). The port is not changed (rmpv 6d234bf). No theorem
+proved before is lost, and no proof depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`.
+
+| Selection | Tree3 round (3e3f087) | Escape2 round (main, 74909a7) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: | ---: |
+| `misc/` | 106 of 114 | 110 of 114 | 110 of 114 | 110 of 127 |
+| `stream/` | 75 of 114 | 76 of 114 | 92 of 121 | 92 of 148 |
+
+**What closed.** The figures are those of this round's full search of
+`stream/` (`--prove`, `--jobs 1`). The heartbeats are the sum over the
+theorem's file, which first proves the theorems of its callees, each
+under a budget of its own:
+
+| Theorem | Tier | Heartbeats | Seconds | Template |
+| --- | --- | ---: | ---: | --- |
+| `mp_url_unescape_inplace` | loop | 77,020 | 9.0 | `sims_text.rs`, `Equiv/SimText.lean` |
+| `mp_url_unescape` | loop | 78,091 | 9.9 | `sims_text.rs`, `Equiv/SimTextCopy.lean` |
+| `mp_file_url_to_filename` | loop | 761,005 | 68.2 | `sims_text.rs`, `Equiv/SimGrown.lean` |
+| `mp_file_get_path` | loop | 942,994 | 85.0 | `sims_text.rs`, `Equiv/SimGrown.lean` |
+| `mp_url_escape` | loop | 267,357 | 56.1 | `sims_percent.rs`, `Equiv/SimPercent.lean` |
+| `normalize_url` | loop | 886,884 | 121.7 | `sims_listed.rs`, `Equiv/SimListed.lean` |
+| `check_stream_network` | loop | 9,647 | 3.8 | `sims_known.rs`, `Equiv/SimKnown.lean` |
+| `parse_line` | loop | 18,336 | 3.8 | `sims_columns.rs`, `Equiv/SimColumns.lean` |
+| `get_safe_protocols` | loop | 196,234 | 19.3 | `sims_lists.rs`, `Equiv/SimLists.lean` |
+| `get_unsafe_protocols` | loop | 539,697 | 66.7 | `sims_lists.rs`, `Equiv/SimLists.lean` |
+| `stream_get_proto_list` | loop | 882,886 | 93.2 | `sims_lists.rs`, `Equiv/SimTables.lean` |
+| `stream_has_proto` | loop | 680,706 | 85.0 | `sims_lists.rs`, `Equiv/SimTables.lean` |
+| `header_to_utf8` | loop | 2,577,377 | 196.6 | `sims_stolen.rs`, `Equiv/SimStolen.lean` |
+| `stream_print_proto_list` | loop | 967,582 | 103.6 | `sims_lists.rs`, `Equiv/SimShown.lean` |
+| `mp_charset_guess` | loop | 455,126 | 56.6 | `sims_guess.rs`, `Equiv/SimGuess.lean` |
+| `bstrrchr` | loop | 75,705 | 7.4 | the loop tier, as `misc/` has it |
+
+**Every template of this round takes one function.** There are 16. Each
+takes a pair by how its arguments pass and by the exact list of its C
+side's operations, and none names a mpv function, but no other function
+of the two selections has the same list. The one for `mp_is_url` takes
+it in both selections. The parts of the library that the scripts are
+made of are not tied to one function: the unescaping loop serves
+`mp_url_unescape_inplace` and, on a copy, its three callers; the rules
+for lists of names serve five functions; the script for a callee at a
+NULL out-pointer (`Equiv/SimNull.lean`) serves the callers of
+`mp_split_proto`.
+
+**The strings and URLs.** `mp_url_unescape_inplace` writes the string it
+reads: `Equiv/SimText.lean` runs its loop in a world where one block, the
+string's, changes, and the bytes behind the write position are the port's
+output. A write past the read position cannot happen, as an escape is
+three bytes and its result one. Its callers copy the string first
+(`talloc_strdup`, which stops at the first NUL), and the same loop then
+runs on the copy. `mp_split_proto` and `mp_is_url` have a cheaper script
+(`Equiv/SimScan.lean`). `mp_url_escape` allocates three bytes for each
+byte and fills them from the start (`Filled`, `Equiv/SimFilled.lean`),
+and `normalize_url` walks a static list of prefixes.
+
+**The lists of names.** `get_safe_protocols`, `get_unsafe_protocols`,
+`stream_get_proto_list`, `stream_has_proto` and `stream_print_proto_list`
+grow a talloc array of `char *`, copy names under it, take lists from
+their callees and free them. `NamesHeld` (`Equiv/HeldNames.lean`) is the
+memory of such a function: which arrays it holds, each with its names, and
+which locals. There is one rule for each thing the C side does with them.
+What a callee returns is stated by one relation now, `Equiv.NewNames k`,
+in place of `Made` and `NewStrList`: nothing the call made is live but
+the list, the list is the port's, and it has fewer than `2 ^ k` names,
+each shorter than 4096 bytes. The bound is needed because the model has
+no allocation of 64 MiB: a caller that joins lists must know that they
+are short. The generator picks `k` from the callees (`width`,
+`src/equiv/strlist.rs`): 12 for FFmpeg's lists, 14, 16 and 18 above
+them. The static tables (`safe_protos`, `stream_list` and the
+descriptions it points to) are read from a snapshot of what
+`Stream.Statics.init` leaves (`Equiv/Snapshot.lean`,
+`Equiv/StaticRows.lean`, `Equiv/StaticMembers.lean`), which is computed
+once for all theorems.
+
+**`ParentsIn` speaks of live blocks only.** The lists round had widened
+this hypothesis to every block, live or freed, as the model's
+`ta_realloc_size` gave the new block as the parent to each block that
+named the old one, freed ones too. C has no such freed blocks, and the
+wide form could not be kept across a call of the outside world: the
+contract of `mp_msg` says that the program's blocks are as they were, but
+nothing of the freed blocks a logger may leave behind.
+`stream_print_proto_list` logs first and then asks for the list. Now the
+model moves the live children only (`lean/Achates/Talloc.lean`), as C
+does, and `Equiv.ParentsIn m` says: every live block names as its parent,
+if it has one, a block the memory holds. That is what
+`docs/research/parents-check` always checked against mpv's `ta.c`. Every
+theorem that assumes it says more than before.
+
+**`mp_charset_guess` is paired by the port's own form of it**
+(`src/equiv/logged.rs`). The C function logs, and the port writes that as
+a function of `network.rs`, `charset_guess`, that asks the misc function
+for the charset and logs what C logs. `stream/`'s copy is stated against
+that one. `misc/`'s own copy stays without a statement. The theorem says nothing of the logger itself: it holds for any
+pointer and any logger, and the contract of `mp_msg` compares the
+messages.
+
+**`header_to_utf8`: an allocation moved under the caller's context.** It
+takes `text` as it is or what `mp_iconv_to_utf8` allocated, tells the two
+apart by comparing the pointers (`conv.start != text.start`), and moves
+the allocation with `talloc_steal`. Its frame is weaker than that of the
+other functions that allocate (`Equiv.GrownOrLoose`,
+`Equiv/Loose.lean`): every live block the call leaves is a talloc
+allocation under `tmp`, **or one without a parent**. So the theorem does
+not rule out a leak: a second allocation, or the string itself left
+without a parent. The reason is in the callee's theorem, which says that
+all it leaves is without a parent, not that this is one block; and in C
+two pointers to different objects may compare equal where one is the end
+of its object, so that the test may answer that nothing was allocated.
+What the function returns, and what it writes, is proved in full.
+
+**The hypotheses that are new, and their checks.** In plain words:
+
+| Theorem, hypothesis | In plain words | Checker, and its planted bugs |
+| --- | --- | --- |
+| `parse_line`, `h_cols` and two more | `cols` points to 7 pointers that the function may write; these 56 bytes, the 8 bytes of `ptr` and the line lie apart | `docs/research/columns-check/columns_check.c`, new: mpv's own `cookies.c` on 20,000 files, 178,817 calls, 0 outside the hypotheses, 0 differ. Planted: an array on the string's bytes (`-DPLANT=1`), a port that stores a column too early (`-DPLANT=2`: 174,048 differ); each is caught |
+| `mp_url_escape`, `h_ok` | `ok` is NULL where the port has `None`, and else a C string of the port's bytes | `docs/research/optstr-check/optstr_check.c`, new: mpv's own function on 92,820 cases, 455 with NULL: 0 differ. Planted: a port that takes `None` for `~` (380 differ), a C side given NULL for an argument (36,691 differ) |
+| the list functions, `Contract` of FFmpeg's two lists (stronger than before) | the list has fewer than 4096 names, each shorter than 4096 bytes | `docs/research/contract-check/lavf_list_check.c`, wider: 40 protocols and 354 demuxers. Five planted bugs, each caught |
+| every theorem with `h_parents` (weaker than before) | every live block names as its parent, if it has one, a block the memory holds | `docs/research/parents-check/parents_check.c`: 20,000 calls, 69,439 links, 0 broken. Planted: a `ta_free` that keeps the children; caught after call 22 |
+
+`check_stream_network` uses the contract of `fstatfs`, which the host
+check already covered (`docs/research/contract-check/host_check.c`).
+
+**Where `mp_parse_content_disposition` stops.** It was not emitted:
+`MPMAX(bstrrchr(name, '/'), bstrrchr(name, '\\'))` holds two calls that C
+puts in no order, and the emitter could not see that they do not write,
+as `bstrrchr` was outside the selection. `STREAM_WITH` names `bstrrchr`
+now, all 109 functions of `stream/` are emitted, and the function has a
+statement. No template takes it, and the search leaves it open. What a
+proof needs, in this order:
+
+1. *Its frame.* The statement says that every live block the call leaves
+   is under `talloc_ctx`. The function frees its context `tmp` with all
+   that is under it, so what `header_to_utf8` leaves without a parent
+   would stay live. The proved theorem of `header_to_utf8` does not rule
+   that out (above). So either the theorems of `bstr_xappend`,
+   `bstr_sanitize_utf8_latin1`, `mp_iconv_to_utf8` and `header_to_utf8`
+   say that the call leaves one block (and that this block is the
+   result's), or this function is stated with `GrownOrLoose` too, which
+   is the smaller change and the weaker theorem.
+2. *Its loop.* It cuts a header into `name=value` parts, with
+   five `struct bstr` locals, one `continue` and one `break`. The port has that loop
+   in a function of its own, `disposition_filenames`, which keeps `plain`
+   and `ext` as vectors, not views, so the invariant relates two local
+   views to two vectors.
+3. *The options.* The contract of `mp_get_config_group`
+   (`Equiv.Host.configMetaCp`) keeps the blocks the program had, and says
+   that the options are a new allocation under `tmp`. It says nothing of
+   what else the call leaves: the string `meta_cp` may lie in another new
+   block, live and under nothing. With this contract the frame of the
+   statement does not follow at all. The contract must say that the
+   call's new live blocks are under `tmp`, and
+   `docs/research/contract-check/config_check.c` must check it.
+
+The first and the third are gaps in what the callees' theorems and
+contracts say. They do not show that the C and the port differ, nor that
+the function cannot be proved.
+
+**What else is open in `stream/`** (28 more generated theorems) is as the
+handles round and the tree3 round left it, below. `mp_icy_*`,
+`cookies_lavf` and `load_cookies_from` are not this round's.
+
+**Checks.** The full searches ran with one Lean process at a time.
+`misc/`'s search before the merge of the escape2 round tried 112 of the
+114 theorems, and took the other two from an earlier run of the same day
+(two hours); the search on the merge took 111 from it and proved
+`mp_is_url`, `mp_split_proto` and `mp_match_lang` again. `stream/`'s
+search was stopped for the merge after ten theorems; on the merge it took
+those ten from the cache and tried the other 111 (70 minutes). `ring_copy`
+and `stream_seek_unbuffered` stop at the watchdog's 3 GB, and
+`stream_read_unbuffered` runs out of heartbeats, as in earlier rounds.
+`normalize_url` is proved close to that limit, with a peak of 2.9 GB. The
+library's files were built one by one, and then `lake build Equiv
+StreamEquiv` built every proof against them, which found nothing to
+report. The checkers of the table pass on the real code and catch each
+planted bug.
+
+A search does not notice that two library files define the same name,
+as no attempt file imports both. The escape2 round and this one had eleven
+such names; this round's were renamed at the merge.
+
+## Status after the escape2 round: 110 of 114 proved in `misc/`, 76 of 114 in `stream/`
+
+That round, escape2 (`equiv-escape2`, from the escape round, fc25d66,
 merged with main at the handles round, 7195e9d, and at the tree3 round,
 3e3f087, before its last searches),
 took the four targets the escape round left: `mp_iconv_to_utf8` (both
@@ -1487,7 +1684,8 @@ One hypothesis is new on this statement:
 
 * `h_parents : Equiv.ParentsIn m`: in plain words, every block of the
   memory, live or freed, names as its parent, if it has one, a block the
-  memory holds. A statement that leaves its caller an allocation
+  memory holds (since the urls round only of live blocks: "Status after
+  the urls round"). A statement that leaves its caller an allocation
   (`Grown`) now takes it where the function reaches a realloc
   (`ta_xrealloc_size`): the buffer moved on the way, and the model's
   `ta_realloc_size` gives every block whose parent is the allocation it
@@ -3087,7 +3285,8 @@ is NULL. `NewStrList m m' p l` adds that `p` is the start of a block
 that `m` did not have. `Made m m' ctx` is the frame of a call that
 makes such a list: each block of `m` is in `m'` as it was, and each new
 live block is a talloc block without a destructor, whose parent is
-`ctx` or another new block. It holds only where no block of `m` names a
+`ctx` or another new block. (Since the urls round one relation, `NewNames`,
+takes the place of both: "Status after the urls round".) It holds only where no block of `m` names a
 block the call makes as its parent: the model's `ta_realloc_size` gives
 every block whose parent is the old array the new one, live or freed,
 so a block of `m` that named a number the array then takes would move
@@ -3200,8 +3399,10 @@ and a new one, a `getenv` that returns a fresh copy (`-DPLANT_COPY`:
 `Equiv.Host.getenv` in `Host.lean` is now unused. It stays, because an
 edit of `Host.lean` changes the cache key of 46 `stream/` theorems.
 
-**Which theorems assume `ParentsIn`** (`src/equiv/parents.rs`). In
-plain words, `Equiv.ParentsIn m` says: every block, live or freed, of
+**Which theorems assume `ParentsIn`** (`src/equiv/parents.rs`). (Since
+the urls round it speaks of live blocks only, and the model's
+`ta_realloc_size` moves only live children: "Status after the urls
+round".) In plain words, `Equiv.ParentsIn m` says: every block, live or freed, of
 any kind, names as its parent, if it has one, a block the memory holds.
 The C model's `ta_free` frees every live allocation whose chain of
 parents reaches the block freed, and a call's allocation takes the next

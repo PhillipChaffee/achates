@@ -28,6 +28,7 @@ const WIDTH: Case = Case {
         "Misc.Statics.s_ambiguous_width",
         "Misc.Statics.str_38",
     ],
+    texts: 0,
 };
 
 #[test]

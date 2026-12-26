@@ -103,6 +103,15 @@
   },
   {
     "file": "bstr.c",
+    "function": "bstrrchr",
+    "params": [
+      "struct bstr",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
     "function": "h_to_i",
     "params": [
       "unsigned char:u8"

@@ -258,6 +258,6 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         trees: "[]",
         objects: include_str!("testdata/stream_objects.json"),
         out: "stream",
-        generated: 114,
+        generated: 121,
     });
 }

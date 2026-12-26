@@ -559,7 +559,7 @@ to, and the instance's member read, so that `fuel_le` meets the call of
 that function and not a member of a structure, for which it has no
 step. -/
 elab "sim_fuel_mono" : tactic => do
-  evalTactic (← `(tactic| (intro n; simp only [])))
+  evalTactic (← `(tactic| (intro n; try simp only [])))
   withMainContext do
     let g ← getMainGoal
     let t := (← instantiateMVars (← g.getType)).consumeMData

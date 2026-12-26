@@ -59,6 +59,7 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
     let passed: Vec<(String, Passed)> = passed.iter().map(|(n, k)| ((*n).to_owned(), *k)).collect();
     let (r_defs, callees) = (defs(RUST), [callee]);
     let site = Site {
+        c_def: c,
         passed: &passed,
         callees: &callees,
         unfolded: &[],
@@ -71,6 +72,8 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
         libc: &[],
         statics: &[],
         moved: false,
+        texts: &[],
+        guess: None,
     };
     script(template(c, &passed)?, &site)
 }

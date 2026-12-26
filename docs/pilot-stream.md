@@ -14,16 +14,15 @@ headers that they call.
 | | Selected | Header |
 | --- | ---: | ---: |
 | Functions | 109 | 17 |
-| Emitted | 108 | 17 |
-| Not emitted | 1 | 0 |
+| Emitted | 109 | 17 |
+| Not emitted | 0 | 0 |
 | Checked against compiled C, and the check notices planted bugs | 61 | 12 |
 | Checked, not shown sensitive (no bug could be planted, or none was noticed) | 18 | 5 |
 | Emitted but not checkable | 30 | 0 |
 | Disagreements with compiled C | 0 | 0 |
 
-The function not emitted, `mp_parse_content_disposition`, is emitted by the
-check, which emits `misc/` beside `stream/`: there `bstrrchr` is a
-definition the order analysis can read. So the check rows count 109.
+One function, `mp_parse_content_disposition`, was not emitted until the urls
+round of the equality theorems ("The function that was not emitted").
 The check also calls 2 functions of `stream.c` on a stream of each of the 6
 files whose functions store the stream's callbacks, 24 calls in all: 9 of
 them notice planted bugs, 15 do not, none disagrees (see "Callbacks reached
@@ -36,9 +35,9 @@ through stream.c").
 `pilot/stream` also holds `misc/` functions emitted beside the selection
 (`emit --with`, the Makefile's `STREAM_WITH`): the ones `stream/` calls
 that read `misc/`'s static objects, themselves or through a callee, the
-functions of their files that they call, and `bstr_find`. That is 20
-functions and 8 header functions, which `summary.txt` counts with the
-selection's own (128 of 129 selected functions emitted, and 25 of 25
+functions of their files that they call, `bstr_find` and `bstrrchr`. That is
+21 functions and 8 header functions, which `summary.txt` counts with the
+selection's own (130 of 130 selected functions emitted, and 25 of 25
 header functions).
 Each selection numbers the blocks of its own static objects, so
 `misc/`'s definition of `mp_is_url` reads `"://"` at block 142, where
@@ -152,11 +151,14 @@ is made with `talloc_zero`. A bit-field of a record without a name, and a
 bit-field read from a record that is a value and not an object, are refused
 at emit time.
 
-## The function not emitted
+## The function that was not emitted
 
-| Function | Reason |
-| --- | --- |
-| `mp_parse_content_disposition` | `MPMAX(bstrrchr(name, '/'), bstrrchr(name, '\\'))`: two calls of a function outside the selection that C does not sequence |
+`mp_parse_content_disposition` holds `MPMAX(bstrrchr(name, '/'),
+bstrrchr(name, '\\'))`: two calls that C does not put in an order. The
+emitter takes such an expression only where it can see that neither call
+writes, and it could not read `bstrrchr`, which lay outside the selection.
+`STREAM_WITH` names `bstrrchr` now, so it is emitted beside `stream/`, and
+the function with it.
 
 Four more were not emitted before objects outside the selection got
 blocks and `offsetof` became a constant: `mp_parse_icy_metadata` (it takes

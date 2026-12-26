@@ -332,7 +332,7 @@ theorem St.free_held (hS : St (Own m (n + 1) rs mb) k fr M) (hj : fr[n]? = some 
       have h2 : M.blocks[i].parent = m.blocks[i].parent := by
         rw [h1]
         exact (congrArg Block.parent he :)
-      have := hp i h q (h2.symm.trans hq)
+      have := hp i h ((congrArg Block.live he :).symm.trans (h1 ▸ hli)) q (h2.symm.trans hq)
       omega
     · have := hS.world.bare i _ (by omega) (Array.getElem?_eq_getElem hi) hli
       rw [this] at hq

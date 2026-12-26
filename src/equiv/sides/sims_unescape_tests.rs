@@ -28,6 +28,7 @@ const AROUND: Case = Case {
         APPEND,
     ],
     statics: &[],
+    texts: 0,
 };
 const ESCAPE: (&str, &str, &str) = (
     "mp_parse_escape",
@@ -85,6 +86,7 @@ fn work(c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String
         .map(|c| with_moved(summary(c)))
         .collect();
     let site = Site {
+        c_def: d,
         passed: &passed,
         callees: &callees,
         unfolded: &[],
@@ -97,6 +99,8 @@ fn work(c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String
         libc: &[],
         statics: &[],
         moved: false,
+        texts: &[],
+        guess: None,
     };
     script(&WORK, &site)
 }

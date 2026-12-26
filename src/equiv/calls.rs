@@ -50,6 +50,13 @@ pub(crate) struct Summary {
 }
 
 impl Summary {
+    /// Whether it is the theorem of the C function with the full name `n`.
+    pub(crate) fn is_of(&self, n: &str) -> bool {
+        n.ends_with(&format!(".{}", self.name))
+    }
+}
+
+impl Summary {
     /// Reads the binders and the statement out of a generated theorem
     /// whose proof is `TACTIC`.
     pub(crate) fn of(
@@ -143,11 +150,7 @@ pub(crate) fn missing(
     c_defs: &BTreeMap<String, Def>,
 ) -> Vec<String> {
     let mut out = callees(c, c_defs);
-    out.retain(|n| {
-        !summaries
-            .iter()
-            .any(|s| n.ends_with(&format!(".{}", s.name)))
-    });
+    out.retain(|n| !summaries.iter().any(|s| s.is_of(n)));
     out
 }
 
@@ -401,10 +404,12 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
             | Passed::Dropped
             | Passed::IntOut
             | Passed::ViewPos
+            | Passed::Columns
             | Passed::Cursor
             | Passed::Entry
             | Passed::TaBstr
             | Passed::StrList
+            | Passed::OptStr
             | Passed::VaList
             | Passed::VaArgs => continue,
         };
@@ -426,11 +431,7 @@ fn stepped(
     let called = callees(c, c_defs);
     let missing: Vec<&str> = called
         .iter()
-        .filter(|n| {
-            !summaries
-                .iter()
-                .any(|s| n.ends_with(&format!(".{}", s.name)))
-        })
+        .filter(|n| !summaries.iter().any(|s| s.is_of(n)))
         .map(String::as_str)
         .collect();
     if !missing.is_empty() {

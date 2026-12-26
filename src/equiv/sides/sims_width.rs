@@ -3,12 +3,12 @@
 //! escape sequence nothing, a character with all that combines with it its
 //! width on a terminal. Where the sum passes the limit it stores a pointer
 //! to the last item through a pointer of the caller's
-//! (`Equiv/SimColumns.lean`).
+//! (`Equiv/SimWidthItems.lean`).
 
 use super::{Def, Site};
 
 /// The module of the template's facts and tactic.
-pub(crate) const MODULE: &str = "Equiv.SimColumns";
+pub(crate) const MODULE: &str = "Equiv.SimWidthItems";
 
 /// What the C side does: the loop over the items, with the block that
 /// takes one off in a `once`, the loop over an escape sequence's

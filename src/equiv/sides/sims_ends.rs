@@ -33,6 +33,7 @@ pub(super) const TEMPLATES: [Template; 3] = [
         ),
         layout: false,
         tails: false,
+        texts: false,
         facts: Summary::clone,
         unfolded: &[],
         tactic: cut,
@@ -42,6 +43,7 @@ pub(super) const TEMPLATES: [Template; 3] = [
         takes: Takes::Exact(&[Passed::BstrRef, Passed::Bstr], EAT),
         layout: false,
         tails: false,
+        texts: false,
         facts: Summary::clone,
         unfolded: &[],
         tactic: eat,
@@ -51,6 +53,7 @@ pub(super) const TEMPLATES: [Template; 3] = [
         takes: Takes::Exact(&[Passed::BstrRef, Passed::CStr], "let let call call return"),
         layout: false,
         tails: false,
+        texts: false,
         facts: with_block,
         unfolded: &[],
         tactic: hand_on,
@@ -197,6 +200,9 @@ impl Sides {
             libc: &[],
             statics: &[],
             moved: self.moved(&h.rust),
+            c_def: c,
+            texts: &[],
+            guess: None,
         };
         let mut out = ends(h.clone(), &passed)?;
         out.tactic = script(t, &site)?;

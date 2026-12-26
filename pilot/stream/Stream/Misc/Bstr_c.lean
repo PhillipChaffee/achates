@@ -12,6 +12,34 @@ open Achates
 
 namespace Stream.Misc.Bstr_c
 
+/-- C function `bstrrchr`, ../.mpv/misc/bstr.c:72.
+-/
+def bstrrchr [Ext.memrchr] (fuel : Nat) (str : Agg) (c : I32) : M I32 := do
+  let str_p ← Mem.alloca 16 8
+  let result : I32 ← (do
+    Mem.storeAgg str_p str 8
+    let mut c_v : I32 := c
+    let t1 : Ptr ← Ptr.add str_p 1 8
+    let t2 : U64 ← Mem.load U64 t1
+    if (!(t2 != 0)) then
+      return (SInt.ofInt 32 (-1))
+    let t3 : Ptr ← Mem.load Ptr str_p
+    let t4 : Ptr ← Ptr.add str_p 1 8
+    let t5 : U64 ← Mem.load U64 t4
+    let t6 : Ptr ← Ext.memrchr.call t3 c_v t5
+    let mut pos_1 : Ptr := t6
+    let mut t9 : I64 := default
+    if (pos_1 != Ptr.null) then
+      let t7 : Ptr ← Mem.load Ptr str_p
+      let t8 : I64 ← Ptr.diff pos_1 t7 1
+      t9 := t8
+    else
+      t9 := (SInt.toS 64 (SInt.ofInt 32 (-1)))
+    return (SInt.toS 32 t9)
+    : M I32)
+  Mem.popFrame [str_p]
+  pure result
+
 /-- C function `bstr_splice`, ../.mpv/misc/bstr.c:158.
 -/
 def bstr_splice (fuel : Nat) (str : Agg) (start : I32) (v_end : I32) : M Agg := do

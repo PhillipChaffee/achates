@@ -12,6 +12,7 @@ const SEED: Case = Case {
         "y.1 = (Equiv.u64 r)",
     )],
     statics: &[],
+    texts: 0,
 };
 
 #[test]

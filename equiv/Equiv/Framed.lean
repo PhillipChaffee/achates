@@ -237,10 +237,10 @@ theorem taGrown_popFrame {m1 m2 m3 : Mem} {p q : Ptr} (hU : Unchanged (framed m 
     · rw [hm1] at rest
       obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := rest
       refine ⟨r1, r2, r3, r4, r5, r6, r7, ?_⟩
-      rcases r8 with r8 | r8 | ⟨j, hj, hj'⟩
+      rcases r8 with r8 | r8 | ⟨j, hj, hj', hv⟩
       · exact .inl r8
       · exact .inr (.inl r8)
-      · exact .inr (.inr ⟨j, hj, by omega⟩)
+      · exact .inr (.inr ⟨j, hj, by omega, hv⟩)
   · simp only [Array.size_ofFn] at hi
     simp only [Array.getElem_ofFn, Fin.getElem_fin] at hl ⊢
     split_ifs at hl ⊢ with hk

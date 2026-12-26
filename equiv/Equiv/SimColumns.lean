@@ -1,476 +1,603 @@
-import Equiv.SimWidth
+import Equiv.SimKnown
+import Equiv.Columns
+import Equiv.CursorLoop
+import Equiv.TreeBuild
+import Equiv.InRange
 
 /-!
-# The proof of a string's width on a terminal
+# A line cut into columns
 
-The script of `term_disp_width`, in the facts of `Equiv/SimWidth.lean`. One
-round of the loop takes an item off the string. The port has that as a
-function of its own, which returns the item's width, what is left, and
-where the item starts; C does it in a block that it leaves with `break`.
-The two meet after the block. Each kind of item has a macro here, and so
-has the sum after it.
-
-The parts share the names of `sim_width`: `hS` is the state, `hr2`, `hr3`
-and `hr4` say what is left of the string (`Rest`), and `hposlt` that the
-item starts inside it.
+`parse_line (char **ptr, char *cols[7])` moves the cursor `*ptr` over a
+line and stores where each column starts. The state of the function is that
+of one that leaves its caller's memory as it is, over a memory `C` that is
+the caller's but for the two regions the function writes (`Cut`). A store
+through the caller's pointers moves `C` (`St.store_old`).
 -/
 
 namespace Equiv
 open Achates
-open Lean (mkIdent)
 
-set_option hygiene false in
-/-- An escape sequence: its parameters are skipped up to the byte that ends
-it, and that byte is dropped. `sk` is the port's function for the
-parameters and `skl` its loop. -/
-macro "sim_width_escape " m:ident s:ident &" port " sk:ident &" loop " skl:ident
-    &" cut " hcut:ident : tactic => do
-  let sk1 := mkIdent (skl.getId ++ `eq_1)
-  `(tactic| (
-    sim_port [ite_true, $sk:ident]
-    sim_norm
-    refine Equiv.Sim.loop_both (rf := $skl) (s := s2)
-      (fun _ M t => ∃ v, Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size
-        [Equiv.aggS v, Equiv.valS Achates.I32 (some 0), Equiv.rawS 4 4, Equiv.rawS 16 8,
-        Equiv.rawS 4 4, Equiv.rawS 16 8] M ∧
-        Equiv.Rest ($m) b o ($s).val.length v t ∧ t.val.length ≤ s.val.length)
-      (fun t => t.val.length)
-      (fun _ M t => ∃ v, Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size
-        [Equiv.aggS v, Equiv.valS Achates.I32 (some 0), Equiv.rawS 4 4, Equiv.rawS 16 8,
-        Equiv.rawS 4 4, Equiv.rawS 16 8] M ∧
-        Equiv.Rest ($m) b o ($s).val.length v t ∧ t.val.length ≤ s.val.length)
-      ⟨_, hS, hr2, hle2⟩ ?_ ?_
-    · clear hS hU hB hV hvw2 hp2 hr2 hle2 hsame hy
-      rintro _ M2 t ⟨v3, hS, hr3, hle3⟩
-      have hvw3 := hr3.1
-      obtain ⟨hv_size3, _, hv_ptr3, hv_len3, hv_reg3⟩ := id hvw3
-      cases hr3.2.1.symm.trans hv_ptr3
-      rw [$sk1:ident]
-      simp only [Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok]
-      sim_line
-      sim_line
-      sim_norm
-      by_cases ht : t.length = 0
-      · refine Equiv.Sim.ite
-          (fun h => absurd ht ((Equiv.len_ne_test (Equiv.length_lt _)).mp h)) fun _ => ?_
-        simp only [ht, decide_true, ite_true]
-        sim_norm
-        exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, _, hS, hr3, hle3⟩)
-      · refine Equiv.Sim.ite (fun _ => ?_) fun h =>
-          absurd ((Equiv.len_ne_test (Equiv.length_lt _)).mpr ht) h
-        have ht0 : 0 < t.val.length := Nat.pos_of_ne_zero ht
-        simp only [ht, decide_false, Bool.false_eq_true, ite_false]
-        rw [Equiv.index_at (i := 0#usize) (k := 0) rfl ht0, Aeneas.Std.bind_ok]
-        sim_line
-        sim_line
-        sim_if (Equiv.byte_ge_test _ 64#u8 64 (by decide))
-        on_goal 1 =>
-          sim_line
-          sim_line
-          sim_norm
-          refine Equiv.Sim.ite_flip (Equiv.not_test (Equiv.byte_le_test _ 126#u8 126 (by decide)))
-            (fun _ hq => ?_) fun _ hq => ?_
-          on_goal 2 =>
-            sim_norm
-            exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, _, hS, hr3, hle3⟩)
-        all_goals
-          sim_line
-          sim_line
-          rw [Equiv.byte_test _ 109#u8 109 (by decide), Bool.not_not]
-          refine Equiv.Sim.ite_same decide_eq_true_iff (fun _ _ => ?_) (fun _ _ => ?_)
-          · exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, _, hS, hr3, hle3⟩)
-          · sim_drop_one hr3 cut $hcut to hr4 hl4
-            exact Equiv.Sim.leaf (Equiv.Round.yield _ rfl ⟨_, hS, hr4, by omega⟩
-              (by show y.val.length < _; omega))
-    · rintro _ M3 s3 _ ⟨v3, hS, hr3, hle3⟩
-      simp only [Bool.false_eq_true, ite_false]
-      sim_drop_one hr3 cut $hcut to hr4 hl4
-      have hs0 : 0 < s.val.length := Nat.pos_of_ne_zero h0
-      exact Equiv.Sim.leaf
-        ⟨_, rfl, w, 0, _, rfl, rfl, hS, hr4, by show y.val.length < _; omega, hpp⟩))
+/-! ## A store into the caller's memory -/
 
-set_option hygiene false in
-/-- Bytes that are no character. Where the string ends inside a character,
-its bytes so far take one cell if they can still become one. -/
-macro "sim_width_partial " s:ident &" valid " hvalid:ident : tactic =>
-  `(tactic| (
-    sim_line
-    sim_line
-    refine Equiv.Sim.step_or (hS.diff_or h_reg hpe hel) ?_
-    rintro _ _ ⟨rfl, rfl⟩
-    rw [Equiv.toU_diff]
-    sim_line
-    sim_line
-    sim_line
-    rw [he_eq, Aeneas.Std.bind_ok, Equiv.Loop.usize_sub e pos hpe]
-    simp only [Aeneas.Std.bind_ok]
-    rw [Equiv.count_i32 (k := e.val - pos.val) rfl]
-    sim_test Equiv.trunc_test _
-    · obtain ⟨vp, hS, hvp_size, hvp_ptr, hvp_len⟩ := hS.whole (j := 3) rfl
-      simp only [List.set] at hS
-      obtain ⟨cutoff, hcut_eq, hcut⟩ := Equiv.slice_range_ok ($s) pos e hpe hel
-      have hvp := Equiv.isBstr_mid hvp_size hvp_ptr hvp_len h_reg hpe hel hcut
-      rw [he_eq, Aeneas.Std.bind_ok, hcut_eq, Aeneas.Std.bind_ok]
-      sim_line
-      sim_call $hvalid
-      rintro _ M' ok hok ⟨hU, rfl⟩
-      replace hS := hS.call hU
-      rw [Equiv.Loop.sofBool_bne0]
-      cases ok
-      · sim_norm
-        simp only [Bool.false_eq_true, ite_false]
-        sim_lines
-        sim_item hr3 hlt3 hposlt
-      · sim_norm
-        simp only [ite_true]
-        sim_lines
-        sim_item hr3 hlt3 hposlt
-    · sim_line
-      sim_line
-      sim_line
-      sim_item hr3 hlt3 hposlt))
+section
+variable {C M : Mem} {n k : Nat} {fr : List Slot}
 
-set_option hygiene false in
-/-- A character and all that combines with it. The width is the sum of
-theirs, and at most 2. `cl` is the port's function and `cll` its loop. -/
-macro "sim_width_cluster " m:ident s:ident &" statics " hst:ident &" look " hlook:ident
-    &" cells " hcell:ident &" next " hnext:ident &" joins " hjoin:ident &" done " hdone:ident
-    &" port " cl:ident &" loop " cll:ident : tactic => do
-  let cl1 := mkIdent (cll.getId ++ `eq_1)
-  `(tactic| (
-    sim_port [$cl:ident]
-    refine Equiv.Sim.loop_both
-      (σ := Aeneas.Std.I32 × Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.I32 × Aeneas.Std.I32)
-      (rf := fun x => $cll x.1 x.2.1 x.2.2.1 x.2.2.2)
-      (s := (_, s3, 0#i32, 0#i32))
-      (fun _ M x => ∃ v cp cw st,
-        x.1 = Equiv.i32 cp ∧ x.2.2.1 = Equiv.i32 cw ∧ x.2.2.2 = Equiv.i32 st ∧
-        Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size [Equiv.aggS v,
-          Equiv.valS Achates.I32 (some cw), Equiv.valS Achates.I32 (some cp), Equiv.rawS 16 8,
-          Equiv.valS Achates.I32 (some st), Equiv.rawS 16 8] M ∧
-        Equiv.Rest ($m) b o ($s).val.length v x.2.1 ∧ x.2.1.val.length < s2.val.length)
-      (fun x => x.2.1.val.length)
-      (fun _ M y => ∃ v cw, y.1 = Equiv.i32 cw ∧
-        Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size [Equiv.aggS v,
-          Equiv.valS Achates.I32 (some cw), Equiv.rawS 4 4, Equiv.rawS 16 8, Equiv.rawS 4 4,
-          Equiv.rawS 16 8] M ∧
-        Equiv.Rest ($m) b o ($s).val.length v y.2 ∧ y.2.val.length < s2.val.length)
-      ⟨_, _, _, _, rfl, rfl, rfl, hS, hr3, hlt3⟩ ?_ ?_
-    · clear hS hr3 hlt3 hc hq
-      rintro _ M ⟨cp', t, cw', st'⟩ ⟨v4, cp, cw, st, hcp, hcw, hst, hS, hr4, hlt4⟩
-      dsimp only at hcp hcw hst hr4 hlt4 ⊢
-      subst hcp hcw hst
-      have hvw4 := hr4.1
-      have hv_ptr4 := hr4.2.1
-      obtain ⟨hv_size4, _, _, hv_len4, _⟩ := id hvw4
-      have hrdy := hS.statics $hst
-      refine Equiv.Sim.ite (fun h => absurd h (by decide)) fun _ => ?_
-      rw [$cl1:ident]
-      simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok]
-      sim_line
-      sim_call $hlook
-      rintro lead M' _ - ⟨hU, rfl⟩
-      replace hS := hS.call hU
-      sim_call $hcell
-      rintro wd M' _ - ⟨hU, rfl⟩
-      replace hS := hS.call hU
-      sim_test (show _ ↔ _ = 3#i32 from Equiv.i32_eq_test _ 3)
-      on_goal 1 => refine Equiv.Sim.step (hamb _ (hS.statics $hst)) ?_
-      all_goals
-        sim_line
-        sim_test (show _ ↔ _ = 65039#i32 from Equiv.i32_eq_test _ 65039)
-      all_goals
-        sim_line
-        refine Equiv.Sim.lift (x := Achates.SInt.add _ _)
-          (fun _ h => Equiv.checked_undef h) fun cw1 hcw1 => ?_
-        refine Equiv.Sim.port_add hcw1 rfl rfl ?_
-        simp only [Aeneas.Std.bind_ok, Aeneas.Std.core.slice.Slice.is_empty]
-        sim_line
-        sim_line
-        sim_line
-        sim_test Equiv.len_zero_test (Equiv.length_lt _)
-        · replace hS := ((hS.forget (j := 2) rfl).forget (j := 4) rfl)
-          exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, _, cw1, rfl, hS, hr4, hlt4⟩)
-        sim_line
-        sim_line
-        sim_call $hnext
-        rintro c M' ⟨c', t'⟩ hdec ⟨hU, hcc, hok, hneg⟩
-        dsimp only at hcc hok hneg
-        obtain rfl : c' = Equiv.i32 c := hcc
-        simp only [Aeneas.Std.uncurry_apply_pair]
-        by_cases hneg0 : Achates.SInt.toInt c < 0
-        · obtain ⟨hU', -⟩ := hneg hneg0
-          replace hS := hS.call hU'
-          sim_line
-          sim_line
-          sim_test Equiv.i32_neg_test _
-          · replace hS := ((hS.forget (j := 2) rfl).forget (j := 4) rfl)
-            exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, _, cw1, rfl, hS, hr4, hlt4⟩)
-          · exact absurd (decide_eq_true hneg0) hc
-        obtain ⟨hB, hV, hE⟩ := hok (by omega)
-        obtain ⟨v5, hS, hvw5, hp5⟩ := hS.call_out_ends rfl hU hB hV hE hvw4 hv_ptr4
-        simp only [List.set] at hS
-        have hv_size5 := hvw5.1
-        have hlt5 := Equiv.decode_utf8_lt hdec (show 0 ≤ Achates.SInt.toInt c by omega)
-        have hr5 := hr4.next hvw5 hp5 (Nat.le_of_lt hlt5)
-        sim_line
-        sim_line
-        sim_test Equiv.i32_neg_test _
-        · exact absurd (of_decide_eq_true hc) hneg0
-        sim_line
-        have hrdy := hS.statics $hst
-        sim_call $hlook
-        rintro trail M' _ - ⟨hU, rfl⟩
-        replace hS := hS.call hU
-        replace hrdy := hS.statics $hst
-        sim_line
-        sim_call $hjoin
-        on_goal 1 => exact hrdy
-        rintro st1 M' _ - ⟨hU, rfl⟩
-        replace hS := hS.call hU
-        sim_line
-        sim_line
-        sim_call $hdone
-        rintro _ M' stop - ⟨hU, rfl⟩
-        replace hS := hS.call hU
-        sim_norm
-        cases stop
-        · simp only [Bool.false_eq_true, ite_false]
-          sim_lines
-          replace hS := hS.forget (j := 5) rfl
-          exact Equiv.Round.yield (_, t', _, _) rfl
-            ⟨v5, c, cw1, st1, rfl, rfl, rfl, hS, hr5, Nat.lt_trans hlt5 hlt4⟩ hlt5
-        · simp only [ite_true]
-          replace hS := (((hS.forget (j := 2) rfl).forget (j := 4) rfl).forget (j := 5) rfl)
-          exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, _, cw1, rfl, hS, hr4, hlt4⟩)
-    · rintro _ M ⟨wc, s4⟩ - ⟨v4, cw, hcw, hS, hr4, hlt4⟩
-      dsimp only at hcw hr4 hlt4 ⊢
-      subst hcw
-      simp only [Aeneas.Std.uncurry_apply_pair]
-      sim_line
-      sim_test (show _ ↔ _ > 2#i32 from Equiv.i32_gt_test _ 2)
-      · sim_lines
-        sim_item hr4 hlt4 hposlt
-      · sim_lines
-        sim_item hr4 hlt4 hposlt))
+/-- A store into a block of the caller's: the function's locals are as
+they were, over the caller's memory after the store. -/
+theorem St.store_old (hS : St (Still C n) k fr M) (hk : k = C.blocks.size)
+    (hf : fr.length ≤ n) {b : Nat} {o : Int}
+    {bs : Array MByte} (hb : b < C.blocks.size) :
+    St (Still (wr C b o bs) n) k fr (wr M b o bs) := by
+  have hw := hS.world
+  have hz := hw.size
+  have e : C.blocks[b]? = some C.blocks[b] := Array.getElem?_eq_getElem hb
+  refine ⟨⟨by simpa using hz, fun i hi => ?_, fun i blk hi hg => ?_, hw.dead⟩, fun j s hj => ?_,
+    fun M' j f hj _ h => ?_⟩
+  · rw [wr_size] at hi
+    rw [wr_getElem?, wr_getElem?, hw.old i hi]
+  · rw [wr_size] at hi
+    rw [wr_getElem?, if_neg (by omega)] at hg
+    exact hw.past i blk hi hg
+  · obtain ⟨blk, hg, hs⟩ := hS.slots j s hj
+    refine ⟨blk, ?_, hs⟩
+    rw [wr_getElem?, if_neg (by omega)]
+    exact hg
+  · have hn : j < n := Nat.lt_of_lt_of_le hj hf
+    have h2 := h.modify hn f
+    rw [wr_size, ← hk] at h2
+    exact h2
 
-set_option hygiene false in
-/-- The item's width added to the sum. Past the limit `mx`, C stores the
-item's start through the caller's pointer (`ho`); at the limit, the start
-of what is left. -/
-macro "sim_width_sum " s:ident &" max " mx:ident &" out " ho:ident : tactic =>
-  `(tactic| (
-    rintro ⟨w', prev⟩ M' ⟨⟨iw, rest, tr⟩, w1, pp1⟩ ⟨w2, cw⟩
-      ⟨w', c, v', hw, hcw, hS, hv', hlt, hpp'⟩
-    cases hw
-    cases hcw
-    dsimp only at hv' hlt hpp' ⊢
-    obtain ⟨hv_size', hv_ptr', hle⟩ := hv'
-    have hvw' := hv_size'
-    obtain ⟨hv_size', _, hv_ptr'', hv_len', hv_reg'⟩ := hv_size'
-    cases hv_ptr'.symm.trans hv_ptr''
-    clear hv_ptr''
-    sim_line
-    refine Equiv.Sim.lift (x := Achates.SInt.add _ _)
-      (fun _ h => Equiv.checked_undef h) fun i hi => ?_
-    have hle0 : (Aeneas.Std.Slice.len rest).val ≤ (Aeneas.Std.Slice.len ($s)).val := by
-      rw [Equiv.Loop.slice_len_val, Equiv.Loop.slice_len_val]
-      exact hle
-    have hpp0 : pp1 < Aeneas.Std.Slice.len ($s) := by
-      show pp1.val < (Aeneas.Std.Slice.len ($s)).val
-      rw [Equiv.Loop.slice_len_val]
-      exact hpp'
-    simp only [Aeneas.Std.uncurry_apply_pair]
-    rw [Equiv.i32_add hi, Equiv.Loop.usize_sub _ _ hle0]
-    simp only [Aeneas.Std.bind_ok, Aeneas.Std.massert, hpp0, decide_true, Bool.or_true, ite_true]
-    sim_norm
-    sim_if (Equiv.i32_gt_test _ _)
-    · sim_line
-      sim_line
-      sim_line
-      refine Equiv.Sim.step (hS.add_len hv_reg') ?_
-      refine Equiv.Sim.step (hS.lt_in h_reg hpp') ?_
-      sim_norm
-      obtain ⟨M2, mb, hrun, hS, hf⟩ := hS.wrote_ptr b (o + (pp1.val : Int)) rfl $ho
-      refine Equiv.Sim.step hrun ?_
-      exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, _, rfl, Or.inr ⟨mb, hS, hf⟩⟩)
-    · sim_line
-      refine Equiv.Sim.lift_ok hi ?_
-      sim_norm
-      refine Equiv.Sim.ite_same (Equiv.i32_eq_test i $mx) (fun _ _ => ?_) fun _ _ => ?_
-      · sim_line
-        sim_line
-        sim_norm
-        by_cases hr0 : rest.length = 0
-        · refine Equiv.Sim.ite
-            (fun h => absurd hr0 ((Equiv.len_ne_test (Equiv.length_lt _)).mp h)) fun _ => ?_
-          simp only [hr0, decide_true, ite_true]
-          exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, _, rfl, Or.inl ⟨hS, rfl⟩⟩)
-        · refine Equiv.Sim.ite (fun _ => ?_) fun h =>
-            absurd ((Equiv.len_ne_test (Equiv.length_lt _)).mpr hr0) h
-          simp only [hr0, decide_false, Bool.false_eq_true, ite_false]
-          sim_line
-          obtain ⟨M2, mb, hrun, hS, hf⟩ := hS.wrote_ptr b _ rfl $ho
-          refine Equiv.Sim.step hrun ?_
-          refine Equiv.Sim.leaf (Equiv.Round.done ⟨_, _, rfl, Or.inr ⟨mb, hS, fun m' hU => ?_⟩⟩)
-          rw [Equiv.left_pos hle]
-          exact hf m' hU
-      · exact Equiv.Sim.leaf (Equiv.Round.yield (rest, i, pp1) rfl
-          ⟨rfl, fun _ => hpp', _, (hS.forget (j := 1) rfl), hvw', hv_ptr', hle⟩ hlt)))
+/-- A member of the caller's, read inside the function. -/
+theorem St.load_old {α : Type} [CVal α] (hS : St (Still C n) k fr M) {b : Nat} {o : Int} {x : α}
+    (h : FieldIs C (.obj b o) 0 α x) : (Mem.load α (.obj b o)).run M = .ok (x, M) := by
+  have hb := fieldIs_old h b o rfl
+  exact (fieldIs_zero.mp (fieldIs_kept (fun b' o' he => by
+    cases he
+    exact hS.world.old b hb) h)).2
 
+/-- `p[i]`'s address, for an array of the caller's. -/
+theorem St.add_old (hS : St (Still C n) k fr M) {b : Nat} {o : Int} {N : Nat}
+    (h : AccessOk C b o (8 * N) 8 true) {c : I32} {i : Nat} (hc : SInt.toInt c = (i : Int))
+    (hi : i ≤ N) : (Ptr.add (.obj b o) 8 (SInt.toInt c)).run M =
+      .ok (.obj b (o + ((8 * i : Nat) : Int)), M) := by
+  have h1 : AddOk C b o 8 (i : Int) := by
+    unfold AccessOk at h
+    unfold AddOk
+    split at h
+    · obtain ⟨hl, h0, hn, -, -⟩ := h
+      exact ⟨hl, by push_cast; omega, by push_cast at hn ⊢; omega⟩
+    · exact h.elim
+  rw [hc, s_add ((addOk_local (hS.world.old b (addOk_lt h1)) _ _ _).mpr h1)]
+  have e : (i : Int) * ((8 : Nat) : Int) = ((8 * i : Nat) : Int) := by push_cast; omega
+  rw [e]
+
+end
+
+/-! ## The line and its columns -/
+
+/-- The caller's memory `C` while the function cuts the string `s` at `q`:
+that of its call, `m`, but for the cursor at `p`, which stands at the byte
+`a`, and the array `c` of `N` pointers, which holds what the port's array
+`y` says of the array `x` it was given (`ColumnsAre`). -/
+structure Cut (m : Mem) (bp : Nat) (op : Int) (bc : Nat) (oc : Int) (N : Nat) (b : Nat) (o : Int)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (x : List Aeneas.Std.Usize) (C : Mem) (a : Nat)
+    (y : List Aeneas.Std.Usize) : Prop where
+  size : C.blocks.size = m.blocks.size
+  rest : UnchangedIn m C [(.obj bp op, 8), (.obj bc oc, 8 * N)]
+  str : IsCStr C (.obj b o) s
+  place : FieldIs C (.obj bp op) 0 Ptr (.obj b (o + (a : Int)))
+  room : AccessOk C bc oc (8 * N) 8 true
+  cols : ColumnsAre m C (.obj bc oc) b o x y
+  len : y.length = N
+  apart : ApartAt (.obj bp op) 8 (.obj bc oc) (8 * N)
+  away : ApartAt (.obj bc oc) (8 * N) (.obj b o) (s.val.length + 1)
+
+section
+variable {m C M : Mem} {bp bc b N n k a : Nat} {op oc o : Int} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+  {x y : List Aeneas.Std.Usize} {fr : List Slot}
+
+theorem Cut.start (hs : IsCStr m (.obj b o) s) {p : Aeneas.Std.Usize}
+    (hp : FieldIs m (.obj bp op) 0 Ptr (.obj b (o + (p.val : Int))))
+    (hc : AccessOk m bc oc (8 * N) 8 true) (hx : x.length = N)
+    (h1 : ApartAt (.obj bp op) 8 (.obj bc oc) (8 * N))
+    (h2 : ApartAt (.obj bc oc) (8 * N) (.obj b o) (s.val.length + 1)) :
+    Cut m bp op bc oc N b o s x m p.val x :=
+  ⟨rfl, unchangedIn_refl _ _, hs, hp, hc, fun i u v hu hv =>
+    .inr ⟨Option.some.inj (hv.symm.trans hu), fun _ h => h⟩, hx, h1, h2⟩
+
+/-- `**ptr`, and any other byte of the string. -/
+theorem Cut.load (h : Cut m bp op bc oc N b o s x C a y) (hS : St (Still C n) k fr M) {i : Nat}
+    (hi : i ≤ s.val.length) : (Mem.load I8 (.obj b (o + (i : Int)))).run M =
+      .ok (Loop.cI8 (Loop.cat s.val i), M) :=
+  Loop.walk_load h.str hS.world.old i hi
+
+/-- `*ptr + 1`. -/
+theorem Cut.next (h : Cut m bp op bc oc N b o s x C a y) (hS : St (Still C n) k fr M) {i : Nat}
+    (hi : i ≤ s.val.length) : (Ptr.add (.obj b (o + (i : Int))) 1 1).run M =
+      .ok (.obj b (o + ((i + 1 : Nat) : Int)), M) := by
+  obtain ⟨blk, hb, hl, h0, hz, -⟩ := Loop.region_blk h.str hS.world.old
+  simp only [List.length_append, List.length_singleton] at hz
+  rw [run_add hb hl (by push_cast; omega) (by push_cast at hz ⊢; omega)]
+  have e : o + (i : Int) + 1 * ((1 : Nat) : Int) = o + ((i + 1 : Nat) : Int) := by push_cast; omega
+  rw [e]
+
+/-- `(*ptr) - 1`. -/
+theorem Cut.back (h : Cut m bp op bc oc N b o s x C a y) (hS : St (Still C n) k fr M) {i : Nat}
+    (hi : i ≤ s.val.length) : (Ptr.add (.obj b (o + ((i + 1 : Nat) : Int))) 1
+      (SInt.toInt (SInt.ofInt 32 (-1)))).run M = .ok (.obj b (o + (i : Int)), M) := by
+  obtain ⟨blk, hb, hl, h0, hz, -⟩ := Loop.region_blk h.str hS.world.old
+  simp only [List.length_append, List.length_singleton] at hz
+  rw [show SInt.toInt (SInt.ofInt 32 (-1)) = -1 from by decide]
+  rw [run_add hb hl (by push_cast; omega) (by push_cast at hz ⊢; omega)]
+  have e : o + ((i + 1 : Nat) : Int) + -1 * ((1 : Nat) : Int) = o + (i : Int) := by push_cast; omega
+  rw [e]
+
+/-- `*ptr = q`, for a place in the string: defined where `ptr`'s bytes may
+be written. -/
+theorem Cut.move (h : Cut m bp op bc oc N b o s x C a y) (hS : St (Still C n) k fr M)
+    (hk : k = C.blocks.size) (hf : fr.length ≤ n) (i : Nat) :
+    (∃ v M', (Mem.store (.obj bp op) (Ptr.obj b (o + (i : Int)))).run M = .ok (v, M') ∧
+      ∃ C', Cut m bp op bc oc N b o s x C' i y ∧ St (Still C' n) k fr M' ∧ k = C'.blocks.size) ∨
+      ∃ e, (Mem.store (.obj bp op) (Ptr.obj b (o + (i : Int)))).run M = .error e ∧ Undefined e := by
+  have hb := fieldIs_old h.place bp op rfl
+  have h8 : (CVal.encode (Ptr.obj b (o + (i : Int)))).size = 8 := CStr.size_encode_ptr _
+  rw [run_store_if M bp op _ rfl]
+  split
+  · rename_i hacc
+    rw [h8] at hacc
+    have hacc : AccessOk C bp op 8 8 true := by
+      unfold AccessOk at hacc ⊢
+      rw [hS.world.old bp hb] at hacc
+      exact hacc
+    refine .inl ⟨_, _, rfl, _, ⟨?_, ?_, ?_, ?_, ?_, ?_, h.len, h.apart, h.away⟩,
+      hS.store_old hk hf hb, by rw [wr_size]; exact hk⟩
+    · rw [wr_size]; exact h.size
+    · exact unchangedIn_wr_of h.rest (.inl ⟨rfl, le_refl _, by rw [h8]⟩)
+    · refine region_wr_apart h.str ?_
+      rw [h8]
+      exact Cursor.apart_of_load (fieldIs_zero.mp h.place).2 h.str (by simp)
+    · exact Tree.fieldIs_wr_encode (k := 0) hacc rfl (by omega) (le_refl _) (by decide)
+        (.inr ⟨by decide, rfl, rfl⟩) (by rw [h8]; rfl) (CStr.decode_encode_obj _ _)
+    · exact (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h.room
+    · intro j u v hu hv
+      have hj : j < N := h.len ▸ (List.getElem?_eq_some_iff.mp hv).1
+      have ha := h.apart
+      simp only [ApartAt] at ha
+      have hw : ∀ {q : Ptr}, FieldIs C (.obj bc oc) ((8 * j : Nat) : Int) Ptr q →
+          FieldIs (wr C bp op (CVal.encode (Ptr.obj b (o + (i : Int))))) (.obj bc oc)
+            ((8 * j : Nat) : Int) Ptr q := fun hq => Tree.fieldIs_wr_apart hq (by
+        rw [h8, show CVal.size Ptr = 8 from rfl]
+        rcases ha with ha | ha | ha
+        · exact .inl ha
+        · right; right; push_cast at ha ⊢; omega
+        · right; left; push_cast at ha ⊢; omega)
+      rcases h.cols j u v hu hv with h1 | ⟨h1, h2⟩
+      · exact .inl (hw h1)
+      · exact .inr ⟨h1, fun q hq => hw (h2 q hq)⟩
+  · exact .inr ⟨_, rfl, trivial⟩
+
+/-- `cols[i] = q`, for a place in the string. -/
+theorem Cut.put (h : Cut m bp op bc oc N b o s x C a y) (hS : St (Still C n) k fr M)
+    (hk : k = C.blocks.size) (hf : fr.length ≤ n) {i : Nat} (hi : i < N) (v : Aeneas.Std.Usize) :
+    ∃ M', (Mem.store (.obj bc (oc + ((8 * i : Nat) : Int))) (Ptr.obj b (o + (v.val : Int)))).run M =
+        .ok ((), M') ∧
+      ∃ C', Cut m bp op bc oc N b o s x C' a (y.set i v) ∧ St (Still C' n) k fr M' ∧
+        k = C'.blocks.size := by
+  have h8 : (CVal.encode (Ptr.obj b (o + (v.val : Int)))).size = 8 := CStr.size_encode_ptr _
+  have hb : bc < C.blocks.size := accessOk_lt h.room
+  have hr := h.room
+  have hacc : AccessOk M bc (oc + ((8 * i : Nat) : Int)) 8 8 true := by
+    have h1 := Tree.accessOk_slot (n' := 8) (al' := 8) h.room (k := ((8 * i : Nat) : Int)) (by omega)
+      (by push_cast; omega) (.inr ⟨by decide, rfl, by omega⟩)
+    unfold AccessOk at h1 hr ⊢
+    rw [hS.world.old bc hb]
+    split at h1
+    · rename_i blk hg
+      rw [hg] at hr
+      exact ⟨h1.1, h1.2.1, h1.2.2.1, hr.2.2.2.1, h1.2.2.2.2⟩
+    · exact h1.elim
+  rw [run_store_if M bc _ _ rfl, h8, show CVal.align Ptr = 8 from rfl, if_pos hacc]
+  have ha := h.apart
+  have hw := h.away
+  simp only [ApartAt] at ha hw
+  refine ⟨_, rfl, _, ⟨?_, ?_, ?_, ?_, ?_, ?_, by rw [List.length_set]; exact h.len, h.apart,
+    h.away⟩, hS.store_old hk hf hb, by rw [wr_size]; exact hk⟩
+  · rw [wr_size]; exact h.size
+  · exact unchangedIn_wr_of h.rest (.inr (.inl ⟨rfl, by omega, by rw [h8]; push_cast; omega⟩))
+  · refine region_wr_apart h.str ?_
+    rw [h8]
+    simp only [ApartAt, List.length_append, List.length_singleton]
+    rcases hw with hw | hw | hw
+    · exact .inl fun he => hw he.symm
+    · right; right; push_cast at hw ⊢; omega
+    · right; left; push_cast at hw ⊢; omega
+  · refine Tree.fieldIs_wr_apart h.place ?_
+    rw [h8, show CVal.size Ptr = 8 from rfl]
+    rcases ha with ha | ha | ha
+    · exact .inl fun he => ha he.symm
+    · right; left; push_cast at ha ⊢; omega
+    · right; right; push_cast at ha ⊢; omega
+  · exact (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h.room
+  · intro j u w hu hv
+    by_cases hj : j = i
+    · subst hj
+      rw [List.getElem?_set_self (by rw [h.len]; exact hi)] at hv
+      cases hv
+      exact .inl (Tree.fieldIs_wr_encode h.room rfl rfl (by omega)
+        (by rw [show CVal.size Ptr = 8 from rfl]; push_cast; omega)
+        (.inr ⟨by decide, rfl, by rw [show CVal.align Ptr = 8 from rfl]; omega⟩)
+        (by rw [h8]; rfl) (CStr.decode_encode_obj _ _))
+    · rw [List.getElem?_set_ne (Ne.symm hj)] at hv
+      have hq : ∀ {q : Ptr}, FieldIs C (.obj bc oc) ((8 * j : Nat) : Int) Ptr q →
+          FieldIs (wr C bc (oc + ((8 * i : Nat) : Int)) (CVal.encode (Ptr.obj b (o + (v.val : Int)))))
+            (.obj bc oc) ((8 * j : Nat) : Int) Ptr q := fun hq => Tree.fieldIs_wr_apart hq (by
+        rw [h8, show CVal.size Ptr = 8 from rfl]
+        right
+        push_cast
+        omega)
+      rcases h.cols j u w hu hv with h1 | ⟨h1, h2⟩
+      · exact .inl (hq h1)
+      · exact .inr ⟨h1, fun q hq' => hq (h2 q hq')⟩
+
+/-- The state of the function: `Cut` for the caller's memory, over which
+its one local holds `v`. -/
+def Cutting (m : Mem) (bp : Nat) (op : Int) (bc : Nat) (oc : Int) (N : Nat) (b : Nat) (o : Int)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (x : List Aeneas.Std.Usize) (v : Slot) (M : Mem) (a : Nat)
+    (y : List Aeneas.Std.Usize) : Prop :=
+  a ≤ s.val.length ∧
+    ∃ C, Cut m bp op bc oc N b o s x C a y ∧ St (Still C 1) m.blocks.size [v] M
+
+variable {v : Slot}
+
+theorem Cutting.start {p : Aeneas.Std.Usize} (h : Cut m bp op bc oc N b o s x m p.val x)
+    (hS : St (Still m 1) m.blocks.size [v] M) (hp : p.val ≤ s.length) :
+    Cutting m bp op bc oc N b o s x v M p.val x := ⟨hp, m, h, hS⟩
+
+theorem Cutting.place (h : Cutting m bp op bc oc N b o s x v M a y) :
+    (Mem.load Ptr (.obj bp op)).run M = .ok (.obj b (o + (a : Int)), M) := by
+  obtain ⟨-, C, hC, hS⟩ := h
+  exact hS.load_old hC.place
+
+theorem Cutting.byte (h : Cutting m bp op bc oc N b o s x v M a y) :
+    (Mem.load I8 (.obj b (o + (a : Int)))).run M = .ok (Loop.cI8 (Loop.cat s.val a), M) := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  exact hC.load hS ha
+
+theorem Cutting.next (h : Cutting m bp op bc oc N b o s x v M a y) :
+    (Ptr.add (.obj b (o + (a : Int))) 1 1).run M = .ok (.obj b (o + ((a + 1 : Nat) : Int)), M) := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  exact hC.next hS ha
+
+/-- The byte before the cursor. -/
+theorem Cutting.back (h : Cutting m bp op bc oc N b o s x v M (a + 1) y) :
+    (Ptr.add (.obj b (o + ((a + 1 : Nat) : Int))) 1 (SInt.toInt (SInt.ofInt 32 (-1)))).run M =
+      .ok (.obj b (o + (a : Int)), M) := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  exact hC.back hS (by omega)
+
+theorem Cutting.last (h : Cutting m bp op bc oc N b o s x v M (a + 1) y) :
+    (Mem.load I8 (.obj b (o + (a : Int)))).run M = .ok (Loop.cI8 (Loop.cat s.val a), M) := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  exact hC.load hS (by omega)
+
+theorem Cutting.move (h : Cutting m bp op bc oc N b o s x v M a y) {i : Nat}
+    (hi : i ≤ s.val.length) :
+    (∃ r M', (Mem.store (.obj bp op) (Ptr.obj b (o + (i : Int)))).run M = .ok (r, M') ∧
+      Cutting m bp op bc oc N b o s x v M' i y) ∨
+      ∃ e, (Mem.store (.obj bp op) (Ptr.obj b (o + (i : Int)))).run M = .error e ∧ Undefined e := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  rcases hC.move hS hC.size.symm (le_refl 1) i with ⟨r, M', h1, C', h2, h3, -⟩ | h1
+  · exact .inl ⟨r, M', h1, hi, C', h2, h3⟩
+  · exact .inr h1
+
+theorem Cutting.entry (h : Cutting m bp op bc oc N b o s x v M a y) {c : I32} {i : Nat}
+    (hc : SInt.toInt c = (i : Int)) (hi : i ≤ N) : (Ptr.add (.obj bc oc) 8 (SInt.toInt c)).run M =
+      .ok (.obj bc (oc + ((8 * i : Nat) : Int)), M) := by
+  obtain ⟨-, C, hC, hS⟩ := h
+  exact hS.add_old hC.room hc hi
+
+theorem Cutting.put (h : Cutting m bp op bc oc N b o s x v M a y) {i : Nat} (hi : i < N)
+    {p : Aeneas.Std.Usize} (hp : p.val = a) :
+    ∃ M', (Mem.store (.obj bc (oc + ((8 * i : Nat) : Int))) (Ptr.obj b (o + (a : Int)))).run M =
+        .ok ((), M') ∧ Cutting m bp op bc oc N b o s x v M' a (y.set i p) := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  obtain ⟨M', h1, C', h2, h3, -⟩ := hC.put hS hC.size.symm (le_refl 1) hi p
+  rw [hp] at h1
+  exact ⟨M', h1, ha, C', h2, h3⟩
+
+theorem Cutting.get {c : I32} (h : Cutting m bp op bc oc N b o s x (valS I32 (some c)) M a y) :
+    (Mem.load I32 (.obj (m.blocks.size + 0) 0)).run M = .ok (c, M) := by
+  obtain ⟨-, C, -, hS⟩ := h
+  exact hS.load_val (j := 0) rfl
+
+theorem Cutting.set {w : Option I32} (h : Cutting m bp op bc oc N b o s x (valS I32 w) M a y)
+    (c : I32) : ∃ M', (Mem.store (.obj (m.blocks.size + 0) 0) c).run M = .ok ((), M') ∧
+      Cutting m bp op bc oc N b o s x (valS I32 (some c)) M' a y := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  obtain ⟨M', h1, h2⟩ := hS.store_val (x := c) (j := 0) rfl rfl (Loop.size_encode_sint c)
+    (decode_encode_i32 c)
+  exact ⟨M', h1, ha, C, hC, h2⟩
+
+/-- The local as `int col;` leaves it. -/
+theorem Cutting.raw (h : Cutting m bp op bc oc N b o s x (rawS 4 4) M a y) :
+    Cutting m bp op bc oc N b o s x (valS I32 none) M a y := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  exact ⟨ha, C, hC, hS.raw_val I32 (j := 0) rfl⟩
+
+/-- The end of the function. -/
+theorem Cutting.left (h : Cutting m bp op bc oc N b o s x v M a y) {r : I32} {γ : Type}
+    {R : I32 → Mem → γ → Prop} {ps : List Ptr} {z : γ} {t : Aeneas.Std.Result γ}
+    (hps : ps = localsOf m.blocks.size 1) (ht : t = .ok z)
+    (hR : ∀ M', UnchangedIn m M' [(.obj bp op, 8), (.obj bc oc, 8 * N)] →
+      FieldIs M' (.obj bp op) 0 Ptr (.obj b (o + (a : Int))) →
+      ColumnsAre m M' (.obj bc oc) b o x y → R r M' z) : Left ps R r M t := by
+  obtain ⟨ha, C, hC, hS⟩ := h
+  rw [← hC.size] at hS hps
+  refine hS.left hps ht fun M' hU => ?_
+  have hb : ∀ {q : Ptr} {k : Int} {w : Ptr}, FieldIs C q k Ptr w → FieldIs M' q k Ptr w :=
+    fun hq => fieldIs_kept (fun b' o' he => by
+      have hlt := fieldIs_old hq b' o' he
+      rw [hU.2.1 b' hlt, Array.getElem?_eq_getElem hlt]) hq
+  refine hR M' (unchangedIn_unchanged hC.rest hU) (hb hC.place) fun i u w hu hw => ?_
+  rcases hC.cols i u w hu hw with h1 | ⟨h1, h2⟩
+  · exact .inl (hb h1)
+  · exact .inr ⟨h1, fun q hq => hb (h2 q hq)⟩
+
+end
+
+/-- Where a round of the function's loop starts: the port has the cursor,
+its array, and the next column. -/
+def Cutting.Turn (m : Mem) (bp : Nat) (op : Int) (bc : Nat) (oc : Int) (N : Aeneas.Std.Usize)
+    (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (x : List Aeneas.Std.Usize)
+    (p : Option I32 × Unit) (M : Mem)
+    (q : Aeneas.Std.Usize × Aeneas.Std.Array Aeneas.Std.Usize N × Aeneas.Std.Usize) : Prop :=
+  p.1 = none ∧ q.2.2.val ≤ N.val ∧ ∃ c, SInt.toInt c = (q.2.2.val : Int) ∧
+    Cutting m bp op bc oc N.val b o s x (valS I32 (some c)) M q.1.val q.2.1.val
+
+/-- After the loop: the C side has returned what the port has, or goes on
+to `return 1`. -/
+def Cutting.Done (m : Mem) (bp : Nat) (op : Int) (bc : Nat) (oc : Int) (N : Aeneas.Std.Usize)
+    (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (x : List Aeneas.Std.Usize)
+    (p : Option I32 × Unit) (M : Mem) (t : Aeneas.Std.Result
+      (Aeneas.Std.I32 × Aeneas.Std.Usize × Aeneas.Std.Array Aeneas.Std.Usize N)) : Prop :=
+  ∃ (r : I32) (a : Aeneas.Std.Usize) (y : Aeneas.Std.Array Aeneas.Std.Usize N) (v : Slot),
+    (p.1 = some r ∨ p.1 = none ∧ r = 1) ∧ t = .ok (i32 r, a, y) ∧
+      Cutting m bp op bc oc N.val b o s x v M a.val y.val
+
+/-- Where a round of the loop over one column starts. -/
+def Cutting.Inner (m : Mem) (bp : Nat) (op : Int) (bc : Nat) (oc : Int) (N : Nat)
+    (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (x : List Aeneas.Std.Usize)
+    (v : Slot) (y : List Aeneas.Std.Usize) (_ : PUnit) (M : Mem) (a : Aeneas.Std.Usize) : Prop :=
+  Cutting m bp op bc oc N b o s x v M a.val y
+
+/-- After that loop: the port goes on from the byte the cursor stands at. -/
+def Cutting.Skipped {γ : Type} (m : Mem) (bp : Nat) (op : Int) (bc : Nat) (oc : Int) (N : Nat)
+    (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (x : List Aeneas.Std.Usize)
+    (v : Slot) (y : List Aeneas.Std.Usize) (rk : Aeneas.Std.Usize → Aeneas.Std.Result γ)
+    (_ : PUnit) (M : Mem) (t : Aeneas.Std.Result γ) : Prop :=
+  ∃ a : Aeneas.Std.Usize, t = rk a ∧ Cutting m bp op bc oc N b o s x v M a.val y
+
+/-- The loop over one column, whose port is a call that the port goes on
+after. -/
+theorem Cutting.skip {α γ : Type} {m : Mem} {bp bc b N : Nat} {op oc o : Int}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {x y : List Aeneas.Std.Usize} {v : Slot} {M : Mem}
+    {P : α → Mem → Aeneas.Std.Result γ → Prop}
+    {rg : Aeneas.Std.Usize → Aeneas.Std.Result Aeneas.Std.Usize}
+    {rk : Aeneas.Std.Usize → Aeneas.Std.Result γ}
+    {body : Nat → Unit → PUnit → Achates.M (ForInStep PUnit)} {k : Nat → PUnit → Achates.M α}
+    {a : Aeneas.Std.Usize} (h : Cutting m bp op bc oc N b o s x v M a.val y)
+    (hbody : ∀ M (a : Aeneas.Std.Usize), Cutting m bp op bc oc N b o s x v M a.val y →
+      Sim (Round (Cutting.Skipped m bp op bc oc N b o s x v y rk) (fun q => rg q >>= rk)
+        (Cutting.Inner m bp op bc oc N b o s x v y) (fun q : Aeneas.Std.Usize => s.val.length - q.val)
+        (s.val.length - a.val)) (fun f => body f () PUnit.unit) M (rg a >>= rk))
+    (hk : ∀ M (a : Aeneas.Std.Usize), Cutting m bp op bc oc N b o s x v M a.val y →
+      Sim P (fun f => k f PUnit.unit) M (rk a)) :
+    Sim P (fun f => forIn (Fuel.mk f) PUnit.unit (body f) >>= k f) M (rg a >>= rk) := by
+  refine Sim.loop_bind (Cutting.Inner m bp op bc oc N b o s x v y) (fun q : Aeneas.Std.Usize => s.val.length - q.val)
+    (Cutting.Skipped m bp op bc oc N b o s x v y rk) h (fun _ M a h => hbody M a h) ?_
+  rintro _ M ⟨a, ht, h⟩
+  rw [ht]
+  exact hk M a h
+
+/-! ## The port's side -/
+
+/-- The byte goes on the column: C's test and the port's. -/
+theorem above_test (c : Aeneas.Std.U8) :
+    (!decide (SInt.toS 32 (Loop.cI8 c) > (31 : I32))) = true ↔
+      ¬ (Aeneas.Std.UScalar.hcast .I8 c > 31#i8) := by
+  have e : (SInt.toS 32 (Loop.cI8 c)).toInt = c.bv.toInt := Loop.toS_cI8_toInt c
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+  refine not_congr ?_
+  show (31 : I32).toInt < (SInt.toS 32 (Loop.cI8 c)).toInt ↔ (31 : Int) < c.bv.toInt
+  rw [e]
+  exact Iff.rfl
+
+/-- Such a byte is not the string's NUL. -/
+theorem above_lt {l : List Aeneas.Std.U8} {a : Nat}
+    (h : Aeneas.Std.UScalar.hcast .I8 (Loop.cat l a) > 31#i8) : a < l.length := by
+  by_contra hc
+  rw [Loop.cat_ge (Nat.le_of_not_lt hc)] at h
+  exact absurd h (by decide)
+
+/-- C's test for the string's end, and the port's. -/
+theorem stop_test (c : Aeneas.Std.U8) :
+    (SInt.toS 32 (Loop.cI8 c) == (0 : I32)) = true ↔ c = 0#u8 := by
+  have h := Loop.toS_cI8_beq_lit c 0 (by decide)
+  rw [show ((0 : I32)) = (OfNat.ofNat 0 : I32) from rfl, h, decide_eq_true_iff]
+  exact ⟨fun h => Aeneas.Std.UScalar.eq_of_val_eq h, fun h => by rw [h]; rfl⟩
+
+/-- C's test for the tab, and the port's. -/
+theorem tab_test (c : Aeneas.Std.U8) :
+    (SInt.toS 32 (Loop.cI8 c) != (9 : I32)) = true ↔ (c != 9#u8) = true := by
+  rw [Cursor.toS_cI8_bne_lit c 9 (by decide), bne_iff_ne, Bool.not_eq_true',
+    decide_eq_false_iff_not]
+  exact not_congr ⟨fun h => Aeneas.Std.UScalar.eq_of_val_eq h, fun h => by rw [h]; rfl⟩
+
+/-- `col < N`, and the port's test. -/
+theorem column_test {c : I32} {n : Nat} {i : Aeneas.Std.Usize} (h : SInt.toInt c = (i.val : Int))
+    {l : I32} {u : Aeneas.Std.Usize} (hl : SInt.toInt l = (n : Int)) (hu : u.val = n) :
+    (!decide (c < l)) = true ↔ ¬ i < u := by
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+  refine not_congr ?_
+  show SInt.toInt c < SInt.toInt l ↔ i.val < u.val
+  rw [h, hl, hu]
+  omega
+
+/-- The port's `ptr + 1`, for a place before the string's end. -/
+theorem place_next {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : s.length < Aeneas.Std.Usize.max)
+    {p : Aeneas.Std.Usize} (hp : p.val ≤ s.length) :
+    ∃ q : Aeneas.Std.Usize, (p + 1#usize : Aeneas.Std.Result Aeneas.Std.Usize) = .ok q ∧
+      q.val = p.val + 1 := by
+  obtain ⟨q, h1, h2⟩ := Equiv.succ_ok p (by omega)
+  exact ⟨q, h1, h2⟩
+
+/-- The port's `ptr - 1` after it. -/
+theorem place_back {p q : Aeneas.Std.Usize} (h : q.val = p.val + 1) :
+    (q - 1#usize : Aeneas.Std.Result Aeneas.Std.Usize) = .ok p := by
+  obtain ⟨r, h1, h2⟩ := spec_exists (Aeneas.Std.Usize.sub_spec (x := q) (y := 1#usize) (by
+    show 1 ≤ q.val
+    omega))
+  rw [h1]
+  congr 1
+  apply Aeneas.Std.UScalar.eq_of_val_eq
+  have h3 : (1#usize : Aeneas.Std.Usize).val = 1 := rfl
+  omega
+
+theorem column_put {N : Aeneas.Std.Usize} (y : Aeneas.Std.Array Aeneas.Std.Usize N)
+    {i : Aeneas.Std.Usize} (h : i.val < N.val) (p : Aeneas.Std.Usize) :
+    Aeneas.Std.Array.update y i p = .ok (y.set i p) := by
+  obtain ⟨z, hz, hzv⟩ := spec_exists (Aeneas.Std.Array.update_spec y i p (by simpa using h))
+  rw [hz, hzv]
+
+open Lean in
 set_option hygiene false in
-/-- The width of a string on a terminal. `h` is the hypothesis of the
-string and `s` its slice, `mx` the limit, `ho` the hypothesis of the
-caller's pointer `out` and `xo` its value in the port. The callees'
-theorems follow in the order of the C side's calls. `esc` is the static
-object of the escape sequence's first bytes, which are `lit` in the port,
-and `wide` the one that holds the port's constant `one`. -/
-macro "sim_width " m:ident h:ident s:ident &" max " mx:ident &" out " out:ident ho:ident xo:ident
-    &" statics " hst:ident &" init " init:ident &" escape " esc:ident lit:term:max
-    &" wide " wide:ident one:ident
-    &" eat " heat:ident &" cut " hcut:ident &" part " hpart:ident &" valid " hvalid:ident
-    &" look " hlook:ident &" cells " hcell:ident &" next " hnext:ident &" joins " hjoin:ident
-    &" done " hdone:ident &" port " r:ident &" loop " rl:ident &" item " item:ident
-    &" skip " sk:ident &" loop " skl:ident &" cluster " cl:ident &" loop " cll:ident : tactic => do
-  let r1 := mkIdent (rl.getId ++ `eq_1)
+/-- A line cut into `n` columns. The cursor is the string `s` at `b` and
+`o` and the place `pos` in it, with what its hypotheses say (`str`, `pos`,
+`fits`, `at`). The array is `x`, whose bytes are `room`, apart from the
+string's (`away`) and from the cursor's (`apart`). The rest are the port's:
+`skip`, whose loop is `sloop`, moves over one column; `above` is its test of
+a byte; `byte` reads one; and `rloop` is the loop of the function `r`. -/
+macro "sim_columns " &"cursor " b:ident o:ident s:ident pos:ident hs:ident hpos:ident hfits:ident
+    hp:ident &" columns " n:num x:ident hc:ident hcs:ident hcp:ident &" skip " skip:ident
+    &" loop " sloop:ident &" above " above:ident &" byte " at_:ident &" port " r:ident
+    &" loop " rloop:ident : tactic => do
+  let loopEq := mkIdent (rloop.getId ++ `eq_1)
+  let skipEq := mkIdent (sloop.getId ++ `eq_1)
   `(tactic| (
-    have hesc : Equiv.IsCStr $m $esc $lit := by
-      clear * - $hst
-      as_aux_lemma => static_region $hst
-    static_scalar hamb : $wide = $one from $init
+    have h_at : ∀ (s : Aeneas.Std.Slice Aeneas.Std.U8) (i : Aeneas.Std.Usize),
+        $at_ s i = .ok (Equiv.Loop.cat s.val i.val) := by
+      rw [show @$at_ = @rmpv_misc.clib.cstr_at by with_unfolding_all rfl]
+      exact Equiv.Loop.cstr_at_eq
     refine Equiv.Sim.equal ?_
-    obtain ⟨h_size, _, h_ptr, h_len, h_reg⟩ := id $h
-    obtain ⟨b, o, rfl⟩ := Equiv.region_obj h_reg
+    obtain ⟨bp, op, rfl⟩ := Equiv.Cursor.obj_of_fieldIs $hp
+    obtain ⟨bc, oc, rfl, h_room⟩ := $hc
     sim_unfold
     sim_begin
-    sim_lines
-    sim_port [$r:ident]
     sim_norm
+    have h0 := Equiv.Cut.start (N := $n) $hs $hp h_room ($x).property $hcp $hcs
+    refine Equiv.Sim.step_ex (hS.undefine (j := 0) rfl) (fun M hS => ?_)
+    replace h0 := Equiv.Cutting.start h0 hS $hpos
+    clear hS
+    sim_port [$r:ident, Equiv.column_put (N := $n#usize) _ (i := 0#usize) (by decide)]
+    refine Equiv.Sim.step (h0.entry (i := 0) rfl (by decide)) ?_
+    refine Equiv.Sim.step h0.place ?_
+    refine Equiv.Sim.step_ex (h0.put (i := 0) (by decide) rfl) (fun M h1 => ?_)
+    replace h1 := h1.raw
+    refine Equiv.Sim.step_ex (h1.set 1) (fun M h2 => ?_)
     refine Equiv.Sim.loop_end
-      (σ := Aeneas.Std.Slice Aeneas.Std.U8 × Achates.I32 × Aeneas.Std.Usize)
-      (rf := fun x =>
-        $rl (Equiv.i32 $mx) (Aeneas.Std.Slice.len ($s)) ($s) x.1 $xo (Equiv.i32 x.2.1) x.2.2)
-      (fun a M x => a = (x.2.1, .obj b (o + (x.2.2.val : Int))) ∧
-        (x.1.val.length ≠ 0 → x.2.2.val < ($s).val.length) ∧ ∃ v,
-        Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size [Equiv.aggS v, Equiv.rawS 4 4,
-          Equiv.rawS 4 4, Equiv.rawS 16 8, Equiv.rawS 4 4, Equiv.rawS 16 8] M ∧
-        Equiv.Rest ($m) b o ($s).val.length v x.1)
-      (fun x => x.1.val.length)
-      (fun a M r => ∃ y fr, r = .ok (Equiv.i32 a.1, y) ∧
-        ((Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size fr M ∧ y = $xo) ∨
-          ∃ mb, Equiv.St (Equiv.Wrote ($m) 6 [(($out), 8)] mb) ($m).blocks.size fr M ∧
-            ∀ m', Equiv.Unchanged mb m' →
-              Equiv.FieldIs m' $out 0 Achates.Ptr (.obj b (o + (y.val : Int)))))
-      (s := (($s), 0, 0#usize)) ⟨?_, ?_, _, hS, Equiv.Rest.start $h h_ptr⟩ ?_ ?_
-    · exact congrArg (fun x => ((0 : Achates.I32), Achates.Ptr.obj b x))
-          (show o = o + ((0 : Nat) : Int) by omega)
-    · exact fun h => Nat.pos_of_ne_zero h
-    · clear hS
-      rintro _ M ⟨s, w, pp⟩ ⟨rfl, hpp, v, hS, hv⟩
-      dsimp only at hpp hv ⊢
-      have hvw := id hv.1
-      obtain ⟨hv_size, _, hv_ptr, hv_len, hv_reg⟩ := id hvw
-      cases hv.2.1.symm.trans hv_ptr
-      rw [$r1:ident]
-      simp only [Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok]
-      sim_line
-      sim_line
+      (rf := fun q : Aeneas.Std.Usize × Aeneas.Std.Array Aeneas.Std.Usize $n#usize × Aeneas.Std.Usize =>
+        $rloop $s q.1 q.2.1 q.2.2)
+      (s := ($pos, ($x).set 0#usize $pos, 1#usize))
+      (Equiv.Cutting.Turn m bp op bc oc $n#usize $b $o $s ($x).val)
+      (fun q => $n - q.2.2.val)
+      (Equiv.Cutting.Done m bp op bc oc $n#usize $b $o $s ($x).val)
+      ⟨rfl, show (1:ℕ) ≤ $n by decide, 1, rfl, by rw [Aeneas.Std.Array.set_val_eq]; exact h2⟩ ?_ ?_
+    · clear h0 h1 h2 hS
+      rintro ⟨r, u⟩ M ⟨a, y, i⟩ ⟨rfl, hi, c, h_col, h1⟩
+      simp only [] at hi h_col h1
+      rw [$loopEq:ident $s a y i]
+      refine Equiv.Sim.step h1.get ?_
       sim_norm
-      refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
-      · have h0 : s.length = 0 := (Equiv.len_zero_test (Equiv.length_lt _)).mp hc
-        refine Equiv.Sim.leaf (Equiv.Round.done ⟨_, _, ?_, Or.inl ⟨hS, rfl⟩⟩)
-        simp only [h0, decide_true, ite_true]
-      have h0 : s.length ≠ 0 := fun h => hc ((Equiv.len_zero_test (Equiv.length_lt _)).mpr h)
-      replace hpp := hpp h0
-      simp only [h0, decide_false, Bool.false_eq_true, ite_false]
-      refine Equiv.Sim.both_two (Q := fun a M z => ∃ w c v,
-          a = (w, .obj b (o + (z.1.2.2.val : Int))) ∧ z.2 = (Equiv.i32 w, Equiv.i32 c) ∧
-          Equiv.St (Equiv.Still ($m) 6) ($m).blocks.size [Equiv.aggS v,
-            Equiv.valS Achates.I32 (some c), Equiv.rawS 4 4, Equiv.rawS 16 8, Equiv.rawS 4 4,
-            Equiv.rawS 16 8] M ∧
-          Equiv.Rest ($m) b o ($s).val.length v z.1.1.2.1 ∧ z.1.1.2.1.val.length < s.val.length ∧
-          z.1.2.2.val < ($s).val.length) ?_ ?_
-      · refine Equiv.Sim.once_end ?_
-        dsimp only
-        sim_line
-        sim_port [$item:ident]
-        sim_call $heat
-        · exact Equiv.IsCStr.other_local hesc
-        rintro _ M1 ⟨t, s2⟩ hy ⟨hU, rfl, hB, hV⟩
-        obtain ⟨hle2, hsame⟩ := Equiv.eatstart0_len hy
-        obtain ⟨v2, hS, hvw2, hp2⟩ := hS.call_moved rfl hU hB hV hvw hv_ptr
-        simp only [List.set] at hS
-        dsimp only at hB hvw2 hp2
-        have hr2 := hv.next hvw2 hp2 hle2
-        cases t
-        on_goal 2 =>
-          sim_width_escape $m $s port $sk loop $skl cut $hcut
-        have hs2 := hsame rfl
-        subst hs2
-        have hv_ptr2 := hr2.2.1
-        sim_port [Bool.false_eq_true, ite_false]
-        sim_norm
-        simp only [Bool.false_eq_true, ite_false]
-        sim_line
-        have hs2pos : 0 < s2.val.length := Nat.pos_of_ne_zero h0
-        obtain ⟨pos, hpos_eq, hpos⟩ := Equiv.left_ok hr2.2.2
-        have hposlt : pos.val < ($s).val.length := by omega
-        have hposi : o + (($s).val.length : Int) - (s2.val.length : Int) =
-            o + (pos.val : Int) := by omega
-        rw [hposi] at hv_ptr2 ⊢
-        rw [hpos_eq]
-        simp only [Aeneas.Std.bind_ok]
-        sim_call $hpart
-        rintro _ M2 ⟨r, s3⟩ hy3 ⟨hU3, rfl, hB3, hV3⟩
-        dsimp only at hB3 hy3
-        have hlt3 := Equiv.decode_partial_len hy3 (Nat.ne_of_gt hs2pos)
-        obtain ⟨v3, hS, hvw3, hp3⟩ := hS.call_moved rfl hU3 hB3 hV3 hvw2 hv_ptr2
-        simp only [List.set] at hS
-        rw [← hposi] at hp3
-        have hr3 := hr2.next hvw3 hp3 (Nat.le_of_lt hlt3)
-        clear hU hB hV hU3 hB3 hV3 hy hsame hp2 hp3
-        sim_line
-        sim_line
-        obtain ⟨e, he_eq, he⟩ := Equiv.left_ok hr3.2.2
-        have hpe : pos.val ≤ e.val := by omega
-        have hel : e.val ≤ ($s).val.length := by omega
-        have hv_ptr3 := Equiv.ptr_eq hr3.2.1 (show _ = o + (e.val : Int) by omega)
-        simp only [Aeneas.Std.uncurry_apply_pair]
-        sim_test Equiv.i32_neg_test _
-        · sim_width_partial $s valid $hvalid
-        sim_line
-        sim_test (show _ ↔ _ = Aeneas.Std.UScalar.hcast .I32 13#u8 from Equiv.i32_eq_test _ 13)
-        · sim_item hr3 hlt3 hposlt
-        sim_line
-        sim_test (show _ ↔ _ = Aeneas.Std.UScalar.hcast .I32 9#u8 from Equiv.i32_eq_test _ 9)
-        · refine Equiv.Sim.lift (x := Achates.SInt.rem _ _)
-            (fun _ h => Equiv.srem_undef h) fun i3 hi3 => ?_
-          refine Equiv.Sim.lift (x := Achates.SInt.sub _ _)
-            (fun _ h => Equiv.checked_undef h) fun i4 hi4 => ?_
-          rw [Equiv.i32_rem8 hi3, Aeneas.Std.bind_ok, show 8#i32 = Equiv.i32 8 from rfl,
-            Equiv.i32_sub hi4]
-          simp only [Aeneas.Std.bind_ok, Bool.false_eq_true, ite_false]
-          sim_lines
-          sim_item hr3 hlt3 hposlt
-        sim_line
-        sim_test (show _ ↔ _ < 32#i32 from Equiv.i32_lt_test _ 32)
-        · sim_item hr3 hlt3 hposlt
-        sim_line
-        sim_test (show _ ↔ _ ≤ 126#i32 from Equiv.i32_le_test _ 126)
-        · sim_lines
-          sim_item hr3 hlt3 hposlt
-        sim_line
-        sim_width_cluster $m $s statics $hst look $hlook cells $hcell next $hnext joins $hjoin
-          done $hdone port $cl loop $cll
-      · sim_width_sum $s max $mx out $ho
-    · rintro ⟨w, pp⟩ M ⟨y, fr, hr, h⟩
-      rw [hr]
-      sim_norm
-      refine Equiv.Sim.leaf ?_
-      rcases h with ⟨hS, rfl⟩ | ⟨mb, hS, hf⟩
-      · exact hS.left rfl rfl fun M' hU =>
-          ⟨Equiv.Host.unchangedIn_of_unchanged hU _, rfl, Or.inl ⟨hU, rfl⟩⟩
-      · exact hS.left_wrote rfl rfl fun M' hF hU =>
-          ⟨Equiv.unchangedIn_unchanged hF hU, rfl, Or.inr ⟨b, o, h_ptr, hf M' hU⟩⟩))
+      sim_if (Equiv.column_test h_col (l := $n) (u := $n#usize) rfl rfl)
+      · exact Equiv.Sim.leaf (Equiv.Round.done ⟨1, a, y, _, .inr ⟨rfl, rfl⟩, rfl, h1⟩)
+      · have h_lt : i.val < $n := hq
+        sim_step
+        refine Equiv.Sim.assoc ?_
+        sim_flat [$skip:ident, h_at]
+        refine Equiv.Cutting.skip (rg := fun q => $sloop $s q) h1 ?_ ?_
+        · clear h1
+          intro M a h1
+          rw [$skipEq:ident $s a]
+          refine Equiv.Sim.step (Equiv.Cutting.place h1) ?_
+          refine Equiv.Sim.step (Equiv.Cutting.byte h1) ?_
+          sim_flat [h_at, $above:ident, decide_eq_true_eq]
+          sim_if (Equiv.above_test _)
+          · exact Equiv.Sim.leaf (Equiv.Round.done ⟨a, rfl, h1⟩)
+          · have hlt := Equiv.above_lt hq
+            sim_step
+            refine Equiv.Sim.val ?_
+            sim_norm
+            obtain ⟨a1, ha1, ha1v⟩ := Equiv.place_next $hfits (Nat.le_of_lt hlt)
+            refine Equiv.Sim.step (Equiv.Cutting.place h1) ?_
+            refine Equiv.Sim.step (Equiv.Cutting.next h1) ?_
+            refine Equiv.Sim.step_or (Equiv.Cutting.move h1 hlt) ?_
+            intro _ M h1
+            sim_flat [ha1]
+            exact Equiv.Sim.leaf (Equiv.Round.yield a1 rfl (by unfold Equiv.Cutting.Inner; rw [ha1v]; exact h1) (by omega))
+        · clear h1
+          intro M a h1
+          refine Equiv.Sim.assoc ?_
+          refine Equiv.Sim.step (Equiv.Cutting.place h1) ?_
+          refine Equiv.Sim.assoc ?_
+          refine Equiv.Sim.step (Equiv.Cutting.byte h1) ?_
+          sim_flat [h_at]
+          sim_if (Equiv.stop_test _)
+          · refine Equiv.Sim.val ?_
+            sim_norm
+            exact Equiv.Sim.leaf (Equiv.Round.done ⟨0, a, y, _, .inl rfl, rfl, h1⟩)
+          · have hlt := Equiv.Loop.cat_lt_of_ne hq
+            obtain ⟨a1, ha1, ha1v⟩ := Equiv.place_next $hfits (Nat.le_of_lt hlt)
+            refine Equiv.Sim.assoc ?_
+            refine Equiv.Sim.step (Equiv.Cutting.place h1) ?_
+            refine Equiv.Sim.assoc ?_
+            refine Equiv.Sim.step (Equiv.Cutting.next h1) ?_
+            refine Equiv.Sim.assoc ?_
+            refine Equiv.Sim.step_or (Equiv.Cutting.move h1 hlt) ?_
+            intro _ M h1
+            refine Equiv.Sim.assoc ?_
+            refine Equiv.Sim.step (Equiv.Cutting.place h1) ?_
+            refine Equiv.Sim.assoc ?_
+            refine Equiv.Sim.step (Equiv.Cutting.back h1) ?_
+            refine Equiv.Sim.assoc ?_
+            refine Equiv.Sim.step (Equiv.Cutting.last h1) ?_
+            sim_flat [ha1, Equiv.place_back ha1v, h_at]
+            sim_if (Equiv.tab_test _)
+            · refine Equiv.Sim.val ?_
+              sim_norm
+              exact Equiv.Sim.leaf (Equiv.Round.done ⟨0, a1, y, _, .inl rfl, rfl, ha1v ▸ h1⟩)
+            · refine Equiv.Sim.assoc ?_
+              refine Equiv.Sim.step h1.get ?_
+              refine Equiv.Sim.assoc ?_
+              refine Equiv.Sim.step (h1.entry h_col hi) ?_
+              refine Equiv.Sim.assoc ?_
+              refine Equiv.Sim.step (Equiv.Cutting.place h1) ?_
+              refine Equiv.Sim.assoc ?_
+              refine Equiv.Sim.step_ex (h1.put h_lt ha1v) (fun M h1 => ?_)
+              refine Equiv.Sim.val ?_
+              sim_norm
+              refine Equiv.Sim.step h1.get ?_
+              obtain ⟨c1, hc1, hc1v⟩ := Equiv.i32_next h_col (by omega)
+              obtain ⟨i1, hi1, hi1v⟩ := Equiv.usize_next_lt h_lt (by decide)
+              refine Equiv.Sim.lift_ok hc1 ?_
+              refine Equiv.Sim.step_ex (h1.set c1) (fun M h1 => ?_)
+              sim_norm
+              sim_flat [Equiv.column_put y (show i.val < ($n#usize).val from h_lt), hi1]
+              exact Equiv.Sim.leaf (Equiv.Round.yield (a1, y.set i a1, i1) rfl
+                ⟨rfl, by show i1.val ≤ $n; omega, c1, by rw [hc1v, hi1v], by
+                  rw [Aeneas.Std.Array.set_val_eq, ha1v]; exact h1⟩ (by show $n - i1.val < $n - i.val; omega))
+    · clear h0 h1 h2 hS
+      rintro ⟨r, u⟩ M ⟨r1, a, y, v, hr, ht, h1⟩
+      rcases hr with hr | ⟨hr, rfl⟩ <;> simp only [] at hr <;> subst hr <;> sim_norm <;>
+        exact Equiv.Sim.leaf (h1.left rfl ht fun M' hU hp hy => ⟨hU, rfl, hp, hy⟩)))
 
 end Equiv

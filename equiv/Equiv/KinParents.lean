@@ -4,7 +4,7 @@ import Equiv.Parents
 # The parents of all blocks stay blocks
 
 A theorem about a function that frees asks that the parent of every block is
-a block of the memory (`ParentsIn`), of the blocks that have ended too. A
+a block of the memory (`ParentsIn`). A
 caller that made other calls first has it from the runs of those
 (`KeepsParents`), by the rules of `kin_run` for the operations a function
 without an allocation makes.
@@ -97,21 +97,28 @@ theorem KeepsParents.forIn_once {init : β} {f : Unit → β → M (ForInStep β
 
 /-! ## The runtime's operations -/
 
-/-- A block changed in place that keeps its parent. -/
+theorem parentsIn_iff {M : Mem} : ParentsIn M ↔ ∀ (i : Nat) (blk : Block),
+    M.blocks[i]? = some blk → blk.live = true → ∀ q, blk.parent = some q → q < M.blocks.size := by
+  refine ⟨fun h i blk hb hl q hq => ?_, fun h i hi hl q hq =>
+    h i _ (Array.getElem?_eq_getElem hi) hl q hq⟩
+  obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+  exact h i hi hl q hq
+
+/-- A block changed in place that keeps its parent, or ends. -/
 theorem ParentsIn.modify {M : Mem} (hp : ParentsIn M) {b : Nat} {f : Block → Block}
-    (hf : ∀ blk, (f blk).parent = blk.parent) :
+    (hf : ∀ blk, M.blocks[b]? = some blk → (f blk).live = true →
+      blk.live = true ∧ (f blk).parent = blk.parent) :
     ParentsIn { M with blocks := M.blocks.modify b f } := by
-  intro i hi q hq
-  have hi' : i < M.blocks.size := by simpa only [Array.size_modify] using hi
-  show q < (M.blocks.modify b f).size
-  rw [Array.size_modify]
-  have hq' : (M.blocks.modify b f)[i].parent = some q := hq
-  rw [Array.getElem_modify] at hq'
-  split at hq'
+  rw [parentsIn_iff] at hp ⊢
+  intro i blk hb hl q hq
+  simp only [Array.size_modify, Array.getElem?_modify] at hb ⊢
+  split at hb
   · rename_i h
     subst h
-    exact hp _ hi' q ((hf _).symm.trans hq')
-  · exact hp i hi' q hq'
+    obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp hb
+    obtain ⟨h1, h2⟩ := hf x hx hl
+    exact hp _ x hx h1 q (h2.symm.trans hq)
+  · exact hp i blk hb hl q hq
 
 theorem ParentsIn.of_blocks {M M' : Mem} (hp : ParentsIn M) (h : M'.blocks = M.blocks) :
     ParentsIn M' := by
@@ -134,7 +141,7 @@ theorem KeepsParents.storeBytes (p : Ptr) (bs : Array MByte) (al : Nat) :
   cases p with
   | obj b off =>
     exact (hp.modify (f := fun blk => { blk with data := write blk.data off.toNat bs })
-      fun _ => rfl).of_blocks (storeBytes_ok h)
+      fun _ _ h => ⟨h, rfl⟩).of_blocks (storeBytes_ok h)
   | _ =>
     unfold Mem.storeBytes at h
     simp only [StateT.run_bind] at h
@@ -157,17 +164,14 @@ theorem KeepsParents.undefine (p : Ptr) (n : Nat) : KeepsParents (Mem.undefine p
 
 theorem ParentsIn.push {M : Mem} (hp : ParentsIn M) {blk : Block} (hb : blk.parent = none) :
     ParentsIn { M with blocks := M.blocks.push blk } := by
-  intro i hi q hq
-  show q < (M.blocks.push blk).size
-  rw [Array.size_push]
-  have hi' : i < (M.blocks.push blk).size := hi
-  have hq' : (M.blocks.push blk)[i].parent = some q := hq
-  rw [Array.getElem_push] at hq'
-  split at hq'
-  · rename_i h
-    exact Nat.lt_succ_of_lt (hp i h q hq')
-  · rw [hb] at hq'
-    cases hq'
+  rw [parentsIn_iff] at hp ⊢
+  intro i x hx hl q hq
+  simp only [Array.size_push, Array.getElem?_push] at hx ⊢
+  split at hx
+  · cases hx
+    rw [hb] at hq
+    cases hq
+  · exact Nat.lt_succ_of_lt (hp i x hx hl q hq)
 
 theorem KeepsParents.alloca (n al : Nat) : KeepsParents (Mem.alloca n al) :=
   fun _ _ _ hp h => ParentsIn.of_blocks (hp.push rfl) (alloc_ok h).2
@@ -182,7 +186,7 @@ theorem KeepsParents.popFrame (ps : List Ptr) : KeepsParents (Mem.popFrame ps) :
     rw [List.foldl_cons]
     cases p with
     | obj b off =>
-      exact ih { M with blocks := M.blocks.modify b kill } (hp.modify fun _ => rfl)
+      exact ih { M with blocks := M.blocks.modify b kill } (hp.modify fun _ _ h => by cases h)
     | _ => exact ih M hp
 
 theorem KeepsParents.live (p : Ptr) : KeepsParents (Ptr.live p) :=

@@ -21,6 +21,7 @@ impl Sides {
             rebuffer::rebuffer(st, c_def, &self.c_defs, &self.relations);
         }
         shape::parents::reached(st, c_def, &self.c_defs);
+        shape::strlist::counted(st, c_def, &self.c_defs);
         opened::open(st, c, r_def, &self.structs, &self.project.r_root);
         if inside {
             inner::frame(st);

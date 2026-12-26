@@ -4,8 +4,8 @@
 use std::fmt::Write as _;
 
 use super::{
-    Arg, Conv, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, intout, printf,
-    read_only, tabuf, taroom, truthout, viewpos,
+    Arg, Conv, Leaves, Param, Res, Signature, apply, bstrref, byref, columns, cursor, inplace,
+    intout, printf, read_only, stolen, strlist, tabuf, taroom, truthout, viewpos,
 };
 use crate::equiv::{cstr_views, errno};
 
@@ -68,6 +68,10 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
         Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
         Res::Unit => (None, "no"),
         Res::CStr => (Some(format!("Equiv.IsCStr m' r {y}.slice")), "C string"),
+        Res::CBytes => (
+            Some(format!("Equiv.IsCStr m' r {y}")),
+            "C string argument or literal",
+        ),
         Res::OptCStr => (
             Some(format!("Equiv.OptCStr m' r ({y}.map (·.val))")),
             "optional C string",
@@ -105,7 +109,7 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
         // `truthout::relation` relates it, with the frame.
         Res::Carried => (None, "truth value"),
         Res::StrList => (
-            Some(format!("Equiv.NewStrList m m' r {y}.val")),
+            Some(strlist::result_text(&format!("{y}.val"))),
             "list of C strings",
         ),
         Res::Printf => (Some(printf::relation(y)), "printf count"),
@@ -148,6 +152,7 @@ fn given_back(
         Arg::BstrBytes => written(inplace::back_text(p, yk), "bstr's bytes"),
         Arg::IntOut(ty) => written(intout::back_text(p, ty, yk), "integer"),
         Arg::ViewPos => written(viewpos::back_text(&sig.params, p, yk), "position"),
+        Arg::Columns => written(columns::back_text(&sig.params, p, yk), "columns"),
         _ => (
             Some(format!("({name}, s_{name}.length + 1)")),
             format!("Equiv.IsCStr m' {name} {yk}"),
@@ -191,25 +196,22 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
         .filter_map(|&k| sig.params.get(k))
         .find(|p| p.arg == Arg::TaBstr)
         .or_else(|| room.map(|(p, _)| p));
-    // The frame of a call that also writes the regions `extra`. A call
-    // that returns a list it allocated also allocates its strings, under
-    // the list.
+    // The frame of a call that also writes the regions `extra`.
     let frame = |extra: &[String]| match (buffer, parent) {
-        (None, _) if sig.result == Res::StrList && regions.is_empty() && extra.is_empty() => {
-            format!(
-                "Equiv.Made m m' {}",
-                parent.map_or("Achates.Ptr.null", |p| p.name)
-            )
-        }
         (Some(b), _) if extra.is_empty() => tabuf::frame(b),
         (Some(b), _) => truthout::buffer_frame(b, extra),
         // The strings the world gave it stay, too.
-        (None, Some(p)) if sig.given_strings => format!(
+        (None, Some(p)) if sig.leaves == Leaves::GivenStrings => format!(
             "{}m m' {} [{}]",
             errno::GROWN_WORLD,
             p.name,
             [&regions[..], extra].concat().join(", ")
         ),
+        (None, Some(p))
+            if sig.leaves == Leaves::Unmoved && regions.is_empty() && extra.is_empty() =>
+        {
+            stolen::frame(p)
+        }
         (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
             format!("Equiv.Grown m m' {}", p.name)
         }
@@ -229,6 +231,10 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
         Some((p, carry)) => {
             let (frame, rel, kind) = truthout::relation(p, carry, &y, buffer.is_some(), &frame);
             (frame, Some(rel), kind.to_owned())
+        }
+        // The relation of a new list says what else the memory holds.
+        None if sig.result == Res::StrList && buffer.is_none() && regions.is_empty() => {
+            (None, rel, format!("{kind} result"))
         }
         None => (Some(frame(&[])), rel, format!("{kind} result")),
     };

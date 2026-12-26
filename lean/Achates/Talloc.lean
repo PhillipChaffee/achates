@@ -95,7 +95,9 @@ def ta_free_children (p : Ptr) : M Unit := do
 
 /-- Always moves the allocation to a new block, so every pointer into the
 old one becomes dangling, as C says it may. Children, parent and destructor
-follow the allocation. -/
+follow the allocation. Its children are the live blocks that name it: a
+block that was freed is on no list of children, and nothing reads the parent
+the model keeps of it. -/
 def ta_realloc_size (parent p : Ptr) (size : U64) : M Ptr := do
   if size.toNat ≥ Mem.allocLimit then unsupported s!"allocation of {size.toNat} bytes"
   if size.toNat = 0 then
@@ -109,7 +111,7 @@ def ta_realloc_size (parent p : Ptr) (size : U64) : M Ptr := do
   Mem.storeBytes q (old.data.extract 0 (min old.data.size size.toNat))
   modify fun m => { m with blocks := (m.blocks.modify nb fun blk =>
       { blk with parent := old.parent, dtor := old.dtor }).map fun blk =>
-        if blk.parent == some b then { blk with parent := some nb } else blk }
+        if blk.live && blk.parent == some b then { blk with parent := some nb } else blk }
   Mem.popFrame [p]
   pure q
 

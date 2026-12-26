@@ -26,6 +26,7 @@ import Equiv.Proved.bstr_split_tok
 import Equiv.Proved.bstr_startswith
 import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
+import Equiv.SimScan
 import Equiv.SlotView
 import Equiv.Views
 
@@ -70,24 +71,12 @@ theorem mp_split_proto.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.Sta
   have h_bstr_find0 := @mp_split_proto.callee_bstr_find0
   have h_mp_isalpha := @mp_split_proto.callee_mp_isalpha
   have h_mp_isalnum := @mp_split_proto.callee_mp_isalnum
-  have h_count (s n : Aeneas.Std.Slice Aeneas.Std.U8) : ∀ (i : Aeneas.Std.I32), 0 ≤ i.val → ∀ p, rmpv_stream.rmpv_misc.bstr.bstr_find_loop s n i = .ok p → p.val < s.val.length := by
-    rust_count_below (rf := fun i => rmpv_stream.rmpv_misc.bstr.bstr_find_loop s n i) (len := s.val.length) (eq := rmpv_stream.rmpv_misc.bstr.bstr_find_loop.eq_1)
-  have h_below (s n : Aeneas.Std.Slice Aeneas.Std.U8) (p : Aeneas.Std.I32) (h : rmpv_stream.rmpv_misc.bstr.bstr_find0 s n = .ok p) : p.val < s.val.length := by
-    rust_last_call h [rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_find]
-    exact h_count _ _ _ (by decide) _ h
-  have h_literal : Equiv.IsCStr m Stream.Statics.str_156 (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [ 58#u8, 47#u8, 47#u8 ])) := by
-    static_region h_statics
-  bstr_cases h_path
-  ev_run [Stream.Misc.Path_utils_c.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_is_url] (s_path.val.length + 1)
-  have h_top := h_below _ _ _ (by assumption)
-  loop_run
-  rust_i32 r_bstr_find0 as top
-  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_stream.rmpv_misc.path_utils.mp_is_url_loop s_path top i)
-    (inv := fun (b : Option Bool × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0, Equiv.Unchanged { m with blocks := m.blocks.push { data := d0, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_path_b h_path_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_path.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ top.val)
-    (post := fun (b : Option Bool × Achates.I32) m' (y : Bool) => ∃ (d0 : Array Achates.MByte) (r : Option Bool) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := m.blocks.push { data := d0, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some y ∨ (r = none ∧ y = true)))
-    (measure := fun i => (top.val - i.val).toNat) (start := 0#i32)
-    (eq := rmpv_stream.rmpv_misc.path_utils.mp_is_url_loop.eq_1) (out := y) [Stream.Misc.Path_utils_c.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_is_url]
-  loop_run
+  static_strings [Stream.Statics.str_156, rmpv_stream.rmpv_misc.path_utils.mp_is_url]
+  rw [show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl] at h_bstr_find0
+  rw [show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl] at h_mp_isalpha
+  rw [show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl] at h_mp_isalnum
+  rw [show @rmpv_stream.rmpv_misc.path_utils.mp_is_url = @rmpv_misc.path_utils.mp_is_url by with_unfolding_all rfl]
+  sim_scan h_path path s_path find h_bstr_find0 first h_mp_isalpha then h_mp_isalnum port rmpv_misc.path_utils.mp_is_url loop rmpv_misc.path_utils.mp_is_url_loop search rmpv_misc.bstr.bstr_find0 rmpv_misc.bstr.bstr_find rmpv_misc.bstr.bstr_find_loop
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in

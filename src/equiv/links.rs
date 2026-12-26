@@ -156,7 +156,9 @@ pub(crate) const STR_LIST: &str = "Equiv.Host.strList";
 /// What [`STR_LIST`] claims, in words.
 const STR_LIST_WORDS: &str = "returns a new talloc array under NULL that holds the names the \
                               world's method of the same name returns, in its order, as C \
-                              strings with no NUL byte inside, and then NULL, and changes no \
+                              strings with no NUL byte inside, each an allocation under the \
+                              array, and then NULL; there are fewer than 4096, each shorter \
+                              than 4096 bytes; it leaves nothing else it made, and changes no \
                               block of the model's memory it did not make";
 
 /// The contracts of `av_random_bytes` and of mpv's raw clock

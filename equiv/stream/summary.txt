@@ -1,12 +1,15 @@
-C functions (selection and header helpers): 154
-paired with a Rust function: 147
-theorems generated: 114
-theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 6 (normalize_url, bstr_equals0, bstr_equals, open2, bstr_sanitize_utf8_latin1, mp_iconv_to_utf8)
-theorems with callees given their emitted definitions: 49
-theorems that assume contracts about callees: 60
+C functions (selection and header helpers): 155
+paired with a Rust function: 148
+theorems generated: 121
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 8 (header_to_utf8, mp_parse_content_disposition, normalize_url, bstr_equals0, bstr_equals, open2, bstr_sanitize_utf8_latin1, mp_iconv_to_utf8)
+theorems with callees given their emitted definitions: 53
+theorems that assume contracts about callees: 65
+    1  generated: C string and bstr and logger and scalar and unread talloc parent arguments and the outside world, C string argument or literal result
     1  generated: C string and bstr and scalar and unread logger arguments, allocated bstr or none result
+    1  generated: C string and bstr and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result
     5  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
+    1  generated: C string and optional C string and talloc parent arguments, C string result
     3  generated: C string and talloc parent arguments, C string result
     1  generated: C string arguments and the outside world, scalar result
     1  generated: C string arguments, bstr view result
@@ -20,6 +23,8 @@ theorems that assume contracts about callees: 60
     1  generated: bstr and bstr output arguments, scalar result, bstr given back
     1  generated: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back
     2  generated: bstr and scalar arguments, bstr view result
+    1  generated: bstr and scalar arguments, scalar result
+    1  generated: bstr and struct pointer and talloc parent arguments and the outside world, optional C string result
     1  generated: bstr and struct pointer arguments, scalar result, struct given back
     1  generated: bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back
     2  generated: bstr and talloc parent arguments, C string result
@@ -34,6 +39,8 @@ theorems that assume contracts about callees: 60
     9  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back
+    1  generated: columns output and cursor arguments, scalar result, cursor given back, columns given back
+    1  generated: logger arguments and the outside world, no result
     2  generated: no arguments and the outside world, list of C strings result
     1  generated: scalar and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result, struct given back
    13  generated: scalar and struct pointer arguments and the outside world, scalar result, struct given back
@@ -53,48 +60,39 @@ theorems that assume contracts about callees: 60
     7  generated: struct pointer arguments, scalar result, struct given back
     1  generated: talloc parent arguments, allocated struct result
     1  no template yet: `args`'s member `special_arg` may hold `Concat`'s structs, and the C side calls functions through pointers: the relation of that record relates the structs' members, not the backends their function pointers run
-    1  no template yet: argument `ptr<const char:i8>` ↔ `Option`
-    1  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`
     1  no template yet: argument `ptr<struct mp_cancel>` ↔ `cancel.Cancel`
     4  no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`
-    2  no template yet: logger: the C side takes a `struct mp_log`, which the port drops
     1  no template yet: parameter lists differ: C has 2, Rust has 1
     1  no template yet: parameter lists differ: C has 3, Rust has 2
     2  no template yet: parameter lists differ: C has 4, Rust has 3
     2  not generated: `vsnprintf`'s contract names the port's `..`, which this selection's translation does not have
     1  not generated: a callee left a parameter has no contract
    14  not generated: callees with neither a definition nor a contract
-    1  not generated: the C side is not emitted
-    1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
     7  not matched: no `..` in the Aeneas output
 proved at tier 0: 0
 proved at tier 1: 2
 proved at tier 2: 0
 proved at tier 3: 0
 proved at tables: 0
-proved at loop: 12
+proved at loop: 28
 proved at tier 2m: 0
 proved at enum: 1
 proved at transport: 23
 proved at struct: 26
 proved at alloc: 5
 proved at chain: 7
-outcomes from the cache, not run again: 112
+outcomes from the cache, not run again: 119
 tries this run: 2 (2 theorems with one, 0 with two)
-open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own
 open:   6  budget: out of heartbeats at the top tier for its shape
-open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB
-/root/.local/lean/bin/lean: line 33: 10128 Killed                  "$real" "$@" 9>&-
-open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB
-/root/.local/lean/bin/lean: line 33: 15855 Killed                  "$real" "$@" 9>&-
-open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
-open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3003052 kB
+/root/.local/lean/bin/lean: line 33: 22424 Killed                  "$real" "$@" 9>&-
+open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3042440 kB
+/root/.local/lean/bin/lean: line 33: 14887 Killed                  "$real" "$@" 9>&-
 open:  21  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: generated, proved at loop, 1 try (loop), cached
-parse_line -> rmpv_stream.cookies.parse_line: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`
-load_cookies_from -> rmpv_stream.cookies.load_cookies_from: no template yet: logger: the C side takes a `struct mp_log`, which the port drops
+parse_line -> rmpv_stream.cookies.parse_line: generated, proved at loop, 1 try (loop), cached
+load_cookies_from -> rmpv_stream.cookies.load_cookies_from: no template yet: parameter lists differ: C has 4, Rust has 3
 cookies_lavf -> rmpv_stream.cookies.cookies_lavf: not generated: callees with neither a definition nor a contract (ta_talloc_asprintf_append_buffer)
 ta_oom_p -> -: not matched: no `rmpv_stream.ta.ta_oom_p` in the Aeneas output
 mp_icy_new -> rmpv_stream.network.mp_icy_new: generated, proved at alloc, 1 try (alloc), cached
@@ -104,8 +102,8 @@ mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct,
 mp_icy_process -> rmpv_stream.network.mp_icy_process: not generated: `vsnprintf`'s contract names the port's `rmpv_stream.rmpv_misc.cprintf.vsnprintf`, which this selection's translation does not have
 mp_icy_get_metadata -> rmpv_stream.network.mp_icy_get_metadata: not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)
 mp_parse_icy_metadata -> rmpv_stream.network.mp_parse_icy_metadata: not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)
-header_to_utf8 -> rmpv_stream.network.header_to_utf8: no template yet: parameter lists differ: C has 4, Rust has 3
-mp_parse_content_disposition -> rmpv_stream.network.mp_parse_content_disposition: not generated: the C side is not emitted
+header_to_utf8 -> rmpv_stream.network.header_to_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_mp_msg, contract_strcasecmp
+mp_parse_content_disposition -> rmpv_stream.network.mp_parse_content_disposition: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_av_log2, contract_strncasecmp_misc, contract_memrchr, contract_mp_get_config_group_get_meta_cp, contract_mp_msg, contract_strcasecmp
 bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport), cached
 bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport), cached
 bstr_eatstart0 -> rmpv_stream.rmpv_misc.bstr.bstr_eatstart0: generated, proved at transport, 1 try (transport), cached
@@ -114,13 +112,13 @@ bstrcasecmp0 -> rmpv_stream.rmpv_misc.bstr.bstrcasecmp0: generated, proved at tr
 bstrto0 -> rmpv_stream.rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
 bstrdup0 -> rmpv_stream.rmpv_misc.bstr.bstrdup0: generated, proved at transport, 1 try (transport), cached
 hex2dec -> rmpv_stream.stream.hex2dec: generated, proved at enum, 1 try (enum), cached
-mp_url_unescape_inplace -> rmpv_stream.stream.mp_url_unescape_inplace: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
-mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own
-mp_url_escape -> rmpv_stream.stream.mp_url_escape: no template yet: argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`
+mp_url_unescape_inplace -> rmpv_stream.stream.mp_url_unescape_inplace: generated, proved at loop, 1 try (loop), cached
+mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: generated, proved at loop, 1 try (loop), cached
+mp_url_escape -> rmpv_stream.stream.mp_url_escape: generated, proved at loop, 1 try (loop), cached
 match_proto -> rmpv_stream.stream.match_proto: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1), cached
-ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB
-/root/.local/lean/bin/lean: line 33: 10128 Killed                  "$real" "$@" 9>&-
+ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3042440 kB
+/root/.local/lean/bin/lean: line 33: 14887 Killed                  "$real" "$@" 9>&-
 stream_resize_buffer -> rmpv_stream.stream.stream_resize_buffer: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_mp_msg
 stream_create_instance -> rmpv_stream.stream.stream_create_instance: no template yet: parameter lists differ: C has 3, Rust has 2
 stream_create_with_args -> rmpv_stream.stream.stream_create_with_args: no template yet: parameter lists differ: C has 2, Rust has 1
@@ -137,8 +135,8 @@ stream_write_buffer -> rmpv_stream.stream.stream_write_buffer: generated, open a
 stream_skip_read -> rmpv_stream.stream.stream_skip_read: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_concat_c_fill_buffer, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_write, contract_avio_read_partial, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_mp_cancel_test
 stream_drop_buffers -> rmpv_stream.stream.stream_drop_buffers: generated, proved at struct, 1 try (struct), cached; assumes contract_mp_msg
 stream_rebase_position -> rmpv_stream.stream.stream_rebase_position: generated, proved at struct, 1 try (struct), cached; assumes contract_mp_msg
-stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB
-/root/.local/lean/bin/lean: line 33: 15855 Killed                  "$real" "$@" 9>&-; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_lseek_lseek_set, contract_avio_size, contract_avio_seek, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test, contract_mp_msg
+stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3003052 kB
+/root/.local/lean/bin/lean: line 33: 22424 Killed                  "$real" "$@" 9>&-; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_lseek_lseek_set, contract_avio_size, contract_avio_seek, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test, contract_mp_msg
 stream_seek -> rmpv_stream.stream.stream_seek: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
 stream_seek_skip -> rmpv_stream.stream.stream_seek_skip: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
 stream_control -> rmpv_stream.stream.stream_control: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.control: no template yet: argument `ptr<void>` ↔ `backend.ControlArg`)
@@ -148,9 +146,9 @@ stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: generated, open after 1 t
 stream_read_complete -> rmpv_stream.stream.stream_read_complete: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_concat_c_fill_buffer, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_write, contract_avio_read_partial, contract_avio_size, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_mp_cancel_test
 stream_read_file -> rmpv_stream.stream.stream_read_file: no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`
 stream_read_file2 -> rmpv_stream.stream.stream_read_file2: no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`
-stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: generated, open after 1 try (tier 1), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
-stream_print_proto_list -> rmpv_stream.stream.stream_print_proto_list: no template yet: logger: the C side takes a `struct mp_log`, which the port drops
-stream_has_proto -> rmpv_stream.stream.stream_has_proto: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+stream_print_proto_list -> rmpv_stream.stream.stream_print_proto_list: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_mp_msg
+stream_has_proto -> rmpv_stream.stream.stream_has_proto: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
 bstr_startswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_startswith0: generated, proved at transport, 1 try (transport), cached
 bstr_startswith -> rmpv_stream.rmpv_misc.bstr.bstr_startswith: generated, proved at transport, 1 try (transport), cached
 stream_tell -> rmpv_stream.stream.stream_tell: generated, proved at struct, 1 try (struct), cached
@@ -183,9 +181,9 @@ fill_buffer -> rmpv_stream.stream_file.fill_buffer: generated, open after 1 try 
 write_buffer -> rmpv_stream.stream_file.write_buffer: generated, proved at struct, 1 try (struct), cached; assumes contract_write
 seek -> rmpv_stream.stream_file.seek: generated, proved at struct, 1 try (struct), cached; assumes contract_lseek_lseek_set
 s_close -> rmpv_stream.stream_file.s_close: generated, proved at struct, 1 try (struct), cached; assumes contract_close
-mp_file_url_to_filename -> rmpv_stream.stream_file.mp_file_url_to_filename: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp_misc
-mp_file_get_path -> rmpv_stream.stream_file.mp_file_get_path: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp_misc
-check_stream_network -> rmpv_stream.stream_file.check_stream_network: generated, open after 1 try (tier 1), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_fstatfs
+mp_file_url_to_filename -> rmpv_stream.stream_file.mp_file_url_to_filename: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_file_get_path -> rmpv_stream.stream_file.mp_file_get_path: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+check_stream_network -> rmpv_stream.stream_file.check_stream_network: generated, proved at loop, 1 try (loop), cached; assumes contract_fstatfs
 open_f -> rmpv_stream.stream_file.open_f: not generated: callees with neither a definition nor a contract (__errno_location)
 fill_buffer -> rmpv_stream.stream_lavf.fill_buffer: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_avio_read_partial
 write_buffer -> rmpv_stream.stream_lavf.write_buffer: not generated: callees with neither a definition nor a contract (avio_flush)
@@ -195,9 +193,9 @@ close_f -> rmpv_stream.stream_lavf.close_f: generated, proved at struct, 1 try (
 control -> rmpv_stream.stream_lavf.control: not generated: callees with neither a definition nor a contract (av_opt_get)
 interrupt_cb -> rmpv_stream.stream_lavf.interrupt_cb: generated, proved at struct, 1 try (struct), cached; assumes contract_mp_cancel_test
 mp_setup_av_network_options -> rmpv_stream.stream_lavf.mp_setup_av_network_options: not generated: callees with neither a definition nor a contract (av_dict_set)
-get_safe_protocols -> rmpv_stream.stream_lavf.get_safe_protocols: generated, open after 1 try (tier 1), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
-get_unsafe_protocols -> rmpv_stream.stream_lavf.get_unsafe_protocols: generated, open after 1 try (tier 1), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
-normalize_url -> rmpv_stream.stream_lavf.normalize_url: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+get_safe_protocols -> rmpv_stream.stream_lavf.get_safe_protocols: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+get_unsafe_protocols -> rmpv_stream.stream_lavf.get_unsafe_protocols: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+normalize_url -> rmpv_stream.stream_lavf.normalize_url: generated, proved at loop, 1 try (loop), cached
 open_f -> rmpv_stream.stream_lavf.open_f: not generated: callees with neither a definition nor a contract (av_dict_free)
 read_icy -> rmpv_stream.stream_lavf.read_icy: not generated: callees with neither a definition nor a contract (av_opt_get)
 bstr_equals0 -> rmpv_stream.rmpv_misc.bstr.bstr_equals0: generated, proved at transport, 1 try (transport), cached
@@ -228,6 +226,7 @@ mp_isalpha -> rmpv_stream.rmpv_misc.ctype.mp_isalpha: generated, proved at trans
 mp_isdigit -> rmpv_stream.rmpv_misc.ctype.mp_isdigit: generated, proved at transport, 1 try (transport), cached
 mp_islower -> rmpv_stream.rmpv_misc.ctype.mp_islower: generated, proved at transport, 1 try (transport), cached
 mp_isupper -> rmpv_stream.rmpv_misc.ctype.mp_isupper: generated, proved at transport, 1 try (transport), cached
+bstrrchr -> rmpv_stream.rmpv_misc.bstr.bstrrchr: generated, proved at loop, 2 tries (transport, then loop), cached; assumes contract_memrchr
 bstr_find -> rmpv_stream.rmpv_misc.bstr.bstr_find: generated, proved at transport, 1 try (transport), cached
 bstr_splice -> rmpv_stream.rmpv_misc.bstr.bstr_splice: generated, proved at transport, 1 try (transport), cached
 bstr_strip_linebreaks -> rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop), cached
@@ -245,7 +244,7 @@ bstr_endswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_endswith0: generated, proved a
 bstr_endswith -> rmpv_stream.rmpv_misc.bstr.bstr_endswith: generated, proved at transport, 1 try (transport), cached
 mp_charset_is_utf8 -> rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_strcasecmp
 ms_bom_guess -> rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess: generated, proved at loop, 1 try (loop), cached
-mp_charset_guess -> rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess: not generated: the port calls mp_msg through its outside world, which the Rust side does not take
+mp_charset_guess -> rmpv_stream.network.charset_guess: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_msg, contract_strcasecmp
 mp_iconv_to_utf8 -> rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
 mp_append_utf8_bstr -> rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
 
@@ -281,13 +280,15 @@ contract_getenv: `getenv` (the outside world, `contract_getenv`, `Equiv.Host.get
 contract_lseek_lseek_end: `lseek` (the outside world, `contract_lseek_lseek_end`, `Equiv.Host.lseekEnd`) with offset 0 and `SEEK_END`, returns what the world's `lseek_end` returns, and writes no byte of the model's memory
 contract_lseek_lseek_set: `lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory
 contract_m_option_parse: `m_option_parse` (a function of the port that takes the world, `contract_m_option_parse`, `Equiv.Host.optionParseByteSize`) called with an option whose `type` is `&m_option_type_byte_size` and whose `flags`, `validate` and `help` are 0 or NULL, `struct bstr`s that hold the port's name and text, and a pointer to an `int64_t` that holds the port's `dst`, returns what the port's `parse_byte_size` returns, writes no byte of the model's memory but the 8 at `dst`, and leaves there the value the port returns; the C logger and the port's are not related
+contract_memrchr: `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing
 contract_mp_cancel_get_fd: `mp_cancel_get_fd` (the outside world, `contract_mp_cancel_get_fd`, `Equiv.Host.cancelGetFd`) returns the descriptor the world's `mp_cancel_get_fd` returns for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory
 contract_mp_cancel_test: `mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory
 contract_mp_cancel_wait: `mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory
 contract_mp_get_config_group_get_access_references: `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.configAccessReferences`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `access_references` (a `bool` at byte 72)
+contract_mp_get_config_group_get_meta_cp: `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL
 contract_mp_get_config_group_get_stream_opts: `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configStream`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)
-contract_mp_get_lavf_demuxers: `mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make
-contract_mp_get_lavf_protocols: `mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make
+contract_mp_get_lavf_demuxers: `mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make
+contract_mp_get_lavf_protocols: `mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make
 contract_mp_log_new: `mp_log_new` (the outside world, `contract_mp_log_new`, `Equiv.Host.logNew`) returns whenever the world's `mp_log_new` returns, given the bytes of the name, and writes no byte of the model's memory; the C logger and the port's are not related
 contract_mp_msg: `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related
 contract_mp_msg_set_max_level: `mp_msg_set_max_level` (the outside world, `contract_mp_msg_set_max_level`, `Equiv.Host.msgSetMaxLevel`) returns whenever the world's `mp_msg_set_max_level` returns, given the same level, and writes no byte of the model's memory; the C logger and the port's are not related

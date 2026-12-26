@@ -75,8 +75,8 @@ def GrownBut (m : Mem) (n : Nat) (M : Mem) (p q : Ptr) (rs : List (Ptr × Nat)) 
     (∀ j : Nat, ApartAt (.obj i j) 1 p 16 → (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) →
       blk'.data[j]? = m.blocks[i].data[j]?) ∧
     (blk'.parent = m.blocks[i].parent ∨
-      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q) ∨
-      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j)) ∧
+      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q ∧ m.blocks[i].live = true) ∨
+      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j ∧ m.blocks[i].live = true)) ∧
   (∀ i (h : i < M.blocks.size), (m.blocks.size + n ≤ i ∨ parentOf q = some i) →
     M.blocks[i].live = true → M.blocks[i].kind = .talloc)
 
@@ -161,16 +161,16 @@ theorem GrownBut.grow {q1 : Ptr} {rs2 : List (Ptr × Nat)} (h : GrownBut m n M p
     refine ⟨b2, hb2, l2.trans l1, r2.trans r1, a2.trans a1, k2.trans k1, d2.trans d1,
       s2.trans s1, fun j hj hr => (x2 j hj (hrs i j hi hr)).trans (x1 j hj hr), ?_⟩
     rcases p1 with p1 | p1 | p1
-    · rcases p2 with p2 | ⟨hsm, p2⟩ | ⟨j, p2, hj⟩
+    · rcases p2 with p2 | ⟨hsm, p2, hlv⟩ | ⟨j, p2, hj, hlv⟩
       · exact .inl (p2.trans p1)
       · cases hq1' : parentOf q1 with
         | none => rw [hq1'] at hsm; cases hsm
         | some j =>
           rw [hq1'] at p2
           rcases hfr j hq1' with h | h
-          · exact .inr (.inl ⟨by rw [h]; rfl, by rw [← p1, p2, h]⟩)
-          · exact .inr (.inr ⟨j, by rw [← p1, p2], h⟩)
-      · exact .inr (.inr ⟨j, by rw [← p1, p2], by omega⟩)
+          · exact .inr (.inl ⟨by rw [h]; rfl, by rw [← p1, p2, h], l1 ▸ hlv⟩)
+          · exact .inr (.inr ⟨j, by rw [← p1, p2], h, l1 ▸ hlv⟩)
+      · exact .inr (.inr ⟨j, by rw [← p1, p2], by omega, l1 ▸ hlv⟩)
     · exact .inr (.inl p1)
     · exact .inr (.inr p1)
   · by_cases hi1 : M.blocks.size ≤ i
@@ -418,7 +418,7 @@ theorem TaGrownIn.apartBlock {b : Nat} {o : Int} {rs : List (Ptr × Nat)}
     | obj b' o' => rw [hr1] at h1; exact Or.inl fun he => h1 (by rw [he]; rfl)
     | _ => trivial
   · rw [hn] at pp
-    rcases pp with h | ⟨h1, h2⟩ | ⟨j, h, -⟩
+    rcases pp with h | ⟨h1, h2, -⟩ | ⟨j, h, -⟩
     · exact h
     · rw [← h2] at h1; cases h1
     · cases h

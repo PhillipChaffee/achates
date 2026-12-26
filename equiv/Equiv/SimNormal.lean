@@ -66,31 +66,26 @@ theorem St.calm_still {m M : Mem} {n k : Nat} {fr : List Slot} (hS : St (Calm m 
 caller's are. -/
 def CalmIn (m : Mem) (n : Nat) (M : Mem) : Prop := Calm m n M ∧ (ParentsIn m → ParentsIn M)
 
+theorem same_parent {M : Mem} {b : Nat} {f : Block → Block}
+    (hf : ∀ blk, M.blocks[b]? = some blk → { f blk with data := blk.data } = blk) :
+    ∀ blk, M.blocks[b]? = some blk → (f blk).live = true →
+      blk.live = true ∧ (f blk).parent = blk.parent := fun blk hb hl =>
+  ⟨(congrArg Block.live (hf blk hb) :).symm.trans hl, (congrArg Block.parent (hf blk hb) :)⟩
+
 theorem Begin.calm_in {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat}
     (hn : fr.length = n) : St (CalmIn m n) m.blocks.size fr M := by
   have hS := h.calm hn
-  refine ⟨⟨hS.world, fun hp i hi q hq => ?_⟩, hS.slots, fun M' j f hj hf hW =>
-    ⟨hS.keep M' j f hj hf hW.1, fun hp i hi q hq => ?_⟩⟩
-  · by_cases h1 : i < m.blocks.size
-    · have h2 := h.old i h1
-      rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem h1, Option.some.injEq] at h2
-      rw [h2] at hq
-      have := hp i h1 q hq
-      have := h.size
-      omega
-    · rw [h.bare i _ (Nat.not_lt.mp h1) (Array.getElem?_eq_getElem hi)] at hq
-      cases hq
-  · have hi' : i < M'.blocks.size := by simpa only [Array.size_modify] using hi
-    show q < (M'.blocks.modify _ f).size
-    rw [Array.size_modify]
-    have hq' : (M'.blocks.modify (m.blocks.size + j) f)[i].parent = some q := hq
-    rw [Array.getElem_modify] at hq'
-    split at hq'
-    · rename_i h3
-      subst h3
-      exact hW.2 hp _ hi' q ((congrArg Block.parent (hf _ (Array.getElem?_eq_getElem hi')) :).symm.trans
-        hq')
-    · exact hW.2 hp i hi' q hq'
+  refine ⟨⟨hS.world, fun hp => ?_⟩, hS.slots, fun M' j f hj hf hW =>
+    ⟨hS.keep M' j f hj hf hW.1, fun hp => (hW.2 hp).modify (same_parent hf)⟩⟩
+  rw [parentsIn_iff] at hp ⊢
+  intro i blk hb hl q hq
+  by_cases h1 : i < m.blocks.size
+  · rw [h.old i h1] at hb
+    have := hp i blk hb hl q hq
+    have := h.size
+    omega
+  · rw [h.bare i _ (Nat.not_lt.mp h1) hb] at hq
+    cases hq
 
 theorem St.calm_of {m M : Mem} {n k : Nat} {fr : List Slot} (hS : St (CalmIn m n) k fr M)
     (hk : k = m.blocks.size) (hn : fr.length = n) : St (Calm m n) k fr M := by
@@ -380,7 +375,8 @@ theorem St.kids_append (hS : St (Kids m e ctx T X mb) k fr M) (hk : k = m.blocks
   have hz := hW.size
   have hbM := (Array.getElem?_eq_some_iff.mp hJ.1).1
   -- A block with another parent than the string's keeps it.
-  have hg : ∀ i x, i < M.blocks.size → i ≠ b → M.blocks[i]? = some x → x.parent ≠ some b →
+  have hg : ∀ i x, i < M.blocks.size → i ≠ b → M.blocks[i]? = some x →
+      (x.live = true → x.parent ≠ some b) →
       (Contract.appended M.blocks b blk t')[i]? = some x := fun i x hi hne hx hpx => by
     unfold Contract.appended
     rw [Array.getElem?_push, ite_eq_right (by simp; omega), Array.getElem?_modify,
@@ -393,15 +389,16 @@ theorem St.kids_append (hS : St (Kids m e ctx T X mb) k fr M) (hk : k = m.blocks
     rw [Array.getElem?_push, ite_eq_right (by simp; omega), Array.getElem?_modify,
       ite_eq_right (Ne.symm hne), Array.getElem?_map, Array.getElem?_eq_getElem hi] at hx
     cases hx
-    exact ⟨_, Array.getElem?_eq_getElem hi, reparent_live _ _ _, fun h => reparent_ne h⟩
+    exact ⟨_, Array.getElem?_eq_getElem hi, reparent_live _ _ _, fun h => reparent_ne fun _ => h⟩
   have hsz : (Contract.appended M.blocks b blk t').size = M.blocks.size + 1 := by
     simp [Contract.appended]
-  have hold : ∀ i x, i < m.blocks.size → M.blocks[i]? = some x → x.parent ≠ some b :=
-    fun i x hi hx h => by
+  have hold : ∀ i x, i < m.blocks.size → M.blocks[i]? = some x →
+      x.live = true → x.parent ≠ some b :=
+    fun i x hi hx hl h => by
       obtain ⟨y, hy, he, -⟩ := hW.frame.2.1 i hi
       rw [hW.old i hi, hy] at hx
       cases hx
-      have := hp i hi b ((block_same he).2.2.2.2.1.symm.trans h)
+      have := hp i hi ((block_same he).1.symm.trans hl) b ((block_same he).2.2.2.2.1.symm.trans h)
       omega
   obtain ⟨-, hbl, hbk, -, -⟩ := id hJ
   have hbd := (hW.past b blk hb hJ.1 hbl).1
@@ -419,7 +416,7 @@ theorem St.kids_append (hS : St (Kids m e ctx T X mb) k fr M) (hk : k = m.blocks
   · obtain ⟨y, hy, he, -⟩ := hd i x (by omega) (by omega) hx
     exact he.trans (hW.mid i y h1 h2 hy)
   · obtain ⟨x, hx, h1, h2, h3, h4⟩ := hW.tmp
-    exact ⟨x, hg T x hz (by omega) hx (by rw [h3]; simp), h1, h2, h3, h4⟩
+    exact ⟨x, hg T x hz (by omega) hx (fun _ => by rw [h3]; simp), h1, h2, h3, h4⟩
   · by_cases hi : i < M.blocks.size
     · by_cases hib : i = b
       · subst hib
@@ -455,7 +452,7 @@ theorem St.kids_append (hS : St (Kids m e ctx T X mb) k fr M) (hk : k = m.blocks
       exact ⟨hbd, .inl ⟨rfl, .inl hpar⟩⟩
   · obtain ⟨x, hx, hs⟩ := hS.slots j s hj
     have hj' := (List.getElem?_eq_some_iff.mp hj).1
-    exact ⟨x, hg _ x (by omega) (by omega) hx (by
+    exact ⟨x, hg _ x (by omega) (by omega) hx (fun _ => by
       rw [hW.locals _ x (by omega) (by omega) hx]; simp), hs⟩
 
 /-- The end: the context is freed with what is under it, and the locals end. -/
@@ -484,7 +481,7 @@ theorem St.kids_left (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M)
       · obtain ⟨y, hy, he, -⟩ := hW.frame.2.1 i h1
         rw [hW.old i h1, hy] at hx
         cases hx
-        have := hp i h1 j ((block_same he).2.2.2.2.1.symm.trans hpx)
+        have := hp i h1 ((block_same he).1.symm.trans hl) j ((block_same he).2.2.2.2.1.symm.trans hpx)
         omega
       · by_cases h2 : i < m.blocks.size + 4
         · rw [hW.locals i x (by omega) h2 hx] at hpx
@@ -581,19 +578,8 @@ variable {m mb M : Mem} {e ctx : Ptr} {T k : Nat} {fr : List Slot}
 theorem St.kids_in (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M) (hk : k = m.blocks.size)
     (hn : fr.length = 4) (hp : ParentsIn M) : St (KidsIn m e ctx T mb) k fr M := by
   subst hk
-  refine ⟨⟨hS.world, hp⟩, hS.slots, fun M' j f hj hf hW => ⟨hW.1.modify (by omega) hf, ?_⟩⟩
-  intro i hi q hq
-  have hi' : i < M'.blocks.size := by simpa only [Array.size_modify] using hi
-  show q < (M'.blocks.modify _ f).size
-  rw [Array.size_modify]
-  have hq' : (M'.blocks.modify (m.blocks.size + j) f)[i].parent = some q := hq
-  rw [Array.getElem_modify] at hq'
-  split at hq'
-  · rename_i h3
-    subst h3
-    exact hW.2 _ hi' q ((congrArg Block.parent (hf _ (Array.getElem?_eq_getElem hi')) :).symm.trans
-      hq')
-  · exact hW.2 i hi' q hq'
+  exact ⟨⟨hS.world, hp⟩, hS.slots, fun M' j f hj hf hW =>
+    ⟨hW.1.modify (by omega) hf, hW.2.modify (same_parent hf)⟩⟩
 
 theorem St.kids_out (hS : St (KidsIn m e ctx T mb) k fr M) (hk : k = m.blocks.size)
     (hn : fr.length = 4) : St (Kids m e ctx T (fun _ => False) mb) k fr M := by
@@ -793,7 +779,7 @@ theorem St.kids_more {rb : Nat} {c : List Aeneas.Std.U8}
     unfold Contract.appended
     rw [Array.getElem?_push, ite_eq_right (by simp; omega), Array.getElem?_modify,
       ite_eq_right (by omega), Array.getElem?_map, h3, Option.map_some,
-      reparent_ne (fun h => by have := h5 _ h; omega)]
+      reparent_ne (fun _ h => by have := h5 _ h; omega)]
 
 end
 

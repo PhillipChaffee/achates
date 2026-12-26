@@ -101,7 +101,8 @@ const KIN_VA_MODULE: (&str, &str) = ("Equiv.KinVa", "Equiv/KinVa.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 31] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 34] = [
+    (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
@@ -146,13 +147,14 @@ const NAMED_MODULES: [(&str, (&str, &str)); 31] = [
     (shape::intout::SLOT, shape::intout::MODULE),
     (shape::viewpos::SLOT, shape::viewpos::MODULE),
     (shape::sized::PREDICATE, shape::sized::MODULE),
+    (shape::columns::SLOTS, shape::columns::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
     // Room made in a talloc buffer the port does not take.
     (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
-    // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
-    ("StrList m ", STR_LIST_MODULE),
+    ("Equiv.StrList m ", STR_LIST_MODULE),
+    (shape::strlist::NEW, STR_LIST_MODULE),
     ("Equiv.ParentsIn ", PARENTS_MODULE),
     // A printf-style count and the arguments apart from a buffer.
     ("Equiv.PrintfRes ", printf::MODULE),
@@ -198,7 +200,7 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 22] = [
+pub(super) const SHAPE_MODULES: [&str; 36] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -219,6 +221,20 @@ pub(super) const SHAPE_MODULES: [&str; 22] = [
     sims::FILL,
     sims::rows::MODULE.0,
     sims::escape::MODULE,
+    sims::text::MODULE,
+    sims::text::COPIES,
+    sims::text::GROWN,
+    sims::scan::MODULE,
+    sims::percent::MODULE,
+    sims::listed::MODULE,
+    sims::null::MODULE,
+    sims::known::MODULE,
+    sims::columns::MODULE,
+    sims::lists::WORLD,
+    sims::lists::TABLES,
+    sims::lists::SHOWN,
+    sims::stolen::MODULE,
+    sims::guess::MODULE,
     sims::unescape::MODULE.0,
     sims::parts::MODULE,
 ];

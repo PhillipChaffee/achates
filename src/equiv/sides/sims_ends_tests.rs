@@ -40,6 +40,9 @@ fn ended(
         libc: &[],
         statics: &[],
         moved: false,
+        c_def,
+        texts: &[],
+        guess: None,
     };
     Some((ends(h, &passed)?, script(t, &site)?))
 }

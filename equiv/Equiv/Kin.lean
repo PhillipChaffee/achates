@@ -175,7 +175,8 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
       · exact h0
       · rw [h0]
         intro he
-        have := hpar b (by simpa using he)
+        rw [Bool.and_eq_true, beq_iff_eq] at he
+        have := hpar b he.2
         omega
     by_cases hlt : i < M.blocks.size
     · obtain ⟨-, blk0, h0, rfl⟩ := hg i blk hlt hb' hl'
