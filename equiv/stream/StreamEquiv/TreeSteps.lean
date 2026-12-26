@@ -2,6 +2,7 @@ import StreamEquiv.Tree
 import Equiv.Assert
 import StreamEquiv.Strings
 import Equiv.ReadBuf
+import Equiv.ImageOmega
 
 /-! # The steps of a read or a seek of a stream
 
@@ -45,23 +46,40 @@ theorem stops_assert {init : M Unit} {m : Mem} (hs : StaticsReady init m) {b1 b2
   exact ⟨_, h, trivial⟩
 
 /-- C's assert, against the port's: the C stops, or the port fails too. -/
-theorem Sim.assert {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
-    {c p : Prop} [Decidable c] [Decidable p] {x : Nat → M β} {y : M β} {k : Nat → β → M α}
-    {rk : Unit → Aeneas.Std.Result γ} (hc : c ↔ p) (hs : Stops y m)
-    (h : p → Sim P (fun f => x f >>= k f) m (rk ())) :
-    Sim P (fun f => (if c then x f else y) >>= k f) m
+theorem Sim.assert {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {c p : Prop} [Decidable c] [Decidable p] {x y : Nat → M α}
+    {rk : Unit → Aeneas.Std.Result γ} (hc : c ↔ p) (hs : ∀ f, Stops (y f) m)
+    (h : p → Sim P x m (rk ())) :
+    Sim P (fun f => if c then x f else y f) m
       (Aeneas.Std.bind (Aeneas.Std.massert p) rk) := by
   by_cases hp : p
   · have he : Aeneas.Std.bind (Aeneas.Std.massert p) rk = rk () := by
       simp [Aeneas.Std.massert, hp]
     rw [he]
-    refine Sim.ite_bind (fun _ => h hp) (fun hn => absurd (hc.mpr hp) hn)
+    exact Sim.ite (fun _ => h hp) (fun hn => absurd (hc.mpr hp) hn)
   · have he : Aeneas.Std.bind (Aeneas.Std.massert p) rk = .fail .assertionFailure := by
       simp [Aeneas.Std.massert, hp]
     rw [he]
-    refine Sim.ite_bind (fun h => absurd (hc.mp h) hp) (fun _ => ?_)
-    refine .inr (.inr ⟨0, fun f _ => ?_, _, rfl⟩)
-    exact hs.bind (k f)
+    exact Sim.ite (fun h => absurd (hc.mp h) hp)
+      (fun _ => .inr (.inr ⟨0, fun f _ => hs f, _, rfl⟩))
+
+/-- A join point of the C side alone: `S J r` says what the branches need of
+the rest `J` of the C side, against the port's side `r` as it stands. -/
+theorem Sim.join_alone {α γ τ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {J : Nat → τ} {body : Nat → τ → M α} {r : Aeneas.Std.Result γ}
+    (S : (Nat → τ) → Aeneas.Std.Result γ → Prop)
+    (hbody : ∀ J, S J r → Sim P (fun f => body f (J f)) m r)
+    (hk : S J r) : Sim P (fun f => body f (J f)) m r := hbody J hk
+
+theorem Sim.if_true {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {r : Aeneas.Std.Result γ} {c : Prop} [Decidable c] {x y : Nat → M α} (hc : c)
+    (h : Sim P x m r) : Sim P (fun f => if c then x f else y f) m r :=
+  Sim.ite (fun _ => h) (fun hn => absurd hc hn)
+
+theorem Sim.if_false {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {r : Aeneas.Std.Result γ} {c : Prop} [Decidable c] {x y : Nat → M α} (hc : ¬ c)
+    (h : Sim P y m r) : Sim P (fun f => if c then x f else y f) m r :=
+  Sim.ite (fun hp => absurd hp hc) (fun _ => h)
 
 /-- A test written another way. -/
 theorem Sim.cond_bind {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
@@ -88,6 +106,50 @@ theorem Sim.join {α γ δ τ : Type} {P : α → Mem → Aeneas.Std.Result γ �
     {rk : δ → Aeneas.Std.Result γ} (S : (Nat → τ) → (δ → Aeneas.Std.Result γ) → Prop)
     (hbody : ∀ J rk, S J rk → Sim P (fun f => body f (J f)) m (Aeneas.Std.bind rc rk))
     (hk : S J rk) : Sim P (fun f => body f (J f)) m (Aeneas.Std.bind rc rk) := hbody J rk hk
+
+/-- The port's next call by its value. -/
+theorem bind_ok_of {γ δ : Type} {x : Aeneas.Std.Result δ} {a : δ} (h : x = .ok a)
+    (f : δ → Aeneas.Std.Result γ) : Aeneas.Std.bind x f = f a := by
+  rw [h]; exact Aeneas.Std.bind_ok _ _
+
+namespace StreamGen
+section
+variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 m m' : Mem}
+  {N0 : List Nat} {b r : Nat} {pp : Ptr} {P : List Nat} {v : rmpv_stream.stream_h.Stream} {n : Nums}
+  {buf : List Aeneas.Std.U8} {e mk : Nat} {bd : Nat} {od : Int}
+
+/-- A function that runs to its `memcpy` out of the ring: `j` bytes from
+byte `i` of the ring to the caller's buffer, of which `k` are filled. It is
+undefined where the ring ends before them. -/
+theorem Held.copy {k len j i : Int} {s s1 : List Aeneas.Std.U8} {p q : Ptr} {c : Aeneas.Std.U64}
+    (h : Held init wd K d m0 N0 (Span (.obj bd od) k.toNat) b r pp P v n buf e mk m)
+    (hF : Filled m (.obj bd od) len k s s1) (hk : 0 ≤ k) (hj : 0 ≤ j) (hi : 0 ≤ i)
+    (hw : Host.Writable m0 (.obj bd od) len.toNat 1) (hlen : len ≤ s.length)
+    (h0 : bd ∉ N0) (hoff : bd ∉ b :: r :: P ∧ ¬ K bd)
+    (hp : p = .obj bd (od + k)) (hq : q = .obj r i) (hc : (c.val : Int) = j) (hle : k + j ≤ len)
+    (he : i + j ≤ buf.length → j = 0 ∨ i + j ≤ e) :
+    (∃ a m', (Libc.memcpy p q (imU64 c)).run m = .ok (a, m') ∧
+      (i + j ≤ buf.length ∧
+        Held init wd K d m0 N0 (Span (.obj bd od) (k + j).toNat) b r pp P v n buf e mk m' ∧
+        Filled m' (.obj bd od) len (k + j) s
+          (s1.setSlice! k.toNat ((buf.drop i.toNat).take j.toNat)))) ∨
+    ∃ e, (Libc.memcpy p q (imU64 c)).run m = .error e ∧ Undefined e := by
+  subst hp hq
+  have hbr : bd ≠ r := fun h => hoff.1 (by simp [h])
+  have hi' : i = (i.toNat : Int) := by omega
+  have hj' : k + j = k + (j.toNat : Int) := by omega
+  have h2 := hF.ring hk (h.moved.writable h0 hw) hlen (i := i.toNat) (j := j.toNat) h.ring hbr
+    (c := imU64 c) (by rw [img_utoNat64]; omega) (by omega) (by omega)
+  rw [← hi', ← hj'] at h2
+  rcases h2 with ⟨a, m', h1, h2, h3, h4⟩ | h2
+  · refine .inl ⟨a, m', h1, by omega, h.wrote h4 ?_ _ ?_ ?_, h3⟩
+    · rintro i j ⟨rfl, -⟩; exact hoff
+    · rintro i j ⟨h1, h2, h3⟩; exact ⟨h1, h2, by omega⟩
+    · rintro i j ⟨h1, h2, h3⟩; exact ⟨h1, by omega, by omega⟩
+  · exact .inr h2
+
+end
+end StreamGen
 
 end Equiv
 
@@ -157,10 +219,56 @@ elab "tree_unfold" : tactic => withMainContext do
   let g ← getMainGoal
   replaceMainGoal [← g.replaceTargetDefEq (mkAppN (mkConst ``Equiv.Sim) (args.set! 3 c'))]
 
+/-- The port's side `r` with its next step at the head of its first bind:
+bindings, a pair taken apart, a `match` on a constructor and a value
+lifted, each by definition; then a value bound, and a bind in a bind. -/
+partial def portNorm : TacticM Unit := do
+  withMainContext do
+    let args ← goalArgs
+    let r := args[5]!
+    let r' ← portHead r
+    unless r' == r do
+      let g ← getMainGoal
+      replaceMainGoal [← g.replaceTargetDefEq (mkAppN (mkConst ``Equiv.Sim) (args.set! 5 r'))]
+    if r'.isAppOfArity ``Aeneas.Std.bind 4 then
+      let x := (r'.getArg! 2).consumeMData
+      if x.isAppOfArity ``Aeneas.Std.Result.ok 2 then
+        evalTactic (← `(tactic| refine Equiv.Sim.port (Aeneas.Std.bind_ok _ _) ?_))
+        portNorm
+      else if x.isAppOfArity ``Aeneas.Std.bind 4 then
+        evalTactic (← `(tactic| refine Equiv.Sim.port (Aeneas.Std.bind_assoc _ _ _) ?_))
+        portNorm
+where
+  portHead (e : Expr) : MetaM Expr := do
+    let e := e.consumeMData.headBeta
+    if e.isAppOfArity ``Bind.bind 6 then
+      -- The `do` notation's bind is the port's.
+      return ← portHead (mkAppN (mkConst ``Aeneas.Std.bind (← binds e)) #[e.getArg! 2, e.getArg! 3, e.getArg! 4, e.getArg! 5])
+    if e.isLet then return ← portHead (e.letBody!.instantiate1 e.letValue!)
+    if e.isAppOfArity ``Aeneas.Std.bind 4 then
+      let x ← portHead (e.getArg! 2)
+      return mkAppN e.getAppFn #[e.getArg! 0, e.getArg! 1, x, e.getArg! 3]
+    if e.isAppOf ``Aeneas.Std.lift || e.isAppOf ``Aeneas.Std.uncurry || e.isAppOf ``Pure.pure then
+      if let some e' ← unfoldDefinition? e then return ← portHead e'
+    if (← isMatcherApp e) then
+      match ← reduceMatcher? e with
+      | .reduced e' => return ← portHead e'
+      | _ => return e
+    return e
+  binds (e : Expr) : MetaM (List Level) := do
+    let some f := (← whnfI (mkConst ``Aeneas.Std.bind)).constName? | return []
+    let info ← getConstInfo f
+    let us ← info.levelParams.mapM fun _ => mkFreshLevelMVar
+    let _ := e
+    return us
+
+elab "tree_port" : tactic => portNorm
+
 /-- The join point at the head of the C side, against the port's: `S J rk`
 says of any two rests what the branches need of them. The goals are the
 branches, then the rests. -/
 elab "tree_join " S:term : tactic => do
+  portNorm
   simNorm
   withMainContext do
     let args ← goalArgs
@@ -177,24 +285,51 @@ elab "tree_join " S:term : tactic => do
     let s ← Term.withSynthesize <| Term.elabTermEnsuringType S sty
     let e ← mkAppOptM ``Equiv.Sim.join #[args[0]!, args[1]!, δ, t, args[2]!, args[4]!, J, body,
       r.getArg! 2, r.getArg! 3, s]
-    let gs ← (← getMainGoal).apply e
-    replaceMainGoal gs
-  let hJ := mkIdent `hJ
-  evalTactic (← `(tactic| focus (first
-    | (intro $(mkIdent `J) $(mkIdent `rk) $hJ; try beta_reduce at $hJ:ident)
-    | skip)))
+    let [g1, g2] ← (← getMainGoal).apply e | throwError "tree_join: the rule has two parts"
+    let (#[_, _, hJ], g1) ← g1.introN 3 [`J, `rk, `hJ] | throwError "tree_join: the rests"
+    let g1 ← g1.withContext do
+      g1.replaceLocalDeclDefEq hJ (← instantiateMVars (← hJ.getType)).headBeta
+    let g2 ← g2.replaceTargetDefEq (← instantiateMVars (← g2.getType)).headBeta
+    replaceMainGoal [g1, g2]
+
+/-- The join point at the head of the C side alone: `S J r` says of the
+rest `J` what the branches need, against the port's side `r`. -/
+elab "tree_join_c " S:term : tactic => do
+  simNorm
+  withMainContext do
+    let args ← goalArgs
+    let .lam n fn b bi := args[3]! | throwError "tree_join_c: no function of the fuel"
+    let .letE _ t v b' _ := b.consumeMData | throwError "tree_join_c: no join point{indentExpr b}"
+    if t.hasLooseBVars then throwError "tree_join_c: a type of the fuel"
+    let J := Expr.lam n fn v bi
+    let body := Expr.lam n fn (.lam `J t b' .default) bi
+    let r := args[5]!
+    let sty ← mkArrow (← mkArrow (mkConst ``Nat) t) (← mkArrow (← inferType r) (mkSort .zero))
+    let s ← Term.withSynthesize <| Term.elabTermEnsuringType S sty
+    let e ← mkAppOptM ``Equiv.Sim.join_alone #[args[0]!, args[1]!, t, args[2]!, args[4]!, J, body, r, s]
+    let [g1, g2] ← (← getMainGoal).apply e | throwError "tree_join_c: the rule has two parts"
+    let (#[_, hJ], g1) ← g1.introN 2 [`J, `hJ] | throwError "tree_join_c: the rest"
+    let g1 ← g1.withContext do
+      g1.replaceLocalDeclDefEq hJ (← instantiateMVars (← hJ.getType)).headBeta
+    let g2 ← g2.replaceTargetDefEq (← instantiateMVars (← g2.getType)).headBeta
+    replaceMainGoal [g1, g2]
 
 /-- `e` with the C side's operations on images of the port's values read as
 the port's (`img`), and a test as the proposition it decides. -/
 def imgSimp (e : Expr) : MetaM Simp.Result := do
   let some ext ← getSimpExtension? `img | throwError "tree: no simp set `img`"
-  let mut thms ← ext.getTheorems
-  for n in [``decide_eq_true_eq, ``Bool.not_eq_true', ``decide_eq_false_iff_not, ``Bool.not_not,
-      ``Bool.not_eq_eq_eq_not, ``Bool.not_true, ``Bool.not_false, ``Bool.or_eq_true, ``bne_iff_ne, ``ne_eq,
-      ``Bool.and_eq_true, ``Bool.false_eq_true, ``ite_true, ``ite_false, ``decide_not, ``not_not] do
-    thms ← thms.addConst n
-  let ctx ← Simp.mkContext (simpTheorems := #[thms]) (congrTheorems := ← getSimpCongrTheorems)
-  return (← Meta.simp e ctx).1
+  let tests := [``decide_eq_true_eq, ``Bool.not_eq_true', ``decide_eq_false_iff_not, ``Bool.not_not,
+      ``Bool.not_eq_eq_eq_not, ``Bool.not_true, ``Bool.not_false, ``Bool.or_eq_true, ``bne_iff_ne,
+      ``ne_eq, ``Bool.and_eq_true, ``Bool.false_eq_true, ``ite_true, ``ite_false, ``decide_not, ``not_not]
+  let run (thms : SimpTheorems) (e : Expr) : MetaM Simp.Result := do
+    let mut thms := thms
+    for n in tests do thms ← thms.addConst n
+    let ctx ← Simp.mkContext (simpTheorems := #[thms]) (congrTheorems := ← getSimpCongrTheorems)
+    return (← Meta.simp e ctx).1
+  -- The tests first: a decision whose operands are rewritten has an
+  -- instance the rules for tests do not know.
+  let r ← run {} e
+  r.mkEqTrans (← run (← ext.getTheorems) r.expr)
 
 /-- The first operation of the C side with its values as images. -/
 def imgHead : TacticM Unit := withMainContext do
@@ -202,7 +337,7 @@ def imgHead : TacticM Unit := withMainContext do
   if x.hasLooseBVars then return
   let r ← imgSimp x
   if r.expr == x then return
-  let h ← Term.exprToSyntax (← r.getProof)
+  let h ← Term.exprToSyntax (← mkExpectedTypeHint (← r.getProof) (← mkEq x r.expr))
   evalTactic (← `(tactic| refine Equiv.Sim.head $h ?_))
 
 /-- The members of a `struct stream` by their offset: the lemma that loads
@@ -261,22 +396,28 @@ elab "tree_step" : tactic => treeStep
 /-- As many operations of the C side as need no choice. -/
 macro "tree_steps" : tactic => `(tactic| repeat tree_step)
 
+/-- The checked operations and their rules for `int` and `int64_t`. -/
+def mathRules : List (Name × Name × Name) :=
+  [(``Achates.SInt.add, ``Equiv.Sim.add32, ``Equiv.Sim.add64),
+   (``Achates.SInt.sub, ``Equiv.Sim.sub32, ``Equiv.Sim.sub64),
+   (``Achates.SInt.mul, ``Equiv.Sim.mul32, .anonymous),
+   (``Achates.SInt.div, ``Equiv.Sim.half32, .anonymous)]
+
 /-- The checked `int` operation the C side does next: undefined, or the
 port's value `x`, with the port's operation `hx` and its number `hv`. -/
-elab "tree_math " x:ident hx:ident hv:ident : tactic => do
+elab "tree_math " z:ident hx:ident hv:ident : tactic => do
   simNorm
   imgHead
-  evalTactic (← `(tactic| first
-    | refine Equiv.Sim.add32 (fun $x $hx $hv => ?_)
-    | refine Equiv.Sim.sub32 (fun $x $hx $hv => ?_)
-    | refine Equiv.Sim.mul32 (fun $x $hx $hv => ?_)
-    | refine Equiv.Sim.half32 (fun $x $hx $hv => ?_)
-    | refine Equiv.Sim.add64 (fun $x $hx $hv => ?_)
-    | refine Equiv.Sim.sub64 (fun $x $hx $hv => ?_)))
+  let some x ← withMainContext nextOp | throwError "tree_math: no operation"
+  let some e := x.find? fun e => mathRules.any fun (n, _) => e.isAppOf n
+    | throwError "tree_math: no checked operation{indentExpr x}"
+  let some (_, r32, r64) := mathRules.find? fun (n, _) => e.isAppOf n | return
+  let rule := mkIdent (if (e.getArg! 0).nat? == some 32 then r32 else r64)
+  evalTactic (← `(tactic| refine $rule (fun $z $hx $hv => ?_)))
 
 /-- The C side's next test as the port writes it. -/
 elab "tree_cond" : tactic => do
-  simNorm
+  simNorm true
   withMainContext do
     let c := (← goalArgs)[3]!
     let .lam _ _ b _ := c | return
@@ -285,27 +426,62 @@ elab "tree_cond" : tactic => do
       else (b, ``Equiv.Sim.cond)
     unless e.isAppOfArity ``ite 5 do throwError "tree_cond: no test{indentExpr e}"
     let r ← imgSimp (e.getArg! 1)
-    let h ← Term.exprToSyntax (← r.getProof)
+    let h ← Term.exprToSyntax (← mkExpectedTypeHint (← r.getProof) (← mkEq (e.getArg! 1) r.expr))
     evalTactic (← `(tactic| refine $(mkIdent rule) $h ?_))
-
-/-- The port's side in the form its next step shows in. -/
-macro "tree_port" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
-  `(tactic| (sim_port [Bool.not_eq_true', decide_eq_false_iff_not, bne_iff_ne, ne_eq, ite_not, $xs,*]))
 
 set_option hygiene false in
 /-- The test both sides do next, on conditions that are the same after
 `tree_cond`, or each other's negation. -/
 macro "tree_if" : tactic => `(tactic| (
+  tree_port
+  try refine Equiv.Sim.port (Equiv.port_ite_bind _ _ _) ?_
   tree_cond
   first
-    | refine Equiv.Sim.ite_same Iff.rfl (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_bind_same Iff.rfl (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_flip Iff.rfl (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_bind_flip Iff.rfl (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_same (by simp) (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_bind_same (by simp) (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_flip (by simp) (fun hc hq => ?_) (fun hc hq => ?_)
-    | refine Equiv.Sim.ite_bind_flip (by simp) (fun hc hq => ?_) (fun hc hq => ?_)))
+    | refine Equiv.Sim.ite_same Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_bind_same Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_flip Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_bind_flip Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_same (by simp) (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_bind_same (by simp) (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_flip (by simp) (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_bind_flip (by simp) (fun _ hq => ?_) (fun _ hq => ?_)))
+
+/-- The C side's next test holds, or does not, by the proof given of it as
+the port writes it. -/
+macro "tree_yes " h:term : tactic =>
+  `(tactic| (tree_cond; refine Equiv.Sim.if_true $h ?_))
+macro "tree_no " h:term : tactic =>
+  `(tactic| (tree_cond; refine Equiv.Sim.if_false $h ?_))
+
+/-- The port's next test holds, or does not. -/
+macro "port_yes " h:term : tactic => `(tactic| (
+  tree_port
+  try refine Equiv.Sim.port (Equiv.port_ite_bind _ _ _) ?_
+  refine Equiv.Sim.port (ite_eq_left $h) ?_
+  tree_port))
+macro "port_no " h:term : tactic => `(tactic| (
+  tree_port
+  try refine Equiv.Sim.port (Equiv.port_ite_bind _ _ _) ?_
+  refine Equiv.Sim.port (ite_eq_right $h) ?_
+  tree_port))
+
+/-- The port's next call by the equation given of it. -/
+macro "port_ok " h:term : tactic => `(tactic| (
+  tree_port
+  refine Equiv.Sim.port (Equiv.bind_ok_of $h _) ?_
+  tree_port))
+
+/-- The C side with each value as an image of the port's. -/
+macro "tree_img" : tactic => `(tactic| conv => arg 2; simp -zeta -zetaUnused only [img])
+
+/-- The end of a branch at its join point `J`, by what `S` says of it. -/
+macro "tree_rest " h:term : tactic => `(tactic| (
+  tree_port
+  tree_norm
+  have hl := $h
+  try simp only [img] at hl
+  try simp only [img]
+  exact hl))
 
 /-- The fact that the literal at the pointer `p` of the statics is a string. -/
 def literal (p : Expr) : TacticM Term := do
@@ -327,9 +503,8 @@ elab "tree_assert" : tactic => do
       let some e := t.find? fun e => e.isAppOfArity ``Achates.Libc.«__assert_fail» 4
         | throwError "tree_assert: no assert{indentExpr t}"
       let (a, b, c) := (← literal (e.getArg! 0), ← literal (e.getArg! 1), ← literal (e.getArg! 3))
-      evalTactic (← `(tactic| first
-        | exact Equiv.stops_assert (hS).kept.ready $a $b $c _
-        | exact (Equiv.stops_assert (hS).kept.ready $a $b $c _).bind _))
+      let hS := mkIdent `hS
+      evalTactic (← `(tactic| exact fun _ => (Equiv.stops_assert ($hS).kept.ready $a $b $c _).bind _))
     setGoals ((← getGoals) ++ rest)
   | _ => return
 

@@ -41,6 +41,15 @@ def numsOf (v : stream_h.Stream) : Nums :=
   ⟨v.pos, v.eof, v.total_unbuffered_read_bytes, v.total_stream_seeks, v.buf_start, v.buf_cur,
     v.buf_end, v.buffer_mask⟩
 
+@[img] theorem numsOf_pos (v : stream_h.Stream) : (numsOf v).pos = v.pos := rfl
+@[img] theorem numsOf_eof (v : stream_h.Stream) : (numsOf v).eof = v.eof := rfl
+@[img] theorem numsOf_read (v : stream_h.Stream) : (numsOf v).read = v.total_unbuffered_read_bytes := rfl
+@[img] theorem numsOf_seeks (v : stream_h.Stream) : (numsOf v).seeks = v.total_stream_seeks := rfl
+@[img] theorem numsOf_start (v : stream_h.Stream) : (numsOf v).start = v.buf_start := rfl
+@[img] theorem numsOf_cur (v : stream_h.Stream) : (numsOf v).cur = v.buf_cur := rfl
+@[img] theorem numsOf_stop (v : stream_h.Stream) : (numsOf v).stop = v.buf_end := rfl
+@[img] theorem numsOf_mask (v : stream_h.Stream) : (numsOf v).mask = v.buffer_mask := rfl
+
 /-- `v` with the members `n` and the ring `buf`. -/
 def withNums (v : stream_h.Stream) (n : Nums) (buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) :
     stream_h.Stream :=
@@ -612,6 +621,10 @@ theorem At.store_buffer (h : At names K m b v n q pp) (hb : ¬ K b) (r : Nat) (o
 
 end
 
+/-- A pointer into no block of the stream's, nor of `K`: a caller's buffer. -/
+def Outside (K : Nat → Prop) (N : List Nat) (p : Ptr) : Prop :=
+  ∀ b o, p = .obj b o → b ∉ N ∧ ¬ K b
+
 /-! ## The state of a function on a stream -/
 
 theorem KeptIn.ready {init : Achates.M Unit} {K : Nat → Prop} {m : Mem} (h : KeptIn init K m) :
@@ -672,6 +685,18 @@ theorem Held.tree {buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     (h : Held init wd K d m0 N0 W b r pp P v n buf.val n.stop.val n.mask.val m) :
     Tree wd K d m (.obj b 0) (withNums v n buf) (b :: r :: P) :=
   ⟨⟨b, r, pp, P, rfl, rfl, h.struct.withNums _ _, h.ring, h.back⟩, h.nodup, h.apart⟩
+
+/-- `Held.tree` of a stream whose numbers are its own. -/
+theorem Held.tree_self (h : Held init wd K d m0 N0 W b r pp P v (numsOf v) v.buffer.val
+    v.buf_end.val v.buffer_mask.val m) : Tree wd K d m (.obj b 0) v (b :: r :: P) := by
+  have := Held.tree (buf := v.buffer) h
+  rwa [withNums_self] at this
+
+/-- The size of the ring, a power of two that `mpv` asks for. -/
+theorem Held.size (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
+    buf.length = k + 1 ∧ k + 1 ≤ 2 ^ 29 := by
+  obtain ⟨-, -, h1, ⟨-, h2⟩, -⟩ := h.ring
+  exact ⟨h1, h1 ▸ h2⟩
 
 /-- A call that changed no more than the struct. -/
 theorem Held.own (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {n' : Nums}

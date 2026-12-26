@@ -41,6 +41,10 @@ theorem ex_i64 (x : Achates.I64) : ∃ y, x = imI64 y := ⟨i64 x, rfl⟩
 @[img] theorem imU32_2 : (2 : Achates.U32) = imU32 2#u32 := by decide
 @[img] theorem imU64_1 : (1 : Achates.U64) = imU64 1#u64 := by decide
 
+@[img] theorem lit_u32_0 : Aeneas.Std.IScalar.hcast .U32 0#i32 = 0#u32 := by decide
+@[img] theorem lit_u32_1 : Aeneas.Std.IScalar.hcast .U32 1#i32 = 1#u32 := by decide
+@[img] theorem lit_u32_2 : Aeneas.Std.IScalar.hcast .U32 2#i32 = 2#u32 := by decide
+
 /-! ## Operations -/
 
 section
@@ -58,6 +62,17 @@ variable (a b : Aeneas.Std.U32) (x y : Aeneas.Std.I32) (p q : Aeneas.Std.I64)
 @[img] theorem img_u32_i64 : UInt.toS 64 (imU32 a) = imI64 (Aeneas.Std.UScalar.hcast .I64 a) := rfl
 @[img] theorem img_i64_u32 : SInt.toU 32 (imI64 p) = imU32 (Aeneas.Std.IScalar.hcast .U32 p) := rfl
 @[img] theorem img_i64_i32 : SInt.toS 32 (imI64 p) = imI32 (Aeneas.Std.IScalar.cast .I32 p) := rfl
+
+/-- An `int` through `unsigned` and back. -/
+@[img] theorem i32_round : Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.IScalar.hcast .U32 x) = x := by
+  obtain ⟨b⟩ := x
+  change (⟨BitVec.setWidth 32 (BitVec.signExtend 32 b)⟩ : Aeneas.Std.I32) = ⟨b⟩
+  exact congrArg _ ((BitVec.setWidth_eq _).trans (BitVec.signExtend_eq b))
+
+@[img] theorem u32_round : Aeneas.Std.IScalar.hcast .U32 (Aeneas.Std.UScalar.hcast .I32 a) = a := by
+  obtain ⟨b⟩ := a
+  change (⟨BitVec.signExtend 32 (BitVec.setWidth 32 b)⟩ : Aeneas.Std.U32) = ⟨b⟩
+  exact congrArg _ ((BitVec.signExtend_eq _).trans (BitVec.setWidth_eq b))
 
 @[img] theorem img_lt32 : (imU32 a < imU32 b) = (a < b) := rfl
 @[img] theorem img_le32 : (imU32 a ≤ imU32 b) = (a ≤ b) := rfl

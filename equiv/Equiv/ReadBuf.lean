@@ -336,6 +336,24 @@ theorem port_copy {c : Aeneas.Std.core.marker.Copy Aeneas.Std.U8}
   unfold Aeneas.Std.core.slice.Slice.copy_from_slice
   rw [if_pos (Aeneas.Std.UScalar.eq_of_val_eq (by simpa using h))]
 
+/-- The copy of one subslice to another of the same length. -/
+theorem port_copy_range {c : Aeneas.Std.core.marker.Copy Aeneas.Std.U8}
+    {t u : List Aeneas.Std.U8} {a a' i i' : Nat} {h1 h2} (ha : a' ≤ t.length) (hi : i' ≤ u.length)
+    (h : (a' : Int) - a = i' - i) (h0 : a ≤ a') :
+    Aeneas.Std.core.slice.Slice.copy_from_slice c (.from (t.slice a a') h1)
+      (.from (u.slice i i') h2) = .ok (.from (u.slice i i') h2) := by
+  refine port_copy ?_
+  rw [Aeneas.Std.Slice.from_val, Aeneas.Std.Slice.from_val]
+  simp only [List.slice, List.length_take, List.length_drop]
+  omega
+
+/-- What the port's buffer is after it: the bytes `i` to `i + j` of `u` at
+`k`. -/
+theorem slice_drop {u : List Aeneas.Std.U8} {a a' : Nat} {i j : Int} (h1 : (a : Int) = i)
+    (h2 : (a' : Int) = i + j) : u.slice a a' = (u.drop i.toNat).take j.toNat := by
+  unfold List.slice
+  rw [show i.toNat = a by omega, show j.toNat = a' - a by omega]
+
 theorem usize_i32 {x : Aeneas.Std.I32} (h : 0 ≤ x.val) :
     (Aeneas.Std.IScalar.hcast .Usize x).val = x.val.toNat := by
   rw [Equiv.Loop.hcast_usize x h, Aeneas.Std.UScalar.ofNatCore_val_eq]
