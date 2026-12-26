@@ -895,14 +895,14 @@
     "ring_copy": {
       "key": "aaf4ddaf3cb0c4207c043236bf6c0a81149607ee32a50921e7b451550a4ddce7",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3043376 kB\n/root/.local/lean/bin/lean: line 33:  1107 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB\n/root/.local/lean/bin/lean: line 33: 10128 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 197.8,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3043376 kB\n/root/.local/lean/bin/lean: line 33:  1107 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 201.1,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB\n/root/.local/lean/bin/lean: line 33: 10128 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1490,14 +1490,14 @@
     "stream_seek_unbuffered": {
       "key": "f45a01579e4c85b14c631affaffb351707148e393df9d6ccfa8e51aa7eab518e",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007584 kB\n/root/.local/lean/bin/lean: line 33: 27914 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 33: 15855 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 177.5,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007584 kB\n/root/.local/lean/bin/lean: line 33: 27914 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 170.7,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 33: 15855 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },

@@ -30,7 +30,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "parse_line",
@@ -144,7 +144,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_reset",
@@ -173,7 +173,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_add_header",
@@ -222,7 +222,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_process",
@@ -359,7 +359,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_cut",
@@ -387,7 +387,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart0",
@@ -419,7 +419,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_getline",
@@ -451,7 +451,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcasecmp0",
@@ -484,7 +484,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrto0",
@@ -518,7 +518,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrdup0",
@@ -551,7 +551,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "hex2dec",
@@ -577,7 +577,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -605,7 +605,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_unescape",
@@ -638,7 +638,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_escape",
@@ -694,7 +694,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "check_origin",
@@ -720,7 +720,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ring_copy",
@@ -741,15 +741,15 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3043376 kB\n/root/.local/lean/bin/lean: line 33:  1107 Killed                  \"$real\" \"$@\" 9>&-",
+    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB\n/root/.local/lean/bin/lean: line 33: 10128 Killed                  \"$real\" \"$@\" 9>&-",
     "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 197.8,
-        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3043376 kB\n/root/.local/lean/bin/lean: line 33:  1107 Killed                  \"$real\" \"$@\" 9>&-"
+        "seconds": 201.1,
+        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB\n/root/.local/lean/bin/lean: line 33: 10128 Killed                  \"$real\" \"$@\" 9>&-"
       }
     ],
     "cached": false
@@ -794,7 +794,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_create_instance",
@@ -947,7 +947,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_more",
@@ -1009,7 +1009,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_partial",
@@ -1074,7 +1074,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_char_fallback",
@@ -1135,7 +1135,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read",
@@ -1200,7 +1200,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_peek",
@@ -1262,7 +1262,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_peek",
@@ -1327,7 +1327,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_write_buffer",
@@ -1387,7 +1387,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_skip_read",
@@ -1448,7 +1448,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_drop_buffers",
@@ -1487,7 +1487,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_rebase_position",
@@ -1526,7 +1526,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_seek_unbuffered",
@@ -1578,15 +1578,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007584 kB\n/root/.local/lean/bin/lean: line 33: 27914 Killed                  \"$real\" \"$@\" 9>&-",
+    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 33: 15855 Killed                  \"$real\" \"$@\" 9>&-",
     "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 177.5,
-        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007584 kB\n/root/.local/lean/bin/lean: line 33: 27914 Killed                  \"$real\" \"$@\" 9>&-"
+        "seconds": 170.7,
+        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 33: 15855 Killed                  \"$real\" \"$@\" 9>&-"
       }
     ],
     "cached": false
@@ -1667,7 +1667,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_seek_skip",
@@ -1745,7 +1745,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_control",
@@ -1804,7 +1804,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "free_stream",
@@ -1848,7 +1848,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_skip_bom",
@@ -1927,7 +1927,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_complete",
@@ -1999,7 +1999,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_file",
@@ -2083,7 +2083,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_print_proto_list",
@@ -2143,7 +2143,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith0",
@@ -2174,7 +2174,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith",
@@ -2205,7 +2205,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_tell",
@@ -2233,7 +2233,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "priv_destructor",
@@ -2368,7 +2368,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2411,7 +2411,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2455,7 +2455,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "parse_url",
@@ -2565,7 +2565,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -2599,7 +2599,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -2630,7 +2630,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2661,7 +2661,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2692,7 +2692,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_cb",
@@ -2792,7 +2792,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -2866,7 +2866,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2895,7 +2895,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2939,7 +2939,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "combine_origin",
@@ -2965,7 +2965,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -3039,7 +3039,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -3070,7 +3070,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -3112,7 +3112,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "write_buffer",
@@ -3146,7 +3146,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -3177,7 +3177,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -3208,7 +3208,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_file_url_to_filename",
@@ -3248,7 +3248,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_file_get_path",
@@ -3288,7 +3288,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "check_stream_network",
@@ -3316,7 +3316,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_f",
@@ -3373,7 +3373,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "write_buffer",
@@ -3422,7 +3422,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -3453,7 +3453,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "close_f",
@@ -3484,7 +3484,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "control",
@@ -3537,7 +3537,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_setup_av_network_options",
@@ -3597,7 +3597,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_unsafe_protocols",
@@ -3633,7 +3633,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "normalize_url",
@@ -3671,7 +3671,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_f",
@@ -3748,7 +3748,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals",
@@ -3779,7 +3779,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ta_oom_s",
@@ -3840,7 +3840,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_memory_open",
@@ -3897,7 +3897,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mf_stream_open",
@@ -3927,7 +3927,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_mpv",
@@ -3957,7 +3957,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_s",
@@ -3986,7 +3986,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -4047,7 +4047,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -4121,7 +4121,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -4163,7 +4163,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -4207,7 +4207,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "parse_slice_range",
@@ -4248,7 +4248,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -4368,7 +4368,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_fill_buffer",
@@ -4400,7 +4400,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_seek",
@@ -4429,7 +4429,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_get_size",
@@ -4458,7 +4458,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_bstr_open2",
@@ -4495,7 +4495,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -4537,7 +4537,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -4568,7 +4568,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_split_proto",
@@ -4604,7 +4604,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find0",
@@ -4635,7 +4635,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isalnum",
@@ -4661,7 +4661,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isalpha",
@@ -4687,7 +4687,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isdigit",
@@ -4713,7 +4713,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_islower",
@@ -4739,7 +4739,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isupper",
@@ -4765,7 +4765,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find",
@@ -4796,7 +4796,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_splice",
@@ -4824,7 +4824,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_strip_linebreaks",
@@ -4855,7 +4855,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_parse_utf8_code_length",
@@ -4883,7 +4883,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_partial_utf8",
@@ -4913,7 +4913,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_utf8",
@@ -4945,7 +4945,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -4984,7 +4984,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "resize_append",
@@ -5021,7 +5021,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend",
@@ -5060,7 +5060,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -5128,7 +5128,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_hex",
@@ -5165,7 +5165,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith0",
@@ -5196,7 +5196,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith",
@@ -5227,7 +5227,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_charset_is_utf8",
@@ -5258,7 +5258,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ms_bom_guess",
@@ -5289,7 +5289,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_charset_guess",
@@ -5348,7 +5348,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_append_utf8_bstr",
@@ -5386,6 +5386,6 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   }
 ]

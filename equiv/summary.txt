@@ -83,8 +83,8 @@ proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 101
-tries this run: 13 (13 theorems with one, 0 with two)
+outcomes from the cache, not run again: 114
+tries this run: 0 (0 theorems with one, 0 with two)
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
@@ -200,19 +200,19 @@ mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, proved at loop, 1 
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: generated, open after 1 try (tier 2m), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr, contract_strncasecmp
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop)
-node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop)
-node_map_add -> rmpv_misc.node.node_map_add: generated, proved at loop, 1 try (loop)
-node_map_badd -> rmpv_misc.node.node_map_badd: generated, proved at loop, 1 try (loop)
-node_map_add_string -> rmpv_misc.node.node_map_add_string: generated, proved at loop, 1 try (loop)
-node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: generated, proved at loop, 1 try (loop)
-node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: generated, proved at loop, 1 try (loop)
-node_map_add_double -> rmpv_misc.node.node_map_add_double: generated, proved at loop, 1 try (loop)
-node_map_add_flag -> rmpv_misc.node.node_map_add_flag: generated, proved at loop, 1 try (loop)
-node_map_get -> rmpv_misc.node.node_map_get: generated, proved at loop, 1 try (loop)
-node_map_bget -> rmpv_misc.node.node_map_bget: generated, proved at loop, 1 try (loop)
-equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop)
-equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop)
+node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop), cached
+node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop), cached
+node_map_add -> rmpv_misc.node.node_map_add: generated, proved at loop, 1 try (loop), cached
+node_map_badd -> rmpv_misc.node.node_map_badd: generated, proved at loop, 1 try (loop), cached
+node_map_add_string -> rmpv_misc.node.node_map_add_string: generated, proved at loop, 1 try (loop), cached
+node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: generated, proved at loop, 1 try (loop), cached
+node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: generated, proved at loop, 1 try (loop), cached
+node_map_add_double -> rmpv_misc.node.node_map_add_double: generated, proved at loop, 1 try (loop), cached
+node_map_add_flag -> rmpv_misc.node.node_map_add_flag: generated, proved at loop, 1 try (loop), cached
+node_map_get -> rmpv_misc.node.node_map_get: generated, proved at loop, 1 try (loop), cached
+node_map_bget -> rmpv_misc.node.node_map_bget: generated, proved at loop, 1 try (loop), cached
+equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop), cached
+equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop), cached
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
 bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
