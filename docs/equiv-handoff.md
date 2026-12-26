@@ -728,6 +728,13 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   3 GB when it built, while its try stayed at 2.81 GB; now it builds at
   2.90 GB. Build a new proved module under the watchdog before the
   outputs commit, not only its try.
+- Lean keeps the info trees of a file's proofs until the file ends, each
+  tactic's with its whole goal, and nothing here reads them. A static
+  object's fact (`static_region`) held 90 MB that way, and the file of
+  `mp_normalize_path`, whose callees state eight of them, passed 3 GB with
+  no single proof over 1.4 GB. `equiv_quiet` (`Equiv/Tactic.lean`), which
+  `equiv_budget` and `with_budget` use, elaborates without them: that file
+  now stays under 1.4 GB. Try again what an earlier round stopped at 3 GB.
 - A name that two library modules define builds in every proof module,
   as each imports one of them, and fails in `Equiv.Proved`, which
   imports them all ("environment already contains ..."). `LocalSlot`'s

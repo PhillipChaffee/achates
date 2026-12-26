@@ -154,9 +154,10 @@ macro "cstr_back_step" : tactic => `(tactic| first
       Equiv.except_bind_error])
 
 /-- The loop tier's steps, with those of a C string given back, in
-theorems that import this module. -/
+theorems that import this module. A function that gives a `struct bstr`
+back, as a callee of theirs may, has steps of its own for all of these. -/
 macro_rules
-  | `(tactic| sym_step_loop) => `(tactic| cstr_back_step)
+  | `(tactic| sym_step_loop) => `(tactic| (goal_lacks Equiv.BstrIn; cstr_back_step))
 
 /-- Closes a leaf whose relation gives a C string back: undefined (the
 store into a block that is not writable), the string as the caller gave

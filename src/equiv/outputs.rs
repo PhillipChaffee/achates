@@ -17,7 +17,10 @@ use super::{Options, Outcome, Row};
 /// as its try did (`equiv_budget`). Elaborated side by side, those of
 /// `stream_slice.c`'s `get_size` pass 3 GB when its module builds, and
 /// one at a time the build stays under 2.4 GB; those of `mp_split_proto`
-/// pass 3 GB too, and one at a time the build stays under 2.91 GB.
+/// pass 3 GB too, and one at a time the build stays under 2.91 GB. The
+/// info trees of the proofs, which nothing reads, stay until the file ends:
+/// with them `mp_normalize_path`'s file passes 3 GB, one theorem at a time,
+/// and without them it stays under 1.4 GB. `equiv_quiet` sees to both.
 fn with_budget(goal: &Goal, tier: &Tier) -> String {
     let budget = format!("set_option maxHeartbeats {} in", tier.budget);
     let text = prove::proof(goal, tier, &format!("{budget}\n"));
@@ -25,11 +28,7 @@ fn with_budget(goal: &Goal, tier: &Tier) -> String {
     if text.lines().filter(|l| *l == budget).count() < 2 {
         return text;
     }
-    prove::proof(
-        goal,
-        tier,
-        &format!("set_option Elab.async false in\n{budget}\n"),
-    )
+    prove::proof(goal, tier, &format!("equiv_quiet in\n{budget}\n"))
 }
 
 pub(super) fn write_outputs(
@@ -386,9 +385,9 @@ mod tests {
         goal.aux = Some(format!("{STEP_BUDGET}theorem f.step : True := trivial"));
         assert_eq!(
             with_budget(&goal, &tier),
-            "set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+            "equiv_quiet in\nset_option maxHeartbeats 8 in\n\
              theorem f.step : True := trivial\n\n\
-             set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+             equiv_quiet in\nset_option maxHeartbeats 8 in\n\
              theorem f : True := by\n  trivial\n"
         );
         // A callee's theorem the proof hoists beside its own.
@@ -402,10 +401,10 @@ mod tests {
         };
         assert_eq!(
             with_budget(&goal, &own),
-            "set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+            "equiv_quiet in\nset_option maxHeartbeats 8 in\n\
              /-- The theorem of `g`, for the proof of `f`. -/\n\
              theorem f.callee_g (m : M) : Equiv.Equal (R) (g) := by\n  run [g]\n\n\
-             set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+             equiv_quiet in\nset_option maxHeartbeats 8 in\n\
              theorem f : True := by\n  have h_g := @f.callee_g\n  run [f]\n"
         );
         // A tactic's own `set_option` line is not a theorem's.

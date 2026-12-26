@@ -60,14 +60,23 @@ macro_rules
       all_goals try first | rfl | (simp_all; done) | bvk | shift_congr))
 
 open Lean Elab Command in
+/-- `equiv_quiet in cmd` elaborates `cmd`, a theorem of a file with several,
+before the next command, and keeps no info trees of it: nothing reads
+them, each holds every goal of its tactic, and Lean keeps those of every
+theorem until the file ends. -/
+elab "equiv_quiet" " in" ppLine cmd:command : command => do
+  withEnableInfoTree false <| elabCommand (← `(command| set_option Elab.async false in $cmd))
+
+open Lean Elab Command in
 /-- `equiv_budget n in cmd` elaborates `cmd` with `maxHeartbeats n` and then
 logs the heartbeats it used, as `heartbeats used: k` in the units of
-`maxHeartbeats`, for the runner's records. Elaboration is synchronous so
-that the proof's heartbeats are counted on this thread (as Mathlib's
-`#count_heartbeats` does); unlike that command, the limit stays. -/
+`maxHeartbeats`, for the runner's records. Elaboration is synchronous
+(`equiv_quiet`) so that the proof's heartbeats are counted on this thread
+(as Mathlib's `#count_heartbeats` does); unlike that command, the limit
+stays. -/
 elab "equiv_budget " n:num " in" ppLine cmd:command : command => do
   let start ← IO.getNumHeartbeats
   try
-    elabCommand (← `(command| set_option Elab.async false in set_option maxHeartbeats $n in $cmd))
+    elabCommand (← `(command| equiv_quiet in set_option maxHeartbeats $n in $cmd))
   finally
     logInfo m!"heartbeats used: {((← IO.getNumHeartbeats) - start) / 1000}"
