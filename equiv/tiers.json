@@ -786,19 +786,18 @@
       "axioms": "'Equiv.Gen.json_append_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_parse": {
-      "key": "54a196fa7108ef1c9c5a71339a35125b7acc5cfc5b821b5b08e7b4c9ef8052cb",
-      "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "key": "8b03111f68155f7157fcaf59fe81b13b5c2f28ba61b1517fd97dcc91baae1e81",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4685053,
-          "seconds": 497.2,
-          "result": "script step failed: unknown tactic",
-          "first_error": "unknown tactic\n"
+          "heartbeats": 412068,
+          "seconds": 81.2,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.json_parse' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_skip_whitespace": {
       "key": "486d03ae44b2438f248e2d52fdaa74c92c15200fd2de56b3ba479452c8d61aae",
@@ -1545,34 +1544,32 @@
       "axioms": "'Equiv.Gen.read_id' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "read_str": {
-      "key": "e36203ce5076adb3e42f77fe6aad14c08a16e4a76778a18cb602951a948947f0",
-      "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "key": "cedac378bcf207ca9950716427770016a61b611132c1f5a2e8636697001edf41",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 7359596,
-          "seconds": 490.8,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase pos\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n"
+          "heartbeats": 284706,
+          "seconds": 74.5,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.read_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "read_sub": {
-      "key": "75d738b570633543257adb65fb2abab000678aa8ecadd00055da2e0516585607",
-      "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "key": "d2fff8887dc4b0c08b5474e4584dd45b8936ebfa40ff16a8b649e9cde2a698c4",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4948045,
-          "seconds": 492.2,
-          "result": "script step failed: unknown tactic",
-          "first_error": "unknown tactic\n"
+          "heartbeats": 412059,
+          "seconds": 85.8,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.read_sub' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "resize_append": {
       "key": "65c70ee26541c67accd3a1764c217df92941705e38d51aae48acde750388c393",

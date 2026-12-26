@@ -58,6 +58,9 @@ import Equiv.Proved.eat_c
 import Equiv.Proved.eat_ws
 import Equiv.Proved.json_skip_whitespace
 import Equiv.Proved.read_id
+import Equiv.Proved.read_str
+import Equiv.Proved.read_sub
+import Equiv.Proved.json_parse
 import Equiv.Proved.write_json_str
 import Equiv.Proved.add_indent
 import Equiv.Proved.json_append
