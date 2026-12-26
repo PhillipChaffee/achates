@@ -208,7 +208,7 @@ theorem Filled.start {qs : List (Nat × List NameVec)} {v : Aeneas.Std.alloc.vec
   ⟨⟨0, by rw [hv]; exact h⟩, by rw [hv]; rfl, by rw [hv]; simp, by rw [hv]; intro s hs; cases hs⟩
 
 /-- The middle of an append: the array has room, and the copy is made. -/
-structure Dupped (m : Mem) (qs : List (Nat × List NameVec)) (num : I32) (b : Nat) (q : Ptr)
+structure Dupped (m : Mem) (qs : List (Nat × List NameVec)) (b : Nat) (q : Ptr)
     (M : Mem) (v : Aeneas.Std.alloc.vec.Vec NameVec) (x : NameVec) : Prop where
   held : Held m (.obj b 0) v.val (v.val.length + 1) false qs M
   under : Under M b q x
@@ -232,19 +232,19 @@ theorem Sim.room {qs : List (Nat × List NameVec)} {num : I32} {p loc : Ptr}
   · rintro _ _ ⟨rfl, rfl⟩
     exact hk b _ hH
 
-theorem Sim.dup {qs : List (Nat × List NameVec)} {num : I32} {b : Nat} {q : Ptr}
+theorem Sim.dup {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
     {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Ptr → Achates.M α}
     (h : Held m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
-    (hk : ∀ q' M', Dupped m qs num b q' M' v x → Sim P (fun f => k f q') M' r) :
+    (hk : ∀ q' M', Dupped m qs b q' M' v x → Sim P (fun f => k f q') M' r) :
     Sim P (fun f => Talloc.ta_xstrdup (.obj b 0) q >>= k f) M r := by
   obtain ⟨q', M', hr, hH, hU⟩ := h.dup hx.at_ hx.noNul hx.short
   exact Sim.step hr (hk _ _ ⟨hH, hU, hx.short, hx.noNul⟩)
 
 /-- The pointer to the copy goes into the array, the port's push. -/
-theorem Sim.put {qs : List (Nat × List NameVec)} {num : I32} {b : Nat} {q : Ptr}
+theorem Sim.put {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
     {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Unit → Achates.M α}
     {rk : Aeneas.Std.alloc.vec.Vec NameVec → Aeneas.Std.Result γ}
-    (h : Dupped m qs num b q M v x) (hs : ∀ s ∈ v.val, s.val.length < 2 ^ 12)
+    (h : Dupped m qs b q M v x) (hs : ∀ s ∈ v.val, s.val.length < 2 ^ 12)
     (hz : NoNul v.val) (hl : v.val.length < 2 ^ 20)
     (hk : ∀ w M', (∀ num', SInt.toInt num' = ((v.val.length + 1 : Nat) : Int) →
         Filled m qs num' (.obj b 0) M' w) → w.val.length = v.val.length + 1 →
@@ -334,6 +334,131 @@ theorem Sim.fill_loop {σ : Type} {rg : σ → Aeneas.Std.Result (Aeneas.Std.all
     rw [hw]
     exact hk b M w h1 h2
 
+/-- A loop of both sides that looks for something and changes nothing,
+against a loop function of the port that says whether it was found. `val`
+is the answer in the C side's state. -/
+theorem Sim.find_loop {σ : Type} {rg : σ → Aeneas.Std.Result Bool}
+    {rk : Bool → Aeneas.Std.Result γ} (val : β → Bool) (Inv : β → σ → Prop) (μ : σ → Nat)
+    {body : Nat → Unit → β → Achates.M (ForInStep β)} {k : Nat → β → Achates.M α} {b : β} {s : σ}
+    (hI : Inv b s)
+    (hbody : ∀ b s, Inv b s →
+      Sim (Round (fun b M' r => r = rk (val b) ∧ M' = M) (fun s => rg s >>= rk)
+        (fun b M' s => Inv b s ∧ M' = M) μ (μ s)) (fun f => body f () b) M (rg s >>= rk))
+    (hk : ∀ b, Sim P (fun f => k f b) M (rk (val b))) :
+    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
+  Sim.loop_bind (fun b M' s => Inv b s ∧ M' = M) μ (fun b M' r => r = rk (val b) ∧ M' = M)
+    ⟨hI, rfl⟩
+    (fun b M' s h => by
+      obtain ⟨h, h1⟩ := h
+      rw [h1]
+      exact hbody b s h)
+    fun b _ h => by
+      rw [h.1, h.2]
+      exact hk b
+
+/-! ## The port's side -/
+
+theorem row_index {δ : Type} (V : Aeneas.Std.alloc.vec.Vec δ) (i : Aeneas.Std.Usize)
+    (h : i.val < V.val.length) :
+    Aeneas.Std.Slice.index_usize (Aeneas.Std.alloc.vec.Vec.deref V) i = .ok V.val[i.val] := by
+  have hd : (Aeneas.Std.alloc.vec.Vec.deref V).val = V.val := Tree.deref_val V
+  obtain ⟨z, hz, hzv⟩ := spec_exists (Aeneas.Std.Slice.index_usize_spec
+    (Aeneas.Std.alloc.vec.Vec.deref V) i (by
+      rw [Aeneas.Std.Slice.length, hd]
+      exact h))
+  rw [hz, hzv]
+  congr 1
+  exact List.getElem_of_eq hd _
+
+/-- The port's copy of a string. -/
+theorem clone_name (v : NameVec) :
+    Aeneas.Std.alloc.vec.CloneVec.clone Aeneas.Std.core.clone.CloneU8 v = .ok v := by
+  unfold Aeneas.Std.alloc.vec.CloneVec.clone
+  simp only [Aeneas.Std.Slice.clone, list_clone_u8, Aeneas.Std.bind_ok, result_bind_ok]
+  congr 1
+  refine (Aeneas.Std.alloc.vec.Vec.eq_iff _ _).mpr ?_
+  exact Aeneas.Std.Slice.from_val _ _
+
+theorem list_index_zero {δ : Type} (V : Aeneas.Std.alloc.vec.Vec δ) (h : 0 < V.val.length) :
+    Aeneas.Std.alloc.vec.Vec.index (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice δ) V 0#usize =
+      .ok V.val[0] := list_index V 0#usize h
+
 end
 
 end Equiv
+
+/-- `sim_norm`, with the first operation of a block taken out of it. -/
+macro "names_norm" : tactic => `(tactic| (
+  sim_norm
+  repeat (
+    first
+      | with_reducible refine Equiv.Sim.assoc ?_
+      | with_reducible refine Equiv.Sim.val ?_
+    sim_norm)))
+
+/-- The reads of arrays of pointers that are next: the arrays are
+hypotheses (`StrList`, `RowsAt`) of the goal's memory, the index is known
+by a hypothesis on its value, and its bound by another. -/
+macro "names_reads" : tactic => `(tactic| repeat (
+  first
+    | refine Equiv.Sim.step (Equiv.StrList.add_ptr (by assumption) (by assumption) (by assumption)) ?_
+    | refine Equiv.Sim.step (Equiv.StrList.load_ptr (by assumption) (by assumption)) ?_
+    | refine Equiv.Sim.step (Equiv.RowsAt.add_ptr (by assumption) (by assumption) (by assumption)) ?_
+    | refine Equiv.Sim.step (Equiv.RowsAt.load_ptr (by assumption) (by assumption)) ?_
+    | refine Equiv.Sim.step (Equiv.StrList.add_ptr (k := 0) (by assumption) rfl (Nat.zero_le _)) ?_
+    | refine Equiv.Sim.step (Equiv.StrList.load_ptr (k := 0) (by assumption) (Nat.zero_le _)) ?_
+  names_norm))
+
+/-- `omega` on the parts of a loop's state. -/
+macro "names_omega" : tactic => `(tactic| ((try dsimp only); omega))
+
+open Lean in
+set_option hygiene false in
+/-- `MP_TARRAY_GROW` and the address of the new entry, at the start of
+`MP_TARRAY_APPEND`: `hF` is the list so far, `hl` its bound, and `hH` says
+what the memory `M` with the grown array holds. -/
+macro "names_room " hF:ident hl:term:max : tactic => `(tactic| (
+  try (refine Equiv.Sim.once ?_; names_norm)
+  refine Equiv.Sim.turn ?_
+  names_norm
+  refine Equiv.Sim.once ?_
+  names_norm
+  refine Equiv.Sim.room $hF $hl (fun b M hH => ?_)
+  names_norm
+  refine Equiv.Sim.step (Equiv.Held.slot hH ($hF).count (by omega)) ?_
+  names_norm))
+
+open Lean in
+set_option hygiene false in
+/-- `MP_TARRAY_APPEND(.., p, num, talloc_strdup(p, x))` against the port's
+`push`: `hF` and `hl` as in `names_room`, `x` that the string is a C string
+of the memory `M` in which it is copied. `facts` are what the goal's reads
+of `x` need in that memory, from `hH`. The new list is `hF` again and its
+length `hw`. -/
+macro "names_append " hF:ident hl:term:max &" string " x:term:max &" facts " t:tacticSeq : tactic => `(tactic| (
+  names_room $hF $hl
+  ($t)
+  names_reads
+  refine Equiv.Sim.dup hH $x (fun q M hD => ?_)
+  names_norm
+  refine Equiv.Sim.put hD ($hF).short ($hF).noNul $hl (fun w M hF' hw => ?_)
+  names_norm
+  refine Equiv.Sim.next ($hF).count (by omega) (fun num' hn' => ?_)
+  replace $hF := hF' num' hn'
+  clear hF' hD hH
+  names_norm
+  refine Equiv.Sim.leaf ⟨_, rfl, ?_⟩
+  names_norm))
+
+open Lean in
+set_option hygiene false in
+/-- `MP_TARRAY_APPEND(.., p, num, NULL)`: the list `hF` ends, and `hH` holds
+it. -/
+macro "names_close " hF:ident hl:term:max : tactic => `(tactic| (
+  names_room $hF $hl
+  refine Equiv.Sim.close hH (Nat.le_refl _) (fun M hH => ?_)
+  names_norm
+  refine Equiv.Sim.next ($hF).count (by omega) (fun _ _ => ?_)
+  names_norm
+  refine Equiv.Sim.leaf ⟨_, rfl, ?_⟩
+  names_norm))

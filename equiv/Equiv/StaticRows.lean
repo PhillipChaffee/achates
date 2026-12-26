@@ -424,6 +424,13 @@ elab "static_word" : tactic => withMainContext do
   let qs ← Term.exprToSyntax q
   evalTactic (← `(tactic| refine ⟨$qs, ⟨by decide +kernel, by decide +kernel⟩, ?_⟩))
 
+/-- Proves `IsCStr m p s` for a string literal `p` from a `snapshot` `hw`,
+`h0` of `m0` and `hx : Extends m0 m`. -/
+macro "static_text " hw:ident h0:ident hx:ident : tactic => `(tactic| (
+  try unfold Equiv.IsCStr
+  refine Equiv.Region.of_block (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx ?_
+  decide +kernel))
+
 /-- Proves `StrList m p l` for a static `p` from a `snapshot` `hw`, `h0`
 of `m0`, `hx : Extends m0 m` and `hl : rowText l = t`. -/
 macro "static_row " hw:ident h0:ident hx:ident hl:ident : tactic => `(tactic| (
@@ -432,19 +439,16 @@ macro "static_row " hw:ident h0:ident hx:ident hl:ident : tactic => `(tactic| (
   intro i hi
   each_place i hi =>
     static_word
-    refine Equiv.Region.of_block (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx ?_
-    decide +kernel))
+    static_text $hw $h0 $hx))
 
-/-- Proves `RowsAt m p l` for a static table from `h : StaticsReady init m`
-and `hl : rowsText l = t`. -/
-macro "static_rows " h:ident hl:ident : tactic => `(tactic| (
-  obtain ⟨m0, h0, hx⟩ := $h
-  snapshot h0 as hw
+/-- Proves `RowsAt m p l` for a static table from the same facts and
+`hl : rowsText l = t`. -/
+macro "static_rows " hw:ident h0:ident hx:ident hl:ident : tactic => `(tactic| (
   show Equiv.RowsAt _ (Achates.Ptr.obj _ 0) _
-  refine Equiv.RowsAt.of_text $hl (Equiv.Walk.init hw h0 _ (by block_of)) hx (by decide +kernel)
-    (by words_run) (by decide +kernel) ?_ (by decide +kernel)
+  refine Equiv.RowsAt.of_text $hl (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx
+    (by decide +kernel) (by words_run) (by decide +kernel) ?_ (by decide +kernel)
   intro i hi
   each_place i hi =>
     static_word
     intro r hr
-    static_row hw h0 hx hr))
+    static_row $hw $h0 $hx hr))
