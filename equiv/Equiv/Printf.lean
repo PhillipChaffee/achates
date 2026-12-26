@@ -1383,14 +1383,41 @@ theorem liveData_of_apart {m M : Mem} {s q : Ptr} (h : FrameOk m M s q) {r : Ptr
       exact ha.2 _ _ _ _ rfl rfl rfl
     | _ => simp [parentOf] at he
 
+/-- How a printf call's variadic arguments stand to the port's, for a
+format: a relation that depends on nothing of the memory but the blocks the
+pointers among them point into. -/
+structure Contract.ArgRel (A : Type) where
+  rel : Mem → Aeneas.Std.Slice Aeneas.Std.U8 → List VArg → List A → Prop
+  keep : ∀ {m m' : Mem} {s : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : List A},
+    rel m s args cs →
+    (∀ x ∈ args, ∀ t p, x = .ptr t p → ∀ b o, p = .obj b o → LiveData m m' b) → rel m' s args cs
+
+/-- The arguments one by one (`ArgsAre`), whatever the format. -/
+def Contract.ArgRel.each {A : Type} (k : Contract.ArgCtors A) : Contract.ArgRel A :=
+  ⟨fun m _ args cs => Contract.ArgsAre k m args cs, argsAre_ld⟩
+
+/-- `Contract.vsnprintf` with any relation of the arguments
+(`ArgRel.each` gives that one). -/
+def Contract.vsnprintfOn {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas.Std.I32 → E)
+    (f : Ptr → U64 → Ptr → Ptr → M I32)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)) :
+    Prop :=
+  ∀ (m : Mem) (buf : Ptr) (size : U64) (fmt ap : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8)
+    (args : List VArg) (cs : Aeneas.Std.Slice A),
+    IsCStr m fmt s → Contract.VaHolds m ap args → k.rel m s args cs.val →
+    (size.toNat = 0 ∨ ∃ b off, buf = .obj b off ∧ AccessOk m b off size.toNat 1 true) →
+    Equal (fun r m' y => Contract.Printed failed m m' buf size.toNat r y)
+      (fun _ => f buf size fmt ap) m (g s cs)
+
 theorem isCStr_frameOk {m M : Mem} {s q fmt : Ptr} {sf : Aeneas.Std.Slice Aeneas.Std.U8}
     (h : FrameOk m M s q) (ha : TaApartPtr s q fmt) (hf : IsCStr m fmt sf) : IsCStr M fmt sf :=
   region_ld hf (liveData_of_apart h ha)
 
-theorem argsAre_frameOk {A : Type} {k : Contract.ArgCtors A} {m M : Mem} {s q : Ptr}
-    {args : List VArg} {cs : List A} (h : FrameOk m M s q) (ha : ArgsApart s q args)
-    (hA : Contract.ArgsAre k m args cs) : Contract.ArgsAre k M args cs :=
-  argsAre_ld hA fun x hx t p he => liveData_of_apart h (ha x hx t p he)
+theorem argsAre_frameOk {A : Type} {k : Contract.ArgRel A} {m M : Mem} {s q : Ptr}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : List A} (h : FrameOk m M s q)
+    (ha : ArgsApart s q args) (hA : k.rel m sf args cs) : k.rel M sf args cs :=
+  k.keep hA fun x hx t p he => liveData_of_apart h (ha x hx t p he)
 
 theorem vaHolds_frameOk {m M : Mem} {s q ap : Ptr} {args : List VArg} (h : FrameOk m M s q)
     (ha : TaApartPtr s q ap) (hv : Contract.VaHolds m ap args)
@@ -1665,11 +1692,11 @@ def BodyPost {E : Type} (m : Mem) (s q : Ptr) (r : I32) (mc : Mem)
 /-! ## The second `vsnprintf`, into the grown buffer -/
 
 set_option maxHeartbeats 1000000 in
-theorem grow2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+theorem grow2_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 → E}
     {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
-    (contract : Contract.vsnprintf k failed vsn g)
+    (contract : Contract.vsnprintfOn k failed vsn g)
     {m Mb : Mem} {s q q' fmt ap : Ptr} {v : List Aeneas.Std.U8}
     {tv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} {r : I32}
@@ -1684,7 +1711,7 @@ theorem grow2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I
     (hy : PrintfRes r y.1 ∧ y.2.val = v ++ tv.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
     (hva : ∀ n, VaList.peek m ap = some n → Mb.vaLists[n]? = m.vaLists[n]?)
     (hA : ∀ i, i < m.vaArgs.size → Mb.vaArgs[i]? = m.vaArgs[i]?) :
     Agree (BodyPost m s q) ((grow2C vsn s fmt ap (.obj m.blocks.size 0)).run Mb) (.ok y) := by
@@ -1720,7 +1747,7 @@ theorem grow2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I
   -- the contract's call
   have hIs : IsCStr Mb fmt sf := isCStr_frameOk hF h_s_fmt h_fmt
   have hVa : Contract.VaHolds Mb ap args := vaHolds_frameOk hF h_s_ap h_ap hva hA
-  have hAr : Contract.ArgsAre k Mb args cs.val := argsAre_frameOk hF h_s_args h_args
+  have hAr : k.rel Mb sf args cs.val := argsAre_frameOk hF h_s_args h_args
   have hacc : (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat = 0 ∨
       ∃ b off, Ptr.obj qb' (v.length : Int) = .obj b off ∧
         AccessOk Mb b off (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat 1 true := by
@@ -1880,11 +1907,11 @@ theorem gt_avail (avail : U64) {n : Nat} (hn : n < 2 ^ 31) :
 /-! ## The buffer grown, then the second `vsnprintf` -/
 
 set_option maxHeartbeats 1000000 in
-theorem grow_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+theorem grow_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 → E}
     (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
-    (contract : Contract.vsnprintf k failed vsn g)
+    (contract : Contract.vsnprintfOn k failed vsn g)
     {m M : Mem} {ctx s q fmt ap : Ptr} {v : List Aeneas.Std.U8}
     {tv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} {r : I32}
@@ -1897,7 +1924,7 @@ theorem grow_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I3
     (hy : PrintfRes r y.1 ∧ y.2.val = v ++ tv.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
     (hva : ∀ n, VaList.peek m ap = some n → M.vaLists[n]? = m.vaLists[n]?)
     (hA : ∀ i, i < m.vaArgs.size → M.vaArgs[i]? = m.vaArgs[i]?) :
     Agree (BodyPost m s q)
@@ -2002,11 +2029,11 @@ theorem endMem_frameOk {m M1 : Mem} {s q : Ptr} {L : Nat} {r1 : I32} (hF : Frame
 /-! ## The first `vsnprintf` returned the text -/
 
 set_option maxHeartbeats 1000000 in
-theorem after1_ok_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+theorem after1_ok_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 → E}
     (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
-    (contract : Contract.vsnprintf k failed vsn g)
+    (contract : Contract.vsnprintfOn k failed vsn g)
     {m M1 : Mem} {ctx s q fmt ap : Ptr} {v : List Aeneas.Std.U8}
     {tv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
@@ -2028,7 +2055,7 @@ theorem after1_ok_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.S
     (hg : g sf cs = .ok (.Ok tv)) (hy : PrintfRes r1 y.1 ∧ y.2.val = v ++ tv.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args) :
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args) :
     Agree (BodyPost m s q)
       ((after1C (resizeC a1 a2 a3 a4) vsn ctx s fmt ap (.obj m.blocks.size 0)
         (.obj (m.blocks.size + 1) 0) c avail r1).run M1) (.ok y) := by
@@ -2160,12 +2187,12 @@ theorem tail_after {m Ma Mc : Mem} {s q : Ptr} {v : List Aeneas.Std.U8} {rs : Li
 /-! ## From the first `vsnprintf` on -/
 
 set_option maxHeartbeats 2000000 in
-theorem tail_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+theorem tail_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 → E}
     (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
     {rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit}
-    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (contract : Contract.vsnprintfOn k failed vsn g) (contract_va : Contract.vaKept vsn)
     {m Ma : Mem} {ctx s q fmt ap dest : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
     {c n0 : Nat} {l0 : VaState} {avail : U64} {blkz blkc : Block}
@@ -2183,7 +2210,7 @@ theorem tail_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I3
     (hA : Ma.vaArgs = m.vaArgs)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
     Agree (BodyPost m s q)
@@ -2194,7 +2221,7 @@ theorem tail_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I3
   have hpc : VaList.peek Ma (.obj (m.blocks.size + 1) 0) = some m.vaLists.size := peek_vaBytes hc hcl hcd
   have hIs : IsCStr Ma fmt sf := isCStr_frameOk hF h_s_fmt h_fmt
   have hVa : Contract.VaHolds Ma (.obj (m.blocks.size + 1) 0) args := vaHolds_copy h_ap hp0 hl0 hpc hL hA
-  have hAr : Contract.ArgsAre k Ma args cs.val := argsAre_frameOk hF h_s_args h_args
+  have hAr : k.rel Ma sf args cs.val := argsAre_frameOk hF h_s_args h_args
   have hacc : avail.toNat = 0 ∨ ∃ b off, dest = .obj b off ∧ AccessOk Ma b off avail.toNat 1 true := by
     rcases hspare with ⟨-, h0, -⟩ | ⟨qb, blk, -, hqb, hl, hro, hsz, rfl⟩
     · exact .inl h0
@@ -2360,12 +2387,12 @@ theorem bodyC_eq (resize vsn) (talloc_ctx s fmt ap size_1 copy_2 : Ptr) (c : Nat
 /-! ## The body from its first load -/
 
 set_option maxHeartbeats 2000000 in
-theorem body2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+theorem body2_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 → E}
     (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
     {rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit}
-    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (contract : Contract.vsnprintfOn k failed vsn g) (contract_va : Contract.vaKept vsn)
     {m Mb : Mem} {ctx s q fmt ap : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
     {c n0 : Nat} {l0 : VaState} {blkz blkc : Block}
@@ -2380,7 +2407,7 @@ theorem body2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I
     (hA : Mb.vaArgs = m.vaArgs)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
     Agree (BodyPost m s q)
@@ -2463,12 +2490,12 @@ open Achates
 /-! ## The body, from the frame's push -/
 
 set_option maxHeartbeats 2000000 in
-theorem body_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+theorem body_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 → E}
     (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
     {rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit}
-    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (contract : Contract.vsnprintfOn k failed vsn g) (contract_va : Contract.vaKept vsn)
     {m M0 : Mem} {ctx s q fmt ap : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} (c : Nat)
     (hF0 : FrameOk m M0 s q) (hs : InMem m s) (hq : InMem m q)
@@ -2480,7 +2507,7 @@ theorem body_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I3
     (h_short : TaRoom v.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
     Agree (BodyPost m s q)
@@ -2527,16 +2554,16 @@ as parameters (`resize_append`'s body at the four strings of its
 assertion, and libc's `vsnprintf` with its contract), against the port's
 body with its callees as parameters (`cprintf::vsnprintf` and
 `resize_append`). -/
-theorem vasprintf_template {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
+theorem vasprintf_template {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas.Std.I32 → E)
     (a1 a2 a3 a4 : Ptr) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
     (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E))
     (rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit)
-    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (contract : Contract.vsnprintfOn k failed vsn g) (contract_va : Contract.vaKept vsn)
     {m : Mem} {ctx s q fmt ap : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
-    (h_ap : Contract.VaHolds m ap args) (h_args : Contract.ArgsAre k m args cs.val)
+    (h_ap : Contract.VaHolds m ap args) (h_args : k.rel m sf args cs.val)
     (h_s_fmt : TaApartPtr s q fmt) (h_s_ap : TaApartPtr s q ap) (h_s_args : ArgsApart s q args)
     (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
@@ -2562,7 +2589,7 @@ theorem vasprintf_template {A E : Type} (k : Contract.ArgCtors A) (failed : Aene
   refine agree_bind_left (body_spec (m := { m with vaCalls := m.vaCalls + 1 }) a1 a2 a3 a4 contract
     contract_va m.vaCalls (frameOk_start _ hbuf) hs hq (fun i hi => framed_old hi) hN0 hN1 rfl rfl
     h_ctx (taBstr_on h_s (fun _ _ _ => rfl) (fun _ _ _ => rfl)) h_fits h_short h_fmt h_s_fmt h_ap h_s_ap
-    (argsAre_ld h_args fun _ _ _ _ _ _ _ _ => liveData_of_eq rfl) h_s_args h_room h_mod) ?_
+    (k.keep h_args fun _ _ _ _ _ _ _ _ => liveData_of_eq rfl) h_s_args h_room h_mod) ?_
   intro r M' y hpost
   obtain ⟨hres, hF, q', hb', hf', hfr⟩ := hpost
   have h3 := s_popFrame [.obj m.blocks.size 0, .obj (m.blocks.size + 1) 0] M'
@@ -2663,12 +2690,12 @@ theorem asprintfC_eq (inner) (talloc_ctx s fmt : Ptr) (args : List VArg) :
     asprintfC inner talloc_ctx s fmt args = asprintfC' inner talloc_ctx s fmt args := rfl
 
 set_option maxHeartbeats 4000000 in
-theorem asBody_spec {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
+theorem asBody_spec {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas.Std.I32 → E)
     (a1 a2 a3 a4 : Ptr) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
     (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E))
     (rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit)
-    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (contract : Contract.vsnprintfOn k failed vsn g) (contract_va : Contract.vaKept vsn)
     {m M0 : Mem} {ctx s q fmt : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} (nA c : Nat)
     (hF0 : FrameOkN 1 m M0 s q) (hs : InMem m s) (hq : InMem m q)
@@ -2677,7 +2704,7 @@ theorem asBody_spec {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.
     (hM0L : M0.vaLists = m.vaLists) (hM0A : M0.vaArgs = m.vaArgs)
     (hA : m.vaArgs[nA]? = some { args := (args.map fun a => (a.ty, a.bytes)).toArray })
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
-    (h_args : Contract.ArgsAre k m args cs.val)
+    (h_args : k.rel m sf args cs.val)
     (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
     (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
@@ -2734,7 +2761,7 @@ theorem asBody_spec {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.
       exact hA
     · simp
   case h_args =>
-    exact argsAre_ld h_args fun _ _ _ _ _ b _ _ => liveData_of_old hget b
+    exact k.keep h_args fun _ _ _ _ _ b _ _ => liveData_of_old hget b
   case h_s_ap =>
     constructor
     · intro b o b' o' h1 h2
@@ -2793,16 +2820,16 @@ set_option maxHeartbeats 4000000 in
 /-- The template of `bstr_xappend_asprintf`: its body, `va_start` into a
 local and the call of the emitted `bstr_xappend_vasprintf`, against the
 port's `bstr_xappend_vasprintf` on the same arguments. -/
-theorem asprintf_template {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
+theorem asprintf_template {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas.Std.I32 → E)
     (a1 a2 a3 a4 : Ptr) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
     (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
       Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E))
     (rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit)
-    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (contract : Contract.vsnprintfOn k failed vsn g) (contract_va : Contract.vaKept vsn)
     {m : Mem} {ctx s q fmt : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
-    (h_args : Contract.ArgsAre k m args cs.val)
+    (h_args : k.rel m sf args cs.val)
     (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
     (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
@@ -2827,7 +2854,7 @@ theorem asprintf_template {A E : Type} (k : Contract.ArgCtors A) (failed : Aenea
   refine agree_bind_left (asBody_spec (m := callMem m args) k failed a1 a2 a3 a4 vsn g rr contract contract_va m.vaArgs.size m.vaCalls
     (frameOk1_start _ hbuf) hs hq (fun i hi => framed_old hi) hN rfl rfl (by simp [callMem]) h_ctx
     (taBstr_on h_s (fun _ _ _ => rfl) (fun _ _ _ => rfl)) h_fmt
-    (argsAre_ld h_args fun _ _ _ _ _ _ _ _ => liveData_of_eq rfl) h_s_fmt h_s_args h_fits h_short
+    (k.keep h_args fun _ _ _ _ _ _ _ _ => liveData_of_eq rfl) h_s_fmt h_s_args h_fits h_short
     h_room h_mod) ?_
   intro r M' y hpost
   obtain ⟨hres, hF, q', hb', hf', hfr⟩ := hpost
@@ -2878,7 +2905,7 @@ theorem vasprintf_equal {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.
   refine ⟨0, fun fuel _ => ?_⟩
   dsimp only
   rw [hc fuel]
-  exact agree_mono (vasprintf_template k failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
+  exact agree_mono (vasprintf_template (.each k) failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
     h_fmt h_ap h_args h_s_fmt h_s_ap.1 h_s_ap.2 h_fits h_short h_room h_mod)
     fun _ _ _ h => ⟨h.2.1, h.1, h.2.2⟩
 
@@ -2912,7 +2939,7 @@ theorem asprintf_equal {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.S
   refine ⟨0, fun fuel _ => ?_⟩
   dsimp only
   rw [hc fuel]
-  exact agree_mono (asprintf_template k failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
+  exact agree_mono (asprintf_template (.each k) failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
     h_fmt h_args h_s_fmt h_s_args h_fits h_short h_room h_mod)
     fun _ _ _ h => ⟨h.2.1, h.1, h.2.2⟩
 
