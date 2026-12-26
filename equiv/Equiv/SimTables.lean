@@ -34,7 +34,7 @@ macro "sim_table_names "
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_norm
-  have hH := Equiv.Held.start h_parents
+  have hH := Equiv.NamesHeld.start h_parents
   obtain ⟨m0, h0, hx⟩ := id h_statics
   snapshot h0 as h_walk
   unfold $port
@@ -59,7 +59,7 @@ macro "sim_table_names "
             | refine .inr ?_
   obtain ⟨t, rfl, h_table, h_size⟩ := hv
   sim_flat [h_run]
-  have hF := Equiv.Filled.start hH (v := Aeneas.Std.alloc.vec.Vec.new _) rfl
+  have hF := Equiv.NamesFilled.start hH (v := Aeneas.Std.alloc.vec.Vec.new _) rfl
   have h_flag : $flag = .ok $bitR := by with_unfolding_all rfl
   have h_byte : @$byte = @rmpv_misc.clib.cstr_at := by with_unfolding_all rfl
   have h_copy : ∀ L : Aeneas.Std.alloc.vec.Vec Equiv.NameVec, $copy L (Aeneas.Std.alloc.vec.Vec.new _) 0#usize = .ok L :=
@@ -69,7 +69,7 @@ macro "sim_table_names "
     (rg := fun x => $loop inst x.1 $safe x.2.1 V x.2.2)
     (s := (h, Aeneas.Std.alloc.vec.Vec.new _, 0#usize))
     $total (fun b : Achates.Ptr × Achates.I32 × Achates.I32 => b.2.1) (fun b => b.1)
-    (fun b M x => Equiv.Filled m [] b.2.1 b.1 M x.2.1 ∧
+    (fun b M x => Equiv.NamesFilled m [] b.2.1 b.1 M x.2.1 ∧
       Achates.SInt.toInt b.2.2 = (x.2.2.val : Int) ∧ x.2.2.val ≤ V.val.length ∧ x.2.1.val.length ≤ x.2.2.val * 65536)
     (fun x => V.val.length - x.2.2.val) ⟨hF, rfl, Nat.zero_le _, Nat.zero_le _⟩ ?_ ?_
   · clear hF hH
@@ -162,7 +162,7 @@ macro "sim_table_names "
           names_norm
           sim_flat [hn1]
           have h_len := h_names.1
-          replace hF : Equiv.Filled m [(c, L.val)] num p M v := ⟨⟨_, hH⟩, hF.count, hF.short, hF.noNul⟩
+          replace hF : Equiv.NamesFilled m [(c, L.val)] num p M v := ⟨⟨_, hH⟩, hF.count, hF.short, hF.noNul⟩
           names_copy hF of v lists [(c, L.val)] from L by $each (fun w a => $each w L a) at (hH.list (b := c) (y := L.val) (by simp)) h_names
           rintro ⟨p, num, _⟩ M w hF hw
           simp only [] at hF hw ⊢
@@ -204,7 +204,7 @@ macro "sim_table_find "
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_norm
-  have hH := Equiv.Held.start h_parents
+  have hH := Equiv.NamesHeld.start h_parents
   obtain ⟨m0, h0, hx⟩ := id h_statics
   snapshot h0 as h_walk
   unfold $port
@@ -240,10 +240,10 @@ macro "sim_table_find "
     (rg := fun x => $loop inst x.1 $text V x.2.1 x.2.2)
     (s := (h, 0#usize, false))
     (fun (b : Option Bool × Achates.I32) M x => b.1 = none ∧ x.2.2 = false ∧
-      Equiv.Held m .null [] 0 false [] M ∧
+      Equiv.NamesHeld m .null [] 0 false [] M ∧
       Achates.SInt.toInt b.2 = (x.2.1.val : Int) ∧ x.2.1.val ≤ V.val.length)
     (fun x => V.val.length - x.2.1.val)
-    (fun b M r => ∃ h, r = .ok (b.1.getD false, h) ∧ Equiv.Held m .null [] 0 false [] M)
+    (fun b M r => ∃ h, r = .ok (b.1.getD false, h) ∧ Equiv.NamesHeld m .null [] 0 false [] M)
     ⟨rfl, rfl, hH, rfl, Nat.zero_le _⟩ ?_ ?_
   · clear hH
     rintro ⟨_, i⟩ M ⟨h1, n, _⟩ ⟨rfl, rfl, hH, hi, hn⟩

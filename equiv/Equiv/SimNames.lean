@@ -4,7 +4,7 @@ import Equiv.SimKnown
 /-!
 # The steps of a function that fills a list of names
 
-What a function does whose memory is `Held` (`Equiv/HeldNames.lean`), as
+What a function does whose memory is `NamesHeld` (`Equiv/HeldNames.lean`), as
 rules for `Sim`: a callee's list, a walk over an array of pointers, two
 names compared, a name appended (`MP_TARRAY_APPEND`), a list freed.
 `held_step` looks at the operation the C side does next and applies the
@@ -180,9 +180,9 @@ theorem not_cI32_zero_iff (y : Aeneas.Std.I32) : (!(cI32 y == (0 : I32))) = true
 
 /-- The function has put the names of `v` in its array: `num` of them, at
 `p`. The callees' lists are `qs`. -/
-structure Filled (m : Mem) (qs : List (Nat × List NameVec)) (num : I32) (p : Ptr) (M : Mem)
+structure NamesFilled (m : Mem) (qs : List (Nat × List NameVec)) (num : I32) (p : Ptr) (M : Mem)
     (v : Aeneas.Std.alloc.vec.Vec NameVec) : Prop where
-  held : ∃ n, Held m p v.val n false qs M
+  held : ∃ n, NamesHeld m p v.val n false qs M
   count : SInt.toInt num = (v.val.length : Int)
   short : ∀ s ∈ v.val, s.val.length < 2 ^ 12
   noNul : NoNul v.val
@@ -210,14 +210,14 @@ theorem Named.lit {q : Ptr} {v : NameVec} (h : IsCStr M q v.slice)
     (hl : v.slice.val.length < 2 ^ 12 ∧ ∀ x ∈ v.slice.val, x ≠ ⟨0⟩) : Named M q v :=
   .of h rfl hl.1 hl.2
 
-theorem Filled.start {qs : List (Nat × List NameVec)} {v : Aeneas.Std.alloc.vec.Vec NameVec}
-    (h : Held m .null [] 0 false qs M) (hv : v.val = []) : Filled m qs (0 : I32) .null M v :=
+theorem NamesFilled.start {qs : List (Nat × List NameVec)} {v : Aeneas.Std.alloc.vec.Vec NameVec}
+    (h : NamesHeld m .null [] 0 false qs M) (hv : v.val = []) : NamesFilled m qs (0 : I32) .null M v :=
   ⟨⟨0, by rw [hv]; exact h⟩, by rw [hv]; rfl, by rw [hv]; simp, by rw [hv]; intro s hs; cases hs⟩
 
 /-- The middle of an append: the array has room, and the copy is made. -/
 structure Dupped (m : Mem) (qs : List (Nat × List NameVec)) (b : Nat) (q : Ptr)
     (M : Mem) (v : Aeneas.Std.alloc.vec.Vec NameVec) (x : NameVec) : Prop where
-  held : Held m (.obj b 0) v.val (v.val.length + 1) false qs M
+  held : NamesHeld m (.obj b 0) v.val (v.val.length + 1) false qs M
   under : Under M b q x
   shortx : x.val.length < 2 ^ 12
   noNulx : ∀ y ∈ x.val, y ≠ ⟨0⟩
@@ -226,8 +226,8 @@ structure Dupped (m : Mem) (qs : List (Nat × List NameVec)) (b : Nat) (q : Ptr)
 more. -/
 theorem Sim.room {qs : List (Nat × List NameVec)} {num : I32} {p loc : Ptr}
     {v : Aeneas.Std.alloc.vec.Vec NameVec} {k : Nat → Ptr → Achates.M α}
-    (h : Filled m qs num p M v) (hl : v.val.length < 2 ^ 20)
-    (hk : ∀ b M', Held m (.obj b 0) v.val (v.val.length + 1) false qs M' →
+    (h : NamesFilled m qs num p M v) (hl : v.val.length < 2 ^ 20)
+    (hk : ∀ b M', NamesHeld m (.obj b 0) v.val (v.val.length + 1) false qs M' →
       Sim P (fun f => k f (.obj b 0)) M' r) :
     Sim P (fun f => roomC loc f p num >>= k f) M r := by
   obtain ⟨n, hn⟩ := h.held
@@ -241,7 +241,7 @@ theorem Sim.room {qs : List (Nat × List NameVec)} {num : I32} {p loc : Ptr}
 
 theorem Sim.dup {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
     {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Ptr → Achates.M α}
-    (h : Held m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
+    (h : NamesHeld m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
     (hk : ∀ q' M', Dupped m qs b q' M' v x → Sim P (fun f => k f q') M' r) :
     Sim P (fun f => Talloc.ta_xstrdup (.obj b 0) q >>= k f) M r := by
   obtain ⟨q', M', hr, hH, hU⟩ := h.dup hx.at_ hx.noNul hx.short
@@ -252,7 +252,7 @@ the string is. -/
 theorem Sim.dup_push {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
     {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Ptr → Achates.M α}
     {rk : Aeneas.Std.alloc.vec.Vec NameVec → Aeneas.Std.Result γ}
-    (h : Held m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
+    (h : NamesHeld m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
     (hk : ∀ q' M', Dupped m qs b q' M' v x →
       Sim P (fun f => k f q') M' (Aeneas.Std.alloc.vec.Vec.push v x >>= rk)) :
     Sim P (fun f => Talloc.ta_xstrdup (.obj b 0) q >>= k f) M
@@ -265,7 +265,7 @@ theorem Sim.put {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
     (h : Dupped m qs b q M v x) (hs : ∀ s ∈ v.val, s.val.length < 2 ^ 12)
     (hz : NoNul v.val) (hl : v.val.length < 2 ^ 20)
     (hk : ∀ w M', (∀ num', SInt.toInt num' = ((v.val.length + 1 : Nat) : Int) →
-        Filled m qs num' (.obj b 0) M' w) → w.val.length = v.val.length + 1 →
+        NamesFilled m qs num' (.obj b 0) M' w) → w.val.length = v.val.length + 1 →
       Sim P (fun f => k f ()) M' (rk w)) :
     Sim P (fun f => Mem.store (.obj b ((8 * v.val.length : Nat) : Int)) q >>= k f) M
       (Aeneas.Std.alloc.vec.Vec.push v x >>= rk) := by
@@ -291,8 +291,8 @@ theorem Sim.put {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
 
 /-- The NULL at the end of the array. -/
 theorem Sim.close {qs : List (Nat × List NameVec)} {b n : Nat} {l : List NameVec}
-    {k : Nat → Unit → Achates.M α} (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n)
-    (hk : ∀ M', Held m (.obj b 0) l n true qs M' → Sim P (fun f => k f ()) M' r) :
+    {k : Nat → Unit → Achates.M α} (h : NamesHeld m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n)
+    (hk : ∀ M', NamesHeld m (.obj b 0) l n true qs M' → Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => Mem.store (.obj b ((8 * l.length : Nat) : Int)) Ptr.null >>= k f) M r := by
   obtain ⟨M', hr, hH⟩ := h.close hn
   exact Sim.step hr (hk _ hH)
@@ -312,9 +312,9 @@ theorem Sim.names_call {kn : Nat} {p : Ptr} {l : List NameVec} {n : Nat} {e : Bo
     {k : Nat → Ptr → Achates.M α}
     {rc : Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec NameVec × H)}
     {rk : Aeneas.Std.alloc.vec.Vec NameVec × H → Aeneas.Std.Result γ}
-    (h : Held m p l n e qs M)
+    (h : NamesHeld m p l n e qs M)
     (hc : Equal (fun r m' y => NewNames kn M m' r y.1.val) c M rc) (hf : FuelMono c)
-    (hk : ∀ b M' y h', Held m p l n e ((b, y.val) :: qs) M' → Names kn y.val →
+    (hk : ∀ b M' y h', NamesHeld m p l n e ((b, y.val) :: qs) M' → Names kn y.val →
       Sim P (fun f => k f (.obj b 0)) M' (rk (y, h'))) :
     Sim P (fun f => c f >>= k f) M (rc >>= rk) := by
   refine Sim.call (R := fun r m' y => NewNames kn M m' r y.1.val) hc hf ?_
@@ -324,8 +324,8 @@ theorem Sim.names_call {kn : Nat} {p : Ptr} {l : List NameVec} {n : Nat} {e : Bo
 
 theorem Sim.names_free {p : Ptr} {l : List NameVec} {n b : Nat} {e : Bool} {y : List NameVec}
     {xs ys : List (Nat × List NameVec)} {k : Nat → Unit → Achates.M α}
-    (h : Held m p l n e (xs ++ (b, y) :: ys) M)
-    (hk : ∀ M', Held m p l n e (xs ++ ys) M' → Sim P (fun f => k f ()) M' r) :
+    (h : NamesHeld m p l n e (xs ++ (b, y) :: ys) M)
+    (hk : ∀ M', NamesHeld m p l n e (xs ++ ys) M' → Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => Talloc.ta_free (.obj b 0) >>= k f) M r := by
   obtain ⟨M', hr, hH⟩ := h.free
   exact Sim.step hr (hk _ hH)
@@ -342,9 +342,9 @@ theorem Sim.fill_loop {σ : Type} {rg : σ → Aeneas.Std.Result (Aeneas.Std.all
     {body : Nat → Unit → β → Achates.M (ForInStep β)} {k : Nat → β → Achates.M α} {b : β} {s : σ}
     (hI : Inv b M s)
     (hbody : ∀ b M s, Inv b M s →
-      Sim (Round (fun b M r => ∃ w, r = rk w ∧ Filled m qs (num b) (arr b) M w ∧ w.val.length ≤ K)
+      Sim (Round (fun b M r => ∃ w, r = rk w ∧ NamesFilled m qs (num b) (arr b) M w ∧ w.val.length ≤ K)
         (fun s => rg s >>= rk) Inv μ (μ s)) (fun f => body f () b) M (rg s >>= rk))
-    (hk : ∀ b M w, Filled m qs (num b) (arr b) M w → w.val.length ≤ K →
+    (hk : ∀ b M w, NamesFilled m qs (num b) (arr b) M w → w.val.length ≤ K →
       Sim P (fun f => k f b) M (rk w)) :
     Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
   Sim.loop_bind Inv μ _ hI hbody fun b M h => by
@@ -368,10 +368,10 @@ theorem Sim.fill_loop_world {σ W : Type}
     {body : Nat → Unit → β → Achates.M (ForInStep β)} {k : Nat → β → Achates.M α} {b : β} {s : σ}
     (hI : Inv b M s)
     (hbody : ∀ b M s, Inv b M s →
-      Sim (Round (fun b M r => ∃ w h, r = rk (w, h) ∧ Filled m qs (num b) (arr b) M w ∧
+      Sim (Round (fun b M r => ∃ w h, r = rk (w, h) ∧ NamesFilled m qs (num b) (arr b) M w ∧
           w.val.length ≤ K)
         (fun s => rg s >>= rk) Inv μ (μ s)) (fun f => body f () b) M (rg s >>= rk))
-    (hk : ∀ b M w h, Filled m qs (num b) (arr b) M w → w.val.length ≤ K →
+    (hk : ∀ b M w h, NamesFilled m qs (num b) (arr b) M w → w.val.length ≤ K →
       Sim P (fun f => k f b) M (rk (w, h))) :
     Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
   Sim.loop_bind Inv μ _ hI hbody fun b M h => by
@@ -470,7 +470,7 @@ macro "names_room " hF:ident hl:term:max : tactic => `(tactic| (
   names_norm
   refine Equiv.Sim.room $hF $hl (fun b M hH => ?_)
   names_norm
-  refine Equiv.Sim.step (Equiv.Held.slot hH ($hF).count (by omega)) ?_
+  refine Equiv.Sim.step (Equiv.NamesHeld.slot hH ($hF).count (by omega)) ?_
   names_norm))
 
 open Lean in

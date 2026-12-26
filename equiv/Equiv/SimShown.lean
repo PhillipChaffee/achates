@@ -10,7 +10,7 @@ there were. The port does the same through its outside world, with the loop
 in a function of its own that counts.
 
 A call of `mp_msg` leaves the memory as it is (`Equiv.Host.mpMsg`), so what
-the function holds it holds still (`Held.still`).
+the function holds it holds still (`NamesHeld.still`).
 -/
 
 namespace Equiv
@@ -48,7 +48,7 @@ theorem Sim.count_loop {β σ W : Type} {rg : σ → Aeneas.Std.Result (Aeneas.S
 
 open Lean in
 set_option hygiene false in
-/-- `sim_msg` for a function that holds lists (`Held`). -/
+/-- `sim_msg` for a function that holds lists (`NamesHeld`). -/
 macro "names_msg " con:ident &" text " txt:ident &" args " t:tacticSeq : tactic => `(tactic| (
   names_norm
   refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono)
@@ -72,7 +72,7 @@ macro "sim_shown_names " &"calls " "[" calls:ident,* "]" &"log " log:ident &"tex
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_norm
-  have hH := Equiv.Held.start h_parents
+  have hH := Equiv.NamesHeld.start h_parents
   unfold $port $walk
   sim_flat []
   names_msg $log text $t1 args exact trivial
@@ -83,8 +83,8 @@ macro "sim_shown_names " &"calls " "[" calls:ident,* "]" &"log " log:ident &"tex
   have h_len := h_names.1
   refine Equiv.Sim.count_loop (σ := H × Aeneas.Std.I32 × Aeneas.Std.Usize)
     (rg := fun x => $loop inst x.1 v_log (Aeneas.Std.alloc.vec.Vec.deref l) x.2.1 x.2.2)
-    (s := (h1, 0#i32, 0#usize)) (fun b => b.1) (Equiv.Held m .null [] 0 false [(b, l.val)])
-    (fun b' M' x => Equiv.Held m .null [] 0 false [(b, l.val)] M' ∧ x.2.1 = Equiv.i32 b'.1 ∧
+    (s := (h1, 0#i32, 0#usize)) (fun b => b.1) (Equiv.NamesHeld m .null [] 0 false [(b, l.val)])
+    (fun b' M' x => Equiv.NamesHeld m .null [] 0 false [(b, l.val)] M' ∧ x.2.1 = Equiv.i32 b'.1 ∧
       Achates.SInt.toInt b'.1 = (x.2.2.val : Int) ∧ Achates.SInt.toInt b'.2 = (x.2.2.val : Int) ∧
       x.2.2.val ≤ l.val.length)
     (fun x => l.val.length - x.2.2.val) ⟨hH, rfl, rfl, rfl, Nat.zero_le _⟩ ?_ ?_

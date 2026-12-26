@@ -61,7 +61,7 @@ theorem index_to_zero_val (s : Aeneas.Std.Slice Aeneas.Std.U8) {h} :
     (Aeneas.Std.Slice.from (s.val.slice 0 0) h).val = [] := by simp [List.slice]
 
 /-- A C string of the caller's memory is not in a local. -/
-theorem IsCStr.other_local {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) :
+theorem IsCStr.null_other_local {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) :
     OtherBlock (.obj (m.blocks.size + j) 0) p := by
   obtain ⟨b, o, blk, rfl, hb, -⟩ := h
   intro b1 o1 b2 o2 h1 h2
@@ -99,7 +99,7 @@ macro "sim_split_null " h:ident v:ident s:ident &" short " hl:ident &" statics "
       simp only [hy, if_true]
       sim_norm
       refine Equiv.Sim.call ($cut _ _ _ (hS.bstr $h) _ _ (hS.cstr (by assumption)) _ (hS.bstrSlot (j := 1) rfl) _ (hS.bstrSlot (j := 3) rfl)
-        (Equiv.IsBstr.other_local $h) (Equiv.IsCStr.other_local (by assumption)) (Or.inl (by omega)) (Equiv.IsBstr.other_local $h) (Equiv.IsCStr.other_local (by assumption)) $hl) (by sim_fuel_mono) ?_
+        (Equiv.IsBstr.other_local $h) (Equiv.IsCStr.null_other_local (by assumption)) (Or.inl (by omega)) (Equiv.IsBstr.other_local $h) (Equiv.IsCStr.null_other_local (by assumption)) $hl) (by sim_fuel_mono) ?_
       rintro r M1 ⟨b, l, u⟩ - ⟨hU, -, hB, hV, -⟩
       obtain ⟨v, hS, hv⟩ := hS.call_out_pair (i := 3) (j := 1) rfl rfl (by decide) hU hB hV $h
       replace hS : Equiv.St (Equiv.Still m 4) m.blocks.size [Equiv.aggS $v, Equiv.aggS v, Equiv.rawS 16 8, Equiv.rawS 16 8] M1 := hS

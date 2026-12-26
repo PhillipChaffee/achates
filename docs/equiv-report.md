@@ -82,7 +82,7 @@ and `normalize_url` walks a static list of prefixes.
 **The lists of names.** `get_safe_protocols`, `get_unsafe_protocols`,
 `stream_get_proto_list`, `stream_has_proto` and `stream_print_proto_list`
 grow a talloc array of `char *`, copy names under it, take lists from
-their callees and free them. `Held` (`Equiv/HeldNames.lean`) is the
+their callees and free them. `NamesHeld` (`Equiv/HeldNames.lean`) is the
 memory of such a function: which arrays it holds, each with its names, and
 which locals. There is one rule for each thing the C side does with them.
 What a callee returns is stated by one relation now, `Equiv.NewNames k`,
@@ -218,10 +218,10 @@ budget of its own:
 | Theorem | Tier | Heartbeats | Seconds | Template |
 | --- | --- | ---: | ---: | --- |
 | `mp_iconv_to_utf8` (`misc/`) | loop | 4,332,732 | 285.1 | `sims_hand_on.rs`, `Equiv/SimHandOn.lean` |
-| `mp_iconv_to_utf8` (`stream/`) | @t2@ | @h2@ | @s2@ | the same |
+| `mp_iconv_to_utf8` (`stream/`) | loop | 2,109,888 | 133.9 | the same |
 | `bstr_split_utf8` | loop | 2,585,165 | 182.7 | `sims_split.rs`, `Equiv/SimSplit.lean` |
 | `mp_append_escaped_string` | loop | 5,622,046 | 428.8 | `sims_unescape.rs`, `Equiv/SimUnescape.lean` |
-| `mp_match_lang` | loop | 2,071,394 | 187.6 | `sims_match.rs`, `Equiv/SimMatch.lean` |
+| `mp_match_lang` | loop | 2,071,391 | 230.0 | `sims_match.rs`, `Equiv/SimMatch.lean` |
 
 Each template takes a function by how its arguments pass and by the
 exact list of its C side's operations (`sims::ops`), but for the first,
@@ -311,17 +311,39 @@ assertion in `ta/ta.c` (`h->canary == CANARY`);
 returns a vector and has no such case. The theorem says nothing of that
 call. mpv is not changed here.
 
-**What is left open in `misc/`** (4 of the 114 generated theorems). No
-round has shown that one of them cannot be proved. `term_disp_width` and
-`mp_guess_lang_from_filename` have nested loops over static tables
-("Status after the nostate round"), `mp_rand_seed` stops at the struct
-tier's closers (the same section), and `write_json_str` has two nested
-loops that append ("Status after the misc5 round"). The step logic now
-has every part that the loops of these need, a loop inside a loop among
-them, but no template takes them. The other 13 paired functions have no
-statement; `equiv/summary.txt` gives the reason for each.
+**What is left open in `misc/`** (4 of the 114 generated theorems).
+This round did not work on them, and no round has shown that one cannot
+be proved. In this round's search each stops where it did before:
 
-**Checks.** @checks@
+| Theorem | Where its try stops |
+| --- | --- |
+| `write_json_str` | allocation tier: the C side loops (two loops, one in the other, that append), and no loop template of the tier fits; `simp` made no progress after 1,549,179 heartbeats |
+| `term_disp_width` | tier 2m, at a `storeBytes`: three loops of its own that read static tables, and a template takes one |
+| `mp_guess_lang_from_filename` | tier 2m, at an `alloca`: its loops call `strncasecmp`, and the loop templates take no callee with a contract |
+| `mp_rand_seed` | loop tier: out of 3,000,000 heartbeats in `whnf` ("Status after the nostate round" has the place in the proof) |
+
+`mp_match_lang`'s script runs a loop inside a loop by the step logic, so
+the first three are worth a try with a template of that kind; none was
+made. The other 13 paired functions have no statement;
+`equiv/summary.txt` gives the reason for each.
+
+**Checks.** The full searches ran with one Lean process at a time.
+`misc/`'s search of all 107 theorems before the merge of the tree3 round
+took two hours. After the merge 101 of 114 came from the cache and the
+other 13, `node.c`'s, were tried again and proved again (33 minutes).
+`stream/`'s tried all 114 (115 minutes with the build of what the
+theorems import), because this round changed `Equiv/FuelMono.lean`,
+which every attempt file imports. The second run of `misc/` had nothing to try;
+that of `stream/` tried again only `ring_copy` and
+`stream_seek_unbuffered`, whose Lean processes the watchdog stops at
+3 GB, as in earlier rounds. Neither changed a theorem.
+`lake build` of both selections' libraries passes. It failed once after
+the searches, on a lemma name that `SimCopy.lean` and `SplitPort.lean`
+both had: no attempt file imports both, so no search can see that, and
+only the build of the root does. The lemma was renamed and
+`mp_match_lang` searched again; its figures are those of that search.
+The two checkers of the table pass on the real code and catch each
+planted bug.
 
 ## Status after the tree3 round: 106 of 114 proved in `misc/`, 75 of 114 in `stream/`
 

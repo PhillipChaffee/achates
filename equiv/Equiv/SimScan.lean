@@ -23,7 +23,7 @@ theorem scan_ne (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
   exact congrArg _ (h1 x u (congrArg SInt.bv h))
 
 /-- `i == 0` for an `int`. -/
-theorem i32_zero_test (a : I32) : (a == (0 : I32)) = true ↔ i32 a = 0#i32 := by
+theorem scan_zero_test (a : I32) : (a == (0 : I32)) = true ↔ i32 a = 0#i32 := by
   rw [beq_iff_eq]
   refine ⟨fun h => by rw [h]; rfl, fun h => ?_⟩
   cases a
@@ -132,7 +132,7 @@ macro "sim_scan " h:ident v:ident s:ident &" find " hf:ident &" first " ha:ident
       have ha := fun M => $ha M (Achates.UInt.toS 8 (Equiv.Loop.cU8 x))
       have hn := fun M => $hn M (Achates.UInt.toS 8 (Equiv.Loop.cU8 x))
       simp only [Equiv.char_of_byte] at ha hn
-      sim_if Equiv.i32_zero_test _
+      sim_if Equiv.scan_zero_test _
       · sim_norm
         refine Equiv.Sim.assoc ?_
         refine Equiv.Sim.call (ha _) (by sim_fuel_mono) ?_

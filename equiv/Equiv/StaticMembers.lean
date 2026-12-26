@@ -6,7 +6,7 @@ import Equiv.StaticRows
 A static array of pointers to static structs, `struct x *table[]`, against
 a port function that builds the same struct from a value of an enum. What
 `Statics.init` wrote to a struct is a chain of stores of any width
-(`Wrote`); `static_member` reads one member from it.
+(`WroteAt`); `static_member` reads one member from it.
 -/
 
 namespace Equiv
@@ -23,11 +23,11 @@ def wroteAt : List (Nat × Array MByte) → Nat → Nat → Option (Array MByte)
     else none
 
 /-- The bytes `d`, `n` of them, after the stores `w`. -/
-structure Wrote (d : Array MByte) (n : Nat) (w : List (Nat × Array MByte)) : Prop where
+structure WroteAt (d : Array MByte) (n : Nat) (w : List (Nat × Array MByte)) : Prop where
   size : d.size = n
   get : ∀ o k bs, wroteAt w o k = some bs → d.extract o (o + k) = bs
 
-theorem Wrote.nil {d : Array MByte} : Wrote d d.size [] :=
+theorem WroteAt.nil {d : Array MByte} : WroteAt d d.size [] :=
   ⟨rfl, fun _ _ _ h => by cases h⟩
 
 theorem write_extract_other (d bs : Array MByte) (j o k : Nat) (h : o + k ≤ j ∨ j + bs.size ≤ o) :
@@ -39,9 +39,9 @@ theorem write_extract_other (d bs : Array MByte) (j o k : Nat) (h : o + k ≤ j 
   · rw [Loop.write_get, if_neg (by omega)]
   · rfl
 
-theorem Wrote.write {d : Array MByte} {n : Nat} {w : List (Nat × Array MByte)} {off : Nat} (j : Nat)
-    {bs : Array MByte} (hw : Wrote d n w) (hoff : off = j) (hn : j + bs.size ≤ n) :
-    Wrote (Equiv.write d off bs) n ((j, bs) :: w) := by
+theorem WroteAt.write {d : Array MByte} {n : Nat} {w : List (Nat × Array MByte)} {off : Nat} (j : Nat)
+    {bs : Array MByte} (hw : WroteAt d n w) (hoff : off = j) (hn : j + bs.size ≤ n) :
+    WroteAt (Equiv.write d off bs) n ((j, bs) :: w) := by
   subst hoff
   refine ⟨by rw [Loop.size_write, hw.size], fun o k cs h => ?_⟩
   simp only [wroteAt] at h
@@ -60,7 +60,7 @@ theorem Wrote.write {d : Array MByte} {n : Nat} {w : List (Nat × Array MByte)} 
 theorem FieldIs.of_wrote {α : Type} [CVal α] {m0 m : Mem} {b : Nat} {d al ro kd par dt} {n : Nat}
     {w : List (Nat × Array MByte)} {x : α} {o : Nat} {bs : Array MByte}
     (hb : m0.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩) (hx : Extends m0 m)
-    (hw : Wrote d n w) (hl : wroteAt w o (CVal.size α) = some bs)
+    (hw : WroteAt d n w) (hl : wroteAt w o (CVal.size α) = some bs)
     (hc : o + CVal.size α ≤ n ∧ (CVal.align α ≤ 1 ∨ o % CVal.align α = 0 ∧ al % CVal.align α = 0))
     (hv : CVal.decode (α := α) bs = .ok x) : FieldIs m (.obj b 0) (o : Int) α x := by
   have hlt : b < m0.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
@@ -105,7 +105,7 @@ def wroteIs {α : Type} [CVal α] [DecidableEq α] (w : List (Nat × Array MByte
 theorem FieldIs.of_wroteIs {α : Type} [CVal α] [DecidableEq α] {m0 m : Mem} {b : Nat}
     {d al ro kd par dt} {n : Nat} {w : List (Nat × Array MByte)} {x : α} (o : Nat)
     (hb : m0.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩) (hx : Extends m0 m)
-    (hw : Wrote d n w)
+    (hw : WroteAt d n w)
     (hc : o + CVal.size α ≤ n ∧ (CVal.align α ≤ 1 ∨ o % CVal.align α = 0 ∧ al % CVal.align α = 0))
     (h : wroteIs w o x = true) : FieldIs m (.obj b 0) (o : Int) α x := by
   unfold wroteIs at h
@@ -122,7 +122,7 @@ theorem FieldIs.of_wroteIs {α : Type} [CVal α] [DecidableEq α] {m0 m : Mem} {
 theorem FieldIs.ptr_of_wrote {m0 m : Mem} {b : Nat} {d al ro kd par dt} {n : Nat}
     {w : List (Nat × Array MByte)} {o : Nat} {R : Ptr → Prop}
     (hb : m0.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩) (hx : Extends m0 m)
-    (hw : Wrote d n w) (hc : o + 8 ≤ n ∧ o % 8 = 0 ∧ al % 8 = 0)
+    (hw : WroteAt d n w) (hc : o + 8 ≤ n ∧ o % 8 = 0 ∧ al % 8 = 0)
     (h : ∃ q, wroteIs w o q = true ∧ R q) : ∃ q, FieldIs m (.obj b 0) (o : Int) Ptr q ∧ R q := by
   obtain ⟨q, h1, h2⟩ := h
   exact ⟨q, .of_wroteIs o hb hx hw ⟨hc.1, .inr hc.2⟩ h1, h2⟩
@@ -207,18 +207,18 @@ theorem band_nonzero_iff (a b : Aeneas.Std.I32) :
 end Equiv
 
 open Lean Elab Tactic Meta in
-/-- `Wrote d ?n ?w` for bytes `d` that are a chain of writes. -/
+/-- `WroteAt d ?n ?w` for bytes `d` that are a chain of writes. -/
 elab "wrote_run" : tactic => do
   let mut bounds : List MVarId := []
   let mut g ← getMainGoal
   repeat
     let some (d, _, _) ← g.withContext do
-        return (← instantiateMVars (← g.getType)).consumeMData.headBeta.app3? ``Equiv.Wrote
+        return (← instantiateMVars (← g.getType)).consumeMData.headBeta.app3? ``Equiv.WroteAt
       | throwError "wrote_run: not the bytes of a block"
     unless d.isAppOfArity ``Equiv.write 3 do break
     let off ← g.withContext (Equiv.kernelValue (d.getArg! 1))
     let some k := off.rawNatLit? <|> off.nat? | throwError "wrote_run: no offset{indentExpr off}"
-    let e ← mkConstWithFreshMVarLevels ``Equiv.Wrote.write
+    let e ← mkConstWithFreshMVarLevels ``Equiv.WroteAt.write
     let gs ← g.withContext do
       let (args, _, concl) ← forallMetaTelescope (← inferType e)
       args[4]!.mvarId!.assign (mkNatLit k)
@@ -229,7 +229,7 @@ elab "wrote_run" : tactic => do
     g := gs[0]!
     bounds := gs[1]! :: gs[2]! :: bounds
   setGoals [g]
-  evalTactic (← `(tactic| exact Equiv.Wrote.nil))
+  evalTactic (← `(tactic| exact Equiv.WroteAt.nil))
   setGoals bounds
   evalTactic (← `(tactic| all_goals decide +kernel))
 

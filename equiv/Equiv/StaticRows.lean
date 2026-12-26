@@ -8,7 +8,7 @@ import Equiv.Snapshot
 `static char **table[]`: an array of pointers to static arrays of
 `char *`, each ending in NULL, against a port function that builds the
 same table with pushes. `port_rows` runs the port's function and keeps
-the strings of each row; `static_rows` reads the C side's from what
+the strings of each row; `static_lists` reads the C side's from what
 `Statics.init` wrote.
 -/
 
@@ -462,7 +462,7 @@ macro "static_row " hw:ident h0:ident hx:ident hl:ident : tactic => `(tactic| (
 
 /-- Proves `RowsAt m p l` for a static table from the same facts and
 `hl : rowsText l = t`. -/
-macro "static_rows " hw:ident h0:ident hx:ident hl:ident : tactic => `(tactic| (
+macro "static_lists " hw:ident h0:ident hx:ident hl:ident : tactic => `(tactic| (
   show Equiv.RowsAt _ (Achates.Ptr.obj _ 0) _
   refine Equiv.RowsAt.of_text $hl (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx
     (by decide +kernel) (by words_run) (by decide +kernel) ?_ (by decide +kernel)

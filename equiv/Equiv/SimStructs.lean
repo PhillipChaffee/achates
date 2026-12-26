@@ -141,7 +141,7 @@ macro "names_copy " hF:ident &" of " v:term:max &" lists " qs:term:max &" from "
   refine Equiv.Sim.fill_loop (σ := Aeneas.Std.alloc.vec.Vec Equiv.NameVec × Aeneas.Std.Usize)
     (m := m) (qs := $qs) (rg := fun x => $g x.1 x.2) (s := ($v, 0#usize)) (($v).val.length + ($L).val.length)
     (fun b : Achates.Ptr × Achates.I32 × Achates.I32 => b.2.1) (fun b => b.1)
-    (fun b M x => Equiv.Filled m $qs b.2.1 b.1 M x.1 ∧
+    (fun b M x => Equiv.NamesFilled m $qs b.2.1 b.1 M x.1 ∧
       Achates.SInt.toInt b.2.2 = (x.2.val : Int) ∧ x.2.val ≤ ($L).val.length ∧
       x.1.val.length ≤ ($v).val.length + x.2.val)
     (fun x => ($L).val.length - x.2.val) ⟨$hF, rfl, Nat.zero_le _, Nat.le_refl _⟩ ?_ ?_

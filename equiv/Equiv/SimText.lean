@@ -139,7 +139,7 @@ theorem i32_add_lit {a k c : I32} {u : Aeneas.Std.I32} (h : SInt.add a k = .ok c
     (hu : i32 k = u) : (i32 a + u : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 c) :=
   hu ▸ i32_add h
 
-theorem i32_sub {a k c : I32} (h : SInt.sub a k = .ok c) :
+theorem port_isub {a k c : I32} (h : SInt.sub a k = .ok c) :
     (i32 a - i32 k : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 c) := by
   rw [c_ssub] at h
   split at h
@@ -149,7 +149,7 @@ theorem i32_sub {a k c : I32} (h : SInt.sub a k = .ok c) :
     rw [r_isub]
     exact ite_eq_right hn
 
-theorem i32_mul {a k c : I32} (h : SInt.mul a k = .ok c) :
+theorem port_imul {a k c : I32} (h : SInt.mul a k = .ok c) :
     (i32 a * i32 k : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 c) := by
   rw [c_smul] at h
   split at h
@@ -159,7 +159,7 @@ theorem i32_mul {a k c : I32} (h : SInt.mul a k = .ok c) :
     rw [r_imul]
     exact ite_eq_right hn
 
-theorem smul_undef {w : Nat} {a b : SInt w} (e : Err) (h : SInt.mul a b = .error e) :
+theorem smul_stops {w : Nat} {a b : SInt w} (e : Err) (h : SInt.mul a b = .error e) :
     Undefined e := checked_undef h
 
 /-- The port's read of a string at an `int` index. -/
@@ -233,7 +233,7 @@ theorem i32_not_le_test (a b : I32) : (!decide (a ≤ b)) = true ↔ ¬ i32 a �
   exact Iff.rfl
 
 /-- The port's `strlen` as an `int`, next to C's. -/
-theorem i32_len {k : Nat} (h : k < 2 ^ Aeneas.Std.UScalarTy.numBits .Usize) :
+theorem port_ilen {k : Nat} (h : k < 2 ^ Aeneas.Std.UScalarTy.numBits .Usize) :
     Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.UScalar.ofNatCore k h) =
       i32 (UInt.toS 32 (UInt.ofNat 64 k)) := by
   have hv : (Aeneas.Std.UScalar.ofNatCore k h).val = k := Aeneas.Std.UScalar.ofNatCore_val_eq _
@@ -330,7 +330,7 @@ macro "sim_text_decode " h:ident s:ident &" digit " hx:ident &" port " r:ident &
     sim_port [$r:ident,
       show $len $s = _ from
         (show _ = rmpv_misc.clib.strlen_loop $s 0#usize by with_unfolding_all rfl).trans (Equiv.Loop.strlen_loop_cnt $s),
-      Equiv.i32_len]
+      Equiv.port_ilen]
     have hlen := Equiv.len_toS_le (k := (Equiv.Loop.cnt ($s).val).length)
       (Nat.lt_of_le_of_lt (Equiv.Loop.cnt_length_le _) (Equiv.length_lt $s))
     generalize Achates.UInt.toS 32 (Achates.UInt.ofNat 64 (Equiv.Loop.cnt ($s).val).length) = len at hlen ⊢
@@ -361,7 +361,7 @@ macro "sim_text_decode " h:ident s:ident &" digit " hx:ident &" port " r:ident &
       sim_port [Equiv.text_at hat w h0i]
       sim_if Equiv.text_is_test _ (u := 37#u8) (by decide)
       · refine Equiv.Sim.lift Equiv.ssub_undef (fun x hx => ?_)
-        sim_port [show (Equiv.i32 len - 3#i32 : Aeneas.Std.Result Aeneas.Std.I32) = _ from Equiv.i32_sub hx]
+        sim_port [show (Equiv.i32 len - 3#i32 : Aeneas.Std.Result Aeneas.Std.I32) = _ from Equiv.port_isub hx]
         have hxv := (Equiv.ssub_int hx).1
         sim_if Equiv.i32_gt_test _ _
         · refine Equiv.Sim.lift Equiv.sadd_undef (fun k1 hk1 => ?_)
@@ -406,12 +406,12 @@ macro "sim_text_decode " h:ident s:ident &" digit " hx:ident &" port " r:ident &
             refine Equiv.Sim.lift Equiv.sadd_undef (fun k1 hk1 => ?_)
             have vk1 := (Equiv.sadd_int hk1).1
             refine Equiv.Sim.step (Equiv.Text.add hS h0 (by omega)) ?_
-            refine Equiv.Sim.lift Equiv.smul_undef (fun y hy => ?_)
+            refine Equiv.Sim.lift Equiv.smul_stops (fun y hy => ?_)
             refine Equiv.Sim.lift Equiv.sadd_undef (fun z hz => ?_)
             refine Equiv.Sim.step_or (Equiv.Text.store hS h0 (.inl (by omega))) (fun _ M hS => ?_)
             refine Equiv.Sim.lift Equiv.sadd_undef (fun i3 hi3 => ?_)
             have vi3 := (Equiv.sadd_int hi3).1
-            sim_port [show (16#i32 * Equiv.i32 d1 : Aeneas.Std.Result Aeneas.Std.I32) = _ from Equiv.i32_mul hy, Equiv.i32_add hz,
+            sim_port [show (16#i32 * Equiv.i32 d1 : Aeneas.Std.Result Aeneas.Std.I32) = _ from Equiv.port_imul hy, Equiv.i32_add hz,
               hput _ _ k1 _ h0 hk1, Equiv.i32_add_lit (u := 3#i32) hi3 rfl]
             exact Equiv.Sim.leaf (Equiv.Round.yield (_, i3, k1) rfl ⟨rfl, hS, by simp only []; omega, by simp only []; omega⟩ (by simp only []; omega))
           · refine Equiv.Sim.port (Equiv.port_not_and (mt (Equiv.both_nonneg _ _).mpr hc)) ?_

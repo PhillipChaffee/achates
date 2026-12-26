@@ -28,7 +28,7 @@ macro "sim_known_names "
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_norm
-  have hH := Equiv.Held.start h_parents
+  have hH := Equiv.NamesHeld.start h_parents
   obtain ⟨m0, h0, hx⟩ := id h_statics
   snapshot h0 as h_walk
   unfold $port
@@ -44,7 +44,7 @@ macro "sim_known_names "
     port_rows
     rename_i hv
     refine ⟨?_, Equiv.RowsOk.of_text hv (by decide +kernel)⟩
-    static_rows h_walk h0 hx hv
+    static_lists h_walk h0 hx hv
   sim_flat [hV]
   have h_cmp : @$compare = @rmpv_misc.clib.strcmp := by with_unfolding_all rfl
   have h_stop : ∀ v s p j, $rows v s p true j = .ok v := by
@@ -54,12 +54,12 @@ macro "sim_known_names "
   have h_len := h_p.1
   have h_lend := h_d.1
   have h_num := h_ok.1
-  have hF := Equiv.Filled.start hH (v := Aeneas.Std.alloc.vec.Vec.new _) rfl
+  have hF := Equiv.NamesFilled.start hH (v := Aeneas.Std.alloc.vec.Vec.new _) rfl
   refine Equiv.Sim.fill_loop (m := m) (qs := [(b_p, v_p.val), (b_d, d.val)]) (σ := Aeneas.Std.alloc.vec.Vec Equiv.NameVec × Aeneas.Std.Usize)
     (rg := fun s => $loop s.1 v_p V s.2)
     (s := (Aeneas.Std.alloc.vec.Vec.new _, 0#usize))
     (4 * v_p.val.length) (fun b => b.1) (fun b => b.2.1)
-    (fun b M s => Equiv.Filled m [(b_p, v_p.val), (b_d, d.val)] b.1 b.2.1 M s.1 ∧
+    (fun b M s => Equiv.NamesFilled m [(b_p, v_p.val), (b_d, d.val)] b.1 b.2.1 M s.1 ∧
       Achates.SInt.toInt b.2.2 = (s.2.val : Int) ∧ s.2.val ≤ v_p.val.length ∧ s.1.val.length ≤ 4 * s.2.val)
     (fun s => v_p.val.length - s.2.val) ⟨hF, rfl, Nat.zero_le _, Nat.zero_le _⟩ ?_ ?_
   · clear hF hH
@@ -123,7 +123,7 @@ macro "sim_known_names "
           (rg := fun s => $names s.1 (Aeneas.Std.alloc.vec.Vec.deref V) a s.2)
           (s := (v, 0#usize))
           (v.val.length + V.val[a.val].val.length) (fun b => b.1) (fun b => b.2.1)
-          (fun b M s => Equiv.Filled m [(b_p, v_p.val), (b_d, d.val)] b.1 b.2.1 M s.1 ∧
+          (fun b M s => Equiv.NamesFilled m [(b_p, v_p.val), (b_d, d.val)] b.1 b.2.1 M s.1 ∧
             Achates.SInt.toInt b.2.2 = (s.2.val : Int) ∧ s.2.val ≤ V.val[a.val].val.length ∧
             s.1.val.length = v.val.length + s.2.val)
           (fun s => V.val[a.val].val.length - s.2.val) ⟨hF, rfl, Nat.zero_le _, rfl⟩ ?_ ?_
@@ -233,7 +233,7 @@ macro "sim_other_names "
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_norm
-  have hH := Equiv.Held.start h_parents
+  have hH := Equiv.NamesHeld.start h_parents
   obtain ⟨m0, h0, hx⟩ := id h_statics
   snapshot h0 as h_walk
   unfold $port
@@ -247,12 +247,12 @@ macro "sim_other_names "
   sim_flat [Equiv.to_vec_u8]
   have h_len := h_p.1
   have h_lens := h_s.1
-  have hF := Equiv.Filled.start hH (v := Aeneas.Std.alloc.vec.Vec.new _) rfl
+  have hF := Equiv.NamesFilled.start hH (v := Aeneas.Std.alloc.vec.Vec.new _) rfl
   refine Equiv.Sim.fill_loop (m := m) (qs := [(b_p, v_p.val), (b_s, s.val)]) (σ := Aeneas.Std.alloc.vec.Vec Equiv.NameVec × Aeneas.Std.Usize)
     (rg := fun x => $loop x.1 s v_p x.2)
     (s := (Aeneas.Std.alloc.vec.Vec.new _, 0#usize))
     (v_p.val.length) (fun b => b.1) (fun b => b.2.1)
-    (fun b M x => Equiv.Filled m [(b_p, v_p.val), (b_s, s.val)] b.1 b.2.1 M x.1 ∧
+    (fun b M x => Equiv.NamesFilled m [(b_p, v_p.val), (b_s, s.val)] b.1 b.2.1 M x.1 ∧
       Achates.SInt.toInt b.2.2 = (x.2.val : Int) ∧ x.2.val ≤ v_p.val.length ∧ x.1.val.length ≤ x.2.val)
     (fun x => v_p.val.length - x.2.val) ⟨hF, rfl, Nat.zero_le _, Nat.zero_le _⟩ ?_ ?_
   · clear hF hH

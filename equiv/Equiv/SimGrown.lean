@@ -266,7 +266,7 @@ theorem port_from_len {s y : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Usi
     simp [Aeneas.Std.Slice.length, Aeneas.Std.Slice.drop]
   · simp at h
 
-theorem cut_len {s y : Aeneas.Std.Slice Aeneas.Std.U8} {n : Aeneas.Std.I32}
+theorem cut_shorter {s y : Aeneas.Std.Slice Aeneas.Std.U8} {n : Aeneas.Std.I32}
     (h : rmpv_misc.bstr.bstr_cut s n = .ok y) : y.length ≤ s.length := by
   unfold rmpv_misc.bstr.bstr_cut at h
   obtain ⟨n1, -, h⟩ := bind_eq_ok h
@@ -280,7 +280,7 @@ theorem split_tok_len {s t : Aeneas.Std.Slice Aeneas.Std.U8}
     (h : rmpv_misc.bstr.bstr_split_tok s t = .ok y) : y.2.2.length ≤ s.length := by
   unfold rmpv_misc.bstr.bstr_split_tok at h
   repeat (first
-    | (obtain ⟨_, h1, h⟩ := bind_eq_ok h; have h2 := cut_len h1)
+    | (obtain ⟨_, h1, h⟩ := bind_eq_ok h; have h2 := cut_shorter h1)
     | (obtain ⟨_, -, h⟩ := bind_eq_ok h))
   cases Aeneas.Std.Result.ok_injective h
   exact h2

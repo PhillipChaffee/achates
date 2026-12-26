@@ -147,7 +147,7 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
         replace hS := hS.call hU
         sim_norm
         refine Equiv.Sim.ite (fun hz4 => ?_) (fun hz4 => ?_) <;>
-          rw [Equiv.i32_zero_test t] at hz4 <;>
+          rw [Equiv.scan_zero_test t] at hz4 <;>
           sim_whole [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
             $none:ident, hk, hq, hy1, hy2, a, hy3, hz4, hy4]
         · sim_norm

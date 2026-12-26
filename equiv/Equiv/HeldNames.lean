@@ -15,7 +15,7 @@ import Equiv.SimListed
 array of their own (`MP_TARRAY_APPEND`), read the names from lists that
 their callees made, and free those lists.
 
-`Held m p l n e qs M` is the memory `M` of such a function, called at `m`:
+`NamesHeld m p l n e qs M` is the memory `M` of such a function, called at `m`:
 
 * every block of `m` is as it was;
 * `p` is the function's own array, NULL before the first append. It has
@@ -27,10 +27,10 @@ their callees made, and free those lists.
   is that array.
 
 There is a rule for each thing such a function does: a callee's list
-(`Held.call`), room for one more pointer (`Held.room`), a copy of a name
-(`Held.dup`), its pointer stored (`Held.put`), the NULL at the end
-(`Held.close`), and a list freed (`Held.free`). At the end `Held` says
-what the theorem of the function asks (`Held.names`, `Held.unchanged`).
+(`NamesHeld.call`), room for one more pointer (`NamesHeld.room`), a copy of a name
+(`NamesHeld.dup`), its pointer stored (`NamesHeld.put`), the NULL at the end
+(`NamesHeld.close`), and a list freed (`NamesHeld.free`). At the end `NamesHeld` says
+what the theorem of the function asks (`NamesHeld.names`, `NamesHeld.unchanged`).
 -/
 
 namespace Equiv
@@ -68,7 +68,7 @@ def Rooted (p : Ptr) (qs : List (Nat × List NameVec)) (i : Nat) : Prop :=
 
 /-- The memory `M` of a function called at `m` that fills the array at `p`
 and holds the lists `qs` (see the top of the module). -/
-structure Held (m : Mem) (p : Ptr) (l : List NameVec) (n : Nat) (e : Bool)
+structure NamesHeld (m : Mem) (p : Ptr) (l : List NameVec) (n : Nat) (e : Bool)
     (qs : List (Nat × List NameVec)) (M : Mem) : Prop where
   size : m.blocks.size ≤ M.blocks.size
   same : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?
@@ -114,7 +114,7 @@ theorem getElem?_lt {bs : Array Block} {i : Nat} {blk : Block} (h : bs[i]? = som
     i < bs.size := (Array.getElem?_eq_some_iff.mp h).1
 
 /-- A function's memory when it starts. -/
-theorem Held.start (hm : ParentsIn m) : Held m .null [] 0 false [] m where
+theorem NamesHeld.start (hm : ParentsIn m) : NamesHeld m .null [] 0 false [] m where
   size := Nat.le_refl _
   same _ _ := rfl
   before := hm
@@ -126,20 +126,20 @@ theorem Held.start (hm : ParentsIn m) : Held m .null [] 0 false [] m where
   apart _ h := by cases h
 
 /-- A live block of the function's memory that names a parent names a block. -/
-theorem Held.parent_lt (h : Held m p l n e qs M) {i j : Nat} {blk : Block}
+theorem NamesHeld.parent_lt (h : NamesHeld m p l n e qs M) {i j : Nat} {blk : Block}
     (hb : M.blocks[i]? = some blk) (hl : blk.live = true) (hp : blk.parent = some j) :
     j < M.blocks.size := by
   obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
   exact h.parents i hi hl j hp
 
 /-- The caller's memory is there as it was. -/
-theorem Held.frame (h : Held m p l n e qs M) {q : Ptr} {l' : List NameVec} (hq : StrList m q l') :
+theorem NamesHeld.frame (h : NamesHeld m p l n e qs M) {q : Ptr} {l' : List NameVec} (hq : StrList m q l') :
     StrList M q l' := hq.frame h.same
 
-theorem Held.cstr (h : Held m p l n e qs M) {q : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+theorem NamesHeld.cstr (h : NamesHeld m p l n e qs M) {q : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
     (hq : IsCStr m q s) : IsCStr M q s := region_frame hq h.same
 
-theorem Held.statics {init : Achates.M Unit} (h : Held m p l n e qs M) (hs : StaticsReady init m) :
+theorem NamesHeld.statics {init : Achates.M Unit} (h : NamesHeld m p l n e qs M) (hs : StaticsReady init m) :
     StaticsReady init M := by
   obtain ⟨m0, h0, h1, h2⟩ := hs
   refine ⟨m0, h0, Nat.le_trans h1 h.size, fun i hi => ?_⟩
@@ -147,15 +147,15 @@ theorem Held.statics {init : Achates.M Unit} (h : Held m p l n e qs M) (hs : Sta
   exact h2 i hi
 
 /-- One of the callees' lists. -/
-theorem Held.list (h : Held m p l n e qs M) {y : List NameVec} (hx : (b, y) ∈ qs) :
+theorem NamesHeld.list (h : NamesHeld m p l n e qs M) {y : List NameVec} (hx : (b, y) ∈ qs) :
     StrList M (.obj b 0) y := by
   obtain ⟨-, -, h1, h2⟩ := h.others _ hx
   exact h1.list h2
 
 /-- A callee's new list. -/
-theorem Held.call {k : Nat} {r : Ptr} {y : List NameVec} (h : Held m p l n e qs M)
+theorem NamesHeld.call {k : Nat} {r : Ptr} {y : List NameVec} (h : NamesHeld m p l n e qs M)
     (hN : NewNames k M M' r y) :
-    ∃ b, r = .obj b 0 ∧ Held m p l n e ((b, y) :: qs) M' ∧ Names k y := by
+    ∃ b, r = .obj b 0 ∧ NamesHeld m p l n e ((b, y) :: qs) M' ∧ Names k y := by
   obtain ⟨⟨⟨h1, h2, h3⟩, h4, h5⟩, ⟨b, rfl, hbM, hL, hc⟩, hk⟩ := hN
   have hold : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [h2 i hi, Array.getElem?_eq_getElem hi]
@@ -348,10 +348,10 @@ theorem Rooted.move {b' i : Nat} (h : Rooted (.obj b 0) qs i) (hi : i ≠ b) :
   · exact .inr h
 
 /-- Room for one more pointer: the array is there, big enough. -/
-theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num = (l.length : Int))
+theorem NamesHeld.room (h : NamesHeld m p l n false qs M) {num : I32} (hn : SInt.toInt num = (l.length : Int))
     (hl : l.length < 2 ^ 20) (loc : Ptr) :
     ∃ b M', (∀ k, (roomC loc (k + 1) p num).run M = .ok (.obj b 0, M')) ∧
-      Held m (.obj b 0) l (l.length + 1) false qs M' := by
+      NamesHeld m (.obj b 0) l (l.length + 1) false qs M' := by
   obtain rfl := i32_of_toInt hn
   have hnumU := toU64_ofInt32 l.length (by omega)
   have r6 := run_prealloc l.length (by omega) M
@@ -571,7 +571,7 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
         hNA, by simp⟩ }
 
 /-- The function's own array, once it is there. -/
-theorem Held.own_at (h : Held m (.obj b 0) l n e qs M) : m.blocks.size ≤ b ∧ RoomAt M b n ∧
+theorem NamesHeld.own_at (h : NamesHeld m (.obj b 0) l n e qs M) : m.blocks.size ≤ b ∧ RoomAt M b n ∧
     NamesAt M b l ∧ (e = true → EndsAt M b l.length) := by
   rcases h.own with ⟨h1, -⟩ | ⟨b', h1, h2⟩
   · cases h1
@@ -579,10 +579,10 @@ theorem Held.own_at (h : Held m (.obj b 0) l n e qs M) : m.blocks.size ≤ b ∧
     exact h2
 
 /-- A copy of a name, under the array. -/
-theorem Held.dup (h : Held m (.obj b 0) l n e qs M) {q : Ptr} {v : NameVec}
+theorem NamesHeld.dup (h : NamesHeld m (.obj b 0) l n e qs M) {q : Ptr} {v : NameVec}
     (hq : IsCStr M q v.slice) (hz : ∀ x ∈ v.val, x ≠ ⟨0⟩) (hl : v.val.length < 2 ^ 12) :
     ∃ q' M', (Talloc.ta_xstrdup (.obj b 0) q).run M = .ok (q', M') ∧
-      Held m (.obj b 0) l n e qs M' ∧ Under M' b q' v := by
+      NamesHeld m (.obj b 0) l n e qs M' ∧ Under M' b q' v := by
   obtain ⟨hbm, ⟨old, hob, hol, hop, hok, hor, hoa, hon, ho64⟩, hNA, hE⟩ := h.own_at
   obtain ⟨b1, o1, rfl⟩ := region_obj hq
   have r := Regrow.run_ta_xstrdup (M := M) (ctx := .obj b 0) (c := v.val)
@@ -624,7 +624,7 @@ theorem Held.dup (h : Held m (.obj b 0) l n e qs M) {q : Ptr} {v : NameVec}
       strList_fieldIs_on ((hold x.1 _ blk g2).trans g2.symm) g5⟩
 
 /-- The address of the next pointer of the array. -/
-theorem Held.slot (h : Held m (.obj b 0) l n e qs M) {q : I32} {k : Nat}
+theorem NamesHeld.slot (h : NamesHeld m (.obj b 0) l n e qs M) {q : I32} {k : Nat}
     (hq : SInt.toInt q = (k : Int)) (hk : k ≤ n) :
     (Ptr.add (.obj b 0) 8 (SInt.toInt q)).run M = .ok (.obj b ((8 * k : Nat) : Int), M) := by
   obtain ⟨-, ⟨old, hob, hol, -, -, -, -, hon, -⟩, -⟩ := h.own_at
@@ -638,10 +638,10 @@ theorem Held.slot (h : Held m (.obj b 0) l n e qs M) {q : I32} {k : Nat}
 
 /-- A pointer stored after the names of the array: the array, its names
 and that pointer, and all else, as they were. -/
-theorem Held.store (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n) {q : Ptr}
+theorem NamesHeld.store (h : NamesHeld m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n) {q : Ptr}
     (hq1 : CVal.noBytes q = none) (hq2 : CVal.decode (α := Ptr) (CVal.encode q) = .ok q) :
     ∃ M', (Mem.store (.obj b ((8 * l.length : Nat) : Int)) q).run M = .ok ((), M') ∧
-      Held m (.obj b 0) l n false qs M' ∧
+      NamesHeld m (.obj b 0) l n false qs M' ∧
       FieldIs M' (.obj b 0) ((8 * l.length : Nat) : Int) Ptr q ∧
       ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
   obtain ⟨hbm, ⟨old, hob, hol, hop, hok, hor, hoa, hon, ho64⟩, hNA, -⟩ := h.own_at
@@ -721,10 +721,10 @@ theorem Held.store (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤
       exact hq2
 
 /-- The copy's pointer goes after the names. -/
-theorem Held.put (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n) {q : Ptr}
+theorem NamesHeld.put (h : NamesHeld m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n) {q : Ptr}
     {v : NameVec} (hU : Under M b q v) :
     ∃ M', (Mem.store (.obj b ((8 * l.length : Nat) : Int)) q).run M = .ok ((), M') ∧
-      Held m (.obj b 0) (l ++ [v]) n false qs M' := by
+      NamesHeld m (.obj b 0) (l ++ [v]) n false qs M' := by
   obtain ⟨c, blk, rfl, hc, hcl, hcp, hcs⟩ := hU
   obtain ⟨M', hst, h', hF, hne⟩ := h.store hn (q := .obj c 0) rfl (CStr.decode_encode_obj _ _)
   obtain ⟨-, ⟨old, hob, -, hop, -⟩, -⟩ := h.own_at
@@ -748,9 +748,9 @@ theorem Held.put (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n
       region_frame_at hcs fun _ => hne c hcb⟩
 
 /-- The NULL after the names. -/
-theorem Held.close (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n) :
+theorem NamesHeld.close (h : NamesHeld m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n) :
     ∃ M', (Mem.store (.obj b ((8 * l.length : Nat) : Int)) Ptr.null).run M = .ok ((), M') ∧
-      Held m (.obj b 0) l n true qs M' := by
+      NamesHeld m (.obj b 0) l n true qs M' := by
   obtain ⟨M', hst, h', hF, -⟩ := h.store hn (q := .null) rfl decode_encode_null
   refine ⟨M', hst, { h' with own := ?_ }⟩
   obtain ⟨g1, g2, g3, -⟩ := h'.own_at
@@ -759,7 +759,7 @@ theorem Held.close (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤
 /-! ## A call that leaves the memory as it is -/
 
 /-- A callee that logs, say: what the function holds is held still. -/
-theorem Held.still (h : Held m p l n e qs M) (hU : Unchanged M M') : Held m p l n e qs M' := by
+theorem NamesHeld.still (h : NamesHeld m p l n e qs M) (hU : Unchanged M M') : NamesHeld m p l n e qs M' := by
   have hold : ∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → M'.blocks[i]? = some blk :=
     fun _ _ hb => Loop.unchanged_get hU hb
   have hsame : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
@@ -783,9 +783,9 @@ theorem Held.still (h : Held m p l n e qs M) (hU : Unchanged M M') : Held m p l 
 
 /-! ## A list freed -/
 
-theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
-    (h : Held m p l n e (xs ++ (b, y) :: ys) M) :
-    ∃ M', (Talloc.ta_free (.obj b 0)).run M = .ok ((), M') ∧ Held m p l n e (xs ++ ys) M' := by
+theorem NamesHeld.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
+    (h : NamesHeld m p l n e (xs ++ (b, y) :: ys) M) :
+    ∃ M', (Talloc.ta_free (.obj b 0)).run M = .ok ((), M') ∧ NamesHeld m p l n e (xs ++ ys) M' := by
   have hx : (b, y) ∈ xs ++ (b, y) :: ys := by simp
   obtain ⟨hbm, ⟨old, hob, hol, hop⟩, -⟩ := h.others _ hx
   have hblt := getElem?_lt hob
@@ -951,7 +951,7 @@ theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
 /-! ## The end of the function -/
 
 /-- The function returns its array, and nothing else of its own is left. -/
-theorem Held.names {k : Nat} (h : Held m p l n true [] M) (hk : Names k l) : NewNames k m M p l := by
+theorem NamesHeld.names {k : Nat} (h : NamesHeld m p l n true [] M) (hk : Names k l) : NewNames k m M p l := by
   rcases h.own with ⟨-, -, -, he⟩ | ⟨b, rfl, hbm, -, hNA, hE⟩
   · cases he
   have hroot : ∀ i, Rooted (.obj b 0) [] i → i = b := by
@@ -984,7 +984,7 @@ theorem Held.names {k : Nat} (h : Held m p l n true [] M) (hk : Names k l) : New
 
 /-- A function that made no list of its own leaves the caller's memory as
 it was. -/
-theorem Held.unchanged (h : Held m .null [] 0 false [] M) : Unchanged m M := by
+theorem NamesHeld.unchanged (h : NamesHeld m .null [] 0 false [] M) : Unchanged m M := by
   refine ⟨h.size, fun i hi => (h.same i hi).trans (Array.getElem?_eq_getElem hi),
     fun i hi hm => ?_⟩
   cases hl : M.blocks[i].live with

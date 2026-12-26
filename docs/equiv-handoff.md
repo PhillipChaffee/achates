@@ -1226,7 +1226,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - From the urls round, to use again: `Equiv/SimText.lean` for a string
     rewritten in place, in the caller's memory or in a copy
     (`SimTextCopy`); `Filled` (`Equiv/SimFilled.lean`) for a new
-    allocation filled from its start; `Held` (`Equiv/HeldNames.lean`,
+    allocation filled from its start; `NamesHeld` (`Equiv/HeldNames.lean`,
     `Equiv/SimNames.lean`) for arrays of names; `Equiv/StaticRows.lean`
     and `Equiv/StaticMembers.lean` for static tables of pointers, read
     from the snapshot of the static objects (`Equiv/Snapshot.lean`);
@@ -1248,6 +1248,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     may return a view of a static object must not go through
     `with_block` (`parts::as_stated`). `Template.unfolded` names the
     callees without a theorem that the script unfolds.
+  - Two library files may not define the same name, though every search
+    passes if no attempt file imports both. Build the root
+    (`lake build Equiv StreamEquiv`) after a new library file.
   - A callee's proof depends on what its caller's file imports. Two
     traps met here: the steps of `Equiv/SlotLoop.lean` extend the loop
     tier's tactics and break a callee's loop of another shape (the
@@ -1989,7 +1992,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   proved. Next:
   - `get_safe_protocols`, `get_unsafe_protocols`,
     `stream_get_proto_list`, `stream_has_proto` and
-    `stream_print_proto_list` are proved (the urls round). `Held`
+    `stream_print_proto_list` are proved (the urls round). `NamesHeld`
     (`Equiv/HeldNames.lean`) is the memory of a function that holds such
     lists, `Equiv/SimNames.lean` the rules on it, and
     `src/equiv/sides/sims_lists.rs` the five templates, one for each
