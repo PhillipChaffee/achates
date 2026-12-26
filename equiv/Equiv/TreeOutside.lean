@@ -166,22 +166,22 @@ theorem FuelLe.ite {α : Type} {p : Prop} [Decidable p] {a a' b b' : Achates.M �
   · rw [ite_eq_right h, ite_eq_right h]; exact h2
 
 open Lean Elab Tactic Meta in
-/-- `fuel_le` for the body of a function that calls itself: a call of
-itself is by the hypothesis `ih`. -/
-partial def fuelLeRec (ih : TSyntax `ident) : TacticM Unit := withMainContext do
+/-- `fuel_le` for the body of a function that calls itself, or of one of
+two that call each other: such a call is by one of the hypotheses `ihs`. -/
+partial def fuelLeRec (ihs : Array (TSyntax `ident)) : TacticM Unit := withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
   unless t.isAppOfArity ``Equiv.FuelLe 3 do throwError "fuel_le_rec: not a FuelLe goal: {t}"
   let l := (t.getArg! 1).consumeMData
   let r := (t.getArg! 2).consumeMData
   let again (tac : TSyntax `tactic) : TacticM Unit := focus do
     evalTactic tac
-    allGoals (fuelLeRec ih)
+    allGoals (fuelLeRec ihs)
   let (l', r') := (Equiv.fuelZeta l, Equiv.fuelZeta r)
   if l' != l || r' != r then
     let g ← getMainGoal
     let g' ← g.replaceTargetDefEq (mkAppN (t.getAppFn) #[t.getArg! 0, l', r'])
     replaceMainGoal [g']
-    fuelLeRec ih
+    fuelLeRec ihs
     return
   if l.isAppOfArity ``Bind.bind 6 then
     again (← `(tactic| refine Equiv.FuelLe.bind ?_ (fun _ => ?_)))
@@ -194,8 +194,8 @@ partial def fuelLeRec (ih : TSyntax `ident) : TacticM Unit := withMainContext do
   if l.isAppOf ``ite then
     again (← `(tactic| refine Equiv.FuelLe.ite ?_ ?_))
     return
-  evalTactic (← `(tactic| first | exact $ih _ _ _ | fuel_le))
+  evalTactic (← `(tactic| first $[| with_reducible apply $ihs]* | fuel_le))
 
-elab "fuel_le_rec " ih:ident : tactic => fuelLeRec ih
+elab "fuel_le_rec " ihs:ident+ : tactic => fuelLeRec ihs
 
 end Equiv

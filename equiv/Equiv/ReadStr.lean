@@ -219,6 +219,14 @@ theorem region_taEnd {q : Ptr} {v : List Aeneas.Std.U8} (h : TaBuf M q v) (hq : 
     simp only [Int.toNat_zero, Nat.zero_add, Nat.sub_self, List.getElem_singleton]
     exact h2
 
+/-- The port's reader of escapes `g` gives fewer than 2 MiB
+(`Equiv.TaRoom`) for each string of at most `n` bytes that has one. -/
+def EscapeRoom (g : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 →
+    Aeneas.Std.Result (Option (Aeneas.Std.Slice Aeneas.Std.U8) ×
+      Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (n : Nat) : Prop :=
+  ∀ t : Aeneas.Std.Slice Aeneas.Std.U8, t.length ≤ n → Escaped t.val →
+    ∃ y, g (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) t = .ok y ∧ TaRoom y.2.val
+
 /-- What the theorem of the function that reads the escapes says at an empty
 buffer: `dst` is an empty `struct bstr`, `src` one that holds a string with
 an escape. Where it returns true, the buffer is no NULL and a NUL follows
@@ -288,7 +296,7 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
   sim_norm
   refine Equiv.Sim.cut (Q := fun a M' r => ∃ M'', (Achates.Mem.popFrame [.obj m.blocks.size 0,
     .obj M1.blocks.size 0]).run M' = .ok ((), M'') ∧ Equiv.Ret (Equiv.Read.Gives
-      (Equiv.Tree.Holds ($node (fun _ => True))) 16 8 m (.obj bd od) (.obj bs os)
+      (Equiv.Tree.Holds ($node (fun v => ∃ x, v = .String x))) 16 8 m (.obj bd od) (.obj bs os)
       b o s pos []) a M'' r) ?_ (fun a M' h => ?_)
   rotate_left
   · obtain ⟨M'', h1, h2⟩ := h
@@ -477,8 +485,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
     have hR : ∀ (m : Achates.Mem) (q : Achates.Ptr) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
         Equiv.FieldIs m q 8 Achates.U32 (Achates.SInt.toU 32 (1 : Achates.I32)) →
         Equiv.CStrField m q 0 v.val →
-        Equiv.Tree.Holds ($node (fun _ => True)) m q (.String v) := fun m q v h8 h0 =>
-      ⟨1, trivial, h8, h0⟩
+        Equiv.Tree.Holds ($node (fun v => ∃ x, v = .String x)) m q (.String v) := fun m q v h8 h0 =>
+      ⟨1, ⟨v, rfl⟩, h8, h0⟩
     have hacc : ∀ {i : Nat}, Equiv.AccessOk M3 i 0 16 8 true → Equiv.AccessOk M5 i 0 16 8 true :=
       fun h => by
         rw [hM5, hM4]

@@ -21,6 +21,14 @@ open Achates Equiv.Tree
 
 /-! ## The depth -/
 
+/-- One off the least `int` is undefined in C. -/
+theorem depth_min {d : I32} (h : d.toInt = -2 ^ 31) :
+    ∃ e, SInt.sub d 1 = .error e ∧ Undefined e := by
+  have h1 : SInt.toInt (1 : I32) = 1 := by decide
+  unfold SInt.sub SInt.checked
+  rw [h1, h, if_neg (by decide)]
+  exact ⟨_, rfl, trivial⟩
+
 theorem depth_sub {d : I32} (h : d.toInt ≠ -2 ^ 31) :
     ∃ e : I32, SInt.sub d 1 = .ok e ∧
       Aeneas.Std.core.num.I32.wrapping_sub (i32 d) 1#i32 = i32 e ∧ e.toInt = d.toInt - 1 := by

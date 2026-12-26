@@ -334,8 +334,8 @@ macro "read_name_end " node:term:max : tactic => `(tactic| (
   have hR : ∀ (m : Achates.Mem) (q : Achates.Ptr) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
       Equiv.FieldIs m q 8 Achates.U32 (Achates.SInt.toU 32 (1 : Achates.I32)) →
       Equiv.CStrField m q 0 v.val →
-      Equiv.Tree.Holds ($node (fun _ => True)) m q (.String v) := fun m q v h8 h0 =>
-    ⟨1, trivial, h8, h0⟩
+      Equiv.Tree.Holds ($node (fun v => ∃ x, v = .String x)) m q (.String v) := fun m q v h8 h0 =>
+    ⟨1, ⟨v, rfl⟩, h8, h0⟩
   sim_norm
   refine Equiv.Sim.step hA.load ?_
   sim_norm

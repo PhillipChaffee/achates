@@ -31,7 +31,7 @@ holds `p` moved by the bytes the number took, no more than the string
 has, and `e` holds 0 exactly where the number was in range.
 
 Checked against glibc on x86-64, for `strtoll` with base 0 and `strtod`,
-by `docs/research/contract-check/number_errno_check.c`. -/
+by `docs/research/contract-check/number_errno_check.rs`. -/
 def numberErrno {α S : Type} (R : α → S → Prop) (consumed : S → Aeneas.Std.Usize)
     (erange : S → Bool) (e : Ptr) (f : Ptr → Ptr → M α) (loc : M Ptr)
     (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result S) : Prop :=
