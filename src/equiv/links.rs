@@ -837,22 +837,27 @@ impl<'a> Linker<'a> {
                 key: c_name.clone(),
             }));
         }
-        if let Some((libc, l)) = LIBC.iter().enumerate().find(|(_, l)| l.c == c_name) {
-            let model = l.rust.map(|r| format!("{}.{r}", self.misc_crate));
-            if let (Some(model), Some(has)) = (model, self.rust)
-                && !has(&model)
-            {
-                return Err(format!(
-                    "`{c_name}`'s contract names the port's `{model}`, which this \
-                     selection's translation does not have"
-                ));
-            }
+        // A function may have two contracts: by the port's model of it, and
+        // by what it does alone, for a port that does the same without one.
+        let of_name = || LIBC.iter().enumerate().filter(|(_, l)| l.c == c_name);
+        let model = |l: &libc::Libc| l.rust.map(|r| format!("{}.{r}", self.misc_crate));
+        let here = |l: &libc::Libc| {
+            let (model, rust) = (model(l), self.rust);
+            model.is_none_or(|m| rust.is_none_or(|has| has(&m)))
+        };
+        if let Some((libc, _)) = of_name().find(|(_, l)| here(l)) {
             return Ok(leaf(Leaf::Libc {
                 class,
                 binder: binder.to_owned(),
                 root: lib.root.clone(),
                 libc,
             }));
+        }
+        if let Some(model) = of_name().find_map(|(_, l)| model(l)) {
+            return Err(format!(
+                "`{c_name}`'s contract names the port's `{model}`, which this selection's \
+                 translation does not have"
+            ));
         }
         if let Some(idx) = self.world_fn(c_name) {
             return Ok(leaf(Leaf::WorldFn {

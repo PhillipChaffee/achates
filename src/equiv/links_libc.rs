@@ -98,6 +98,19 @@ pub(crate) const LIBC: &[Libc] = &[
                 claimed",
     },
     Libc {
+        c: "vsnprintf",
+        of: "libc",
+        contract: "Equiv.Printf.Contract.vsnprintfText",
+        args: "",
+        rust: None,
+        words: "given a format C string of plain bytes, `%s` and `%.*s`, a `va_list` whose next \
+                arguments are what these take (a C string; a precision of 0 or more and a \
+                pointer to at least that many bytes) and `size` writable bytes, returns the \
+                length of the text they spell, where that is below 2^31, and writes only its \
+                first `size - 1` bytes at most and a NUL: each `%s` gives its string's bytes and \
+                each `%.*s` at most the precision's number of bytes, up to the first NUL",
+    },
+    Libc {
         c: "ta_asprintf",
         of: "mpv's `ta/`",
         contract: "Equiv.Contract.taAsprintf",
