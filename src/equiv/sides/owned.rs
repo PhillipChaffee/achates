@@ -77,6 +77,10 @@ impl Sides {
             Some(Backend {
                 member: m.field.clone(),
                 variant: variant.clone(),
+                wraps: self
+                    .called(self.c_defs.get(lean_name)?)
+                    .iter()
+                    .any(|d| self.owned_shape(&d.name).is_some()),
             })
         })
     }
@@ -117,7 +121,8 @@ impl Sides {
             .collect();
         let backend = self.backend_of(lean_name);
         if let Some(b) = &backend
-            && !matches!(b.member.as_str(), "fill_buffer" | "seek")
+            && !(b.wraps && matches!(b.member.as_str(), "fill_buffer" | "seek")
+                || b.member == "fill_buffer" && owned::reads_outside(c))
         {
             return None;
         }
@@ -125,14 +130,14 @@ impl Sides {
             && (lean_name.ends_with(&format!(".{}", ring.replacer))
                 || members.iter().any(|m| *m != "get_size")
                 || c.body.contains("Libc.memcpy") && self.ring_read(c, ring));
-        (itself || !called.is_empty()).then(|| {
+        (itself || backend.is_some() || !called.is_empty()).then(|| {
             Shape::of(
                 c,
                 &Around {
                     ring,
                     members: &members,
                     fills: called.contains(&Shape::Fill),
-                    backend: backend.as_ref().map(|b| b.member.as_str()),
+                    backend: backend.as_ref(),
                 },
             )
         })
@@ -168,8 +173,13 @@ impl Sides {
     }
 
     /// The value of each instance binder of `c`, whose values the linker
-    /// made `linked`.
-    fn owned_values(&self, c: &Def, linked: &Linked) -> Vec<Value> {
+    /// made `linked`. Of the functions a client's callbacks may be, only a
+    /// backend's own knows anything.
+    fn owned_values(&self, c: &Def, linked: &Linked, backend: &Option<Backend>) -> Vec<Value> {
+        let mut binders = linked.binders.clone();
+        if backend.as_ref().is_some_and(|b| !b.wraps) {
+            binders.extend(linked.callbacks.iter().map(|k| k.binder.clone()));
+        }
         let mut used = BTreeSet::new();
         for n in &lean::reach(&self.c_defs, &c.name, &[]) {
             if let Some(d) = self.c_defs.get(n) {
@@ -194,7 +204,7 @@ impl Sides {
                     None => match given.get(i).filter(|v| *v != "_") {
                         Some(v) => Value::Given(v.clone()),
                         None => {
-                            let contract = contract(&linked.binders, &full);
+                            let contract = contract(&binders, &full);
                             Value::Taken(full, contract)
                         }
                     },
@@ -214,6 +224,7 @@ impl Sides {
         linked: &Linked,
         row: &mut Row,
     ) -> Option<(Goal, Reach)> {
+        let backend = self.backend_of(&c.name);
         let form = Form {
             thm,
             c,
@@ -221,9 +232,9 @@ impl Sides {
             shape,
             root: &self.project.r_root,
             init: self.project.statics_init(),
-            values: self.owned_values(c, linked),
+            values: self.owned_values(c, linked, &backend),
             ask: self.ring_ask(&c.name),
-            backend: self.backend_of(&c.name),
+            backend,
         };
         let text = match form.statement() {
             Ok(t) => t,
@@ -329,11 +340,15 @@ fn values(head: &str) -> Vec<String> {
 }
 
 /// The contract with the outside world that `binders` give the class
-/// `class`, with the world's names taken from the relation's (`wd`).
+/// `class`, with the world's names and callbacks taken from the relation's
+/// (`wd`).
 fn contract(binders: &[String], class: &str) -> Option<String> {
     let call = format!(" {class}.call ");
     let text = binders.iter().find(|b| b.contains(&call))?;
     let at = text.find("(contract_")?;
-    text.contains(": Equiv.Host.")
-        .then(|| text[at..].replace(" names ", " wd.names "))
+    text.contains(": Equiv.Host.").then(|| {
+        text[at..]
+            .replace(" names ", " wd.names ")
+            .replace(" cbs ", " wd.cbs ")
+    })
 }

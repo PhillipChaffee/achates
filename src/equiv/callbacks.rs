@@ -58,10 +58,11 @@ pub(crate) const POINTER: &[PointerCall] = &[
             method: "read_fn",
             args: "",
             words: "called with the `read_fn` and the cookie of a client's registration (`cbs`), \
-                    a buffer that holds the bytes of the port's slice and its length, returns \
-                    what the world's `read_fn` returns for that registration, writes no byte of \
-                    the model's memory but the buffer's, and leaves there the bytes of the slice \
-                    the world gives back",
+                    a buffer of writable bytes and their number, which is the length of the \
+                    port's slice, returns what the world's `read_fn` returns for that \
+                    registration, from -1 to that number; writes no byte of the model's memory \
+                    but that many bytes at the buffer, and leaves there the first that many of \
+                    the slice the world gives back, which past them is the port's slice as handed",
         },
     },
     PointerCall {

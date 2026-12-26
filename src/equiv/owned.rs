@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 15] = [
+pub(crate) const MODULES: [&str; 16] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -39,6 +39,7 @@ pub(crate) const MODULES: [&str; 15] = [
     "TreeInner",
     "TreeConcat",
     "TreeWrap",
+    "TreeLeaf",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
@@ -55,6 +56,10 @@ const ENGINE: &str = "TreeSize";
 
 /// The module that runs the functions of a backend on the streams it wraps.
 const WRAPPER: &str = "TreeWrap";
+
+/// The module of the proof engine of a backend's function that reads from
+/// outside.
+const LEAF: &str = "TreeLeaf";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -106,6 +111,10 @@ pub(crate) enum Shape {
     /// A backend's seek in streams strung together: one loop that finds the
     /// stream.
     Finds,
+    /// A backend's read that hands the caller's buffer to a function outside.
+    Leaf,
+    /// Such a read, tried a number of times: one loop.
+    Retries,
 }
 
 /// The member of the struct that points to a backend's function, and the
@@ -114,6 +123,8 @@ pub(crate) enum Shape {
 pub(crate) struct Backend {
     pub(crate) member: String,
     pub(crate) variant: String,
+    /// Its stream wraps others, and the function calls theirs.
+    pub(crate) wraps: bool,
 }
 
 /// One C function as this form takes it.
@@ -154,8 +165,8 @@ pub(crate) struct Around<'a> {
     pub(crate) members: &'a [&'a str],
     /// It calls a function of the shape [`Shape::Fill`].
     pub(crate) fills: bool,
-    /// The member that points to it, if it is a backend's.
-    pub(crate) backend: Option<&'a str>,
+    /// The backend's function it is, if it is one.
+    pub(crate) backend: Option<&'a Backend>,
 }
 
 impl Shape {
@@ -164,11 +175,13 @@ impl Shape {
         let loops = c.body.contains("Fuel.mk fuel");
         let pointers = c.params.iter().filter(|(_, t)| t == "Ptr").count();
         let through = |m: &str| around.members.contains(&m);
-        if let Some(member) = around.backend {
-            return match member {
-                _ if !loops => Self::Passes,
-                "seek" => Self::Finds,
-                _ => Self::Strung,
+        if let Some(b) = around.backend {
+            return match (b.wraps, loops) {
+                (true, false) => Self::Passes,
+                (true, true) if b.member == "seek" => Self::Finds,
+                (true, true) => Self::Strung,
+                (false, false) => Self::Leaf,
+                (false, true) => Self::Retries,
             };
         }
         if c.name.ends_with(&format!(".{replacer}")) {
@@ -215,6 +228,8 @@ impl Shape {
             Self::Passes => Some(include_str!("owned/pass.lean")),
             Self::Strung => Some(include_str!("owned/strung.lean")),
             Self::Finds => Some(include_str!("owned/find.lean")),
+            Self::Leaf => Some(include_str!("owned/leaf.lean")),
+            Self::Retries => Some(include_str!("owned/retry.lean")),
             Self::Steps => None,
         }
     }
@@ -235,6 +250,8 @@ impl Shape {
             Self::Passes => "stream by its blocks, a call on the stream it wraps",
             Self::Strung => "stream by its blocks, a read of the streams it wraps",
             Self::Finds => "stream by its blocks, a seek in the streams it wraps",
+            Self::Leaf => "stream by its blocks, a read from outside",
+            Self::Retries => "stream by its blocks, a loop that reads from outside",
         }
     }
 }
@@ -244,9 +261,21 @@ impl Shape {
     pub(crate) fn engine(self) -> &'static str {
         match self {
             Self::Passes | Self::Strung | Self::Finds => WRAPPER,
+            Self::Leaf | Self::Retries => LEAF,
             _ => ENGINE,
         }
     }
+}
+
+/// Whether the C definition `c` hands a caller's buffer to a function
+/// outside the selection, whose contract says what it reads into it.
+pub(crate) fn reads_outside(c: &Def) -> bool {
+    let Some((buffer, _)) = c.params.iter().filter(|(_, t)| t == "Ptr").nth(1) else {
+        return false;
+    };
+    c.body
+        .lines()
+        .any(|l| l.contains("Ext.") && l.contains(".call ") && l.contains(&format!(" {buffer}_v ")))
 }
 
 /// Whether the C definition `c` calls the emitted function whose own name is
@@ -420,7 +449,7 @@ impl Form<'_> {
     /// How deep the stream wraps others: the contracts are of those at most
     /// `d` deep, and the stream of a backend that wraps them is one more.
     fn depth(&self) -> &'static str {
-        if self.backend.is_some() {
+        if self.backend.as_ref().is_some_and(|b| b.wraps) {
             "(d + 1)"
         } else {
             "d"
