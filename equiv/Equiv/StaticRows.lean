@@ -262,6 +262,22 @@ theorem value_else {c : Prop} [Decidable c] {a b : Aeneas.Std.Result α} (hc : �
   rw [if_neg hc]
   exact h
 
+theorem shl_i32 (a b : Aeneas.Std.I32) (h : 0 ≤ b.val ∧ b.val < 32) :
+    a <<< b = Aeneas.Std.Result.ok ⟨a.bv.shiftLeft (Aeneas.Std.IScalar.toNat b)⟩ := by
+  show Aeneas.Std.IScalar.shiftLeft_IScalar a b = _
+  unfold Aeneas.Std.IScalar.shiftLeft_IScalar Aeneas.Std.IScalar.shiftLeft
+  have h1 : Aeneas.Std.IScalar.toNat b < Aeneas.Std.IScalarTy.I32.numBits := by
+    show b.val.toNat < 32
+    omega
+  rw [if_pos h.1, if_pos h1]
+
+theorem value_shl {a b : Aeneas.Std.I32} {k : Aeneas.Std.I32 → Aeneas.Std.Result β}
+    (h : 0 ≤ b.val ∧ b.val < 32)
+    (hk : ∃ y, k ⟨a.bv.shiftLeft (Aeneas.Std.IScalar.toNat b)⟩ = .ok y ∧ Q y) :
+    ∃ y, (a <<< b >>= k) = .ok y ∧ Q y := by
+  rw [shl_i32 a b h, result_bind_ok]
+  exact hk
+
 theorem value_end {x : Aeneas.Std.Result β} (h : ∃ y, (x >>= Aeneas.Std.Result.ok) = .ok y ∧ Q y) :
     ∃ y, x = .ok y ∧ Q y := by
   rwa [result_bind_end] at h
@@ -335,10 +351,13 @@ elab "port_rows" : tactic => do
       evalTactic (← `(tactic| refine Equiv.value_text fun _ _ => ?_))
     else if f == ``Aeneas.Std.alloc.vec.Vec.push then
       evalTactic (← `(tactic| first
-        | refine Equiv.value_name (by first | assumption | exact rfl) (by assumption)
-            (by decide +kernel) fun _ _ => ?_
-        | refine Equiv.value_row (by first | assumption | exact rfl) (by assumption)
-            (by decide +kernel) fun _ _ => ?_))
+        | refine Equiv.value_name (by first | assumption | exact rfl)
+            (by first | assumption | exact rfl) (by decide +kernel) fun _ _ => ?_
+        | refine Equiv.value_row (by first | assumption | exact rfl)
+            (by first | assumption | exact rfl) (by decide +kernel) fun _ _ => ?_
+        | refine Equiv.list_push (by first | assumption | exact rfl) (by decide +kernel) fun _ _ => ?_))
+    else if f == ``HShiftLeft.hShiftLeft then
+      evalTactic (← `(tactic| refine Equiv.value_shl (by decide +kernel) ?_))
     else if f == ``Aeneas.Std.Result.ok || f == ``Aeneas.Std.lift
         || f == ``Aeneas.Std.core.slice.Slice.is_empty then
       evalTactic (← `(tactic| refine Equiv.value_ok ?_))

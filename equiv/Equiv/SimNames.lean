@@ -174,6 +174,9 @@ theorem cI32_zero_iff (y : Aeneas.Std.I32) : (cI32 y == (0 : I32)) = true ↔ y 
 theorem cI32_nonzero_iff (y : Aeneas.Std.I32) : (cI32 y != (0 : I32)) = true ↔ ¬ y = 0#i32 := by
   rw [bne, Bool.not_eq_true', ← Bool.not_eq_true, cI32_zero_iff]
 
+theorem not_cI32_zero_iff (y : Aeneas.Std.I32) : (!(cI32 y == (0 : I32))) = true ↔ ¬ y = 0#i32 := by
+  rw [Bool.not_eq_true', ← Bool.not_eq_true, cI32_zero_iff]
+
 /-! ## The list filled -/
 
 /-- The function has put the names of `v` in its array: `num` of them, at
