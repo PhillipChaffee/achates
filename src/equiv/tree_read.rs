@@ -10,7 +10,6 @@
 
 use super::lean::Def;
 use super::tree::Tree;
-use super::tree_make;
 
 /// The library module of the statement, and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Read", "Equiv/Read.lean");
@@ -21,6 +20,30 @@ pub(crate) const STEPS: (&str, &str) = ("Equiv.SimRead", "Equiv/SimRead.lean");
 /// The shape of the theorem, for the report.
 pub(crate) const SHAPE: &str =
     "output node and cursor arguments, a node of a tagged tree read off a text";
+
+/// What a reader's theorem takes besides the node, the cursor and the text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct More {
+    /// The reader makes strings with escapes: the initialiser of the C
+    /// side's static objects, and the port's function that reads escapes.
+    pub(crate) escapes: Option<(String, String)>,
+    /// The reader reads any value, of at most the depth of this parameter.
+    pub(crate) depth: Option<String>,
+}
+
+impl More {
+    /// The nodes the reader makes, as the tree's relation takes them.
+    pub(crate) fn made(&self) -> &'static str {
+        if self.depth.is_some() { VALUE } else { STRING }
+    }
+}
+
+/// A node of any variant, and a string's.
+pub(crate) const VALUE: &str = "fun _ => True";
+pub(crate) const STRING: &str = "fun v => ∃ x, v = .String x";
+
+/// `errno`'s word, as a statement binds it.
+pub(crate) const ERRNO: &str = "p_errno";
 
 /// What the names of one pair are.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +67,39 @@ pub(crate) fn reads(r_def: &Def, rust_ty: &str) -> bool {
     let tys: Vec<&str> = r_def.params.iter().map(|(_, ty)| ty.as_str()).collect();
     matches!(tys.as_slice(), [a, "Slice Std.U8", "Std.Usize"] if *a == rust_ty)
         && r_def.ret == format!("Result (Std.I32 × {rust_ty} × (Slice Std.U8) × Std.Usize)")
+}
+
+/// Whether the port's function `r_def` reads any value of the type
+/// `rust_ty`: as [`reads`], and it takes the depth that a value may have.
+pub(crate) fn reads_value(r_def: &Def, rust_ty: &str) -> bool {
+    let Some(((_, depth), rest)) = r_def.params.split_last() else {
+        return false;
+    };
+    let cut = Def {
+        params: rest.to_vec(),
+        ..r_def.clone()
+    };
+    depth == "Std.I32" && reads(&cut, rust_ty)
+}
+
+/// The C parameters of a reader of any value: those of [`params`], and the
+/// depth.
+pub(crate) fn value_params(
+    c_def: &Def,
+    tree: &Tree,
+) -> Result<(String, String, String, String), String> {
+    let Some(((depth, ty), rest)) = c_def.params.split_last() else {
+        return Err("a reader of values that takes nothing".to_owned());
+    };
+    if ty != "I32" {
+        return Err("a reader of values whose last argument is no depth".to_owned());
+    }
+    let cut = Def {
+        params: rest.to_vec(),
+        ..c_def.clone()
+    };
+    let (parent, dst, src) = params(&cut, tree)?;
+    Ok((parent, dst, src, depth.clone()))
 }
 
 /// The C parameters of a reader, the talloc parent, the node and the
@@ -77,9 +133,9 @@ pub(crate) fn params(c_def: &Def, tree: &Tree) -> Result<(String, String, String
 }
 
 /// What the theorem assumes, in words, for the report.
-pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
+pub(crate) fn preconditions(tree: &Tree, n: &Names, more: &More) -> Vec<String> {
     let (p, d, s) = (&n.parent, &n.dst, &n.src);
-    vec![
+    let mut out = vec![
         format!("`{p}` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)"),
         format!(
             "`{d}` points to room for a node: {} bytes of a live object of the memory at the \
@@ -95,17 +151,63 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
             "the node at `{d}`, the pointer at `{s}` and the text with its NUL lie apart from \
              each other (`Equiv.ApartAt`)"
         ),
-    ]
+    ];
+    if let Some((_, reader)) = &more.escapes {
+        out.push(
+            "the memory at the call holds the static objects and string literals the C side \
+             reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)"
+                .to_owned(),
+        );
+        out.push(format!(
+            "`{d}`, `{s}` and the text are none of the program's static objects \
+             (`Equiv.NotStatic`)"
+        ));
+        out.push(format!(
+            "the port's `{reader}` gives fewer than 2 MiB for each string with an escape that is \
+             no longer than the text (`Equiv.Read.EscapeRoom`)"
+        ));
+    }
+    if more.depth.is_some() {
+        out.push(format!(
+            "`{ERRNO}` is the address of `errno`, an `int` that may be written, no static object \
+             of the program, and apart from `{d}`, `{s}` and the text"
+        ));
+    }
+    out
 }
 
 /// The statement of the theorem `thm`, with `TACTIC` where the proof goes.
-pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> String {
+pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names, more: &More) -> String {
     let (p, d, s) = (&n.parent, &n.dst, &n.src);
     let (size, align, rust) = (tree.size, tree.align, &tree.rust);
     let text = format!("(.obj b_{s} o_{s})");
+    let (mut first, mut heaps) = (String::new(), String::new());
+    let mut layout = "";
+    if let Some((init, reader)) = &more.escapes {
+        layout = "[Achates.Adjacency] ";
+        first = format!("(h_statics : Equiv.StaticsReady {init} m) ");
+        heaps = format!(
+            " (h_{d}_heap : Equiv.NotStatic {init} {d}) (h_{s}_heap : Equiv.NotStatic {init} {s}) \
+             (h_{s}_text_heap : Equiv.NotStatic {init} {text}) \
+             (h_{s}_room : Equiv.Read.EscapeRoom {reader} s_{s}.length)"
+        );
+    }
+    let (mut args, mut port, mut written) = (String::new(), String::new(), String::new());
+    if let (Some(depth), Some((init, _))) = (&more.depth, &more.escapes) {
+        let e = ERRNO;
+        heaps.push_str(&format!(
+            " ({depth} : Achates.I32) ({e} : Achates.Ptr) (h_{e} : Equiv.Host.Writable m {e} 4 4) \
+             (h_{e}_heap : Equiv.NotStatic {init} {e}) \
+             (h_{e}_{d} : Equiv.ApartAt {e} 4 {d} {size}) (h_{e}_{s} : Equiv.ApartAt {e} 4 {s} 8) \
+             (h_{e}_text : Equiv.ApartAt {e} 4 {text} (s_{s}.length + 1))"
+        ));
+        args = format!(" {depth}");
+        port = format!(" (Equiv.i32 {depth})");
+        written = format!("({e}, 4)");
+    }
     format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
-         theorem {thm} (m : Achates.Mem) ({p} : Achates.Ptr) \
+         theorem {thm} {layout}(m : Achates.Mem) {first}({p} : Achates.Ptr) \
          (h_{p} : Equiv.TallocParent m {p}) ({d} : Achates.Ptr) \
          (h_{d} : Equiv.Host.Writable m {d} {size} {align}) (v_{d} : {rust}) \
          ({s} : Achates.Ptr) (b_{s} : Nat) (o_{s} : Int) \
@@ -117,15 +219,20 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> String {
          (h_{s}_text : Equiv.Host.Writable m {text} s_{s}.length 1) \
          (h_{s}_apart : Equiv.ApartAt {s} 8 {text} (s_{s}.length + 1)) \
          (h_{d}_{s} : Equiv.ApartAt {d} {size} {s} 8) \
-         (h_{d}_text : Equiv.ApartAt {d} {size} {text} (s_{s}.length + 1)) :\n    \
+         (h_{d}_text : Equiv.ApartAt {d} {size} {text} (s_{s}.length + 1)){heaps} :\n    \
          Equiv.Equal (Equiv.Read.Gives ({holds}) {size} {align} m {d} {s} b_{s} o_{s} \
-         s_{s} pos_{s} [])\n      \
-         (fun fuel => {c} fuel {p} {d} {s}) m\n      \
-         ({r} v_{d} s_{s} pos_{s}) := by\n  TACTIC\n",
-        holds = tree_make::holds(tree, &n.ns),
+         s_{s} pos_{s} [{written}])\n      \
+         (fun fuel => {c} fuel {p} {d} {s}{args}) m\n      \
+         ({r} v_{d} s_{s} pos_{s}{port}) := by\n  TACTIC\n",
+        holds = made(tree, &n.ns, more.made()),
         c = n.c_fn,
         r = n.r_fn,
     )
+}
+
+/// The relation of a node of the tree that `made` holds of.
+pub(crate) fn made(tree: &Tree, ns: &str, made: &str) -> String {
+    format!("Equiv.Tree.Holds ({ns}.{} ({made}))", tree.rel())
 }
 
 /// A callee's theorem, as a tactic names it: its name, the port's

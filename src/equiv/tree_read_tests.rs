@@ -91,13 +91,13 @@ fn a_node_of_another_layout_is_not_taken() {
 
 #[test]
 fn the_statement_takes_room_for_the_node_a_text_and_its_cursor() {
-    let s = statement("read", &tree(), &names());
+    let s = statement("read", &tree(), &names(), &More::default());
     for part in [
         "(h_up : Equiv.TallocParent m up)",
         "(h_dst : Equiv.Host.Writable m dst 16 8)",
         "(h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1)",
         "(h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1))",
-        "Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_n (fun _ => True))) 16 8 m dst src",
+        "Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_n (fun v => ∃ x, v = .String x))) 16 8 m dst src",
         "(fun fuel => M.read fuel up dst src) m",
         "(r.read v_dst s_src pos_src) := by\n  TACTIC\n",
     ] {
@@ -107,7 +107,7 @@ fn the_statement_takes_room_for_the_node_a_text_and_its_cursor() {
 
 #[test]
 fn the_preconditions_name_the_room_the_text_and_that_they_lie_apart() {
-    let p = preconditions(&tree(), &names());
+    let p = preconditions(&tree(), &names(), &More::default());
     assert_eq!(p.len(), 4);
     assert!(p[1].contains("16 bytes"), "{p:?}");
     assert!(p[2].contains("fewer than `Equiv.allocBound`"), "{p:?}");
@@ -130,4 +130,58 @@ fn the_name_readers_tactic_names_its_two_tests_and_both_loops() {
     assert!(why.contains("other steps"), "{why}");
     let why = tactic(&ops[1..], &tree(), &names(), &[callee("a"), callee("b")]).unwrap_err();
     assert!(why.contains("other steps"), "{why}");
+}
+
+fn all_values() -> More {
+    More {
+        escapes: Some(("S.init".to_owned(), "r.unescape".to_owned())),
+        depth: Some("deep".to_owned()),
+    }
+}
+
+#[test]
+fn a_reader_of_values_takes_the_depth_errnos_word_and_room_for_the_strings() {
+    let s = statement("read", &tree(), &names(), &all_values());
+    for part in [
+        "theorem read [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady S.init m)",
+        "(h_src_text_heap : Equiv.NotStatic S.init (.obj b_src o_src))",
+        "(h_src_room : Equiv.Read.EscapeRoom r.unescape s_src.length) (deep : Achates.I32)",
+        "(h_p_errno_dst : Equiv.ApartAt p_errno 4 dst 16)",
+        "(Equiv.Gen.Rel_n (fun _ => True))) 16 8 m dst src",
+        "s_src pos_src [(p_errno, 4)])",
+        "(fun fuel => M.read fuel up dst src deep) m",
+        "(r.read v_dst s_src pos_src (Equiv.i32 deep)) := by\n  TACTIC\n",
+    ] {
+        assert!(s.contains(part), "{part}: {s}");
+    }
+    let p = preconditions(&tree(), &names(), &all_values());
+    assert_eq!(p.len(), 8);
+    assert!(p[6].contains("`r.unescape`"), "{p:?}");
+    assert!(p[7].contains("the address of `errno`"), "{p:?}");
+}
+
+#[test]
+fn a_reader_of_values_is_a_reader_that_takes_a_depth_last() {
+    let mut port = [("dst", "N"), ("src", "Slice Std.U8"), ("pos", "Std.Usize")].to_vec();
+    let ret = "Result (Std.I32 × N × (Slice Std.U8) × Std.Usize)";
+    assert!(!reads_value(&def(&port, ret), "N"));
+    port.push(("deep", "Std.I32"));
+    assert!(reads_value(&def(&port, ret), "N"));
+    assert!(!reads(&def(&port, ret), "N"));
+    assert!(!reads_value(&def(&[], ret), "N"));
+
+    let mut c = [
+        ("fuel", "Nat"),
+        ("up", "Ptr"),
+        ("dst", "Ptr"),
+        ("src", "Ptr"),
+    ]
+    .to_vec();
+    let why = value_params(&def(&c, "M I32"), &tree()).unwrap_err();
+    assert!(why.contains("no depth"), "{why}");
+    c.push(("deep", "I32"));
+    let named = value_params(&def(&c, "M I32"), &tree()).unwrap();
+    assert_eq!(named.3, "deep");
+    assert_eq!((named.0.as_str(), named.2.as_str()), ("up", "src"));
+    assert!(value_params(&def(&[], "M I32"), &tree()).is_err());
 }

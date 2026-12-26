@@ -861,10 +861,7 @@ impl Sides {
         let errno = errno::kept(world.as_ref(), c_def);
         let mut linked = match self.link(c_def, world) {
             Ok(l) => l,
-            Err(why) => {
-                row.status = format!("not generated: {why}");
-                return (row, None);
-            }
+            Err(why) => return self.unlinked(c_def, r_def, &reached, row, &why),
         };
         row.adjacency |= linked.adjacency;
         row.rust_axioms.clone_from(&reached.reach.axioms);

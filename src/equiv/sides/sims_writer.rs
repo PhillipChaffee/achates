@@ -19,6 +19,7 @@ use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::sha256;
 use crate::equiv::shape::Passed;
+use crate::equiv::tree_read_value;
 
 /// The module of the template that writes a C string as a string literal
 /// of JSON.
@@ -223,13 +224,29 @@ fn handed_on(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
 }
 
 impl Sides {
-    /// The string literals that the C side's writers of trees name.
+    /// The string literals that the C side's writers and readers of trees
+    /// name.
     pub(in crate::equiv::sides) fn tree_literals(&self) -> BTreeSet<String> {
+        let takes = |d: &&Def| {
+            let ops = ops(&d.body);
+            [WRITE_TREE, tree_read_value::ONE]
+                .iter()
+                .any(|steps| ops.iter().eq(steps.split_whitespace()))
+        };
         self.c_defs
             .values()
-            .filter(|d| ops(&d.body).iter().eq(WRITE_TREE.split_whitespace()))
-            .flat_map(|d| self.statics(d))
+            .filter(takes)
+            .flat_map(|d| self.string_literals(d))
+            .collect()
+    }
+
+    /// The string literals that `c_def` names, in the order of their first
+    /// use.
+    pub(in crate::equiv::sides) fn string_literals(&self, c_def: &Def) -> Vec<String> {
+        objects(&c_def.body, &self.statics(c_def))
+            .into_iter()
             .filter(|n| short(n).starts_with("str_"))
+            .map(str::to_owned)
             .collect()
     }
 
