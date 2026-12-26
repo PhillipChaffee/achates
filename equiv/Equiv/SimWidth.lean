@@ -48,12 +48,15 @@ theorem Rest.next {m : Mem} {b : Nat} {o : Int} {n : Nat} {v w : Agg}
 /-- What is left starts where the port counts from: at the length it
 started with less the length left. -/
 theorem Rest.pos {m : Mem} {b : Nat} {o : Int} {n : Nat} {v : Agg}
-    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : Rest m b o n v s) {q : Nat} (hq : q + s.val.length = n) :
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : Rest m b o n v s) {q : Nat}
+    (hq : q + s.val.length = n) :
     Agg.get Ptr v 0 = .ok (.obj b (o + (q : Int))) := ptr_eq h.2.1 (by omega)
 
 /-- The port's `total - rest.len`, as the place where the rest starts. -/
-theorem left_pos {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : y.val.length ≤ s.val.length) {o : Int} :
-    o + (((Aeneas.Std.UScalar.ofNatCore ((Aeneas.Std.Slice.len s).val - (Aeneas.Std.Slice.len y).val)
+theorem left_pos {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : y.val.length ≤ s.val.length)
+    {o : Int} :
+    o + (((Aeneas.Std.UScalar.ofNatCore
+      ((Aeneas.Std.Slice.len s).val - (Aeneas.Std.Slice.len y).val)
       (Loop.usize_sub_lt _ _) : Aeneas.Std.Usize).val : Nat) : Int) =
       o + (s.val.length : Int) - (y.val.length : Int) := by
   show o + (((Aeneas.Std.Slice.len s).val - (Aeneas.Std.Slice.len y).val : Nat) : Int) = _

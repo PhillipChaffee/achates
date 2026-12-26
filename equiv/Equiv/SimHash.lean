@@ -489,7 +489,8 @@ macro "sim_hash " &" parent " cx:ident hcx:ident &" bytes " hd:ident &" count " 
   have hS := hS1
   clear hS1
   simp only [List.set] at hS
-  refine Equiv.Sim.step (hS.clear_rest (j := 1) rfl).1 (Equiv.Sim.step_ex (hS.clear_rest (j := 1) rfl).2
+  refine Equiv.Sim.step (hS.clear_rest (j := 1) rfl).1
+    (Equiv.Sim.step_ex (hS.clear_rest (j := 1) rfl).2
     fun M1 hS1 => ?_)
   clear hS
   have hS := hS1
@@ -587,6 +588,7 @@ macro "sim_hash " &" parent " cx:ident hcx:ident &" bytes " hd:ident &" count " 
   · rintro i M3 ⟨v, q, hr, hS, hne⟩
     rw [hr]
     sim_lines
-    exact hS.left_filling rfl rfl rfl fun M' hG hB => ⟨hG, hB.isBstr hne hv_size hv_ptr hv_len rfl⟩))
+    exact hS.left_filling rfl rfl rfl fun M' hG hB =>
+      ⟨hG, hB.isBstr hne hv_size hv_ptr hv_len rfl⟩))
 
 end Equiv

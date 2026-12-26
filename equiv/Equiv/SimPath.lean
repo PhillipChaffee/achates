@@ -193,7 +193,8 @@ theorem found_beq {b : Nat} {c : Prop} [Decidable c] {z : Int} :
 
 theorem KinStep.unchangedIn {par : Option Nat} {k : Nat} {M M' : Mem} {rs : List (Ptr × Nat)}
     (hU : UnchangedIn M M' rs) : KinStep par k M M' := by
-  have hg : ∀ (i : Nat) (blk : Block), M'.blocks[i]? = some blk → blk.live = true → ∃ y : Block, M.blocks[i]? = some y ∧
+  have hg : ∀ (i : Nat) (blk : Block), M'.blocks[i]? = some blk →
+      blk.live = true → ∃ y : Block, M.blocks[i]? = some y ∧
       blk.live = y.live ∧ blk.kind = y.kind ∧ blk.parent = y.parent ∧ blk.dtor = y.dtor :=
     fun i blk hb hl => by
       obtain ⟨hlt, h1⟩ := Array.getElem?_eq_some_iff.mp hb

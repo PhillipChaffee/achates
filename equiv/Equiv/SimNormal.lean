@@ -90,7 +90,8 @@ theorem Begin.calm_in {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat}
 theorem St.calm_of {m M : Mem} {n k : Nat} {fr : List Slot} (hS : St (CalmIn m n) k fr M)
     (hk : k = m.blocks.size) (hn : fr.length = n) : St (Calm m n) k fr M := by
   subst hk hn
-  refine ⟨hS.world.1, hS.slots, fun M' j f hj hf hW => ⟨hW.still.modify hj f, fun i blk h1 h2 hb => ?_⟩⟩
+  refine ⟨hS.world.1, hS.slots, fun M' j f hj hf hW =>
+    ⟨hW.still.modify hj f, fun i blk h1 h2 hb => ?_⟩⟩
   simp only [Array.getElem?_modify] at hb
   by_cases hi : m.blocks.size + j = i
   · subst hi
@@ -481,7 +482,8 @@ theorem St.kids_left (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M)
       · obtain ⟨y, hy, he, -⟩ := hW.frame.2.1 i h1
         rw [hW.old i h1, hy] at hx
         cases hx
-        have := hp i h1 ((block_same he).1.symm.trans hl) j ((block_same he).2.2.2.2.1.symm.trans hpx)
+        have := hp i h1 ((block_same he).1.symm.trans hl) j
+          ((block_same he).2.2.2.2.1.symm.trans hpx)
         omega
       · by_cases h2 : i < m.blocks.size + 4
         · rw [hW.locals i x (by omega) h2 hx] at hpx
@@ -755,7 +757,8 @@ theorem strBlock_region {rb : Nat} {c : List Aeneas.Std.U8} {par : Option Nat}
 theorem St.kids_more {rb : Nat} {c : List Aeneas.Std.U8}
     (hS : St (KidsF m e ctx T X mb ((rb, strBlock c (some T)) :: F)) k fr M)
     (hk : k = m.blocks.size) (hn : fr.length = 4) (hp : ParentsIn m) (hc : TallocParent m ctx)
-    (hrb : T < rb) (hF : ∀ x ∈ F, x.1 < rb ∧ ∀ q, x.2.parent = some q → q ≤ T) (u : List Aeneas.Std.U8) :
+    (hrb : T < rb) (hF : ∀ x ∈ F, x.1 < rb ∧ ∀ q, x.2.parent = some q → q ≤ T)
+    (u : List Aeneas.Std.U8) :
     Contract.JustStr M rb (strBlock c (some T)) c ∧ T < M.blocks.size ∧
       (∀ x ∈ F, x.1 < M.blocks.size ∧ ∀ q, x.2.parent = some q → q ≤ T) ∧
       St (KidsF m e ctx T X mb ((M.blocks.size, strBlock (c ++ u) (some T)) :: F)) k fr
@@ -886,7 +889,8 @@ theorem normal_step (s : Slice Aeneas.Std.U8) (r : alloc.vec.Vec Aeneas.Std.U8) 
   obtain ⟨nx, hnx, hnxv⟩ : ∃ nx : Usize, (match (if (part s.val i.val).length <
       (s.val.drop i.val).length then some (part s.val i.val).length else none).map Loop.uszOf with
       | none => (.ok (Slice.len s) : Result Usize)
-      | some o => (i + o : Result Usize)) = .ok nx ∧ nx.val = i.val + (part s.val i.val).length := by
+      | some o => (i + o : Result Usize)) = .ok nx ∧
+        nx.val = i.val + (part s.val i.val).length := by
     split_ifs with h
     · rw [List.length_drop] at h
       have huv2 : (Loop.uszOf (part s.val i.val).length).val = (part s.val i.val).length := by
@@ -926,7 +930,8 @@ theorem normal_step (s : Slice Aeneas.Std.U8) (r : alloc.vec.Vec Aeneas.Std.U8) 
         | some o => (i + o : Result Usize)) G = G nx := fun G => by rw [hnx, Aeneas.Std.bind_ok]
   replace hunf := hunf.trans (hnext _)
   simp only [hcut, Aeneas.Std.bind_ok, hi2] at hunf
-  have hz : ∀ (n : Usize) (l : Nat), n.val = l → (Slice.len c = n ↔ (part s.val i.val).length = l) :=
+  have hz : ∀ (n : Usize) (l : Nat), n.val = l →
+      (Slice.len c = n ↔ (part s.val i.val).length = l) :=
     fun n l h => ⟨fun e => by rw [← hcl, e, h], fun e => UScalar.eq_of_val_eq (by rw [hcl, e, h])⟩
   have h0 := hz 0#usize 0 rfl
   have h10 := hz 1#usize 1 rfl
@@ -1338,8 +1343,10 @@ macro "normal_early " hcx:ident : tactic => `(tactic| (
 set_option hygiene false in
 /-- The end of the function, the answer at the block `rb`: `hr` says that it
 is there and `hpar` that it is under the caller's parent. -/
-macro "normal_finish " hp:ident hcx:ident hrb:term:max hr:term:max hpar:term:max : tactic => `(tactic| (
-  obtain ⟨M1, M2, hfree, hlast, hpop, hG, hC⟩ := (hS.facts_out rfl rfl).kids_finish rfl rfl $hp $hcx rfl $hrb $hr $hpar
+macro "normal_finish " hp:ident hcx:ident hrb:term:max hr:term:max hpar:term:max :
+    tactic => `(tactic| (
+  obtain ⟨M1, M2, hfree, hlast, hpop, hG, hC⟩ := (hS.facts_out rfl rfl).kids_finish
+    rfl rfl $hp $hcx rfl $hrb $hr $hpar
   sim_lines
   refine Equiv.Sim.step hfree ?_
   refine Equiv.Sim.tail (Equiv.Sim.step hlast (Equiv.Sim.leaf ⟨_, rfl, M2, hpop, hG, hC⟩))))

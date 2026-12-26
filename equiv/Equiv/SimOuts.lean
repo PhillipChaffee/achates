@@ -107,7 +107,9 @@ theorem St.wrote_again {b : Nat} {o : Int} {sz al : Nat} {bs : Array MByte}
       simp only [ApartAt] at h1
       show (write _ _ _)[t]? = _
       rw [getElem?_write, ite_eq_right (by rw [hsz]; omega)]
-    · exact ⟨mb.blocks[i], by rw [hget, ite_eq_right (Ne.symm hib)]; exact Array.getElem?_eq_getElem hi,
+    · exact ⟨mb.blocks[i], by
+        rw [hget, ite_eq_right (Ne.symm hib)]
+        exact Array.getElem?_eq_getElem hi,
         rfl, rfl, fun _ _ => rfl⟩
   refine ⟨_, { mb with blocks := mb.blocks.modify b g }, s_storeBytes haccM,
     ⟨⟨hsizeb.trans hW.bsize, ?_, ?_, fun i hi => ?_, fun i blk hi hblk => ?_⟩, fun i t hi => ?_,
@@ -258,7 +260,8 @@ noncomputable def cellS (c : Prop) (α : Type) [CVal α] (x : α) : Slot :=
   slotS (CVal.size α) (CVal.align α) fun d => c → CVal.decode d = .ok x
 
 /-- The cell of a function that was given a place for the integer. -/
-theorem St.cell_unused {W : Mem → Prop} {α : Type} [CVal α] (x : α) {c : Prop} {Q : Array MByte → Prop}
+theorem St.cell_unused {W : Mem → Prop} {α : Type} [CVal α] (x : α) {c : Prop}
+    {Q : Array MByte → Prop}
     (hS : St W k fr M) (hc : ¬ c)
     (hj : fr[j]? = some (slotS (CVal.size α) (CVal.align α) Q)) :
     St W k (fr.set j (cellS c α x)) M :=
@@ -277,7 +280,8 @@ theorem St.load_cell {α : Type} [CVal α] {p f : Ptr} {x : α} (hS : St (Wrote 
   subst hf
   by_cases h0 : p = .null
   · rw [ite_eq_left h0]
-    refine hS.load hj (le_refl _) (by omega) (.inr ⟨Nat.zero_mod _, Nat.mod_self _⟩) fun d hd hQ => ?_
+    refine hS.load hj (le_refl _) (by omega) (.inr ⟨Nat.zero_mod _, Nat.mod_self _⟩)
+      fun d hd hQ => ?_
     have e : d.extract (0 : Int).toNat ((0 : Int).toNat + CVal.size α) = d := by
       rw [← hd, Int.toNat_zero, Nat.zero_add]
       exact Array.extract_size

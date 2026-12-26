@@ -127,7 +127,8 @@ theorem last_index {s : Aeneas.Std.Slice Aeneas.Std.U8} (h0 : 0 < s.val.length)
   omega
 
 /-- An `int` by its value. -/
-theorem i32_of_int {z : Int} (h0 : -(2 ^ 31) ≤ z) (h1 : z < 2 ^ 31) : ∃ c : I32, SInt.toInt c = z := by
+theorem i32_of_int {z : Int} (h0 : -(2 ^ 31) ≤ z) (h1 : z < 2 ^ 31) :
+    ∃ c : I32, SInt.toInt c = z := by
   refine ⟨SInt.ofInt 32 z, ?_⟩
   simp only [SInt.ofInt, SInt.toInt, BitVec.toInt_ofInt, Int.bmod]
   omega
@@ -266,7 +267,8 @@ theorem Outs.left {init : Achates.M Unit} {m mb M : Mem} {n : Nat} {fr : List Sl
       (.ok (y, pa, px)) := by
   subst ha hx
   exact hS.left_wrote hps rfl fun M' hF hU => ⟨unchangedIn_unchanged hF hU,
-    hr.frame (unchanged_frame hU), fun hl => (h.langIs hl).out hU (Loop.decode_encode_sint (by decide) _) (by decide),
+    hr.frame (unchanged_frame hU), fun hl =>
+      (h.langIs hl).out hU (Loop.decode_encode_sint (by decide) _) (by decide),
     fun hf => (h.flagIs hf).out hU (Loop.decode_encode_uint (by decide) _) (by decide)⟩
 
 /-- The function's memory at the head of its loop: its locals with the
@@ -557,7 +559,8 @@ theorem ElemIs.static {m0 m : Mem} {b j : Nat} {blk : Block} {p : Ptr}
     exact hx.2 b hlt
   have e : ((0 : Int) + (j : Int) * (8 : Nat)).toNat = 8 * j := by omega
   refine ⟨_, run_add hb hl (by omega) (by omega), run_load (α := Ptr) hb hl (by omega)
-    (by show _ + ((8 : Nat) : Int) ≤ _; omega) (Or.inr ⟨by rw [e]; exact Nat.mul_mod_right 8 j, hal⟩) ?_⟩
+    (by show _ + ((8 : Nat) : Int) ≤ _; omega)
+    (Or.inr ⟨by rw [e]; exact Nat.mul_mod_right 8 j, hal⟩) ?_⟩
   rw [e]
   exact hv
 

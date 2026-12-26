@@ -97,7 +97,8 @@ theorem Gives.strndup {ctx s : Ptr} {n : U64} : Gives k (Talloc.ta_xstrndup ctx 
   exact .handed .alloc_size fun a => .bind fun _ => .bind fun _ => .pure a
 
 theorem Gives.asprintf {f : Ptr → Ptr → List VArg → Achates.M Ptr}
-    (h : Contract.taAsprintfBlocks f) (ctx fmt : Ptr) (args : List VArg) : Gives k (f ctx fmt args) :=
+    (h : Contract.taAsprintfBlocks f) (ctx fmt : Ptr) (args : List VArg) :
+    Gives k (f ctx fmt args) :=
   fun M b o M' hM hr => Nat.le_trans hM ((h ctx fmt args).2 M b o M' hr)
 
 /-- What a callee's theorem says of its run, with `Gives` of its result. -/

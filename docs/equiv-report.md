@@ -24,7 +24,138 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
+## Status now: @@MP@@ of @@MG@@ proved in `misc/`, @@SP@@ of @@SG@@ in `stream/`
+
+This round, last (`equiv-last`, from the escape2 round, 74909a7, merged
+with main at the urls round and then at the json round, c816b37), took
+the functions of `misc/` that no other round had: eight that were open
+or had no statement, and two hypotheses of theorems that were proved
+already. All ten targets are done. **Each of the 127 functions of `misc/`
+that are paired with a Rust function now has a statement, and @@MP@@ of the
+127 are proved.** `stream/` is at @@SP@@ of @@SG@@ (@@SP@@ of 148). No
+theorem proved before is lost, and no proof depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`.
+
+The outputs belong to rmpv 578f6b4, which is not on rmpv's main: the port
+changed twice ("The port", below).
+
+| Selection | Json round (main) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 119 of 122 | @@MP@@ of @@MG@@ | @@MP@@ of 127 |
+| `stream/` | 92 of 121 | @@SP@@ of @@SG@@ | @@SP@@ of 148 |
+
+**What closed.** The heartbeats are the sum over the theorem's file, whose
+hoisted theorems have a budget of 3,000,000 each; the figures are those of
+this round's full search (`--prove`, `--jobs 1`):
+
+| Theorem | Heartbeats | Seconds | Template | Takes |
+| --- | ---: | ---: | --- | --- |
+| `mp_rand_seed` | @@mp_rand_seed@@ | `sides/sims_seed.rs`, `Equiv/SimSeed.lean` | one function |
+| `mp_guess_lang_from_filename` | @@mp_guess_lang_from_filename@@ | `sides/sims_lang.rs`, `Equiv/SimLang.lean`, `SimLangScan.lean` | one function |
+| `term_disp_width` | @@term_disp_width@@ | `sides/sims_width.rs`, `Equiv/SimWidth.lean`, `SimWidthItems.lean` | one function |
+| `mp_mkostemps` | @@mp_mkostemps@@ | `sides/sims_name.rs`, `Equiv/SimTempName.lean` | one function |
+| `mp_hash_to_bstr` | @@mp_hash_to_bstr@@ | `sides/sims_hash.rs`, `Equiv/SimHash.lean` | one function |
+| `mp_save_to_file` | @@mp_save_to_file@@ | `sides/sims_save.rs`, `Equiv/SimTempFile.lean` | one function |
+| `mp_normalize_path` | @@mp_normalize_path@@ | `sides/sims_normal.rs`, `Equiv/SimNormal.lean`, `SimPath.lean`, `SimPathRound.lean` | one function |
+| `mp_charset_guess` | @@mp_charset_guess@@ | `sides/sims_guess.rs` (the urls round's) | two: `misc/`'s and `stream/`'s copy |
+| `mp_append_escaped_string`, stronger | @@mp_append_escaped_string@@ | `sides/sims_unescape.rs`, `Equiv/SimFirstView.lean` | one function |
+
+**Seven new templates take exactly one function each.** A template takes a
+function by the types of both sides and the list of its C side's
+operations, never by name, but such a list is long, and only one function
+has it.
+
+**What the theorems leave out.** Nothing that mpv does in ordinary use.
+In plain words:
+
+| Theorem | What it leaves out |
+| --- | --- |
+| `mp_rand_seed`, `mp_mkostemps`, `mp_save_to_file` | a system that has no random bytes to give. The C then mixes the addresses of the function and of a local into the clock's value, and no port can compute those. `mp_rand_seed` needs random bytes only for the seed 0 |
+| `mp_hash_to_bstr` | an algorithm other than `MD5` and `SHA256`, the two that the port has. mpv's four callers pass no other |
+| `mp_normalize_path` | mpv started in a directory whose path has about 2^20 bytes or more (the C model refuses an allocation of 64 MiB or more, and the bound of a string is taken far below that) |
+| `mp_append_escaped_string` | nothing new. It left out calls of ordinary use before ("The view", below) |
+
+**The view that `mp_append_escaped_string` leaves.** Its theorem took a
+hypothesis, `h_dst_held`: `dst` holds an allocation, or the string has an
+escape before its closing quote. That left out 86,592 of 193,177 checked
+calls of `expand_escaped_string` (`player/command.c`). The hypothesis is
+gone. The theorem now says what `dst` is in two cases:
+
+* a talloc buffer that holds the port's bytes (`Equiv.TaBstr`), as before;
+* or, only where `dst` held no allocation and the string has no escape
+  before its closing quote, a view of the string's own bytes that holds
+  the port's bytes (`Equiv.FirstView`). In C, the "guarantee copy"
+  compares `dst->start` with `src->start` after `src` moved on, so it
+  copies only a string of no bytes.
+
+`read_str` calls the function only for a string with an escape. Its script
+takes the theorem without the second case
+(`sims::unescape::copied_to`), from a hypothesis `h_dst_copied` that the
+script proves.
+
+The second case is a bug of mpv's, not of the port: `expand_escaped_string`
+goes on to append to that view as if it were an allocation. For `a"b` this
+stops at an assertion in a build with talloc's checks
+(`docs/research/outs-check/held_check.py --view`), and is undefined in one
+without.
+
+**The hypothesis on the port alone that is gone.** `read_str`, `read_sub`
+and `json_parse` took `Equiv.Read.EscapeRoom`: the port's reader of escapes
+returns and gives fewer than 2 MiB. It is a theorem now
+(`Equiv/EscapeTotal.lean`): for each string shorter than 1 MiB, the port's
+`mp_append_escaped_string` returns, and gives at most twice as many bytes
+as the string has. The proof goes through the port's `strtoll`, `bstr_cut`,
+`bstr_splice`, and its writer of UTF-8.
+
+**The port** (rmpv `phillip/equiv-wip-last`), where it did not do what the
+C does:
+
+* b89ac5a: `mp_save_to_file` makes the calls that the C makes, one by one
+  (`fdopen`, `fwrite`, `fclose`, `close`), where it had one call of the
+  world for the four. `mp_charset_guess` logs the five lines that mpv logs.
+* 578f6b4: a stream of the port's world kept the bytes of a write that had
+  failed and tried them again at the `fclose`, which then failed where
+  glibc's does not. The checker of the contracts found it.
+
+Each has a difftest. The Aeneas side of `misc/` and of `stream/` is
+translated again.
+
+**The hypotheses that are new, and their checks:**
+
+| Theorem, hypothesis | In plain words | Checker, and its planted bugs |
+| --- | --- | --- |
+| `mp_guess_lang_from_filename`, `h_lang_start_heap`, `h_flags_heap` | the two integers that it writes are no variables at file scope: it reads its table of flag words after it wrote through them | `docs/research/callers-check/callers_check.py`, at mpv's 3 callers: none outside. Planted: `static`, `pointer`, `caller`: each fails |
+| `mp_mkostemps`, `h_errno_template`, `h_template_short` | the string is apart from `errno` and shorter than 2^31 bytes | the same, at mpv's 2 callers. Planted: `literal`: fails |
+| `mp_hash_to_bstr`, `h_algorithm_known` | the name is `MD5` or `SHA256` | the same, at mpv's 4 callers. Planted: `algorithm`: fails |
+| `mp_hash_to_bstr`, `mp_save_to_file`, `mp_normalize_path`, the parents of the blocks | each live block's parent is a block that the memory holds. talloc keeps this so | `docs/research/contract-check/blocks_check.c` |
+| `mp_normalize_path`, `Equiv.Host.PathsFit`, `CwdSmall` and the bound on a string of the environment | the paths that the system gives are shorter than 1 MiB | `docs/research/contract-check/realpath_check.rs`, up to 11,884 bytes: 576 and 60 cases, 0 differ. Planted: 67 and 288 cases differ |
+
+**The contracts that are new**, each with a checker in
+`docs/research/contract-check/`:
+
+| Contract | Of | Checker | Planted bugs |
+| --- | --- | --- | --- |
+| `Equiv.Contract.tprintfName` | `mp_tprintf_buf` with `"%06zx"` | `tprintf_name_check.rs`: 5,048,960 numbers, 0 differ | 2,437,731 differ |
+| `hashAlloc`, `hashInit`, `hashUpdate`, `hashFinal`, `hashGetSize`, `hashFreep` | FFmpeg's six `av_hash_*` functions, for MD5 and SHA-256 | `av_hash_check.rs`: 1,848 digests, 0 differ | 3 digests of each differ |
+| `Equiv.Host.Files`: `fdopen`, `fwrite`, `fclose`, `close`, `rename`, `unlink` | glibc's calls, against the port's world | `files_check.rs`: 4,106 cases, 0 differ | 1,006 cases and 1 case differ |
+| `Equiv.Host.Files.realpath` | glibc's | `realpath_check.rs` (above) | above |
+| `strdupAppendBuffer`, `strndupAppendBuffer` | mpv's appends to a talloc string | `ta_append_check.c`: 400,000 cases, 0 differ | 398,672, 400,000 and 299,885 differ |
+| `vsnprintfBlocks`, `getcwdBlocks`, `statBlocks`, `getenvBlocks`, `taAsprintfBlocks` | what a callee leaves of the program's allocations. Only a function that frees a talloc context of its own needs it | `blocks_check.c`: 80,000 calls, 0 differ; `av_hash_check.rs` for `vsnprintf` | five bugs, 9,984 to 20,000 calls differ |
+
+**Memory.** Lean keeps the info trees of a file until the file ends, and
+the file of `mp_normalize_path` passed 3 GB with them. A generated file
+is now elaborated without them (`equiv_quiet`, `Equiv/Tactic.lean`), and
+that one needs @@NORMMEM@@. Functions that earlier rounds stopped at 3 GB
+are worth another try: `ring_copy` and `stream_slice_open2`.
+`bstr_case_startswith` was seen at 3,001,636 kB in this round: that number
+counts the pages of mapped `.olean` files. Its own memory peaked at
+632,280 kB, the same as in the three rounds before.
+
+**What is left open in `misc/`**: @@OPEN@@
+
+**Checks.** @@CHECKS@@
+
+## Status after the json round: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
 
 This round, json (`equiv-json`, from the tree3 round, 3e3f087, merged
 with main at the escape2 round, 74909a7, and after the urls round,
@@ -161,7 +292,7 @@ script; those functions' own theorems are stated as before. It took
 | the readers, `h_src_str`, `h_src_pos`, `h_src_small` | the cursor is in the text or at its NUL, and the text is shorter than 1 MiB (the C model's limit again) | `docs/research/json-check/json_read_check.c`: every call that mpv's own `json.c` makes of the four on 200,000 random texts, 816,780 calls: 0 differ. Planted in the claims: `-DPLANT_TEXT`, 385,667 differ; `-DPLANT_STAY`, 104,172 |
 | the readers, `h_dst_src`, `h_dst_text`, `h_src_apart` | the node, the cursor and the text lie apart | the same program. Planted: `-DPLANT_APART`, 110,637 differ |
 | `read_str`, `read_sub`, `json_parse`, `Equiv.NotStatic` | none of the three is a static object or a string literal of the program | the same program. Planted: `-DPLANT_STATIC`, 816,780 differ |
-| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is a fact about the port that could be proved; no proof is written |
+| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is proved since, and the checker removed ("Status now") |
 | `read_sub`, `json_parse`, `h_p_errno` and the four after it | `errno` is an `int` that may be written, apart from the node, the cursor and the text, and no static object of the program | `json_read_check.c`. Planted: `-DPLANT_ERRNO`, 816,780 differ |
 
 **The contracts that are new** (`Equiv/NumberErrno.lean`), of `read_sub`

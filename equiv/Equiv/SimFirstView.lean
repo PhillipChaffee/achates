@@ -402,7 +402,8 @@ macro "sim_unescape_view " hd:ident &" buffer " p:ident q:ident v:ident &" room 
     (fun x => ($s).val.length - x.val)
     (fun b M _ => b = (some true, false) ∧ ∃ mb rest fr,
       Equiv.St (Equiv.Wrote $m 2 [(.obj pb po, 16), (.obj rb ro, 16)] mb) ($m).blocks.size fr M ∧
-      y0.1 = some rest ∧ Equiv.BstrIn mb (.obj rb ro) rest ∧ Equiv.BstrIn mb (.obj pb po) y0.2.slice ∧
+      y0.1 = some rest ∧ Equiv.BstrIn mb (.obj rb ro) rest ∧
+      Equiv.BstrIn mb (.obj pb po) y0.2.slice ∧
       (∀ b o, Achates.Ptr.obj rb ro = .obj b o →
         Equiv.SameBlock [⟨Equiv.bytesAt $m rb ro 16⟩] ⟨Equiv.bytesAt mb b o 16⟩) ∧
       ∀ b o, Achates.Ptr.obj pb po = .obj b o →

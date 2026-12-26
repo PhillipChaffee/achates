@@ -25,10 +25,12 @@ of each live one that `x` made. -/
 def Makes {α : Type} (K : Block → Prop) (x : M α) : Prop :=
   ∀ (m : Mem) (a : α) (m' : Mem), x.run m = .ok (a, m') →
     m.blocks.size ≤ m'.blocks.size ∧
-    (∀ (i : Nat) (blk : Block), m.blocks[i]? = some blk → ∃ blk' : Block, m'.blocks[i]? = some blk' ∧
+    (∀ (i : Nat) (blk : Block), m.blocks[i]? = some blk →
+      ∃ blk' : Block, m'.blocks[i]? = some blk' ∧
       blk'.live = blk.live ∧ blk'.kind = blk.kind ∧ blk'.parent = blk.parent ∧
       blk'.dtor = blk.dtor) ∧
-    ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true → K blk
+    ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
+      K blk
 
 /-- libc's `vsnprintf` gives back what it takes for itself: glibc's may take
 memory for a long text or a large precision. -/

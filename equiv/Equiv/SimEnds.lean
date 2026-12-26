@@ -97,7 +97,8 @@ theorem cut_view {m : Mem} {a v : Agg} {b : Nat} {o : Int} {s : Aeneas.Std.Slice
     · rw [hvp]
       congr 2
       omega
-    · rw [drop_val, show (Aeneas.Std.UScalar.bv _).toNat = _ from hi, List.take_of_length_le (by rw [List.length_drop])]
+    · rw [drop_val, show (Aeneas.Std.UScalar.bv _).toNat = _ from hi,
+        List.take_of_length_le (by rw [List.length_drop])]
   · show _ + ((UInt.ofNat 64 _).toNat : Int) = _ + ((UInt.ofNat 64 _).toNat : Int)
     rw [uint64_toNat (by omega), uint64_toNat hlt]
     omega
@@ -317,7 +318,8 @@ set_option hygiene false in
 the pointer, `ho` that the string is in another block, `hz` the theorem of
 the callee that makes the `bstr`, `he`
 that of the one that cuts it off, and `r` the port's function. -/
-macro "sim_eat0 " h:ident &" other " ho:ident &" view " hz:ident &" eat " he:ident &" port " r:ident : tactic =>
+macro "sim_eat0 " h:ident &" other " ho:ident &" view " hz:ident &" eat " he:ident
+    &" port " r:ident : tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
     obtain ⟨b, o, v, rfl, hacc, hby, hv, hov⟩ := id $h

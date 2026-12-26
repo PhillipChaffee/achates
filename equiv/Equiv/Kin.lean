@@ -438,7 +438,8 @@ def kinRules : List (Name × Name) := [
   (``Achates.VaList.leave, `Equiv.KeepsKin.vaLeave),
   (``Achates.VaList.call, `Equiv.KeepsKin.vaCall),
   (``Achates.VaList.checkEnded, `Equiv.KeepsKin.vaCheckEnded),
-  (``Achates.VaList.start, `Equiv.KeepsKin.vaStart), (``Achates.VaList.copy, `Equiv.KeepsKin.vaCopy),
+  (``Achates.VaList.start, `Equiv.KeepsKin.vaStart),
+  (``Achates.VaList.copy, `Equiv.KeepsKin.vaCopy),
   (``Achates.VaList.end, `Equiv.KeepsKin.vaEnd),
   (``Achates.VaList.passing, `Equiv.KeepsKin.vaPassing),
   -- `Equiv/KinCopy.lean`, which a script with a copy of a string imports.

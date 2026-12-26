@@ -868,12 +868,14 @@ macro "sim_save " fp:ident tx:ident ht:ident &" small " hsm:ident &" apart " hap
   have hI : Equiv.SaveInv m p_errno (.obj fb fo) $dt $md y ($dx).val :=
     ⟨h_errno, hfp, $hd, hW⟩
   refine Equiv.Sim.call_eq ($mk h _ (hS.statics h_statics) _ t
-    (hS.held_cstr (j := 6) rfl) (0 : Achates.I32) (524288 : Achates.I32) h31 h_random p_errno ((hS.wrote rfl rfl).writable_mb hI.err)
+    (hS.held_cstr (j := 6) rfl) (0 : Achates.I32) (524288 : Achates.I32) h31
+    h_random p_errno ((hS.wrote rfl rfl).writable_mb hI.err)
     h_errno_static (hn6 _) _ (by assumption) (by assumption) _ (by assumption) _ (by assumption) _
     (by assumption) _ (by assumption)) (by sim_fuel_mono) rfl ?_
   rintro r M2 ⟨fd, w1, t1⟩ heq ⟨hU, hfd, hT, -⟩
   have ht1 := Equiv.temp_text inst ht0 heq
-  obtain ⟨mb, hS2, hUb⟩ := hS.held_call (n := 6) rfl rfl rfl hU hI.err (List.mem_singleton_self _) hT
+  obtain ⟨mb, hS2, hUb⟩ := hS.held_call (n := 6) rfl rfl rfl hU hI.err
+    (List.mem_singleton_self _) hT
   replace hI := hI.errno hUb hap $had
   clear hS hU hT hUb heq
   have hS := hS2
