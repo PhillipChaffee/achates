@@ -1,4 +1,5 @@
 import StreamEquiv.TreeReads
+import StreamEquiv.TreeLocals
 
 /-! # A stream's function by the steps it takes
 
@@ -276,7 +277,12 @@ def portStep : TacticM Unit := do
       | (refine Equiv.port_known (Equiv.StreamGen.port_place ?h_num) (fun z hz hzv => ?_)
          case h_num => tree_num)
       | (refine Equiv.port_part (Equiv.StreamGen.port_slice_from ?h_num) (fun part back h_part h_back => ?_)
-         case h_num => tree_num)))
+         case h_num => tree_num)
+      | (refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.StreamGen.port_array_back ?h_n (by assumption)) _) ?_
+         case h_n => exact (Equiv.StreamGen.Wrote.filled (by assumption)).length)))
+
+/-- A constant of the port's that both sides return. -/
+macro "tree_const" : tactic => `(tactic| (simp only [global_simps, img, Equiv.i32_imI32]; done))
 
 /-- What a loop keeps: the state, and what else its rounds share. -/
 macro "tree_runs" : tactic => `(tactic| first
@@ -317,9 +323,16 @@ def leafStep : TacticM Unit := do
          case h_l => tree_less)
       | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_i⟩
          case h_i => tree_runs)
+      | (refine Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.Wrote.after ?h_w $(mkIdent `hS) rfl ?h_a⟩
+         case h_w => assumption
+         case h_a => held_after)
       | (refine Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.Wrote.after ?h_w $(mkIdent `hS) ?h_y ?h_a⟩
          case h_w => assumption
-         case h_y => first | rfl | assumption
+         case h_y => assumption
+         case h_a => held_after)
+      | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_q, Equiv.StreamGen.Wrote.locals (by assumption) ?h_c ?h_a⟩
+         case h_c => simp
+         case h_q => first | exact trivial | rfl | tree_const | tree_num
          case h_a => held_after)
       | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_q, ?h_a⟩
          case h_q => first | exact trivial | rfl | tree_num
@@ -377,12 +390,16 @@ def cNext : TacticM Next := do
 
 /-- One step of either side: the C side's until it is at a call or its end,
 then the port's. -/
-def runStep : TacticM Unit := do
+def runStep : TacticM Unit := Tactic.withoutRecover do
   match ← cNext with
   | .step =>
     evalTactic (← `(tactic| first
       | tree_step
-      | (refine Equiv.Sim.step_or (Equiv.add_or _ _ _ _ _) ?_; rintro _ _ ⟨ha, hm, -, -⟩; subst ha hm)))
+      | (refine Equiv.Sim.step_or (Equiv.add_or _ _ _ _ _) ?_; rintro _ _ ⟨ha, hm, -, -⟩; subst ha hm)
+      | (refine Equiv.Sim.step_read (Equiv.StreamGen.Wrote.first (by assumption) ?h_x ?h_l) ?_
+         case h_x => tree_num
+         case h_l => first | decide | (simp only [img]; img_omega)
+         rintro _ ⟨z, ha, hz⟩; subst ha)))
   | .pick => pickStep
   | .test => cTest
   | .math => evalTactic (← `(tactic| tree_math z hz hzv))

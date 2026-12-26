@@ -1,4 +1,5 @@
-import StreamEquiv.TreeRun
+import StreamEquiv.TreeCallee
+import Equiv.LoopRegion
 
 /-! # Objects of a function's own
 
@@ -140,6 +141,61 @@ theorem Locals.pop {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body :
     (fun i hi hn => ?_) (fun i j hi => .inl (by simp only [List.mem_append]; exact .inl hi))) hx)
   · simp only [List.mem_append] at hi ⊢; tauto
   · simp only [List.mem_append, not_or] at hi hn; tauto
+
+/-- An object's declaration is reached: its bytes are nobody's else. -/
+theorem Locals.undefine (h : Locals init wd K d m0 s v N0 L M) {nb n al : Nat} (hb : nb ∈ L)
+    (hw : Host.Writable M (.obj nb 0) n al) :
+    ∃ M', (Mem.undefine (.obj nb 0) n).run M = .ok ((), M') ∧ Locals init wd K d m0 s v N0 L M' ∧
+      Moved M M' [] [] (Span (.obj nb 0) n) := by
+  obtain ⟨_, _, he, hw⟩ := hw
+  cases he
+  have hok : AccessOk M nb 0 (Array.replicate n MByte.undef).size 1 true := by
+    rw [Array.size_replicate]
+    unfold AccessOk at hw ⊢
+    split at hw
+    · exact ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2.1, .inl (Nat.le_refl _)⟩
+    · exact hw
+  have hx : Moved M (wr M nb 0 (Array.replicate n MByte.undef)) [] [] (Span (.obj nb 0) n) :=
+    moved_wr_at _ _ _ fun j h1 h2 => ⟨rfl, h1, by simpa using h2⟩
+  have hx' : Moved M (wr M nb 0 (Array.replicate n MByte.undef)) (L ++ N0) (L ++ N0) Nowhere :=
+    moved_wr (List.mem_append_left _ hb) _ _ _
+  refine ⟨_, ?_, ⟨h.tree.moved hx (h.kept.off (by simp) fun i j hs => ?_) fun i hi => ⟨by simp, fun j hs => ?_⟩,
+    h.kept.moved hx (by simp) fun i j hs => ?_, h.moved.trans hx', fun i hi => ?_⟩, hx⟩
+  · unfold Mem.undefine Mem.fill
+    rw [run_storeBytes_if, if_pos hok]
+  · exact hs.1 ▸ (h.apart nb hb).2.1
+  · exact (h.apart nb hb).1 (hs.1 ▸ hi)
+  · exact hs.1 ▸ (h.apart nb hb).2.1
+  · exact ⟨(h.apart i hi).1, (h.apart i hi).2.1, hx.lt (h.apart i hi).2.2⟩
+
+variable {N : List Nat} {c b : Nat} {o len x : Int} {t t' : List Aeneas.Std.U8} {v' : stream_h.Stream}
+
+/-- What a callee wrote into an object of the function's own is nothing the
+caller sees. -/
+theorem Wrote.locals (hw : Wrote K m0 N0 (.obj c o) len t M N x t') (hc : c ∈ L)
+    (ha : After wd K d M (.obj b 0) N Nowhere m v') : After wd K d m0 (.obj b 0) N0 (InBlocks L) m v' := by
+  obtain ⟨N', h1, h2⟩ := ha
+  refine ⟨N', h1, (hw.moved.widen (fun _ h => h) (fun _ h => h) (fun _ h => .inl h) (fun _ h _ => h)
+    fun i j h => .inr ?_).own_after h2⟩
+  exact h.1 ▸ hc
+
+/-- The first byte a callee read into a buffer. -/
+theorem Wrote.first (hw : Wrote K m0 N0 (.obj c o) len t M N x t') (hx : x ≠ 0) (ht : len ≤ t.length) :
+    ∃ a, (Mem.load Achates.U8 (.obj c o)).run M = .ok (a, M) ∧ ∃ z, a = imU8 z ∧ t'[0]? = some z := by
+  have h1 := hw.filled.length
+  have h2 := hw.filled.le
+  have h4 := hw.nonneg
+  have h3 : 0 < t'.length := by omega
+  refine ⟨imU8 t'[0], ?_, _, rfl, by rw [List.getElem?_eq_getElem h3]⟩
+  have := Loop.rg_load0 hw.filled.region (m' := M) (fun _ _ => rfl) (by rw [List.length_take]; omega)
+  rwa [List.getElem_take] at this
+
+/-- An element of an array the port got back from a callee. -/
+theorem port_array_back {n i : Aeneas.Std.Usize} {a : Aeneas.Std.Array Aeneas.Std.U8 n}
+    {q : Aeneas.Std.Slice Aeneas.Std.U8} {z : Aeneas.Std.U8} (hq : q.val.length = n.val) (h : q.val[i.val]? = some z) :
+    Aeneas.Std.Array.index_usize (Aeneas.Std.Array.from_slice a q) i = .ok z := by
+  unfold Aeneas.Std.Array.index_usize Aeneas.Std.Array.from_slice
+  simp [hq, h]
 
 end StreamGen
 end Equiv

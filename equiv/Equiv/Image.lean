@@ -19,6 +19,7 @@ namespace Equiv
 open Achates
 
 def imI32 (x : Aeneas.Std.I32) : Achates.I32 := ⟨x.bv⟩
+def imU8 (x : Aeneas.Std.U8) : Achates.U8 := ⟨x.bv⟩
 def imU32 (x : Aeneas.Std.U32) : Achates.U32 := ⟨x.bv⟩
 def imI64 (x : Aeneas.Std.I64) : Achates.I64 := ⟨x.bv⟩
 def imU64 (x : Aeneas.Std.U64) : Achates.U64 := ⟨x.bv⟩
@@ -37,6 +38,8 @@ theorem ex_i64 (x : Achates.I64) : ∃ y, x = imI64 y := ⟨i64 x, rfl⟩
 @[img] theorem imI32_1 : (1 : Achates.I32) = imI32 1#i32 := by decide
 @[img] theorem imI32_2 : (2 : Achates.I32) = imI32 2#i32 := by decide
 @[img] theorem imI64_0 : (0 : Achates.I64) = imI64 0#i64 := by decide
+@[img] theorem imI32_m1 : SInt.ofInt 32 (-1) = imI32 (-1)#i32 := by decide
+@[img] theorem imI32_m256 : SInt.ofInt 32 (-256) = imI32 (-256)#i32 := by decide
 @[img] theorem imU32_0 : (0 : Achates.U32) = imU32 0#u32 := by decide
 @[img] theorem imU32_2 : (2 : Achates.U32) = imU32 2#u32 := by decide
 @[img] theorem imU64_1 : (1 : Achates.U64) = imU64 1#u64 := by decide
@@ -60,6 +63,8 @@ variable (a b : Aeneas.Std.U32) (x y : Aeneas.Std.I32) (p q : Aeneas.Std.I64)
 @[img] theorem img_add64 : imU64 u + imU64 v = imU64 (Aeneas.Std.core.num.U64.wrapping_add u v) := rfl
 @[img] theorem img_band32 : Achates.UInt.band (imU32 a) (imU32 b) = imU32 (a &&& b) := rfl
 @[img] theorem img_i32_u32 : SInt.toU 32 (imI32 x) = imU32 (Aeneas.Std.IScalar.hcast .U32 x) := rfl
+@[img] theorem img_u8_i32 (c : Aeneas.Std.U8) :
+    UInt.toS 32 (imU8 c) = imI32 (Aeneas.Std.UScalar.hcast .I32 c) := rfl
 @[img] theorem img_u32_i32 : UInt.toS 32 (imU32 a) = imI32 (Aeneas.Std.UScalar.hcast .I32 a) := rfl
 @[img] theorem img_i32_i64 : SInt.toS 64 (imI32 x) = imI64 (Aeneas.Std.IScalar.cast .I64 x) := rfl
 @[img] theorem img_i32_u64 : SInt.toU 64 (imI32 x) = imU64 (Aeneas.Std.IScalar.hcast .U64 x) := rfl
