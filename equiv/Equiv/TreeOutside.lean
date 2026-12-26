@@ -158,6 +158,13 @@ theorem Equal.succ {α β : Type} {R : α → Mem → β → Prop} {c : Nat → 
   obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
   exact h g (by omega)
 
+theorem FuelLe.ite {α : Type} {p : Prop} [Decidable p] {a a' b b' : Achates.M α}
+    (h1 : FuelLe a a') (h2 : FuelLe b b') :
+    FuelLe (if p then a else b) (if p then a' else b') := by
+  by_cases h : p
+  · rw [ite_eq_left h, ite_eq_left h]; exact h1
+  · rw [ite_eq_right h, ite_eq_right h]; exact h2
+
 open Lean Elab Tactic Meta in
 /-- `fuel_le` for the body of a function that calls itself: a call of
 itself is by the hypothesis `ih`. -/
@@ -184,8 +191,8 @@ partial def fuelLeRec (ih : TSyntax `ident) : TacticM Unit := withMainContext do
       | refine Equiv.FuelLe.forIn_fuel (fun _ _ => ?_)
       | refine Equiv.FuelLe.forIn_once (fun _ _ => ?_)))
     return
-  if l.isAppOf ``ite || l.isAppOf ``dite then
-    again (← `(tactic| split))
+  if l.isAppOf ``ite then
+    again (← `(tactic| refine Equiv.FuelLe.ite ?_ ?_))
     return
   evalTactic (← `(tactic| first | exact $ih _ _ _ | fuel_le))
 
