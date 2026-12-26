@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 19] = [
+pub(crate) const MODULES: [&str; 20] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -43,6 +43,7 @@ pub(crate) const MODULES: [&str; 19] = [
     "TreeFile",
     "TreeTable",
     "TreeWhole",
+    "TreeGather",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
@@ -75,7 +76,7 @@ const TABLE: &str = "TreeTable";
 
 /// The one a proof imports whose function reads into an allocation of its
 /// own and returns it.
-const WHOLE: &str = "TreeWhole";
+const WHOLE: &str = "TreeGather";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -817,6 +818,7 @@ impl Form<'_> {
                 "INIT" => &self.init,
                 "ROOT" => self.root,
                 "BUF" => buffer,
+                "CTX" => self.context().unwrap_or(word),
                 "CTABLE" => &tables.0,
                 "RTABLE" => &tables.1,
                 "NUM1" => numbers.first().copied().unwrap_or(word),
