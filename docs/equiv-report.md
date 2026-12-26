@@ -24,7 +24,344 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 99 of 107 proved in `misc/`, 75 of 114 in `stream/`
+## Status now: 106 of 114 proved in `misc/`, 75 of 114 in `stream/`
+
+This round, tree3 (`equiv-tree3`, from the tree2 round, 5da1744, merged
+with main at the escape round, fc25d66, and at the handles round,
+7195e9d, before its full searches), worked on the seven functions of
+`misc/node.c` that add to a node's map, and proves all seven:
+`node_map_badd`, `node_map_add`, `node_map_add_int64`,
+`node_map_add_double`, `node_map_add_flag`, `node_map_add_string` and
+`node_map_add_bstr`. The theorem of `node_init` now says too that the
+node it makes is owned, which the adders ask for and no theorem gave.
+`misc/` is at 106 of 114 generated theorems (106 of the 127 functions
+paired with a Rust function); `stream/` stays at 75 of 114 (75 of 147).
+The writers and the reader of `misc/json.c` are open as before; they
+were not this round's. The port is not changed (rmpv 6d234bf). No
+theorem proved before is lost. One statement of a theorem proved before
+changed, `node_init`'s, and it gives more under the same hypotheses. No
+proof depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`.
+
+| Selection | Handles round (main, 7195e9d) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 99 of 107 | 106 of 114 | 106 of 127 |
+| `stream/` | 75 of 114 | 75 of 114 | 75 of 147 |
+
+**What closed.** The figures are those of this round's full search of
+`misc/` on the final code (`--prove`, `--jobs 1`), which the two-hour
+limit of the session's tool stopped once and which went on from its
+cache. The heartbeats are the sum over the theorem's file, which proves
+the theorems of its callees first, each under a budget of 3,000,000, so
+a sum can pass that figure:
+
+| Theorem | Tier | Heartbeats, its file's sum | Seconds | Its callees' theorems in the file |
+| --- | --- | ---: | ---: | --- |
+| `node_map_badd` | loop | 2,708,804 | 222.8 | `node_init`, `bstrdup0` |
+| `node_map_add` | loop | 2,718,820 | 214.9 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd` |
+| `node_map_add_int64` | loop | 3,461,389 | 294.0 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_double` | loop | 3,480,410 | 296.4 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_flag` | loop | 3,456,655 | 262.1 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_string` | loop | 3,639,677 | 280.5 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_bstr` | loop | 3,628,021 | 257.1 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add`, `bstrto0` |
+| `node_init` (stated again, with the ownership) | loop | 2,260,696 | 169.4 | none |
+| `node_array_add` (proved again on that; its statement is as it was) | loop | 2,452,133 | 194.4 | `node_init` |
+
+**The five templates.** Each takes a pair by its shape: the types of
+both sides, the callees, and the lines of the port. None names a
+function.
+
+| Template | Takes | Generator | Library |
+| --- | --- | --- | --- |
+| A function that adds a key and an element to a node's map | `node_map_badd`: a C side `(Ptr, Agg, I32) → M Ptr` whose port takes the tree, the key's bytes and an `i32` and returns `(usize, tree)`; the callees are the maker of a node and the function that copies the key | `src/equiv/tree_map_add.rs`, `map_add_goal` (`src/equiv/sides/tree_adds/map.rs`) | `Equiv/TreeGrowAt.lean`, `Equiv/TreeMap.lean`, `Equiv/TreeKey.lean` |
+| A function that makes a `struct bstr` of a C string key and calls such an adder | `node_map_add` | `src/equiv/tree_key_add.rs`, `key_add_goal` (`src/equiv/sides/tree_adds/keyed.rs`) | `Equiv/TreeCall.lean` |
+| A function that has such an adder add an element and stores a scalar and its tag in it | `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | `src/equiv/tree_set.rs`, `set_goal` (`src/equiv/sides/tree_adds/set.rs`) | `Equiv/TreeSet.lean` |
+| A function that has such an adder add an element and makes it a copy of a C string | `node_map_add_string` | `src/equiv/tree_set_str.rs`, `set_str_goal` (`src/equiv/sides/tree_adds/set_str.rs`) | `Equiv/TreeSetStr.lean` |
+| A function that has such an adder add an element and makes it a copy of a `struct bstr` it keeps in a local | `node_map_add_bstr` | `src/equiv/tree_set_bstr.rs`, `set_bstr_goal` (`src/equiv/sides/tree_adds/set_bstr.rs`) | `Equiv/TreeSetBstr.lean` |
+
+**The adder's theorem** (`node_map_badd`; `node_map_add`'s is the same
+with a C string for the key, `h_key : Equiv.IsCStr m key s_key`, and
+`Equiv.Tree.MapOut` for `BstrOut`):
+
+```lean
+theorem node_map_badd (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr)
+    (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z)
+    (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length)
+    (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound)
+    (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8))
+    (h_key : Equiv.IsBstr m key s_key) (h_key_small : s_key.length < Equiv.allocBound)
+    (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.BstrOut m dst key)
+    (format : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst
+      y.2 Z ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 =
+      .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧
+      (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) =
+      .ok e)
+      (fun fuel => Misc.Misc.Node_c.node_map_badd fuel dst key format) m
+      (rmpv_misc.node.node_map_badd v_dst s_key (Equiv.i32 format))
+```
+
+In words: the node at `dst` is related to the port's tree and, if it is
+a map, owns its list and its two arrays. Then the two sides fail
+together (the C side at `mp_assert` where the node is no map, the port
+at its assertion) or both return. (As in every theorem here, a run of
+the C side that is undefined is outside the claim.) A key with no bytes
+is outside the theorem: `h_key` says its start is not NULL. The C side
+stops at an assertion there, and the port takes a slice, which always
+has a start. After the call the node is related to the tree the port
+returns and owns its arrays again (`Own_mpv_node`), the pointer the C
+side returns is the address of the element at the index the port
+returns (`ElemAt`), that index holds the node the port's `node_init`
+makes for the tag (the last conjunct, which the setters read the tag
+from), and the memory is the caller's but for the map's three blocks
+(`MapGrown`: every block but the list's and its two arrays' is kept, an
+allocation whose talloc parent was an array that moved follows it, each
+live block the call made is a talloc allocation, and each array is
+afterwards in the block it was in or in one the call made).
+
+`Z` is any set of blocks the memory has that no element and no key of
+the map depends on, and the theorem says that this is so after the call
+as well. The empty set is always one, and gives the theorem without
+`Z`. It is there for a caller that has a block of its own on the way:
+`node_map_add_bstr` keeps its `struct bstr` in a local from before the
+adder's call to its return. It takes the adder's theorem with that
+local's block added to its own `Z`, and so knows, when the local ends,
+that no element or key depended on it.
+
+**The setters' theorem** (`node_map_add_double`; the other four differ
+in the value's binders alone):
+
+```lean
+theorem node_map_add_double (m : Achates.Mem)
+    (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop)
+    (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode)
+    (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z)
+    (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length)
+    (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound)
+    (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8))
+    (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound)
+    (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (v : Achates.F64)
+    (v_v : Aeneas.Std.U64) (h_v : Equiv.Tree.BitsOf v v_v) :
+    Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node
+      m' dst y Z)
+      (fun fuel => Misc.Misc.Node_c.node_map_add_double fuel dst key v) m
+      (rmpv_misc.node.node_map_add_double v_dst s_key v_v)
+```
+
+In words: under the adder's hypotheses the two sides fail together or
+both return, and then the node at `dst` is related to the tree the
+port returns and owns its arrays, and the memory is the caller's but
+for the map's three blocks. The port's tree is the adder's with the
+new element set to the value, so the theorem says that the C side's
+element holds the value's tag and the value. A `double` is related by
+its bits (`Equiv.Tree.BitsOf v v_v`: `v` is no NaN and its 64 bits are
+the port's `u64`): the port's parameter is the bit pattern of the
+`double`, and the generator states this for every scalar setter with
+an `F64` parameter. `node_map_add_string` takes a C string
+(`h_val : Equiv.IsCStr m val s_val`), and the port's element holds the
+bytes before the first NUL. `node_map_add_bstr` takes a `struct bstr`
+of live bytes (`h_val : Equiv.IsBstr m val s_val`), and the port's
+element holds all of its bytes, a NUL among them or not, as the C
+side's block does before the NUL it adds.
+
+**The maker's theorem gives the node owned.** `node_init`'s theorem has
+one conjunct more: `∀ Z, Equiv.Gen.Own_mpv_node m' dst y Z`. In words:
+the node the call left at `dst` owns its list as the adders ask, and as
+it has no element and no key, none depends on any block. It is the
+hypothesis `h_dst` of every adder, which no theorem concluded before.
+A caller that makes a map and then adds a key it had before the call
+also needs that the new list is none of the blocks that were there
+(`h_key_out`). That follows from the maker's theorem (`MadeAt`: the
+node stays related whatever becomes of the old blocks, so none of them
+is its list), which a proof outside the repository confirmed; no lemma
+in the library says it yet. The proof reads
+the new facts off the steps of the call (`Equiv/TreeMade.lean`): the
+list is the talloc block the call pushed, in another block than the
+node, and its three members are the zeros it was made with.
+
+**How they are proved.**
+
+* `Equiv/TreeGrowAt.lean`: `MP_TARRAY_GROW` on one member of a list,
+  for any offset and element size (`growAtC`, `growAt_run`). The
+  statement is about the memory alone (`KeptOut`, `Grew`): which blocks
+  the growth keeps and where the array is afterwards. A map grows two
+  arrays, the elements (16 bytes each, at byte 8 of the list) and the
+  keys (a pointer each, at byte 16), and each growth is a frame for the
+  other.
+* `Equiv/TreeMap.lean`: `OwnMap Z R K tag m p xs ks`, a node whose list
+  owns two arrays in two more blocks, where no element or key depends
+  on one of the three blocks or on a block of `Z` (`Apart`). `mapAddC` is the C side with
+  the maker of the node and the copier of the key left open; the
+  emitted `node_map_badd` is `mapAddC` of `node_init` and `bstrdup0`
+  by unfolding. `equal_mapAdd` proves it against any port result from
+  the two callees' theorems. The key's local (16 bytes, ended at the
+  return) is inside this proof, so ownership is rebuilt after the
+  local ends from the hypotheses, which are stated before it began.
+* `Equiv/TreeKey.lean`: `equiv_alloc_new` proves the copier's theorem
+  with the block of the copy (`NewBlk`: one the call made). The
+  allocation tier's own theorem gives `Grown` and `IsCStr`, which do
+  not say where the copy lies, and a key is owned only in a block of
+  its own.
+* `Equiv/TreeCall.lean`: `keyAddC` and `equal_keyAdd`, the caller that
+  makes a `struct bstr` of a C string (`bstr0`) and calls the adder.
+  The adder's hypotheses and result move across the call that leaves
+  the memory as it was (`bstrOut_view`, `mapGrown_unchanged`).
+* `Equiv/TreeSet.lean`: `SetAt`, a memory that differs from another in
+  the 16 bytes of one element and in blocks made since. The node owns
+  its arrays with that element replaced (`ownMap_setAt`), because the
+  other elements and the keys are `Apart` from the array's block.
+  `setAtC` and `equal_setScalar` are the function that calls the adder
+  and stores the tag and a scalar through the address.
+* `Equiv/TreeSetStr.lean`: the steps after the adder with any copier
+  that allocates under the list and returns a C string in a block of
+  its own (`strTail`, `agree_strTail`), and `setStrC` and
+  `equal_setStr`, the function with talloc's `ta_xstrdup`.
+* `Equiv/TreeSetBstr.lean`: `setBstrC` and `equal_setBstr`, the
+  function that keeps a `struct bstr` in a local, with any copier that
+  allocates under the list and returns a C string in a block of its
+  own. The local is no talloc allocation, so it is none of the map's
+  three blocks (`OwnMap.taBlk`), and no element depends on it, so the
+  node is owned after it ends (`ownMap_drop`) and the memory is the
+  caller's but for the map's blocks (`mapGrown_drop`). The bytes of the
+  `bstr` and the local itself are in blocks the adder keeps
+  (`mapGrown_block`). The copier's theorem (`bstrto0`'s) is stated again
+  with the block of the copy, as `bstrdup0`'s is for the adder.
+* `Equiv/TreeMade.lean`: a talloc allocation through the steps of a call
+  (`ta_made`), and `tree_made_own`, the ownership of the node a maker
+  made.
+* The generated `Equiv/Trees.lean`: `Own_mpv_node` has a last
+  parameter `Z`, the empty set where it is left out, and
+  `Own_mpv_node.kept` carries it to a memory that keeps every block.
+  `Rel_mpv_node.tag_member` is new: the tag member of a related node
+  holds its constructor's tag. The setters use it for the tag the
+  adder's maker wrote.
+
+**The hypotheses and their check.** In plain words:
+
+| Hypothesis | In plain words | In the checker |
+| --- | --- | --- |
+| `h_statics` | the variables at file scope and the string literals are as the program's start left them (the C side's `assert`s read their messages) | none: it is about the memory given |
+| `h_Z` | `Z` is a set of blocks the memory has at the call (it names no block made later) | H9, with the caller's local as `Z` |
+| `h_dst : Own_mpv_node m dst v_dst Z` | the node is related to the port's tree; if it is a map, its union holds the start of a talloc allocation, the list, in another block than the node; the list's two arrays are each NULL with no element or the start of a talloc allocation of its own with room for the elements, apart from the node, the list and each other; nothing an element or a key points to, at any depth, lies in one of those three blocks or in a block of `Z`; if it is no list, the eight bytes of its union are written | H1, H4, H5, H9 |
+| `h_dst_keys` | a map node has as many keys as elements in the port's tree | H2 |
+| `h_dst_room` | a map node has fewer than 2^21 - 1 elements (when an array is full the C side asks talloc for twice the count and two more, and the C model refuses an allocation of 2^26 bytes) | H3 |
+| `h_key`, `h_key_small`, `h_key_out` | the key is a `struct bstr` of live bytes, the port's slice, whose start is not NULL (for `node_map_add`: a pointer that is not NULL, to the bytes of the port's slice and then a NUL; where the slice holds a NUL itself both sides stop at the first); it is shorter than 2^20 (the C model's bound for one copy); its bytes lie in none of the map's three blocks, since the growth may free two of them before the key is copied | H6 |
+| `h_v : Equiv.Tree.BitsOf v v_v` (`node_map_add_double`) | the `double` is no NaN and its 64 bits are the port's argument. The NaN is left out because the C model does not store one (it does not keep a NaN's sign and payload); it is a limit of the model, not of the C or the port | C10, which also stores a NaN and reads its 64 bits back |
+| `h_val`, `h_val_small`, `h_val_out` (`node_map_add_string`) | the value is a pointer that is not NULL, to the bytes of the port's slice and then a NUL (both sides stop at the first NUL); it is shorter than 2^20; its bytes and its NUL lie in none of the map's three blocks (the adder runs before the copy and may free two of them) | H7 |
+| `h_val`, `h_val_small`, `h_val_out` (`node_map_add_bstr`) | the value is a `struct bstr` of live bytes, the port's slice, whose start is not NULL (the C side asserts it); it is shorter than 2^20; its bytes lie in none of the map's three blocks | H8 |
+
+`docs/research/tree-check/node_map_check.c` checks them, and the
+theorems' claims, against mpv's `misc/node.c` and `ta/ta.c`, compiled
+as they are (`docs/research/tree-check/node_lib.c` includes
+`misc/node.c`). It builds maps with mpv's own makers, maps in maps
+included, and before each of 356 calls it tests H1 to H9 on the real
+memory (it tracks `malloc` to know where each talloc allocation starts
+and ends). After each call it tests the claims C1 to C13 of its header:
+the result is the element at the old count; the old elements and keys
+hold the bytes they held; the new key is a C string of the key's bytes
+in an allocation the call made, under the list; nothing is freed; each
+array is where it was or grown to twice the count and two more; the
+node is owned again; after a typed add the new element holds the tag
+and the value (for a string, a copy in an allocation of its own under
+the list), and nothing an element or a key points to lies in the
+caller's local that held the bytes of the key and of the value (C13,
+the claim about `Z`). Before the first add it checks the maker's claim,
+that a map node and an array node `node_init` made, with no parent and
+under a map, own their list (C14). It then checks that a node of each
+other tag, a map with a NULL list, a key with no bytes, a NULL C string
+key, a NULL string value and a value with no bytes each stop at an
+assertion. It prints two lines of "yes" and exits 0. Twelve planted
+bugs each make it exit 1:
+
+| Planted bug | What it does | What fails |
+| --- | --- | --- |
+| `-DPLANT_GROW` | mpv's adders do not grow the arrays | the adds crash |
+| `-DPLANT_KEYS` | the list loses its array of keys before the adds | H2 |
+| `-DPLANT_INSIDE` | an element is given a string that lies in the array of keys | H5 |
+| `-DPLANT_KEY_INSIDE` | a call is given a key whose bytes lie in the array of elements | H6 |
+| `-DPLANT_LONG` | a call is given a key of 2^20 bytes | H6 |
+| `-DPLANT_VAL_INSIDE` | `node_map_add_string` is given a string that lies in the array of elements | H7 |
+| `-DPLANT_NOCOPY` | `node_map_add_string` stores the string it is given, not a copy | C11 |
+| `-DPLANT_SET` | the value read back after a typed add is compared with another | C10 |
+| `-DPLANT_BSTR_INSIDE` | `node_map_add_bstr` is given bytes that lie in the array of keys | H8 |
+| `-DPLANT_NOCOPY_BSTR` | `node_map_add_bstr` stores the start of the `struct bstr`, not a copy | C13 |
+| `-DPLANT_LOCAL` | an element is given a string that lies in the caller's local | H9 |
+| `-DPLANT_ONELIST` | `node_init` gives every node the list it made first | C14 |
+
+**What is open, and where each stops.** This round found no
+fact about the C or the port that makes one of these theorems false.
+
+| Function | Where it stops, and what it needs |
+| --- | --- |
+| `read_id`, `read_str`, `read_sub`, `json_parse` | As after the tree round: not this round's |
+| `write_json_str`, `json_append`, `json_append_str`, `json_write`, `json_write_pretty` | As after the tree round: not this round's |
+
+**Checks.**
+
+* The full search of `misc/` (`--prove`, `--jobs 1`, under the 3 GB
+  watchdog) tried all 114 theorems: 106 proved, 8 open, and all 99
+  that were proved on main are among the 106. The two-hour limit of
+  the session's tool stopped it once, after 48 theorems; started again,
+  it took those from its cache and tried the other 66. The full search
+  of `stream/` took 112 of 114 theorems from the cache of the handles
+  round (nothing they depend on changed) and tried the 2 no cache
+  keeps, `ring_copy` and `stream_seek_unbuffered`, which the watchdog
+  stops, as on main: 75 proved, the same as on main.
+* The statement of each theorem proved on main was compared with the
+  one proved now, by their text: 98 of `misc/`'s 99 and all 75 of
+  `stream/`'s are the same, and `node_init`'s has its new conjunct.
+* `lake build Equiv StreamEquiv` under the watchdog builds the modules
+  that changed, each proof with its check of the axioms (`#guard_msgs`
+  over `#print axioms`), and exits 0; then `lake build --no-build Equiv
+  StreamEquiv` says "All targets up-to-date (4481 jobs)".
+* `docs/research/tree-check/node_map_check.c`, built and run as its
+  header says: two lines of "yes", 356 calls, exit 0; with each of the
+  twelve planted bugs, exit 1 at the place the table gives.
+  `node_init_check.c` ("61 cases, 0 differ", exit 0; exit 1 with each
+  of its two plants) and `node_add_check.c` (exit 0; exit 1 with each
+  of its three plants) ran again, because they share `node_lib.c`.
+* The generator's tests of the new parts: the C side with a `bstr` in a
+  local is taken, and not one that copies something else than what it
+  keeps, that passes another key, that takes a pointer or that returns
+  a value; the port is taken, and not one that copies the key; the
+  statement carries `Z` and the script adds the local's block to it;
+  the copier's theorem is stated again with the block of the copy with
+  and without the static objects among its hypotheses; the maker's
+  statement has the ownership only for a tree whose nodes own their
+  lists.
+* `./gates code`: "all gates pass" (format, lint, doc, tests, coverage,
+  cognitive, file-length), with the test that the committed proofs are
+  what the generator writes. `./gates hygiene`: everything passes but
+  the link check, which is refused by github.com (403) in this session
+  for links that were there before.
+
+**Not verified.** The checker runs mpv's C, not the port: that the
+port does the same is the theorems' part. Its 356 calls are of maps it
+built; it does not read mpv's callers of the adders, so nothing checks
+that every caller in mpv meets H5 to H8 (a key or a value that lies
+inside the map it is added to). `h_statics` has no checker, as
+before. `BitsOf` leaves the NaN out of `node_map_add_double`'s
+theorem: the checker shows the C side stores a NaN's bits, and no
+theorem says the port does the same for one.
+
+**Found on the way.** A reported heartbeat count is the sum over a
+theorem's file: the setters' files prove `node_init`, `bstrdup0`,
+`node_map_badd` and `node_map_add` first, and their sum is past
+3,000,000 while each proof is under its own budget. An
+`.ilean` file is one line of megabytes: do not search build
+directories with a tool that prints the line. `MpvNodeList` is an
+inductive type with one constructor (see "Status after the tree2
+round"), so the setters' scripts let the port's own evaluation give
+the result. A continuation passed to `ev_bind_mono` must be a closed
+term or an earlier `have`: a `?_` filled later leaves "No goals" at
+its bullet. A value that a later goal finds by unification has to be a
+named goal (`refine f (bl := ?bl) ..` and `rotate_left`): with `_` the
+step fails, and `first` then reports the error of its last alternative.
+The spell check reads the short names of hypotheses in Lean files too,
+and rejects some of them.
+
+## Status after the handles round: 99 of 107 proved in `misc/`, 75 of 114 in `stream/`
 
 This round, handles (`equiv-handles`, from 2cb0c90, with main at the
 escape round, fc25d66, merged before its last search), worked on
@@ -683,13 +1020,14 @@ theorem false.
 
 | Function | Where it stops, and what it needs |
 | --- | --- |
-| `node_map_badd` | "no template yet: a tagged tree argument". The C side is `node_array_add`'s with three things more: the key, a `struct bstr` by value, is kept in a local (16 bytes, ended at the return) and `mp_assert(key.start)` reads it; the array of keys is grown the same way (8 bytes an element, at byte 16 of the list); and `bstrdup0` copies the key under the list and the copy is stored in `keys[num]`. Its tail is `Equiv.Tree.tailC`, and its first growth `Equiv.Tree.growC`, as they are. It needs: `OwnArr` with the keys (a second owned array whose elements are C strings, each element of either array `Apart` from three blocks, not two); `grow_run` over the element size and the member's offset (16 and 8 are written into it now); the frame of one array over the growth of the other; `bstrdup0`'s theorem as a second open callee, with more than it gives now: it gives `Grown` and `IsCStr` of the result, which do not say that the copy lies in a block the call made, and the keys' array is owned only if each key lies outside the list's blocks (it also needs the key shorter than `allocBound`, and the key's own bytes outside the list's blocks, since the growth may free them); and `equal_arrayAdd`'s proof again over those steps |
-| `node_map_add` | `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist. The tiers that take callers do not take a tree argument, so it needs a small template of its own |
-| `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. `ElemAt` and `Own_mpv_node` of the adder's result are what they need from it: the store changes the 16 bytes of one element, which is `Apart`, so the node is owned again with that element replaced. For a `double` the relation compares the bits (`Payload::Bits`), so the argument is related by its bits. They wait for `node_map_add` |
+| `node_map_badd` | (Proved in the tree3 round, "Status now".) "no template yet: a tagged tree argument". The C side is `node_array_add`'s with three things more: the key, a `struct bstr` by value, is kept in a local (16 bytes, ended at the return) and `mp_assert(key.start)` reads it; the array of keys is grown the same way (8 bytes an element, at byte 16 of the list); and `bstrdup0` copies the key under the list and the copy is stored in `keys[num]`. Its tail is `Equiv.Tree.tailC`, and its first growth `Equiv.Tree.growC`, as they are. It needs: `OwnArr` with the keys (a second owned array whose elements are C strings, each element of either array `Apart` from three blocks, not two); `grow_run` over the element size and the member's offset (16 and 8 are written into it now); the frame of one array over the growth of the other; `bstrdup0`'s theorem as a second open callee, with more than it gives now: it gives `Grown` and `IsCStr` of the result, which do not say that the copy lies in a block the call made, and the keys' array is owned only if each key lies outside the list's blocks (it also needs the key shorter than `allocBound`, and the key's own bytes outside the list's blocks, since the growth may free them); and `equal_arrayAdd`'s proof again over those steps |
+| `node_map_add` | (Proved in the tree3 round, "Status now".) `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist. The tiers that take callers do not take a tree argument, so it needs a small template of its own |
+| `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | (Proved in the tree3 round, "Status now".) Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. `ElemAt` and `Own_mpv_node` of the adder's result are what they need from it: the store changes the 16 bytes of one element, which is `Apart`, so the node is owned again with that element replaced. For a `double` the relation compares the bits (`Payload::Bits`), so the argument is related by its bits. They wait for `node_map_add` |
 | `read_id`, `read_str`, `read_sub`, `json_parse` | As after the tree round. `read_str` also needs `mp_append_escaped_string`, which the escape round works on |
 | `write_json_str`, `json_append`, `json_append_str`, `json_write`, `json_write_pretty` | As after the tree round: not started this round |
 
-**Not there yet: the maker's node, owned.** `node_init`'s theorem
+**Not there yet: the maker's node, owned.** (Done in the tree3 round,
+"Status now".) `node_init`'s theorem
 says what the node it makes reads as, and that it depends on blocks
 the call made. It does not say that the list of a node it makes is one
 of those blocks, so `Own_mpv_node` of that node does not follow from
@@ -3287,7 +3625,7 @@ FFmpeg's: the relation is the order of the round keys.
 state of the args round. Since the handles round the emitted C runs the
 one destructor a stream's tree may hold, and `free_stream`'s theorem
 takes `Equiv.TaTree` in place of "no block has a destructor": see
-"Status now".) The model's
+"Status after the handles round".) The model's
 `ta_free` fails as unsupported on a block with a destructor
 (`lean/Achates/Talloc.lean`), so a theorem that frees a stream can hold
 only where the stream's blocks in the model's memory have none. The
@@ -3334,7 +3672,7 @@ round.
 | 2. `parse_slice_range` | Stated, with the template for values written into the backend's record (above). The struct tier's `simp` passes its cap of steps (294,290 heartbeats, 30.3 s): it unfolds the emitted definitions of the callees, `bstr_split_tok` (`misc/`'s, linked) and `mp_split_proto` (the `stream/` copy, with its loop), where it needs their theorems as steps. The `stream/` copy of `mp_split_proto` is open (the misc3 round's target). |
 | `stream_slice.c`'s `open2` | "a callee left a parameter has no contract (`stream_lavf.c`'s `get_safe_protocols`: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)". It opens its inner stream with `stream_create_with_args`, the dispatcher, which reaches every backend: `get_safe_protocols` (a NULL-terminated list of C strings against a vector of byte vectors; it also calls `mp_get_lavf_demuxers`, which has no contract) and every backend's `open2`, its own among them, so its theorem and the dispatcher's need each other (an induction over the depth of nesting, as the `chain` tier does for `get_size`). It also calls `free_stream` (below). |
 | 3. `stream_aes_ctr.c`'s `open2` | "callees with neither a definition nor a contract (`av_aes_alloc`)". The contracts are written and checked (above), and the port's key schedule can be related to FFmpeg's. They are not taken by a theorem: the linker pairs a C callee with a model of libc of the `misc` crate, with a method of `Host`, or with a port function that takes the world. `av_aes_alloc` has no port counterpart at all (the port computes the key schedule as a value, `Priv.aes: Option<AvAes>`), so its contract is of a fourth kind, with no port function; `av_aes_init` and `av_aes_crypt` pair with `aes.rs` of the `stream` crate, which takes no world, a fifth. Each kind needs its place in the linker and the struct tier's step. Past them: the frame, as `Opened` says each new block has no destructor and `open2` sets `priv_destructor` on its `priv`; then `stream_create_with_args`, as for `stream_slice.c`. `parse_url` stops at `av_aes_alloc` too and calls `bstr_decode_hex`; `apply_keystream` and `fill_buffer` stop at `av_aes_crypt`, in a loop over the blocks. |
-| 4. `free_stream` | (Proved in the handles round, "Status now".) "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`", as before. The destructors are settled (above): in the model's memory only an `aes_ctr` stream's `priv` has one, so the theorem can take that no block under the stream has a destructor. Not built: a stream or NULL as the argument (NULL against `None`); a frame in which the stream's block and its talloc descendants die (every frame so far keeps each block); and the call through `s->close`, which reaches each backend's `s_close` (`stream_aes_ctr.c`'s and `stream_slice.c`'s free their inner stream with `free_stream` again), so a relation of a stream of any backend (each backend's `Backend_*` for the pointers it names). |
+| 4. `free_stream` | (Proved in the handles round, "Status after the handles round".) "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`", as before. The destructors are settled (above): in the model's memory only an `aes_ctr` stream's `priv` has one, so the theorem can take that no block under the stream has a destructor. Not built: a stream or NULL as the argument (NULL against `None`); a frame in which the stream's block and its talloc descendants die (every frame so far keeps each block); and the call through `s->close`, which reaches each backend's `s_close` (`stream_aes_ctr.c`'s and `stream_slice.c`'s free their inner stream with `free_stream` again), so a relation of a stream of any backend (each backend's `Backend_*` for the pointers it names). |
 | The 9 dispatchers (`stream_create`, `stream_create_instance`, `stream_create_with_args`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_concat_open`, `stream_memory_open`, `load_cookies_from`) | "a callee left a parameter has no contract (`stream_lavf.c`'s `get_safe_protocols`: ...)". Before this round the first callee named was `stream_aes_ctr.c`'s `open2`, which now has a template (the arguments) and stops at `av_aes_alloc`. They reach every backend through `sinfo`: `get_safe_protocols`, each `open2` (of which only `stream_bstr_open2` is proved, and two more are stated) and `free_stream`. `stream_get_proto_list`, `stream_print_proto_list` and `stream_has_proto` call `get_protocols` through `sinfo` too, and stop at the same callee. |
 | 5. `open_cb` | "callees with neither a definition nor a contract (`mp_cancel_new`)", as in "Status after the indirect round". Not worked on this round. The destructor check adds one fact: `mp_cancel_new` sets `cancel_destroy` on the block it makes under `priv`, so its contract, of whatever form, must keep that block the world's (as `mp_log_new`'s and `mp_get_config_group`'s do), or a stream with a cancel handle has a block with a destructor. `mp_streamcb_lookup` is as before. |
 | 6. `parse_line`, `mp_url_escape`, `mp_tags_set_bstr` | As in "Status after the open2 round"; not worked on this round. `mp_tags_set_bstr` and `get_safe_protocols` need the same relation: a list of pointers to C strings against a vector of byte vectors. |
@@ -4323,7 +4661,7 @@ round.
 | --- | --- |
 | `stream_cb.c`'s `fill_buffer` | Generated; the struct tier stops at the call of `read_fn`. The port hands the world `&mut buffer[..max_len]`, the slice of the first `max_len` bytes, where C hands the pointer and `(size_t)max_len`. `host_call` finds a contract's premises among the hypotheses, and the theorem has `Region m buffer s_buffer` and `max_len` at most its length, not the region of the prefix (`List.slice 0 k s_buffer`) nor `nbytes = k`. Both follow (a region holds each of its prefixes), and the step needs a rule that proves them. After the call, the memory differs in the buffer's first `max_len` bytes: every fact about the stream must be carried across that write, from the stream's apartness from the buffer (`Apart_stream`), and the port's buffer is the old one with the world's slice set at 0 (`setSlice!`). That is the carry that `stream_file.c`'s and `stream_lavf.c`'s `fill_buffer` need across `read` and `avio_read_partial` ("stream/, and theorems about a struct in memory"), which the ring round builds for calls of the world that write the caller's buffer. `readFn` would then also say that the world gives back a slice as long as the one it took (a Rust `&mut [u8]` cannot change its length): without it, the bytes past a shorter slice are not known. Left for after the ring round reaches main, to build on its steps rather than beside them |
 | `open_cb` | "callees with neither a definition nor a contract (`mp_cancel_new`)". Three things stand before a statement. (1) C makes three calls, `mp_cancel_new(p)`, `mp_cancel_set_parent(p->cancel, stream->cancel)` and `mp_cancel_set_cb(p->cancel, p->info.cancel_fn, p->info.cookie)`, where the port makes one world call, `h.mp_cancel_new_child(&st.cancel, &p.info)`. The linker pairs each C callee with one function or method of the port, and the port has none for the first two: its one call does the work of the three. A contract of the three as one step needs the linker to pair a sequence of C calls with one call of the port, which it does not do yet. And `mp_cancel_new` (`misc/thread_tools.c`) makes a talloc block under `p` with a destructor (`cancel_destroy`) and initialises a mutex and a condition (`pthread_mutex_init`, `pthread_cond_init`): a block of the model's memory that the port does not have (its handle is the world's), and a destructor the model's `ta_free` does not run (as `free_stream`, below). (2) `mp_streamcb_lookup(global, proto, &user_data, &open_fn)` (`player/client.c`, outside both selections) writes the client's open function and user data into two locals and returns a `bool`, where the port gets `Option<OpenRo>` from `h.mp_streamcb_lookup(&st.global, &proto)`. A contract needs a relation of the client's registry (its open functions by protocol) to the world's `OpenRo`, as `cbs` relates the callbacks after an open. (3) `open_fn(user_data, url, &info)` through the pointer (class `int(*)(void*,char*,struct_mpv_stream_cb_info*)`) against `h.open_ro_fn(&open_fn, &st.url)`. Its contract is where `cbs` comes from: the 48 bytes it writes into the local `info` are what `cbs` gives for the registration the world numbers. With the three, the claim of `open_cb` is the frame of an open (`Opened`: `priv` allocated under the stream, `proto` too) and, on `STREAM_OK`, `Backend_stream_cb cbs m' s y`. None of this was built this round |
-| `free_stream` | (Proved in the handles round, "Status now".) "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`", as before. The call through `s->close` now has its class (`void(*)(struct_stream*)`), so a client's stream no longer ends in `unsupported` there; its `close` is `stream_cb.c`'s `s_close`, now proved. Three things remain, none done this round: a stream or NULL as the argument (NULL against `None`, which `OrNull` states for results); a frame in which the stream's block and its talloc descendants die (every frame so far keeps each block of the memory before); and `stream_aes_ctr.c`'s `talloc_set_destructor(p, priv_destructor)`, for which the model's `ta_free` is `unsupported`. For the last, a model of destructors (`ta_free` runs the destructor before it frees) or a hypothesis that no block under the stream has a destructor: false for an `aes_ctr` stream (and for a client's stream with a cancel handle), so the theorem would claim nothing of those, and the hypothesis would need its words and a check against `ta.c` |
+| `free_stream` | (Proved in the handles round, "Status after the handles round".) "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`", as before. The call through `s->close` now has its class (`void(*)(struct_stream*)`), so a client's stream no longer ends in `unsupported` there; its `close` is `stream_cb.c`'s `s_close`, now proved. Three things remain, none done this round: a stream or NULL as the argument (NULL against `None`, which `OrNull` states for results); a frame in which the stream's block and its talloc descendants die (every frame so far keeps each block of the memory before); and `stream_aes_ctr.c`'s `talloc_set_destructor(p, priv_destructor)`, for which the model's `ta_free` is `unsupported`. For the last, a model of destructors (`ta_free` runs the destructor before it frees) or a hypothesis that no block under the stream has a destructor: false for an `aes_ctr` stream (and for a client's stream with a cancel handle), so the theorem would claim nothing of those, and the hypothesis would need its words and a check against `ta.c` |
 | `parse_slice_range` | Past the linker now (the contract above), it stops at the shape: "no template yet: result `int:i32` ↔ `Std.I32 × Std.I64 × Std.I64`". C writes the start and the end into its `struct priv` (`p->slice_start`, `p->slice_max_end`, through `stream->priv`) and returns the code, where the port returns the code with the two values. A template needs the two `int64_t` behind `stream->priv` against the components of the port's result; the starting values (`open2` zeroes `priv` with `talloc_zero`, and C leaves `slice_max_end` as it was where the range has no end, where the port starts from 0), so a hypothesis that both are 0; and no claim about them where the code is an error (C may have written `slice_start`; the port returns 0). Not built this round |
 | `stream_slice.c`'s `open2` | "a callee left a parameter has no contract (`stream_aes_ctr.c`'s `open2`)": it opens its inner stream with `stream_create_with_args`, the dispatcher, which reaches every backend's `open2`, its own among them. It also needs `parse_slice_range`'s theorem and the template for `StreamOpenArgs` (below) |
 | `stream_aes_ctr.c`'s `open2` | "callees with neither a definition nor a contract (`av_aes_alloc`)", as before. `av_aes_alloc()` returns FFmpeg's `AVAES`, an object of FFmpeg's that the model's memory does not hold, and the port does nothing at that point: it computes the key schedule itself (`aes.rs`) and keeps it as a value (`Priv.aes: Option<AvAes>`). So there is no port function to pair it with, by any of the three kinds. A contract of `av_aes_alloc` alone could say only that it returns a pointer that is no block of the model's memory and writes no byte; `av_aes_init(p->aes, key, 128, 0)` fills FFmpeg's object from `key`, and its contract would relate that pointer to the port's `AvAes` value, the relation `av_aes_crypt` needs in `fill_buffer`. Each is buildable as a new contract with its words and a check against FFmpeg; not done. Past them: `talloc_set_destructor` (as `free_stream`) and the template for `StreamOpenArgs` |

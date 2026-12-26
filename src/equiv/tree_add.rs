@@ -205,18 +205,20 @@ pub(crate) fn script(tree: &Tree, n: &Names, have_init: &str) -> Result<String, 
          have h_fields := {ns}.{own}.fields h_{d}\n\
          cases v_{d} with\n\
          | {ctor} x =>\n  \
-         have h_own := h_{d}.2 (h_{d}_keys x rfl)\n  \
+         have h_own := h_{d}.2.1 (h_{d}_keys x rfl)\n  \
          refine Equiv.Tree.equal_arrayAdd\n    \
          (rnew := {rnew})\n    \
          h_keeps h_statics (by decide) h_own (h_{d}_room x rfl)\n    \
          (fun m1 e hs1 hw1 ho1 => ?_) (fun rp m' y hy hs' hg ho he => ?_) (fun f hf => ?_)\n  \
-         · exact h_{init} _ hs1 _ hw1 _ _ _ _ ({ns}.{of_own} (h_{d}_keys x rfl) ho1)\n  \
+         · exact Equiv.Tree.equal_imp (fun _ _ _ _ h => ⟨h.1, h.2.1⟩)\n      \
+         (h_{init} _ hs1 _ hw1 _ _ _ _ ({ns}.{of_own} (h_{d}_keys x rfl) ho1))\n  \
          · obtain ⟨v', i, h_push, h_val, h_idx, h_i⟩ :=\n      \
          Equiv.Tree.push_index x.{values} y (h_{d}_room x rfl)\n    \
          rw [← h_val] at ho\n    \
          rw [← h_i] at he\n    \
          refine ⟨_, by add_rust [{r_fn}, {r_format}, hy, h_push, h_idx], hg, ?_, ?_⟩\n    \
-         · exact ⟨{ns}.{of_own} (h_{d}_keys x rfl) ho, fun _ => ho⟩\n    \
+         · exact ⟨{ns}.{of_own} (h_{d}_keys x rfl) ho, fun _ => ho, fun h_len => by\n        \
+         simp [h_{d}_keys x rfl, h_val] at h_len⟩\n    \
          · exact he\n  \
          · add_rust [{r_fn}, {r_format}, hf]\n",
         statics = n.statics,
@@ -339,8 +341,8 @@ mod tests {
         );
         assert!(
             s.contains(
-                "exact h_init _ hs1 _ hw1 _ _ _ _ (Equiv.Gen.Rel_n.of_own_Arr (h_dst_keys x rfl) \
-                 ho1)"
+                "(h_init _ hs1 _ hw1 _ _ _ _ (Equiv.Gen.Rel_n.of_own_Arr (h_dst_keys x rfl) \
+                 ho1))"
             ),
             "{s}"
         );
