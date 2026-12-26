@@ -125,7 +125,10 @@ const LISTED: Case = Case {
             "Equiv.IsCStr m' r y.slice",
         ),
     ],
-    statics: &["Stream.Statics.str_270"],
+    statics: &[
+        "Stream.Statics.g_Stream_Stream_lavf_c_http_like",
+        "Stream.Statics.str_270",
+    ],
     texts: &[],
 };
 
@@ -228,6 +231,14 @@ fn each_template_takes_the_function_it_was_written_for() {
         let s = of(case);
         assert!(s.contains(tactic), "{s}");
     }
+}
+
+#[test]
+fn a_tactic_that_names_only_a_table_is_given_the_string_literals() {
+    assert!(of(&LISTED).contains(
+        "static_strings [Stream.Statics.g_Stream_Stream_lavf_c_http_like, \
+         Stream.Statics.str_270, rmpv_stream.stream_lavf.normalize_url]\nsim_listed "
+    ));
 }
 
 #[test]

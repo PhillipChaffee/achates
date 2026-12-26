@@ -1140,8 +1140,12 @@ fn script(t: &Template, site: &Site<'_>) -> Option<String> {
             out.push('\n');
         }
     }
-    // A tactic that names the static objects proves what they hold itself.
-    let named = site.statics.iter().any(|n| tactic.contains(n));
+    // A tactic that names a string literal proves itself what the static
+    // objects hold; one that names only a table does not.
+    let named = site
+        .statics
+        .iter()
+        .any(|n| super::short_name(n).starts_with("str_") && tactic.contains(n));
     if !site.statics.is_empty() && !named && !t.texts {
         let _ = writeln!(
             out,
