@@ -597,6 +597,11 @@ impl Sides {
             // moves the string on leaves.
             summaries = self.all_with_ends(c_def, &summaries, &linked.emitted);
         }
+        if t.module == name::MODULE {
+            // Its theorem says nothing of `errno`, which this caller's asks
+            // for; the script unfolds it.
+            summaries.retain(|h| h.name != name::SEED);
+        }
         summaries.splice(..0, self.work(c_def, rust, st, linked));
         summaries.extend(self.search(c_def, rust, linked));
         let unfolded = t.unfolded(calls::missing(c_def, &summaries, &self.c_defs))?;
@@ -623,6 +628,12 @@ impl Sides {
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
+        // A callee's theorem that relates structs names the relation.
+        let relation = format!("{}.Rel_", self.project.namespace());
+        let related = |h: &Summary| h.binders.contains(&relation) || h.statement.contains(&relation);
+        if summaries.iter().any(related) {
+            s.imports.insert(self.project.structs_module());
+        }
         reach.c_loop = CLoop::Template;
         Some(s)
     }
