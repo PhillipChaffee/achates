@@ -223,6 +223,7 @@ have hstr : Equiv.Read.KeySpec @INIT@ @ESC@
   intro m ctx dst src v b o s pos hr hesc
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩ := hr
   apply h_@STR@ <;> first | assumption | infer_instance
+have h_@S@_room := Equiv.Read.escapeRoom h_@S@_small
 exact (Equiv.Read.ValueSpec.all (fun d h => @T@.list _ _ d h hid hstr) (fun d h =>
   @T@.value _ _ d contract_errno contract_strtoll_errno contract_strtod_errno h hstr)).@HALF@
   @D@ m @P@ @N@ @S@ v_@N@ b_@S@ o_@S@ s_@S@ pos_@S@

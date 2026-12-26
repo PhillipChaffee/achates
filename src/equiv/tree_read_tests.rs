@@ -161,12 +161,12 @@ fn all_values() -> More {
 }
 
 #[test]
-fn a_reader_of_values_takes_the_depth_errnos_word_and_room_for_the_strings() {
+fn a_reader_of_values_takes_the_depth_and_errnos_word() {
     let s = statement("read", &tree(), &names(), &all_values());
     for part in [
         "theorem read [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady S.init m)",
         "(h_src_text_heap : Equiv.NotStatic S.init (.obj b_src o_src))",
-        "(h_src_room : Equiv.Read.EscapeRoom r.unescape s_src.length) (deep : Achates.I32)",
+        "(h_src_text_heap : Equiv.NotStatic S.init (.obj b_src o_src)) (deep : Achates.I32)",
         "(h_p_errno_dst : Equiv.ApartAt p_errno 4 dst 16)",
         "(Equiv.Gen.Rel_n (fun _ => True))) 16 8 m dst src",
         "s_src pos_src [(p_errno, 4)])",
@@ -176,9 +176,8 @@ fn a_reader_of_values_takes_the_depth_errnos_word_and_room_for_the_strings() {
         assert!(s.contains(part), "{part}: {s}");
     }
     let p = preconditions(&tree(), &names(), &all_values());
-    assert_eq!(p.len(), 8);
-    assert!(p[6].contains("`r.unescape`"), "{p:?}");
-    assert!(p[7].contains("the address of `errno`"), "{p:?}");
+    assert_eq!(p.len(), 7);
+    assert!(p[6].contains("the address of `errno`"), "{p:?}");
 }
 
 #[test]
@@ -219,7 +218,8 @@ fn the_string_readers_tactic_gives_what_it_asks_of_the_escapes_reader() {
     for part in [
         "FuelMono fun fuel => M.unescape fuel ctx d s := by",
         "have esc : Equiv.Read.EscapeSpec S.init M.unescape r.unescape := by",
-        "  apply h_unescape <;> assumption\nsim_read_quoted r.read r.scan_loop parent h_up slot",
+        "  apply h_unescape <;> assumption\nhave h_src_room := Equiv.Read.escapeRoom h_src_small\n\
+         sim_read_quoted r.read r.scan_loop parent h_up slot",
         "eat h_eat view M.view escape esc mono h_src_room node Equiv.Gen.Rel_n names up",
     ] {
         assert!(s.contains(part), "{part}: {s}");

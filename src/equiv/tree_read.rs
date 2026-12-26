@@ -154,7 +154,7 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names, more: &More) -> Vec<String> 
              each other (`Equiv.ApartAt`)"
         ),
     ];
-    if let Some((_, reader)) = &more.escapes {
+    if more.escapes.is_some() {
         out.push(
             "the memory at the call holds the static objects and string literals the C side \
              reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)"
@@ -163,10 +163,6 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names, more: &More) -> Vec<String> 
         out.push(format!(
             "`{d}`, `{s}` and the text are none of the program's static objects \
              (`Equiv.NotStatic`)"
-        ));
-        out.push(format!(
-            "the port's `{reader}` gives fewer than 2 MiB for each string with an escape that is \
-             no longer than the text (`Equiv.Read.EscapeRoom`)"
         ));
     }
     if more.depth.is_some() {
@@ -185,13 +181,12 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names, more: &More) -> Strin
     let text = format!("(.obj b_{s} o_{s})");
     let (mut first, mut heaps) = (String::new(), String::new());
     let mut layout = "";
-    if let Some((init, reader)) = &more.escapes {
+    if let Some((init, _)) = &more.escapes {
         layout = "[Achates.Adjacency] ";
         first = format!("(h_statics : Equiv.StaticsReady {init} m) ");
         heaps = format!(
             " (h_{d}_heap : Equiv.NotStatic {init} {d}) (h_{s}_heap : Equiv.NotStatic {init} {s}) \
-             (h_{s}_text_heap : Equiv.NotStatic {init} {text}) \
-             (h_{s}_room : Equiv.Read.EscapeRoom {reader} s_{s}.length)"
+             (h_{s}_text_heap : Equiv.NotStatic {init} {text})"
         );
     }
     let (mut args, mut port, mut written) = (String::new(), String::new(), String::new());
@@ -347,6 +342,7 @@ fn read_quoted(site: &Site<'_>) -> Option<String> {
          have esc : Equiv.Read.EscapeSpec {init} {c} {reader} := by\n  \
          apply Equiv.Read.escapeSpec_of\n  intros\n  \
          apply h_{e} <;> assumption\n\
+         have h_{s}_room := Equiv.Read.escapeRoom h_{s}_small\n\
          sim_read_quoted {port} {scan} parent h_{p} slot h_{d} cursor h_{s}_slot h_{s} \
          text h_{s}_text h_{s}_str at_ h_{s}_pos small h_{s}_small apart h_{s}_apart h_{d}_{s} \
          h_{d}_text heap h_{d}_heap h_{s}_heap h_{s}_text_heap statics h_statics {init} eat h_{eat} \

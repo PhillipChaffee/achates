@@ -2,6 +2,7 @@ import Equiv.ReadCalls
 import Equiv.SimCStr
 import Equiv.SimTaStr
 import Equiv.SimUnescape
+import Equiv.EscapeTotal
 
 /-!
 # The parts of a quoted string's reader
@@ -223,6 +224,13 @@ def EscapeRoom (g : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Slice 
       Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (n : Nat) : Prop :=
   ∀ t : Aeneas.Std.Slice Aeneas.Std.U8, t.length ≤ n → EscapeFirst t.val →
     ∃ y, g (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) t = .ok y ∧ TaRoom y.2.val
+
+/-- It does for each text that a reader takes: the port's reader returns,
+and gives at most two bytes for each that it reads
+(`Equiv.EscapeTotal.escapes_total`). -/
+theorem escapeRoom {n : Nat} (hn : n < Equiv.allocBound) :
+    EscapeRoom rmpv_misc.common.mp_append_escaped_string n :=
+  fun t ht _ => Equiv.EscapeTotal.room hn t ht
 
 /-- What the theorem of the function that reads the escapes says at an empty
 buffer: `dst` is an empty `struct bstr`, `src` one that holds a string with
