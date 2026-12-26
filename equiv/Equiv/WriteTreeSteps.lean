@@ -181,7 +181,8 @@ theorem Sim.append_long {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec in
     (hc : Literal init c [37#u8, 108#u8, 100#u8]) (x : Aeneas.Std.I64)
     (hroom : (t ++ PrintfRun.intText x).length < 2 * allocBound)
     (hfm : FuelMono fun f => fp f .null p c [.sint (w := 64) ty ⟨x.bv⟩])
-    (hk : ∀ M' a, HeldText init m p q fr (t ++ PrintfRun.intText x) M' → Sim P (fun f => k f a) M' r) :
+    (hk : ∀ M' a, HeldText init m p q fr (t ++ PrintfRun.intText x) M' → Sim P (fun f => k f a) M'
+        r) :
     Sim P (fun f => fp f .null p c [.sint (w := 64) ty ⟨x.bv⟩] >>= k f) M r := by
   obtain ⟨sf, hsf⟩ := slice_of [37#u8, 108#u8, 100#u8] (by decide)
   have hmax := usize_max_ge
@@ -207,7 +208,8 @@ theorem Sim.append_double {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec 
     (hroom : (t ++ (l ++ f.val ++ l)).length < 2 * allocBound)
     (hfm : FuelMono fun f => fp f .null p c
       [.ptr ty px, .f64 (Float.ofBits (UInt64.ofNat x.val)), .ptr ty px])
-    (hk : ∀ M' a, HeldText init m p q fr (t ++ (l ++ f.val ++ l)) M' → Sim P (fun f => k f a) M' r) :
+    (hk : ∀ M' a, HeldText init m p q fr (t ++ (l ++ f.val ++ l)) M' → Sim P (fun f => k f a) M' r)
+        :
     Sim P (fun f => fp f .null p c
       [.ptr ty px, .f64 (Float.ofBits (UInt64.ofNat x.val)), .ptr ty px] >>= k f) M r := by
   have hb : (2 : Nat) * allocBound + 9 < 2 ^ 22 := by decide

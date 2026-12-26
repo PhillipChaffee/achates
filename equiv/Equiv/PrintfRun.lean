@@ -328,7 +328,8 @@ theorem spec_zero4 {s i1 : Usize} (h0 : Loop.cat fmt.val i.val = 48#u8)
     have e1 : (52#u8 - 48#u8 : Result U8) = .ok 4#u8 := rfl
     have e2 : (0#i64 * 10#i64 : Result I64) = .ok 0#i64 := rfl
     have e3 : (0#i64 + UScalar.hcast IScalarTy.I64 4#u8 : Result I64) = .ok 4#i64 := rfl
-    have e4 : 4#i64 ≤ UScalar.hcast IScalarTy.I64 (IScalar.hcast UScalarTy.U64 core.num.I32.MAX) := by
+    have e4 : 4#i64 ≤ UScalar.hcast IScalarTy.I64 (IScalar.hcast UScalarTy.U64 core.num.I32.MAX) :=
+        by
       decide
     simp only [e1, e2, e3, e4, cprintf.INT_MAX, add_one hi2, lift, bind_ok, ite_true,
       show 52#u8 ≥ 48#u8 by decide, show decide (52#u8 ≤ 57#u8) = true by decide]

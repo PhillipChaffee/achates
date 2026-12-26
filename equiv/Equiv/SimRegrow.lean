@@ -332,7 +332,8 @@ theorem Regrow.taBstr (h : Regrow m k0 n p q rb ro mb q' v s M) : TaBstr M p q' 
   (h.head.at fun b o hp => h.old b (by rw [← h.bsize]; exact h.head.lt b o hp)).bstr h.buf h.other
 
 theorem Regrow.modify (h : Regrow m k0 n p q rb ro mb q' v s M) (hj : j < n) (f : Block → Block) :
-    Regrow m k0 n p q rb ro mb q' v s { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
+    Regrow m k0 n p q rb ro mb q' v s { M with blocks := M.blocks.modify (m.blocks.size + j) f } :=
+        by
   have hq : ∀ b, parentOf q' = some b →
       (M.blocks.modify (m.blocks.size + j) f)[b]? = M.blocks[b]? := fun b hb => by
     have := h.away b hb
@@ -561,7 +562,8 @@ theorem St.regrow_grown {q'' : Ptr} {w : List Aeneas.Std.U8} {rs : List (Ptr × 
   refine ⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm,
     hW.grown.grow hW.fresh hG fun i j hi h => hrs i j hi (h _ (List.mem_singleton_self _)),
     hB.head.at fun b o hp => by cases hp; exact callerOf_get hpb_lt, hB.2.2.2.1, hB.2.2.2.2, hF,
-    taFresh_trans hW.fresh (by omega) hQ.1, fun he => hQ.2 (hW.ends he), fun b hb => ?_, hW.apart, hcode⟩, hsl,
+    taFresh_trans hW.fresh (by omega) hQ.1, fun he => hQ.2 (hW.ends he), fun b hb => ?_, hW.apart,
+        hcode⟩, hsl,
     fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩
   rcases hQ.1 with rfl | hQ
   · exact hW.away b hb
@@ -863,7 +865,8 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
     exact ⟨hsz16, _, hp, hlen, region_frame_at hr fun _ =>
       hcget vb (by rw [← hW.bsize]; exact hvb_lt) (fun he => ho rb ro vb vo rfl hp he.symm)⟩
   refine ⟨⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, ?_, ?_, taBuf_at hq hW.buf,
-    hW.other, taFits_at hq hW.fits, hW.fresh, fun he => taEnd_at hq (hW.ends he), hW.away, hW.apart, ?_⟩, fun i t hi => ?_,
+    hW.other, taFits_at hq hW.fits, hW.fresh, fun he => taEnd_at hq (hW.ends he), hW.away, hW.apart,
+        ?_⟩, fun i t hi => ?_,
     fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, hview, fun ctx hctx => ?_,
     fun init hst hns => ?_⟩
   · refine hW.grown.step (Nat.le_of_eq hsize.symm) (fun i hi => ?_) (fun i hi => .inl (hne i (by omega)))

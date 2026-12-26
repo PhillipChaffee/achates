@@ -82,7 +82,8 @@ macro "sub_eat " t:tacticSeq : tactic => `(tactic| (
   rcases Equiv.Read.port_eat hy (by decide) with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3⟩
   · dsimp only at h1 h2 h3 h4
     subst h1
-    replace hS := hS.eaten hU hF (by dsimp only; omega) (by dsimp only [Aeneas.Std.Slice.length]; omega)
+    replace hS := hS.eaten hU hF (by dsimp only; omega)
+      (by dsimp only [Aeneas.Std.Slice.length]; omega)
     clear hU hF hy
     sub_port
     sim_norm
@@ -119,14 +120,16 @@ macro "sub_value " l:ident node:ident loc:ident : tactic => `(tactic| (
   refine Equiv.Sim.step hr1 ?_
   sim_norm
   refine Equiv.Sim.call_eq (hparse _ ctx _ _ _ b o S p
-    (hS.at_.ready hr0 hkeep hS.len hrsn (hS.at_.grown.parent hr.parent) hcm ⟨by omega, by omega⟩ hacc)
+    (hS.at_.ready hr0 hkeep hS.len hrsn (hS.at_.grown.parent hr.parent) hcm ⟨by omega, by omega⟩
+        hacc)
     (hS.at_.errno he hS.len hcm) (by rw [hS.len]; exact hesc)) (hmono _ _ _ _) rfl ?_
   rintro r M ⟨i, v', S', p'⟩ hy hG
   have hi : i = Equiv.i32 r := hG.1
   subst hi
   rcases hG.2.1 with rfl | rfl
   rotate_left
-  · obtain ⟨h1, h2, h3, h4, -⟩ := hS.call hcm (fun r h => by rw [List.mem_singleton.mp h]; exact hin) hG
+  · obtain ⟨h1, h2, h3, h4, -⟩ := hS.call hcm (fun r h => by rw [List.mem_singleton.mp h]; exact
+      hin) hG
     exact Equiv.Sim.leaf (Equiv.Round.done (.inr ⟨rfl, S', p', v, rfl, h1, h2,
       Nat.le_trans hS.from_ h3, h4⟩))
   obtain ⟨h1, M2, h2, hS1⟩ := hS.put_val hroom hbe hin (by omega) hG
@@ -147,7 +150,8 @@ macro "sub_value " l:ident node:ident loc:ident : tactic => `(tactic| (
   have hlen := hS.len
   have hle := hS.at_.le
   simp only [Aeneas.Std.Slice.length] at hlen
-  refine Equiv.Sim.leaf (Equiv.Round.yield (S', p', vs', ks) ?_ ⟨rfl, by dsimp only; omega, _, _, hS,
+  refine Equiv.Sim.leaf (Equiv.Round.yield (S', p', vs', ks) ?_ ⟨rfl, by dsimp only; omega, _, _,
+      hS,
     fun h => absurd h (by rw [hvs']; simp), hkn, by simpa [hvs'] using hks⟩ ?_)
   · show Aeneas.Std.bind (Aeneas.Std.alloc.vec.Vec.push vs v') _ = _
     rw [hpu, Aeneas.Std.bind_ok]
@@ -215,7 +219,8 @@ macro "sub_key " l:ident node:ident lk:ident lv:ident : tactic => `(tactic| (
   refine Equiv.Sim.step h1 ?_
   sim_norm
   refine Equiv.Sim.call_eq (hid _ _ _ _ _ b o S p
-    (hS.at_.ready hr0 hkeep hS.len hrsn hS.parent (Nat.le_refl _) ⟨by omega, by omega⟩ hS.local_) trivial)
+    (hS.at_.ready hr0 hkeep hS.len hrsn hS.parent (Nat.le_refl _) ⟨by omega, by omega⟩ hS.local_)
+        trivial)
     (hmid _ _ _) rfl ?_
   rintro r M ⟨i, v', S', p'⟩ hy hG
   have hi : i = Equiv.i32 r := hG.1
@@ -287,19 +292,22 @@ macro "sub_loop " l:ident node:ident oom:ident io:term:max t:term:max k:tactic :
     simp only [Bool.false_eq_true, if_false, if_true] at hks
     have hcount := hS.count
     rw [$eq:ident]
-    sim_port [rmpv_misc.json.read_entry_head, rmpv_misc.json.read_key, rmpv_misc.json.read_separator,
+    sim_port [rmpv_misc.json.read_entry_head, rmpv_misc.json.read_key,
+        rmpv_misc.json.read_separator,
       Equiv.Read.list_values, Equiv.Read.list_keys, Equiv.Read.port_empty]
     sim_norm
     sub_ws
     sub_eat (
-      exact Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, S, p, vs, ks, rfl, vp, kp, hS, hvn, hkn, hks⟩)))
+      exact Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, S, p, vs, ks, rfl, vp, kp, hS, hvn, hkn,
+          hks⟩)))
     refine Equiv.Sim.step (Equiv.fieldIs_zero.mp hS.list.num).2 ?_
     sim_norm
     rw [Equiv.Read.num_pos (Nat.lt_trans (Equiv.Read.addBound_of hS hr.small) (by decide))]
     by_cases hv0 : vs.val = []
     · simp only [hv0, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]
       sub_ws
-      sub_eat (exact Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, S, p, vs, ks, rfl, vp, kp, hS, hvn, hkn, hks⟩)))
+      sub_eat (exact Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, S, p, vs, ks, rfl, vp, kp, hS,
+          hvn, hkn, hks⟩)))
       have hpn : vs.val.length + 1 ≤ p.val := by
         rw [hv0, List.length_nil]
         omega
@@ -309,7 +317,8 @@ macro "sub_loop " l:ident node:ident oom:ident io:term:max t:term:max k:tactic :
     sim_norm
     sub_eat (
       sub_ws
-      sub_eat (exact Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, S, p, vs, ks, rfl, vp, kp, hS, hvn, hkn, hks⟩)))
+      sub_eat (exact Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, S, p, vs, ks, rfl, vp, kp, hS,
+          hvn, hkn, hks⟩)))
       have hpn : vs.val.length + 1 ≤ p.val := by
         have := hcount
         omega
@@ -327,11 +336,15 @@ macro "sub_loop " l:ident node:ident oom:ident io:term:max t:term:max k:tactic :
     sim_norm
     have hone := Equiv.Read.addBound_of hS hr.small
     have hlt : vs.val.length < 2 ^ 31 := Nat.lt_trans hone (by decide)
-    obtain ⟨h1, M1, h2, M2, h3, M3, h4, h5⟩ := hS.finish (pz := pos) (pu := p) (fun d d' m p v hd h => $mono _ hd h) h_slot hr.dst_src
-      hr.dst_text (Achates.SInt.toU 32 (if $io then (8 : Achates.I32) else 7)) (by simp only [Bool.false_eq_true, if_false, if_true] at hks; first | exact .inl hks | exact .inr hks) hvn hkn
+    obtain ⟨h1, M1, h2, M2, h3, M3, h4, h5⟩ := hS.finish (pz := pos) (pu := p) (fun d d' m p v hd h
+        => $mono _ hd h) h_slot hr.dst_src
+      hr.dst_text (Achates.SInt.toU 32 (if $io then (8 : Achates.I32) else 7))
+          (by simp only [Bool.false_eq_true, if_false, if_true] at hks; first | exact .inl hks |
+          exact .inr hks) hvn hkn
       (v := (if $io then rmpv_misc.node.MpvNode.NodeMap (.mk vs ks) else .NodeArray (.mk vs ks)))
       (Rv := Equiv.Tree.Holds ($node (fun _ => True)))
-      (fun d m p q V Q h8 h0 hn hV hv hQ hq => ⟨d + 1, trivial, h8, q, h0, hn, hlt, ⟨V, hV, hv⟩, ⟨Q, hQ, hq⟩⟩)
+      (fun d m p q V Q h8 h0 hn hV hv hQ hq => ⟨d + 1, trivial, h8, q, h0, hn, hlt, ⟨V, hV, hv⟩,
+          ⟨Q, hQ, hq⟩⟩)
     refine Equiv.Sim.step h1 ?_
     sim_norm
     refine Equiv.Sim.step h2 ?_
@@ -358,13 +371,16 @@ macro "read_enter " init:ident : tactic => `(tactic| (
   have hbt := Equiv.accessOk_lt h_text
   have hbd := Equiv.accessOk_lt h_slot
   have hbe := Equiv.accessOk_lt h_err
-  have hA : Equiv.Read.At m m [(.obj bs os, 8), (.obj bd od, 16), (.obj b o, s.length), (.obj be oe, 4)] [] bs os
+  have hA : Equiv.Read.At m m [(.obj bs os, 8), (.obj bd od, 16), (.obj b o, s.length),
+      (.obj be oe, 4)] [] bs os
       b o s.val pos.val :=
     ⟨Equiv.Read.grown_refl _ _, ⟨h_cur, h_text, hr.apart⟩, hr.cursor, hr.str, hr.le,
       .head _, .tail _ (.tail _ (.head _))⟩
   have hin : ((Achates.Ptr.obj be oe, 4) : Achates.Ptr × Nat) ∈ [(.obj bs os, 8), (.obj bd od, 16),
-      ((.obj b o : Achates.Ptr), s.length), (.obj be oe, 4)] := .tail _ (.tail _ (.tail _ (.head _)))
-  have hrsn : ∀ r ∈ [((.obj bs os : Achates.Ptr), 8), (.obj bd od, 16), ((.obj b o : Achates.Ptr), s.length),
+      ((.obj b o : Achates.Ptr), s.length), (.obj be oe, 4)] := .tail _
+          (.tail _ (.tail _ (.head _)))
+  have hrsn : ∀ r ∈ [((.obj bs os : Achates.Ptr), 8), (.obj bd od, 16), ((.obj b o : Achates.Ptr),
+      s.length),
       (.obj be oe, 4)], Equiv.NotStatic $init r.1 := by
     intro r h
     simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -373,7 +389,8 @@ macro "read_enter " init:ident : tactic => `(tactic| (
     · exact hr.dst_heap
     · exact hr.text_heap
     · exact he.heap
-  generalize hrs : [((.obj bs os : Achates.Ptr), 8), (.obj bd od, 16), ((.obj b o : Achates.Ptr), s.length),
+  generalize hrs : [((.obj bs os : Achates.Ptr), 8), (.obj bd od, 16), ((.obj b o : Achates.Ptr),
+      s.length),
     (.obj be oe, 4)] = rs at hA hin hrsn
   have hfits : ∀ {S : Aeneas.Std.Slice Aeneas.Std.U8}, S.length = s.length →
       S.length < Aeneas.Std.Usize.max := by
@@ -420,13 +437,16 @@ macro "sim_read_list " f:ident r:ident node:ident init:ident oom:ident lk:ident 
   obtain ⟨M1, hr1, hA, hloc, hz1, hk1⟩ := hA.alloca (n := 16) (al := 8) (by decide)
   refine Equiv.Sim.step hr1 ?_
   sim_norm
-  refine Equiv.Sim.cut (Q := fun a M' r => ∃ M'', (Achates.Mem.popFrame [.obj m.blocks.size 0]).run M' =
-    .ok ((), M'') ∧ Equiv.Ret (Equiv.Read.Gives (Equiv.Tree.Holds ($node (fun _ => True))) 16 8 m (.obj bd od)
+  refine Equiv.Sim.cut (Q := fun a M' r => ∃ M'', (Achates.Mem.popFrame [.obj m.blocks.size 0]).run
+      M' =
+    .ok ((), M'') ∧ Equiv.Ret (Equiv.Read.Gives (Equiv.Tree.Holds ($node (fun _ => True))) 16 8 m
+        (.obj bd od)
       (.obj bs os) b o s pos [(.obj be oe, 4)]) a M'' r) ?_ (fun a M' h => ?_)
   rotate_left
   · obtain ⟨M'', h1, h2⟩ := h
     exact Equiv.Sim.step h1 (Equiv.Sim.leaf h2)
-  refine Equiv.Sim.call_eq (eat M1 _ b o s pos hA.text hA.le (hfits rfl) hA.src _) (by sim_fuel_mono) rfl ?_
+  refine Equiv.Sim.call_eq (eat M1 _ b o s pos hA.text hA.le (hfits rfl) hA.src _)
+      (by sim_fuel_mono) rfl ?_
   rintro a M2 y hy ⟨hU, rfl, hF⟩
   sim_norm
   rcases Equiv.Read.port_eat hy (by decide) with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3⟩
@@ -437,7 +457,8 @@ macro "sim_read_list " f:ident r:ident node:ident init:ident oom:ident lk:ident 
     have hloc2 := (Equiv.Read.grownBy_of_unchangedIn hU).access hloc
     sim_norm
     sim_port []
-    simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.false_and, Equiv.Read.ofBool_ff, ite_true]
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.false_and, Equiv.Read.ofBool_ff,
+        ite_true]
     obtain ⟨M3, hr3, hr4, hS⟩ := Equiv.Read.Sub.start hA2 hbs hbt hloc2 (p0 := pos.val) (by omega)
       (hA2.grown.parent hr.parent) (Equiv.Tree.Holds ($node (fun _ => True)))
     refine Equiv.Sim.step hr3 ?_
@@ -457,7 +478,8 @@ macro "sim_read_list " f:ident r:ident node:ident init:ident oom:ident lk:ident 
   sub_port
   simp only [Bool.not_false, if_true]
   sim_norm
-  refine Equiv.Sim.call_eq (eat M2 _ b o s pos hA.text hA.le (hfits rfl) hA.src _) (by sim_fuel_mono) rfl ?_
+  refine Equiv.Sim.call_eq (eat M2 _ b o s pos hA.text hA.le (hfits rfl) hA.src _)
+      (by sim_fuel_mono) rfl ?_
   rintro a M3 y hy ⟨hU, rfl, hF⟩
   rcases Equiv.Read.port_eat hy (by decide) with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3⟩
   rotate_left
@@ -471,7 +493,8 @@ macro "sim_read_list " f:ident r:ident node:ident init:ident oom:ident lk:ident 
     simp only [Bool.not_false, Equiv.Read.ofBool_ff, Bool.and_self, if_true]
     sim_norm
     subst hrs
-    obtain ⟨M', h1, h2⟩ := Equiv.Read.Stopped.fail (pz := pos) (pu := pos) (Rv := Equiv.Tree.Holds ($node (fun _ => True))) (v := v) (es := [(.obj be oe, 4)])
+    obtain ⟨M', h1, h2⟩ := Equiv.Read.Stopped.fail (pz := pos) (pu := pos) (Rv := Equiv.Tree.Holds
+        ($node (fun _ => True))) (v := v) (es := [(.obj be oe, 4)])
       (s := s) ⟨hA, rfl, Nat.le_refl _, rfl⟩ hbs hbt
     exact Equiv.Sim.leaf ⟨M', h1, _, rfl, h2⟩
   obtain ⟨y1, p⟩ := y
@@ -481,7 +504,8 @@ macro "sim_read_list " f:ident r:ident node:ident init:ident oom:ident lk:ident 
   have hloc2 := (Equiv.Read.grownBy_of_unchangedIn hU).access hloc
   sim_norm
   sub_port
-  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.and_false, Equiv.Read.ofBool_tt, ite_true, Bool.not_false]
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.and_false, Equiv.Read.ofBool_tt,
+      ite_true, Bool.not_false]
   obtain ⟨M4, hr3, hr4, hS⟩ := Equiv.Read.Sub.start hA2 hbs hbt hloc2 (p0 := pos.val) (by omega)
     (hA2.grown.parent hr.parent) (Equiv.Tree.Holds ($node (fun _ => True)))
   refine Equiv.Sim.step hr3 ?_

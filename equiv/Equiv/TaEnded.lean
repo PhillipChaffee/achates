@@ -107,7 +107,8 @@ macro "tabuf_ended" : tactic => `(tactic| (
   case hslot => tabuf_side
   case hd8 => (tabuf_mem
                all_goals ((try simp only [Except.ok.injEq])
-                          (try simp only [equiv_nat, Achates.UInt.mk.injEq, List.length_append] at *)
+                          (try simp only [equiv_nat, Achates.UInt.mk.injEq, List.length_append] at
+                              *)
                           omega))
   case hbuf => first
     | exact .inl ⟨rfl, rfl⟩
@@ -129,8 +130,7 @@ macro "tabuf_ended" : tactic => `(tactic| (
     | exact fun _ => Equiv.taEnd_null _ _
     | (intro _
        apply Equiv.taEnd_block
-       all_goals (tabuf_mem; try first | tabuf_arith | rfl))
-    | sorry))
+       all_goals (tabuf_mem; try first | tabuf_arith | rfl))))
 
 /-- The allocation tier's leaf, with that of a call that leaves a NUL tried
 first, in the files that import this module. -/

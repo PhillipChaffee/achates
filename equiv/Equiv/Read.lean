@@ -405,7 +405,8 @@ read is at `dst` and stays there. Where it is -1, `dst` holds nothing to
 speak of (`json.h`: "`*dst` is invalid"). -/
 def Gives {α : Type} (R : Mem → Ptr → α → Prop) (n al : Nat) (m : Mem) (dst src : Ptr)
     (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (pos : Aeneas.Std.Usize)
-    (es : List (Ptr × Nat)) (r : I32) (m' : Mem) (y : Aeneas.Std.I32 × α × Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.Usize) :
+    (es : List (Ptr × Nat)) (r : I32) (m' : Mem) (y : Aeneas.Std.I32 × α × Aeneas.Std.Slice
+        Aeneas.Std.U8 × Aeneas.Std.Usize) :
     Prop :=
   y.1 = i32 r ∧ (r = 0 ∨ r = SInt.ofInt 32 (-1)) ∧
   GrownBy m m' ((src, 8) :: (dst, n) :: (.obj b o, s.length) :: es) ∧
@@ -442,7 +443,8 @@ theorem Stays.here (h : Stays R n al X b o k m p v) {b' : Nat} {o' : Int} {w w' 
 /-- A region of the text's first `k` bytes stays with them. -/
 theorem region_same {m m' : Mem} {b : Nat} {o : Int} {k a : Nat} {x : List Aeneas.Std.U8}
     (h : Region m (.obj b (o + (a : Int))) x) (h0 : 0 ≤ o) (hk : a + x.length ≤ k)
-    (hs : Tree.SameBytes k 1 m (.obj b o) m' (.obj b o)) : Region m' (.obj b (o + (a : Int))) x := by
+    (hs : Tree.SameBytes k 1 m (.obj b o) m' (.obj b o)) : Region m' (.obj b (o + (a : Int))) x :=
+        by
   obtain ⟨b1, o1, blk, he, hb, hl, h1, hsz, hd⟩ := h
   cases he
   obtain ⟨b2, o2, blk2, b3, o3, blk3, he2, hb2, -, -, he3, hb3, hl3, -, hn3, -, -, hd3⟩ := hs

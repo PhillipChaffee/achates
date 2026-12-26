@@ -66,18 +66,19 @@ impl Sides {
         let ops = sims::ops(&c_def.body);
         let quoted = tree_read::quoted(&ops);
         let mut summaries = self.imported_steps(c_def, quoted);
-        calls::all_have_theorems(c_def, &summaries, &self.c_defs, None)?;
         let mut more = More::default();
         let mut linked = Linked::default();
         if quoted {
             linked = self.link(c_def, None)?;
             let (escape, rust) = self.escapes(c_def)?;
             more.escapes = Some((self.project.statics_init(), rust));
+            // It is called on the caller's locals, which the steps of
+            // `sim_read_quoted` read and end themselves.
             let h = self.ended(escape)?;
-            for s in summaries.iter_mut().filter(|s| s.name == h.name) {
-                s.clone_from(&h);
-            }
+            summaries.retain(|s| s.name != h.name);
+            summaries.push(h);
         }
+        calls::all_have_theorems(c_def, &summaries, &self.c_defs, None)?;
         let steps: Vec<(String, &Summary)> = calls::callees(c_def, &self.c_defs)
             .into_iter()
             .filter_map(|n| {

@@ -66,7 +66,8 @@ theorem At.put (h : At m M rs ks bs os b o s pos) (hd : AccessOk M bd od 16 8 tr
       (Int.le_refl _) (by decide) (by decide) (CStr.size_encode_ptr _) (CStr.decode_encode_obj c x)
   · exact (accessOk_wr _ _ _ _ _ _ _ _ _).mpr ((accessOk_wr _ _ _ _ _ _ _ _ _).mpr hd)
   · intro i hi
-    rw [wr_getElem?, ite_eq_right (fun h => hi h.2.symm), wr_getElem?, ite_eq_right (fun h => hi h.2.symm)]
+    rw [wr_getElem?, ite_eq_right (fun h => hi h.2.symm), wr_getElem?, ite_eq_right
+        (fun h => hi h.2.symm)]
 
 /-- `*src - start`, for `start` a place in the text before the cursor. -/
 theorem At.diff (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ pos)
@@ -87,7 +88,8 @@ theorem At.diff (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ pos)
 /-- A reader's return of 0, from where it stands: the value stays. -/
 theorem At.gives {α : Type} {R : Mem → Ptr → α → Prop} {S S' : Aeneas.Std.Slice Aeneas.Std.U8}
     {pos0 pos' : Aeneas.Std.Usize} {n : Nat} {v : α} {es : List (Ptr × Nat)}
-    (h : At m M ((.obj bs os, 8) :: (.obj bd od, n) :: (.obj b o, S.length) :: es) [] bs os b o S'.val
+    (h : At m M ((.obj bs os, 8) :: (.obj bd od, n) :: (.obj b o, S.length) :: es) [] bs os b o
+        S'.val
       pos'.val) (hd : AccessOk M bd od n 8 true) (hl : S'.length = S.length)
     (h0 : pos0.val ≤ pos'.val) (hp : S'.val.take pos0.val = S.val.take pos0.val)
     (hv : Stays R n 8 (fun j => j < m.blocks.size) b o pos'.val M (.obj bd od) v) :
@@ -105,7 +107,8 @@ theorem At.gives {α : Type} {R : Mem → Ptr → α → Prop} {S S' : Aeneas.St
 /-- A reader's return of -1. -/
 theorem At.gives_none {α : Type} {R : Mem → Ptr → α → Prop} {S S' : Aeneas.Std.Slice Aeneas.Std.U8}
     {pos0 pos' : Aeneas.Std.Usize} {n al : Nat} {v : α} {es : List (Ptr × Nat)}
-    (h : At m M ((.obj bs os, 8) :: (.obj bd od, n) :: (.obj b o, S.length) :: es) [] bs os b o S'.val
+    (h : At m M ((.obj bs os, 8) :: (.obj bd od, n) :: (.obj b o, S.length) :: es) [] bs os b o
+        S'.val
       pos'.val) (hl : S'.length = S.length)
     (h0 : pos0.val ≤ pos'.val) (hp : S'.val.take pos0.val = S.val.take pos0.val) :
     Gives R n al m (.obj bd od) (.obj bs os) b o S pos0 es (SInt.ofInt 32 (-1)) M
@@ -227,7 +230,8 @@ theorem char_ne (x c : Aeneas.Std.U8) (n : Nat) (hn : n < 128) (hc : c.val = n) 
 
 /-- What a C test of a `char` that returns an `int` has to give next to the
 port's test of the byte: the same truth value, and no write. -/
-abbrev TestSpec (g : Nat → I8 → Achates.M I32) (f : Aeneas.Std.U8 → Aeneas.Std.Result Bool) : Prop :=
+abbrev TestSpec (g : Nat → I8 → Achates.M I32) (f : Aeneas.Std.U8 → Aeneas.Std.Result Bool) : Prop
+    :=
   ∀ (m : Mem) (c : I8), Equal (fun r m' y => Unchanged m m' ∧ r = ofBool y) (fun fuel => g fuel c) m
     (f (charU8 c))
 

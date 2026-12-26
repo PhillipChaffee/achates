@@ -244,7 +244,8 @@ theorem write_loop_ok {s : Slice U8} : ∀ (n : Nat) (b : alloc.vec.Vec U8) (sta
         simp only [bind_ok]
         rw [hex_ok i2 (by omega), hex_ok _ (by rw [and15]; omega), and15, hv2]
         simp only [bind_ok]
-        obtain ⟨b2, h2, hl2⟩ := key (Array.to_slice (Array.make 6#usize [92#u8, 117#u8, 48#u8, 48#u8,
+        obtain ⟨b2, h2, hl2⟩ := key (Array.to_slice (Array.make 6#usize [92#u8, 117#u8, 48#u8,
+            48#u8,
           PrintfRun.digit ((cat s.val cur.val).val / 16),
           PrintfRun.digit ((cat s.val cur.val).val % 16)])) rfl
         rw [h2, bind_ok]
@@ -280,7 +281,8 @@ theorem write_str_ok (b : alloc.vec.Vec U8) (s : Slice U8)
     dsimp only at i1 i2 i3
     have hcl := Equiv.Loop.cnt_length_le s.val
     have hl2 := congrArg List.length i3
-    rw [List.length_append, List.length_append, part_length (Nat.le_trans (Nat.le_of_eq i2) hcl), h00] at hl2
+    rw [List.length_append, List.length_append, part_length (Nat.le_trans (Nat.le_of_eq i2) hcl),
+        h00] at hl2
     rw [hr2, bind_ok]
     show ∃ y, (do
       let s2 ← core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice U8) s

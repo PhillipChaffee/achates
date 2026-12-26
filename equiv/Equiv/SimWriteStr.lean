@@ -176,7 +176,8 @@ theorem byte_hex (n : Nat) (h : n < 256) :
   by_cases h0 : n / 16 = 0
   · rw [ite_eq_left h0, h0]
     rfl
-  · rw [ite_eq_right h0, PrintfRun.digs_step (by decide), Nat.mod_eq_of_lt (show n / 16 < 16 by omega),
+  · rw [ite_eq_right h0, PrintfRun.digs_step (by decide), Nat.mod_eq_of_lt (show n / 16 < 16 by
+      omega),
       ite_eq_left (show n / 16 / 16 = 0 by omega)]
     rfl
 
@@ -322,7 +323,8 @@ def WriteEnd (init : Achates.M Unit) (m : Mem) (p q : Ptr) (fr : List Slot) (sb 
 
 /-- The outer loop. -/
 theorem Sim.write_rounds {t : List Aeneas.Std.U8} (hH : HeldText init m p q fr t M)
-    (hv : y = t ++ (Json.restText s 0 ++ [34#u8])) {body : Nat → Unit → Ptr → Achates.M (ForInStep Ptr)}
+    (hv : y = t ++ (Json.restText s 0 ++ [34#u8])) {body : Nat → Unit → Ptr → Achates.M
+        (ForInStep Ptr)}
     {k : Nat → Ptr → Achates.M α}
     (hbody : ∀ M i t, i ≤ (Loop.cnt s).length → HeldText init m p q fr t M →
       y = t ++ (Json.restText s i ++ [34#u8]) →

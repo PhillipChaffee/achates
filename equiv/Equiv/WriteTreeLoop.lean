@@ -47,8 +47,10 @@ theorem idx_next {n : Nat} (hn : n + 1 < 2 ^ 31) {M : Mem} :
   rfl
 
 theorem idx_elem {α : Type} {R : Mem → Ptr → α → Prop} {B : Mem} {q : Ptr} {es n : Nat}
-    {xs : List α} (h : Tree.ArrayAt R B q es n xs) {i : Nat} (hi : i < xs.length) (hn : i < 2 ^ 31) :
-    ∃ e, (Ptr.add q es (SInt.toInt (SInt.ofInt 32 (i : Int)))).run B = .ok (e, B) ∧ R B e xs[i] := by
+    {xs : List α} (h : Tree.ArrayAt R B q es n xs) {i : Nat} (hi : i < xs.length) (hn : i < 2 ^ 31)
+        :
+    ∃ e, (Ptr.add q es (SInt.toInt (SInt.ofInt 32 (i : Int)))).run B = .ok (e, B) ∧ R B e xs[i] :=
+        by
   rcases h with ⟨-, h⟩ | ⟨-, h⟩
   · subst h; simp at hi
   · rw [idx_int hn]; exact h i hi

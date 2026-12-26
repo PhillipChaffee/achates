@@ -116,7 +116,8 @@ theorem At.add0 (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.lengt
 /-! ## The function that reads the escapes -/
 
 /-- The bytes run over, once a backslash was seen. -/
-theorem Scan.first {a e : Nat} (h : Scan s a e true) {s' : List Aeneas.Std.U8} {t : List Aeneas.Std.U8}
+theorem Scan.first {a e : Nat} (h : Scan s a e true) {s' : List Aeneas.Std.U8}
+    {t : List Aeneas.Std.U8}
     (hs : ∀ k, k < e → Loop.cat s' k = Loop.cat s k) (hl : e ≤ s'.length)
     (ht : t = (s'.drop a).take (e - a)) :
     EscapeFirst t := by
@@ -156,7 +157,8 @@ theorem region_cnt {v : List Aeneas.Std.U8} {p : Ptr} (h : Region M p (v ++ [⟨
   obtain ⟨b, o, blk, rfl, hb, hl, h0, hsz, hd⟩ := h
   have hle := Loop.cnt_length_le v
   simp only [List.length_append, List.length_singleton] at hsz
-  refine ⟨b, o, blk, rfl, hb, hl, h0, by simp only [List.length_append, List.length_singleton]; omega,
+  refine ⟨b, o, blk, rfl, hb, hl, h0,
+    by simp only [List.length_append, List.length_singleton]; omega,
     fun i hi => ?_⟩
   simp only [List.length_append, List.length_singleton] at hi
   rw [hd i (by simp only [List.length_append, List.length_singleton]; omega)]
@@ -183,7 +185,8 @@ theorem region_front {p : Ptr} {x y : List Aeneas.Std.U8} (h : Region M p (x ++ 
   rw [hd i (by rw [List.length_append]; omega), List.getElem_append_left hi]
 
 /-- An empty `struct bstr` in a local reads the local's block alone. -/
-theorem empty_local {k : Nat} (h : TaBstr M (.obj k 0) .null []) (hf : M'.blocks[k]? = M.blocks[k]?) :
+theorem empty_local {k : Nat} (h : TaBstr M (.obj k 0) .null []) (hf : M'.blocks[k]? = M.blocks[k]?)
+    :
     TaBstr M' (.obj k 0) .null [] :=
   ⟨⟨k, 0, rfl, (accessOk_local hf _ _ _ _).mpr h.1.access⟩, fieldIs_local hf h.2.1,
     fieldIs_local hf h.2.2.1, .inl ⟨rfl, rfl⟩, h.2.2.2.2⟩
@@ -200,7 +203,8 @@ theorem region_taEnd {q : Ptr} {v : List Aeneas.Std.U8} (h : TaBuf M q v) (hq : 
   cases hb1
   have h2 := he c blk rfl hb
   have h3 := (Array.getElem?_eq_some_iff.mp h2).1
-  refine ⟨c, 0, blk, rfl, hb, hl, h0, by simp only [List.length_append, List.length_singleton]; omega,
+  refine ⟨c, 0, blk, rfl, hb, hl, h0,
+    by simp only [List.length_append, List.length_singleton]; omega,
     fun i hi => ?_⟩
   simp only [List.length_append, List.length_singleton] at hi
   by_cases h4 : i < v.length
@@ -304,7 +308,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
     have h1 : s.length < 2 ^ 20 := $hsm
     have h2 := Aeneas.Std.Usize.bounds_eq
     scalar_tac
-  refine Equiv.Sim.call_eq ($eat M2 _ b o s pos hA.text hA.le hfits hA.src _) (by sim_fuel_mono) rfl ?_
+  refine Equiv.Sim.call_eq ($eat M2 _ b o s pos hA.text hA.le hfits hA.src _) (by sim_fuel_mono) rfl
+      ?_
   rintro a M3 y hy ⟨hU, rfl, hF⟩
   rcases Equiv.Read.port_eat hy (by decide) with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3⟩
   rotate_left
@@ -335,7 +340,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
       Equiv.Read.Scan s.val p1.val x.1.val x.2)
     (fun x => s.val.length + 1 - x.1.val)
     (fun b' M' x => M' = M3 ∧ b' = (.obj b (o + (x.1.val : Int)), x.2) ∧ x.1.val ≤ s.val.length ∧
-      Equiv.Read.Scan s.val p1.val x.1.val x.2 ∧ (Equiv.Loop.cat s.val x.1.val = 0#u8 ∨ Equiv.Loop.cat s.val x.1.val = 34#u8))
+      Equiv.Read.Scan s.val p1.val x.1.val x.2 ∧ (Equiv.Loop.cat s.val x.1.val = 0#u8 ∨
+          Equiv.Loop.cat s.val x.1.val = 34#u8))
     (s := (p1, false)) ⟨rfl, rfl, by dsimp only; omega, Equiv.Read.Scan.nil _ _⟩ ?_ ?_
   · rintro _ _ ⟨p, esc⟩ ⟨rfl, rfl, hle, hsc⟩
     dsimp only at hle hsc ⊢
@@ -425,7 +431,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
       refine Equiv.Sim.step (hA3.add (k := p.val) (d := 1) (by omega)) ?_
       sim_norm
       exact Equiv.Sim.leaf (Equiv.Round.yield (p', esc) rfl ⟨rfl, by rw [hv'],
-        by dsimp only; omega, by dsimp only; rw [hv']; exact hsc.succ h0 h34⟩ (by dsimp only; omega))
+        by dsimp only; omega, by dsimp only; rw [hv']; exact hsc.succ h0 h34⟩
+            (by dsimp only; omega))
   · rintro _ M3 ⟨e, esc⟩ - ⟨rfl, rfl, hle, hsc, hch⟩
     dsimp only at hle hsc hch ⊢
     have hae := hsc.1
@@ -483,11 +490,13 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
     have hacc : ∀ {i : Nat}, Equiv.AccessOk M3 i 0 16 8 true → Equiv.AccessOk M5 i 0 16 8 true :=
       fun h => by
         rw [hM5, hM4]
-        exact (Equiv.accessOk_wr _ _ _ _ _ _ _ _ _).mpr ((Equiv.accessOk_wr _ _ _ _ _ _ _ _ _).mpr h)
+        exact (Equiv.accessOk_wr _ _ _ _ _ _ _ _ _).mpr ((Equiv.accessOk_wr _ _ _ _ _ _ _ _ _).mpr
+            h)
     cases esc with
     | false =>
       simp only [Bool.false_eq_true, ite_false]
-      obtain ⟨hr3, M6, hr4, M7, hr5, hA7, h8, h0, hd7, -⟩ := hA5.put (hA5.grown.access h_slot) (.inl hin)
+      obtain ⟨hr3, M6, hr4, M7, hr5, hA7, h8, h0, hd7, -⟩ := hA5.put (hA5.grown.access h_slot)
+          (.inl hin)
         $hds (by rw [hS4]; exact $hdt) (Achates.SInt.toU 32 (1 : Achates.I32)) b
         (o + (p1.val : Int))
       refine Equiv.Sim.step hr3 ?_
@@ -527,15 +536,18 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
       have hTa8 := Equiv.taBstr_same (Equiv.sameOld_of_unchanged hU) hTa
       have h_slotr8 : Equiv.AccessOk M8 M1.blocks.size 0 16 8 true := by
         have h1 := (Equiv.accessOk_local (hk7 M1.blocks.size (by omega)) _ _ _ _).mpr (hacc h_slotr)
-        exact (Equiv.accessOk_local (Equiv.sameOld_of_unchanged hU _ (Equiv.accessOk_lt h1)) _ _ _ _).mpr h1
+        exact (Equiv.accessOk_local (Equiv.sameOld_of_unchanged hU _ (Equiv.accessOk_lt h1)) _ _ _
+            _).mpr h1
       have hview : ∀ k, k ≠ b → Equiv.OtherView (.obj k 0) a := fun k hk => by
         intro b1 o1 b2 o2 h1 h2
         rw [hag] at h2
         cases h1
         cases h2
         exact hk
-      obtain ⟨M9, hr, hA9, hIn, hby, hz9, hk9⟩ := hA8.put_bstr (k := M1.blocks.size) (a := a) (x := t)
-        (by omega) (by omega) (by omega) h_slotr8 ⟨hasz, _, hag, hal, Equiv.Read.region_front (hreg hA8.text)⟩
+      obtain ⟨M9, hr, hA9, hIn, hby, hz9, hk9⟩ := hA8.put_bstr (k := M1.blocks.size) (a := a)
+          (x := t)
+        (by omega) (by omega) (by omega) h_slotr8 ⟨hasz, _, hag, hal, Equiv.Read.region_front
+            (hreg hA8.text)⟩
         (hview _ (by omega))
       refine Equiv.Sim.step hr ?_
       sim_norm
@@ -548,7 +560,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
         (hA9.grown.parent hctx) (Equiv.Read.empty_local hTa8 (hk9 _ (by omega))) hIn
         ⟨.inl (by omega), nofun, fun b1 o1 h => ?_⟩
         ($hrm t ?_ (hsc.first hcat (by omega) ht2))
-        (Equiv.notStatic_local $hst 0) (hz1 ▸ Equiv.notStatic_local $hst 1) (hsc.first hcat (by omega) ht2)) ($mono _ _ _) rfl ?_
+        (Equiv.notStatic_local $hst 0) (hz1 ▸ Equiv.notStatic_local $hst 1)
+            (hsc.first hcat (by omega) ht2)) ($mono _ _ _) rfl ?_
       · cases h
         rw [hby]
         exact ⟨hview _ (by omega), nofun⟩
@@ -557,7 +570,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
         omega
       rintro r M10 ⟨y, w⟩ hy ⟨hg, rfl, q', hq, hTa', hfr⟩
       have hg' := Equiv.Read.grownBy_of_taGrownIn hg
-      have hA10 : Equiv.Read.At m M10 rs [M1.blocks.size, m.blocks.size] bs os b o S'.val p2.val := by
+      have hA10 : Equiv.Read.At m M10 rs [M1.blocks.size, m.blocks.size] bs os b o S'.val p2.val :=
+          by
         refine hA9.call hg' (fun i j hi _ r hr => ?_) (hg'.field hA9.src fun r hr => ?_)
           (hg'.region hA9.text fun r hr => ?_) rfl hA9.le
         all_goals
@@ -586,7 +600,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
         simp only [Option.isSome_some, Bool.not_true, Bool.false_eq_true, ite_false]
         refine Equiv.Sim.step (Equiv.fieldIs_start hTa'.2.1) ?_
         sim_norm
-        obtain ⟨hr3, M12, hr4, M13, hr5, hA13, h8, h0, hd13, hk13⟩ := hA10.put (hA10.grown.access h_slot)
+        obtain ⟨hr3, M12, hr4, M13, hr5, hA13, h8, h0, hd13, hk13⟩ := hA10.put
+            (hA10.grown.access h_slot)
           (.inl hin) $hds (by rw [hS4]; exact $hdt) (Achates.SInt.toU 32 (1 : Achates.I32)) c 0
         refine Equiv.Sim.step hr3 ?_
         sim_norm
@@ -599,7 +614,8 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
         subst hrs
         refine Equiv.Sim.leaf ⟨M14, hr, (0#i32, _, S', p2), (by
           refine (ite_eq_right (by rw [hn]; decide)).trans ?_
-          rw [hz, Aeneas.Std.bind_ok, hv', Aeneas.Std.bind_ok]), hA14.gives ((Equiv.accessOk_local hkd _ _ _ _).mpr hd13)
+          rw [hz, Aeneas.Std.bind_ok, hv', Aeneas.Std.bind_ok]), hA14.gives
+              ((Equiv.accessOk_local hkd _ _ _ _).mpr hd13)
           hS3 (by omega) htake (Equiv.Read.stays_string (fun m q => hR m q v')
             (Equiv.Tree.fieldIs_local hkd h0) (Equiv.Tree.fieldIs_local hkd h8)
             (.inr ⟨c, rfl, by omega, ?_⟩))⟩

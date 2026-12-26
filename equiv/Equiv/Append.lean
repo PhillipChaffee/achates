@@ -64,7 +64,8 @@ theorem TaBuf.live_q {M : Mem} {q : Ptr} {v : List Aeneas.Std.U8} (h : TaBuf M q
 /-- The chain of a buffer in a memory that keeps the first memory's blocks
 and every live one, and has no other live block. -/
 theorem taChain_live {init : M Unit} {m M M' : Mem} {p q q1 : Ptr} {v : List Aeneas.Std.U8}
-    (h : TaChain init m M p q q1 v) (hm : StaticsReady init m) (hsz : M.blocks.size ≤ M'.blocks.size)
+    (h : TaChain init m M p q q1 v) (hm : StaticsReady init m) (hsz : M.blocks.size ≤
+        M'.blocks.size)
     (hs : ∀ i blk, M.blocks[i]? = some blk → (i < m.blocks.size ∨ blk.live = true) →
       M'.blocks[i]? = some blk)
     (hd : ∀ i blk, m.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true →
@@ -88,7 +89,8 @@ theorem taChain_live {init : M Unit} {m M M' : Mem} {p q q1 : Ptr} {v : List Aen
     cases h1
     exact hx1.1
   refine ⟨⟨m0, h0, Nat.le_trans hx.1 hsz, fun i hi =>
-    (hold i (Nat.lt_of_lt_of_le hi hle)).trans (hx.2 i hi)⟩, ⟨Nat.le_trans hg.1 hsz, fun i hi hq => ?_,
+    (hold i (Nat.lt_of_lt_of_le hi hle)).trans (hx.2 i hi)⟩, ⟨Nat.le_trans hg.1 hsz, fun i hi hq =>
+        ?_,
     fun i hi hc hl => ?_⟩, taBstr_at hpb hqb hb, taFits_at hqb hf, hr⟩
   · rw [hold i hi]
     exact hg.2.1 i hi hq

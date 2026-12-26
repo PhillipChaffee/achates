@@ -60,9 +60,15 @@ open Lean in
 set_option hygiene false in
 /-- A node of one scalar. -/
 macro "val_scalar " node:ident t:term:max x:term:max y:term:max hn:term:max he:term:max hR:term:max &"with" v:term:max : tactic => `(tactic| (
-  obtain ⟨h1, M4, h2, M5, h3, M6, h4, h5⟩ := hT3.scalar (R := Equiv.Tree.Holds ($node (fun _ => True)))
-    (v := $v) $t $x $y $hn $he (by first | exact Equiv.CStr.size_encode_sint _ | exact Equiv.CStr.size_encode_uint _) (by decide)
-    (by first | exact Equiv.Loop.decode_encode_sint (by decide) _ | exact Equiv.Loop.decode_encode_uint (by decide) _) $hR
+  obtain ⟨h1, M4, h2, M5, h3, M6, h4, h5⟩ := hT3.scalar (R := Equiv.Tree.Holds
+      ($node (fun _ => True)))
+    (v := $v) $t $x $y $hn $he
+    (by first
+      | exact Equiv.CStr.size_encode_sint _
+      | exact Equiv.CStr.size_encode_uint _) (by decide)
+    (by first
+      | exact Equiv.Loop.decode_encode_sint (by decide) _
+      | exact Equiv.Loop.decode_encode_uint (by decide) _) $hR
   refine Equiv.Sim.step h1 ?_
   sim_norm
   refine Equiv.Sim.step h2 ?_
@@ -107,7 +113,8 @@ macro "val_end " node:ident xi:term:max yf:term:max : tactic => `(tactic| (
   sim_norm
   by_cases hge : $yf ≤ $xi
   · have hge' : ($yf).val ≤ ($xi).val := hge
-    simp only [show $xi ≥ $yf from hge, show p.val + ($xi).val ≥ p.val + ($yf).val by omega, decide_true,
+    simp only [show $xi ≥ $yf from hge, show p.val + ($xi).val ≥ p.val + ($yf).val by omega,
+        decide_true,
       ite_true]
     refine Equiv.Sim.step (Equiv.fieldIs_zero.mp hN.int).2 ?_
     sim_norm
@@ -120,7 +127,8 @@ macro "val_end " node:ident xi:term:max yf:term:max : tactic => `(tactic| (
     simp only [Aeneas.Std.bind_ok]
     rw [← hqv] at hT3
     rw [Equiv.Read.toS_self]
-    val_scalar $node (Achates.SInt.toU 32 (4 : Achates.I32)) ci (⟨yi.value.bv⟩ : Achates.I64) rfl (by rw [hRi])
+    val_scalar $node (Achates.SInt.toU 32 (4 : Achates.I32)) ci (⟨yi.value.bv⟩ : Achates.I64) rfl
+        (by rw [hRi])
       (fun m p h h0 => ⟨1, trivial, h, h0⟩) with (.Int64 yi.value)
   have hgt : ($xi).val < ($yf).val := Nat.lt_of_not_le hge
   have hf0 : $yf > 0#usize := Nat.lt_of_le_of_lt (Nat.zero_le _) hgt
@@ -147,8 +155,10 @@ macro "val_end " node:ident xi:term:max yf:term:max : tactic => `(tactic| (
     rw [hq]
     simp only [Aeneas.Std.bind_ok]
     rw [← hqv] at hT3
-    val_scalar $node (Achates.SInt.toU 32 (5 : Achates.I32)) (Float.ofBits (UInt64.ofNat yd.bits.val))
-      (⟨yd.bits.bv⟩ : Achates.U64) (Equiv.Read.finite_store _ hfin).1 (Equiv.Read.finite_store _ hfin).2
+    val_scalar $node (Achates.SInt.toU 32 (5 : Achates.I32))
+        (Float.ofBits (UInt64.ofNat yd.bits.val))
+      (⟨yd.bits.bv⟩ : Achates.U64) (Equiv.Read.finite_store _ hfin).1 (Equiv.Read.finite_store _
+          hfin).2
       (fun m p h h0 => ⟨1, trivial, h, h0⟩) with (.Double yd.bits)
   have hb : (Achates.SInt.ofBool 32 false != 0) = false := rfl
   simp only [Bool.not_eq_true] at hfin
@@ -245,7 +255,8 @@ macro "sim_read_value " f:ident r:ident fs:ident rs:ident node:ident init:ident 
   sim_norm
   refine Equiv.Sim.cut (Q := fun a M' r => ∃ M'', (Achates.Mem.popFrame [.obj m.blocks.size 0,
       .obj (m.blocks.size + 1) 0]).run M' =
-    .ok ((), M'') ∧ Equiv.Ret (Equiv.Read.Gives (Equiv.Tree.Holds ($node (fun _ => True))) 16 8 m (.obj bd od)
+    .ok ((), M'') ∧ Equiv.Ret (Equiv.Read.Gives (Equiv.Tree.Holds ($node (fun _ => True))) 16 8 m
+        (.obj bd od)
       (.obj bs os) b o s pos [(.obj be oe, 4)]) a M'' r) ?_ (fun a M' h => ?_)
   rotate_left
   · obtain ⟨M'', h1, h2⟩ := h
@@ -279,7 +290,8 @@ macro "sim_read_value " f:ident r:ident fs:ident rs:ident node:ident init:ident 
   refine Equiv.Sim.step hT.at_.char ?_
   sim_norm
   sim_port [Equiv.Loop.cstr_at_eq]
-  have hch : (Equiv.Loop.cI8 (Equiv.Loop.cat s.val p.val) != 0) = (Equiv.Loop.cat s.val p.val != 0#u8) := by
+  have hch : (Equiv.Loop.cI8 (Equiv.Loop.cat s.val p.val) != 0) = (Equiv.Loop.cat s.val p.val !=
+      0#u8) := by
     simp only [equiv_loop]
   rw [hch]
   by_cases hz : Equiv.Loop.cat s.val p.val = 0#u8
@@ -287,7 +299,8 @@ macro "sim_read_value " f:ident r:ident fs:ident rs:ident node:ident init:ident 
     val_fail $node
   simp only [bne_iff_ne.mpr hz, hz, Bool.not_true, Bool.false_eq_true, ite_false]
   sim_norm
-  simp only [Equiv.Read.char_eq _ 110#u8 110 (by decide) rfl, Equiv.Read.char_eq _ 116#u8 116 (by decide) rfl,
+  simp only [Equiv.Read.char_eq _ 110#u8 110 (by decide) rfl, Equiv.Read.char_eq _ 116#u8 116
+      (by decide) rfl,
     Equiv.Read.char_eq _ 102#u8 102 (by decide) rfl, Equiv.Read.char_eq _ 34#u8 34 (by decide) rfl,
     Equiv.Read.char_eq _ 91#u8 91 (by decide) rfl, Equiv.Read.char_eq _ 123#u8 123 (by decide) rfl,
     Equiv.Read.char_eq _ 45#u8 45 (by decide) rfl, Equiv.Read.digit_test]
@@ -302,11 +315,13 @@ macro "sim_read_value " f:ident r:ident fs:ident rs:ident node:ident init:ident 
       exact Equiv.Sim.leaf ⟨M5, h3, _, rfl, h4⟩)
   by_cases hx1 : Equiv.Loop.cat s.val p.val = 116#u8
   · val_letter $node hx1 $ltrue Equiv.Read.wordTrue 4 Equiv.Read.word_nz.2.1
-      (val_scalar $node (Achates.SInt.toU 32 (3 : Achates.I32)) (1 : Achates.I32) (1 : Achates.I32) rfl rfl
+      (val_scalar $node (Achates.SInt.toU 32 (3 : Achates.I32)) (1 : Achates.I32) (1 : Achates.I32)
+          rfl rfl
         (fun m p h h0 => ⟨1, trivial, h, h0⟩) with (.Flag 1#i32))
   by_cases hx2 : Equiv.Loop.cat s.val p.val = 102#u8
   · val_letter $node hx2 $lfalse Equiv.Read.wordFalse 5 Equiv.Read.word_nz.2.2
-      (val_scalar $node (Achates.SInt.toU 32 (3 : Achates.I32)) (0 : Achates.I32) (0 : Achates.I32) rfl rfl
+      (val_scalar $node (Achates.SInt.toU 32 (3 : Achates.I32)) (0 : Achates.I32) (0 : Achates.I32)
+          rfl rfl
         (fun m p h h0 => ⟨1, trivial, h, h0⟩) with (.Flag 0#i32))
   simp only [hx, hx1, hx2, decide_false, Bool.false_eq_true, ite_false]
   sim_norm
@@ -324,7 +339,8 @@ macro "sim_read_value " f:ident r:ident fs:ident rs:ident node:ident init:ident 
           (.obj bs os) b o s pos [(.obj be oe, 4)]) a M'' r)
         (fun f => $fs f ctx (.obj bd od) (.obj bs os) d') M
         ($rs v s p (Equiv.i32 d')) := by
-      refine Equiv.Sim.last (hsub d' hd0 hd3 M _ _ _ _ _ _ _ _ (hT.ready hr hkeep hes) (hT.errno he) hesc)
+      refine Equiv.Sim.last (hsub d' hd0 hd3 M _ _ _ _ _ _ _ _ (hT.ready hr hkeep hes) (hT.errno he)
+          hesc)
         (hmono _ _ _ _) fun a M' y hG => ?_
       obtain ⟨M2, h1, h2⟩ := hT.back (fun r h => h) hG
       exact ⟨M2, h1, _, rfl, h2⟩
@@ -338,7 +354,8 @@ macro "sim_read_value " f:ident r:ident fs:ident rs:ident node:ident init:ident 
   have hdig : (decide (Equiv.Loop.cat s.val p.val = 45#u8) ||
       decide (Equiv.Loop.cat s.val p.val ≥ 48#u8 ∧ Equiv.Loop.cat s.val p.val ≤ 57#u8)) =
       decide (Equiv.Loop.cat s.val p.val = 45#u8 ∨
-        Equiv.Loop.cat s.val p.val ≥ 48#u8 ∧ Equiv.Loop.cat s.val p.val ≤ 57#u8) := (Bool.decide_or _ _).symm
+        Equiv.Loop.cat s.val p.val ≥ 48#u8 ∧ Equiv.Loop.cat s.val p.val ≤ 57#u8) :=
+            (Bool.decide_or _ _).symm
   rw [hdig]
   by_cases hx6 : Equiv.Loop.cat s.val p.val = 45#u8 ∨
       Equiv.Loop.cat s.val p.val ≥ 48#u8 ∧ Equiv.Loop.cat s.val p.val ≤ 57#u8

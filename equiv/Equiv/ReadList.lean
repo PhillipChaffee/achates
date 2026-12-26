@@ -67,7 +67,8 @@ it still stays, now whatever happens to the blocks made in between. -/
 theorem Stays.step (h : Stays R n al X b o k M p v) (hk : KeptBut X M M')
     (hs : Tree.SameBytes n al M p M' p') (ht : Tree.SameBytes k 1 M (.obj b o) M' (.obj b o))
     (hkk : k ≤ k') (hY : ∀ i, i < M.blocks.size → Y i → X i) : Stays R n al Y b o k' M' p' v :=
-  fun m' p2 hk' hs' ht' => h m' p2 (hk.trans hk' hY) (hs.trans hs') (ht.trans (sameBytes_le ht' hkk))
+  fun m' p2 hk' hs' ht' => h m' p2 (hk.trans hk' hY) (hs.trans hs')
+      (ht.trans (sameBytes_le ht' hkk))
 
 /-- What stays is there, in a block that holds it. -/
 theorem Stays.now (h : Stays R n al X b o k M p v) (hs : Tree.SameBytes n al M p M p)
@@ -372,7 +373,8 @@ theorem ListAt.own_lt (h : ListAt R K M lo kb b o k l vp kp vs ks) {j : Nat}
     · cases hj
       exact taBlk_lt hc
 
-theorem size_keptBut {X : Nat → Prop} {c : Nat} (hk : KeptBut X M M') (hx : ¬ X c) (hb : TaBlk M c) :
+theorem size_keptBut {X : Nat → Prop} {c : Nat} (hk : KeptBut X M M') (hx : ¬ X c) (hb : TaBlk M c)
+    :
     (blockOf M' c).data.size = (blockOf M c).data.size := by
   obtain ⟨blk, h1, -⟩ := hb
   rw [blockOf_keptBut hk hx h1, blockOf_eq h1]
@@ -417,7 +419,8 @@ theorem ListAt.move (h : ListAt R K M lo kb b o k l vp kp vs ks)
       omega
 
 /-- The local may be written, and may be another. -/
-theorem ListAt.text (h : ListAt R K M lo kb b o k l vp kp vs ks) (hM : M.blocks.size ≤ M'.blocks.size)
+theorem ListAt.text (h : ListAt R K M lo kb b o k l vp kp vs ks) (hM : M.blocks.size ≤
+    M'.blocks.size)
     (hk : ∀ i, lo ≤ i → i ≠ kb → i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?)
     (ht : Tree.SameBytes k 1 M (.obj b o) M' (.obj b o)) (hkk : k ≤ k') :
     ListAt R K M' lo kb b o k' l vp kp vs ks :=
@@ -534,7 +537,8 @@ theorem ListAt.grow_keys {b1 : Nat} (h : ListAt R K M lo kb b o k l vp kp vs ks)
     · exact (h.vne c rfl).2.2 hx
 
 /-- The text's first bytes in one memory. -/
-theorem text_here {s : List Aeneas.Std.U8} (h : Region M (.obj b o) (s ++ [⟨0⟩])) (hk : k ≤ s.length) :
+theorem text_here {s : List Aeneas.Std.U8} (h : Region M (.obj b o) (s ++ [⟨0⟩]))
+    (hk : k ≤ s.length) :
     Tree.SameBytes k 1 M (.obj b o) M (.obj b o) := text_same h h rfl hk hk
 
 theorem sameBytes_right {n al : Nat} {p p' : Ptr} (h : Tree.SameBytes n al M p M' p') :
@@ -543,7 +547,8 @@ theorem sameBytes_right {n al : Nat} {p p' : Ptr} (h : Tree.SameBytes n al M p M
   exact ⟨b1, o1, blk1, b1, o1, blk1, h5, h6, h8, h9, h5, h6, h7, h8, h9, h10, h11, fun _ _ => rfl⟩
 
 /-- The text through a write to another block. -/
-theorem text_wr {c : Nat} {x : Int} {bs : Array MByte} (ht : Tree.SameBytes k 1 M (.obj b o) M (.obj b o))
+theorem text_wr {c : Nat} {x : Int} {bs : Array MByte} (ht : Tree.SameBytes k 1 M (.obj b o) M
+    (.obj b o))
     (hc : c ≠ b) : Tree.SameBytes k 1 M (.obj b o) (wr M c x bs) (.obj b o) := by
   obtain ⟨b, o, blk, b1, o1, blk1, h1, h2, h3, h4, h5, h6, h7⟩ := ht
   cases h1
@@ -558,7 +563,8 @@ theorem ListAt.count {vs' : List α} (h : ListAt R K M lo kb b o k l vp kp vs ks
     (ht : Tree.SameBytes k 1 M (.obj b o) M (.obj b o)) :
     (Mem.store (.obj l 0) (SInt.ofInt 32 (vs'.length : Int) : I32)).run M =
         .ok ((), wr M l 0 (CVal.encode (SInt.ofInt 32 (vs'.length : Int) : I32))) ∧
-      ListAt R K (wr M l 0 (CVal.encode (SInt.ofInt 32 (vs'.length : Int) : I32))) lo kb b o k l vp kp
+      ListAt R K (wr M l 0 (CVal.encode (SInt.ofInt 32 (vs'.length : Int) : I32))) lo kb b o k l vp
+          kp
         vs' ks := by
   obtain ⟨x, hx⟩ : ∃ x : I32, x = SInt.ofInt 32 (vs'.length : Int) := ⟨_, rfl⟩
   rw [← hx]
@@ -615,13 +621,15 @@ theorem ListAt.put_key {ck : Nat} {ks : List (Aeneas.Std.alloc.vec.Vec Aeneas.St
     (hq : Held (Own lo kb l vp (.obj ck 0)) b o k M (.obj c oc) x.val) :
     (Mem.store (.obj ck ((8 * ks.length : Nat) : Int)) (Ptr.obj c oc)).run M =
         .ok ((), wr M ck ((8 * ks.length : Nat) : Int) (CVal.encode (Ptr.obj c oc))) ∧
-      ListAt R KeyAt (wr M ck ((8 * ks.length : Nat) : Int) (CVal.encode (Ptr.obj c oc))) lo kb b o k l
+      ListAt R KeyAt (wr M ck ((8 * ks.length : Nat) : Int) (CVal.encode (Ptr.obj c oc))) lo kb b o
+          k l
         vp (.obj ck 0) vs (ks ++ [x]) := by
   have h8 : (CVal.encode (Ptr.obj c oc)).size = 8 := CStr.size_encode_ptr _
   rcases h.keys.ptr with hc | ⟨c', hc, hlo, hck⟩
   · cases hc
   cases hc
-  obtain ⟨M', hM'⟩ : ∃ M', M' = wr M ck ((8 * ks.length : Nat) : Int) (CVal.encode (Ptr.obj c oc)) :=
+  obtain ⟨M', hM'⟩ : ∃ M', M' = wr M ck ((8 * ks.length : Nat) : Int) (CVal.encode (Ptr.obj c oc))
+      :=
     ⟨_, rfl⟩
   rw [← hM']
   obtain ⟨blk, h1, h2, h3, h5, h6⟩ := id hck
@@ -639,9 +647,11 @@ theorem ListAt.put_key {ck : Nat} {ks : List (Aeneas.Std.alloc.vec.Vec Aeneas.St
       some { blk with data := write blk.data (8 * ks.length) (CVal.encode (Ptr.obj c oc)) } := by
     rw [hM', wr_getElem?, ite_eq_left ⟨Int.natCast_nonneg _, rfl⟩, h1, Int.toNat_natCast]
     rfl
-  have ht' : Tree.SameBytes k 1 M (.obj b o) M' (.obj b o) := hM' ▸ text_wr ht (show ck ≠ b by omega)
+  have ht' : Tree.SameBytes k 1 M (.obj b o) M' (.obj b o) := hM' ▸ text_wr ht
+      (show ck ≠ b by omega)
   have hkeys : Arr KeyAt 8 (Own lo kb l vp (.obj ck 0)) b o k lo M' (.obj ck 0) ks := by
-    refine h.keys.step (by decide) hO ht' (Nat.le_refl _) (fun _ _ hi => hi) fun c' hc' blk' hb' => ?_
+    refine h.keys.step (by decide) hO ht' (Nat.le_refl _) (fun _ _ hi => hi) fun c' hc' blk' hb' =>
+        ?_
     cases hc'
     rw [h1] at hb'
     cases hb'
@@ -709,7 +719,8 @@ theorem ListAt.put_val {cv : Nat} {v : α} {rs : List (Ptr × Nat)}
   have hvals : Arr R 16 (Own lo kb l (.obj cv 0) kp) b o k' lo M' (.obj cv 0) vs :=
     h.vals.step (by decide) hO ht hkk (fun _ _ hi => hi) hvb
   have hkeys : Arr K 8 (Own lo kb l (.obj cv 0) kp) b o k' lo M' kp ks := by
-    refine h.keys.step (by decide) hO ht hkk (fun _ _ hi => hi) fun c hc => kept_block hk fun hx => ?_
+    refine h.keys.step (by decide) hO ht hkk (fun _ _ hi => hi) fun c hc => kept_block hk fun hx =>
+        ?_
     subst hc
     have h1 := h.vne cv rfl
     rcases h.keys.ptr with h2 | ⟨c', h2, h3, -⟩
@@ -736,8 +747,10 @@ theorem ListAt.put_val {cv : Nat} {v : α} {rs : List (Ptr × Nat)}
 
 /-- The list just made: no value, no array. -/
 theorem listAt_new {x : Block} (hd : x.data = Array.replicate 24 (.byte 0)) (hal : x.align = 16)
-    (hl : x.live = true) (hro : x.readonly = false) (hkd : x.kind = .talloc) (hlo : lo ≤ kb) (hkb : kb < M.blocks.size) :
-    ListAt R K { M with blocks := M.blocks.push x } lo kb b o k M.blocks.size .null .null [] [] := by
+    (hl : x.live = true) (hro : x.readonly = false) (hkd : x.kind = .talloc) (hlo : lo ≤ kb)
+        (hkb : kb < M.blocks.size) :
+    ListAt R K { M with blocks := M.blocks.push x } lo kb b o k M.blocks.size .null .null [] [] :=
+        by
   have hn : ({ M with blocks := M.blocks.push x } : Mem).blocks[M.blocks.size]? = some x :=
     Array.getElem?_push_size
   have hf : ∀ {β : Type} [CVal β] (o : Int) (y : β), 0 ≤ o → o + CVal.size β ≤ 24 →
@@ -798,14 +811,16 @@ theorem ListAt.node {Rv : Mem → Ptr → β → Prop} {v : β} {t : U32} {p : P
   have hO : KeptBut (Own lo kb l vp kp) M m' := keptBut_mono hk fun i _ hi => .inl hi
   have hT := sameBytes_right ht
   have hvals : Arr (Tree.Holds S) 16 (Own lo kb l vp kp) b o k lo m' vp vs :=
-    h.vals.step (by decide) hO ht (Nat.le_refl _) (fun _ _ hi => hi) fun c hc => kept_block hk fun hx => by
+    h.vals.step (by decide) hO ht (Nat.le_refl _) (fun _ _ hi => hi) fun c hc => kept_block hk fun
+        hx => by
       subst hc
       rcases h.vals.ptr with h2 | ⟨c', h2, h3, -⟩
       · cases h2
       · cases h2
         omega
   have hkeys : Arr K 8 (Own lo kb l vp kp) b o k lo m' kp ks :=
-    h.keys.step (by decide) hO ht (Nat.le_refl _) (fun _ _ hi => hi) fun c hc => kept_block hk fun hx => by
+    h.keys.step (by decide) hO ht (Nat.le_refl _) (fun _ _ hi => hi) fun c hc => kept_block hk fun
+        hx => by
       subst hc
       rcases h.keys.ptr with h2 | ⟨c', h2, h3, -⟩
       · cases h2

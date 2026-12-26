@@ -716,9 +716,10 @@ fn compared(word: &str, e: &str) -> String {
 }
 
 /// The operation of one line of a body ([`ops`]); none for a line that
-/// only closes a block.
+/// only closes a block, or that starts or ends a group of functions that
+/// call each other, which the parser leaves in the body before it.
 fn op(line: &str) -> Option<String> {
-    if line.is_empty() || line.starts_with(": M ") {
+    if matches!(line, "" | "mutual" | "end") || line.starts_with(": M ") {
         return None;
     }
     if line == loops::FUEL_LOOP {

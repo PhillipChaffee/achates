@@ -225,11 +225,13 @@ theorem Two.scalar {α β γ : Type} [CVal β] [CVal γ] {R : Mem → Ptr → α
     ⟨by have := h.bs_lt; omega, by have := h.bs_lt; omega⟩
     ⟨by have := h.b_lt; omega, by have := h.b_lt; omega⟩
   have hkd := hk bd (by omega) (by omega)
-  exact ⟨h1, M1, h2, M2, h3, M', h4, hA'.gives ((accessOk_local hkd _ _ _ _).mpr hd2) rfl h.from_ rfl
+  exact ⟨h1, M1, h2, M2, h3, M', h4, hA'.gives ((accessOk_local hkd _ _ _ _).mpr hd2) rfl h.from_
+      rfl
     (stays_low hal.2 hR (Tree.fieldIs_local hkd h82) (Tree.fieldIs_local hkd h0))⟩
 
 /-- The next reader is ready, for the same node. -/
-theorem Two.ready {init : Achates.M Unit} {ctx : Ptr} (h : Two m bs os bd od b o s es M pz.val pu.val)
+theorem Two.ready {init : Achates.M Unit} {ctx : Ptr} (h : Two m bs os bd od b o s es M pz.val
+    pu.val)
     (h0 : Ready init m ctx (.obj bd od) (.obj bs os) b o s pz) (hk : Keeps init)
     (hr : ∀ r ∈ es, NotStatic init r.1) :
     Ready init M ctx (.obj bd od) (.obj bs os) b o s pu :=
@@ -383,11 +385,13 @@ theorem word_nz : (∀ j, 0 ≤ j → j < 0 + 4 → Loop.cat wordNull j ≠ 0#u8
   refine ⟨?_, ?_, ?_⟩ <;> intro j _ hj <;> interval_cases j <;> decide
 
 /-- The port's rest of the text from the cursor. -/
-theorem port_rest {S : Aeneas.Std.Slice Aeneas.Std.U8} {p : Aeneas.Std.Usize} (h : p.val ≤ S.length) :
+theorem port_rest {S : Aeneas.Std.Slice Aeneas.Std.U8} {p : Aeneas.Std.Usize} (h : p.val ≤ S.length)
+    :
     ∃ t : Aeneas.Std.Slice Aeneas.Std.U8, t.val = S.val.drop p.val ∧
       Aeneas.Std.core.slice.index.Slice.index
         (Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice Aeneas.Std.U8) S
-          { start := Aeneas.Std.core.cmp.impls.OrdUsize.min p (Aeneas.Std.Slice.len S) } = .ok t := by
+          { start := Aeneas.Std.core.cmp.impls.OrdUsize.min p (Aeneas.Std.Slice.len S) } = .ok t :=
+              by
   have hm : Aeneas.Std.core.cmp.impls.OrdUsize.min p (Aeneas.Std.Slice.len S) = p := by
     unfold Aeneas.Std.core.cmp.impls.OrdUsize.min
     rw [ite_eq_right]
@@ -435,13 +439,15 @@ theorem port_literal {S : Aeneas.Std.Slice Aeneas.Std.U8} {p : Aeneas.Std.Usize}
 
 /-- The byte is `-` or a digit's: C's tests and the port's. -/
 theorem digit_test (x : Aeneas.Std.U8) :
-    (decide (SInt.toS 32 (Loop.cI8 x) ≥ (48 : I32)) && decide (SInt.toS 32 (Loop.cI8 x) ≤ (57 : I32)))
+    (decide (SInt.toS 32 (Loop.cI8 x) ≥ (48 : I32)) && decide (SInt.toS 32 (Loop.cI8 x) ≤
+        (57 : I32)))
       = decide (x ≥ 48#u8 ∧ x ≤ 57#u8) := by
   obtain ⟨x⟩ := x
   revert x
   decide
 
-theorem run_live_ge {M : Mem} {b : Nat} {o : Int} {t : List Aeneas.Std.U8} (h : Region M (.obj b o) t)
+theorem run_live_ge {M : Mem} {b : Nat} {o : Int} {t : List Aeneas.Std.U8} (h : Region M (.obj b o)
+    t)
     (x y : Nat) :
     (Ptr.ge (.obj b (o + (x : Int))) (.obj b (o + (y : Int)))).run M = .ok (decide (x ≥ y), M) ∧
     (Ptr.gt (.obj b (o + (x : Int))) (.obj b (o + (y : Int)))).run M = .ok (decide (x > y), M) := by
@@ -520,7 +526,8 @@ theorem Nums.back_int (h : Nums m bs os bd od b o s be oe M p0 p x y) :
 
 theorem Nums.back_flt (h : Nums m bs os bd od b o s be oe M p0 p x y) :
     ∃ M1, (Mem.store (.obj (m.blocks.size + 1) 0) (Ptr.obj b (o + (p : Int)))).run M =
-        .ok ((), M1) ∧ Nums m bs os bd od b o s be oe M1 p0 p x (0#usize : Aeneas.Std.Usize).val := by
+        .ok ((), M1) ∧ Nums m bs os bd od b o s be oe M1 p0 p x (0#usize : Aeneas.Std.Usize).val :=
+            by
   obtain ⟨M1, h1, h2, h3, h4⟩ := h.two.store_local (.inr rfl) (o + (p : Int))
   exact ⟨M1, h1, h2, h.word, h.e_src, h.e_text, Tree.fieldIs_local (h4 _ (by omega)) h.int, h3⟩
 
@@ -657,7 +664,8 @@ end
 /-- A run that ends with a call whose theorem is known. -/
 theorem _root_.Equiv.Sim.last {α γ : Type} {Q : α → Mem → Aeneas.Std.Result γ → Prop}
     {R : α → Mem → γ → Prop}
-    {c : Nat → Achates.M α} {m : Mem} {r : Aeneas.Std.Result γ} (h : Equal R c m r) (hc : FuelMono c)
+    {c : Nat → Achates.M α} {m : Mem} {r : Aeneas.Std.Result γ} (h : Equal R c m r)
+        (hc : FuelMono c)
     (hk : ∀ a m' y, R a m' y → Q a m' (.ok y)) : Sim Q c m r := by
   have := Sim.call_end (P := Q) (k := fun _ a => pure a) h hc rfl
     fun a m' y _ hy => Sim.leaf (hk a m' y hy)

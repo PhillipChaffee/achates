@@ -477,7 +477,8 @@ theorem Sub.read_key {RS : Mem → Ptr → α → Prop} {K : Aeneas.Std.alloc.ve
   refine ⟨x, hx, { h0 with key := fun x' he => ?_ }⟩
   cases he
   have hH := h8.string hx' hq hloc h0.text
-  exact ⟨c, oc, hq, hH.step (keptBut_refl _ _) h0.text (Nat.le_refl _) fun i _ hi => h.list.own_lt hi⟩
+  exact ⟨c, oc, hq, hH.step (keptBut_refl _ _) h0.text (Nat.le_refl _) fun i _ hi => h.list.own_lt
+      hi⟩
 
 theorem addBound_of (h : Sub R m rs bs os b o s0 p0 l M s p vp kp vs ks key)
     (hs : s0.length < allocBound) : vs.length < addBound := by
@@ -574,7 +575,8 @@ theorem Sub.put_key {c : Nat} {x : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
   have hb2 := h.b_lt
   refine ⟨?_, _, (fieldIs_zero.mp h1).2, _, hs, { h with
     at_ := h.at_.wr_slot (n := 8) (.inr hlo) (.inl (by omega)) (.inl (by omega)) (Int.le_refl _)
-      (by rw [h8]), local_ := (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h.local_, list := hL', key := nofun }⟩
+      (by rw [h8]), local_ := (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h.local_, list := hL',
+          key := nofun }⟩
   obtain ⟨blk, h4, h5, -⟩ := hck
   rw [blockOf_eq h4] at hr
   rw [← hn]
@@ -583,7 +585,8 @@ theorem Sub.put_key {c : Nat} {x : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
 /-- The slot after the last value, for the value's reader. -/
 theorem Sub.slot {c : Nat} (h : Sub R m rs bs os b o s0 p0 l M s p (.obj c 0) kp vs ks key)
     (hr : 16 * (vs.length + 1) ≤ (blockOf M c).data.size) :
-    (Ptr.add (.obj c 0) 16 (vs.length : Int)).run M = .ok (.obj c ((16 * vs.length : Nat) : Int), M) ∧
+    (Ptr.add (.obj c 0) 16 (vs.length : Int)).run M = .ok (.obj c ((16 * vs.length : Nat) : Int), M)
+        ∧
       m.blocks.size ≤ c ∧ AccessOk M c ((16 * vs.length : Nat) : Int) 16 8 true := by
   rcases h.list.vals.ptr with h3 | ⟨c', h3, hlo, blk, h4, h5, h6, h7, h8⟩
   · cases h3
@@ -592,7 +595,8 @@ theorem Sub.slot {c : Nat} (h : Sub R m rs bs os b o s0 p0 l M s p (.obj c 0) kp
   refine ⟨run_slot h4 h5 (by omega), hlo, ?_⟩
   unfold AccessOk
   rw [h4]
-  exact ⟨h5, Int.natCast_nonneg _, by omega, fun _ => h7, .inr ⟨by rw [Int.toNat_natCast]; omega, h8⟩⟩
+  exact ⟨h5, Int.natCast_nonneg _, by omega, fun _ => h7, .inr ⟨by rw [Int.toNat_natCast]; omega,
+      h8⟩⟩
 
 /-- After a value was read into that slot: it is the next of the list's,
 once the count is stored. -/
@@ -606,9 +610,11 @@ theorem Sub.put_val {c : Nat} {pu : Aeneas.Std.Usize} {be : Nat} {oe : Int}
     (Mem.load I32 (.obj l 0)).run M' = .ok (SInt.ofInt 32 (vs.length : Int), M') ∧
     ∃ M2, (Mem.store (.obj l 0) (SInt.ofInt 32 ((vs.length + 1 : Nat) : Int) : I32)).run M' =
         .ok ((), M2) ∧
-      Sub R m rs bs os b o s0 p0 l M2 y.2.2.1 y.2.2.2.val (.obj c 0) kp (vs ++ [y.2.1]) ks none := by
+      Sub R m rs bs os b o s0 p0 l M2 y.2.2.1 y.2.2.2.val (.obj c 0) kp (vs ++ [y.2.1]) ks none :=
+          by
   obtain ⟨-, hlo, -⟩ := h.slot hr
-  obtain ⟨hA, h1, h2, h3, h4⟩ := h.call hlo (fun r hr => by rw [List.mem_singleton.mp hr]; exact hin) hG
+  obtain ⟨hA, h1, h2, h3, h4⟩ := h.call hlo (fun r hr => by rw [List.mem_singleton.mp hr]; exact
+      hin) hG
   obtain ⟨-, -, h5, -, -, -, -, -, -, h6⟩ := hG
   have hb1 := h.bs_lt
   have hb2 := h.b_lt

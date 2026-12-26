@@ -255,7 +255,8 @@ theorem At.empty (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : m.blocks.siz
     rw [hz, run_storeBytes_if, ite_eq_left]
     rw [hz8]
     exact hacc1
-  · exact (h.wr_slot (.inr hk) hap hat (Int.le_refl _) (by rw [h8]; omega)).wr_slot (.inr hk) hap hat
+  · exact (h.wr_slot (.inr hk) hap hat (Int.le_refl _) (by rw [h8]; omega)).wr_slot (.inr hk) hap
+      hat
       (by omega) (by rw [hz8]; omega)
   · refine ⟨⟨k, 0, rfl, (accessOk_wr _ _ _ _ _ _ _ _ _).mpr ha'⟩, ?_, ?_, .inl ⟨rfl, rfl⟩,
       fun _ _ _ _ _ h => by cases h⟩

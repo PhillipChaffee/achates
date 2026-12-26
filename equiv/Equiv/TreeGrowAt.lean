@@ -226,7 +226,8 @@ block `bl` that holds `n` elements, whose array was at `q`: the array is
 now the block `b1`, with room for one more element of `E` bytes; the
 list's other members and every block but the list's and the old array's
 are kept; the array is where it was and nothing changed, or it is a new
-block that starts with the old one's bytes. The old array's block, where it is still live, is talloc's. -/
+block that starts with the old one's bytes. The old array's block, where it is still live,
+    is talloc's. -/
 structure Grew (m m1 : Mem) (bl : Nat) (off : Int) (E n : Nat) (q : Ptr) (b1 : Nat) : Prop where
   size_le : m.blocks.size ≤ m1.blocks.size
   kept : KeptOut (fun i => i = bl ∨ parentOf q = some i) (fun i => parentOf q = some i) m m1

@@ -369,7 +369,8 @@ macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:
       Equiv.Held q' x.1.val x.2.val)
     (fun x => x.1.val.length - x.2.val)
     (fun b M _ => ∃ mb q' s fr,
-      Equiv.St (Equiv.Regrow $m ($v).val.length 2 $p $q sb so mb q' y0.2.val s) ($m).blocks.size fr M ∧
+      Equiv.St (Equiv.Regrow $m ($v).val.length 2 $p $q sb so mb q' y0.2.val s) ($m).blocks.size fr
+          M ∧
       (b = (none, true) ∧ y0.1 = none ∧ s = $s ∨
         b = (some true, false) ∧ y0.1 = some s ∧ q' ≠ Achates.Ptr.null))
     (s := ($s, 0#usize))

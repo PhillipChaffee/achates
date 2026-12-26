@@ -310,7 +310,8 @@ variable {init : Achates.M Unit} {m M : Mem} {p q : Ptr} {fr : List Slot} {t : L
   {fp : Nat → Ptr → Ptr → Ptr → List VArg → Achates.M I32}
 
 /-- `bstr_xappend (NULL, p, a)` for a view of the memory now. -/
-theorem Sim.append_view {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx) (hF : Fixed init p)
+theorem Sim.append_view {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx)
+    (hF : Fixed init p)
     (hL : Loose fr) {q1 : Ptr} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (hw : w.val = t)
     (hS : St (Grow init m p q fr.length q1 w.val) m.blocks.size fr M) {a : Agg}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (ha : IsBstr M a s) (hap : TaApart p q1 a)
@@ -350,7 +351,8 @@ theorem Sim.append_str {k : Nat → Unit → Achates.M α} (hx : XappendSpec ini
 
 /-- `bstr_xappend (NULL, p, bstr0 (c))` for a literal. -/
 theorem Sim.append_lit {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx)
-    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
+    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M)
+        {c : Ptr}
     {l : List Aeneas.Std.U8} (hc : Literal init c l) (hs : l.length < allocBound)
     (hroom : (t ++ l).length < 2 * allocBound)
     (hf0 : FuelMono fun f => f0 f c) (hfm : ∀ a, FuelMono fun f => fx f .null p a)
@@ -364,7 +366,8 @@ theorem Sim.append_lit {k : Nat → Unit → Achates.M α} (hx : XappendSpec ini
 
 /-- `bstr_xappend (NULL, p, bstr0 (c))` for a C string of the caller's. -/
 theorem Sim.append_arg {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx)
-    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
+    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M)
+        {c : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (hc : IsCStr m c s) (ha : TaApartPtr p q c)
     (hs : (Loop.cnt s.val).length < allocBound)
     (hroom : (t ++ Loop.cnt s.val).length < 2 * allocBound)
@@ -376,7 +379,8 @@ theorem Sim.append_arg {k : Nat → Unit → Achates.M α} (hx : XappendSpec ini
 
 /-- `bstr_xappend_asprintf (NULL, p, c, ..)` where the port's `vsnprintf`
 gives the text `u`. -/
-theorem Sim.append_text {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec init fp) (hF : Fixed init p)
+theorem Sim.append_text {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec init fp)
+    (hF : Fixed init p)
     (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg}
     {sargs : Aeneas.Std.Slice rmpv_misc.cprintf.PrintfArg}

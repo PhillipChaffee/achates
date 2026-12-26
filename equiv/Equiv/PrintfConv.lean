@@ -68,7 +68,8 @@ theorem conv_c {s i3 : Usize} {x : I32} {o : cprintf.Out} (hf : Loop.cat fmt.val
     (h2 : a2.next.val = a.next.val + 1) (ho : Text o t) (hl : t.length < 2 ^ 22) :
     ∃ o2, cprintf.conversion fmt s i list a o = .ok (.Ok (), i3, a2, o2) ∧
       Text o2 (t ++ [UScalar.cast .U8 (IScalar.hcast .U32 x : U32)]) := by
-  obtain ⟨o1, ho1, ht1⟩ := spec_exists (put_spec ho (UScalar.cast .U8 (IScalar.hcast .U32 x : U32)) hl)
+  obtain ⟨o1, ho1, ht1⟩ := spec_exists (put_spec ho (UScalar.cast .U8 (IScalar.hcast .U32 x : U32))
+      hl)
   refine ⟨o1, ?_, ht1⟩
   unfold cprintf.conversion
   rw [spec_plain hf (.inl rfl)]
@@ -307,7 +308,8 @@ theorem integer_plain {c : U8} (hc : c ≠ 88#u8) {base w : U64} {neg : Bool} {o
     (hb : 1 < base.val) (hb2 : base.val ≤ 16) (ho : Text o t) (hl : t.length + 65 < 2 ^ 22) :
     ∃ o2, cprintf.integer o ⟨false, false, false, false, 32#u8, 0#i32, (-1)#i64, c⟩ base neg w =
         .ok o2 ∧
-      Text o2 (t ++ ((if neg then [45#u8] else []) ++ ((digs base.val w.val).map digit).reverse)) := by
+      Text o2 (t ++ ((if neg then [45#u8] else []) ++ ((digs base.val w.val).map digit).reverse)) :=
+          by
   obtain ⟨d, hd, hdv⟩ := itoa_ok (base := base) (v := w) hb hb2
   have hdl : d.val.length = (digs base.val w.val).length := by rw [hdv]; simp
   have hd1 := digs_length_pos base.val w.val
@@ -336,7 +338,8 @@ theorem integer_plain {c : U8} (hc : c ≠ 88#u8) {base w : U64} {neg : Bool} {o
     obtain ⟨o2, ho2, ht2⟩ := spec_exists (write_spec ht1 (alloc.vec.Vec.deref d) (by
       rw [Tree.deref_val, List.length_append]; simp; omega))
     refine ⟨o2, ?_, ?_⟩
-    · pf_step [Bool.false_eq_true, hc', hd, hk, hk0, hsum, hw1, hw2, hneg0, h00, ite_self, into_wide,
+    · pf_step [Bool.false_eq_true, hc', hd, hk, hk0, hsum, hw1, hw2, hneg0, h00, ite_self,
+        into_wide,
         core.option.Option.is_some, pad_wide_none (w := w2) (by omega),
         pad_wide_none (w := 0#i32) (by decide), ho1, ho2]
     · rw [Tree.deref_val, hdv] at ht2
@@ -345,7 +348,8 @@ theorem integer_plain {c : U8} (hc : c ≠ 88#u8) {base w : U64} {neg : Bool} {o
     obtain ⟨o2, ho2, ht2⟩ := spec_exists (write_spec ho (alloc.vec.Vec.deref d) (by
       rw [Tree.deref_val]; omega))
     refine ⟨o2, ?_, ?_⟩
-    · pf_step [Bool.false_eq_true, hc', hd, hk, hk0, hsum, hw1, hw2, hneg0, h00, ite_self, into_wide,
+    · pf_step [Bool.false_eq_true, hc', hd, hk, hk0, hsum, hw1, hw2, hneg0, h00, ite_self,
+        into_wide,
         core.option.Option.is_some, pad_wide_none (w := w1) (by omega),
         pad_wide_none (w := 0#i32) (by decide), ho2]
     · rw [Tree.deref_val, hdv] at ht2
@@ -383,7 +387,8 @@ theorem integer_zero4 {w : U64} {o : cprintf.Out}
     rw [Tree.deref_val, List.length_append, List.length_replicate]; omega))
   unfold cprintf.integer cprintf.integer_right cprintf.sign_char
   refine ⟨o2, ?_, ?_⟩
-  · pf_step [Bool.false_eq_true, decide_false, hd, hk, hk0, hsum, hw1, hw2, hneg0, ite_self, into_wide,
+  · pf_step [Bool.false_eq_true, decide_false, hd, hk, hk0, hsum, hw1, hw2, hneg0, ite_self,
+      into_wide,
       core.option.Option.is_some, ho1, ho2]
   · rw [Tree.deref_val, hdv] at ht2
     simpa using ht2
@@ -469,7 +474,8 @@ def specF : cprintf.Spec := ⟨false, false, false, false, 32#u8, 0#i32, (-1)#i6
 
 theorem special_ok {o : cprintf.Out} (ho : Text o t) (neg : Bool) (word : Std.Array U8 3#usize)
     (hl : t.length + 4 < 2 ^ 22) :
-    ∃ o2, cprintf.special o specF neg word = .ok o2 ∧ Text o2 (t ++ (signText neg ++ word.val)) := by
+    ∃ o2, cprintf.special o specF neg word = .ok o2 ∧ Text o2 (t ++ (signText neg ++ word.val)) :=
+        by
   have hw : word.to_slice.val = word.val := by simp [Array.to_slice]
   have hwl : word.val.length = 3 := word.property
   have e1 : cprintf.sub 0#i32 1#i64 = .ok (-1)#i32 := sub_small (by decide)
@@ -506,7 +512,8 @@ theorem float_write_ok {o : cprintf.Out} (ho : Text o t) (neg : Bool) (v : alloc
   unfold cprintf.float_write cprintf.sign_char
   cases neg with
   | true =>
-    obtain ⟨w, hw, hwv⟩ := sub_val (w := (-1)#i32) (n := UScalar.hcast IScalarTy.I64 (alloc.vec.Vec.len v))
+    obtain ⟨w, hw, hwv⟩ := sub_val (w := (-1)#i32) (n := UScalar.hcast IScalarTy.I64
+        (alloc.vec.Vec.len v))
       (by rw [hln]; show (_:Int) ≤ -1 - _; omega) (by rw [hln]; show -1 - _ < _; omega)
     have hw0 : w.val ≤ 0 := by rw [hwv, hln]; show -1 - _ ≤ _; omega
     obtain ⟨o1, ho1, ht1⟩ := spec_exists (put_spec ho 45#u8 (by omega))
@@ -520,7 +527,8 @@ theorem float_write_ok {o : cprintf.Out} (ho : Text o t) (neg : Bool) (v : alloc
     · rw [hd0, Tree.deref_val] at ht3
       simpa [signText] using ht3
   | false =>
-    obtain ⟨w, hw, hwv⟩ := sub_val (w := 0#i32) (n := UScalar.hcast IScalarTy.I64 (alloc.vec.Vec.len v))
+    obtain ⟨w, hw, hwv⟩ := sub_val (w := 0#i32) (n := UScalar.hcast IScalarTy.I64
+        (alloc.vec.Vec.len v))
       (by rw [hln]; show (_:Int) ≤ 0 - _; omega) (by rw [hln]; show 0 - _ < _; omega)
     have hw0 : w.val ≤ 0 := by rw [hwv, hln]; show 0 - _ ≤ _; omega
     obtain ⟨o2, ho2, ht2⟩ := spec_exists (write_spec ho v.deref (by rw [Tree.deref_val]; omega))
@@ -625,7 +633,8 @@ theorem text_c {fmt : Slice U8} {list : Slice cprintf.PrintfArg} {x : I32}
     (by decide) (at_val ..) ?_
   refine goes_conv (i1 := at_ 2) (i2 := at_ 3) (a2 := ⟨at_ 1⟩)
     (by rw [hf, at_val]; rfl) (at_val ..)
-    (fun o ho => conv_c (x := x) (by rw [hf, at_val]; rfl) (at_val ..) (by rw [hl]; rfl) (at_val ..) ho
+    (fun o ho => conv_c (x := x) (by rw [hf, at_val]; rfl) (at_val ..) (by rw [hl]; rfl) (at_val ..)
+        ho
       (by decide)) ?_
   exact goes_end (by rw [hf, at_val]; rfl)
 
@@ -671,7 +680,8 @@ theorem text_sfs {fmt : Slice U8} {list : Slice cprintf.PrintfArg} {p : Slice U8
   refine goes_vsnprintf ?_ (by simp only [List.length_append]; omega)
   refine goes_conv (i1 := at_ 1) (i2 := at_ 2) (a2 := ⟨at_ 1⟩)
     (by rw [hf]; rfl) (at_val ..)
-    (fun o ho => conv_s (x := p) (by rw [hf, at_val]; rfl) (at_val ..) (by rw [hl]; rfl) (at_val ..) ho
+    (fun o ho => conv_s (x := p) (by rw [hf, at_val]; rfl) (at_val ..) (by rw [hl]; rfl) (at_val ..)
+        ho
       hp (by simp; omega)) ?_
   refine goes_conv (i1 := at_ 3) (i2 := at_ 4) (a2 := ⟨at_ 2⟩)
     (by rw [hf, at_val]; rfl) (at_val ..)
@@ -758,7 +768,8 @@ theorem format_d_loop1_spec (rev : alloc.vec.Vec U8) :
     refine WP.spec_mono (ih o1 n1 h1' (by omega) (by rw [h2, List.length_append]; simp; omega))
       fun r hr => ?_
     have hlt : k < rev.val.length := by omega
-    have e : rev.val.take (k + 1) = rev.val.take k ++ [rev.val[k]] := (List.take_append_getElem hlt).symm
+    have e : rev.val.take (k + 1) = rev.val.take k ++ [rev.val[k]] := (List.take_append_getElem
+        hlt).symm
     rw [hr, h2, e]
     simp only [h1', List.append_assoc, List.reverse_append, List.reverse_singleton]
 

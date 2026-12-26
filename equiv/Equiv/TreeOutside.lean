@@ -127,7 +127,8 @@ theorem Sim.append_call {c : Nat → Achates.M β} {k : Nat → β → Achates.M
   exact hk M' a ⟨q', y, hyv, hS.grew hF hL hg h1 h2 h3⟩
 
 /-- The end of a function with no locals. -/
-theorem HeldText.grown {y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : HeldText init m p q [] y.val M) :
+theorem HeldText.grown {y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : HeldText init m p q []
+    y.val M) :
     TaGrown m M p q ∧
       ∃ q', TaBstr M p q' y.val ∧ TaFits M q' y.val.length ∧ TaFresh m q q' := by
   obtain ⟨y', hy, M', hrun, hR⟩ := h.left (a := ()) (ps := []) rfl

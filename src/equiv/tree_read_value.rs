@@ -50,7 +50,7 @@ pub(crate) const ONE: &str = "call | call Mem.alloca Mem.alloca do let let let l
     let Mem.store Mem.load Ext.strtod.call let Ext.«__errno_location».call Mem.load if!= \
     Mem.load Mem.store Mem.load Mem.load Ptr.ge if Mem.load Mem.store Ptr.add let Mem.store \
     let Mem.store return Mem.load Mem.load Ptr.gt if!= Mem.load Mem.store Ptr.add let \
-    Mem.store Mem.store return return return Mem.popFrame pure call end";
+    Mem.store Mem.store return return return Mem.popFrame pure call";
 
 /// A function on both sides, by full name.
 #[derive(Debug, Clone, PartialEq, Eq)]

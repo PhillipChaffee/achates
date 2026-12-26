@@ -187,7 +187,8 @@ theorem TaStr.back (h : TaStr m p q v) (hsz : m.blocks.size + 1 ≤ M1.blocks.si
       · exact g3 i hi2 (.inr hqi) hl
       · by_cases hi1 : i < M1.blocks.size
         · obtain ⟨blk', hb', l', -⟩ := g2 i hi1 hqi
-          have hd := hdead i _ (by have := hqs i; rcases hc with hc | hc <;> [omega; exact (hqi hc).elim])
+          have hd := hdead i _ (by have := hqs i; rcases hc with hc | hc <;>
+              [omega; exact (hqi hc).elim])
             (Array.getElem?_eq_getElem hi1)
           rw [e] at hb'
           cases hb'

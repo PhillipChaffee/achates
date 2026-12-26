@@ -299,7 +299,8 @@ theorem char_slice_small {u : Aeneas.Std.U8} {h1 : [u].length = (1#usize : Aenea
 that holds it. -/
 theorem St.local_apart {m mb M : Mem} {n rb : Nat} {ro : Int} {p q q' : Ptr}
     {v : List Aeneas.Std.U8} {s : Aeneas.Std.Slice Aeneas.Std.U8} {fr : List Slot} {a : Agg}
-    {j k0 : Nat} {o : Int} (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hj : j < n)
+    {j k0 : Nat} {o : Int} (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M)
+        (hj : j < n)
     (ha : Agg.get Ptr a 0 = .ok (.obj (m.blocks.size + j) o)) : TaApart p q' a := by
   have hW := hS.world
   refine ⟨fun b o1 b' o' hp hv => ?_, fun b o1 b' o' hq hv => ?_⟩
@@ -318,7 +319,8 @@ theorem St.local_apart {m mb M : Mem} {n rb : Nat} {ro : Int} {p q q' : Ptr}
 local. -/
 theorem St.other_local_regrow {m mb M : Mem} {n rb : Nat} {ro : Int} {p q q' : Ptr}
     {v : List Aeneas.Std.U8} {s t : Aeneas.Std.Slice Aeneas.Std.U8} {fr : List Slot} {a : Agg}
-    {j k0 : Nat} (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (h : IsBstr mb a t) :
+    {j k0 : Nat} (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M)
+        (h : IsBstr mb a t) :
     OtherView (.obj (m.blocks.size + j) 0) a := by
   have h1 := h.other_local (j := j)
   rwa [hS.world.bsize] at h1
