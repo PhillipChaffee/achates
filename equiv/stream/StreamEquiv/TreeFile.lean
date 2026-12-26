@@ -498,38 +498,55 @@ macro_rules | `(tactic| host_side) => `(tactic| host_text)
 macro "file_known" : tactic => `(tactic| try simp only [img, i64_imI64, global_simps, gt_iff_lt, Equiv.StreamGen.withPriv_twice, decide_true, decide_false,
   Bool.false_eq_true, Bool.not_false, Bool.not_true, ite_false, ite_true, $(mkIdent `h_sz):ident])
 
+/-- The end of a round after a read of nothing. -/
+macro "file_end" : tactic => `(tactic| (
+  refine Equiv.Sim.val ?_
+  sim_norm
+  file_known
+  iterate 6 (try (tree_port; file_known))
+  refine Equiv.Sim.port (Equiv.bind_ok_of $(mkIdent `h_rt1) _) ?_
+  first
+    | (refine Equiv.Sim.port ($(mkIdent `h_last) _ _ _ _ _) ?_
+       refine Equiv.Sim.leaf ?_
+       exact $(mkIdent `h_stop) _ _ _ $(mkIdent `hS))
+    | (refine Equiv.Sim.add32 fun c hc _ => ?_
+       rw [show c = $(mkIdent `rt1) by rw [$(mkIdent `h_rt1):ident] at hc; exact (by simpa using hc : _ = _).symm]
+       refine Equiv.Sim.leaf ?_
+       exact $(mkIdent `h_on) _ _ _ $(mkIdent `hfd) $(mkIdent `hS))))
+
+/-- A call outside in the rest of a round: it changes no memory of the program's. -/
+macro "file_call" : tactic => `(tactic| (
+  host_call
+  first
+    | (rintro x M4 ⟨y, h4⟩ - ⟨hq, h_same⟩
+       try dsimp only at h_same ⊢
+       subst h_same
+       replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq
+       cases y)
+    | (rintro x M4 h4 - hq
+       try dsimp only at hq ⊢
+       replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq)
+  all_goals file_known))
+
+/-- `p->appending = true;`. -/
+macro "file_grows" : tactic => `(tactic| (
+  obtain ⟨_, -, -, -, -, M5, h_run, $(mkIdent `hS)⟩ := ($(mkIdent `hS)).file_at $(mkIdent `h_fn)
+  refine Equiv.Sim.step h_run ?_
+  try dsimp only at $(mkIdent `hS):ident
+  file_known))
+
 /-- The rest of a round after a read of nothing, where the members of the `priv` that are tested are known. -/
-macro "file_run1" : tactic => `(tactic| first
-  | (refine Equiv.Sim.val ?_
-     sim_norm
-     file_known
-     iterate 6 (try (tree_port; file_known))
-     refine Equiv.Sim.port (Equiv.bind_ok_of $(mkIdent `h_rt1) _) ?_
-     first
-       | (refine Equiv.Sim.port ($(mkIdent `h_last) _ _ _ _ _) ?_
-          refine Equiv.Sim.leaf ?_
-          exact $(mkIdent `h_stop) _ _ _ $(mkIdent `hS))
-       | (refine Equiv.Sim.add32 fun c hc _ => ?_
-          obtain rfl : $(mkIdent `rt1) = c := by rw [$(mkIdent `h_rt1):ident] at hc; injection hc
-          refine Equiv.Sim.leaf ?_
-          exact $(mkIdent `h_on) _ _ _ $(mkIdent `hfd) $(mkIdent `hS)))
-  | (host_call
-     first
-       | (rintro x M4 ⟨y, h4⟩ - ⟨hq, h_same⟩
-          try dsimp only at h_same ⊢
-          subst h_same
-          replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq
-          cases y)
-       | (rintro x M4 h4 - hq
-          try dsimp only at hq ⊢
-          replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq)
-     all_goals file_known)
-  | (obtain ⟨_, -, -, -, -, M5, h_run, $(mkIdent `hS)⟩ := ($(mkIdent `hS)).file_at $(mkIdent `h_fn)
-     refine Equiv.Sim.step h_run ?_
-     try dsimp only at $(mkIdent `hS):ident
-     file_known)
-  | (file_open; inner_run1
-     file_known)
-  | (tree_port; file_known))
+elab "file_run1" : tactic => Tactic.withoutRecover do
+  simNorm
+  let op ← withMainContext do return (← Equiv.SimTactic.nextOp).bind (·.getAppFn.constName?)
+  match op with
+  | some ``Pure.pure => evalTactic (← `(tactic| file_end))
+  | some ``Achates.Mem.store => evalTactic (← `(tactic| file_grows))
+  | _ =>
+    let s ← saveState
+    try evalTactic (← `(tactic| (file_open; inner_run1; file_known)))
+    catch _ =>
+      s.restore
+      evalTactic (← `(tactic| first | file_call | (tree_port; file_known)))
 
 end Equiv.TreeTactic
