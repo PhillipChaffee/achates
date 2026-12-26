@@ -45,18 +45,20 @@ than `propext`, `Classical.choice` and `Quot.sound`.
 | `misc/` | 106 of 114 | 110 of 114 | 110 of 127 |
 | `stream/` | 75 of 114 | 76 of 114 | 76 of 147 |
 
-**What closed.** The figures are those of this round's full search
-(`--prove`, `--jobs 1`). The heartbeats are the sum over the theorem's
+**What closed.** The figures are those of this round's full searches
+(`--prove`, `--jobs 1`); `misc/`'s are of the search of all 107 theorems
+before the merge of the tree3 round, which the search after it took from
+the cache. The heartbeats are the sum over the theorem's
 file, which first proves the theorems of its callees, each under a
 budget of its own:
 
 | Theorem | Tier | Heartbeats | Seconds | Template |
 | --- | --- | ---: | ---: | --- |
-| `mp_iconv_to_utf8` (`misc/`) | @t1@ | @h1@ | @s1@ | `sims_hand_on.rs`, `Equiv/SimHandOn.lean` |
+| `mp_iconv_to_utf8` (`misc/`) | loop | 4,332,732 | 285.1 | `sims_hand_on.rs`, `Equiv/SimHandOn.lean` |
 | `mp_iconv_to_utf8` (`stream/`) | @t2@ | @h2@ | @s2@ | the same |
-| `bstr_split_utf8` | @t3@ | @h3@ | @s3@ | `sims_split.rs`, `Equiv/SimSplit.lean` |
-| `mp_append_escaped_string` | @t4@ | @h4@ | @s4@ | `sims_unescape.rs`, `Equiv/SimUnescape.lean` |
-| `mp_match_lang` | @t5@ | @h5@ | @s5@ | `sims_match.rs`, `Equiv/SimMatch.lean` |
+| `bstr_split_utf8` | loop | 2,585,165 | 182.7 | `sims_split.rs`, `Equiv/SimSplit.lean` |
+| `mp_append_escaped_string` | loop | 5,622,046 | 428.8 | `sims_unescape.rs`, `Equiv/SimUnescape.lean` |
+| `mp_match_lang` | loop | 2,071,394 | 187.6 | `sims_match.rs`, `Equiv/SimMatch.lean` |
 
 Each template takes a function by how its arguments pass and by the
 exact list of its C side's operations (`sims::ops`), but for the first,
