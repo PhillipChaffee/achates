@@ -1028,7 +1028,12 @@ impl<'a> Linker<'a> {
         let has = self
             .rust
             .is_none_or(|has| has(&worldfn::rust_name(w, port)));
-        (self.world.is_some() && has).then_some(idx)
+        let related = if w.world {
+            self.world.is_some()
+        } else {
+            self.net
+        };
+        (related && has).then_some(idx)
     }
 
     /// The hypothesis name of the contract of `binder` of the library

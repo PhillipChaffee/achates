@@ -16,6 +16,7 @@ use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
 
 mod avio;
+mod ctr;
 
 /// One such goal.
 pub(super) struct Whole {
@@ -42,7 +43,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 1] = [avio::WRITE];
+const WHOLES: [Whole; 2] = [avio::WRITE, ctr::APPLY];
 
 /// The names a text takes from the two sides: `@C@` and `@R@` the two
 /// functions, `@CR@` and `@RR@` their root namespaces, `@NS@` the namespace

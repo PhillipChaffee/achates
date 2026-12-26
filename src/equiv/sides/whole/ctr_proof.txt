@@ -1,0 +1,164 @@
+unfold @C@ @R@
+  @RR@.stream_aes_ctr.apply_keystream_with
+rw [h_p_aes]
+refine Equiv.Sim.equal ?_
+refine Equiv.Sim.step (Equiv.run_alloca_local (by decide)) ?_
+sim_norm
+refine Equiv.Sim.body (ps := [.obj m.blocks.size 0]) ?_
+refine Equiv.Sim.step Equiv.run_undefine_local ?_
+have h_begin := Equiv.unchangedIn_refl (Equiv.withLocal m 4096 1) [(.obj m.blocks.size 0, 4096), (@P2@, s_data.length)]
+have h_room : Equiv.AccessOk (Equiv.withLocal m 4096 1) m.blocks.size 0 4096 1 true := Equiv.withLocal_access
+have h_p := Equiv.add_block h_iv_at
+replace h_iv_at := Equiv.add_withLocal (n := 4096) (al := 1) h_iv_at
+replace h_a := Equiv.fieldIs_withLocal (n := 4096) (al := 1) h_a
+have h_lt : ∀ i, i < m.blocks.size → (Equiv.withLocal m 4096 1).blocks[i]? = m.blocks[i]? := fun _ => Equiv.withLocal_old
+replace h_iv := Equiv.region_frame h_iv h_lt
+replace h_data := Equiv.region_frame h_data h_lt
+obtain ⟨b, o, rfl, h_data_rw⟩ := h_data_rw
+have h_b : b < m.blocks.size := Equiv.accessOk_lt h_data_rw
+replace h_data_rw := (Equiv.accessOk_local (h_lt _ h_b) _ _ _ _).mpr h_data_rw
+obtain ⟨b', o', rfl⟩ : ∃ b o, iv = .obj b o := by
+  obtain ⟨b, o, _, h, -⟩ := h_iv
+  exact ⟨b, o, h⟩
+have h_16 : v_p.iv.val.length = 16 := v_p.iv.property
+have h_field : ∀ M, Equiv.UnchangedIn (Equiv.withLocal m 4096 1) M
+    [(.obj m.blocks.size 0, 4096), (.obj b o, s_data.length)] → Equiv.FieldIs M @P0@ 8 Achates.Ptr a := by
+  intro M h_u
+  refine Equiv.fieldIs_past h_u (n := 32) ?_ (by decide) (by decide) h_a
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · obtain ⟨bp, op, rfl, h_bp⟩ := h_p
+    exact .inl (Nat.ne_of_lt h_bp)
+  · rw [List.mem_singleton.mp hr]
+    exact h_data_apart
+refine Equiv.Sim.step h_iv_at (Equiv.Sim.step (Equiv.run_loadBytes_num h_iv (by omega)) ?_)
+refine Equiv.Sim.bswap64 _ (fun _ => rfl) ?_
+sim_norm
+refine Equiv.Sim.step h_iv_at ?_
+refine Equiv.Sim.step (Equiv.s_add_frame (k := 8) h_iv (fun _ _ => rfl) rfl (by decide) (by omega)) ?_
+refine Equiv.Sim.step (Equiv.run_loadBytes_num (Equiv.Loop.region_drop h_iv 8 (by omega)) (by simp [h_16])) ?_
+refine Equiv.Sim.bswap64 _ (fun _ => rfl) ?_
+sim_norm
+refine Equiv.Sim.lift_ok (a := ⟨@P1@.bv / 16#64⟩) (Equiv.div_16 @P1@) ?_
+refine Equiv.Sim.lift_ok (a := ⟨@P1@.bv % 16#64⟩) (Equiv.rem_16 @P1@) ?_
+sim_norm
+obtain ⟨ks0, h_new, h_ks0⟩ := Equiv.from_elem_len 0#u8 @RR@.stream_aes_ctr.KEYSTREAM_SIZE
+replace h_ks0 : ks0.slice.length = 4096 := h_ks0.trans (by unfold @RR@.stream_aes_ctr.KEYSTREAM_SIZE; rfl)
+obtain ⟨h_off0, h_off1⟩ := Equiv.ctr_offset @P1@.bv
+refine Equiv.Sim.port (r' := @RR@.stream_aes_ctr.apply_keystream_with_loop key s_data
+  ks0 ⟨Equiv.beNum 0 ((v_p.iv.val.drop 0).take 8)⟩ ⟨Equiv.beNum 0 ((v_p.iv.val.drop 8).take 8)⟩
+  (Equiv.u64 ⟨@P1@.bv / 16#64⟩) (Equiv.i32 (Achates.UInt.toS 32 (⟨@P1@.bv % 16#64⟩ : Achates.U64))) (Equiv.i32 @P3@) 0#usize) ?_ ?_
+· have h1 : v_p.iv.to_slice.length = 16 := by simp
+  have hr := fun at' h => Equiv.read_be (f := @RR@.stream_aes_ctr.rb64_loop) (fun p at' v i => by rw [@RR@.stream_aes_ctr.rb64_loop]) v_p.iv.to_slice at' h
+  simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, @RR@.stream_aes_ctr.rb64, h_new,
+    hr 0#usize (by rw [h1]; decide), hr 8#usize (by rw [h1]; decide), Equiv.port_div_16, Equiv.port_rem_16, show v_p.iv.to_slice.val = v_p.iv.val from by simp]
+  rfl
+rw [show v_p.iv.val.take 8 = (v_p.iv.val.drop 0).take 8 from rfl, Equiv.rb64_iv 0 (by decide), Equiv.rb64_iv 8 (by decide)]
+generalize Equiv.beNum 0 ((v_p.iv.val.drop 0).take 8) = hi
+generalize Equiv.beNum 0 ((v_p.iv.val.drop 8).take 8) = lo
+refine Equiv.Sim.loop_end (P := Equiv.Left [.obj m.blocks.size 0] _)
+  (rf := fun (s : Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Achates.U64 × Achates.I32 × Achates.I32 × Aeneas.Std.Usize) =>
+    @RR@.stream_aes_ctr.apply_keystream_with_loop key s.1 s.2.1 ⟨hi⟩ ⟨lo⟩ (Equiv.u64 s.2.2.1) (Equiv.i32 s.2.2.2.1) (Equiv.i32 s.2.2.2.2.1) s.2.2.2.2.2)
+  (s := (s_data, ks0, ⟨@P1@.bv / 16#64⟩, Achates.UInt.toS 32 ⟨@P1@.bv % 16#64⟩, @P3@, 0#usize))
+  (fun b' M s => b'.2.1 = s.2.2.2.2.1 ∧ b'.2.2.1 = s.2.2.1 ∧ b'.2.2.2 = s.2.2.2.1 ∧
+    Equiv.CtrInv (Equiv.withLocal m 4096 1) m.blocks.size b o s_data.length b'.1 s.2.2.2.2.1 s.2.2.2.1 M s.1 s.2.1 s.2.2.2.2.2)
+  (fun s => (Achates.SInt.toInt s.2.2.2.2.1).toNat)
+  (fun _ M r => ∃ y, r = .ok y ∧ y.length = s_data.length ∧
+    Equiv.UnchangedIn (Equiv.withLocal m 4096 1) M [(.obj m.blocks.size 0, 4096), (.obj b o, s_data.length)] ∧
+    Equiv.Region M (.obj b o) y.val)
+  ⟨rfl, rfl, rfl, ⟨by simp, by simp, by simpa using h_len, h_off0, h_off1, h_ks0, rfl, h_begin, h_data⟩⟩ ?_ ?_
+· rintro ⟨dv, lv, ix, of⟩ M ⟨d1, ks, ix', of', lv', at'⟩ ⟨h1, h2, h3, h_inv⟩
+  simp only at h1 h2 h3 h_inv
+  subst h1 h2 h3
+  obtain ⟨rfl, h_at, h_left, h_o0, h_o1, h_ks, h_l1, h_mem, h_bytes⟩ := h_inv
+  simp only
+  rw [@RR@.stream_aes_ctr.apply_keystream_with_loop]
+  sim_norm
+  refine Equiv.Sim.ite_flip (Equiv.not_pos_test lv) (fun _ hq => ?_) (fun _ hq => ?_)
+  · refine Equiv.Sim.leaf ?_
+    exact ⟨d1, rfl, h_l1, h_mem, h_bytes⟩
+  replace hq : 0 < Achates.SInt.toInt lv := hq
+  have h_4096 : Achates.UInt.toS 32 (4096 : Achates.U64) = (4096 : Achates.I32) := rfl
+  rw [h_4096]
+  refine Equiv.Sim.lift Equiv.ssub_undef fun room h_room_eq => ?_
+  have h_room_v := (Equiv.ssub_int h_room_eq).1
+  replace h_room_v : Achates.SInt.toInt room = 4096 - Achates.SInt.toInt of := h_room_v
+  sim_norm
+  rw [show (4096#i32 : Aeneas.Std.I32) = Equiv.i32 (4096 : Achates.I32) from rfl, Equiv.i32_sub h_room_eq,
+    Aeneas.Std.bind_ok, @RR@.stream.min_int]
+  refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+  on_goal 1 =>
+    replace hc : Achates.SInt.toInt room < Achates.SInt.toInt lv := of_decide_eq_true hc
+    rw [if_pos (show Equiv.i32 lv > Equiv.i32 room from hc), h_room_eq]
+    refine Equiv.Sim.lift_ok rfl ?_
+    have h_n := And.intro (show 0 < Achates.SInt.toInt room by omega) (And.intro (le_of_lt hc) (le_of_eq h_room_v))
+  on_goal 2 =>
+    replace hc : Achates.SInt.toInt lv ≤ Achates.SInt.toInt room := Int.not_lt.mp fun h => hc (decide_eq_true h)
+    rw [if_neg (show ¬ Equiv.i32 lv > Equiv.i32 room from Int.not_lt.mpr hc)]
+    have h_n := And.intro hq (And.intro (Int.le_refl (Achates.SInt.toInt lv)) (le_of_le_of_eq hc h_room_v))
+  all_goals
+    obtain ⟨h_n0, h_n1, h_n2⟩ := h_n
+    refine Equiv.Sim.lift Equiv.sadd_undef fun t13 ht13 => ?_
+    have h13 := (Equiv.sadd_int ht13).1
+    refine Equiv.Sim.lift Equiv.sadd_undef fun t14 ht14 => ?_
+    have h14 := (Equiv.sadd_int ht14).1
+    refine Equiv.Sim.lift Equiv.ssub_undef fun t15 ht15 => ?_
+    have h15 := (Equiv.ssub_int ht15).1
+    refine Equiv.Sim.lift Equiv.sdiv_undef fun t16 ht16 => ?_
+    have h_lits : Achates.SInt.toInt (16 : Achates.I32) = 16 ∧ Achates.SInt.toInt (1 : Achates.I32) = 1 := by decide
+    obtain ⟨h16, h_div⟩ := Equiv.sdiv16 ht16 (by omega)
+    have h_15 : (Equiv.i32 t13 + 15#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (Equiv.i32 t15) :=
+      Equiv.i32_add_15 (by omega) (by omega) (by omega)
+    simp only [Aeneas.Std.bind_ok, Equiv.result_bind_ok, Equiv.i32_add ht13, h_15, h_div, Aeneas.Std.lift,
+      Aeneas.Std.alloc.vec.Vec.deref_mut, Aeneas.Std.uncurry_apply_pair, Aeneas.Std.alloc.vec.Vec.deref,
+      @RR@.stream_aes_ctr.counter_blocks, @RR@.stream_aes_ctr.xor_keystream]
+    refine Equiv.Sim.ctr_blocks (hi := ⟨hi⟩) (lo := ⟨lo⟩) (fun _ _ => rfl) (wb := @RR@.stream_aes_ctr.wb64)
+      (fun p at' v h => Equiv.write_be (f := @RR@.stream_aes_ctr.wb64_loop)
+        (fun p at' v i => by rw [@RR@.stream_aes_ctr.wb64_loop]) p at' v h)
+      (loop := @RR@.stream_aes_ctr.counter_blocks_loop)
+      (fun ks high low index blocks i => by
+        rw [@RR@.stream_aes_ctr.counter_blocks_loop]
+        simp only [@RR@.stream_aes_ctr.BLOCKSIZE])
+      h_ks (by omega) (by omega) (Equiv.accessOk_past h_mem h_room) ?_
+    intro _ M1 ks1 h_ks1 h_u1 h_r1
+    have h_c1 := h_u1
+    replace h_u1 := Equiv.unchangedIn_trans h_mem (Equiv.unchangedIn_mono h_u1 (by simp))
+    obtain ⟨q, h_q, h_lq⟩ := h_field M1 h_u1
+    refine Equiv.Sim.step h_q (Equiv.Sim.step h_lq ?_)
+    refine Equiv.Sim.call (@Equiv.Host.aesCrypt@ M1 a _ key t16 ks1 h_key (by omega)
+      (by rw [h_ks1]; omega) h_r1
+      ⟨_, _, rfl, Equiv.accessOk_part (Equiv.accessOk_past h_u1 h_room) (Int.le_refl _) (by omega)⟩)
+      (Equiv.FuelMono.of_const fun _ _ => rfl) ?_
+    intro _ M2 ks2 _ ⟨h_u2, h_ks2, h_r2⟩
+    replace h_ks2 := h_ks2.trans h_ks1
+    replace h_u2 := Equiv.unchangedIn_trans h_c1 (Equiv.unchangedIn_widen h_u2 (n' := 4096) (by omega))
+    have h_d2 : Equiv.Region M2 (.obj b o) d1.val := Equiv.region_past h_u2 (fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact .inl (Nat.ne_of_lt h_b)) h_bytes
+    replace h_u2 := Equiv.unchangedIn_trans h_mem (Equiv.unchangedIn_mono h_u2 (by simp))
+    simp only [Equiv.vec_from_slice]
+    refine Equiv.Sim.ctr_xor (K := 16 * (Achates.SInt.toInt t16).toNat) (at' := at')
+      (loop := @RR@.stream_aes_ctr.xor_keystream_loop)
+      (fun d at' ks off n i => by rw [@RR@.stream_aes_ctr.xor_keystream_loop])
+      (Nat.ne_of_lt h_b) h_r2 h_d2 (h_l1 ▸ Equiv.accessOk_past h_u2 h_data_rw) h_o0 ?_ ?_ ?_ ?_ ?_
+    · omega
+    · rw [h_ks2]; omega
+    · omega
+    · omega
+    intro _ M3 d3 h_l3 h_u3 h_r3
+    rw [h_l1] at h_l3 h_u3
+    replace h_u3 := Equiv.unchangedIn_trans h_u2 (Equiv.unchangedIn_mono h_u3 (by simp))
+    obtain ⟨at1, h_at1, h_atv, h_add⟩ := Equiv.ctr_next (at' := at') h_r3 (le_of_lt h_n0) ((by omega : _ ≤ _).trans (le_of_eq (congrArg Nat.cast h_l3.symm)))
+    refine Equiv.Sim.step h_add ?_
+    refine Equiv.Sim.lift Equiv.ssub_undef fun t37 ht37 => ?_
+    have h37 := (Equiv.ssub_int ht37).1
+    refine Equiv.Sim.leaf (Equiv.Round.yield (d3, ⟨ks2⟩, ix + Achates.SInt.toU 64 t16, 0, t37, at1) ?_ ⟨rfl, rfl, rfl, ?_⟩ ?_)
+    · simp only [h_at1, Equiv.i32_sub ht37, Aeneas.Std.bind_ok, Equiv.result_bind_ok]
+      rfl
+    · refine ⟨rfl, ?_, ?_, le_refl _, (by decide : (0 : Int) < 16), h_ks2, h_l3, h_u3, h_r3⟩ <;> (simp only; omega)
+    · simp only
+      omega
+· rintro _ M ⟨y, hy, hl, hu, hr⟩
+  sim_norm
+  obtain ⟨M', h_pop, h_u, h_r⟩ := Equiv.local_end hu
+  exact Equiv.Sim.leaf ⟨y, hy, M', h_pop, h_u, hl, h_r _ _ _ h_b hr⟩
