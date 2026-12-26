@@ -186,3 +186,57 @@ macro "names_copy " hF:ident &" of " v:term:max &" lists " qs:term:max &" from "
         ⟨$hF, by rw [hj', ha1v], by names_omega, by names_omega⟩ (by names_omega))
   clear $hF
   try clear hH))
+
+open Lean in
+set_option hygiene false in
+/-- A loop of both sides that asks if one of the names of `L` is a given
+one: the port's loop is `loop`, `g` of the answer so far and the place in
+`L`, `h` proves the C side's array of `L`, and `hs` and `ht` say what the
+two arguments of `strcmp` are (`h_from` is `h`, and `hlt'` that the place
+`a` is in `L`). `h_cmp` says which function of the port compares. -/
+macro "names_find " &"from " L:term:max &" by " loop:ident g:term:max &" at " h:term:max
+    &" compare " hs:term:max ht:term:max : tactic => do
+  let eq1 := mkIdent (loop.getId ++ `eq_1)
+  `(tactic| (
+  have h_from := $h
+  have h_stop : ∀ j, $g true j = Aeneas.Std.Result.ok true := by
+    intro j
+    show $loop _ _ _ _ = _
+    rw [$eq1:ident]
+    exact if_pos rfl
+  refine Equiv.Sim.find_loop (σ := Aeneas.Std.Usize) (rg := fun x => $g false x) (s := 0#usize)
+    (fun b : Bool × Achates.I32 => b.1)
+    (fun b x => b.1 = false ∧ Achates.SInt.toInt b.2 = (x.val : Int) ∧ x.val ≤ ($L).val.length)
+    (fun x => ($L).val.length - x.val) ⟨rfl, rfl, Nat.zero_le _⟩ ?_ ?_
+  · rintro ⟨_, j⟩ a ⟨rfl, hj, ha⟩
+    simp only [] at hj ⊢
+    rw [$eq1:ident]
+    try simp only [Equiv.StrList.ptr_ne h_from, ite_true]
+    names_norm
+    names_reads
+    sim_flat []
+    first
+      | sim_if (Equiv.StrList.end_iff h_from ha).trans (not_congr Equiv.usize_lt_slice.symm)
+      | sim_if (Equiv.StrList.end_iff h_from ha).trans (not_congr Equiv.usize_lt_len.symm)
+    · exact Equiv.Sim.leaf (Equiv.Round.done ⟨rfl, rfl⟩)
+    have hlt' : a.val < ($L).val.length := by
+      first
+        | exact Equiv.usize_lt_slice.mp hq
+        | exact Equiv.usize_lt_len.mp hq
+    obtain ⟨a1, ha1, ha1v⟩ := Equiv.usize_next $L hlt'
+    sim_flat [Equiv.row_index $L a hlt', Equiv.list_index $L a hlt', h_cmp]
+    refine Equiv.Sim.once ?_
+    names_norm
+    names_reads
+    refine Equiv.Sim.strcmp $hs $ht (fun y => ?_)
+    names_norm
+    sim_if (Equiv.cI32_zero_iff y)
+    · names_norm
+      sim_flat [ha1, h_stop]
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨rfl, rfl⟩)
+    · names_norm
+      refine Equiv.Sim.next hj (by omega) (fun j' hj' => ?_)
+      names_norm
+      sim_flat [ha1]
+      exact Equiv.Sim.leaf (Equiv.Round.yield a1 rfl
+        ⟨⟨rfl, by rw [hj', ha1v], by omega⟩, rfl⟩ (by omega))))
