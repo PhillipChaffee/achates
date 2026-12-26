@@ -33,15 +33,15 @@ pub(super) fn theorem(object: &str) -> Option<String> {
     Some(format!("{space}.lit_{name}"))
 }
 
-/// The bytes that `Statics.init` gives the literal `object`, as the
+/// The bytes that `Statics.init` gives, in its steps, the literal `object`, as the
 /// emitter lists them, without the NUL.
 fn bytes(defs: &BTreeMap<String, Def>, object: &str) -> Option<Vec<u8>> {
     let (space, block) = object.rsplit_once(".str_")?;
     let start = format!("Mem.allocString {block} [");
-    let init = format!("{space}.init");
+    let statics = format!("{space}.");
     let line = defs
-        .range(init.clone()..)
-        .take_while(|(n, _)| n.starts_with(&init))
+        .range(statics.clone()..)
+        .take_while(|(n, _)| n.starts_with(&statics))
         .flat_map(|(_, d)| d.body.lines())
         .find_map(|l| l.trim().strip_prefix(&start))?;
     let list = line.split_once(']')?.0;
@@ -144,9 +144,9 @@ mod tests {
 
     fn defs() -> BTreeMap<String, Def> {
         lean::parse(
-            "namespace S.Statics\n\ndef init_0 : M Unit := do\n  \
+            "namespace S.Statics\n\ndef alloc_0 : M Unit := do\n  \
              Mem.allocString 4 [110, 117] 3\n  Mem.allocString 41 [] 1\n\n\
-             def init : M Unit := do\n  init_0\n\nend S.Statics\n",
+             def init : M Unit := do\n  alloc_0\n\nend S.Statics\n",
         )
         .into_iter()
         .map(|d| (d.name.clone(), d))

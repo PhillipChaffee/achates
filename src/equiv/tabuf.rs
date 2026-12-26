@@ -14,7 +14,7 @@
 //! and the buffer after is the one before or a block the call made
 //! (`Equiv.TaFresh`), as `Equiv.taGrown_trans` needs to chain two frames.
 
-use super::{Arg, Param};
+use super::{Arg, Param, tastr};
 
 /// The C type of such a parameter.
 const IR: &str = "ptr<struct bstr>";
@@ -23,14 +23,17 @@ const IR: &str = "ptr<struct bstr>";
 const RUST: &str = "alloc.vec.Vec Std.U8";
 
 /// The kind of the C parameter `ir` (Lean type `c_lean`) that the port
-/// takes as `rust`, if it points to a `bstr` the port takes as a vector.
+/// takes as `rust`, if it points to a `bstr`, or to a C string (`tastr`),
+/// the port takes as a vector.
 pub(super) fn arg(c_lean: &str, ir: &str, rust: &str) -> Option<Arg<'static>> {
-    (c_lean == "Ptr" && ir == IR && rust == RUST).then_some(Arg::TaBstr)
+    let bstr = (ir == IR && rust == RUST).then_some(Arg::TaBstr);
+    bstr.or_else(|| tastr::arg(ir, rust, RUST))
+        .filter(|_| c_lean == "Ptr")
 }
 
 /// The Rust type a parameter of this kind comes back as: the vector.
 pub(super) fn back_type(p: &Param<'_>) -> Option<&'static str> {
-    (p.arg == Arg::TaBstr).then_some(RUST)
+    matches!(p.arg, Arg::TaBstr | Arg::TaStr).then_some(RUST)
 }
 
 /// Fails unless the parameters given back (`back`, their indices) are one
@@ -39,14 +42,16 @@ pub(super) fn back_type(p: &Param<'_>) -> Option<&'static str> {
 /// port does not give back.
 pub(super) fn check_given_back(params: &[Param<'_>], back: &[usize]) -> Result<(), String> {
     let buffers: Vec<usize> = (0..params.len())
-        .filter(|&k| params.get(k).is_some_and(|p| p.arg == Arg::TaBstr))
+        .filter(|&k| params.get(k).and_then(back_type).is_some())
         .collect();
     match buffers.as_slice() {
         [] => Ok(()),
         [k] if back == [*k] => Ok(()),
         [k] if !back.contains(k) => Err(format!(
-            "output through a pointer: the port does not give `{}` (`{IR}`) back",
-            params.get(*k).map_or("", |p| p.name)
+            "output through a pointer: the port does not give {} back",
+            params
+                .get(*k)
+                .map_or_else(String::new, |p| format!("`{}` (`{}`)", p.name, p.ir))
         )),
         [_] => Err(
             "a talloc buffer and another output: no frame states both a buffer that grows \
@@ -60,6 +65,9 @@ pub(super) fn check_given_back(params: &[Param<'_>], back: &[usize]) -> Result<(
 /// The binders of such a parameter, the Rust argument it gives, the kind
 /// of its argument for the shape, and the hypothesis it adds, in words.
 pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
+    if p.arg == Arg::TaStr {
+        return tastr::param_text(p);
+    }
     let (n, ir) = (p.name, p.ir);
     (
         format!(
@@ -84,6 +92,9 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
 /// code); the second holds of every vector a loop builds on the way to a
 /// short one.
 pub(super) fn small(p: &Param<'_>) -> (String, String) {
+    if p.arg == Arg::TaStr {
+        return tastr::small(p);
+    }
     let n = p.name;
     (
         format!(
@@ -140,7 +151,9 @@ pub(super) fn heap(p: &Param<'_>, init: &str) -> (String, String) {
 /// (`Equiv.TaApartRef`, `Equiv/Outs.lean`). None for any other pair.
 pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
     let (a, b) = (g.name, o.name);
-    back_type(g)?;
+    if g.arg != Arg::TaBstr {
+        return None;
+    }
     match o.arg {
         Arg::Bstr => Some(format!("Equiv.TaApart {a} q_{a} {b}")),
         Arg::CStr => Some(format!("Equiv.TaApartPtr {a} q_{a} {b}")),
@@ -151,6 +164,9 @@ pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
 
 /// The frame of a call that gives such a parameter back.
 pub(super) fn frame(p: &Param<'_>) -> String {
+    if p.arg == Arg::TaStr {
+        return tastr::frame(p);
+    }
     format!("Equiv.TaGrown m m' {} q_{}", p.name, p.name)
 }
 
@@ -158,11 +174,45 @@ pub(super) fn frame(p: &Param<'_>) -> String {
 /// port's vector, in a buffer that fits its length and is the one before
 /// or a block the call made.
 pub(super) fn back_text(p: &Param<'_>, yk: &str) -> String {
+    if p.arg == Arg::TaStr {
+        return tastr::back_text(p, yk);
+    }
     let n = p.name;
     format!(
         "∃ q', Equiv.TaBstr m' {n} q' {yk}.val ∧ Equiv.TaFits m' q' {yk}.val.length ∧ \
          Equiv.TaFresh m q_{n} q'"
     )
+}
+
+/// For each talloc buffer, where the C side reads static objects, that
+/// the buffer's `struct bstr` is not one of them ([`heap`]); and the
+/// same for a `struct bstr` the C side writes through a pointer beside
+/// one, which it may write before it grows the buffer
+/// (`Equiv.St.regrow_store`).
+pub(super) fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
+    let Some(init) = statics else {
+        return Vec::new();
+    };
+    let buffer = |p: &Param<'_>| matches!(p.arg, Arg::TaBstr | Arg::TaRoom);
+    let beside = params.iter().any(buffer);
+    params
+        .iter()
+        .filter(|p| buffer(p) || (beside && p.arg == Arg::BstrRef))
+        .map(|p| heap(p, init))
+        .collect()
+}
+
+/// For each talloc buffer given back, that the vector the port gives
+/// back for it is short ([`room`]): `call` is the Rust call.
+pub(super) fn rooms(sig: &super::Signature<'_>, call: &str) -> Vec<(String, String)> {
+    sig.back
+        .iter()
+        .enumerate()
+        .filter_map(|(j, &k)| {
+            let p = sig.params.get(k).filter(|p| back_type(p).is_some())?;
+            Some(room(p, call, &super::results::back_part(sig, j)))
+        })
+        .collect()
 }
 
 #[cfg(test)]

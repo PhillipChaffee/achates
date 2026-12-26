@@ -66,7 +66,7 @@ theorem TreeWriter.end {init : Achates.M Unit} {m : Mem} {p q src : Ptr}
     (hr : ∃ y, rmpv_misc.json.json_append v x (i32 ind) = .ok y ∧ TaRoom y.2.val)
     (hsm : ∀ y, rmpv_misc.json.json_append v x (i32 ind) = .ok y →
       y.2.val.length < v.val.length + allocBound) :
-    Equal (fun r m' y => y.1 = i32 r ∧ TaGrown m m' p q ∧
+    Equal (fun r m' y => TaGrown m m' p q ∧ y.1 = i32 r ∧
         ∃ q', TaBstr m' p q' y.2.val ∧ TaFits m' q' y.2.val.length ∧ TaFresh m q q')
       (fun f => c f p src ind) m (rmpv_misc.json.json_append v x (i32 ind)) := by
   obtain ⟨y, hy, hroom⟩ := hr
@@ -85,7 +85,7 @@ theorem TreeWriter.end {init : Achates.M Unit} {m : Mem} {p q src : Ptr}
   refine ⟨n, fun f hf => ?_⟩
   rcases hn f hf with ⟨a, m', h1, _, -, h2, h3⟩ | h1 | ⟨e, -, -, e', h1⟩
   · rw [← hyv] at h3
-    exact .inl ⟨a, m', h1, y, hy, hc.trans h2, h3.grown⟩
+    exact .inl ⟨a, m', h1, y, hy, h3.grown.1, hc.trans h2, h3.grown.2⟩
   · exact .inr (.inl h1)
   · simp at h1
 

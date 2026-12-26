@@ -53,6 +53,7 @@ fn scripted(t: &Writer, params: &[&str], callees: &[&str], objects: &[&str]) -> 
     let c = CSide {
         name: "Misc.J_c.f",
         objects,
+        calls: &["Misc.B_h.view".to_owned()],
         print: PRINT,
     };
     script(t, &site, &c)

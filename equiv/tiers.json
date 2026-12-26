@@ -758,6 +758,20 @@
       ],
       "axioms": "'Equiv.Gen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "json_append": {
+      "key": "9ef85f014f4c7fc22b365ff65c6ae577c91663e160624e5ced226a9cadf31d31",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2491508,
+          "seconds": 267.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.json_append' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "json_skip_whitespace": {
       "key": "2987af65d704655870aaa6bc98070c568294a35a2fe1bb63c0ae1f0fc595fe29",
       "proved": 5,
@@ -1591,19 +1605,18 @@
       "axioms": "'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "write_json_str": {
-      "key": "8832aa090fbc017de5c7ebdeaed0e9c34ba6e8eddb13d11ed65e916cf0eab450",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "key": "3ad34537872ea2f4fd4271714cc566ae082a746b8b8ffd8dbcb311e16e229eb0",
+      "proved": 5,
       "tries": [
         {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 1549177,
-          "seconds": 78.2,
-          "result": "script step failed: `simp` made no progress",
-          "first_error": "`simp` made no progress\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 338545,
+          "seconds": 113.9,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.write_json_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
     }
   }
 }

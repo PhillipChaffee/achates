@@ -10,10 +10,10 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use super::super::tree_args::theorem;
-use super::super::{Scripted, Sides, printf};
+use super::super::{Scripted, Sides, printf, short_name};
 use super::{Site, ops};
 use crate::equiv::blocks::with_block;
-use crate::equiv::calls;
+use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
@@ -25,6 +25,10 @@ pub(crate) const STRING: &str = "Equiv.SimWriteStr";
 
 /// The module of the template that writes a tagged tree as JSON.
 pub(crate) const TREE: &str = "Equiv.WriteTreeTactic";
+
+/// The module of the templates of a function that appends to the string at
+/// its `char **` argument, and of one that hands its arguments on to it.
+pub(crate) const TALLOC_STRING: &str = "Equiv.SimTaStr";
 
 /// A template: the functions it takes, and how its tactic is called with
 /// the static objects of the C side, in the order it names them.
@@ -41,11 +45,13 @@ struct CSide<'a> {
     name: &'a str,
     /// The static objects its body names, in the order of their first use.
     objects: &'a [&'a str],
+    /// The functions it calls, in the order of their first call.
+    calls: &'a [String],
     /// The hypotheses of the two contracts of `vsnprintf`.
     print: (&'a str, &'a str),
 }
 
-const WRITERS: [Writer; 2] = [
+const WRITERS: [Writer; 4] = [
     Writer {
         module: STRING,
         passed: &[Passed::TaBstr, Passed::CStr],
@@ -57,6 +63,18 @@ const WRITERS: [Writer; 2] = [
         passed: &[Passed::TaBstr, Passed::Tree, Passed::Scalar],
         ops: WRITE_TREE,
         tactic: write_tree,
+    },
+    Writer {
+        module: TALLOC_STRING,
+        passed: &[Passed::TaStr, Passed::Tree, Passed::Scalar],
+        ops: APPEND_STR,
+        tactic: append_str,
+    },
+    Writer {
+        module: TALLOC_STRING,
+        passed: &[Passed::TaStr, Passed::Tree],
+        ops: "let let call return",
+        tactic: handed_on,
     },
 ];
 
@@ -89,6 +107,12 @@ const WRITE_TREE: &str = "call | call let let let Ptr.add Mem.load let let once 
     call let if≥ SInt.add set else set let let loop Mem.load break-if< once if!= call call \
     call if Ptr.add Mem.load Ptr.add Mem.load call call call Ptr.add Mem.load Ptr.add call \
     pure let SInt.add set call call call return return call";
+
+/// What a function does that appends to the string at a `char **`: it makes
+/// a `struct bstr` of the string, hands it to the function that appends,
+/// and stores the buffer's start back.
+const APPEND_STR: &str = "Mem.alloca do let let let Mem.load call Mem.storeAgg call let Mem.load \
+    Mem.store return Mem.popFrame pure";
 
 /// The static objects that `body` names, in the order of their first use,
 /// without the texts of its asserts.
@@ -168,6 +192,28 @@ fn write_tree(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
     Some(t)
 }
 
+/// The call of `sim_append_str`: the callees are the view of a C string
+/// and the function that appends.
+fn append_str(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
+    let (d, p) = (s.param(0)?, s.param(1)?);
+    let ([_, append], Some(view)) = (s.callees, c.calls.first()) else {
+        return None;
+    };
+    Some(format!(
+        "sim_append_str string h_{d} h_{d}_fits v_{d} room h_{d}_room tree h_{p} small h_{p}_small \
+         statics h_statics append h_{} view {view} port {}",
+        append.name, s.rust
+    ))
+}
+
+/// The call of `sim_handed_on`.
+fn handed_on(s: &Site<'_>, _: &CSide<'_>) -> Option<String> {
+    let [callee] = s.callees else {
+        return None;
+    };
+    Some(format!("sim_handed_on h_{}", callee.name))
+}
+
 impl Sides {
     /// The string literals that the C side's writers of trees name.
     pub(in crate::equiv::sides) fn tree_literals(&self) -> BTreeSet<String> {
@@ -177,6 +223,30 @@ impl Sides {
             .flat_map(|d| self.statics(d))
             .filter(|n| short(n).starts_with("str_"))
             .collect()
+    }
+
+    /// The theorems of the functions `c_def` calls ([`Sides::steps_of`]),
+    /// each by its module where that states it as the caller takes it: the
+    /// proof of a writer that calls another holds both in memory
+    /// otherwise.
+    fn imported_steps(&self, c_def: &Def) -> Vec<Summary> {
+        let ns = self.project.namespace();
+        let mut steps = self.steps_of(c_def);
+        for name in calls::callees(c_def, &self.c_defs) {
+            let of = |h: &&mut Summary| h.name == short_name(&name);
+            let Some(h) = steps.iter_mut().find(of) else {
+                continue;
+            };
+            let Some((_, modules, _)) = self.callee_have(&name, true) else {
+                continue;
+            };
+            let stated = self.summary(&name, false).map(|s| s.statement);
+            if stated.as_ref() == Some(&with_block(h).statement) {
+                h.tactic = format!("apply {ns}.{} <;> assumption", h.name);
+                h.imports.extend(modules);
+            }
+        }
+        steps
     }
 
     /// The script of the first of these templates that takes `c_def`.
@@ -192,7 +262,7 @@ impl Sides {
         let t = WRITERS
             .iter()
             .find(|t| t.passed == kinds.as_slice() && t.ops.split_whitespace().eq(done.iter()))?;
-        let callees = self.steps_of(c_def);
+        let callees = self.imported_steps(c_def);
         calls::all_have_theorems(c_def, &callees, &self.c_defs, None).ok()?;
         let statics = self.statics(c_def);
         let site = Site {
@@ -210,6 +280,7 @@ impl Sides {
         let c = CSide {
             name: &c_def.name,
             objects: &objects(&c_def.body, &statics),
+            calls: &calls::callees(c_def, &self.c_defs),
             print: (h, &h_va),
         };
         let script = script(t, &site, &c)?;

@@ -10,7 +10,7 @@
 //! A function that takes a tree without such a buffer is another
 //! template's (`sides/trees.rs`).
 
-use super::{Arg, Param, StructArgs};
+use super::{Arg, Param, StructArgs, tabuf, tastr};
 
 /// The relation of a tagged tree argument, as a statement uses it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,8 +32,20 @@ pub(super) fn arg<'a>(ir: &str, rust: &str, structs: &'a StructArgs) -> Option<A
 }
 
 /// The one talloc buffer of a function that takes a tree.
-fn buffer<'a>(params: &[Param<'a>]) -> Option<&'a str> {
-    params.iter().find(|p| p.arg == Arg::TaBstr).map(|p| p.name)
+fn buffer<'p, 'a>(params: &'p [Param<'a>]) -> Option<&'p Param<'a>> {
+    params.iter().find(|p| tabuf::back_type(p).is_some())
+}
+
+/// What the parameter `b` points to, in words, and the bytes the call
+/// appends to.
+fn buffer_text(b: &Param<'_>) -> (&'static str, String) {
+    match b.arg {
+        Arg::TaStr => ("pointer or of the string", tastr::text(b.name)),
+        _ => (
+            "`struct bstr` or of its `start`",
+            format!("v_{}.val", b.name),
+        ),
+    }
 }
 
 /// Fails for a tree without a talloc buffer beside it, which this template
@@ -67,6 +79,7 @@ pub(super) fn held(params: &[Param<'_>], call: &str) -> Vec<(String, String)> {
     let Some(b) = buffer(params) else {
         return Vec::new();
     };
+    let ((it, bytes), b) = (buffer_text(b), b.name);
     params
         .iter()
         .filter_map(|p| match p.arg {
@@ -84,8 +97,7 @@ pub(super) fn held(params: &[Param<'_>], call: &str) -> Vec<(String, String)> {
                     ),
                     format!(
                         "`{n}` (`{}`) points to the tree `v_{n}`, to some depth, as `{}` relates \
-                         them, with no part of it in the block of `{b}`'s `struct bstr` or of its \
-                         `start`, and with no `double` that is a NaN with its sign bit set: C \
+                         them, with no part of it in the block of `{b}`'s {it}, and with no `double` that is a NaN with its sign bit set: C \
                          prints `-nan` for one, and the C model's `double` has one NaN, without a \
                          sign",
                         p.ir, t.rel
@@ -93,7 +105,7 @@ pub(super) fn held(params: &[Param<'_>], call: &str) -> Vec<(String, String)> {
                 ),
                 (
                     format!(
-                        "(h_{n}_small : ∀ y, {call} = .ok y → y.2.val.length < v_{b}.val.length + \
+                        "(h_{n}_small : ∀ y, {call} = .ok y → y.2.val.length < {bytes}.length + \
                          Equiv.allocBound)"
                     ),
                     format!(

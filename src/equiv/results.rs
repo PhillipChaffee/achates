@@ -144,7 +144,7 @@ fn given_back(
             "bstr",
         ),
         Arg::Cursor => written(cursor::back_text(p, yk), "cursor"),
-        Arg::TaBstr => (None, tabuf::back_text(p, yk), "talloc buffer"),
+        Arg::TaBstr | Arg::TaStr => (None, tabuf::back_text(p, yk), "talloc buffer"),
         Arg::BstrBytes => written(inplace::back_text(p, yk), "bstr's bytes"),
         Arg::IntOut(ty) => written(intout::back_text(p, ty, yk), "integer"),
         Arg::ViewPos => written(viewpos::back_text(&sig.params, p, yk), "position"),
@@ -189,7 +189,7 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
         .back
         .iter()
         .filter_map(|&k| sig.params.get(k))
-        .find(|p| p.arg == Arg::TaBstr)
+        .find(|p| tabuf::back_type(p).is_some())
         .or_else(|| room.map(|(p, _)| p));
     // The frame of a call that also writes the regions `extra`. A call
     // that returns a list it allocated also allocates its strings, under

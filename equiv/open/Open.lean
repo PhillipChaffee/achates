@@ -19,8 +19,6 @@ import Equiv.Assert
 import Equiv.BstrRef
 import Equiv.ByValue
 import Equiv.Entropy
-import Equiv.FrameSteps
-import Equiv.Framed
 import Equiv.Host
 import Equiv.IntOut
 import Equiv.LocalSlot
@@ -32,7 +30,6 @@ import Equiv.OrNull
 import Equiv.Outs
 import Equiv.Parents
 import Equiv.Passes
-import Equiv.Printf
 import Equiv.Several
 import Equiv.SlotFacts
 import Equiv.SlotLoop
@@ -174,20 +171,6 @@ theorem term_disp_width (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.S
       (fun fuel => Misc.Misc.Codepoint_width_c.term_disp_width fuel str max_width cut_pos) m
       (rmpv_misc.codepoint_width.term_disp_width s_str (Equiv.i32 max_width) x_cut_pos) := by
   equiv_tier2m [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_eatstart, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_eatstart0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Codepoint_width_c.is_valid_partial_sequence, Misc.Misc.Codepoint_width_c.term_disp_width, Misc.Misc.Codepoint_width_c.ucdGraphemeDone, Misc.Misc.Codepoint_width_c.ucdGraphemeJoins, Misc.Misc.Codepoint_width_c.ucdLookup, Misc.Misc.Codepoint_width_c.ucdToCharacterWidth, Misc.Statics.g_Misc_Codepoint_width_c_s_joinRules, Misc.Statics.g_Misc_Codepoint_width_c_s_stage0, Misc.Statics.g_Misc_Codepoint_width_c_s_stage1, Misc.Statics.g_Misc_Codepoint_width_c_s_stage2, Misc.Statics.g_Misc_Codepoint_width_c_s_stage3, Misc.Statics.s_Misc_Codepoint_width_c_term_disp_width_ambiguous_width, Misc.Statics.str_37, Misc.Statics.str_38, Misc.Statics.str_39, Misc.Statics.str_40, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_eatstart, rmpv_misc.bstr.bstr_eatstart0, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_startswith, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.codepoint_width.cluster_width, rmpv_misc.codepoint_width.cluster_width.AMBIGUOUS_WIDTH, rmpv_misc.codepoint_width.is_valid_partial_sequence, rmpv_misc.codepoint_width.next_item_width, rmpv_misc.codepoint_width.skip_escape_parameters, rmpv_misc.codepoint_width.tables.S_JOIN_RULES, rmpv_misc.codepoint_width.tables.S_STAGE0, rmpv_misc.codepoint_width.tables.S_STAGE1, rmpv_misc.codepoint_width.tables.S_STAGE2, rmpv_misc.codepoint_width.tables.S_STAGE3, rmpv_misc.codepoint_width.term_disp_width, rmpv_misc.codepoint_width.ucd_grapheme_done, rmpv_misc.codepoint_width.ucd_grapheme_joins, rmpv_misc.codepoint_width.ucd_lookup, rmpv_misc.codepoint_width.ucd_to_character_width, rmpv_misc.common.mp_log2]
-
-/- First error of alloc:
-`simp` made no progress
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Json_c.write_json_str` and `rmpv_misc.json.write_json_str`. Shape: C string and talloc buffer arguments, no result, talloc buffer given back.
-Assumed, each a hypothesis `contract_..`:
-* `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed
-* `vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner -/
-theorem write_json_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (str : Achates.Ptr) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsCStr m str s_str) (h_b_str : Equiv.TaApartPtr b q_b str) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_str_small : s_str.length < Equiv.allocBound) (h_b_room : ∃ y, (rmpv_misc.json.write_json_str v_b s_str) = .ok y ∧ Equiv.TaRoom y.val) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) [Misc.Ext.vsnprintf] (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) :
-    Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ ∃ q', Equiv.TaBstr m' b q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_b q')
-      (fun fuel => Misc.Misc.Json_c.write_json_str fuel b str) m
-      (rmpv_misc.json.write_json_str v_b s_str) := by
-  equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.bstr_xappend_asprintf, Misc.Misc.Bstr_c.bstr_xappend_vasprintf, Misc.Misc.Bstr_c.resize_append, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Json_c.write_json_str, Misc.Statics.g_Misc_Json_c_special_escape, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, Misc.Statics.str_87, Misc.Statics.str_88, Misc.Statics.str_89, Misc.Statics.str_90, Misc.Statics.str_91, Misc.Statics.str_92, Misc.Statics.str_93, Misc.Statics.str_94, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append, rmpv_misc.clib.cstr_at, rmpv_misc.json.hex_digit, rmpv_misc.json.scan_plain, rmpv_misc.json.special_escape, rmpv_misc.json.write_json_str]
 
 /- First error of tier 2m:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown

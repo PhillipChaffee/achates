@@ -396,6 +396,7 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
             | Passed::Cursor
             | Passed::Entry
             | Passed::TaBstr
+            | Passed::TaStr
             | Passed::StrList
             | Passed::VaList
             | Passed::VaArgs => continue,
