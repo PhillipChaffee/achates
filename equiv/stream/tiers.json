@@ -1340,15 +1340,15 @@
       ]
     },
     "stream_read_char_fallback": {
-      "key": "bbe54591a2179fdddb40d90bbbbdcc4e4521efe8d2d1cb494956a7a242d96c0a",
+      "key": "c2600c52ac63ffa0a12c94d1144a59ff6c891fd0f09c0bd25d47505bdd10dd0a",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 3282406,
-          "seconds": 354.1,
+          "heartbeats": 3282394,
+          "seconds": 244.6,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isTrue.isTrue.isFalse.isTrue.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹³ : Stream.Ext.«long(*)(void*,char*,unsigned_long)»\n"
         }
@@ -1385,7 +1385,7 @@
       ]
     },
     "stream_read_partial": {
-      "key": "ca80873b8b65db78e8fa6906d70ec55099014226019f704c45659905bd21bde5",
+      "key": "36c9aa1623c719b1a0adfda922f24e92dfa07f57f4b2f7fe5444ee94b41369a1",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1393,7 +1393,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4005928,
-          "seconds": 296.5,
+          "seconds": 193.0,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1415,7 +1415,7 @@
       ]
     },
     "stream_read_unbuffered": {
-      "key": "96b5a1b05e64d682921e68088eafcfa0d019fbcceffcd9d6854a3772c1dcc278",
+      "key": "f202fc13dd5619d421c8accc6c67a5e23d25c7c8c2b4e7ba4609c6cb3135f02b",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1423,7 +1423,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4016629,
-          "seconds": 348.7,
+          "seconds": 271.7,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1444,7 +1444,7 @@
       "axioms": "'Equiv.StreamGen.stream_rebase_position' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_resize_buffer": {
-      "key": "0368fc170d6f8b6ce9c379d4f6477e52d3b9a1e974a02d07e01bf718ca8be97c",
+      "key": "879706668701d81c620b2636f4bf3878aee005938ce1dc863e9e3a4c079c4f77",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1452,7 +1452,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4006482,
-          "seconds": 326.0,
+          "seconds": 238.7,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1548,14 +1548,14 @@
       ]
     },
     "stream_slice_get_size": {
-      "key": "e860ce14822c865c111b51da32043f6a74cd41b9c26273a1c901547d0dcc6cb7",
+      "key": "c6542f5e94f9cc201d1604282338f83b3cfa63076279576c52d9427db6f7da28",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 2136037,
-          "seconds": 317.2,
+          "heartbeats": 2136038,
+          "seconds": 203.4,
           "result": "proved"
         }
       ],
