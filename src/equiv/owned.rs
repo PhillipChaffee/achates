@@ -192,47 +192,66 @@ pub(crate) struct Around<'a> {
     pub(crate) backend: Option<&'a Backend>,
 }
 
+impl Backend {
+    /// The shape of its function, which has a loop if `loops`.
+    fn shape(&self, loops: bool) -> Shape {
+        match (self.wraps, loops) {
+            (true, false) => Shape::Passes,
+            (true, true) if self.member == "seek" => Shape::Finds,
+            (true, true) => Shape::Strung,
+            (false, false) => Shape::Leaf,
+            (false, true) => Shape::Retries,
+        }
+    }
+}
+
 impl Shape {
     pub(crate) fn of(c: &Def, around: &Around<'_>) -> Self {
-        let replacer = around.ring.replacer;
         let loops = c.body.contains("Fuel.mk fuel");
-        let pointers = c.params.iter().filter(|(_, t)| t == "Ptr").count();
-        let through = |m: &str| around.members.contains(&m);
         if let Some(b) = around.backend {
-            return match (b.wraps, loops) {
-                (true, false) => Self::Passes,
-                (true, true) if b.member == "seek" => Self::Finds,
-                (true, true) => Self::Strung,
-                (false, false) => Self::Leaf,
-                (false, true) => Self::Retries,
-            };
+            return b.shape(loops);
         }
-        if c.name.ends_with(&format!(".{replacer}")) {
-            Self::Replace
-        } else if c.body.contains("Libc.memcpy") {
-            Self::Copy
-        } else if through("write_buffer") && loops {
-            Self::Writes
-        } else if through("fill_buffer") {
-            Self::Fill
-        } else if around.fills && calls(c, replacer) {
-            Self::Grow
-        } else if !loops && c.body.contains("Mem.alloca 1 1\n") {
-            Self::Byte
-        } else if !loops {
-            Self::Steps
-        } else if c.body.contains("Talloc.ta_xrealloc_size ") && c.ret.trim() == "M Agg" {
+        Self::by_act(c, around, loops).unwrap_or_else(|| {
+            if loops {
+                Self::looped(c)
+            } else if c.body.contains("Mem.alloca 1 1\n") {
+                Self::Byte
+            } else {
+                Self::Steps
+            }
+        })
+    }
+
+    /// The shape of a function that works on the ring's bytes itself, calls
+    /// a backend's function, or fills the ring.
+    fn by_act(c: &Def, around: &Around<'_>, loops: bool) -> Option<Self> {
+        let replacer = around.ring.replacer;
+        let through = |m: &str| around.members.contains(&m);
+        let acts = [
+            (c.name.ends_with(&format!(".{replacer}")), Self::Replace),
+            (c.body.contains("Libc.memcpy"), Self::Copy),
+            (through("write_buffer") && loops, Self::Writes),
+            (through("fill_buffer"), Self::Fill),
+            (around.fills && calls(c, replacer), Self::Grow),
+        ];
+        acts.into_iter().find(|(does, _)| *does).map(|(_, s)| s)
+    }
+
+    /// The shape of any other function with a loop, by what the loop is
+    /// over.
+    fn looped(c: &Def) -> Self {
+        let pointers = c.params.iter().filter(|(_, t)| t == "Ptr").count();
+        let counted = |(n, _): &(String, String)| c.body.contains(&format!("{n}_v := "));
+        if c.body.contains("Talloc.ta_xrealloc_size ") && c.ret.trim() == "M Agg" {
             Self::Gathers
         } else if c.body.contains("Mem.alloca ") && c.body.contains("Ptr.add Statics.") {
             Self::Looks
-        } else if pointers < 2 {
-            let counted = c
-                .params
-                .iter()
-                .any(|(n, _)| c.body.contains(&format!("{n}_v := ")));
-            if counted { Self::Skips } else { Self::Fuller }
-        } else {
+        } else if pointers >= 2 {
             Self::Reads
+        } else if c.params.iter().any(counted) {
+            Self::Skips
+        } else {
+            Self::Fuller
         }
     }
 
@@ -565,24 +584,19 @@ impl Form<'_> {
         let mut out = self.r.name.clone();
         let mut numbers = self.numbers();
         for (n, t) in &self.r.params {
-            let arg = if t.contains("host.Host H") {
-                "inst".to_owned()
-            } else if t == "H" {
-                "h".to_owned()
-            } else if t == "stream_h.Stream" {
-                "v_s".to_owned()
-            } else if t == "Slice Std.U8" && self.buffer().is_some() {
-                "s_buf".to_owned()
-            } else if matches!(t.as_str(), "Std.I32" | "Std.I64")
-                && let Some((c, ct)) = numbers.next()
-                && let Some((f, ..)) = image(ct)
-            {
-                format!("({f} {c})")
-            } else {
-                return Err(format!(
-                    "the port's `{n} : {t}` stands for nothing of the C side's"
-                ));
+            let arg = match t.as_str() {
+                t if t.contains("host.Host H") => Some("inst".to_owned()),
+                "H" => Some("h".to_owned()),
+                "stream_h.Stream" => Some("v_s".to_owned()),
+                "Slice Std.U8" => self.buffer().map(|_| "s_buf".to_owned()),
+                "Std.I32" | "Std.I64" => numbers
+                    .next()
+                    .and_then(|(c, ct)| image(ct).map(|(f, ..)| format!("({f} {c})"))),
+                _ => None,
             };
+            let arg = arg.ok_or_else(|| {
+                format!("the port's `{n} : {t}` stands for nothing of the C side's")
+            })?;
             out.push(' ');
             out.push_str(&arg);
         }

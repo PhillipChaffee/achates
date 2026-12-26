@@ -1144,22 +1144,6 @@ impl Sides {
             .unwrap_or_default()
     }
 
-    /// The parameters of the first selection's C function `lean_name`
-    /// whose length its proved theorem bounds: the theorem a call through
-    /// an instance binder takes as a step ([`Sides::linked_summary`]).
-    fn linked_bounds(&self, lean_name: &str) -> Vec<String> {
-        self.proofs
-            .iter()
-            .find(|p| p.c == lean_name)
-            .and_then(|p| {
-                let start = format!("\ntheorem {} ", short_name(&p.theorem));
-                let (_, after) = p.text.split_once(&start)?;
-                let (binders, _) = after.split_once(" :\n    Equiv.Equal")?;
-                Some(super::carry::bounded(binders))
-            })
-            .unwrap_or_default()
-    }
-
     /// What the emitted definitions `linked` gives as values add to a
     /// goal: the ones without a loop are unfolded with the C side, every
     /// one is in its sources; the Rust functions its contracts name stay
