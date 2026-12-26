@@ -58,7 +58,7 @@ budget of its own:
 | `mp_iconv_to_utf8` (`stream/`) | loop | 2,109,888 | 133.9 | the same |
 | `bstr_split_utf8` | loop | 2,585,165 | 182.7 | `sims_split.rs`, `Equiv/SimSplit.lean` |
 | `mp_append_escaped_string` | loop | 5,622,046 | 428.8 | `sims_unescape.rs`, `Equiv/SimUnescape.lean` |
-| `mp_match_lang` | loop | 2,071,394 | 187.6 | `sims_match.rs`, `Equiv/SimMatch.lean` |
+| `mp_match_lang` | loop | 2,071,391 | 230.0 | `sims_match.rs`, `Equiv/SimMatch.lean` |
 
 Each template takes a function by how its arguments pass and by the
 exact list of its C side's operations (`sims::ops`), but for the first,
@@ -168,6 +168,11 @@ which every attempt file imports. The second run of `misc/` had nothing to try;
 that of `stream/` tried again only `ring_copy` and
 `stream_seek_unbuffered`, whose Lean processes the watchdog stops at
 3 GB, as in earlier rounds. Neither changed a theorem.
+`lake build` of both selections' libraries passes. It failed once after
+the searches, on a lemma name that `SimCopy.lean` and `SplitPort.lean`
+both had: no attempt file imports both, so no search can see that, and
+only the build of the root does. The lemma was renamed and
+`mp_match_lang` searched again; its figures are those of that search.
 The two checkers of the table pass on the real code and catch each
 planted bug.
 
