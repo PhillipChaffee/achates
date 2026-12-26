@@ -1,0 +1,339 @@
+import Equiv.HeldNames
+import Equiv.SimKnown
+
+/-!
+# The steps of a function that fills a list of names
+
+What a function does whose memory is `Held` (`Equiv/HeldNames.lean`), as
+rules for `Sim`: a callee's list, a walk over an array of pointers, two
+names compared, a name appended (`MP_TARRAY_APPEND`), a list freed.
+`held_step` looks at the operation the C side does next and applies the
+one rule for it, as `sim_step` does for a function with locals in memory.
+-/
+
+namespace Equiv
+open Achates Tree
+
+section
+variable {α β γ δ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m M : Mem}
+  {r : Aeneas.Std.Result γ}
+
+/-! ## Blocks that run once -/
+
+/-- A loop whose first round is its last: `do .. while (0)`. -/
+theorem Sim.turn {init : β} {body : Nat → Unit → β → Achates.M (ForInStep β)}
+    {k : Nat → β → Achates.M α}
+    (h : Sim (fun x m r => ∃ b, x = .done b ∧ Sim P (fun f => k f b) m r)
+      (fun f => body f () init) m r) :
+    Sim P (fun f => forIn (Fuel.mk f) init (body f) >>= k f) m r :=
+  Sim.loop_alone (σ := Unit) (s := ()) (Inv := fun b M _ => b = init ∧ M = m) (μ := fun _ => 0)
+    (Q := fun b m r => Sim P (fun f => k f b) m r) ⟨rfl, rfl⟩
+    (by
+      rintro b M s ⟨rfl, rfl⟩
+      refine h.mono ?_
+      rintro _ m' ⟨b, rfl, hb⟩
+      exact Round.done hb)
+    fun _ _ h => h
+
+/-! ## Arrays of pointers read -/
+
+/-- `p + k` for an array of pointers at `p`. -/
+def ptrAt (p : Ptr) (k : Nat) : Ptr :=
+  match p with
+  | .obj b o => .obj b (o + (k : Int) * 8)
+  | p => p
+
+theorem StrList.add_ptr {p : Ptr} {l : List NameVec} (h : StrList M p l) {q : I32} {k : Nat}
+    (hq : SInt.toInt q = (k : Int)) (hk : k ≤ l.length) :
+    (Ptr.add p 8 (SInt.toInt q)).run M = .ok (ptrAt p k, M) := by
+  obtain ⟨b, o, rfl⟩ := h.obj
+  exact h.add_at (fun _ _ => rfl) hq hk
+
+theorem StrList.load_ptr {p : Ptr} {l : List NameVec} (h : StrList M p l) {k : Nat}
+    (hk : k ≤ l.length) : (Mem.load Ptr (ptrAt p k)).run M = .ok (strAt M p k, M) := by
+  obtain ⟨b, o, rfl⟩ := h.obj
+  exact h.load_at (fun _ _ => rfl) hk
+
+/-- The name at place `k`, as the port reads it. -/
+theorem StrList.name {p : Ptr} {l : List NameVec} (h : StrList M p l) {k : Nat}
+    (hk : k < l.length) : IsCStr M (strAt M p k) (Aeneas.Std.alloc.vec.Vec.deref l[k]) :=
+  h.cstr (fun _ _ => rfl) k k rfl hk
+
+/-- The array at `p` holds a pointer to each list of `rows`, then NULL. -/
+def RowsAt (m : Mem) (p : Ptr) (rows : List (Aeneas.Std.alloc.vec.Vec NameVec)) : Prop :=
+  (∀ i (h : i < rows.length), ∃ q, FieldIs m p ((8 * i : Nat) : Int) Ptr q ∧
+    StrList m q rows[i].val) ∧
+  FieldIs m p ((8 * rows.length : Nat) : Int) Ptr .null
+
+/-- A stand-in name for a row, to see an array of rows as one of names. -/
+theorem FieldIs.frame {p : Ptr} {k : Int} {x : Ptr} (h : FieldIs m p k Ptr x)
+    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : FieldIs M p k Ptr x := by
+  obtain ⟨t, ht, hl⟩ := id h
+  obtain ⟨b, o, rfl, -, hok⟩ := run_add_ok_obj ht
+  obtain ⟨blk, hb, -⟩ := addOk_live hok
+  exact strList_fieldIs_on (hf b (getElem?_lt hb)) h
+
+theorem RowsAt.frame {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : RowsAt m p rows) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
+    RowsAt M p rows :=
+  ⟨fun i hi => by
+    obtain ⟨q, hq, hl⟩ := h.1 i hi
+    exact ⟨q, hq.frame hf, hl.frame hf⟩, h.2.frame hf⟩
+
+theorem RowsAt.row {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : RowsAt M p rows) {k : Nat} (hk : k < rows.length) : StrList M (strAt M p k) rows[k].val := by
+  obtain ⟨q, hq, hl⟩ := h.1 k hk
+  rw [strAt_of_fieldIs hq]
+  exact hl
+
+theorem RowsAt.field {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : RowsAt M p rows) {k : Nat} (hk : k ≤ rows.length) :
+    FieldIs M p ((8 * k : Nat) : Int) Ptr (strAt M p k) := by
+  rcases Nat.lt_or_ge k rows.length with hlt | hge
+  · obtain ⟨q, hq, -⟩ := h.1 k hlt
+    rw [strAt_of_fieldIs hq]
+    exact hq
+  · obtain rfl : k = rows.length := by omega
+    rw [strAt_of_fieldIs h.2]
+    exact h.2
+
+/-- A pointer read at byte `8 * k` is read at `p + k`. -/
+theorem FieldIs.ptr_runs {p x : Ptr} {k : Nat} (h : FieldIs M p ((8 * k : Nat) : Int) Ptr x)
+    (h0 : ∃ b, p = .obj b 0) : (Ptr.add p 8 (k : Int)).run M = .ok (ptrAt p k, M) ∧
+      (Mem.load Ptr (ptrAt p k)).run M = .ok (x, M) := by
+  obtain ⟨b, rfl⟩ := h0
+  obtain ⟨hok, hl⟩ := (strList_fieldIs_iff M b 0 _ x).mp h
+  have he : (0 + ((8 * k : Nat) : Int)) = 0 + (k : Int) * 8 := by omega
+  rw [he] at hl
+  refine ⟨s_add ?_, hl⟩
+  unfold AddOk at hok ⊢
+  split at hok
+  · rename_i blk hb
+    obtain ⟨h1, h2, h3⟩ := hok
+    push_cast at h2 h3
+    exact ⟨h1, by omega, by push_cast; omega⟩
+  · exact hok.elim
+
+theorem RowsAt.add_ptr {b : Nat} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : RowsAt M (.obj b 0) rows) {q : I32} {k : Nat} (hq : SInt.toInt q = (k : Int))
+    (hk : k ≤ rows.length) :
+    (Ptr.add (.obj b 0) 8 (SInt.toInt q)).run M = .ok (ptrAt (.obj b 0) k, M) := by
+  rw [hq]
+  exact ((h.field hk).ptr_runs ⟨b, rfl⟩).1
+
+theorem RowsAt.load_ptr {b : Nat} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : RowsAt M (.obj b 0) rows) {k : Nat} (hk : k ≤ rows.length) :
+    (Mem.load Ptr (ptrAt (.obj b 0) k)).run M = .ok (strAt M (.obj b 0) k, M) :=
+  ((h.field hk).ptr_runs ⟨b, rfl⟩).2
+
+theorem usize_lt_len {δ : Type} {V : Aeneas.Std.alloc.vec.Vec δ} {n : Aeneas.Std.Usize} :
+    n < Aeneas.Std.alloc.vec.Vec.len V ↔ n.val < V.val.length := by
+  have h2 : (Aeneas.Std.alloc.vec.Vec.len V).val = V.val.length := by simp
+  rw [← h2]
+  exact Iff.rfl
+
+theorem usize_lt_slice {δ : Type} {V : Aeneas.Std.alloc.vec.Vec δ} {n : Aeneas.Std.Usize} :
+    n < Aeneas.Std.Slice.len (Aeneas.Std.alloc.vec.Vec.deref V) ↔ n.val < V.val.length := by
+  have h2 : (Aeneas.Std.Slice.len (Aeneas.Std.alloc.vec.Vec.deref V)).val = V.val.length := by
+    simp [Aeneas.Std.alloc.vec.Vec.deref, Aeneas.Std.Slice.from_val]
+  rw [← h2]
+  exact Iff.rfl
+
+/-- C's test for the NULL at the end of an array, by the array's length. -/
+theorem StrList.end_iff {p : Ptr} {l : List NameVec} (h : StrList M p l) {k : Nat}
+    (hk : k ≤ l.length) : (!(strAt M p k != Ptr.null)) = true ↔ ¬ k < l.length := by
+  rw [h.bne_null _ hk]
+  simp
+
+theorem RowsAt.end_iff {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : RowsAt M p rows) {k : Nat} (hk : k ≤ rows.length) :
+    (!(strAt M p k != Ptr.null)) = true ↔ ¬ k < rows.length := by
+  rcases Nat.lt_or_ge k rows.length with hlt | hge
+  · obtain ⟨b, o, he⟩ := (h.row hlt).obj
+    rw [he]
+    simp [hlt]
+  · obtain rfl : k = rows.length := by omega
+    rw [strAt_of_fieldIs h.2]
+    simp
+
+/-! ## Two names compared -/
+
+theorem Sim.strcmp {p q : Ptr} {s t : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat → I32 → Achates.M α}
+    {rk : Aeneas.Std.I32 → Aeneas.Std.Result γ} (hp : IsCStr M p s) (hq : IsCStr M q t)
+    (hk : ∀ y, Sim P (fun f => k f (cI32 y)) M (rk y)) :
+    Sim P (fun f => Libc.strcmp p q >>= k f) M (rmpv_misc.clib.strcmp s t >>= rk) := by
+  obtain ⟨y, hy, hr⟩ := strcmp_eq hp hq
+  refine Sim.step hr ?_
+  rw [hy, result_bind_ok]
+  exact hk y
+
+theorem cI32_zero_iff (y : Aeneas.Std.I32) : (cI32 y == (0 : I32)) = true ↔ y = 0#i32 := by
+  rw [cI32_beq_zero]
+  simp
+
+theorem cI32_nonzero_iff (y : Aeneas.Std.I32) : (cI32 y != (0 : I32)) = true ↔ ¬ y = 0#i32 := by
+  rw [bne, Bool.not_eq_true', ← Bool.not_eq_true, cI32_zero_iff]
+
+/-! ## The list filled -/
+
+/-- The function has put the names of `v` in its array: `num` of them, at
+`p`. The callees' lists are `qs`. -/
+structure Filled (m : Mem) (qs : List (Nat × List NameVec)) (num : I32) (p : Ptr) (M : Mem)
+    (v : Aeneas.Std.alloc.vec.Vec NameVec) : Prop where
+  held : ∃ n, Held m p v.val n false qs M
+  count : SInt.toInt num = (v.val.length : Int)
+  short : ∀ s ∈ v.val, s.val.length < 2 ^ 12
+  noNul : NoNul v.val
+
+/-- A name as a C string that `talloc_strdup` copies whole. -/
+structure Named (M : Mem) (q : Ptr) (v : NameVec) : Prop where
+  at_ : IsCStr M q v.slice
+  short : v.val.length < 2 ^ 12
+  noNul : ∀ x ∈ v.val, x ≠ ⟨0⟩
+
+theorem StrList.named {k : Nat} {p : Ptr} {l : List NameVec} (h : StrList M p l)
+    (hs : Names k l) {i : Nat} (hi : i < l.length) : Named M (strAt M p i) l[i] :=
+  ⟨(h.at i hi).2, hs.2.1 _ (List.getElem_mem hi), hs.2.2 _ (List.getElem_mem hi)⟩
+
+/-- A string literal of both sides. -/
+theorem Named.of {q : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} {v : NameVec} (h : IsCStr M q s)
+    (hv : v.val = s.val) (hl : s.val.length < 2 ^ 12) (hz : ∀ x ∈ s.val, x ≠ ⟨0⟩) : Named M q v :=
+  ⟨by
+    unfold IsCStr at h ⊢
+    rw [show v.slice.val = s.val from hv]
+    exact h, by rw [hv]; exact hl, by rw [hv]; exact hz⟩
+
+theorem Filled.start {qs : List (Nat × List NameVec)} {v : Aeneas.Std.alloc.vec.Vec NameVec}
+    (h : Held m .null [] 0 false qs M) (hv : v.val = []) : Filled m qs (0 : I32) .null M v :=
+  ⟨⟨0, by rw [hv]; exact h⟩, by rw [hv]; rfl, by rw [hv]; simp, by rw [hv]; intro s hs; cases hs⟩
+
+/-- The middle of an append: the array has room, and the copy is made. -/
+structure Dupped (m : Mem) (qs : List (Nat × List NameVec)) (num : I32) (b : Nat) (q : Ptr)
+    (M : Mem) (v : Aeneas.Std.alloc.vec.Vec NameVec) (x : NameVec) : Prop where
+  held : Held m (.obj b 0) v.val (v.val.length + 1) false qs M
+  under : Under M b q x
+  shortx : x.val.length < 2 ^ 12
+  noNulx : ∀ y ∈ x.val, y ≠ ⟨0⟩
+
+/-- `MP_TARRAY_GROW`, after which the array is there with room for one
+more. -/
+theorem Sim.room {qs : List (Nat × List NameVec)} {num : I32} {p loc : Ptr}
+    {v : Aeneas.Std.alloc.vec.Vec NameVec} {k : Nat → Ptr → Achates.M α}
+    (h : Filled m qs num p M v) (hl : v.val.length < 2 ^ 20)
+    (hk : ∀ b M', Held m (.obj b 0) v.val (v.val.length + 1) false qs M' →
+      Sim P (fun f => k f (.obj b 0)) M' r) :
+    Sim P (fun f => roomC loc f p num >>= k f) M r := by
+  obtain ⟨n, hn⟩ := h.held
+  obtain ⟨b, M', hr, hH⟩ := hn.room h.count hl loc
+  refine Sim.cut (c := fun f => roomC loc f p num) (Q := fun a m' _ => a = .obj b 0 ∧ m' = M')
+    (.inl ⟨1, _, _, fun f hf => ?_, rfl, rfl⟩) ?_
+  · obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
+    exact hr f'
+  · rintro _ _ ⟨rfl, rfl⟩
+    exact hk b _ hH
+
+theorem Sim.dup {qs : List (Nat × List NameVec)} {num : I32} {b : Nat} {q : Ptr}
+    {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Ptr → Achates.M α}
+    (h : Held m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
+    (hk : ∀ q' M', Dupped m qs num b q' M' v x → Sim P (fun f => k f q') M' r) :
+    Sim P (fun f => Talloc.ta_xstrdup (.obj b 0) q >>= k f) M r := by
+  obtain ⟨q', M', hr, hH, hU⟩ := h.dup hx.at_ hx.noNul hx.short
+  exact Sim.step hr (hk _ _ ⟨hH, hU, hx.short, hx.noNul⟩)
+
+/-- The pointer to the copy goes into the array, the port's push. -/
+theorem Sim.put {qs : List (Nat × List NameVec)} {num : I32} {b : Nat} {q : Ptr}
+    {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Unit → Achates.M α}
+    {rk : Aeneas.Std.alloc.vec.Vec NameVec → Aeneas.Std.Result γ}
+    (h : Dupped m qs num b q M v x) (hs : ∀ s ∈ v.val, s.val.length < 2 ^ 12)
+    (hz : NoNul v.val) (hl : v.val.length < 2 ^ 20)
+    (hk : ∀ w M', (∀ num', SInt.toInt num' = ((v.val.length + 1 : Nat) : Int) →
+        Filled m qs num' (.obj b 0) M' w) → w.val.length = v.val.length + 1 →
+      Sim P (fun f => k f ()) M' (rk w)) :
+    Sim P (fun f => Mem.store (.obj b ((8 * v.val.length : Nat) : Int)) q >>= k f) M
+      (Aeneas.Std.alloc.vec.Vec.push v x >>= rk) := by
+  obtain ⟨M', hr, hH⟩ := h.held.put (Nat.le_refl _) h.under
+  obtain ⟨w, hw, hwv⟩ := fill_push v x (by omega)
+  refine Sim.step hr ?_
+  rw [hw, result_bind_ok]
+  have hwl : w.val.length = v.val.length + 1 := by
+    rw [hwv, List.length_append, List.length_singleton]
+  refine hk w M' (fun num' hn => ⟨⟨_, by rw [hwv]; exact hH⟩, by rw [hwl]; exact hn, ?_, ?_⟩) hwl
+  · intro s hs'
+    rw [hwv] at hs'
+    rcases List.mem_append.mp hs' with hs' | hs'
+    · exact hs s hs'
+    · cases List.mem_singleton.mp hs'
+      exact h.shortx
+  · intro s hs'
+    rw [hwv] at hs'
+    rcases List.mem_append.mp hs' with hs' | hs'
+    · exact hz s hs'
+    · cases List.mem_singleton.mp hs'
+      exact h.noNulx
+
+/-- The NULL at the end of the array. -/
+theorem Sim.close {qs : List (Nat × List NameVec)} {b n : Nat} {l : List NameVec}
+    {k : Nat → Unit → Achates.M α} (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n)
+    (hk : ∀ M', Held m (.obj b 0) l n true qs M' → Sim P (fun f => k f ()) M' r) :
+    Sim P (fun f => Mem.store (.obj b ((8 * l.length : Nat) : Int)) Ptr.null >>= k f) M r := by
+  obtain ⟨M', hr, hH⟩ := h.close hn
+  exact Sim.step hr (hk _ hH)
+
+/-- `num++`. -/
+theorem Sim.next {q : I32} {n : Nat} {k : Nat → I32 → Achates.M α}
+    (hq : SInt.toInt q = (n : Int)) (hn : n + 1 < 2 ^ 31)
+    (hk : ∀ q', SInt.toInt q' = ((n + 1 : Nat) : Int) → Sim P (fun f => k f q') M r) :
+    Sim P (fun f => (liftM (SInt.add q 1) : Achates.M I32) >>= k f) M r := by
+  obtain ⟨q', h1, h2⟩ := i32_next hq hn
+  exact Sim.lift_ok h1 (hk q' h2)
+
+/-! ## The callees' lists -/
+
+theorem Sim.names_call {kn : Nat} {p : Ptr} {l : List NameVec} {n : Nat} {e : Bool}
+    {qs : List (Nat × List NameVec)} {H : Type} {c : Nat → Achates.M Ptr}
+    {k : Nat → Ptr → Achates.M α}
+    {rc : Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec NameVec × H)}
+    {rk : Aeneas.Std.alloc.vec.Vec NameVec × H → Aeneas.Std.Result γ}
+    (h : Held m p l n e qs M)
+    (hc : Equal (fun r m' y => NewNames kn M m' r y.1.val) c M rc) (hf : FuelMono c)
+    (hk : ∀ b M' y h', Held m p l n e ((b, y.val) :: qs) M' → Names kn y.val →
+      Sim P (fun f => k f (.obj b 0)) M' (rk (y, h'))) :
+    Sim P (fun f => c f >>= k f) M (rc >>= rk) := by
+  refine Sim.call (R := fun r m' y => NewNames kn M m' r y.1.val) hc hf ?_
+  rintro a M' ⟨y, h'⟩ - hN
+  obtain ⟨b, rfl, hH, hy⟩ := h.call hN
+  exact hk b M' y h' hH hy
+
+theorem Sim.names_free {p : Ptr} {l : List NameVec} {n b : Nat} {e : Bool} {y : List NameVec}
+    {xs ys : List (Nat × List NameVec)} {k : Nat → Unit → Achates.M α}
+    (h : Held m p l n e (xs ++ (b, y) :: ys) M)
+    (hk : ∀ M', Held m p l n e (xs ++ ys) M' → Sim P (fun f => k f ()) M' r) :
+    Sim P (fun f => Talloc.ta_free (.obj b 0) >>= k f) M r := by
+  obtain ⟨M', hr, hH⟩ := h.free
+  exact Sim.step hr (hk _ hH)
+
+/-! ## A loop that fills the list -/
+
+/-- A loop of both sides that appends names, against a loop function of the
+port that returns the list. `val` is the count and the array in the C
+side's state. -/
+theorem Sim.fill_loop {σ : Type} {rg : σ → Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec NameVec)}
+    {rk : Aeneas.Std.alloc.vec.Vec NameVec → Aeneas.Std.Result γ}
+    {qs : List (Nat × List NameVec)} (K : Nat) (num : β → I32) (arr : β → Ptr)
+    (Inv : β → Mem → σ → Prop) (μ : σ → Nat)
+    {body : Nat → Unit → β → Achates.M (ForInStep β)} {k : Nat → β → Achates.M α} {b : β} {s : σ}
+    (hI : Inv b M s)
+    (hbody : ∀ b M s, Inv b M s →
+      Sim (Round (fun b M r => ∃ w, r = rk w ∧ Filled m qs (num b) (arr b) M w ∧ w.val.length ≤ K)
+        (fun s => rg s >>= rk) Inv μ (μ s)) (fun f => body f () b) M (rg s >>= rk))
+    (hk : ∀ b M w, Filled m qs (num b) (arr b) M w → w.val.length ≤ K →
+      Sim P (fun f => k f b) M (rk w)) :
+    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
+  Sim.loop_bind Inv μ _ hI hbody fun b M h => by
+    obtain ⟨w, hw, h1, h2⟩ := h
+    rw [hw]
+    exact hk b M w h1 h2
+
+end
+
+end Equiv
