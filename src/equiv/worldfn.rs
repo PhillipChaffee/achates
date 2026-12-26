@@ -42,8 +42,9 @@ pub(crate) struct WorldFn {
 /// The C callees the port makes as a function of its own.
 /// `docs/research/contract-check/option_parse_check.rs` checks the
 /// contract of `m_option_parse` against mpv's compiled C, and
-/// `aes_check.rs` there that of `av_aes_crypt` against FFmpeg's.
-pub(crate) const WORLD_FNS: &[WorldFn] = &[OPTION_PARSE, AES_CRYPT];
+/// `aes_check.rs` there those of `av_aes_init` and `av_aes_crypt` against
+/// FFmpeg's.
+pub(crate) const WORLD_FNS: &[WorldFn] = &[OPTION_PARSE, AES_CRYPT, AES_INIT];
 
 const AES_CRYPT: WorldFn = WorldFn {
     c: "av_aes_crypt",
@@ -56,6 +57,19 @@ const AES_CRYPT: WorldFn = WorldFn {
             `16 * count` bytes, leaves there the bytes the port's `av_aes_crypt` leaves in its \
             buffer, and writes no other byte of the model's memory (the state at `a` is \
             FFmpeg's own, outside it)",
+};
+
+const AES_INIT: WorldFn = WorldFn {
+    c: "av_aes_init",
+    contract: "Equiv.Host.aesInit",
+    args: "blank ciphers",
+    rust: "aes.av_aes_init",
+    world: false,
+    words: "called as `av_aes_init(a, key, key_bits, 0)` with an `a` that `av_aes_alloc` made \
+            (`blank`) and the port's bytes at `key`, returns a negative number where the port's \
+            `av_aes_init` gives no state; where it gives one, returns a number that is not \
+            negative, and `a` is then that state (`ciphers`); it writes no byte of the model's \
+            memory (the state at `a` is FFmpeg's own, outside it)",
 };
 
 const OPTION_PARSE: WorldFn = WorldFn {

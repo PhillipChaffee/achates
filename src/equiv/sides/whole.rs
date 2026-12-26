@@ -11,11 +11,12 @@
 
 use std::collections::BTreeSet;
 
-use super::{Def, Linked, Reached, Row, Sides, cache, calls, links, sha256, sims};
+use super::{Def, Linked, Reached, Row, Sides, cache, calls, links, sha256, sims, fill};
 use crate::equiv::blocks;
 use crate::equiv::calls::Summary;
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
+use crate::equiv::tree_map_add;
 
 mod avio;
 mod ctr;
@@ -46,14 +47,21 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 4] = [avio::WRITE, ctr::APPLY, icy::ADD_HEADER, icy::PROCESS];
+const WHOLES: [Whole; 5] = [
+    avio::WRITE,
+    ctr::APPLY,
+    ctr::PARSE_URL,
+    icy::ADD_HEADER,
+    icy::PROCESS,
+];
 
 /// The names a text takes from the two sides: `@C@` and `@R@` the two
 /// functions, `@CR@` and `@RR@` their root namespaces, `@NS@` the namespace
 /// of the generated theorems, `@P0@`, `@P1@` .. the C side's parameters,
 /// `@<definition>@` the hypothesis of the contract that definition states,
 /// `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
-/// the order of their first call, and `@E0@`, `@E1@` .. those of the
+/// the order of their first call, `@B0@`, `@B1@` .. the same with the block
+/// of the view each returns ([`blocks::with_block`]), and `@E0@`, `@E1@` .. those of the
 /// functions of the first selection it calls, in that order too, and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
 /// first use.
@@ -94,6 +102,10 @@ fn literals(body: &str) -> Vec<&str> {
     }
     found
 }
+
+/// The module of the tactic that proves where a copied string lies
+/// ([`tree_map_add::with_new_block`]).
+const NEW_BLOCK_MODULE: &str = "Equiv.TreeKey";
 
 /// The module of `own_rules`, and its file.
 const RULES_MODULE: (&str, &str) = ("Equiv.OwnRules", "Equiv/OwnRules.lean");
@@ -190,6 +202,29 @@ impl Sides {
             ("RR".to_owned(), self.project.r_root.clone()),
             ("NS".to_owned(), self.project.namespace()),
         ];
+        let callees = calls::callees(c_def, &self.c_defs);
+        // The theorem of a copied string says which block the copy is in.
+        if w.modules.iter().any(|(m, _)| *m == NEW_BLOCK_MODULE) {
+            for n in &callees {
+                let own = self.summary(n, false);
+                if let Some(new) = own.and_then(|h| tree_map_add::with_new_block(&h)) {
+                    summaries.iter_mut().filter(|h| h.is_of(n)).for_each(|h| *h = new.clone());
+                }
+            }
+        }
+        // The script of a loop that fills an allocation stands here where
+        // its theorem is not proved yet, with the steps it was made with.
+        let filled = |h: &Summary| h.tactic.contains("\nfill_start");
+        let others: Vec<(&str, &str)> = w
+            .modules
+            .iter()
+            .copied()
+            .filter(|m| *m != fill::MODULE)
+            .collect();
+        summaries = summaries
+            .into_iter()
+            .map(|h| if filled(&h) { own_rules(h, &others) } else { h })
+            .collect();
         let params = c_def.params.iter().filter(|(_, ty)| ty != "Nat");
         marks.extend(
             params
@@ -201,9 +236,13 @@ impl Sides {
         }
         let contracts = linked.host.iter().chain(&linked.libc);
         marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));
-        for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
-            if let Some(h) = summaries.iter().find(|h| h.is_of(n)) {
+        for (i, n) in callees.iter().enumerate() {
+            if let Some(h) = summaries.iter_mut().find(|h| h.is_of(n)) {
+                if w.tactic.contains(&format!("@B{i}@")) {
+                    *h = blocks::with_block(h);
+                }
                 marks.push((format!("S{i}"), format!("h_{}", h.name)));
+                marks.push((format!("B{i}"), format!("h_{}", h.name)));
             }
         }
         if w.tactic.contains("@E0@") {

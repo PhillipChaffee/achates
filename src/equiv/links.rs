@@ -867,7 +867,7 @@ impl<'a> Linker<'a> {
                 idx,
             }));
         }
-        if let Some(idx) = calleefn::find(c_name) {
+        if let Some(idx) = calleefn::find(c_name, self.net) {
             return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),

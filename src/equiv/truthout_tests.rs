@@ -80,7 +80,7 @@ fn an_output_written_where_true_against_an_option() {
     assert!(st.text.contains(
         "(fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) \
          (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ \
-         Equiv.BstrIn m' out v.slice) r y)"
+         Equiv.BstrIn m' out v.slice ∧ Equiv.StartNew m m' out) r y)"
     ));
     assert!(st.text.contains("(h_out : Equiv.BstrSlot m out)"));
     assert!(st.text.contains("(h_out_hex : Equiv.OtherView out hex)"));

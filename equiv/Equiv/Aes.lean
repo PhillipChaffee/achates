@@ -31,4 +31,29 @@ def aesCrypt {κ : Type} (ciphers : Ptr → κ → Prop)
         y.length = s.length ∧ Region m' dst (y.val.take (16 * (SInt.toInt n).toNat)))
       (fun _ => f a dst dst n Ptr.null (0 : I32)) m (g k s (Equiv.i32 n))
 
+/-- `av_aes_alloc ()`: a pointer to a new state of FFmpeg's that holds no
+key yet (`blank`), which is not NULL (the model's allocations succeed),
+points to no block of the model's memory, and reads back as itself from a
+member it is stored in; no block of that memory changes. -/
+def aesAlloc (blank : Ptr → Prop) (f : M Ptr) : Prop :=
+  ∀ m : Mem, ∃ a m', f.run m = .ok (a, m') ∧ Unchanged m m' ∧ a ≠ .null ∧
+    (∀ b o, a ≠ .obj b o) ∧
+    CVal.decode (CVal.encode a) = .ok a ∧ blank a
+
+/-- `av_aes_init (a, key, key_bits, 0)` against the port's own
+`av_aes_init`: where `a` is a state `av_aes_alloc` made and `key` points to
+the port's bytes, the C callee returns whenever the port's does and writes
+no byte of the model's memory. It returns a negative number where the
+port's gives no state, and where it gives one, a number that is not
+negative, and `a` is that state (`ciphers`). -/
+def aesInit {κ : Type} (blank : Ptr → Prop) (ciphers : Ptr → κ → Prop)
+    (f : Ptr → Ptr → I32 → I32 → M I32)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 → Aeneas.Std.Result (Option κ)) : Prop :=
+  ∀ (m : Mem) (a key : Ptr) (bits : I32) (s : Aeneas.Std.Slice Aeneas.Std.U8),
+    blank a → Region m key s.val →
+    Equal (fun r m' y => Unchanged m m' ∧ match y with
+        | none => SInt.toInt r < 0
+        | some k => 0 ≤ SInt.toInt r ∧ ciphers a k)
+      (fun _ => f a key bits (0 : I32)) m (g s (Equiv.i32 bits))
+
 end Equiv.Host

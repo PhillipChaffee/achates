@@ -17,6 +17,10 @@ pub(crate) struct CalleeFn {
     pub(crate) c: &'static str,
     /// The contract's definition, applied to the C callee.
     pub(crate) contract: &'static str,
+    /// What the definition takes before the C callee: names that the
+    /// statement of a theorem written out whole binds. Only such a theorem
+    /// takes the contract ([`super::links::Linker::with_net`]).
+    pub(crate) args: &'static str,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
@@ -29,25 +33,46 @@ pub(crate) const AV_FREE: &str = "Equiv.Host.avFree";
 /// `av_free` against the library the build links, and
 /// `docs/research/destructor-check/destructor_check.py` that the emitted C
 /// calls it on what `av_aes_alloc` returned alone.
-pub(crate) const CALLEE_FNS: &[CalleeFn] = &[CalleeFn {
-    c: "av_free",
-    contract: AV_FREE,
-    words: "given NULL or a pointer to no block of the model's memory, returns and writes no \
-            byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is \
-            undefined, on a pointer FFmpeg did not allocate",
-}];
+/// `aes_check.rs` beside them checks the contract of `av_aes_alloc`.
+pub(crate) const CALLEE_FNS: &[CalleeFn] = &[
+    CalleeFn {
+        c: "av_free",
+        contract: AV_FREE,
+        args: "",
+        words: "given NULL or a pointer to no block of the model's memory, returns and writes \
+                no byte of the model's memory (what it frees is FFmpeg's own allocation), or \
+                the C is undefined, on a pointer FFmpeg did not allocate",
+    },
+    CalleeFn {
+        c: "av_aes_alloc",
+        contract: "Equiv.Host.aesAlloc",
+        args: "blank",
+        words: "returns a pointer, not NULL (the model's allocations succeed), to a new state \
+                of FFmpeg's that holds no key yet (`blank`), is no block of the model's \
+                memory and reads back as itself from a member it is stored in, and writes no \
+                byte of that memory",
+    },
+];
 
-/// The index in [`CALLEE_FNS`] of the C callee `c`, if it is one.
-pub(crate) fn find(c: &str) -> Option<usize> {
-    CALLEE_FNS.iter().position(|w| w.c == c)
+/// The index in [`CALLEE_FNS`] of the C callee `c`, if it is one that a
+/// theorem takes, which with `net` is written out whole.
+pub(crate) fn find(c: &str, net: bool) -> Option<usize> {
+    CALLEE_FNS
+        .iter()
+        .position(|w| w.c == c && (net || w.args.is_empty()))
 }
 
 /// The instance binder and the contract `h` of the entry `w`, whose class
 /// is `class`.
 pub(crate) fn assume(w: &CalleeFn, class: &str, h: &str, out: &mut Linked) {
     out.binders.push(format!("[{class}]"));
+    let args = if w.args.is_empty() {
+        String::new()
+    } else {
+        format!(" {}", w.args)
+    };
     out.binders
-        .push(format!("({h} : {} {class}.call)", w.contract));
+        .push(format!("({h} : {}{args} {class}.call)", w.contract));
     out.contracts.push(format!(
         "`{}` (no call of the port stands for it, `{h}`, `{}`) {}",
         w.c, w.contract, w.words
@@ -61,10 +86,10 @@ mod tests {
 
     #[test]
     fn a_contract_on_the_c_callee_alone() {
-        let w = find("av_free")
+        let w = find("av_free", false)
             .and_then(|i| CALLEE_FNS.get(i))
             .expect("a callee");
-        assert_eq!(find("av_malloc"), None);
+        assert_eq!(find("av_malloc", true), None);
         let mut out = Linked::default();
         assume(w, "S.Ext.av_free", "contract_av_free", &mut out);
         assert_eq!(
@@ -87,13 +112,29 @@ mod tests {
     }
 
     #[test]
+    fn a_contract_on_names_the_statement_binds_is_for_a_statement_written_out_whole() {
+        assert_eq!(find("av_aes_alloc", false), None);
+        let w = find("av_aes_alloc", true)
+            .and_then(|i| CALLEE_FNS.get(i))
+            .expect("a callee");
+        let mut out = Linked::default();
+        assume(w, "S.Ext.av_aes_alloc", "h", &mut out);
+        assert_eq!(
+            out.binders.last().map(String::as_str),
+            Some("(h : Equiv.Host.aesAlloc blank S.Ext.av_aes_alloc.call)")
+        );
+    }
+
+    #[test]
     fn every_contract_on_a_callee_alone_is_defined() {
         const DTOR_LEAN: &str = include_str!("../../equiv/Equiv/Dtor.lean");
+        const AES_LEAN: &str = include_str!("../../equiv/Equiv/Aes.lean");
         for w in CALLEE_FNS {
-            let short = w.contract.strip_prefix("Equiv.").expect("in Equiv");
+            let short = w.contract.rsplit('.').next().unwrap_or_default();
             assert!(
-                DTOR_LEAN.contains(&format!("\ndef {short} ")),
-                "no `{}` in Equiv/Dtor.lean",
+                DTOR_LEAN.contains(&format!("\ndef Host.{short} "))
+                    || AES_LEAN.contains(&format!("\ndef {short} ")),
+                "no `{}`",
                 w.contract
             );
         }
