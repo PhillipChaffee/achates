@@ -15,7 +15,7 @@ namespace Equiv
 open Aeneas.Std
 
 /-- `&s[a..]` with `a` in range. -/
-theorem index_from_val {s r : Slice U8} {a : Usize}
+theorem slice_from_ok_val {s r : Slice U8} {a : Usize}
     (h : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice U8) s
       { start := a } = .ok r) : r.val = s.val.drop a.val := by
   simp only [core.slice.index.Slice.index,
@@ -60,7 +60,7 @@ theorem cut_val {s r : Slice U8} {n : I32} (h : rmpv_misc.bstr.bstr_cut s n = .o
   simp only [ite_eq_right (not_neg h0), ite_eq_right (not_past h0 hn), Aeneas.Std.lift,
     Aeneas.Std.bind_ok] at h
   have hv := (hcast_usize_val n (by decide)).1 h0
-  rw [index_from_val h]
+  rw [slice_from_ok_val h]
   exact congrArg (fun k => s.val.drop k) (by omega)
 
 /-- `bstr_splice` of the bytes up to a count that is in the view. -/
