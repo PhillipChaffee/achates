@@ -25,7 +25,8 @@ port keeps the parts as pairs of a start and a length.
   as it was.
 * `PartsAt m s l d`: the first elements of `d` are the views of the
   caller's memory that the pairs `l` cut out of `s`.
-* `sim_parts` is the script.
+
+`Equiv/SimMatch.lean` has the script that uses them.
 -/
 
 namespace Equiv

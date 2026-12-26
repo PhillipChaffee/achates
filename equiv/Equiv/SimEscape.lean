@@ -148,10 +148,6 @@ theorem ite_or {α : Sort _} {p q : Prop} [Decidable p] [Decidable q] {a b : α}
 
 /-! ## Casts -/
 
-/-- `(uint32_t)` of a `long long`. -/
-theorem hcast_u32 (t : I64) :
-    Aeneas.Std.IScalar.hcast .U32 (i64 t) = u32 (SInt.toU 32 t) := rfl
-
 /-- `(char)` of a `long long`, as the port's byte. -/
 theorem hcast_char (t : I64) :
     (Aeneas.Std.IScalar.hcast .U8 (i64 t)).bv = (SInt.toS 8 t).bv := rfl
@@ -208,13 +204,6 @@ theorem len_not_lt {s : Aeneas.Std.Slice Aeneas.Std.U8} {u : Aeneas.Std.Usize} {
   have h1 : ¬ (Aeneas.Std.Slice.len s).val < u.val := h
   rw [Loop.slice_len_val, hk] at h1
   omega
-
-/-- What a passed test of `s.len >= u` leaves. -/
-theorem len_ge {s : Aeneas.Std.Slice Aeneas.Std.U8} {u : Aeneas.Std.Usize} {k : Nat}
-    (h : Aeneas.Std.Slice.len s ≥ u) (hk : u.val = k) : k ≤ s.val.length := by
-  have h1 : u.val ≤ (Aeneas.Std.Slice.len s).val := h
-  rw [Loop.slice_len_val, hk] at h1
-  exact h1
 
 /-- `p[i]` of a view, for an index that is a number. -/
 theorem St.load_byte_at {W : Mem → Prop} {m : Mem} [Quiet W m] {k : Nat} {fr : List Slot} {M : Mem}

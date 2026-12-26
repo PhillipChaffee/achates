@@ -106,7 +106,7 @@ fn the_callees_theorem_says_where_an_allocated_result_lies() {
     assert_eq!(fresh.tactic, h.tactic);
     // Another selection's theorem does not say it: that selection's script
     // proves it.
-    let mut theirs = h.clone();
+    let mut theirs = h;
     theirs.tactic = "apply G.f <;> assumption".to_owned();
     theirs.restated = Some("rw [e]\nt".to_owned());
     let fresh = with_fresh(theirs);

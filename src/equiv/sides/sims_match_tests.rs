@@ -41,7 +41,7 @@ fn with_unported(name: &str) -> impl Fn(&str) -> String {
 
 /// The name a call uses of the function `def` defines.
 fn def_name(def: &str) -> String {
-    let name = def.trim_start().split_whitespace().nth(1);
+    let name = def.split_whitespace().nth(1);
     name.unwrap_or_default()
         .trim_start_matches("Misc.")
         .to_owned()
