@@ -26,6 +26,7 @@ import Equiv.TreeCall
 import Equiv.TreeGrow
 import Equiv.TreeGrowAt
 import Equiv.TreeKey
+import Equiv.TreeMade
 import Equiv.TreeMap
 import Equiv.TreeSet
 
@@ -48,7 +49,7 @@ theorem node_map_add_int64.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_init`, for the proof of `node_map_add_int64`. -/
-theorem node_map_add_int64.callee_node_init (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (format : Achates.I32) (parent : Achates.Ptr) (v_parent : Option rmpv_misc.node.MpvNode) (h_parent : Equiv.OrNull Equiv.IsNull (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m) parent v_parent) : Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.MadeAt (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m m' dst y) (fun fuel => Misc.Misc.Node_c.node_init fuel dst format parent) m (rmpv_misc.node.node_init v_dst (Equiv.i32 format) v_parent) := by
+theorem node_map_add_int64.callee_node_init (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (format : Achates.I32) (parent : Achates.Ptr) (v_parent : Option rmpv_misc.node.MpvNode) (h_parent : Equiv.OrNull Equiv.IsNull (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m) parent v_parent) : Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.MadeAt (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m m' dst y ∧ ∀ Z, Equiv.Gen.Own_mpv_node m' dst y Z) (fun fuel => Misc.Misc.Node_c.node_init fuel dst format parent) m (rmpv_misc.node.node_init v_dst (Equiv.i32 format) v_parent) := by
   obtain ⟨b_dst, o_dst, rfl, h_dst⟩ := h_dst
   have h_dst_lt := Equiv.accessOk_lt h_dst
   rcases v_parent with _ | v
@@ -58,45 +59,63 @@ theorem node_map_add_int64.callee_node_init (m : Achates.Mem) (h_statics : Equiv
     by_cases h_tag_0 : format.bv = 0#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_0
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_0 : ¬ Equiv.i32 format = 0#i32 := fun e => h_tag_0 (congrArg (·.bv) e)
     by_cases h_tag_1 : format.bv = 1#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_1
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_1 : ¬ Equiv.i32 format = 1#i32 := fun e => h_tag_1 (congrArg (·.bv) e)
     by_cases h_tag_3 : format.bv = 3#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_3
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_3 : ¬ Equiv.i32 format = 3#i32 := fun e => h_tag_3 (congrArg (·.bv) e)
     by_cases h_tag_4 : format.bv = 4#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_4
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_4 : ¬ Equiv.i32 format = 4#i32 := fun e => h_tag_4 (congrArg (·.bv) e)
     by_cases h_tag_5 : format.bv = 5#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_5
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_5 : ¬ Equiv.i32 format = 5#i32 := fun e => h_tag_5 (congrArg (·.bv) e)
     by_cases h_tag_7 : format.bv = 7#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_7
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_7 : ¬ Equiv.i32 format = 7#i32 := fun e => h_tag_7 (congrArg (·.bv) e)
     by_cases h_tag_8 : format.bv = 8#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_8
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_8 : ¬ Equiv.i32 format = 8#i32 := fun e => h_tag_8 (congrArg (·.bv) e)
     by_cases h_tag_9 : format.bv = 9#32
     · obtain rfl := Equiv.sint_eq_of_bv h_tag_9
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     have r_tag_9 : ¬ Equiv.i32 format = 9#i32 := fun e => h_tag_9 (congrArg (·.bv) e)
     equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-    all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+    all_goals first
+      | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
   · obtain ⟨d, h_rel⟩ := h_parent
     cases d with
     | zero => exact h_rel.elim
@@ -109,45 +128,63 @@ theorem node_map_add_int64.callee_node_init (m : Achates.Mem) (h_statics : Equiv
       by_cases h_tag_0 : format.bv = 0#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_0
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_0 : ¬ Equiv.i32 format = 0#i32 := fun e => h_tag_0 (congrArg (·.bv) e)
       by_cases h_tag_1 : format.bv = 1#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_1
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_1 : ¬ Equiv.i32 format = 1#i32 := fun e => h_tag_1 (congrArg (·.bv) e)
       by_cases h_tag_3 : format.bv = 3#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_3
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_3 : ¬ Equiv.i32 format = 3#i32 := fun e => h_tag_3 (congrArg (·.bv) e)
       by_cases h_tag_4 : format.bv = 4#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_4
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_4 : ¬ Equiv.i32 format = 4#i32 := fun e => h_tag_4 (congrArg (·.bv) e)
       by_cases h_tag_5 : format.bv = 5#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_5
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_5 : ¬ Equiv.i32 format = 5#i32 := fun e => h_tag_5 (congrArg (·.bv) e)
       by_cases h_tag_7 : format.bv = 7#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_7
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_7 : ¬ Equiv.i32 format = 7#i32 := fun e => h_tag_7 (congrArg (·.bv) e)
       by_cases h_tag_8 : format.bv = 8#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_8
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_8 : ¬ Equiv.i32 format = 8#i32 := fun e => h_tag_8 (congrArg (·.bv) e)
       by_cases h_tag_9 : format.bv = 9#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_9
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_9 : ¬ Equiv.i32 format = 9#i32 := fun e => h_tag_9 (congrArg (·.bv) e)
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     | NodeMap x =>
       simp only [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Tag_mpv_node, true_and, Achates.UInt.ofInt, BitVec.reduceOfInt] at h_rel
       obtain ⟨h_ptag, q, h_plist, -⟩ := h_rel
@@ -155,52 +192,72 @@ theorem node_map_add_int64.callee_node_init (m : Achates.Mem) (h_statics : Equiv
       by_cases h_tag_0 : format.bv = 0#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_0
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_0 : ¬ Equiv.i32 format = 0#i32 := fun e => h_tag_0 (congrArg (·.bv) e)
       by_cases h_tag_1 : format.bv = 1#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_1
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_1 : ¬ Equiv.i32 format = 1#i32 := fun e => h_tag_1 (congrArg (·.bv) e)
       by_cases h_tag_3 : format.bv = 3#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_3
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_3 : ¬ Equiv.i32 format = 3#i32 := fun e => h_tag_3 (congrArg (·.bv) e)
       by_cases h_tag_4 : format.bv = 4#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_4
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_4 : ¬ Equiv.i32 format = 4#i32 := fun e => h_tag_4 (congrArg (·.bv) e)
       by_cases h_tag_5 : format.bv = 5#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_5
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_5 : ¬ Equiv.i32 format = 5#i32 := fun e => h_tag_5 (congrArg (·.bv) e)
       by_cases h_tag_7 : format.bv = 7#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_7
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_7 : ¬ Equiv.i32 format = 7#i32 := fun e => h_tag_7 (congrArg (·.bv) e)
       by_cases h_tag_8 : format.bv = 8#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_8
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_8 : ¬ Equiv.i32 format = 8#i32 := fun e => h_tag_8 (congrArg (·.bv) e)
       by_cases h_tag_9 : format.bv = 9#32
       · obtain rfl := Equiv.sint_eq_of_bv h_tag_9
         equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-        all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        all_goals first
+          | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+          | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
       have r_tag_9 : ¬ Equiv.i32 format = 9#i32 := fun e => h_tag_9 (congrArg (·.bv) e)
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
     | _ =>
       simp only [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Tag_mpv_node, true_and, Achates.UInt.ofInt, BitVec.reduceOfInt] at h_rel
       have h_ptag := h_rel.1
       clear h_rel
       have h_and : (0 : Nat) = 0 ∧ (1 : Nat) = 1 := ⟨rfl, rfl⟩
       equiv_struct [Misc.Misc.Node_c.node_init, rmpv_misc.node.node_init, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.is_plain_format, rmpv_misc.node.node_format, rmpv_misc.node.zero_node, Misc.Statics.str_113, Misc.Statics.str_114, Misc.Statics.str_115, Misc.Statics.str_116, Misc.Statics.str_117, Misc.Statics.str_118, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY, Achates.Mem.zero, Achates.Mem.fill]
-      all_goals tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+      all_goals first
+        | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
+        | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
@@ -211,7 +268,7 @@ theorem node_map_add_int64.callee_bstrdup0 (m : Achates.Mem) (talloc_ctx : Achat
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_map_badd`, for the proof of `node_map_add_int64`. -/
-theorem node_map_add_int64.callee_node_map_badd (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsBstr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.BstrOut m dst key) (format : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y.2 ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 = .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) = .ok e) (fun fuel => Misc.Misc.Node_c.node_map_badd fuel dst key format) m (rmpv_misc.node.node_map_badd v_dst s_key (Equiv.i32 format)) := by
+theorem node_map_add_int64.callee_node_map_badd (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsBstr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.BstrOut m dst key) (format : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y.2 Z ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 = .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) = .ok e) (fun fuel => Misc.Misc.Node_c.node_map_badd fuel dst key format) m (rmpv_misc.node.node_map_badd v_dst s_key (Equiv.i32 format)) := by
   have h_node_init := @node_map_add_int64.callee_node_init
   have h_bstrdup0 := @node_map_add_int64.callee_bstrdup0
   have h_keeps : Equiv.Keeps Misc.Statics.init := by keeps_run
@@ -224,13 +281,14 @@ theorem node_map_add_int64.callee_node_map_badd (m : Achates.Mem) (h_statics : E
       (Kd := fun m' r y => Equiv.IsCStr m' r y.slice)
       (rnew := open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some (rmpv_misc.node.MpvNode.NodeMap x)))
       (rdup := open rmpv_misc in bstr.bstrdup0 s_key)
-      h_keeps h_statics (by decide) h_own (h_dst_room x rfl) h_key (h_key_out x rfl)
+      h_keeps h_statics (by decide) h_Z h_own (h_dst_room x rfl) h_key (h_key_out x rfl)
       (fun l => by fuel_mono)
       (fun m1 l hs1 hl1 hk1 => h_bstrdup0 m1 l hl1 key s_key hk1 h_key_small)
       (by add_rust [rmpv_misc.bstr.bstrdup0, Equiv.strndup_ok, Equiv.strndup_body_ok, Equiv.miscCopy])
       (fun M r y c h hc M' e hk hf => Equiv.Tree.cstr_key h hc hk hf)
       (fun m1 e hs1 hw1 ho1 => ?_) (fun rp m' y v hy hv hs' hg ho he => ?_) (fun f hf => ?_)
-    · exact h_node_init _ hs1 _ hw1 _ _ _ _ (Equiv.Gen.Rel_mpv_node.of_ownMap_NodeMap ho1)
+    · exact Equiv.Tree.equal_imp (fun _ _ _ _ h => ⟨h.1, h.2.1⟩)
+        (h_node_init _ hs1 _ hw1 _ _ _ _ (Equiv.Gen.Rel_mpv_node.of_ownMap_NodeMap ho1))
     · obtain ⟨v1, h_kpush, h_kval⟩ :=
         Equiv.Tree.push_more x.keys v (by rw [h_len]; exact h_dst_room x rfl)
       obtain ⟨v2, i, h_push, h_val, h_idx, h_i⟩ :=
@@ -281,7 +339,7 @@ theorem node_map_add_int64.callee_node_map_badd (m : Achates.Mem) (h_statics : E
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_map_add`, for the proof of `node_map_add_int64`. -/
-theorem node_map_add_int64.callee_node_map_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (format : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y.2 ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 = .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) = .ok e) (fun fuel => Misc.Misc.Node_c.node_map_add fuel dst key format) m (rmpv_misc.node.node_map_add v_dst s_key (Equiv.i32 format)) := by
+theorem node_map_add_int64.callee_node_map_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (format : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y.2 Z ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 = .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) = .ok e) (fun fuel => Misc.Misc.Node_c.node_map_add fuel dst key format) m (rmpv_misc.node.node_map_add v_dst s_key (Equiv.i32 format)) := by
   have h_bstr0 := @node_map_add_int64.callee_bstr0
   have h_node_map_badd := @node_map_add_int64.callee_node_map_badd
   refine Equiv.Tree.equal_keyAdd
@@ -291,8 +349,9 @@ theorem node_map_add_int64.callee_node_map_add (m : Achates.Mem) (h_statics : Eq
     (fun a m' y hy hv => ?_) (by simp only [rmpv_misc.node.node_map_add]; rfl)
   obtain ⟨hu, hb, hp⟩ := hv
   have hk := Equiv.Tree.kept_of_unchanged hu
-  have h_add := h_node_map_badd m' (Equiv.staticsReady_unchanged h_statics hu) dst v_dst
-    (Equiv.Gen.Own_mpv_node.kept hk h_dst) h_dst_keys h_dst_room a y hb
+  have h_add := h_node_map_badd m' (Equiv.staticsReady_unchanged h_statics hu)
+    Z (fun b hb => Nat.lt_of_lt_of_le (h_Z b hb) hu.1) dst v_dst
+    (Equiv.Gen.Own_mpv_node.kept hk (fun _ _ h => h) h_dst) h_dst_keys h_dst_room a y hb
     (Equiv.Tree.cnt_small (Equiv.bstr0_cnt hy) h_key_small)
     (fun x hx => by
       subst hx
@@ -320,8 +379,8 @@ theorem node_map_add_int64.callee_node_map_add (m : Achates.Mem) (h_statics : Eq
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Node_c.node_map_add_int64` and `rmpv_misc.node.node_map_add_int64`. Shape: tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar. -/
-theorem node_map_add_int64 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (v : Achates.I64) :
-    Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y)
+theorem node_map_add_int64 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (v : Achates.I64) :
+    Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y Z)
       (fun fuel => Misc.Misc.Node_c.node_map_add_int64 fuel dst key v) m
       (rmpv_misc.node.node_map_add_int64 v_dst s_key (Equiv.i64 v)) := by
   have h_node_map_add := @node_map_add_int64.callee_node_map_add
@@ -335,8 +394,8 @@ theorem node_map_add_int64 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Mis
     (radd := rmpv_misc.node.node_map_add v_dst s_key (Equiv.i32 (4 : Achates.I32)))
     (rset := fun y => open Aeneas Aeneas.Std Result rmpv_misc in (do node.node_set y.2 y.1 (node.MpvNode.Int64 (Equiv.i64 v))))
     (open Achates in v) (open Aeneas Aeneas.Std Result rmpv_misc in (node.MpvNode.Int64 (Equiv.i64 v)))
-    (by fuel_mono)
-    (h_node_map_add m h_statics dst v_dst h_dst h_dst_keys h_dst_room key s_key h_key h_key_small h_key_out (4 : Achates.I32))
+    h_Z (by fuel_mono)
+    (h_node_map_add m h_statics Z h_Z dst v_dst h_dst h_dst_keys h_dst_room key s_key h_key h_key_small h_key_out (4 : Achates.I32))
     rfl rfl (by first | rfl | decide) (Equiv.Loop.decode_encode_sint (by decide) _) (by decide) (by decide) (by decide)
     (fun M q h8 h0 => ⟨1, trivial, h8, by first | exact h0 | (cases v <;> exact h0)⟩)
     (fun rp m' y hy hq => ?_) (by simp only [rmpv_misc.node.node_map_add_int64, ← h_fmt]; rfl)
@@ -357,8 +416,10 @@ theorem node_map_add_int64 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Mis
          rfl)
   have h_el := Equiv.Gen.Rel_mpv_node.tag_member (Equiv.Tree.OwnMap.elem_holds h_own he h_lt)
   rw [Equiv.Tree.get_of_get hget, h_tag] at h_el
-  refine ⟨x.values.val, x.keys.val, y.1.val, hg, h_own, he, h_lt, h_el, fun m2 hg2 ho2 => ?_⟩
-  obtain ⟨x0, h_mut, h_set⟩ := Equiv.Tree.index_mut_at x.values y.1 h_lt
+  subst hv0
+  refine ⟨x0.values.val, x0.keys.val, x.values.val, x.keys.val, y.1.val,
+    h_dst.2.2 (h_dst_keys x0 rfl), hg, h_own, he, h_lt, h_el, fun m2 hg2 ho2 => ?_⟩
+  obtain ⟨x1, h_mut, h_set⟩ := Equiv.Tree.index_mut_at x.values y.1 h_lt
   rw [← h_set] at ho2
   refine ⟨_, by add_rust [rmpv_misc.node.node_set, hy2, h_mut, Aeneas.Std.lift], hg2, ?_⟩
   exact ⟨Equiv.Gen.Rel_mpv_node.of_ownMap_NodeMap ho2, fun h_none => absurd h_none (Equiv.Tree.keys_ne hlen h_lt),

@@ -68,6 +68,7 @@ import Equiv.Proved.node_array_add
 import Equiv.Proved.node_map_add
 import Equiv.Proved.node_map_badd
 import Equiv.Proved.node_map_add_string
+import Equiv.Proved.node_map_add_bstr
 import Equiv.Proved.node_map_add_int64
 import Equiv.Proved.node_map_add_double
 import Equiv.Proved.node_map_add_flag
