@@ -24,7 +24,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 247424,
-        "seconds": 20.4,
+        "seconds": 21.2,
         "result": "proved"
       }
     ],
@@ -55,7 +55,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 535952,
-        "seconds": 37.0,
+        "seconds": 42.7,
         "result": "proved"
       }
     ],
@@ -83,7 +83,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 38018,
-        "seconds": 4.9,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -113,7 +113,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 74046,
-        "seconds": 7.1,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -142,7 +142,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 130860,
-        "seconds": 11.3,
+        "seconds": 14.3,
         "result": "proved"
       }
     ],
@@ -171,7 +171,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 131001,
-        "seconds": 11.6,
+        "seconds": 16.8,
         "result": "proved"
       }
     ],
@@ -201,8 +201,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 547933,
-        "seconds": 42.9,
+        "heartbeats": 547941,
+        "seconds": 49.9,
         "result": "proved"
       }
     ],
@@ -230,7 +230,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 358385,
-        "seconds": 27.2,
+        "seconds": 40.2,
         "result": "proved"
       }
     ],
@@ -257,12 +257,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 959290,
-        "seconds": 71.2,
+        "heartbeats": 959293,
+        "seconds": 71.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split",
@@ -289,12 +289,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 965619,
-        "seconds": 70.9,
+        "heartbeats": 965620,
+        "seconds": 71.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split_tok",
@@ -328,12 +328,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1326363,
-        "seconds": 116.3,
+        "heartbeats": 1326358,
+        "seconds": 105.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_splice",
@@ -356,8 +356,8 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316736,
-        "seconds": 27.7,
+        "heartbeats": 316734,
+        "seconds": 33.7,
         "result": "proved"
       }
     ],
@@ -388,12 +388,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 852383,
-        "seconds": 62.0,
+        "heartbeats": 852377,
+        "seconds": 73.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrtod",
@@ -436,12 +436,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1616090,
-        "seconds": 116.1,
+        "heartbeats": 1616087,
+        "seconds": 115.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_strip_linebreaks",
@@ -468,11 +468,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 724361,
-        "seconds": 93.2,
+        "seconds": 88.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart",
@@ -499,8 +499,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 279643,
-        "seconds": 23.7,
+        "heartbeats": 279644,
+        "seconds": 27.5,
         "result": "proved"
       }
     ],
@@ -531,8 +531,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 169995,
-        "seconds": 14.4,
+        "heartbeats": 169994,
+        "seconds": 16.4,
         "result": "proved"
       }
     ],
@@ -560,7 +560,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 184046,
-        "seconds": 16.8,
+        "seconds": 19.4,
         "result": "proved"
       }
     ],
@@ -607,7 +607,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 67889,
-        "seconds": 8.6,
+        "seconds": 9.0,
         "result": "proved"
       }
     ],
@@ -634,12 +634,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122075,
-        "seconds": 154.7,
+        "heartbeats": 2122097,
+        "seconds": 144.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_utf8",
@@ -664,12 +664,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2207311,
-        "seconds": 173.0,
+        "heartbeats": 2207313,
+        "seconds": 151.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split_utf8",
@@ -687,19 +687,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "loop",
-    "open_reason": null,
-    "first_error": null,
+    "proved": null,
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "`simp` made no progress\n\nNote: The target expression is not type-correct under the `implicit` transparency level, which may have triggered the failure. This is usually caused by unfolding of semireducible definitions in prior tactic steps. Use `set_option linter.tacticCheckInstances true` to investigate the source of the issue.\nFull error:\n  Application type mismatch: The argument\n    instDecidableEqBool\n      (decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n        Achates.Ptr.obj h_out_next_b h_out_next_o != Achates.Ptr.null)\n      true\n  has type\n    Decidable\n      ((decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n",
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2585165,
-        "seconds": 182.7,
-        "result": "proved"
+        "heartbeats": 2669295,
+        "seconds": 212.1,
+        "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_validate_utf8",
@@ -722,12 +722,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2279559,
-        "seconds": 179.3,
+        "heartbeats": 2314732,
+        "seconds": 150.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -759,12 +759,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4328032,
-        "seconds": 298.5,
+        "heartbeats": 4376733,
+        "seconds": 300.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "resize_append",
@@ -796,8 +796,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 430252,
-        "seconds": 28.0,
+        "heartbeats": 430251,
+        "seconds": 29.9,
         "result": "proved"
       }
     ],
@@ -836,11 +836,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 1894225,
-        "seconds": 135.0,
+        "seconds": 112.6,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -881,7 +881,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 316,
-        "seconds": 2.3,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -926,7 +926,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 311,
-        "seconds": 2.5,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -956,12 +956,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1179679,
-        "seconds": 85.0,
+        "heartbeats": 1179675,
+        "seconds": 77.6,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_case_endswith",
@@ -987,12 +987,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1087543,
-        "seconds": 67.6,
+        "heartbeats": 1087541,
+        "seconds": 73.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "h_to_i",
@@ -1014,7 +1014,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38201,
-        "seconds": 6.5,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -1050,12 +1050,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 914546,
-        "seconds": 66.9,
+        "heartbeats": 914544,
+        "seconds": 75.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find_in_list0",
@@ -1083,12 +1083,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1393552,
-        "seconds": 121.5,
+        "heartbeats": 1393553,
+        "seconds": 100.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_in_list0",
@@ -1117,11 +1117,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1411480,
-        "seconds": 103.3,
+        "seconds": 110.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr0",
@@ -1172,8 +1172,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196703,
-        "seconds": 18.0,
+        "heartbeats": 196704,
+        "seconds": 21.1,
         "result": "proved"
       }
     ],
@@ -1203,8 +1203,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52989,
-        "seconds": 7.1,
+        "heartbeats": 52990,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
@@ -1234,8 +1234,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82149,
-        "seconds": 8.8,
+        "heartbeats": 82151,
+        "seconds": 9.3,
         "result": "proved"
       }
     ],
@@ -1266,7 +1266,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30546,
-        "seconds": 5.0,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -1297,7 +1297,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 565848,
-        "seconds": 37.2,
+        "seconds": 40.5,
         "result": "proved"
       }
     ],
@@ -1327,8 +1327,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324095,
-        "seconds": 25.3,
+        "heartbeats": 324094,
+        "seconds": 29.5,
         "result": "proved"
       }
     ],
@@ -1361,7 +1361,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 6062,
-        "seconds": 3.0,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -1387,7 +1387,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 22497,
-        "seconds": 4.6,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -1413,7 +1413,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 54294,
-        "seconds": 8.6,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -1439,7 +1439,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17201,
-        "seconds": 4.4,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -1488,7 +1488,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 150114,
-        "seconds": 28.4,
+        "seconds": 32.6,
         "result": "proved"
       }
     ],
@@ -1518,12 +1518,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1384407,
-        "seconds": 140.7,
+        "heartbeats": 1384403,
+        "seconds": 157.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ms_bom_guess",
@@ -1550,7 +1550,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 375289,
-        "seconds": 44.5,
+        "seconds": 51.4,
         "result": "proved"
       }
     ],
@@ -1599,16 +1599,16 @@
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
     ],
     "linked": [],
-    "proved": "loop",
-    "open_reason": null,
-    "first_error": null,
+    "proved": null,
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  h_parents : ParentsIn m\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n",
     "tries": [
       {
-        "tier": 5,
-        "budget": 3000000,
-        "heartbeats": 4332732,
-        "seconds": 285.1,
-        "result": "proved"
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 227077,
+        "seconds": 17.2,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -1638,7 +1638,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55263,
-        "seconds": 7.4,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -1666,7 +1666,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189116,
-        "seconds": 28.4,
+        "seconds": 32.8,
         "result": "proved"
       }
     ],
@@ -1694,7 +1694,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 8.9,
+        "seconds": 9.8,
         "result": "proved"
       }
     ],
@@ -1720,7 +1720,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 368,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -1746,7 +1746,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 732,
-        "seconds": 3.0,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -1773,8 +1773,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130887,
-        "seconds": 10.7,
+        "heartbeats": 130886,
+        "seconds": 12.6,
         "result": "proved"
       }
     ],
@@ -1807,7 +1807,7 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 133922,
-        "seconds": 11.9,
+        "seconds": 13.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -1838,8 +1838,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354111,
-        "seconds": 27.2,
+        "heartbeats": 354114,
+        "seconds": 32.8,
         "result": "proved"
       }
     ],
@@ -2367,7 +2367,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 15932,
-        "seconds": 3.4,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -2395,7 +2395,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 178270,
-        "seconds": 14.4,
+        "seconds": 14.8,
         "result": "proved"
       }
     ],
@@ -2422,8 +2422,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178271,
-        "seconds": 14.1,
+        "heartbeats": 178270,
+        "seconds": 16.1,
         "result": "proved"
       }
     ],
@@ -2549,12 +2549,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1549179,
-        "seconds": 78.3,
+        "heartbeats": 1549177,
+        "seconds": 78.2,
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2584,12 +2584,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2215346,
-        "seconds": 170.4,
+        "heartbeats": 2215345,
+        "seconds": 219.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append",
@@ -2695,7 +2695,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38195,
-        "seconds": 6.8,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
@@ -2721,7 +2721,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 28069,
-        "seconds": 5.6,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
@@ -2747,7 +2747,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17365,
-        "seconds": 5.3,
+        "seconds": 4.1,
         "result": "proved"
       }
     ],
@@ -2773,7 +2773,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16907,
-        "seconds": 3.7,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -2804,8 +2804,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 617684,
-        "seconds": 50.4,
+        "heartbeats": 617686,
+        "seconds": 51.2,
         "result": "proved"
       }
     ],
@@ -2837,8 +2837,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 682250,
-        "seconds": 50.6,
+        "heartbeats": 683279,
+        "seconds": 57.3,
         "result": "proved"
       }
     ],
@@ -2854,7 +2854,6 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`langs` (`ptr<ptr<char:i8>>`) points to an array that holds, for each vector of `s_langs` in order, a pointer to live memory holding its bytes and then a NUL, and then NULL",
       "`lang` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_lang` and then a NUL",
-      "`s_lang` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
@@ -2870,16 +2869,16 @@
     "linked": [
       "Misc.Misc.Language_c.lang_compare"
     ],
-    "proved": "loop",
-    "open_reason": null,
-    "first_error": null,
+    "proved": null,
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  langs : Achates.Ptr\n  s_langs : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\n  h_langs : StrList m langs ↑s_langs\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  h_parents : ParentsIn m\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  w✝² : ℕ\n",
     "tries": [
       {
-        "tier": 5,
-        "budget": 3000000,
-        "heartbeats": 2071394,
-        "seconds": 187.6,
-        "result": "proved"
+        "tier": 6,
+        "budget": 4000000,
+        "heartbeats": 214216,
+        "seconds": 19.8,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -2916,7 +2915,7 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 275616,
-        "seconds": 25.2,
+        "seconds": 28.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2963,11 +2962,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1683093,
-        "seconds": 128.3,
+        "seconds": 113.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_init",
@@ -2994,12 +2993,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1788175,
-        "seconds": 141.8,
+        "heartbeats": 2260696,
+        "seconds": 169.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_array_add",
@@ -3027,20 +3026,26 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1973599,
-        "seconds": 152.5,
+        "heartbeats": 2452133,
+        "seconds": 194.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and tag arguments, the address of a new element of the node's map as the result",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`; it is not NULL, which the C side asserts) shorter than 2^20 (`h_key_small`, `Equiv.allocBound`: the C model refuses an allocation of 2^26 bytes)",
+      "`key` points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`): the adder may move the two arrays before it copies the key, and the port's key is borrowed apart from the node it changes"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3049,19 +3054,34 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2718820,
+        "seconds": 214.9,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_badd",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_badd",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, bstr key and tag arguments, the address of a new element of the node's map as the result",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` (`Equiv.Tree.Holds`); where it has a list with as many keys as elements, it owns the list's two arrays: the list, the array of elements and the array of keys are talloc allocations that may be written, in blocks of their own, and each element and each key is related wherever its bytes are while the blocks other than those three are kept (`Equiv.Tree.OwnMap`); the union of a node with no list reads as a pointer (`Equiv.Gen.Own_mpv_node`)",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`): the C side keeps one count for both arrays",
+      "it has fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`): the C side asks talloc for twice the count and two more elements of 16 bytes when the array is full, and the C model refuses an allocation of 2^26 bytes",
+      "`key` is a `struct bstr` of live bytes (`Equiv.IsBstr`; its start is not NULL, which the C side asserts) shorter than 2^20 (`h_key_small`, `Equiv.allocBound`: the C model refuses an allocation of 2^26 bytes)",
+      "the bytes of `key` lie in none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.BstrOut`): the C side may move the two arrays before it copies the key, and the port's key is borrowed apart from the node it changes"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3070,19 +3090,33 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2708804,
+        "seconds": 222.8,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_add_string",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_string",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and C string key and value arguments, a new element of the node's map that is a copy of the value",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it",
+      "`val` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_val_small`: the C model refuses a large allocation) that points into none of the three blocks of a `NodeMap` (`h_val_out`, `Equiv.Tree.MapOut`): the adder may free two of them before the C side reads the string"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3091,19 +3125,33 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3639677,
+        "seconds": 280.5,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_add_bstr",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_bstr",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and bstr value arguments, a new element of the node's map that is a copy of the value",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it",
+      "`val` is a `struct bstr` of live bytes (`Equiv.IsBstr`; its start is not NULL, which the C side asserts) shorter than 2^20 (`h_val_small`: the C model refuses a large allocation) whose bytes lie in none of the three blocks of a `NodeMap` (`h_val_out`, `Equiv.Tree.BstrOut`): the adder may free two of them before the C side reads the bytes"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3112,19 +3160,32 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3628021,
+        "seconds": 257.1,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_add_int64",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_int64",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3133,19 +3194,33 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3461389,
+        "seconds": 294.0,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_add_double",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_double",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it",
+      "`v` is no NaN and the port's `v_v` is its 64 bits (`h_v`, `Equiv.Tree.BitsOf`): the port takes a `double` by its bits, and the C model does not store a NaN, whose sign and payload it does not keep"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3154,19 +3229,32 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3480410,
+        "seconds": 296.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_add_flag",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_flag",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar",
+    "preconditions": [
+      "`Z` is any set of blocks the memory has (`h_Z`), none of which an element or a key of the map depends on; the call leaves that so. The empty set is always one",
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3175,11 +3263,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3456655,
+        "seconds": 262.1,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_map_get",
@@ -3206,11 +3302,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1190203,
-        "seconds": 72.9,
+        "seconds": 81.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_bget",
@@ -3236,12 +3332,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183274,
-        "seconds": 73.2,
+        "heartbeats": 1183275,
+        "seconds": 77.9,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "equal_mpv_value",
@@ -3268,7 +3364,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63067,
-        "seconds": 8.3,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -3298,7 +3394,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 61694,
-        "seconds": 8.1,
+        "seconds": 8.4,
         "result": "proved"
       }
     ],
@@ -3328,12 +3424,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154735,
-        "seconds": 69.6,
+        "heartbeats": 1154733,
+        "seconds": 72.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals",
@@ -3359,12 +3455,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854182,
-        "seconds": 58.7,
+        "heartbeats": 854184,
+        "seconds": 68.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrto0",
@@ -3394,7 +3490,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14567,
-        "seconds": 3.8,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -3423,8 +3519,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 570531,
-        "seconds": 43.3,
+        "heartbeats": 570535,
+        "seconds": 46.6,
         "result": "proved"
       }
     ],
@@ -3453,12 +3549,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 578399,
-        "seconds": 41.8,
+        "heartbeats": 578469,
+        "seconds": 51.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_dirname",
@@ -3485,12 +3581,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 624605,
-        "seconds": 51.0,
+        "heartbeats": 624755,
+        "seconds": 51.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_strip_trailing_separator",
@@ -3515,7 +3611,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 96783,
-        "seconds": 19.5,
+        "seconds": 21.8,
         "result": "proved"
       }
     ],
@@ -3548,12 +3644,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1322371,
-        "seconds": 126.2,
+        "heartbeats": 1322367,
+        "seconds": 155.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_strip_ext",
@@ -3580,12 +3676,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1423721,
-        "seconds": 165.3,
+        "heartbeats": 1423717,
+        "seconds": 148.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_get_ext",
@@ -3612,12 +3708,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1088123,
-        "seconds": 109.0,
+        "heartbeats": 1088128,
+        "seconds": 107.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_is_absolute",
@@ -3642,7 +3738,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 86108,
-        "seconds": 19.5,
+        "seconds": 24.6,
         "result": "proved"
       }
     ],
@@ -3680,11 +3776,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2174002,
-        "seconds": 82.7,
+        "seconds": 94.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_join",
@@ -3718,11 +3814,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2237970,
-        "seconds": 85.1,
+        "seconds": 85.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_getcwd",
@@ -3760,7 +3856,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 160904,
-        "seconds": 29.0,
+        "seconds": 31.5,
         "result": "proved"
       }
     ],
@@ -3812,7 +3908,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 26153,
-        "seconds": 4.3,
+        "seconds": 4.1,
         "result": "proved"
       }
     ],
@@ -3842,7 +3938,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 35547,
-        "seconds": 4.4,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -3872,12 +3968,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1832041,
-        "seconds": 178.2,
+        "heartbeats": 1832043,
+        "seconds": 252.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_split_proto",
@@ -3906,12 +4002,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4002110,
-        "seconds": 355.7,
+        "heartbeats": 4014755,
+        "seconds": 361.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_mkdirp",
@@ -3942,8 +4038,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 52431,
-        "seconds": 5.9,
+        "heartbeats": 52433,
+        "seconds": 6.4,
         "result": "proved"
       }
     ],
@@ -3973,8 +4069,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 565001,
-        "seconds": 44.8,
+        "heartbeats": 564995,
+        "seconds": 49.0,
         "result": "proved"
       }
     ],
@@ -4000,7 +4096,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 40127,
-        "seconds": 5.5,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -4028,7 +4124,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 10279,
-        "seconds": 3.3,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -4059,11 +4155,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 3000700,
-        "seconds": 186.7,
+        "seconds": 164.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rand_next",
@@ -4087,7 +4183,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 354910,
-        "seconds": 24.2,
+        "seconds": 27.0,
         "result": "proved"
       }
     ],
@@ -4137,11 +4233,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 964302,
-        "seconds": 74.7,
+        "seconds": 78.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rendezvous",
@@ -4648,12 +4744,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011365,
-        "seconds": 131.0,
+        "heartbeats": 2011364,
+        "seconds": 145.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_escape",
@@ -4690,12 +4786,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3395535,
-        "seconds": 273.8,
+        "heartbeats": 3409999,
+        "seconds": 235.6,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_append_escaped_string_noalloc",
@@ -4734,8 +4830,7 @@
       "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
       "`dst` points to a local or an allocation, not to a variable at file scope or a string literal",
       "`src` points to a local or an allocation, not to a variable at file scope or a string literal",
-      "the talloc buffer of `dst` is not `talloc_ctx`, the talloc parent, itself: the C side allocates under the parent after a growth of the buffer may have freed it",
-      "`dst` holds a talloc allocation already, or `src` has an escape before its closing quote: where neither is so, the C side leaves `dst` a view into the bytes of `src`, not a copy"
+      "`dst` holds a talloc allocation already: where it holds none and `src` has no escape before its end, the C side leaves `dst` a view into the bytes of `src`, not a copy"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4748,19 +4843,19 @@
       "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
     ],
     "linked": [],
-    "proved": "loop",
-    "open_reason": null,
-    "first_error": null,
+    "proved": null,
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "`simp` made no progress\n",
     "tries": [
       {
-        "tier": 5,
-        "budget": 3000000,
-        "heartbeats": 5622046,
-        "seconds": 428.8,
-        "result": "proved"
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 3975383,
+        "seconds": 136.7,
+        "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_log2",
@@ -4782,7 +4877,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19424,
-        "seconds": 4.2,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
@@ -4807,8 +4902,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615631,
-        "seconds": 40.4,
+        "heartbeats": 615630,
+        "seconds": 40.7,
         "result": "proved"
       }
     ],

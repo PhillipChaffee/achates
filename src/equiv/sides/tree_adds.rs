@@ -13,10 +13,20 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree::Tree;
 use crate::equiv::{opened, tree_add, tree_make, tree_own};
 
+mod keyed;
+mod map;
+mod set;
+mod set_bstr;
+mod set_str;
+
 impl Sides {
     /// The theorem of the maker of a node of `t` that `c_def` calls, and
     /// the maker's name in the port's bodies; or why there is none.
-    fn maker_of(&self, c_def: &Def, t: &Tree) -> Result<(calls::Summary, String), String> {
+    pub(super) fn maker_of(
+        &self,
+        c_def: &Def,
+        t: &Tree,
+    ) -> Result<(calls::Summary, String), String> {
         let made = format!(
             "Equiv.Tree.MadeAt ({})",
             tree_make::holds(t, &self.project.namespace())
@@ -44,7 +54,7 @@ impl Sides {
 
     /// The port's function that gives the tag of a node of the Rust type
     /// `rust_ty`, among the callees of `r_def`.
-    fn format_of(&self, r_def: &Def, rust_ty: &str) -> Result<String, String> {
+    pub(super) fn format_of(&self, r_def: &Def, rust_ty: &str) -> Result<String, String> {
         Self::callees(&self.r_defs, &r_def.name, &self.project.r_root)
             .into_iter()
             .find(|d| {
@@ -116,6 +126,7 @@ impl Sides {
             opened::MODULE,
             tree_make::MODULE,
             tree_make::APART,
+            tree_make::OWNED,
             tree_own::MODULE,
         ] {
             self.add_module(m, &mut imports, &mut sources);

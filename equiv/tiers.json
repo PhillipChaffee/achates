@@ -702,28 +702,28 @@
       "axioms": "'Equiv.Gen.eat_ws' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "equal_mpv_node": {
-      "key": "b791105276bf56cd9f66f9089ffb71547728ee072e5c84b11313c80fecd82d52",
+      "key": "18f8e6267693f564999c69cf3ef53c29a72fb7f3ae2183ee2fe9c5dd8071562e",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 61694,
-          "seconds": 8.1,
+          "seconds": 8.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.equal_mpv_node' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "equal_mpv_value": {
-      "key": "d5fb991dac1335fc286e8b8c8217be2d904e54514ac15639e7914201aa739c52",
+      "key": "da298c490f5d86adcee7c3752fa97eef445ad9470a6940093d7be8cf22438b5d",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 63067,
-          "seconds": 8.3,
+          "seconds": 8.7,
           "result": "proved"
         }
       ],
@@ -922,7 +922,7 @@
           "heartbeats": 275616,
           "seconds": 25.2,
           "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  name : Achates.Agg\n  s_name : Aeneas.Std.Slice Aeneas.Std.U8\n  lang_start : Achates.Ptr\n  h_lang_start : IntSlot m lang_start 4\n  flags : Achates.Ptr\n  h_flags : IntSlot m flags 4\n  h_lang_start_name : OtherView lang_start «name»\n  h_lang_start_flags : ApartAt lang_start 4 flags 4\n  h_flags_name : OtherView flags «name»\n"
+          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  name : Achates.Agg\n  s_name : Aeneas.Std.Slice Aeneas.Std.U8\n  lang_start : Achates.Ptr\n  h_lang_start : IntSlot m lang_start 4\n  flags : Achates.Ptr\n  h_flags : IntSlot m flags 4\n  h_lang_start_name : OtherView lang_start \u00abname\u00bb\n  h_lang_start_flags : ApartAt lang_start 4 flags 4\n  h_flags_name : OtherView flags \u00abname\u00bb\n"
         }
       ]
     },
@@ -1306,56 +1306,154 @@
       "axioms": "'Equiv.Gen.ms_bom_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_array_add": {
-      "key": "8e4737285897de3fa65a15eb40cc3bf3fd45ed8fa6c6e682452e6d85d316afc3",
+      "key": "342cadc2f513302123085fa009930d109e23591c3374518d4a20bbb522069249",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1973599,
-          "seconds": 152.5,
+          "heartbeats": 2452133,
+          "seconds": 194.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_array_add' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_init": {
-      "key": "bb4643a63c2cc723287c3f4c5eb0ef96ac47250edfc6d2cf0110694239f89292",
+      "key": "37f236b395058fa42fd4b518e1918e621c6934dda043a85de02ba26328688e49",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1788175,
-          "seconds": 141.8,
+          "heartbeats": 2260696,
+          "seconds": 169.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_init' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
-    "node_map_bget": {
-      "key": "881638af797c43be1398c390df6b3c94fe313b777fdcd7d13891d05e1249c2e3",
+    "node_map_add": {
+      "key": "8462f2a827d148a9b16c39bcfe5c48f0c6742ab8ba19aa78f44e90c2ef9ec139",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1183274,
-          "seconds": 73.2,
+          "heartbeats": 2718820,
+          "seconds": 214.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_bstr": {
+      "key": "ea744b2c39ad513496ede52572922fa29e302a1898af67bec3c51a3a49f8a80b",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3628021,
+          "seconds": 257.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_double": {
+      "key": "3621d02c281ce2d062d4c24eefc8c52726f7d35a56998dca171d9ac755dc0982",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3480410,
+          "seconds": 296.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_double' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_flag": {
+      "key": "be7664cc929a18da7cef0b83beb1d96d25c952e67f11f8628f28b792a32b9cc9",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3456655,
+          "seconds": 262.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_flag' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_int64": {
+      "key": "c3d6e5e3183af1518e5ef13be72d3fd3ca49835ee88a9aec7298bb5da679ecc8",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3461389,
+          "seconds": 294.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_int64' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_string": {
+      "key": "ba11425107f505893e1cc4ba46ea4024270919ece76e3a51d00ee922bd192266",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3639677,
+          "seconds": 280.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_string' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_badd": {
+      "key": "86bd50e7ec2fd191cf76f20ffb43a814a0ae5d0b43a5af659820d2bc2cef5ece",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2708804,
+          "seconds": 222.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_badd' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_bget": {
+      "key": "5936e40807502fb3f766fe98037b681d061a239082347fd7091e901ea7e36f07",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1183275,
+          "seconds": 77.9,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_map_bget' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_map_get": {
-      "key": "17d1e1b778b13a8131c77eba37418e4883fb5c547a3db1200b1690d3145c7966",
+      "key": "71d6f41e00cec887326bdeba020104208c960632e1aae9f250c73ebbf986dd83",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 1190203,
-          "seconds": 72.9,
+          "seconds": 81.3,
           "result": "proved"
         }
       ],
@@ -1428,7 +1526,7 @@
           "heartbeats": 133922,
           "seconds": 11.9,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  max_width : Achates.I32\n  cut_pos : Achates.Ptr\n  x_cut_pos : Aeneas.Std.Usize\n  h_cut_pos : PtrSlot m cut_pos\n  h_cut_pos_str : OtherView cut_pos str\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n"
+          "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  max_width : Achates.I32\n  cut_pos : Achates.Ptr\n  x_cut_pos : Aeneas.Std.Usize\n  h_cut_pos : PtrSlot m cut_pos\n  h_cut_pos_str : OtherView cut_pos str\n  left\u271d\u00b2 : str.bytes.size = 16\n  w\u271d : Achates.Ptr\n"
         }
       ]
     },
