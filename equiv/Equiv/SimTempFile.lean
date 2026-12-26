@@ -42,8 +42,8 @@ theorem Bare.modify {k : Nat} {M : Mem} (h : Bare k M) {j : Nat} {f : Block → 
       rw [hM] at hb
       cases hb
       have hq := hf b0 hM
-      have h1 : (f b0).parent = b0.parent := congrArg Block.parent hq
-      have h2 : (f b0).live = b0.live := congrArg Block.live hq
+      have h1 : (f b0).parent = b0.parent := (congrArg Block.parent hq :)
+      have h2 : (f b0).live = b0.live := (congrArg Block.live hq :)
       rw [h1]
       exact h j b0 hi hM (h2 ▸ hl)
   · rw [ite_eq_right hj] at hb
@@ -58,8 +58,10 @@ theorem Bare.call {k : Nat} {M M' : Mem} {qs : List (Ptr × Nat)} (h : Bare k M)
     cases hb'
     have h1 := congrArg Block.parent he
     have h2 := congrArg Block.live he
-    rw [← h1]
-    exact h i _ hi (Array.getElem?_eq_getElem hM) (h2.trans hl)
+    have h1' : blk.parent = M.blocks[i].parent := h1
+    have h2' : blk.live = M.blocks[i].live := h2
+    rw [h1']
+    exact h i _ hi (Array.getElem?_eq_getElem hM) (h2'.symm.trans hl)
   · obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     have := hU.2.2 i hlt (by omega)
     rw [hl] at this
@@ -86,7 +88,8 @@ bytes are `t` and a NUL. -/
 def heldS (t : List Aeneas.Std.U8) : Slot := fun blk =>
   blk.live = true ∧ blk.kind = .talloc ∧ blk.dtor = none ∧ blk.parent = none ∧
     t.length + 1 ≤ blk.data.size ∧
-    ∀ i (h : i < (t ++ [⟨0⟩]).length), blk.data[i]? = some (byte (t ++ [⟨0⟩])[i])
+    ∀ i (h : i < (t ++ [(⟨0⟩ : Aeneas.Std.U8)]).length),
+      blk.data[i]? = some (byte ((t ++ [(⟨0⟩ : Aeneas.Std.U8)])[i]'h))
 
 /-- The world `Wrote` of a function none of whose own blocks has a parent. -/
 structure Own (m : Mem) (n : Nat) (rs : List (Ptr × Nat)) (mb M : Mem) : Prop where
@@ -158,15 +161,16 @@ theorem St.held_cstr {W : Mem → Prop} {t : Aeneas.Std.Slice Aeneas.Std.U8} (hS
 
 /-- The slot after a callee that wrote the string in it. -/
 theorem heldS_of_region {t t' : List Aeneas.Std.U8} {b : Nat} {blk blk' : Block} (h : heldS t blk)
-    (hb : M'.blocks[b]? = some blk') (he : { blk with data := blk'.data } = blk')
+    (hb : M'.blocks[b]? = some blk') (he : { blk' with data := blk.data } = blk)
     (hr : Region M' (.obj b 0) (t' ++ [⟨0⟩])) : heldS t' blk' := by
   obtain ⟨hl, hkd, hd, hp, -, -⟩ := h
   obtain ⟨b1, o1, blk1, h1, hb1, -, -, hsz, hby⟩ := hr
   cases h1
   rw [hb] at hb1
   cases hb1
-  refine ⟨by rw [← he]; exact hl, by rw [← he]; exact hkd, by rw [← he]; exact hd,
-    by rw [← he]; exact hp, ?_, fun i hi => ?_⟩
+  refine ⟨(congrArg Block.live he :).trans hl, (congrArg Block.kind he :).trans hkd,
+    (congrArg Block.dtor he :).trans hd, (congrArg Block.parent he :).trans hp, ?_,
+    fun i hi => ?_⟩
   · simp only [List.length_append, List.length_singleton] at hsz
     push_cast at hsz
     omega
@@ -200,9 +204,9 @@ theorem St.held_call {e : Ptr} {l : Nat} {t t' : List Aeneas.Std.U8}
   obtain ⟨b, o, rfl, hacc⟩ := hw
   have hbs := hS.world.bsize
   have hlt : b < k := by have := accessOk_lt hacc; omega
-  obtain ⟨mb', h1, h2, -⟩ := hS.call_writes (fr' := fr.set n (heldS t')) (ps := [(.obj b o, 4)]) hk
-    hn hU (fun r h => ?_) (fun r h => ?_) (by simpa using hn) fun i u hi => ?_
-  · exact ⟨mb', h1.own hB hk (by simpa using hn), h2⟩
+  refine Exists.elim (hS.call_writes (fr' := fr.set n (heldS t')) (ps := [(.obj b o, 4)]) hk
+    hn hU (fun r h => ?_) (fun r h => ?_) (by simpa using hn) fun i u hi => ?_)
+    fun mb' h => ⟨mb', h.1.own hB hk (by simpa using hn), h.2.1⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl
     · exact Or.inr ⟨n, 0, by omega, rfl⟩
@@ -247,7 +251,7 @@ theorem St.free_held (hS : St (Own m (n + 1) rs mb) k fr M) (hj : fr[n]? = some 
       rw [Array.getElem?_eq_getElem hi, hb', Option.some.injEq] at h1
       have h2 : M.blocks[i].parent = m.blocks[i].parent := by
         rw [h1]
-        exact (congrArg Block.parent he).symm
+        exact (congrArg Block.parent he :)
       have := hp i h q (h2.symm.trans hq)
       omega
     · have := hS.world.bare i _ (by omega) (Array.getElem?_eq_getElem hi) hli
@@ -320,7 +324,7 @@ section
 open Aeneas.Std rmpv_misc
 variable {H : Type}
 
-theorem uadd_inv {ty : UScalarTy} {x y z : UScalar ty} (h : x + y = .ok z) :
+theorem uadd_inv {ty : UScalarTy} {x y z : UScalar ty} (h : (x + y : Result (UScalar ty)) = .ok z) :
     z.val = x.val + y.val := by
   have := UScalar.add_equiv x y
   rw [h] at this
@@ -333,7 +337,7 @@ theorem update_inv {α : Type} {n : Usize} {a b : Array α n} {i : Usize} {x : �
   · exact absurd h fail_not_ok
   · rename_i y hy
     cases Result.ok_injective h
-    refine ⟨?_, rfl⟩
+    refine ⟨?_, by simp⟩
     have h1 := (List.getElem?_eq_some_iff.mp hy).1
     exact h1.trans_eq a.property
 
@@ -405,7 +409,9 @@ theorem chars_text (k : Nat) :
   | zero =>
     intro d w o i y hk hd ho h
     rw [io_utils.mkostemps_name_loop1] at h
-    rw [ite_eq_right (show ¬ i.val < (6#usize : Usize).val by omega)] at h
+    rw [ite_eq_right (show ¬ i < 6#usize from fun hh => by
+      have : i.val < (6#usize : Usize).val := hh
+      omega)] at h
     cases Result.ok_injective h
     rwa [List.take_of_length_le (by rw [o.property]; omega)] at ho
   | succ k ih =>
@@ -453,7 +459,7 @@ theorem put_text {t : Slice Aeneas.Std.U8} {i : Nat} {y : Array Aeneas.Std.U8 6#
     (ht : ∀ c ∈ t.val, c ≠ ⟨0⟩) (hy : ∀ c ∈ y.val, c ≠ ⟨0⟩) :
     ∀ c ∈ (t.setSlice! i y.val).val, c ≠ ⟨0⟩ := by
   intro c hc
-  simp only [Slice.setSlice!, List.setSlice!] at hc
+  rw [Slice.setSlice!_val, List.setSlice!] at hc
   simp only [List.mem_append] at hc
   rcases hc with (hc | hc) | hc
   · exact ht c (List.mem_of_mem_take hc)

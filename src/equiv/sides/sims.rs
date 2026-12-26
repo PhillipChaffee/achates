@@ -45,6 +45,9 @@ pub(super) mod lang;
 #[path = "sims_name.rs"]
 pub(super) mod name;
 
+#[path = "sims_save.rs"]
+pub(super) mod save;
+
 #[path = "sims_seed.rs"]
 pub(super) mod seed;
 
@@ -129,7 +132,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 17] = [
+const TEMPLATES: [Template; 18] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -318,6 +321,15 @@ const TEMPLATES: [Template; 17] = [
         facts: Summary::clone,
         unfolded: &[name::SEED],
         tactic: name::name,
+    },
+    Template {
+        module: save::MODULE,
+        takes: Takes::Exact(&[Passed::CStr, Passed::Bytes, Passed::Count], save::OPS),
+        layout: false,
+        tails: false,
+        facts: Summary::clone,
+        unfolded: &[save::CHECKED],
+        tactic: save::save,
     },
 ];
 
@@ -718,6 +730,7 @@ impl Sides {
             width::MODULE,
             lang::MODULE,
             name::MODULE,
+            save::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -733,6 +746,7 @@ impl Sides {
 fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
     let kinds: Vec<Passed> = passed.iter().map(|(_, k)| *k).collect();
     let ops = ops(&c.body);
+    if std::env::var("DBGOPS").is_ok_and(|n| c.name.ends_with(&n)) { eprintln!("OPS {} {kinds:?}", ops.join(" ")); }
     TEMPLATES.iter().find(|t| t.takes.takes(&kinds, &ops))
 }
 
