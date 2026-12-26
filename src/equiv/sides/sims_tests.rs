@@ -53,6 +53,8 @@ struct Case {
     /// and the end of the relation of its theorem.
     callees: &'static [(&'static str, &'static str, &'static str)],
     statics: &'static [&'static str],
+    /// How many string literals the C side names.
+    texts: usize,
 }
 
 const FIND: (&str, &str, &str) = (
@@ -79,6 +81,7 @@ const AFTER_LAST: Case = Case {
     passed: &[("path", Passed::Bstr)],
     callees: &[FIND, SPLICE],
     statics: &[],
+    texts: 0,
 };
 const START_OF: Case = Case {
     c_text: PATH_C,
@@ -94,6 +97,7 @@ const START_OF: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 0,
 };
 const MEASURED: Case = Case {
     c_text: PATH_C,
@@ -109,6 +113,7 @@ const MEASURED: Case = Case {
         BSTR0,
     ],
     statics: &["Misc.Statics.str_136"],
+    texts: 0,
 };
 const DIRECTORIES: Case = Case {
     c_text: PATH_C,
@@ -121,6 +126,7 @@ const DIRECTORIES: Case = Case {
         "y.1 = r",
     )],
     statics: &[],
+    texts: 0,
 };
 const DECODE: (&str, &str, &str) = (
     "bstr_decode_utf8",
@@ -142,6 +148,7 @@ const VALIDATED: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 0,
 };
 
 const FILLED: Case = Case {
@@ -166,6 +173,7 @@ const FILLED: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 0,
 };
 
 /// [`summary_of`] for a callee whose port the script does not name.
@@ -233,6 +241,9 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
             "rmpv_stream.rmpv_misc.clib.strcasecmp".to_owned(),
         )],
         moved: false,
+        texts: &(0..case.texts)
+            .map(|i| (format!("Stream.Statics.str_{i}"), b"hi".to_vec()))
+            .collect::<Vec<_>>(),
         guess: (t.module == guess::MODULE).then(|| {
             let step = |name| summary_of(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);
             guess::Guess {
@@ -240,7 +251,6 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
                 tables: String::new(),
                 first: "LOOKUP".to_owned(),
                 valid: step("bstr_validate_utf8"),
-                texts: vec![("Stream.Statics.str_7".to_owned(), b"hi".to_vec())],
             }
         }),
     };
@@ -442,6 +452,7 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         host: &[],
         contracts: &contracts,
         moved: true,
+        texts: &[],
         guess: None,
     };
     let tactic = "sim_fill h_put port rmpv_stream.rmpv_misc.fill";

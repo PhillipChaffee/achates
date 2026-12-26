@@ -21,6 +21,7 @@ const KNOWN: Case = Case {
     passed: &[],
     callees: &[],
     statics: &[],
+    texts: 0,
 };
 const OTHER: Case = Case {
     c: "Stream.Stream.Stream_lavf_c.get_unsafe_protocols",
@@ -35,11 +36,25 @@ const COLLECT: Case = Case {
     passed: &[("safe_only", Passed::Scalar)],
     callees: &[SAFE, UNSAFE],
     statics: &[],
+    texts: 0,
 };
 const FIND: Case = Case {
     c: "Stream.Stream.Stream_c.stream_has_proto",
     rust: "rmpv_stream.stream.stream_has_proto",
     passed: &[("proto", Passed::CStr)],
+    ..COLLECT
+};
+
+const SHOW: Case = Case {
+    c: "Stream.Stream.Stream_c.stream_print_proto_list",
+    rust: "rmpv_stream.stream.stream_print_proto_list",
+    passed: &[("log", Passed::Dropped)],
+    callees: &[(
+        "stream_get_proto_list",
+        "(safe_only : Bool) (h_parents : Equiv.ParentsIn m)",
+        "Equiv.NewNames 20 m m' r y.1.val",
+    )],
+    texts: 3,
     ..COLLECT
 };
 
@@ -102,6 +117,13 @@ fn the_list_templates_take_the_functions_they_were_written_for() {
                 walk("stream_has_proto", "has_proto_in")
             ),
         ),
+        (
+            &SHOW,
+            "sim_shown_names calls [h_stream_get_proto_list] log contract_mp_msg \
+             texts h_str_0 h_str_1 h_str_2 port rmpv_stream.stream.stream_print_proto_list \
+             walk rmpv_stream.stream.print_protos loop rmpv_stream.stream.print_protos_loop"
+                .to_owned(),
+        ),
     ];
     for (case, end) in cases {
         let s = of(case);
@@ -122,6 +144,8 @@ fn a_walk_of_a_table_that_does_something_else_is_no_template_s() {
         (&FIND, "if (t18 == (0 : I32))", "if (t18 != (0 : I32))"),
         (&COLLECT, "SInt.shl (4 : I32)", "SInt.add (4 : I32)"),
         (&KNOWN, "Ext.mp_get_lavf_demuxers.call", "Ext.mp_msg.call"),
+        // The list kept.
+        (&SHOW, "Talloc.ta_free list_2", "Mem.load Ptr list_2"),
     ];
     for (case, from, to) in cases {
         assert_eq!(edited(case, with(from, to), str::to_owned), None, "{from}");

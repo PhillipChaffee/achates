@@ -122,6 +122,9 @@ struct Template {
     /// the view it returns lies ([`with_block`]), and in some templates
     /// more, as where that view ends ([`with_end`]).
     facts: fn(&Summary) -> Summary,
+    /// The script names each string literal of the C side
+    /// ([`Site::text_facts`]), so it does not match them with the port's.
+    texts: bool,
     /// The functions the C side calls that have no port of their own, by
     /// their names in C, whose definitions the script unfolds.
     unfolded: &'static [&'static str],
@@ -141,7 +144,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 27] = [
+const TEMPLATES: [Template; 28] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -153,6 +156,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: after_last,
     },
@@ -162,6 +166,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: start_of,
     },
@@ -175,6 +180,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: measured,
     },
@@ -191,6 +197,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: validated,
     },
@@ -205,6 +212,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: directories,
     },
@@ -223,6 +231,7 @@ const TEMPLATES: [Template; 27] = [
         layout: true,
         tails: true,
         facts: with_end,
+        texts: false,
         unfolded: &[],
         tactic: filled,
     },
@@ -232,6 +241,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: rows::compare,
     },
@@ -241,6 +251,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: rows::lookup,
     },
@@ -253,6 +264,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: escape::escape,
     },
@@ -262,6 +274,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: text::decode,
     },
@@ -271,6 +284,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: text::copied,
     },
@@ -280,6 +294,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: text::made,
+        texts: false,
         unfolded: &[],
         tactic: text::rest,
     },
@@ -289,6 +304,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: text::made,
+        texts: false,
         unfolded: &[],
         tactic: text::either,
     },
@@ -298,6 +314,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: scan::scan,
     },
@@ -310,6 +327,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &["ta_oom_p"],
         tactic: percent::percent,
     },
@@ -319,6 +337,7 @@ const TEMPLATES: [Template; 27] = [
         layout: true,
         tails: false,
         facts: text::made,
+        texts: false,
         unfolded: &[],
         tactic: listed::listed,
     },
@@ -328,6 +347,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: known::known,
     },
@@ -337,6 +357,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: columns::columns,
     },
@@ -346,6 +367,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: lists::known,
     },
@@ -355,6 +377,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: lists::other,
     },
@@ -364,6 +387,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: lists::collect,
     },
@@ -373,8 +397,19 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: lists::find,
+    },
+    Template {
+        module: lists::SHOWN,
+        takes: Takes::Exact(&[Passed::Dropped], lists::SHOW),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: true,
+        unfolded: &[],
+        tactic: lists::show,
     },
     Template {
         module: guess::MODULE,
@@ -391,6 +426,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: true,
         unfolded: &[],
         tactic: guess::guess,
     },
@@ -400,6 +436,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: split::split,
     },
@@ -409,6 +446,7 @@ const TEMPLATES: [Template; 27] = [
         layout: true,
         tails: false,
         facts: |h| hand_on::with_fresh(with_block(h)),
+        texts: false,
         unfolded: &[],
         tactic: hand_on::hand_on,
     },
@@ -421,6 +459,7 @@ const TEMPLATES: [Template; 27] = [
         layout: true,
         tails: false,
         facts: |h| unescape::with_moved(with_block(h)),
+        texts: false,
         unfolded: &[],
         tactic: unescape::around,
     },
@@ -430,6 +469,7 @@ const TEMPLATES: [Template; 27] = [
         layout: false,
         tails: false,
         facts: parts::as_stated,
+        texts: false,
         unfolded: &["ta_oom_p"],
         tactic: parts::matched,
     },
@@ -468,6 +508,9 @@ struct Site<'a> {
     /// The first selection has a theorem of its copy of the port's
     /// function: the lemmas of the template's module are about that copy.
     moved: bool,
+    /// The string literals the C side names, each with its bytes, in the
+    /// order it makes them.
+    texts: &'a [asprintf::Literal],
     /// What the template [`guess`] needs besides.
     guess: Option<guess::Guess>,
 }
@@ -492,6 +535,37 @@ impl Site<'_> {
             }
         }
         out
+    }
+
+    /// That each string literal of the C side is at its static object, for
+    /// every memory that holds the static objects, so that each proof
+    /// becomes a theorem of its own (`prove::hoist`): two of them in one
+    /// theorem take a gigabyte.
+    fn text_facts(&self) -> String {
+        let mut out = String::new();
+        for (name, bytes) in self.texts {
+            let short = super::short_name(name);
+            let list: Vec<String> = bytes.iter().map(|b| format!("{b}#u8")).collect();
+            let _ = write!(
+                out,
+                "have h_{short} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {} m) : \
+                 Equiv.IsCStr m {name} (Aeneas.Std.Array.make {}#usize [{}]).to_slice := by\n  \
+                 static_region h_statics\nspecialize h_{short} m h_statics\n",
+                self.init,
+                bytes.len(),
+                list.join(", ")
+            );
+        }
+        out
+    }
+
+    /// The hypotheses of [`Site::text_facts`].
+    fn text_names(&self) -> String {
+        let names = self.texts.iter();
+        let names: Vec<String> = names
+            .map(|(n, _)| format!("h_{}", super::short_name(n)))
+            .collect();
+        names.join(" ")
     }
 
     fn param(&self, i: usize) -> Option<&str> {
@@ -774,6 +848,7 @@ impl Sides {
             host: &linked.host,
             contracts: &linked.rust,
             moved: self.moved(rust),
+            texts: &asprintf::literals(&self.c_defs, c_def),
             guess,
         };
         let script = script(t, &site, &statics)?;
@@ -870,6 +945,7 @@ impl Sides {
             columns::MODULE,
             lists::WORLD,
             lists::TABLES,
+            lists::SHOWN,
             guess::MODULE,
             hand_on::MODULE,
             split::MODULE,
@@ -912,7 +988,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             out.push('\n');
         }
     }
-    if !statics.is_empty() && site.guess.is_none() {
+    if !statics.is_empty() && !t.texts {
         let _ = writeln!(
             out,
             "static_strings [{}, {}]",

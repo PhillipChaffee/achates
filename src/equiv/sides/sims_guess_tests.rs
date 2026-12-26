@@ -26,6 +26,7 @@ pub(super) const GUESS: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 8,
 };
 
 #[test]
@@ -41,7 +42,7 @@ fn the_cascade_template_takes_the_function_it_was_written_for() {
          get {misc}.clib.cstr_at compare {misc}.clib.strcmp \
          names {misc}.charset_conv.ENC_UTF8 {misc}.charset_conv.ENC_UTF8_BROKEN \
          one {net}.verbose none {net}.verbose0 log contract_mp_msg \
-         case contract_strcasecmp texts h_str_7"
+         case contract_strcasecmp texts h_str_0 h_str_1 h_str_2 h_str_3 h_str_4 h_str_5 h_str_6 h_str_7"
     );
     assert!(s.ends_with(&end), "{s}");
     assert!(s.contains(

@@ -31,6 +31,7 @@ const ESCAPE: Case = Case {
         ("mp_append_utf8_bstr", BUFFER, "Equiv.TaGrown m m' s q_s"),
     ],
     statics: &[],
+    texts: 0,
 };
 
 #[test]

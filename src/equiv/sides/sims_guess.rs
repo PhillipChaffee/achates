@@ -10,9 +10,7 @@
 //! of the function that it tests with, and states that the string is in
 //! the memory before the caller's locals.
 
-use std::fmt::Write as _;
-
-use super::{Site, asprintf};
+use super::Site;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean::Def;
 use crate::equiv::sides::Sides;
@@ -47,33 +45,12 @@ pub(super) struct Guess {
     pub(super) first: String,
     /// The theorem of the check, a function of the other selection.
     pub(super) valid: Summary,
-    pub(super) texts: Vec<asprintf::Literal>,
 }
 
 impl Guess {
     /// The theorems that the script states and the callees' list has not.
     pub(super) fn steps(&self) -> [Summary; 2] {
         [self.test.clone(), self.valid.clone()]
-    }
-
-    /// The facts of the literals and the tables, each for every memory that
-    /// holds the static objects, so that each proof becomes a theorem of its
-    /// own (`prove::hoist`): two of them in one theorem take a gigabyte.
-    fn facts(&self, init: &str) -> String {
-        let mut out = String::new();
-        for (name, bytes) in &self.texts {
-            let short = short_name(name);
-            let list: Vec<String> = bytes.iter().map(|b| format!("{b}#u8")).collect();
-            let _ = write!(
-                out,
-                "have h_{short} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {init} m) : \
-                 Equiv.IsCStr m {name} (Aeneas.Std.Array.make {}#usize [{}]).to_slice := by\n  \
-                 static_region h_statics\nspecialize h_{short} m h_statics\n",
-                bytes.len(),
-                list.join(", ")
-            );
-        }
-        out + &self.tables
     }
 }
 
@@ -103,8 +80,7 @@ impl Sides {
         let [valid] = emitted else {
             return None;
         };
-        let texts = asprintf::literals(&self.c_defs, c_def);
-        if texts.len() != TEXTS || !self.r_defs.contains_key(&format!("{rust}_loop")) {
+        if !self.r_defs.contains_key(&format!("{rust}_loop")) {
             return None;
         }
         Some(Guess {
@@ -118,7 +94,6 @@ impl Sides {
             tables: keys.have() + &values.have(),
             test,
             valid: self.linked_summary(valid)?,
-            texts,
         })
     }
 }
@@ -151,17 +126,16 @@ pub(super) fn guess(s: &Site<'_>) -> Option<String> {
         .contracts
         .iter()
         .find(|(_, f)| f.ends_with(".strcasecmp"))?;
-    let texts: Vec<String> = g
-        .texts
-        .iter()
-        .map(|(n, _)| format!("h_{}", short_name(n)))
-        .collect();
+    if s.texts.len() != TEXTS {
+        return None;
+    }
     Some(format!(
-        "{}static_first {first} of {text} s_{text} {}\nsim_guess text h_{text} {text} s_{text} \
+        "{}{}static_first {first} of {text} s_{text} {}\nsim_guess text h_{text} {text} s_{text} \
          name h_{name} s_{name} flags {flags} {} first {first} utf8 {} valid h_{} port {} inner \
          {inner} content {} get {} compare {} names {} one {} none {} log {msg} case {case} \
          texts {}",
-        g.facts(s.init),
+        s.text_facts(),
+        g.tables,
         g.first,
         s.constant(&inner, "Std.I32")?,
         s.callee(1)?,
@@ -173,6 +147,6 @@ pub(super) fn guess(s: &Site<'_>) -> Option<String> {
         words.join(" "),
         one.name,
         none.name,
-        texts.join(" ")
+        s.text_names()
     ))
 }

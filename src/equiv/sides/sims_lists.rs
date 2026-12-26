@@ -1,7 +1,8 @@
 //! The step templates of a new list of names, a talloc array of C strings:
 //! made from lists the world gives (`Equiv/SimLists.lean`), or from a
 //! static table of backends, which another template searches for a name
-//! (`Equiv/SimTables.lean`).
+//! (`Equiv/SimTables.lean`). A third logs the names of a list that a callee
+//! makes (`Equiv/SimShown.lean`).
 
 use super::Site;
 use crate::equiv::links;
@@ -12,6 +13,9 @@ pub(crate) const WORLD: &str = "Equiv.SimLists";
 
 /// The module of the templates that walk a table of backends.
 pub(crate) const TABLES: &str = "Equiv.SimTables";
+
+/// The module of the template that logs the names of a list.
+pub(crate) const SHOWN: &str = "Equiv.SimShown";
 
 /// The operations of `MP_TARRAY_APPEND` up to the store.
 macro_rules! room {
@@ -101,6 +105,12 @@ pub(super) const FIND: &str = concat!(
     "break-if let once Ptr.add Mem.load Libc.strcmp if== let set set break break-if let SInt.add \
      set Talloc.ta_free if return let SInt.add set return"
 );
+
+/// A line logged, a list a callee makes, a line for each of its names, the
+/// list freed, and a line with their number.
+pub(super) const SHOW: &str = "let let Ext.mp_msg.call call let let loop Ptr.add Mem.load \
+    break-if!= once Ptr.add Mem.load Ext.mp_msg.call let SInt.add set let SInt.add set \
+    Talloc.ta_free Ext.mp_msg.call pure";
 
 /// The theorems and contracts that give the lists `s` calls for.
 fn calls(s: &Site<'_>) -> String {
@@ -277,5 +287,21 @@ pub(super) fn find(s: &Site<'_>) -> Option<String> {
         "sim_table_find {} compare {} text s_{p} given h_{p}",
         walk(s, get, list, (&add, &each))?,
         s.named(&each, "strcmp")?
+    ))
+}
+
+/// The names of a list logged: the port walks it in a function of its own.
+pub(super) fn show(s: &Site<'_>) -> Option<String> {
+    let [_, _, _] = s.texts else {
+        return None;
+    };
+    let walk = with_loop(s, s.rust, "_loop")?;
+    let (log, _) = s.host.iter().find(|(_, of)| of == "Equiv.Host.mpMsg")?;
+    Some(format!(
+        "{}sim_shown_names calls [{}] log {log} texts {} port {} walk {walk} loop {walk}_loop",
+        s.text_facts(),
+        s.callee(0)?,
+        s.text_names(),
+        s.rust
     ))
 }

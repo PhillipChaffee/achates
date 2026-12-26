@@ -70,6 +70,7 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
         host: &[],
         contracts: &[],
         moved: false,
+        texts: &[],
         guess: None,
     };
     script(template(c, &passed)?, &site, &[])
