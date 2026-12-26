@@ -240,6 +240,8 @@ pub(crate) fn made(tree: &Tree, ns: &str, made: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Callee {
     pub(crate) name: String,
+    /// The C function, by full name.
+    pub(crate) c: String,
     pub(crate) rust: String,
     pub(crate) unfold: Vec<String>,
 }
@@ -247,13 +249,36 @@ pub(crate) struct Callee {
 /// A template: the steps of the C sides it takes, and its tactic's call.
 struct Reader {
     ops: &'static str,
-    tactic: fn(&Tree, &Names, &[Callee]) -> Option<String>,
+    tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const READERS: [Reader; 1] = [Reader {
-    ops: READ_NAME,
-    tactic: read_name,
-}];
+/// What a tactic's call names.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Site<'a> {
+    pub(crate) tree: &'a Tree,
+    pub(crate) names: &'a Names,
+    pub(crate) more: &'a More,
+    /// The callees' theorems, in the order of their first call.
+    pub(crate) callees: &'a [Callee],
+    /// The loops of the port's own side, the callees' left out.
+    pub(crate) loops: &'a [String],
+}
+
+const READERS: [Reader; 2] = [
+    Reader {
+        ops: READ_NAME,
+        tactic: read_name,
+    },
+    Reader {
+        ops: READ_QUOTED,
+        tactic: read_quoted,
+    },
+];
+
+/// Whether a C side of the steps `ops` reads a string with escapes.
+pub(crate) fn quoted(ops: &[String]) -> bool {
+    READ_QUOTED.split_whitespace().eq(ops.iter())
+}
 
 /// What the reader of a name does: a test of its first byte and a second
 /// one; the loop over its bytes with two tests; a space ends it in place,
@@ -267,8 +292,9 @@ const READ_NAME: &str = "let let let Mem.load let Mem.load Mem.load call let if!
 /// The call of `sim_read_name`: the callees are the test of the first
 /// byte and that of each next one; the port has the loop once for each of
 /// its two tests of the first byte.
-fn read_name(tree: &Tree, names: &Names, callees: &[Callee]) -> Option<String> {
-    let [first, next] = callees else {
+fn read_name(site: &Site<'_>) -> Option<String> {
+    let (tree, names) = (site.tree, site.names);
+    let [first, next] = site.callees else {
         return None;
     };
     let (p, d, s, port) = (&names.parent, &names.dst, &names.src, &names.r_fn);
@@ -286,18 +312,59 @@ fn read_name(tree: &Tree, names: &Names, callees: &[Callee]) -> Option<String> {
     ))
 }
 
+/// The library module of the reader of a quoted string, and its file.
+pub(crate) const QUOTED: (&str, &str) = ("Equiv.ReadEscape", "Equiv/ReadEscape.lean");
+
+/// What the reader of a quoted string does: the quote taken; the loop to the
+/// closing one, over escaped ones; the string ended in place; and where it
+/// has an escape, two `struct bstr`s, one of the string and an empty one that
+/// the function that reads escapes appends to; then the node's tag and its
+/// string.
+const READ_QUOTED: &str = "Mem.alloca Mem.alloca do let let let call if return Mem.load let let let loop Ptr.add \
+    Mem.load let if!= Ptr.add Mem.load set!= break-if Ptr.add Mem.load if== let set \
+    Ptr.add Mem.load let if== Ptr.add Mem.load set== if let Ptr.add set let Ptr.add set \
+    Ptr.add Mem.load if!= return Ptr.add let Mem.store Ptr.add Mem.store if Mem.store \
+    Ptr.add Mem.zero call Mem.storeAgg call if return Mem.load set Ptr.add let Mem.store \
+    Mem.store return Mem.popFrame pure";
+
+/// The call of `sim_read_quoted`: the callees are the function that takes a
+/// byte, the one that makes a `struct bstr` of a C string, and the one that
+/// reads escapes, whose theorem gives what the tactic asks of it
+/// (`Equiv.Read.escapeSpec_of`).
+fn read_quoted(site: &Site<'_>) -> Option<String> {
+    let (tree, names) = (site.tree, site.names);
+    let ([eat, view, escape], [scan]) = (site.callees, site.loops) else {
+        return None;
+    };
+    let (init, reader) = site.more.escapes.as_ref()?;
+    let (p, d, s, port) = (&names.parent, &names.dst, &names.src, &names.r_fn);
+    Some(format!(
+        "have mono : ∀ ctx d s, Equiv.FuelMono fun fuel => {c} fuel ctx d s := by\n  \
+         intro ctx d s\n  fuel_mono\n\
+         have esc : Equiv.Read.EscapeSpec {init} {c} {reader} := by\n  \
+         apply Equiv.Read.escapeSpec_of\n  intros\n  \
+         apply h_{e} <;> assumption\n\
+         sim_read_quoted {port} {scan} parent h_{p} slot h_{d} cursor h_{s}_slot h_{s} \
+         text h_{s}_text h_{s}_str at_ h_{s}_pos small h_{s}_small apart h_{s}_apart h_{d}_{s} \
+         h_{d}_text heap h_{d}_heap h_{s}_heap h_{s}_text_heap statics h_statics {init} eat h_{eat} \
+         view {view} escape esc mono h_{s}_room node {ns}.{rel} names {p} s_{s} b_{s} o_{s} \
+         pos_{s}\n",
+        c = escape.c,
+        e = escape.name,
+        eat = eat.name,
+        view = view.c,
+        ns = names.ns,
+        rel = tree.rel(),
+    ))
+}
+
 /// The tactic of the first template that takes a C side of the steps
 /// `ops`, or why there is none.
-pub(crate) fn tactic(
-    ops: &[String],
-    tree: &Tree,
-    n: &Names,
-    callees: &[Callee],
-) -> Result<String, String> {
+pub(crate) fn tactic(ops: &[String], site: &Site<'_>) -> Result<String, String> {
     READERS
         .iter()
         .find(|t| t.ops.split_whitespace().eq(ops.iter()))
-        .and_then(|t| (t.tactic)(tree, n, callees))
+        .and_then(|t| (t.tactic)(site))
         .ok_or_else(|| {
             "a reader of a tagged tree's node with other steps than the templates of \
              `Equiv/SimRead.lean` take"

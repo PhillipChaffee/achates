@@ -53,8 +53,8 @@ def TreeWriter (init : Achates.M Unit) (m : Mem) (p q : Ptr)
     (c : Nat → Ptr → Ptr → I32 → Achates.M I32) (d : Nat) : Prop :=
   ∀ (e : Ptr) (v : rmpv_misc.node.MpvNode) (ind : I32) (u t : List Aeneas.Std.U8) (M : Mem),
     Gen.Rel_mpv_node Json.Printed d (memWithout m p q) e v → Json.Writes d v (i32 ind) u →
-    Held init m p q [] t M → (t ++ u).length < 2 * allocBound → u.length < allocBound →
-    Equal (fun r M' (_ : Unit) => Json.code v = i32 r ∧ Held init m p q [] (t ++ u) M')
+    HeldText init m p q [] t M → (t ++ u).length < 2 * allocBound → u.length < allocBound →
+    Equal (fun r M' (_ : Unit) => Json.code v = i32 r ∧ HeldText init m p q [] (t ++ u) M')
       (fun f => c f p e ind) M (.ok ())
 
 /-- The theorem from the induction. -/
@@ -72,7 +72,7 @@ theorem TreeWriter.end {init : Achates.M Unit} {m : Mem} {p q src : Ptr}
   obtain ⟨y, hy, hroom⟩ := hr
   obtain ⟨d, hd⟩ := hsrc
   obtain ⟨u, hu, hyv, hc⟩ := Json.append_inv d x (Json.deep_of_rel hd) _ _ _ hy
-  have hH : Held init m p q [] v.val m :=
+  have hH : HeldText init m p q [] v.val m :=
     ⟨q, v, rfl, ⟨⟨hs, Nat.le_refl _, by
       have : popped m.blocks.size 0 m = m := by
         have h := run_popFrame_popped m.blocks.size 0 m

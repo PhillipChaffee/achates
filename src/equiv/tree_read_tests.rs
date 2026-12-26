@@ -49,9 +49,30 @@ fn def(params: &[(&str, &str)], ret: &str) -> Def {
 fn callee(name: &str) -> Callee {
     Callee {
         name: name.to_owned(),
+        c: format!("M.{name}"),
         rust: format!("r.{name}"),
         unfold: vec![format!("r.{name}"), "r.digit".to_owned()],
     }
+}
+
+/// The tactic of a C side of the steps `ops`, whose port has the loops
+/// named.
+fn tactic_of(
+    ops: &[String],
+    more: &More,
+    callees: &[&str],
+    loops: &[&str],
+) -> Result<String, String> {
+    let callees: Vec<Callee> = callees.iter().map(|n| callee(n)).collect();
+    let loops: Vec<String> = loops.iter().map(|n| (*n).to_owned()).collect();
+    let site = Site {
+        tree: &tree(),
+        names: &names(),
+        more,
+        callees: &callees,
+        loops: &loops,
+    };
+    tactic(ops, &site)
 }
 
 #[test]
@@ -117,7 +138,7 @@ fn the_preconditions_name_the_room_the_text_and_that_they_lie_apart() {
 #[test]
 fn the_name_readers_tactic_names_its_two_tests_and_both_loops() {
     let ops: Vec<String> = READ_NAME.split_whitespace().map(str::to_owned).collect();
-    let s = tactic(&ops, &tree(), &names(), &[callee("first"), callee("next")]).unwrap();
+    let s = tactic_of(&ops, &More::default(), &["first", "next"], &[]).unwrap();
     assert!(
         s.starts_with("sim_read_name r.read r.read_loop0 r.read_loop1 parent h_up"),
         "{s}"
@@ -126,9 +147,9 @@ fn the_name_readers_tactic_names_its_two_tests_and_both_loops() {
         s.contains("first h_first next h_next r.next (by simp [r.next, r.digit]) node"),
         "{s}"
     );
-    let why = tactic(&ops, &tree(), &names(), &[callee("first")]).unwrap_err();
+    let why = tactic_of(&ops, &More::default(), &["first"], &[]).unwrap_err();
     assert!(why.contains("other steps"), "{why}");
-    let why = tactic(&ops[1..], &tree(), &names(), &[callee("a"), callee("b")]).unwrap_err();
+    let why = tactic_of(&ops[1..], &More::default(), &["a", "b"], &[]).unwrap_err();
     assert!(why.contains("other steps"), "{why}");
 }
 
@@ -184,4 +205,25 @@ fn a_reader_of_values_is_a_reader_that_takes_a_depth_last() {
     assert_eq!(named.3, "deep");
     assert_eq!((named.0.as_str(), named.2.as_str()), ("up", "src"));
     assert!(value_params(&def(&[], "M I32"), &tree()).is_err());
+}
+
+#[test]
+fn the_string_readers_tactic_gives_what_it_asks_of_the_escapes_reader() {
+    let ops: Vec<String> = READ_QUOTED.split_whitespace().map(str::to_owned).collect();
+    let more = More {
+        depth: None,
+        ..all_values()
+    };
+    let steps = ["eat", "view", "unescape"];
+    let s = tactic_of(&ops, &more, &steps, &["r.scan_loop"]).unwrap();
+    for part in [
+        "FuelMono fun fuel => M.unescape fuel ctx d s := by",
+        "have esc : Equiv.Read.EscapeSpec S.init M.unescape r.unescape := by",
+        "  apply h_unescape <;> assumption\nsim_read_quoted r.read r.scan_loop parent h_up slot",
+        "eat h_eat view M.view escape esc mono h_src_room node Equiv.Gen.Rel_n names up",
+    ] {
+        assert!(s.contains(part), "{part}: {s}");
+    }
+    assert!(tactic_of(&ops, &more, &steps, &[]).is_err());
+    assert!(tactic_of(&ops, &More::default(), &steps, &["r.scan_loop"]).is_err());
 }

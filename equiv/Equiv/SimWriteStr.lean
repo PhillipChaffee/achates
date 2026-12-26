@@ -313,7 +313,7 @@ a buffer whose text the rest completes to the port's `y`. -/
 def WriteInv (init : Achates.M Unit) (m : Mem) (p q : Ptr) (fr : List Slot) (sb : Nat) (so : Int)
     (s y : List Aeneas.Std.U8) (b' : Ptr) (M : Mem) (i : Nat) : Prop :=
   b' = .obj sb (so + (i : Int)) ∧ i ≤ (Loop.cnt s).length ∧
-    ∃ t, Held init m p q fr t M ∧ y = t ++ (Json.restText s i ++ [34#u8])
+    ∃ t, HeldText init m p q fr t M ∧ y = t ++ (Json.restText s i ++ [34#u8])
 
 /-- What it leaves: the rest is all plain bytes. -/
 def WriteEnd (init : Achates.M Unit) (m : Mem) (p q : Ptr) (fr : List Slot) (sb : Nat) (so : Int)
@@ -321,15 +321,15 @@ def WriteEnd (init : Achates.M Unit) (m : Mem) (p q : Ptr) (fr : List Slot) (sb 
   ∃ i, WriteInv init m p q fr sb so s y b' M i ∧ Json.restText s i = (Loop.cnt s).drop i
 
 /-- The outer loop. -/
-theorem Sim.write_rounds {t : List Aeneas.Std.U8} (hH : Held init m p q fr t M)
+theorem Sim.write_rounds {t : List Aeneas.Std.U8} (hH : HeldText init m p q fr t M)
     (hv : y = t ++ (Json.restText s 0 ++ [34#u8])) {body : Nat → Unit → Ptr → Achates.M (ForInStep Ptr)}
     {k : Nat → Ptr → Achates.M α}
-    (hbody : ∀ M i t, i ≤ (Loop.cnt s).length → Held init m p q fr t M →
+    (hbody : ∀ M i t, i ≤ (Loop.cnt s).length → HeldText init m p q fr t M →
       y = t ++ (Json.restText s i ++ [34#u8]) →
       Sim (Round (WriteEnd init m p q fr sb so s y) (fun _ => r)
         (WriteInv init m p q fr sb so s y) (fun i => (Loop.cnt s).length + 1 - i)
         ((Loop.cnt s).length + 1 - i)) (fun f => body f () (.obj sb (so + (i : Int)))) M r)
-    (hk : ∀ M i t, i ≤ (Loop.cnt s).length → Held init m p q fr t M →
+    (hk : ∀ M i t, i ≤ (Loop.cnt s).length → HeldText init m p q fr t M →
       y = t ++ (Loop.cnt (s.drop i) ++ [34#u8]) →
       Sim P (fun f => k f (.obj sb (so + (i : Int)))) M r) :
     Sim P (fun f => forIn (Fuel.mk f) (.obj sb so) (body f) >>= k f) M r := by
@@ -345,7 +345,7 @@ theorem Sim.write_rounds {t : List Aeneas.Std.U8} (hH : Held init m p q fr t M)
 /-- The end of a round: the pointer is past the byte `j`, whose text is
 the last the buffer took. -/
 theorem write_round {b : Nat} {j : Nat} {t : List Aeneas.Std.U8} (hj : j < (Loop.cnt s).length)
-    (hb : (Loop.cnt s).length + 1 - (j + 1) < b) (hH : Held init m p q fr t M)
+    (hb : (Loop.cnt s).length + 1 - (j + 1) < b) (hH : HeldText init m p q fr t M)
     (hv : y = t ++ (Json.restText s (j + 1) ++ [34#u8])) :
     Round (WriteEnd init m p q fr sb so s y) (fun _ => r) (WriteInv init m p q fr sb so s y)
       (fun i => (Loop.cnt s).length + 1 - i) b (.yield (.obj sb (so + ((j + 1 : Nat) : Int)))) M

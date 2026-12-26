@@ -6,7 +6,7 @@ import Equiv.SimTactic
 # The steps of a function that writes a tree as JSON
 
 One lemma per kind of thing the C side appends: a number by `printf`, a
-string as a literal, an indent. Each moves the buffer (`Held`) by the
+string as a literal, an indent. Each moves the buffer (`HeldText`) by the
 text the port's side writes (`Json.Writes`).
 -/
 
@@ -133,13 +133,13 @@ theorem strText_length (s : List Aeneas.Std.U8) : s.length ≤ (Json.strText s).
 
 /-- A string of the tree, as a literal. -/
 theorem Sim.append_json_str {k : Nat → Unit → Achates.M α} (hw : WriteStrSpec init fw)
-    (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {c : Ptr}
+    (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
     {s : Slice Aeneas.Std.U8} (hc : IsCStr m c s) (ha : TaApartPtr p q c)
     {l : List Aeneas.Std.U8} (hs : s.val = Loop.cnt l)
     (hsm : (Json.strText (Loop.cnt l)).length < allocBound)
     (hroom : (t ++ Json.strText (Loop.cnt l)).length < 2 * allocBound)
     (hfm : FuelMono fun f => fw f p c)
-    (hk : ∀ M', Held init m p q fr (t ++ Json.strText (Loop.cnt l)) M' →
+    (hk : ∀ M', HeldText init m p q fr (t ++ Json.strText (Loop.cnt l)) M' →
       Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => fw f p c >>= k f) M r := by
   have hb : (2 : Nat) * allocBound + 1 < 2 ^ 22 := by decide
@@ -160,10 +160,10 @@ theorem Sim.append_json_str {k : Nat → Unit → Achates.M α} (hw : WriteStrSp
 
 /-- An indent. -/
 theorem Sim.append_indent {k : Nat → Unit → Achates.M α} (hi : IndentSpec init fi)
-    (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {ind : I32}
+    (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {ind : I32}
     (hroom : (t ++ Json.indentText (i32 ind)).length < 2 * allocBound)
     (hfm : FuelMono fun f => fi f p ind)
-    (hk : ∀ M', Held init m p q fr (t ++ Json.indentText (i32 ind)) M' →
+    (hk : ∀ M', HeldText init m p q fr (t ++ Json.indentText (i32 ind)) M' →
       Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => fi f p ind >>= k f) M r := by
   have hb : (2 : Nat) * allocBound + 1 < 2 ^ 22 := by decide
@@ -177,11 +177,11 @@ theorem Sim.append_indent {k : Nat → Unit → Achates.M α} (hi : IndentSpec i
 
 /-- `"%ld"` of a 64-bit integer. -/
 theorem Sim.append_long {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec init fp)
-    (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {c : Ptr} {ty : String}
+    (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr} {ty : String}
     (hc : Literal init c [37#u8, 108#u8, 100#u8]) (x : Aeneas.Std.I64)
     (hroom : (t ++ PrintfRun.intText x).length < 2 * allocBound)
     (hfm : FuelMono fun f => fp f .null p c [.sint (w := 64) ty ⟨x.bv⟩])
-    (hk : ∀ M' a, Held init m p q fr (t ++ PrintfRun.intText x) M' → Sim P (fun f => k f a) M' r) :
+    (hk : ∀ M' a, HeldText init m p q fr (t ++ PrintfRun.intText x) M' → Sim P (fun f => k f a) M' r) :
     Sim P (fun f => fp f .null p c [.sint (w := 64) ty ⟨x.bv⟩] >>= k f) M r := by
   obtain ⟨sf, hsf⟩ := slice_of [37#u8, 108#u8, 100#u8] (by decide)
   have hmax := usize_max_ge
@@ -199,7 +199,7 @@ theorem Sim.append_long {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec in
 
 /-- `"%s%f%s"` of a `double` between two equal literals. -/
 theorem Sim.append_double {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec init fp)
-    (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {c px : Ptr} {ty : String}
+    (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c px : Ptr} {ty : String}
     (hc : Literal init c [37#u8, 115#u8, 37#u8, 102#u8, 37#u8, 115#u8])
     {l : List Aeneas.Std.U8} (hq : Literal init px l) {x : Aeneas.Std.U64}
     (hx : ¬ 0xfff0000000000000 < x.val) {f : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
@@ -207,7 +207,7 @@ theorem Sim.append_double {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec 
     (hroom : (t ++ (l ++ f.val ++ l)).length < 2 * allocBound)
     (hfm : FuelMono fun f => fp f .null p c
       [.ptr ty px, .f64 (Float.ofBits (UInt64.ofNat x.val)), .ptr ty px])
-    (hk : ∀ M' a, Held init m p q fr (t ++ (l ++ f.val ++ l)) M' → Sim P (fun f => k f a) M' r) :
+    (hk : ∀ M' a, HeldText init m p q fr (t ++ (l ++ f.val ++ l)) M' → Sim P (fun f => k f a) M' r) :
     Sim P (fun f => fp f .null p c
       [.ptr ty px, .f64 (Float.ofBits (UInt64.ofNat x.val)), .ptr ty px] >>= k f) M r := by
   have hb : (2 : Nat) * allocBound + 9 < 2 ^ 22 := by decide

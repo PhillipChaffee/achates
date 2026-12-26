@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 use super::trees::TREE_LIBRARY;
 use super::{Def, Reached, Row, Sides, lean, sha256, short_name, sims};
 use crate::equiv::calls::{self, Summary};
-use crate::equiv::links;
+use crate::equiv::ended::with_nul;
+use crate::equiv::links::{self, Linked};
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree::Tree;
@@ -62,13 +63,34 @@ impl Sides {
             dst,
             src,
         };
-        let summaries = self.imported_steps(c_def, false);
+        let ops = sims::ops(&c_def.body);
+        let quoted = tree_read::quoted(&ops);
+        let mut summaries = self.imported_steps(c_def, quoted);
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None)?;
+        let mut more = More::default();
+        let mut linked = Linked::default();
+        if quoted {
+            linked = self.link(c_def, None)?;
+            let (escape, rust) = self.escapes(c_def)?;
+            more.escapes = Some((self.project.statics_init(), rust));
+            let h = self.ended(escape)?;
+            for s in summaries.iter_mut().filter(|s| s.name == h.name) {
+                s.clone_from(&h);
+            }
+        }
+        let steps: Vec<(String, &Summary)> = calls::callees(c_def, &self.c_defs)
+            .into_iter()
+            .filter_map(|n| {
+                let h = summaries.iter().find(|h| h.name == short_name(&n))?;
+                Some((n, h))
+            })
+            .collect();
         let r_root = &self.project.r_root;
-        let callees: Vec<tree_read::Callee> = summaries
+        let callees: Vec<tree_read::Callee> = steps
             .iter()
-            .map(|h| tree_read::Callee {
+            .map(|(c, h)| tree_read::Callee {
                 name: h.name.clone(),
+                c: c.clone(),
                 rust: h.rust.clone(),
                 unfold: lean::reach_until(&self.r_defs, &h.rust, &[r_root], &|_| false)
                     .into_iter()
@@ -76,7 +98,19 @@ impl Sides {
                     .collect(),
             })
             .collect();
-        let tactic = tree_read::tactic(&sims::ops(&c_def.body), t, &names, &callees)?;
+        let past = |n: &str| callees.iter().any(|c| c.rust == n);
+        let loops: Vec<String> = lean::reach_until(&self.r_defs, &r_def.name, &[r_root], &past)
+            .into_iter()
+            .filter(|n| n.ends_with("_loop"))
+            .collect();
+        let site = tree_read::Site {
+            tree: t,
+            names: &names,
+            more: &more,
+            callees: &callees,
+            loops: &loops,
+        };
+        let tactic = tree_read::tactic(&ops, &site)?;
         let haves: String = summaries.iter().map(|h| h.have(&[])).collect();
         let module = self.trees_text().unwrap_or_default();
         let mut sources = sha256::hex(format!("{}\n{module}", reached.sources).as_bytes());
@@ -86,7 +120,10 @@ impl Sides {
             super::HOST_MODULE,
             tree_read::MODULE,
             tree_read::STEPS,
-        ] {
+        ]
+        .into_iter()
+        .chain(quoted.then_some(tree_read::QUOTED))
+        {
             self.add_module(m, &mut imports, &mut sources);
         }
         imports.insert(self.project.trees_module());
@@ -96,10 +133,10 @@ impl Sides {
         self.add_proved_texts(&imports, &mut sources);
         let mut reach = reached.reach.clone();
         reach.c_loop = CLoop::Template;
-        let more = More::default();
+        let text = tree_read::statement(thm, t, &names, &more);
         let goal = Goal {
             name: thm.to_owned(),
-            text: tree_read::statement(thm, t, &names, &more),
+            text: links::apply(&text, &c_def.name, &linked),
             unfold: vec![c_def.name.clone(), r_def.name.clone()],
             sources,
             script: Some(haves + &tactic),
@@ -112,7 +149,19 @@ impl Sides {
         row.theorem = Some(thm.to_owned());
         row.shape = Some(tree_read::SHAPE.to_owned());
         row.preconditions = tree_read::preconditions(t, &names, &more);
+        row.contracts = linked.contracts;
         Ok((goal, reach))
+    }
+
+    /// The theorem of the function `c` that reads escapes into a talloc
+    /// buffer, with the NUL after the buffer's bytes (`ended::with_nul`),
+    /// proved by its own script, whose modules it takes along.
+    fn ended(&self, c: &Def) -> Result<Summary, String> {
+        let none = || format!("no theorem to use as a step for `{}`", c.name);
+        let mut h = with_nul(self.summary(&c.name, true).ok_or_else(none)?);
+        let goal = self.emitted.get(&c.name).and_then(|e| self.pair(e).1);
+        h.imports.extend(goal.ok_or_else(none)?.0.imports);
+        Ok(h)
     }
 
     /// The row and goal of a pair whose C side has a callee without a value
@@ -344,21 +393,19 @@ impl Sides {
             c_root: self.project.c_root.clone(),
             r_root: self.project.r_root.clone(),
             init: self.project.statics_init(),
-            escapes: self.escapes(string)?,
+            escapes: self.escapes(string)?.1,
         };
         Ok((steps, v, string))
     }
 
-    /// The port's function that reads the escapes of the string that
-    /// `string` reads.
-    fn escapes(&self, string: &Def) -> Result<String, String> {
+    /// The C function that reads the escapes of the string that `string`
+    /// reads, and the port's.
+    fn escapes(&self, string: &Def) -> Result<(&Def, String), String> {
         calls::callees(string, &self.c_defs)
             .iter()
             .filter_map(|n| self.c_defs.get(n))
             .filter(|d| types(d) == ["Ptr", "Ptr", "Ptr"] && d.ret == "M Bool")
-            .filter_map(|d| self.names_of(self.emitted.get(&d.name)?))
-            .map(|(_, _, rust)| rust)
-            .next()
+            .find_map(|d| Some((d, self.names_of(self.emitted.get(&d.name)?)?.2)))
             .ok_or_else(|| {
                 "a reader of a string whose escapes no function with a port reads".to_owned()
             })

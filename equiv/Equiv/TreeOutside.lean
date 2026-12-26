@@ -113,12 +113,12 @@ def Grows (p q : Ptr) (M : Mem) (_ : β) (M' : Mem) (y : Aeneas.Std.alloc.vec.Ve
 
 /-- A call of a function that appends `u`, by its theorem. -/
 theorem Sim.append_call {c : Nat → Achates.M β} {k : Nat → β → Achates.M α} (hF : Fixed init p)
-    (hL : Loose fr) (h : Held init m p q fr t M) {u : List Aeneas.Std.U8}
+    (hL : Loose fr) (h : HeldText init m p q fr t M) {u : List Aeneas.Std.U8}
     (hc : ∀ q1 (w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), w.val = t →
       St (Grow init m p q fr.length q1 w.val) m.blocks.size fr M →
       ∃ rc y, Equal (Grows p q1 M) c M rc ∧ rc = .ok y ∧ y.val = t ++ u)
     (hfm : FuelMono c)
-    (hk : ∀ M' a, Held init m p q fr (t ++ u) M' → Sim P (fun f => k f a) M' r) :
+    (hk : ∀ M' a, HeldText init m p q fr (t ++ u) M' → Sim P (fun f => k f a) M' r) :
     Sim P (fun f => c f >>= k f) M r := by
   obtain ⟨q1, w, hw, hS⟩ := h
   obtain ⟨rc, y, hy, he, hyv⟩ := hc q1 w hw hS
@@ -127,7 +127,7 @@ theorem Sim.append_call {c : Nat → Achates.M β} {k : Nat → β → Achates.M
   exact hk M' a ⟨q', y, hyv, hS.grew hF hL hg h1 h2 h3⟩
 
 /-- The end of a function with no locals. -/
-theorem Held.grown {y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : Held init m p q [] y.val M) :
+theorem HeldText.grown {y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : HeldText init m p q [] y.val M) :
     TaGrown m M p q ∧
       ∃ q', TaBstr M p q' y.val ∧ TaFits M q' y.val.length ∧ TaFresh m q q' := by
   obtain ⟨y', hy, M', hrun, hR⟩ := h.left (a := ()) (ps := []) rfl
@@ -157,13 +157,6 @@ theorem Equal.succ {α β : Type} {R : α → Mem → β → Prop} {c : Nat → 
   refine ⟨n + 1, fun f hf => ?_⟩
   obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
   exact h g (by omega)
-
-theorem FuelLe.ite {α : Type} {p : Prop} [Decidable p] {a a' b b' : Achates.M α}
-    (h1 : FuelLe a a') (h2 : FuelLe b b') :
-    FuelLe (if p then a else b) (if p then a' else b') := by
-  by_cases h : p
-  · rw [ite_eq_left h, ite_eq_left h]; exact h1
-  · rw [ite_eq_right h, ite_eq_right h]; exact h2
 
 open Lean Elab Tactic Meta in
 /-- `fuel_le` for the body of a function that calls itself, or of one of

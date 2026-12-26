@@ -18,6 +18,7 @@ use super::{Row, Scripted, Sides, cache, loops, sha256};
 use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
+use crate::equiv::ended::with_nul;
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
@@ -228,7 +229,7 @@ const TEMPLATES: [Template; 13] = [
         ),
         layout: false,
         tails: false,
-        facts: with_block,
+        facts: |h| with_nul(with_block(h)),
         unfolded: &[],
         tactic: escape::escape,
     },

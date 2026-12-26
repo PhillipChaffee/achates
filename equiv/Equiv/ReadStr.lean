@@ -1,6 +1,7 @@
 import Equiv.ReadCalls
 import Equiv.SimCStr
 import Equiv.SimTaStr
+import Equiv.SimUnescape
 
 /-!
 # The parts of a quoted string's reader
@@ -114,15 +115,11 @@ theorem At.add0 (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.lengt
 
 /-! ## The function that reads the escapes -/
 
-/-- The string `t` has an escape (a backslash) before its first quote. -/
-def Escaped (t : List Aeneas.Std.U8) : Prop :=
-  ∃ k, ∃ h : k < t.length, t[k] = 92#u8 ∧ ∀ j (hj : j < k), t[j] ≠ 34#u8
-
 /-- The bytes run over, once a backslash was seen. -/
 theorem Scan.first {a e : Nat} (h : Scan s a e true) {s' : List Aeneas.Std.U8} {t : List Aeneas.Std.U8}
     (hs : ∀ k, k < e → Loop.cat s' k = Loop.cat s k) (hl : e ≤ s'.length)
     (ht : t = (s'.drop a).take (e - a)) :
-    Escaped t := by
+    EscapeFirst t := by
   obtain ⟨k, h6, h7, h8, h9⟩ := h.2.2.2 rfl
   have hlen : t.length = e - a := by rw [ht, List.length_take, List.length_drop]; omega
   have hget : ∀ j (hj : j < t.length), t[j] = Loop.cat s (a + j) := fun j hj => by
@@ -177,10 +174,6 @@ theorem region_cnt {v : List Aeneas.Std.U8} {p : Ptr} (h : Region M p (v ++ [⟨
     · rw [List.getElem_append_right (by omega)]
       simp
 
-/-- A NUL follows the `n` bytes of the buffer `q`. -/
-def TaEnd (m : Mem) (q : Ptr) (n : Nat) : Prop :=
-  ∀ b blk, q = .obj b 0 → m.blocks[b]? = some blk → blk.data[n]? = some (.byte 0)
-
 /-- The first bytes of a region. -/
 theorem region_front {p : Ptr} {x y : List Aeneas.Std.U8} (h : Region M p (x ++ y)) :
     Region M p x := by
@@ -224,14 +217,14 @@ theorem region_taEnd {q : Ptr} {v : List Aeneas.Std.U8} (h : TaBuf M q v) (hq : 
 def EscapeRoom (g : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 →
     Aeneas.Std.Result (Option (Aeneas.Std.Slice Aeneas.Std.U8) ×
       Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (n : Nat) : Prop :=
-  ∀ t : Aeneas.Std.Slice Aeneas.Std.U8, t.length ≤ n → Escaped t.val →
+  ∀ t : Aeneas.Std.Slice Aeneas.Std.U8, t.length ≤ n → EscapeFirst t.val →
     ∃ y, g (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) t = .ok y ∧ TaRoom y.2.val
 
 /-- What the theorem of the function that reads the escapes says at an empty
 buffer: `dst` is an empty `struct bstr`, `src` one that holds a string with
 an escape. Where it returns true, the buffer is no NULL and a NUL follows
 its bytes. -/
-abbrev EscapeSpec (init : Achates.M Unit) (fx : Nat → Ptr → Ptr → Ptr → Achates.M Bool)
+def EscapeSpec (init : Achates.M Unit) (fx : Nat → Ptr → Ptr → Ptr → Achates.M Bool)
     (g : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 →
       Aeneas.Std.Result (Option (Aeneas.Std.Slice Aeneas.Std.U8) ×
         Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) :
@@ -239,7 +232,7 @@ abbrev EscapeSpec (init : Achates.M Unit) (fx : Nat → Ptr → Ptr → Ptr → 
   ∀ (m : Mem) (ctx dst src : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8), StaticsReady init m →
     TallocParent m ctx → TaBstr m dst .null [] → BstrIn m src s → TaApartRef m dst .null src →
     (∃ y, g (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) s = .ok y ∧ TaRoom y.2.val) →
-    NotStatic init dst → NotStatic init src → Escaped s.val →
+    NotStatic init dst → NotStatic init src → EscapeFirst s.val →
     Equal (fun r m' y => TaGrownIn m m' dst .null [(src, 16)] ∧ r = y.1.isSome ∧
       ∃ q', (r = true → q' ≠ .null ∧ TaEnd m' q' y.2.val.length) ∧ TaBstr m' dst q' y.2.val ∧
         TaFresh m .null q') (fun fuel => fx fuel ctx dst src) m

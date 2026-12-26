@@ -61,14 +61,14 @@ theorem keyText_key {l : rmpv_misc.node.MpvNodeList} {n : Nat} (h : n < l.keys.v
 
 /-! ## The loop -/
 
-theorem Held.liveKept {init : Achates.M Unit} {m M : Mem} {p q : Ptr} {fr : List Slot}
-    {t : List Aeneas.Std.U8} (h : Held init m p q fr t M) : LiveKept (memWithout m p q) M := by
+theorem HeldText.liveKept {init : Achates.M Unit} {m M : Mem} {p q : Ptr} {fr : List Slot}
+    {t : List Aeneas.Std.U8} (h : HeldText init m p q fr t M) : LiveKept (memWithout m p q) M := by
   obtain ⟨_, _, _, hS⟩ := h
   exact hS.world.liveKept
 
-theorem Held.cast {init : Achates.M Unit} {m M : Mem} {p q : Ptr} {fr : List Slot}
-    {t t' : List Aeneas.Std.U8} (h : Held init m p q fr t M) (e : t = t') :
-    Held init m p q fr t' M := e ▸ h
+theorem HeldText.cast {init : Achates.M Unit} {m M : Mem} {p q : Ptr} {fr : List Slot}
+    {t t' : List Aeneas.Std.U8} (h : HeldText init m p q fr t M) (e : t = t') :
+    HeldText init m p q fr t' M := e ▸ h
 
 theorem next_unique {ind a b : Aeneas.Std.I32} (h : Json.Next ind a) (h' : Json.Next ind b) :
     a = b := Aeneas.Std.IScalar.eq_of_val_eq (h.trans h'.symm)
@@ -106,11 +106,11 @@ theorem Sim.next_indent {ind : I32} {k : Nat → I32 → Achates.M δ} {K : Nat 
 /-- A literal that is appended if `c`, and what comes after it. -/
 theorem Sim.append_lit_if {c : Prop} [Decidable c] {k : Nat → Unit → Achates.M δ}
     {K : Nat → δ → Achates.M α} (hx : XappendSpec init fx) (h0 : Bstr0Spec f0) (hF : Fixed init p)
-    (hL : Loose fr) (h : Held init m p q fr t M) {a : Ptr} {l l' : List Aeneas.Std.U8}
+    (hL : Loose fr) (h : HeldText init m p q fr t M) {a : Ptr} {l l' : List Aeneas.Std.U8}
     (hc : Literal init a l) (hl : c → l' = l) (hl' : ¬ c → l' = []) (hs : l.length < allocBound)
     (hroom : (t ++ l').length < 2 * allocBound)
     (hf0 : FuelMono fun f => f0 f a) (hfm : ∀ a, FuelMono fun f => fx f .null p a)
-    (hk : ∀ M', Held init m p q fr (t ++ l') M' → Sim P (fun f => k f () >>= K f) M' r) :
+    (hk : ∀ M', HeldText init m p q fr (t ++ l') M' → Sim P (fun f => k f () >>= K f) M' r) :
     Sim P (fun f => (if c then f0 f a >>= fun s => fx f .null p s >>= k f else k f ()) >>= K f)
       M r := by
   refine Sim.ite_bind (fun h1 => ?_) (fun h1 => ?_)
@@ -126,30 +126,30 @@ def ItemsInv (init : Achates.M Unit) (m : Mem) (p q : Ptr) (fr : List Slot)
     (l : rmpv_misc.node.MpvNodeList) (g t z : List Aeneas.Std.U8) (b : I32) (M : Mem) (n : Nat) :
     Prop :=
   b = SInt.ofInt 32 (n : Int) ∧ n ≤ l.values.val.length ∧ ∃ t' u, Json.Items W key l g n u ∧
-    Held init m p q fr t' M ∧ z = t' ++ u ∧ t.length ≤ t'.length
+    HeldText init m p q fr t' M ∧ z = t' ++ u ∧ t.length ≤ t'.length
 
 /-- What it leaves. -/
 def ItemsEnd (init : Achates.M Unit) (m : Mem) (p q : Ptr) (fr : List Slot)
     (z : List Aeneas.Std.U8) (_ : I32) (M : Mem) (_ : Aeneas.Std.Result γ) : Prop :=
-  Held init m p q fr z M
+  HeldText init m p q fr z M
 
 /-- The loop over the elements, by its rounds. -/
-theorem Sim.write_items (hH : Held init m p q fr t M) (hit : Json.Items W key l g 0 w)
+theorem Sim.write_items (hH : HeldText init m p q fr t M) (hit : Json.Items W key l g 0 w)
     {body : Nat → Unit → I32 → Achates.M (ForInStep I32)} {k : Nat → I32 → Achates.M α}
-    (hstop : ∀ M, Held init m p q fr (t ++ w) M →
+    (hstop : ∀ M, HeldText init m p q fr (t ++ w) M →
       Sim (Round (ItemsEnd init m p q fr (t ++ w)) (fun _ => r)
         (ItemsInv init m p q fr W key l g t (t ++ w)) (fun i => l.values.val.length - i) 0)
         (fun f => body f () (SInt.ofInt 32 (l.values.val.length : Int))) M r)
     (hbody : ∀ M n t' w1 u (hn : n < l.values.val.length), W l.values.val[n] w1 →
       (key = true → n < l.keys.val.length) → Json.Items W key l g (n + 1) u →
-      Held init m p q fr t' M → t.length ≤ t'.length →
+      HeldText init m p q fr t' M → t.length ≤ t'.length →
       t ++ w = t' ++ ((if n = 0 then [] else [44#u8]) ++
         (g ++ (Json.keyText key l n ++ (w1 ++ u)))) →
       Sim (Round (ItemsEnd init m p q fr (t ++ w)) (fun _ => r)
         (ItemsInv init m p q fr W key l g t (t ++ w)) (fun i => l.values.val.length - i)
         (l.values.val.length - n))
         (fun f => body f () (SInt.ofInt 32 (n : Int))) M r)
-    (hk : ∀ M b, Held init m p q fr (t ++ w) M → Sim P (fun f => k f b) M r) :
+    (hk : ∀ M b, HeldText init m p q fr (t ++ w) M → Sim P (fun f => k f b) M r) :
     Sim P (fun f => forIn (Fuel.mk f) (0 : I32) (body f) >>= k f) M r := by
   refine Sim.loop_alone (ItemsInv init m p q fr W key l g t (t ++ w))
     (fun i => l.values.val.length - i) (ItemsEnd init m p q fr (t ++ w)) (s := 0)
@@ -163,12 +163,12 @@ theorem Sim.write_items (hH : Held init m p q fr t M) (hit : Json.Items W key l 
     exact hstop M1 hH'
   | next hlt hw hky hu => exact hbody M1 n t' _ _ hlt hw hky hu hH' ht hz
 
-theorem items_stop {b : Nat} {i : I32} (h : Held init m p q fr z M) :
+theorem items_stop {b : Nat} {i : I32} (h : HeldText init m p q fr z M) :
     Round (ItemsEnd init m p q fr z) (fun _ => r) (ItemsInv init m p q fr W key l g t z)
       (fun i => l.values.val.length - i) b (.done i) M r := h
 
 theorem items_next {n : Nat} {t' u : List Aeneas.Std.U8} (hn : n < l.values.val.length)
-    (h : Held init m p q fr t' M) (hu : Json.Items W key l g (n + 1) u) (hz : z = t' ++ u)
+    (h : HeldText init m p q fr t' M) (hu : Json.Items W key l g (n + 1) u) (hz : z = t' ++ u)
     (ht : t.length ≤ t'.length) :
     Round (ItemsEnd init m p q fr z) (fun _ => r) (ItemsInv init m p q fr W key l g t z)
       (fun i => l.values.val.length - i) (l.values.val.length - n)

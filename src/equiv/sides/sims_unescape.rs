@@ -10,6 +10,7 @@
 use super::{Site, Takes, Template, ops, script};
 use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
+use crate::equiv::ended::with_nul;
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::shape::{Passed, Statement};
@@ -47,9 +48,11 @@ pub(super) const WORK: Template = Template {
 };
 
 /// The callee's theorem `h` with the facts the scripts need besides: a view
-/// appended may be as long as the vector the port returns, and a `struct
-/// bstr` moved is still in its block. The callee's own script proves them.
-pub(super) fn with_moved(mut h: Summary) -> Summary {
+/// appended may be as long as the vector the port returns, a `struct bstr`
+/// moved is still in its block, and a buffer grown has a NUL after its bytes
+/// if it had one. The callee's own script proves them.
+pub(super) fn with_moved(h: Summary) -> Summary {
+    let mut h = with_nul(h);
     h.binders = h.binders.replace(
         ".length < Equiv.allocBound)",
         ".length < 2 * Equiv.allocBound)",

@@ -15,7 +15,7 @@ known by their theorems, in the form the generator states them
 stays as it is: a function that has its result from the start follows the
 C side alone.
 
-`Held init m p q fr t M` is the state between two steps: the locals are
+`HeldText init m p q fr t M` is the state between two steps: the locals are
 `fr`, and the buffer holds the text `t`.
 -/
 
@@ -92,7 +92,7 @@ theorem asprintf_ok {v u : alloc.vec.Vec Std.U8} {fmt : Slice Std.U8}
 /-- The state of a function called at `m` that appends to the buffer of
 the `struct bstr` at `p`, which was at `q`: the locals are `fr`, and the
 buffer holds `t`. -/
-def Held (init : M Unit) (m : Mem) (p q : Ptr) (fr : List Slot) (t : List Aeneas.Std.U8)
+def HeldText (init : M Unit) (m : Mem) (p q : Ptr) (fr : List Slot) (t : List Aeneas.Std.U8)
     (M : Mem) : Prop :=
   ∃ q1, ∃ w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8, w.val = t ∧
     St (Grow init m p q fr.length q1 w.val) m.blocks.size fr M
@@ -179,7 +179,7 @@ theorem St.grew (hS : St (Grow init m p q fr.length q1 v) m.blocks.size fr M) (h
     (hL : Loose fr) (hg : TaGrown M M' p q1) (hb : TaBstr M' p q2 w) (hf : TaFits M' q2 w.length)
     (hr : TaFresh M q1 q2) : St (Grow init m p q fr.length q2 w) m.blocks.size fr M' := by
   refine ⟨hS.world.call hF.keeps hF.heap hg hb hf hr, fun j s hj => ?_,
-    fun M1 i f hi hW => hW.modify hi f⟩
+    fun M1 i f hi _ hW => hW.modify hi f⟩
   obtain ⟨blk, hblk, hs⟩ := hS.slots j s hj
   have hjn : j < fr.length := (List.getElem?_eq_some_iff.mp hj).1
   obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hblk
@@ -201,8 +201,8 @@ theorem St.grew (hS : St (Grow init m p q fr.length q1 v) m.blocks.size fr M) (h
 /-- The state at the start of a function's body. -/
 theorem St.held (hS : St (Still m fr.length) m.blocks.size fr M) (hs : StaticsReady init m)
     {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (hb : TaBstr m p q w.val)
-    (hf : TaFits m q w.val.length) : Held init m p q fr w.val M := by
-  refine ⟨q, w, rfl, ⟨⟨hs, hS.world.size, ?_⟩, hS.slots, fun M1 i f hi hW => hW.modify hi f⟩⟩
+    (hf : TaFits m q w.val.length) : HeldText init m p q fr w.val M := by
+  refine ⟨q, w, rfl, ⟨⟨hs, hS.world.size, ?_⟩, hS.slots, fun M1 i f hi _ hW => hW.modify hi f⟩⟩
   obtain ⟨M', hrun, hU⟩ := hS.pop
   rw [run_popFrame_popped] at hrun
   cases hrun
@@ -210,8 +210,8 @@ theorem St.held (hS : St (Still m fr.length) m.blocks.size fr M) (hs : StaticsRe
 
 /-- The end of the body of a function that returns nothing the port does:
 the theorem's relation. -/
-theorem Held.left {α : Type} {a : α} {ps : List Ptr}
-    {y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : Held init m p q fr y.val M)
+theorem HeldText.left {α : Type} {a : α} {ps : List Ptr}
+    {y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : HeldText init m p q fr y.val M)
     (hps : ps = localsOf m.blocks.size fr.length) :
     Left ps (fun (_ : α) m' (y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => TaGrown m m' p q ∧
       ∃ q', TaBstr m' p q' y.val ∧ TaFits m' q' y.val.length ∧ TaFresh m q q') a M (.ok y) := by
@@ -316,7 +316,7 @@ theorem Sim.append_view {k : Nat → Unit → Achates.M α} (hx : XappendSpec in
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (ha : IsBstr M a s) (hap : TaApart p q1 a)
     (hs : s.val.length < allocBound) (hroom : (t ++ s.val).length < 2 * allocBound)
     (hfm : FuelMono fun f => fx f .null p a)
-    (hk : ∀ M', Held init m p q fr (t ++ s.val) M' → Sim P (fun f => k f ()) M' r) :
+    (hk : ∀ M', HeldText init m p q fr (t ++ s.val) M' → Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => fx f .null p a >>= k f) M r := by
   subst hw
   have hroom' := hroom
@@ -331,14 +331,14 @@ theorem Sim.append_view {k : Nat → Unit → Achates.M α} (hx : XappendSpec in
 
 /-- `bstr_xappend (NULL, p, bstr0 (c))` for a C string of the memory now. -/
 theorem Sim.append_str {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx) (h0 : Bstr0Spec f0)
-    (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {c : Ptr}
+    (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8}
     (hc : ∀ q1 w, St (Grow init m p q fr.length q1 w) m.blocks.size fr M →
       IsCStr M c s ∧ TaApartPtr p q1 c)
     (hs : (Loop.cnt s.val).length < allocBound)
     (hroom : (t ++ Loop.cnt s.val).length < 2 * allocBound)
     (hf0 : FuelMono fun f => f0 f c) (hfm : ∀ a, FuelMono fun f => fx f .null p a)
-    (hk : ∀ M', Held init m p q fr (t ++ Loop.cnt s.val) M' → Sim P (fun f => k f ()) M' r) :
+    (hk : ∀ M', HeldText init m p q fr (t ++ Loop.cnt s.val) M' → Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => f0 f c >>= fun a => fx f .null p a >>= k f) M r := by
   obtain ⟨q1, w, hw, hS⟩ := h
   obtain ⟨h1, h2⟩ := hc q1 _ hS
@@ -350,11 +350,11 @@ theorem Sim.append_str {k : Nat → Unit → Achates.M α} (hx : XappendSpec ini
 
 /-- `bstr_xappend (NULL, p, bstr0 (c))` for a literal. -/
 theorem Sim.append_lit {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx)
-    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {c : Ptr}
+    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
     {l : List Aeneas.Std.U8} (hc : Literal init c l) (hs : l.length < allocBound)
     (hroom : (t ++ l).length < 2 * allocBound)
     (hf0 : FuelMono fun f => f0 f c) (hfm : ∀ a, FuelMono fun f => fx f .null p a)
-    (hk : ∀ M', Held init m p q fr (t ++ l) M' → Sim P (fun f => k f ()) M' r) :
+    (hk : ∀ M', HeldText init m p q fr (t ++ l) M' → Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => f0 f c >>= fun a => fx f .null p a >>= k f) M r := by
   obtain ⟨s, rfl⟩ := slice_of l (Nat.lt_trans hs (by decide))
   have hz : Loop.cnt s.val = s.val := cnt_self (fun x hx => hc.nonul x hx)
@@ -364,12 +364,12 @@ theorem Sim.append_lit {k : Nat → Unit → Achates.M α} (hx : XappendSpec ini
 
 /-- `bstr_xappend (NULL, p, bstr0 (c))` for a C string of the caller's. -/
 theorem Sim.append_arg {k : Nat → Unit → Achates.M α} (hx : XappendSpec init fx)
-    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : Held init m p q fr t M) {c : Ptr}
+    (h0 : Bstr0Spec f0) (hF : Fixed init p) (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (hc : IsCStr m c s) (ha : TaApartPtr p q c)
     (hs : (Loop.cnt s.val).length < allocBound)
     (hroom : (t ++ Loop.cnt s.val).length < 2 * allocBound)
     (hf0 : FuelMono fun f => f0 f c) (hfm : ∀ a, FuelMono fun f => fx f .null p a)
-    (hk : ∀ M', Held init m p q fr (t ++ Loop.cnt s.val) M' → Sim P (fun f => k f ()) M' r) :
+    (hk : ∀ M', HeldText init m p q fr (t ++ Loop.cnt s.val) M' → Sim P (fun f => k f ()) M' r) :
     Sim P (fun f => f0 f c >>= fun a => fx f .null p a >>= k f) M r :=
   Sim.append_str hx h0 hF hL h (fun _ _ hS => ⟨hS.world.region hc ha, hS.world.apart hc ha⟩)
     hs hroom hf0 hfm hk
@@ -377,7 +377,7 @@ theorem Sim.append_arg {k : Nat → Unit → Achates.M α} (hx : XappendSpec ini
 /-- `bstr_xappend_asprintf (NULL, p, c, ..)` where the port's `vsnprintf`
 gives the text `u`. -/
 theorem Sim.append_text {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec init fp) (hF : Fixed init p)
-    (hL : Loose fr) (h : Held init m p q fr t M) {c : Ptr}
+    (hL : Loose fr) (h : HeldText init m p q fr t M) {c : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg}
     {sargs : Aeneas.Std.Slice rmpv_misc.cprintf.PrintfArg}
     (hc : ∀ q1 w, St (Grow init m p q fr.length q1 w) m.blocks.size fr M →
@@ -386,7 +386,7 @@ theorem Sim.append_text {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec in
     (hu : ∃ z, rmpv_misc.cprintf.vsnprintf s sargs = .ok (.Ok z) ∧ z.val = u)
     (hs : s.val.length < allocBound) (hroom : (t ++ u).length < 2 * allocBound)
     (hfm : FuelMono fun f => fp f .null p c args)
-    (hk : ∀ M' a, Held init m p q fr (t ++ u) M' → Sim P (fun f => k f a) M' r) :
+    (hk : ∀ M' a, HeldText init m p q fr (t ++ u) M' → Sim P (fun f => k f a) M' r) :
     Sim P (fun f => fp f .null p c args >>= k f) M r := by
   obtain ⟨q1, w, rfl, hS⟩ := h
   obtain ⟨h1, h2, h3, h4⟩ := hc q1 _ hS

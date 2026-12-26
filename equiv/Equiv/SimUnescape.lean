@@ -101,11 +101,11 @@ theorem cursor_ge {c : I32} (h0 : 0 ≤ SInt.toInt c) (t : Aeneas.Std.Slice Aene
 /-! ## A view of the caller's in a local -/
 
 section
-variable {m M mb : Mem} {n j : Nat} {p q q' : Ptr} {rb : Nat} {ro : Int}
+variable {m M mb : Mem} {n j k0 : Nat} {p q q' : Ptr} {rb : Nat} {ro : Int}
   {v : List Aeneas.Std.U8} {s t : Aeneas.Std.Slice Aeneas.Std.U8} {fr : List Slot} {a : Agg}
 
 /-- A view that is clear of the buffer at the call is clear of it now. -/
-theorem Regrow.view_apart (hW : Regrow m n p q rb ro mb q' v s M) (hcl : Clear m p q rb ro a)
+theorem Regrow.view_apart (hW : Regrow m k0 n p q rb ro mb q' v s M) (hcl : Clear m p q rb ro a)
     (hv : IsBstr mb a t) : TaApart p q' a := by
   refine ⟨hcl.1, fun b o vb vo hq hp hb => ?_⟩
   obtain ⟨-, pv, hpv, -, hr⟩ := hv
@@ -121,7 +121,7 @@ theorem Regrow.view_apart (hW : Regrow m n p q rb ro mb q' v s M) (hcl : Clear m
   | addr _ => cases hq0
 
 /-- The local `struct bstr` in slot `j`, as a callee is given it. -/
-theorem St.bstrIn_regrow (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M)
+theorem St.bstrIn_regrow (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M)
     (hj : fr[j]? = some (aggS a)) (hv : IsBstr mb a t) :
     BstrIn M (.obj (m.blocks.size + j) 0) t := by
   obtain ⟨blk, hb, hl, hro, hal, hbs, hbd⟩ := hS.slots _ _ hj
@@ -133,7 +133,7 @@ theorem St.bstrIn_regrow (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size
     rw [← hbd]
     exact extract_all _ _ hbs
 
-theorem St.apartRef_regrow (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M)
+theorem St.apartRef_regrow (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M)
     (hj : fr[j]? = some (aggS a)) (hn : fr.length = n) (hcl : Clear m p q rb ro a)
     (hv : IsBstr mb a t) : TaApartRef M p q' (.obj (m.blocks.size + j) 0) := by
   have hW := hS.world
@@ -159,7 +159,7 @@ theorem St.apartRef_regrow (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.si
 
 /-- A local is no static object. -/
 theorem St.notStatic_regrow {init : Achates.M Unit} {o : Int}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (h : StaticsReady init mb) :
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (h : StaticsReady init mb) :
     NotStatic init (.obj (m.blocks.size + j) o) := by
   obtain ⟨m1, h1, hx⟩ := h
   intro m0 h0 b o' he
@@ -171,13 +171,13 @@ theorem St.notStatic_regrow {init : Achates.M Unit} {o : Int}
   omega
 
 /-- `dst->start`. -/
-theorem St.load_start (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+theorem St.load_start (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) :
     (Mem.load Ptr p).run M = .ok (q', M) := by
   obtain ⟨b, o, blk, rfl, hb, hl, h0, hn, -, hal, hbal, hd0, -⟩ := hS.world.taBstr.head
   exact run_load hb hl h0 (by change o + (8 : Nat) ≤ _; omega) (Or.inr ⟨hal, hbal⟩) hd0
 
 /-- The `struct bstr` the function moves, as a callee is given it. -/
-theorem Regrow.code_in (hW : Regrow m n p q rb ro mb q' v s M) :
+theorem Regrow.code_in (hW : Regrow m k0 n p q rb ro mb q' v s M) :
     BstrIn M (.obj rb ro) s ∧ TaApartRef M p q' (.obj rb ro) := by
   obtain ⟨a, hacc, hby, hva, hcl⟩ := hW.code
   have hold := hW.old rb hW.rb_lt
@@ -200,7 +200,7 @@ theorem Regrow.code_in (hW : Regrow m n p q rb ro mb q' v s M) :
     exact hW.view_apart hcl hva
 
 /-- `src->start`. -/
-theorem St.load_code (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+theorem St.load_code (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) :
     ∃ x, (Mem.load Ptr (.obj rb ro)).run M = .ok (x, M) ∧ Region M x s.val := by
   obtain ⟨-, -, b, o, h, hr⟩ := hS.code_members
   exact ⟨_, h, region_frame_at hr fun hi => hS.world.old b (by rw [← hS.world.bsize]; exact hi)⟩
@@ -360,7 +360,7 @@ macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:
   refine Equiv.Sim.loop_alone
     (σ := Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.Usize)
     (fun b M x => b = (none, false) ∧ ∃ mb q' v a c,
-      Equiv.St (Equiv.Regrow $m 2 $p $q sb so mb q' v.val $s) ($m).blocks.size
+      Equiv.St (Equiv.Regrow $m ($v).val.length 2 $p $q sb so mb q' v.val $s) ($m).blocks.size
         [Equiv.aggS a, Equiv.valS Achates.I32 (some c)] M ∧
       Equiv.IsBstr mb a x.1 ∧ Equiv.Clear $m $p $q sb so a ∧
       0 ≤ Achates.SInt.toInt c ∧ x.2.val = (Achates.SInt.toInt c).toNat ∧
@@ -369,7 +369,7 @@ macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:
       Equiv.Held q' x.1.val x.2.val)
     (fun x => x.1.val.length - x.2.val)
     (fun b M _ => ∃ mb q' s fr,
-      Equiv.St (Equiv.Regrow $m 2 $p $q sb so mb q' y0.2.val s) ($m).blocks.size fr M ∧
+      Equiv.St (Equiv.Regrow $m ($v).val.length 2 $p $q sb so mb q' y0.2.val s) ($m).blocks.size fr M ∧
       (b = (none, true) ∧ y0.1 = none ∧ s = $s ∨
         b = (some true, false) ∧ y0.1 = some s ∧ q' ≠ Achates.Ptr.null))
     (s := ($s, 0#usize))
@@ -560,7 +560,7 @@ macro "sim_unescaped " hd:ident &" fits " hf:ident &" short " hsh:ident &" room 
     replace hS := Equiv.St.regrow_grow_moved hS rfl (by loose) hG hI hV hB hF hQ
     sim_lines
     exact Equiv.St.left_regrow (n := 2) hS rfl rfl fun M' hG hB hV hT hF hQ =>
-      ⟨hG, ⟨rfl, hB⟩, _, hT, hF, hQ⟩
+      ⟨hG, ⟨rfl, hB⟩, _, hT, hF, by first | exact hQ | exact hQ.1⟩
   | some t =>
     obtain ⟨rfl, hI⟩ := hr
     replace hne := hne rfl
@@ -583,7 +583,7 @@ macro "sim_unescaped " hd:ident &" fits " hf:ident &" short " hsh:ident &" room 
       sim_norm
       sim_lines
       exact Equiv.St.left_regrow (n := 2) hS rfl rfl fun M' hG hB hV hT hF hQ =>
-        ⟨hG, ⟨rfl, hB⟩, _, hT, hF, hQ⟩
+        ⟨hG, ⟨rfl, hB⟩, _, hT, hF, by first | exact hQ | exact hQ.1⟩
     | true =>
       sim_norm
       obtain ⟨w, hw, hw_size, hw_ptr, hw_len⟩ := hS.head_agg
@@ -607,6 +607,6 @@ macro "sim_unescaped " hd:ident &" fits " hf:ident &" short " hsh:ident &" room 
       replace hS := Equiv.St.regrow_grow hS rfl (by loose) hG hB hF hQ
       sim_lines
       exact Equiv.St.left_regrow (n := 2) hS rfl rfl fun M' hG hB hV hT hF hQ =>
-        ⟨hG, ⟨rfl, hB⟩, _, hT, hF, hQ⟩))
+        ⟨hG, ⟨rfl, hB⟩, _, hT, hF, by first | exact hQ | exact hQ.1⟩))
 
 end Equiv

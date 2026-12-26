@@ -3,6 +3,7 @@ import Equiv.FrameTactic
 import Equiv.Contracts
 import Equiv.TaBuf
 import Equiv.TaLoop
+import Equiv.TaEnded
 /-!
 The template of a function that appends the UTF-8 bytes of a code point
 to a talloc `bstr` (`mp_append_utf8_bstr`, `src/equiv/sides/utf8.rs`): C
@@ -165,7 +166,9 @@ macro "utf8_append" ctx:ident buf:ident cp:ident xappend:ident contract:ident po
         rw [hy]
         simp only [StateT.run_pure, pure_bind, Equiv.except_bind_ok]
         refine Or.inl ⟨(), _, rfl, y, rfl, ?_⟩
-        exact Equiv.frame_end hU hpIn hqIn hg hb2 hf2 hfr (Equiv.s_popFrame _ _)
+        first
+          | exact Equiv.frame_end hU hpIn hqIn hg hb2 hf2 hfr (Equiv.s_popFrame _ _)
+          | exact Equiv.frame_ended ($hb).2.2.2.1 hU hpIn hqIn hg hb2 hf2 hfr (Equiv.s_popFrame _ _)
     · simp only [hc, ↓reduceIte] at hy ⊢
       rw [hy]
       obtain ⟨i, hi, hy⟩ := Equiv.r_bind_ok hy
@@ -430,5 +433,7 @@ macro "utf8_append" ctx:ident buf:ident cp:ident xappend:ident contract:ident po
           obtain ⟨hg, q', hb2, hf2, hfr⟩ := hq
           simp only [StateT.run_pure, pure_bind]
           refine Or.inl ⟨(), _, rfl, y, rfl, ?_⟩
-          exact Equiv.frame_end hU hpIn hqIn hg hb2 hf2 hfr (Equiv.s_popFrame _ _)
+          first
+            | exact Equiv.frame_end hU hpIn hqIn hg hb2 hf2 hfr (Equiv.s_popFrame _ _)
+            | exact Equiv.frame_ended ($hb).2.2.2.1 hU hpIn hqIn hg hb2 hf2 hfr (Equiv.s_popFrame _ _)
   ))

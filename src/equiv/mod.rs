@@ -22,6 +22,7 @@ mod chain;
 mod closing;
 mod cstr_views;
 mod dispatch;
+mod ended;
 mod errno;
 mod handles;
 mod inner;
