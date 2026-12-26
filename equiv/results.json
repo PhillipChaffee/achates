@@ -23,12 +23,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247423,
-        "seconds": 23.5,
+        "heartbeats": 247424,
+        "seconds": 20.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp",
@@ -55,11 +55,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 535952,
-        "seconds": 53.9,
+        "seconds": 37.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrchr",
@@ -83,11 +83,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 38018,
-        "seconds": 6.9,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrrchr",
@@ -113,11 +113,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 74046,
-        "seconds": 8.8,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcspn",
@@ -142,11 +142,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 130860,
-        "seconds": 14.0,
+        "seconds": 11.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrspn",
@@ -171,11 +171,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 131001,
-        "seconds": 12.7,
+        "seconds": 11.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find",
@@ -201,12 +201,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 547939,
-        "seconds": 61.2,
+        "heartbeats": 547933,
+        "seconds": 42.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lstrip",
@@ -229,12 +229,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 358386,
-        "seconds": 38.1,
+        "heartbeats": 358385,
+        "seconds": 27.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip",
@@ -257,12 +257,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 959296,
-        "seconds": 120.7,
+        "heartbeats": 959290,
+        "seconds": 71.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split",
@@ -289,12 +289,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 965623,
-        "seconds": 128.2,
+        "heartbeats": 965619,
+        "seconds": 70.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split_tok",
@@ -328,12 +328,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1326364,
-        "seconds": 146.6,
+        "heartbeats": 1326363,
+        "seconds": 116.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_splice",
@@ -356,12 +356,12 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316745,
-        "seconds": 33.6,
+        "heartbeats": 316736,
+        "seconds": 27.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrtoll",
@@ -388,12 +388,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 852378,
-        "seconds": 103.0,
+        "heartbeats": 852383,
+        "seconds": 62.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrtod",
@@ -436,12 +436,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1616083,
-        "seconds": 158.3,
+        "heartbeats": 1616090,
+        "seconds": 116.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip_linebreaks",
@@ -467,12 +467,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 724358,
-        "seconds": 136.6,
+        "heartbeats": 724361,
+        "seconds": 93.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart",
@@ -499,12 +499,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 279644,
-        "seconds": 29.0,
+        "heartbeats": 279643,
+        "seconds": 23.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatend",
@@ -532,11 +532,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 169995,
-        "seconds": 16.3,
+        "seconds": 14.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lower",
@@ -560,11 +560,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 184046,
-        "seconds": 18.4,
+        "seconds": 16.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_sscanf",
@@ -607,11 +607,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 67889,
-        "seconds": 10.6,
+        "seconds": 8.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_partial_utf8",
@@ -634,12 +634,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122074,
-        "seconds": 196.7,
+        "heartbeats": 2122075,
+        "seconds": 154.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_utf8",
@@ -664,12 +664,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2207309,
-        "seconds": 218.4,
+        "heartbeats": 2207311,
+        "seconds": 173.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split_utf8",
@@ -687,19 +687,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "`simp` made no progress\n\nNote: The target expression is not type-correct under the `implicit` transparency level, which may have triggered the failure. This is usually caused by unfolding of semireducible definitions in prior tactic steps. Use `set_option linter.tacticCheckInstances true` to investigate the source of the issue.\nFull error:\n  Application type mismatch: The argument\n    instDecidableEqBool\n      (decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n        Achates.Ptr.obj h_out_next_b h_out_next_o != Achates.Ptr.null)\n      true\n  has type\n    Decidable\n      ((decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2669279,
-        "seconds": 264.7,
-        "result": "script step failed: `simp` made no progress"
+        "heartbeats": 2585165,
+        "seconds": 182.7,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_validate_utf8",
@@ -722,12 +722,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2314730,
-        "seconds": 253.8,
+        "heartbeats": 2279559,
+        "seconds": 179.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -759,12 +759,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4376734,
-        "seconds": 370.5,
+        "heartbeats": 4328032,
+        "seconds": 298.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "resize_append",
@@ -796,12 +796,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 430251,
-        "seconds": 39.9,
+        "heartbeats": 430252,
+        "seconds": 28.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend",
@@ -836,11 +836,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 1894225,
-        "seconds": 146.4,
+        "seconds": 135.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -881,11 +881,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 316,
-        "seconds": 3.3,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend_vasprintf",
@@ -926,11 +926,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 311,
-        "seconds": 3.3,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_case_startswith",
@@ -956,12 +956,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1179675,
-        "seconds": 115.8,
+        "heartbeats": 1179679,
+        "seconds": 85.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_case_endswith",
@@ -987,12 +987,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1087542,
-        "seconds": 126.9,
+        "heartbeats": 1087543,
+        "seconds": 67.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "h_to_i",
@@ -1014,11 +1014,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38201,
-        "seconds": 8.0,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_hex",
@@ -1050,12 +1050,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 914548,
-        "seconds": 101.2,
+        "heartbeats": 914546,
+        "seconds": 66.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find_in_list0",
@@ -1083,12 +1083,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1393551,
-        "seconds": 147.4,
+        "heartbeats": 1393552,
+        "seconds": 121.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_in_list0",
@@ -1116,12 +1116,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1411479,
-        "seconds": 154.2,
+        "heartbeats": 1411480,
+        "seconds": 103.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr0",
@@ -1145,11 +1145,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 6471,
-        "seconds": 3.9,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -1172,12 +1172,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196704,
-        "seconds": 20.0,
+        "heartbeats": 196703,
+        "seconds": 18.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith",
@@ -1203,12 +1203,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52990,
-        "seconds": 9.8,
+        "heartbeats": 52989,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -1234,12 +1234,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82150,
-        "seconds": 11.3,
+        "heartbeats": 82149,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -1266,11 +1266,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30546,
-        "seconds": 6.1,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -1297,11 +1297,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 565848,
-        "seconds": 50.5,
+        "seconds": 37.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcmp0",
@@ -1327,12 +1327,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324094,
-        "seconds": 28.9,
+        "heartbeats": 324095,
+        "seconds": 25.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -1361,11 +1361,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 6062,
-        "seconds": 3.6,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isspace",
@@ -1387,11 +1387,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 22497,
-        "seconds": 6.2,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tolower",
@@ -1413,11 +1413,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 54294,
-        "seconds": 8.8,
+        "seconds": 8.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isupper",
@@ -1439,11 +1439,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17201,
-        "seconds": 5.3,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_p",
@@ -1488,11 +1488,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 150114,
-        "seconds": 34.1,
+        "seconds": 28.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_is_utf16",
@@ -1518,12 +1518,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1384409,
-        "seconds": 211.3,
+        "heartbeats": 1384407,
+        "seconds": 140.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
@@ -1550,11 +1550,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 375289,
-        "seconds": 52.6,
+        "seconds": 44.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_guess",
@@ -1599,19 +1599,19 @@
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  h_parents : ParentsIn m\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 227077,
-        "seconds": 15.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 4332732,
+        "seconds": 285.1,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith0",
@@ -1638,11 +1638,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55263,
-        "seconds": 8.6,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdLookup",
@@ -1666,11 +1666,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189116,
-        "seconds": 32.6,
+        "seconds": 28.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1694,11 +1694,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 10.5,
+        "seconds": 8.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeDone",
@@ -1720,11 +1720,11 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 368,
-        "seconds": 2.8,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1750,7 +1750,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1774,11 +1774,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 130887,
-        "seconds": 12.7,
+        "seconds": 10.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "term_disp_width",
@@ -1807,11 +1807,11 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 133922,
-        "seconds": 13.6,
+        "seconds": 11.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart0",
@@ -1838,12 +1838,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354113,
-        "seconds": 34.3,
+        "heartbeats": 354111,
+        "seconds": 27.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "queue_dtor",
@@ -2367,11 +2367,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 15932,
-        "seconds": 3.9,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "eat_ws",
@@ -2394,12 +2394,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178271,
-        "seconds": 15.7,
+        "heartbeats": 178270,
+        "seconds": 14.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_skip_whitespace",
@@ -2422,12 +2422,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178270,
-        "seconds": 15.5,
+        "heartbeats": 178271,
+        "seconds": 14.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "read_id",
@@ -2550,11 +2550,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 1549179,
-        "seconds": 134.3,
+        "seconds": 78.3,
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "add_indent",
@@ -2585,11 +2585,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2215346,
-        "seconds": 279.9,
+        "seconds": 170.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_append",
@@ -2695,11 +2695,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38195,
-        "seconds": 9.3,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalpha",
@@ -2721,11 +2721,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 28069,
-        "seconds": 7.4,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isdigit",
@@ -2751,7 +2751,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_islower",
@@ -2773,11 +2773,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16907,
-        "seconds": 7.6,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "lang_compare",
@@ -2804,12 +2804,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 617686,
-        "seconds": 75.4,
+        "heartbeats": 617684,
+        "seconds": 50.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "canonicalize",
@@ -2837,12 +2837,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 683278,
-        "seconds": 81.9,
+        "heartbeats": 682250,
+        "seconds": 50.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_match_lang",
@@ -2854,6 +2854,7 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`langs` (`ptr<ptr<char:i8>>`) points to an array that holds, for each vector of `s_langs` in order, a pointer to live memory holding its bytes and then a NUL, and then NULL",
       "`lang` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_lang` and then a NUL",
+      "`s_lang` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
@@ -2869,19 +2870,19 @@
     "linked": [
       "Misc.Misc.Language_c.lang_compare"
     ],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  langs : Achates.Ptr\n  s_langs : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\n  h_langs : StrList m langs ↑s_langs\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  h_parents : ParentsIn m\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  w✝² : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 6,
-        "budget": 4000000,
-        "heartbeats": 214216,
-        "seconds": 19.4,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2071394,
+        "seconds": 187.6,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_guess_lang_from_filename",
@@ -2915,11 +2916,11 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 275616,
-        "seconds": 38.9,
+        "seconds": 25.2,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bsearch",
@@ -2962,11 +2963,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1683093,
-        "seconds": 146.2,
+        "seconds": 128.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_init",
@@ -2994,11 +2995,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1788175,
-        "seconds": 159.8,
+        "seconds": 141.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_array_add",
@@ -3027,11 +3028,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1973599,
-        "seconds": 160.5,
+        "seconds": 152.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add",
@@ -3204,12 +3205,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1190206,
-        "seconds": 91.0,
+        "heartbeats": 1190203,
+        "seconds": 72.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_bget",
@@ -3235,12 +3236,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183272,
-        "seconds": 82.9,
+        "heartbeats": 1183274,
+        "seconds": 73.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "equal_mpv_value",
@@ -3267,11 +3268,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63067,
-        "seconds": 9.0,
+        "seconds": 8.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "equal_mpv_node",
@@ -3297,11 +3298,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 61694,
-        "seconds": 9.0,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals0",
@@ -3327,12 +3328,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154734,
-        "seconds": 128.5,
+        "heartbeats": 1154735,
+        "seconds": 69.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -3358,12 +3359,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854183,
-        "seconds": 70.3,
+        "heartbeats": 854182,
+        "seconds": 58.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -3397,7 +3398,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_basename_bstr",
@@ -3423,11 +3424,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 570531,
-        "seconds": 46.3,
+        "seconds": 43.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_basename",
@@ -3452,12 +3453,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 578465,
-        "seconds": 51.0,
+        "heartbeats": 578399,
+        "seconds": 41.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_dirname",
@@ -3484,12 +3485,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 624755,
-        "seconds": 58.3,
+        "heartbeats": 624605,
+        "seconds": 51.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_strip_trailing_separator",
@@ -3513,12 +3514,12 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 96784,
-        "seconds": 23.6,
+        "heartbeats": 96783,
+        "seconds": 19.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "split_ext",
@@ -3547,12 +3548,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1322378,
-        "seconds": 185.5,
+        "heartbeats": 1322371,
+        "seconds": 126.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_strip_ext",
@@ -3579,12 +3580,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1423725,
-        "seconds": 222.0,
+        "heartbeats": 1423721,
+        "seconds": 165.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_get_ext",
@@ -3611,12 +3612,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1088131,
-        "seconds": 150.5,
+        "heartbeats": 1088123,
+        "seconds": 109.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_is_absolute",
@@ -3641,11 +3642,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 86108,
-        "seconds": 23.7,
+        "seconds": 19.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_join_bstr",
@@ -3679,11 +3680,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2174002,
-        "seconds": 118.8,
+        "seconds": 82.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_join",
@@ -3717,11 +3718,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2237970,
-        "seconds": 121.8,
+        "seconds": 85.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_getcwd",
@@ -3759,11 +3760,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 160904,
-        "seconds": 31.3,
+        "seconds": 29.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_normalize_path",
@@ -3811,11 +3812,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 26153,
-        "seconds": 5.6,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_isdir",
@@ -3841,11 +3842,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 35547,
-        "seconds": 5.7,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_is_url",
@@ -3871,12 +3872,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1832038,
-        "seconds": 314.6,
+        "heartbeats": 1832041,
+        "seconds": 178.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -3905,12 +3906,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4014766,
-        "seconds": 524.7,
+        "heartbeats": 4002110,
+        "seconds": 355.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_mkdirp",
@@ -3941,12 +3942,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 52433,
-        "seconds": 8.0,
+        "heartbeats": 52431,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find0",
@@ -3972,12 +3973,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 564995,
-        "seconds": 63.6,
+        "heartbeats": 565001,
+        "seconds": 44.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "rotl_u64",
@@ -3999,11 +4000,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 40127,
-        "seconds": 7.0,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "splitmix64",
@@ -4027,11 +4028,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 10279,
-        "seconds": 4.4,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_rand_seed",
@@ -4058,11 +4059,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 3000700,
-        "seconds": 233.6,
+        "seconds": 186.7,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_rand_next",
@@ -4086,11 +4087,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 354910,
-        "seconds": 28.6,
+        "seconds": 24.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_rand_next_double",
@@ -4136,11 +4137,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 964302,
-        "seconds": 91.2,
+        "seconds": 74.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_rendezvous",
@@ -4647,12 +4648,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011364,
-        "seconds": 181.2,
+        "heartbeats": 2011365,
+        "seconds": 131.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_parse_escape",
@@ -4689,12 +4690,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3409997,
-        "seconds": 250.9,
+        "heartbeats": 3395535,
+        "seconds": 273.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_append_escaped_string_noalloc",
@@ -4733,7 +4734,8 @@
       "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
       "`dst` points to a local or an allocation, not to a variable at file scope or a string literal",
       "`src` points to a local or an allocation, not to a variable at file scope or a string literal",
-      "`dst` holds a talloc allocation already: where it holds none and `src` has no escape before its end, the C side leaves `dst` a view into the bytes of `src`, not a copy"
+      "the talloc buffer of `dst` is not `talloc_ctx`, the talloc parent, itself: the C side allocates under the parent after a growth of the buffer may have freed it",
+      "`dst` holds a talloc allocation already, or `src` has an escape before its closing quote: where neither is so, the C side leaves `dst` a view into the bytes of `src`, not a copy"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4746,19 +4748,19 @@
       "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` made no progress\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 3975371,
-        "seconds": 212.7,
-        "result": "script step failed: `simp` made no progress"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 5622046,
+        "seconds": 428.8,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_log2",
@@ -4780,11 +4782,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19424,
-        "seconds": 5.4,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_round_next_power_of_2",
@@ -4806,10 +4808,10 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 615631,
-        "seconds": 60.3,
+        "seconds": 40.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   }
 ]
