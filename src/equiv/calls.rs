@@ -402,10 +402,12 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
             | Passed::Dropped
             | Passed::IntOut
             | Passed::ViewPos
+            | Passed::Tree
             | Passed::Columns
             | Passed::Cursor
             | Passed::Entry
             | Passed::TaBstr
+            | Passed::TaStr
             | Passed::StrList
             | Passed::OptStr
             | Passed::VaList

@@ -53,6 +53,10 @@ pub(crate) mod strlist;
 mod tabuf;
 #[path = "taroom.rs"]
 pub(crate) mod taroom;
+#[path = "tastr.rs"]
+mod tastr;
+#[path = "treearg.rs"]
+mod treearg;
 #[path = "truthout.rs"]
 pub(crate) mod truthout;
 #[path = "viewpos.rs"]
@@ -62,6 +66,7 @@ mod voidarg;
 
 use products::pair_type;
 pub(crate) use products::{components, unparen};
+pub(crate) use treearg::TreeArg;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +114,9 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
     /// C side may grow; Rust takes a vector and gives it back (`tabuf`).
     TaBstr,
+    /// A pointer to a C string in such a buffer, which the C side may
+    /// move; Rust takes a vector and gives it back (`tastr`).
+    TaStr,
     /// A `struct bstr` whose bytes the C side writes; Rust takes the slice
     /// and gives it back (`inplace`).
     BstrBytes,
@@ -153,6 +161,8 @@ enum Arg<'a> {
     /// The variadic arguments; Rust takes them as a slice of its printf
     /// arguments, of the crate it names (`printf`).
     VaArgs(&'a str),
+    /// A pointer to a tagged tree; Rust takes the tree (`treearg`).
+    Tree(&'a TreeArg),
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -208,6 +218,9 @@ pub(crate) struct StructArgs {
     /// The static array of each C struct whose entries the port takes by
     /// index, by the C tag.
     pub(crate) tables: BTreeMap<String, entry::RowTable>,
+    /// The relation of each tagged tree, by the Rust type as the Aeneas
+    /// file names it.
+    pub(crate) trees: BTreeMap<String, TreeArg>,
 }
 
 impl StructArgs {
@@ -238,6 +251,8 @@ pub(crate) enum Passed {
     /// A `struct bstr` whose talloc buffer the C side may grow
     /// (`Equiv.TaBstr`).
     TaBstr,
+    /// A pointer to a C string in a talloc buffer (`Equiv.TaStr`).
+    TaStr,
     /// A cursor into a C string (`Equiv.FieldIs` of its pointer).
     Cursor,
     /// A NULL-terminated array of C strings (`Equiv.StrList`).
@@ -258,6 +273,8 @@ pub(crate) enum Passed {
     IntOut,
     /// A pointer the C side may store another through (`Equiv.PtrSlot`).
     ViewPos,
+    /// A tagged tree (`Equiv.Tree.Holds`).
+    Tree,
     /// An array of pointers into a cursor's string (`Equiv.PtrSlots`).
     Columns,
 }
@@ -347,7 +364,7 @@ impl Statement {
     pub(crate) fn alloc(&self) -> bool {
         self.passed
             .iter()
-            .any(|(_, k)| matches!(k, Passed::Parent | Passed::TaBstr))
+            .any(|(_, k)| matches!(k, Passed::Parent | Passed::TaBstr | Passed::TaStr))
             || self.text.contains(results::ORPHANS)
     }
 
@@ -437,6 +454,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         .or_else(|| entry::arg(c_lean, ir, rust, structs))
         .or_else(|| taroom::arg(c_lean, ir, rust))
         .or_else(|| viewpos::arg(c_lean, ir, rust))
+        .or_else(|| treearg::arg(ir, rust, structs))
         .or_else(|| columns::arg(c_lean, ir, rust))
     {
         return Ok(a);
@@ -705,6 +723,7 @@ fn signature<'a>(
         });
     }
     taroom::check(&params)?;
+    treearg::check(&params)?;
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
     let parts = results((c_ret, &proto.ret), r_ret, host.is_some(), &params, structs)?;
@@ -1021,10 +1040,11 @@ pub(crate) fn statement_of(
         .chain(short::sizes(c, params, sig.result))
         .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
-        .chain(rooms(&sig, &call))
+        .chain(tabuf::rooms(&sig, &call))
+        .chain(treearg::held(params, &call))
         .chain(draws::held(c, params, &call))
         .chain(printf::modelled(params)?)
-        .chain(heaps(params, statics))
+        .chain(tabuf::heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
         .chain(apart::errno_word(c, &sig, statics)?)
     {
@@ -1096,6 +1116,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Entry(_) => Passed::Entry,
         Arg::Cursor => Passed::Cursor,
         Arg::TaBstr | Arg::TaRoom => Passed::TaBstr,
+        Arg::TaStr => Passed::TaStr,
         Arg::Size => Passed::Size,
         Arg::StrList => Passed::StrList,
         Arg::OptStr => Passed::OptStr,
@@ -1104,6 +1125,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Dropped | Arg::NoParent | Arg::Logger(_) => Passed::Dropped,
         Arg::IntOut(_) => Passed::IntOut,
         Arg::ViewPos => Passed::ViewPos,
+        Arg::Tree(_) => Passed::Tree,
         Arg::Columns => Passed::Columns,
     };
     (p.name.to_owned(), how)
@@ -1205,12 +1227,13 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::BstrRef | Arg::BstrOut | Arg::BstrRead => bstrref::param_text(p),
         Arg::Entry(t) => entry::param_text(p, t),
         Arg::Cursor => cursor::param_text(p),
-        Arg::TaBstr => tabuf::param_text(p),
+        Arg::TaBstr | Arg::TaStr => tabuf::param_text(p),
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
         Arg::Dropped | Arg::NoParent | Arg::Logger(_) => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
+        Arg::Tree(t) => treearg::param_text(p, t),
         Arg::Columns => columns::param_text(p),
         Arg::StrList => strlist::param_text(p),
         Arg::OptStr => optstr::param_text(p),
@@ -1226,7 +1249,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
 fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)> {
     let allocates = params
         .iter()
-        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr));
+        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr | Arg::TaStr));
     if !allocates && !results::owned(result) {
         return Vec::new();
     }
@@ -1234,7 +1257,7 @@ fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)
         .iter()
         .filter(|p| allocates || !dropped::copied_only(c, p.name))
         .filter_map(|p| match p.arg {
-            Arg::TaBstr => Some(tabuf::small(p)),
+            Arg::TaBstr | Arg::TaStr => Some(tabuf::small(p)),
             Arg::TaRoom | Arg::Size => Some(taroom::small(p)),
             Arg::Bstr | Arg::CStr | Arg::Buffer => Some((
                 format!("(h_{0}_small : s_{0}.length < Equiv.allocBound)", p.name),
@@ -1244,37 +1267,6 @@ fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)
                 ),
             )),
             _ => None,
-        })
-        .collect()
-}
-
-/// For each talloc buffer, where the C side reads static objects, that
-/// the buffer's `struct bstr` is not one of them (`tabuf::heap`); and the
-/// same for a `struct bstr` the C side writes through a pointer beside
-/// one, which it may write before it grows the buffer
-/// (`Equiv.St.regrow_store`).
-fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
-    let Some(init) = statics else {
-        return Vec::new();
-    };
-    let buffer = |p: &Param<'_>| matches!(p.arg, Arg::TaBstr | Arg::TaRoom);
-    let beside = params.iter().any(buffer);
-    params
-        .iter()
-        .filter(|p| buffer(p) || (beside && p.arg == Arg::BstrRef))
-        .map(|p| tabuf::heap(p, init))
-        .collect()
-}
-
-/// For each talloc buffer given back, that the vector the port gives
-/// back for it is short (`tabuf::room`): `call` is the Rust call.
-fn rooms(sig: &Signature<'_>, call: &str) -> Vec<(String, String)> {
-    sig.back
-        .iter()
-        .enumerate()
-        .filter_map(|(j, &k)| {
-            let p = sig.params.get(k).filter(|p| p.arg == Arg::TaBstr)?;
-            Some(tabuf::room(p, call, &results::back_part(sig, j)))
         })
         .collect()
 }

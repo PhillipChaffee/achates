@@ -47,6 +47,8 @@ mod strlist;
 mod tokens;
 mod transport;
 mod tree_adds;
+mod tree_args;
+mod tree_reads;
 mod trees;
 mod utf8;
 
@@ -134,6 +136,8 @@ pub(super) struct Sides {
     contracts: RefCell<BTreeMap<String, Result<Stated, String>>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
+    /// The callees' theorems of each function that imports them, once made.
+    imported: RefCell<sims::writer::Imported>,
     /// The selection's emitted C as theorems link it, and the first
     /// selection's, whose functions this one's may call.
     own: Library,
@@ -222,6 +226,7 @@ impl Sides {
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
+            imported: RefCell::default(),
             c_objects,
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;
@@ -861,10 +866,7 @@ impl Sides {
         let errno = errno::kept(world.as_ref(), c_def);
         let mut linked = match self.link(c_def, world) {
             Ok(l) => l,
-            Err(why) => {
-                row.status = format!("not generated: {why}");
-                return (row, None);
-            }
+            Err(why) => return self.unlinked(c_def, r_def, &reached, row, &why),
         };
         row.adjacency |= linked.adjacency;
         row.rust_axioms.clone_from(&reached.reach.axioms);
@@ -1020,7 +1022,7 @@ impl Sides {
                 t
             });
         self.add_asserts(&unfold, &mut imports, &mut sources);
-        let text = links::apply(&st.text, &c_def.name, linked);
+        let text = super::ended::stated(links::apply(&st.text, &c_def.name, linked), &imports);
         if linked.stated {
             self.add_contract_modules(&text, &mut imports, &mut sources);
         }

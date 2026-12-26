@@ -1,9 +1,9 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 114
-theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 7 (bstr_sanitize_utf8_latin1, mp_iconv_to_utf8, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
+theorems generated: 122
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 10 (bstr_sanitize_utf8_latin1, mp_iconv_to_utf8, read_str, read_sub, json_parse, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
 theorems with callees given their emitted definitions: 2
-theorems that assume contracts about callees: 35
+theorems that assume contracts about callees: 42
     1  generated: C string and bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: C string and bstr and bstr output arguments, scalar result, bstr given back
     1  generated: C string and bstr and scalar and unread logger arguments, allocated bstr or none result
@@ -47,8 +47,11 @@ theorems that assume contracts about callees: 35
     1  generated: bstr pointer arguments, scalar result, bstr given back
     1  generated: cursor and scalar arguments, scalar result, cursor given back
     2  generated: cursor arguments, no result, cursor given back
+    4  generated: output node and cursor arguments, a node of a tagged tree read off a text
     1  generated: output node, tag and parent node arguments, a node of a tagged tree written
     1  generated: scalar and struct pointer arguments, scalar result, struct given back
+    1  generated: scalar and tagged tree and talloc buffer arguments, scalar result, talloc buffer given back
+    1  generated: scalar and tagged tree and talloc string arguments, scalar result, talloc buffer given back
     1  generated: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back
     1  generated: scalar and talloc buffer arguments, no result, talloc buffer given back
     1  generated: scalar arguments and the outside world, struct by value result
@@ -60,15 +63,14 @@ theorems that assume contracts about callees: 35
     1  generated: tagged tree and C string key and value arguments, a new element of the node's map that is a copy of the value
     2  generated: tagged tree and key arguments, a node of the tree or NULL as the result
     1  generated: tagged tree and tag arguments, the address of a new element of the node's list as the result
+    2  generated: tagged tree and talloc string arguments, scalar result, talloc buffer given back
     2  generated: tagged tree arguments, truth value result
     1  generated: tagged tree, C string key and bstr value arguments, a new element of the node's map that is a copy of the value
     3  generated: tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar
     1  generated: tagged tree, C string key and tag arguments, the address of a new element of the node's map as the result
     1  generated: tagged tree, bstr key and tag arguments, the address of a new element of the node's map as the result
     1  generated: talloc parent arguments and the outside world, optional C string result
-    3  no template yet: a tagged tree argument
-    3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
-    6  not generated: callees with neither a definition nor a contract
+    4  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
    53  not matched: no `..` in the Aeneas output
 proved at tier 0: 1
@@ -76,16 +78,15 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 70
+proved at loop: 79
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 114
-tries this run: 0 (0 theorems with one, 0 with two)
-open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+outcomes from the cache, not run again: 120
+tries this run: 2 (2 theorems with one, 0 with two)
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; growing a talloc buffer by calls: the template takes one talloc buffer; below a search's result: the C function has 3 loops of its own, a template takes one; over tables: a loop over static tables takes only `bstr` arguments
@@ -180,16 +181,16 @@ ta_oom_s -> -: not matched: no `rmpv_misc.ta.ta_oom_s` in the Aeneas output
 eat_c -> rmpv_misc.json.eat_c: generated, proved at struct, 1 try (struct), cached
 eat_ws -> rmpv_misc.json.eat_ws: generated, proved at loop, 1 try (loop), cached
 json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: generated, proved at loop, 1 try (loop), cached
-read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
-json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
-write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf, contract_vsnprintf_va
+read_id -> rmpv_misc.json.read_id: generated, proved at loop, 1 try (loop), cached
+read_str -> rmpv_misc.json.read_str: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
+read_sub -> rmpv_misc.json.read_sub: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
+json_parse -> rmpv_misc.json.json_parse: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
+write_json_str -> rmpv_misc.json.write_json_str: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
-json_append -> rmpv_misc.json.json_append: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
-json_write -> rmpv_misc.json.json_write: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
-json_write_pretty -> rmpv_misc.json.json_write_pretty: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
+json_append -> rmpv_misc.json.json_append: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+json_append_str -> rmpv_misc.json.json_append_str: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+json_write -> rmpv_misc.json.json_write: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+json_write_pretty -> rmpv_misc.json.json_write_pretty: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
 mp_isalnum -> rmpv_misc.ctype.mp_isalnum: generated, proved at enum, 1 try (enum), cached
 mp_isalpha -> rmpv_misc.ctype.mp_isalpha: generated, proved at enum, 1 try (enum), cached
 mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum), cached
@@ -275,6 +276,7 @@ The contracts the theorems assume, in words:
 contract___errno_location_errno: `__errno_location` (the outside world, `contract___errno_location_errno`, `Equiv.Host.errnoLocation`) returns the same address every time, the one of the word that holds the C side's `errno`, and writes nothing; the world's `errno` always answers, and leaves the world as it was
 contract_av_log2: `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
 contract_av_random_bytes: `av_random_bytes` (the outside world, `contract_av_random_bytes`, `Equiv.Host.randomBytes`) asked for 32 bytes, returns 0 exactly where the world's `av_random_bytes` gives four words, writes no byte of the model's memory but the 32 it is handed, and leaves the words there, each as the 64-bit integer at its place, where it returns 0
+contract_errno: `contract_errno` (libc's `__errno_location`): returns the same address every time, and writes nothing but the word at it
 contract_getcwd: `getcwd` (the outside world, `contract_getcwd`, `Equiv.Host.WithErrno.getcwd`) handed `n` writable bytes, at least one, returns NULL exactly where the world's `getcwd` gives no path for the size `n`, and otherwise the pointer it was handed, where it leaves the world's path, of fewer than `n` bytes, and a NUL; writes no byte of the model's memory but those `n` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives
 contract_getenv: `getenv` (the outside world, `contract_getenv`, `Equiv.Host.WithErrno.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL, apart from `errno`; it changes no block of the model's memory, `errno`'s word among them, and the string may be in a block the model did not hold (the environment), which is then the world's: no allocation of the program, read-only, with no destructor and no parent
 contract_memrchr: `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing
@@ -284,7 +286,9 @@ contract_stat: `stat` (the outside world, `contract_stat`, `Equiv.Host.WithErrno
 contract_stat: `stat` (the outside world, `contract_stat`, `Equiv.Host.stat`) given a path with no NUL byte, returns 0 exactly where the world's `stat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them
 contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
 contract_strncasecmp: `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
+contract_strtod_errno: `contract_strtod_errno` (libc's `strtod`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtod (p, endptr)` returns the number that the port's `cfloat::strtod` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on
 contract_strtoll: `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing
+contract_strtoll_errno: `contract_strtoll_errno` (libc's `strtoll`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtoll (p, endptr, 0)` returns the number that the port's `clib::strtoll` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on
 contract_ta_asprintf: `ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL
 contract_vsnprintf: `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed
 contract_vsnprintf_va: `vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner

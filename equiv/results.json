@@ -694,8 +694,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2585159,
-        "seconds": 170.8,
+        "heartbeats": 2585162,
+        "seconds": 163.7,
         "result": "proved"
       }
     ],
@@ -759,8 +759,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4328025,
-        "seconds": 268.9,
+        "heartbeats": 4328468,
+        "seconds": 282.6,
         "result": "proved"
       }
     ],
@@ -1606,8 +1606,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4332720,
-        "seconds": 281.4,
+        "heartbeats": 4333166,
+        "seconds": 263.2,
         "result": "proved"
       }
     ],
@@ -2433,9 +2433,14 @@
     "c": "read_id",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_id",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -2444,40 +2449,76 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 10418,
+        "seconds": 4.0,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "read_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_str",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
+      "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
+      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 284702,
+        "seconds": 74.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "read_sub",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_sub",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
+      "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
+      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)",
+      "`p_errno` is the address of `errno`, an `int` that may be written, no static object of the program, and apart from `dst`, `src` and the text"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -2485,21 +2526,44 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing",
+      "`contract_errno` (libc's `__errno_location`): returns the same address every time, and writes nothing but the word at it",
+      "`contract_strtoll_errno` (libc's `strtoll`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtoll (p, endptr, 0)` returns the number that the port's `clib::strtoll` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on",
+      "`contract_strtod_errno` (libc's `strtod`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtod (p, endptr)` returns the number that the port's `cfloat::strtod` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 412068,
+        "seconds": 65.3,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "json_parse",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_parse",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
+      "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
+      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)",
+      "`p_errno` is the address of `errno`, an `int` that may be written, no static object of the program, and apart from `dst`, `src` and the text"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -2507,13 +2571,27 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing",
+      "`contract_errno` (libc's `__errno_location`): returns the same address every time, and writes nothing but the word at it",
+      "`contract_strtoll_errno` (libc's `strtoll`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtoll (p, endptr, 0)` returns the number that the port's `clib::strtoll` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on",
+      "`contract_strtod_errno` (libc's `strtod`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtod (p, endptr)` returns the number that the port's `cfloat::strtod` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 412080,
+        "seconds": 81.6,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "write_json_str",
@@ -2542,16 +2620,16 @@
       "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` made no progress\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 1549177,
-        "seconds": 78.3,
-        "result": "script step failed: `simp` made no progress"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 289508,
+        "seconds": 96.6,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -2595,85 +2673,158 @@
     "c": "json_append",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_append",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and tagged tree and talloc buffer arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`b` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_b`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_b` first; its `len` is their number",
+      "the allocation at `q_b` holds at most 1 MiB or twice the length of `v_b` and one byte, whichever is more, and `v_b` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<const struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `b`'s `struct bstr` or of its `start`, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`b` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 223882,
+        "seconds": 77.6,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "json_append_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_append_str",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and tagged tree and talloc string arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`dst` (`ptr<ptr<char:i8>>`) points to a pointer the C side may read and write, in another block than what it points to, `q_dst`, which is NULL and `v_dst` is empty, or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` and then a NUL",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of the string and one byte, whichever is more, and the string is shorter than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `dst`'s pointer or of the string, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 7860,
+        "seconds": 3.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "json_write",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_write",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and talloc string arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`dst` (`ptr<ptr<char:i8>>`) points to a pointer the C side may read and write, in another block than what it points to, `q_dst`, which is NULL and `v_dst` is empty, or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` and then a NUL",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of the string and one byte, whichever is more, and the string is shorter than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `dst`'s pointer or of the string, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 353,
+        "seconds": 2.7,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "json_write_pretty",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_write_pretty",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and talloc string arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`dst` (`ptr<ptr<char:i8>>`) points to a pointer the C side may read and write, in another block than what it points to, `q_dst`, which is NULL and `v_dst` is empty, or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` and then a NUL",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of the string and one byte, whichever is more, and the string is shorter than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `dst`'s pointer or of the string, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 354,
+        "seconds": 2.9,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_isalnum",
@@ -2877,8 +3028,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2071384,
-        "seconds": 188.5,
+        "heartbeats": 2071387,
+        "seconds": 196.5,
         "result": "proved"
       }
     ],
@@ -3062,8 +3213,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2718821,
-        "seconds": 180.0,
+        "heartbeats": 2718820,
+        "seconds": 188.9,
         "result": "proved"
       }
     ],
@@ -3099,7 +3250,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2708804,
-        "seconds": 178.9,
+        "seconds": 180.9,
         "result": "proved"
       }
     ],
@@ -3134,7 +3285,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2866926,
-        "seconds": 195.2,
+        "seconds": 236.4,
         "result": "proved"
       }
     ],
@@ -3169,7 +3320,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2900728,
-        "seconds": 207.1,
+        "seconds": 245.6,
         "result": "proved"
       }
     ],
@@ -3203,7 +3354,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784624,
-        "seconds": 189.2,
+        "seconds": 202.8,
         "result": "proved"
       }
     ],
@@ -3238,7 +3389,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784894,
-        "seconds": 190.3,
+        "seconds": 201.8,
         "result": "proved"
       }
     ],
@@ -3272,7 +3423,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784168,
-        "seconds": 188.0,
+        "seconds": 202.4,
         "result": "proved"
       }
     ],
@@ -4745,8 +4896,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011365,
-        "seconds": 135.4,
+        "heartbeats": 2011764,
+        "seconds": 114.1,
         "result": "proved"
       }
     ],
@@ -4787,8 +4938,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3395539,
-        "seconds": 232.3,
+        "heartbeats": 3444200,
+        "seconds": 245.2,
         "result": "proved"
       }
     ],
@@ -4852,8 +5003,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5622061,
-        "seconds": 477.1,
+        "heartbeats": 5720365,
+        "seconds": 337.0,
         "result": "proved"
       }
     ],

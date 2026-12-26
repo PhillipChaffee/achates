@@ -412,7 +412,7 @@ fn a_body_is_read_as_its_operations_in_order() {
                 for _ in Fuel.mk fuel do\n      if !(decide (n < b)) then break\n      \
                 for _ in Once.mk do\n        if (t != 0) then\n          break\n        else\n          \
                 n := t1\n      ok := (decide (t10 ≥ n))\n      let t : I32 ← A.f_c.g fuel n\n      \
-                Mem.store p t\n    return n\n    : M I32)\n  Mem.popFrame [p]\n  pure r\n";
+                Mem.store p t\n    return n\n    : M I32)\n  Mem.popFrame [p]\n  pure r\n\nmutual\n\nend\n";
     assert_eq!(
         ops(body).join(" "),
         "Mem.alloca do let loop break-if< once if!= break else set set≥ call Mem.store return \

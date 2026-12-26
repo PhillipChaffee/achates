@@ -24,10 +24,193 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 110 of 114 proved in `misc/`, 92 of 121 in `stream/`
+## Status now: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
 
-This is the state after the urls round ("Status after the urls round",
-the next section).
+This round, json (`equiv-json`, from the tree3 round, 3e3f087, merged
+with main at the escape2 round, 74909a7, and after the urls round,
+before its last searches), took `misc/json.c`: first its five writers,
+then its reader. All nine functions are proved: `write_json_str`,
+`json_append`, `json_append_str`, `json_write`, `json_write_pretty`,
+`read_id`, `read_str`, `read_sub` and `json_parse`. Eight of them had no
+statement before. `misc/` is at 119 of 122 generated theorems (119 of
+the 127 functions paired with a Rust function), `stream/` at 92 of 121
+(92 of 148). The port is not changed (rmpv 6d234bf). One statement that
+was proved before changed: `mp_append_escaped_string`'s, which says one
+fact more ("The NUL that the reader of escapes leaves", below). No
+theorem proved before is lost, and no proof depends on an axiom other
+than `propext`, `Classical.choice` and `Quot.sound`.
+
+| Selection | Tree3 round (3e3f087) | Urls round (main) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: | ---: |
+| `misc/` | 106 of 114 | 110 of 114 | 119 of 122 | 119 of 127 |
+| `stream/` | 75 of 114 | 92 of 121 | 92 of 121 | 92 of 148 |
+
+**What each theorem leaves out**, or takes from a contract:
+
+| Theorem | Values it leaves out | Sizes it assumes | What it does not say | Contracts |
+| --- | --- | --- | --- | --- |
+| `write_json_str` | none | the string is shorter than 1 MiB, the buffer than 2 MiB before and after | whether a NUL follows the buffer's bytes | `vsnprintf` |
+| `json_append` | a tree that holds a NaN with its sign bit set | the text that it appends is shorter than 1 MiB, the buffer than 2 MiB before and after | the same | `vsnprintf` |
+| `json_append_str`, `json_write`, `json_write_pretty` | the same as `json_append` | the same as `json_append` | the same | `vsnprintf` |
+| `read_id` | none | the text is shorter than 1 MiB | where it returns -1, what the node holds; whose child a new allocation is | none |
+| `read_str` | none | the text is shorter than 1 MiB; no string in it with an escape gives 2 MiB or more (`Equiv.Read.EscapeRoom`) | the same as `read_id` | `av_log2`, `strtoll` |
+| `read_sub`, `json_parse` | none; but which NaN `strtod` gives is lost, as the C model has one | the same as `read_str` | the same as `read_id` | `av_log2`, `strtoll`, and `errno` after `strtoll` and after `strtod` |
+| `mp_append_escaped_string` (the escape2 round's, stronger now) | a buffer without an allocation, where the string has no escape before its closing quote: C leaves a view there, not a copy | the buffer is shorter than 2 MiB before and after | nothing new | `av_log2`, `strtoll` |
+
+*The NaN.* C prints `-nan` for a NaN whose sign bit is set, and the C
+model's `double` has one NaN, without a sign, so the model prints `nan`
+for it (`Equiv.Json.Printed`). Every other `double` is in the theorems,
+the other NaNs and both infinities among them.
+
+*The sizes* are the C model's: it refuses an allocation of 64 MiB or
+more.
+
+*The NUL after a writer's text.* mpv's code writes one after every
+append. The theorem of `bstr_xappend` does not say so, and the writers'
+rest on it.
+
+*The node where a reader returns -1.* `json.h` says that it is invalid
+then. The theorems say that the text, the cursor and the memory around
+it are as the port has them.
+
+**What closed.** The figures are those of this round's full search of
+`misc/` (`--prove`, `--jobs 1`). The heartbeats are the sum over the
+theorem's file, whose hoisted theorems have a budget of 3,000,000 each:
+
+| Theorem | Heartbeats | Seconds | Template |
+| --- | ---: | ---: | --- |
+| `write_json_str` | 289,508 | 96.6 | a string written with escapes |
+| `json_append` | 223,882 | 77.6 | a tree written |
+| `json_append_str` | 7,860 | 3.5 | a tree appended to a C string |
+| `json_write` | 353 | 2.7 | a call handed on |
+| `json_write_pretty` | 354 | 2.9 | a call handed on |
+| `read_id` | 10,418 | 4.0 | a name read |
+| `read_str` | 284,702 | 74.4 | a string in quotes read |
+| `read_sub` | 412,068 | 65.3 | a value and a list read |
+| `json_parse` | 412,080 | 81.6 | a value and a list read |
+
+**The templates.** Each takes a function by the types of both sides and
+the exact list of its C side's operations (`sims::ops`), never by name.
+As such a list is long, **every one but one takes exactly one function**:
+
+| Template | Takes | Generator | Library |
+| --- | --- | --- | --- |
+| A string written with escapes | `write_json_str` | `sides/sims_writer.rs` | `Equiv/SimWriteStr.lean`, `PrintfRun.lean`, `PrintfConv.lean` |
+| A tree written, by a function that calls itself | `json_append` | `treearg.rs`, `sides/sims_writer.rs`, `sides/tree_args.rs` | `Equiv/SimWriteTree.lean`, `WriteTreeLoop.lean`, `WriteTreeSteps.lean`, `JsonTree.lean`, `JsonText.lean`, `TreeOutside.lean`, `AppendCall.lean`, `FloatBits.lean` |
+| A tree appended to a C string behind a `char **` | `json_append_str` | `sides/sims_writer.rs`, `tastr.rs` | `Equiv/TaStr.lean`, `SimTaStr.lean` |
+| A function that hands such a call on | `json_write` and `json_write_pretty` | the same | the same (`sim_handed_on`) |
+| A name read off a text | `read_id` | `tree_read.rs`, `sides/tree_reads.rs` | `Equiv/Read.lean`, `SimRead.lean` |
+| A string in quotes read off a text | `read_str` | the same, `ended.rs` | `Equiv/ReadStr.lean`, `ReadEscape.lean`, `ReadCalls.lean`, `TaEnded.lean` |
+| A value and a list of values, by two functions that call each other | `read_sub` and `json_parse`, one theorem each from the one template | `tree_read_value.rs`, `sides/tree_reads.rs` | `Equiv/ReadList.lean`, `ReadSub.lean`, `ReadValue.lean`, `NumberErrno.lean`, `SimReadSub.lean`, `SimReadValue.lean` |
+
+**The writers.** `write_json_str` appends `"\\%c"` or `"\\u%04x"` with
+`bstr_xappend_asprintf` where the port appends the letter or two hex
+digits itself. `Equiv/PrintfRun.lean` runs the port's printf engine on
+the two formats, so the contract of `vsnprintf` gives the C side's bytes.
+`json_append` is proved by induction on the depth of the tree, which no
+part of the buffer holds (`Equiv.memWithout`): appending moves the
+buffer and changes no byte of the tree. A `char **dst`
+(`Equiv.TaStr`) is NULL with the port's vector empty, or the start of a
+talloc allocation with the bytes and then a NUL.
+
+**The design of the reader.** It was written down before the work, and
+held:
+
+* *The relation.* The reader changes its text in place: it ends a string
+  with a NUL and hands out a pointer into the text. So the node it gives
+  reads the text. `Equiv.Read.Stays` says what the caller needs of it:
+  the node is related to the port's value at any place its 16 bytes are
+  moved to, in every memory that keeps the new allocations and the
+  text's bytes *before the cursor*. The rest of the text may change, and
+  the next call changes it. `Equiv.Read.Gives` is the whole claim of a
+  reader: the same number, the cursor where the port's position is, the
+  text as the port's, and where the number is 0 the node, which stays.
+* *The induction.* `json_parse` with `max_depth` d calls `read_sub` with
+  d - 1, which calls `json_parse` with the same depth. So
+  the theorems of the two are proved together, by induction on the
+  depth (`Equiv.Read.ValueSpec.all`): `read_sub` at d from `json_parse`
+  at d, and `json_parse` at d from `read_sub` at d - 1. Where `max_depth`
+  is 0 or less, `json_parse` returns -1 at once. More fuel is no
+  change for the two together (`read_fuel_mono`), as neither has it
+  without the other.
+* *The list.* `read_sub` grows two arrays with talloc while the elements
+  already in them read the text and their own allocations.
+  `Equiv.Read.ListAt` holds that state: the elements stay across a move
+  of their array and across the next element's read.
+* *The numbers.* `json_parse` reads `errno` after `strtoll` and
+  `strtod`. The port's models of the two return whether the number was
+  out of range. See the contracts below.
+
+**The NUL that the reader of escapes leaves.** `read_str` hands the
+bytes that `mp_append_escaped_string` appended on as a C string, and
+that function's theorem did not say that a NUL follows them. Now it
+does: its statement is one fact stronger than the escape2 round's
+(`Equiv.TaFreshEnd` for `Equiv.TaFresh`, `src/equiv/ended.rs`). Its
+script states the theorems of `bstr_xappend`, `mp_append_utf8_bstr` and
+`mp_parse_escape` again with that fact and proves each by its own
+script; those functions' own theorems are stated as before. It took
+337.0 s and 5,720,365 heartbeats over its file.
+
+**The hypotheses that are new, and their checks.** In plain words:
+
+| Theorem, hypothesis | In plain words | Checker, and its planted bugs |
+| --- | --- | --- |
+| the four writers of a tree, `Equiv.Json.Printed` | the tree holds no NaN with its sign bit set (above) | `docs/research/json-check/json_write_check.c`: mpv's own code on 100,000 random trees, and the text of 1,000,000 doubles: 0 differ. Planted: `-DPLANT_NAN`, 175,312 differ |
+| the same, `Equiv.memWithout` | no part of the tree is in the buffer, or in the `struct bstr` or pointer that holds it | the same program. Planted: `-DPLANT_ALIAS`, 9,989 differ |
+| the same, `h_src_small` | the text of the tree is shorter than 1 MiB. It is a limit of the C model, which refuses an allocation of 64 MiB or more | the same program |
+| the readers, `h_src_str`, `h_src_pos`, `h_src_small` | the cursor is in the text or at its NUL, and the text is shorter than 1 MiB (the C model's limit again) | `docs/research/json-check/json_read_check.c`: every call that mpv's own `json.c` makes of the four on 200,000 random texts, 816,780 calls: 0 differ. Planted in the claims: `-DPLANT_TEXT`, 385,667 differ; `-DPLANT_STAY`, 104,172 |
+| the readers, `h_dst_src`, `h_dst_text`, `h_src_apart` | the node, the cursor and the text lie apart | the same program. Planted: `-DPLANT_APART`, 110,637 differ |
+| `read_str`, `read_sub`, `json_parse`, `Equiv.NotStatic` | none of the three is a static object or a string literal of the program | the same program. Planted: `-DPLANT_STATIC`, 816,780 differ |
+| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is a fact about the port that could be proved; no proof is written |
+| `read_sub`, `json_parse`, `h_p_errno` and the four after it | `errno` is an `int` that may be written, apart from the node, the cursor and the text, and no static object of the program | `json_read_check.c`. Planted: `-DPLANT_ERRNO`, 816,780 differ |
+
+**The contracts that are new** (`Equiv/NumberErrno.lean`), of `read_sub`
+and `json_parse`:
+
+* `contract_errno`: `__errno_location ()` returns the same address every
+  time, and writes nothing but the word at it.
+* `contract_strtoll_errno` and `contract_strtod_errno`: on a C string and
+  8 writable bytes, with `errno` 0, the call returns the port's number,
+  moves the end pointer by the bytes the number took, leaves `errno` 0
+  exactly where the port says that the number is in range, and writes
+  nothing else.
+
+`docs/research/contract-check/number_errno_check.rs` runs glibc's two
+functions and the port's on 432,800 strings each: 0 differ. Planted:
+`--cfg plant` (an underflow is taken to be in range), 10,511 cases of
+`strtod` differ; `--cfg plant_keep` (`errno` is not set to 0 first),
+349,401 of `strtoll` and 378,783 of `strtod`.
+
+The older contract of `strtoll`, which `mp_parse_escape` takes, says that
+the call writes the end pointer alone. Said of `errno` too, the two would
+disagree on every number out of range. So the new contracts are of the
+two calls that C makes, the number's and then `__errno_location ()`: the
+model's word takes its value when its address is asked for.
+
+The contracts can all be met. `Equiv.Contract.numberErrno_together`
+(`Equiv/NumberErrnoModel.lean`) gives a `strtoll`, a `strtod` and an
+`__errno_location` that meet the older contract of `strtoll` and the
+three new ones together, about one `errno` word, and that return
+wherever the port's functions do. The theorem takes two facts about the
+port's two functions as hypotheses: they read a string up to its first
+NUL, and a number takes no more bytes than the string has.
+
+**What is left open in `misc/`** (three of the 122 generated theorems):
+`term_disp_width`, `mp_guess_lang_from_filename` and `mp_rand_seed`, as
+after the escape2 round. The other five paired functions have no
+statement; `equiv/summary.txt` gives the reason for each.
+
+**Checks.** One full search of `misc/` and one of `stream/` on the merge
+with the urls round, and a second of `misc/`, which searched the two
+theorems whose callee's module the first had written. `lake build Equiv
+StreamEquiv`, and then the same with `--no-build`, which finds every
+module up to date. A scratch file that imports every module of the
+library but the proofs, which finds a name defined twice: there was one,
+and this round's is renamed. The tests of `src/equiv`, which compare the
+committed proofs with what the generator writes. Full-lint's gates
+`code` and `hygiene`: all pass but the link check, which github.com
+answers with 403 here. The checkers above, each also with its planted
+bugs. The port did not change, so its difftests were not run again.
 
 ## Status after the urls round: 110 of 114 proved in `misc/`, 92 of 121 in `stream/`
 
