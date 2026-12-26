@@ -100,7 +100,7 @@ theorem agree_ok_of {α β γ : Type} {Q : α → Mem → β → Prop} {R : α �
 /-- `bstr_xappend_asprintf` with a format of plain bytes, `%s` and `%.*s`:
 the buffer of the `struct bstr` at `s` took the text they spell. The C side
 is given by its body (`hc`), with its callee's. -/
-theorem append_text {c : Nat → Ptr → Ptr → Ptr → List VArg → M I32} (a1 a2 a3 a4 : Ptr)
+theorem append_text_stay {c : Nat → Ptr → Ptr → Ptr → List VArg → M I32} (a1 a2 a3 a4 : Ptr)
     {vsn : Ptr → U64 → Ptr → Ptr → M I32}
     (hc : ∀ fuel, c fuel = asprintfC (vasprintfC (resizeC a1 a2 a3 a4) vsn))
     (contract : Contract.vsnprintfText vsn) (contract_va : Contract.vaKept vsn)
@@ -108,7 +108,7 @@ theorem append_text {c : Nat → Ptr → Ptr → Ptr → List VArg → M I32} (a
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg}
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v) (h_fmt : IsCStr m fmt sf)
     (h_args : Contract.Spelled m sf.val args t)
-    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsStay Contract.textRel s q sf args t)
     (h_fits : TaFits m q v.length) (h_room : TaRoom (v ++ t)) :
     Equal (fun _ m' (_ : Unit) => TaGrown m m' s q ∧
         ∃ q', TaBstr m' s q' (v ++ t) ∧ TaFits m' q' (v ++ t).length ∧ TaFresh m q q')
@@ -140,5 +140,22 @@ theorem append_text {c : Nat → Ptr → Ptr → Ptr → List VArg → M I32} (a
   refine agree_ok_of h fun _ _ hq => ?_
   rw [← hw]
   exact hq.2
+
+/-- `append_text_stay`, where the arguments point into other blocks. -/
+theorem append_text {c : Nat → Ptr → Ptr → Ptr → List VArg → M I32} (a1 a2 a3 a4 : Ptr)
+    {vsn : Ptr → U64 → Ptr → Ptr → M I32}
+    (hc : ∀ fuel, c fuel = asprintfC (vasprintfC (resizeC a1 a2 a3 a4) vsn))
+    (contract : Contract.vsnprintfText vsn) (contract_va : Contract.vaKept vsn)
+    {m : Mem} {ctx s q fmt : Ptr} {v t : List Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg}
+    (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v) (h_fmt : IsCStr m fmt sf)
+    (h_args : Contract.Spelled m sf.val args t)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
+    (h_fits : TaFits m q v.length) (h_room : TaRoom (v ++ t)) :
+    Equal (fun _ m' (_ : Unit) => TaGrown m m' s q ∧
+        ∃ q', TaBstr m' s q' (v ++ t) ∧ TaFits m' q' (v ++ t).length ∧ TaFresh m q q')
+      (fun fuel => c fuel ctx s fmt args) m (.ok ()) :=
+  append_text_stay a1 a2 a3 a4 hc contract contract_va h_ctx h_s h_fmt h_args h_s_fmt
+    (ArgsApart.stay h_s_args) h_fits h_room
 
 end Equiv.Printf

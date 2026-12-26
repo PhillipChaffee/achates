@@ -46,7 +46,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 3] = [avio::WRITE, ctr::APPLY, icy::ADD_HEADER];
+const WHOLES: [Whole; 4] = [avio::WRITE, ctr::APPLY, icy::ADD_HEADER, icy::PROCESS];
 
 /// The names a text takes from the two sides: `@C@` and `@R@` the two
 /// functions, `@CR@` and `@RR@` their root namespaces, `@NS@` the namespace

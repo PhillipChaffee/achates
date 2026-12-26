@@ -1414,9 +1414,16 @@ theorem isCStr_frameOk {m M : Mem} {s q fmt : Ptr} {sf : Aeneas.Std.Slice Aeneas
     (h : FrameOk m M s q) (ha : TaApartPtr s q fmt) (hf : IsCStr m fmt sf) : IsCStr M fmt sf :=
   region_ld hf (liveData_of_apart h ha)
 
-theorem argsAre_frameOk {A : Type} {k : Contract.ArgRel A} {m M : Mem} {s q : Ptr}
-    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : List A} (h : FrameOk m M s q)
-    (ha : ArgsApart s q args) (hA : k.rel m sf args cs) : k.rel M sf args cs :=
+/-- An append to the `struct bstr` at `s` with the buffer `q` leaves the
+arguments what they were: they point to bytes apart from both. -/
+def ArgsStay {A : Type} (k : Contract.ArgRel A) (s q : Ptr) (sf : Aeneas.Std.Slice Aeneas.Std.U8)
+    (args : List VArg) (cs : List A) : Prop :=
+  ∀ m M, FrameOk m M s q → k.rel m sf args cs → k.rel M sf args cs
+
+/-- Pointers into other blocks. -/
+theorem ArgsApart.stay {A : Type} {k : Contract.ArgRel A} {s q : Ptr}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : List A}
+    (ha : ArgsApart s q args) : ArgsStay k s q sf args cs := fun _ _ h hA =>
   k.keep hA fun x hx t p he => liveData_of_apart h (ha x hx t p he)
 
 theorem vaHolds_frameOk {m M : Mem} {s q ap : Ptr} {args : List VArg} (h : FrameOk m M s q)
@@ -1711,7 +1718,7 @@ theorem grow2_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32
     (hy : PrintfRes r y.1 ∧ y.2.val = v ++ tv.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsStay k s q sf args cs.val)
     (hva : ∀ n, VaList.peek m ap = some n → Mb.vaLists[n]? = m.vaLists[n]?)
     (hA : ∀ i, i < m.vaArgs.size → Mb.vaArgs[i]? = m.vaArgs[i]?) :
     Agree (BodyPost m s q) ((grow2C vsn s fmt ap (.obj m.blocks.size 0)).run Mb) (.ok y) := by
@@ -1747,7 +1754,7 @@ theorem grow2_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32
   -- the contract's call
   have hIs : IsCStr Mb fmt sf := isCStr_frameOk hF h_s_fmt h_fmt
   have hVa : Contract.VaHolds Mb ap args := vaHolds_frameOk hF h_s_ap h_ap hva hA
-  have hAr : k.rel Mb sf args cs.val := argsAre_frameOk hF h_s_args h_args
+  have hAr : k.rel Mb sf args cs.val := h_s_args _ _ hF h_args
   have hacc : (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat = 0 ∨
       ∃ b off, Ptr.obj qb' (v.length : Int) = .obj b off ∧
         AccessOk Mb b off (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat 1 true := by
@@ -1924,7 +1931,7 @@ theorem grow_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 
     (hy : PrintfRes r y.1 ∧ y.2.val = v ++ tv.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsStay k s q sf args cs.val)
     (hva : ∀ n, VaList.peek m ap = some n → M.vaLists[n]? = m.vaLists[n]?)
     (hA : ∀ i, i < m.vaArgs.size → M.vaArgs[i]? = m.vaArgs[i]?) :
     Agree (BodyPost m s q)
@@ -2055,7 +2062,7 @@ theorem after1_ok_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std
     (hg : g sf cs = .ok (.Ok tv)) (hy : PrintfRes r1 y.1 ∧ y.2.val = v ++ tv.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args) :
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsStay k s q sf args cs.val) :
     Agree (BodyPost m s q)
       ((after1C (resizeC a1 a2 a3 a4) vsn ctx s fmt ap (.obj m.blocks.size 0)
         (.obj (m.blocks.size + 1) 0) c avail r1).run M1) (.ok y) := by
@@ -2210,7 +2217,7 @@ theorem tail_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 
     (hA : Ma.vaArgs = m.vaArgs)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsStay k s q sf args cs.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
     Agree (BodyPost m s q)
@@ -2221,7 +2228,7 @@ theorem tail_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 
   have hpc : VaList.peek Ma (.obj (m.blocks.size + 1) 0) = some m.vaLists.size := peek_vaBytes hc hcl hcd
   have hIs : IsCStr Ma fmt sf := isCStr_frameOk hF h_s_fmt h_fmt
   have hVa : Contract.VaHolds Ma (.obj (m.blocks.size + 1) 0) args := vaHolds_copy h_ap hp0 hl0 hpc hL hA
-  have hAr : k.rel Ma sf args cs.val := argsAre_frameOk hF h_s_args h_args
+  have hAr : k.rel Ma sf args cs.val := h_s_args _ _ hF h_args
   have hacc : avail.toNat = 0 ∨ ∃ b off, dest = .obj b off ∧ AccessOk Ma b off avail.toNat 1 true := by
     rcases hspare with ⟨-, h0, -⟩ | ⟨qb, blk, -, hqb, hl, hro, hsz, rfl⟩
     · exact .inl h0
@@ -2407,7 +2414,7 @@ theorem body2_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32
     (hA : Mb.vaArgs = m.vaArgs)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsStay k s q sf args cs.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
     Agree (BodyPost m s q)
@@ -2507,7 +2514,7 @@ theorem body_spec {A E : Type} {k : Contract.ArgRel A} {failed : Aeneas.Std.I32 
     (h_short : TaRoom v.val)
     (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
     (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
-    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsApart s q args)
+    (h_args : k.rel m sf args cs.val) (h_s_args : ArgsStay k s q sf args cs.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
     Agree (BodyPost m s q)
@@ -2564,7 +2571,7 @@ theorem vasprintf_template {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
     (h_ap : Contract.VaHolds m ap args) (h_args : k.rel m sf args cs.val)
-    (h_s_fmt : TaApartPtr s q fmt) (h_s_ap : TaApartPtr s q ap) (h_s_args : ArgsApart s q args)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_ap : TaApartPtr s q ap) (h_s_args : ArgsStay k s q sf args cs.val)
     (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
@@ -2705,7 +2712,7 @@ theorem asBody_spec {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas.Std.I3
     (hA : m.vaArgs[nA]? = some { args := (args.map fun a => (a.ty, a.bytes)).toArray })
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
     (h_args : k.rel m sf args cs.val)
-    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsStay k s q sf args cs.val)
     (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
@@ -2830,7 +2837,7 @@ theorem asprintf_template {A E : Type} (k : Contract.ArgRel A) (failed : Aeneas.
     {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
     (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
     (h_args : k.rel m sf args cs.val)
-    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsStay k s q sf args cs.val)
     (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
     (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
     (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
@@ -2906,7 +2913,7 @@ theorem vasprintf_equal {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.
   dsimp only
   rw [hc fuel]
   exact agree_mono (vasprintf_template (.each k) failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
-    h_fmt h_ap h_args h_s_fmt h_s_ap.1 h_s_ap.2 h_fits h_short h_room h_mod)
+    h_fmt h_ap h_args h_s_fmt h_s_ap.1 (ArgsApart.stay h_s_ap.2) h_fits h_short h_room h_mod)
     fun _ _ _ h => ⟨h.2.1, h.1, h.2.2⟩
 
 /-- `asprintf_template` as a generated theorem states it: `hc` says the
@@ -2940,7 +2947,7 @@ theorem asprintf_equal {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.S
   dsimp only
   rw [hc fuel]
   exact agree_mono (asprintf_template (.each k) failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
-    h_fmt h_args h_s_fmt h_s_args h_fits h_short h_room h_mod)
+    h_fmt h_args h_s_fmt (ArgsApart.stay h_s_args) h_fits h_short h_room h_mod)
     fun _ _ _ h => ⟨h.2.1, h.1, h.2.2⟩
 
 end Equiv.Printf
