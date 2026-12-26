@@ -1,12 +1,19 @@
-//! The template for a `const void *` and the `size_t` after it that
-//! together pass some bytes: `mp_save_to_file(const char *filepath, const
-//! void *data, size_t size)`, against a port that takes one slice.
+//! The template for a `const void *` or `const uint8_t *` and the `size_t`
+//! after it that together pass some bytes: `mp_save_to_file(const char
+//! *filepath, const void *data, size_t size)`, against a port that takes one
+//! slice.
 //!
 //! The pointer may be NULL where there are no bytes, as mpv's callers pass
 //! an empty `bstr` (`Equiv.BytesAt`, `Equiv/BytesAt.lean`); the count is
 //! the length of the slice, and no parameter of the port's.
+//!
+//! `mp_hash_to_bstr` hashes them with one of `FFmpeg`'s algorithms, by its
+//! name. The port has the two that mpv's callers name and stops at any
+//! other, so the theorem is about these ([`named`]);
+//! `docs/research/callers-check/callers_check.py` reads the callers.
 
 use super::{Arg, Param};
+use crate::equiv::lean::Def;
 
 /// The module of `Equiv.BytesAt`, and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.BytesAt", "Equiv/BytesAt.lean");
@@ -25,7 +32,10 @@ pub(super) fn outputs<'a>(
         return None;
     }
     let mut counts = named.windows(2).enumerate().filter_map(|(k, w)| match w {
-        [(data, "ptr<const void>"), (_, "unsigned long:u64")] => Some((k + 1, Arg::Count(data))),
+        [
+            (data, "ptr<const void>" | "ptr<const unsigned char:u8>"),
+            (_, "unsigned long:u64"),
+        ] => Some((k + 1, Arg::Count(data))),
         _ => None,
     });
     let found = counts.next()?;
@@ -42,6 +52,29 @@ pub(super) fn pair(params: &mut [Param<'_>]) {
             data.arg = Arg::Bytes;
         }
     }
+}
+
+/// How the C side asks `FFmpeg` for a hash by the name of its algorithm.
+const ALLOC: &str = " ← Ext.av_hash_alloc.call ";
+
+/// For each C string parameter of `c` that names a hash algorithm, that it
+/// is one the port has: the binder and the precondition in words.
+pub(super) fn named(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
+    let mut calls = c.body.lines().filter_map(|l| l.split_once(ALLOC));
+    let Some(name) = calls.next().and_then(|(_, args)| args.split(' ').nth(1)) else {
+        return Vec::new();
+    };
+    params
+        .iter()
+        .filter(|p| p.arg == Arg::CStr && name.strip_suffix("_v") == Some(p.name))
+        .map(|p| {
+            let n = p.name;
+            (
+                format!("(h_{n}_known : ∃ md5, Equiv.Contract.HashName s_{n} md5)"),
+                format!("`s_{n}` is `MD5` or `SHA256`, the two algorithms the port has"),
+            )
+        })
+        .collect()
 }
 
 /// The binders of such a parameter, the Rust argument it gives, its kind
@@ -84,9 +117,39 @@ mod tests {
         assert_eq!(outputs(&save, 1), Some(vec![(2, Arg::Count("data"))]));
         // The port takes the count as well.
         assert_eq!(outputs(&save, 0), None);
+        let hash = [("data", "ptr<const unsigned char:u8>"), ("len", save[2].1)];
+        assert_eq!(outputs(&hash, 1), Some(vec![(1, Arg::Count("data"))]));
         // The C side may write the bytes, or two pointers have counts.
         assert_eq!(outputs(&[("p", "ptr<void>"), save[2]], 1), None);
         assert_eq!(outputs(&[save[1], save[2], save[1], save[2]], 1), None);
+    }
+
+    #[test]
+    fn the_name_of_a_hash_is_one_the_port_has() {
+        let c = Def {
+            name: "M.H.f".to_owned(),
+            params: Vec::new(),
+            ret: "M Agg".to_owned(),
+            body: "  let t1 : I32 ← Ext.av_hash_alloc.call ctx_1 algorithm_v\n".to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        let param = |name, arg| Param {
+            name,
+            lean: "Ptr",
+            ir: "ptr<const char:i8>",
+            rust: "Slice Std.U8",
+            arg,
+            backend: None,
+        };
+        let params = [param("data", Arg::Bytes), param("algorithm", Arg::CStr)];
+        let got = named(&c, &params);
+        assert_eq!(
+            got.first().map(|(b, _)| b.as_str()),
+            Some("(h_algorithm_known : ∃ md5, Equiv.Contract.HashName s_algorithm md5)")
+        );
+        assert_eq!(got.len(), 1);
+        assert!(named(&c, &params[..1]).is_empty());
     }
 
     #[test]

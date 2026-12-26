@@ -178,8 +178,8 @@ pub(crate) const CALLS: &[HostCall] = &[
             args: WORD,
             words: "given a mode with no NUL byte in it, returns NULL exactly where the world's \
                     `fdopen` gives no stream, and otherwise a pointer that is not NULL and that \
-                    names the world's stream (`names`); it writes no byte of the model's memory \
-                    but `errno`",
+                    names the world's stream (`names`); what it returns reads back from memory \
+                    as it was stored; it writes no byte of the model's memory but `errno`",
         }],
         named: true,
     },

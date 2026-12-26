@@ -68,6 +68,7 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
         init: INIT,
         host: &[],
         contracts: &[],
+        libc: &[],
         statics: &[],
         moved: false,
     };

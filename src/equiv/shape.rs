@@ -41,10 +41,10 @@ mod products;
 mod results;
 #[path = "short.rs"]
 mod short;
-#[path = "strlist.rs"]
-mod strlist;
 #[path = "sized.rs"]
 pub(crate) mod sized;
+#[path = "strlist.rs"]
+mod strlist;
 #[path = "tabuf.rs"]
 mod tabuf;
 #[path = "taroom.rs"]
@@ -577,11 +577,7 @@ fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
 /// `extra` more than the port: a `struct bstr` or a talloc buffer through
 /// a pointer, or integers; or the number of the bytes the port takes as a
 /// slice.
-fn outputs<'a>(
-    c: &Def,
-    named: &[(&'a str, &'a str)],
-    extra: usize,
-) -> Vec<(usize, Arg<'a>)> {
+fn outputs<'a>(c: &Def, named: &[(&'a str, &'a str)], extra: usize) -> Vec<(usize, Arg<'a>)> {
     let irs: Vec<&str> = named.iter().map(|(_, ir)| *ir).collect();
     let room = |k: usize| {
         named
@@ -981,6 +977,7 @@ pub(crate) fn statement_of(
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
         .chain(draws::held(c, params, &call))
+        .chain(sized::named(c, params))
         .chain(printf::modelled(params)?)
         .chain(heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
@@ -1179,7 +1176,8 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
 /// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
 /// more, which no Rust result agrees with. Where only its result says that
 /// it does (`results::owned`), a slice the C side never reads has no
-/// bound.
+/// bound. Nor have bytes with their count (`Arg::Bytes`), which the C side
+/// hands to a library and copies nowhere.
 fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)> {
     let allocates = params
         .iter()
@@ -1193,7 +1191,7 @@ fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)
         .filter_map(|p| match p.arg {
             Arg::TaBstr => Some(tabuf::small(p)),
             Arg::TaRoom | Arg::Size => Some(taroom::small(p)),
-            Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::Bytes => Some((
+            Arg::Bstr | Arg::CStr | Arg::Buffer => Some((
                 format!("(h_{0}_small : s_{0}.length < Equiv.allocBound)", p.name),
                 format!(
                     "`s_{}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",

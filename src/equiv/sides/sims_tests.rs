@@ -15,6 +15,9 @@ mod lang_tests;
 #[path = "sims_match_tests.rs"]
 mod parts;
 
+#[path = "sims_save_tests.rs"]
+mod save;
+
 #[path = "sims_name_tests.rs"]
 mod name;
 
@@ -213,11 +216,21 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
             ("errno", "errnoLocation"),
             ("set_errno", "errnoSet"),
             ("open", "WithErrno.«open»"),
+            ("fdopen", "Files.fdopen"),
+            ("fwrite", "Files.fwrite"),
+            ("fclose", "Files.fclose"),
+            ("close", "Files.close"),
+            ("rename", "Files.rename"),
+            ("unlink", "Files.unlink"),
         ]
         .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
         contracts: &[(
             "contract_mp_tprintf_buf".to_owned(),
             "rmpv_misc.io_utils.mkostemps_name".to_owned(),
+        )],
+        libc: &[(
+            "contract_ta_asprintf".to_owned(),
+            "Equiv.Contract.taAsprintf".to_owned(),
         )],
         statics: &statics,
         moved: false,
@@ -417,6 +430,7 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         init: "Stream.Statics.init",
         host: &[],
         contracts: &contracts,
+        libc: &[],
         statics: &[],
         moved: true,
     };

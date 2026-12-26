@@ -361,6 +361,9 @@ struct Site<'a> {
     /// The hypotheses of the contracts that name a function of the port,
     /// each with that function.
     contracts: &'a [(String, String)],
+    /// The hypotheses of the contracts with libc and mpv's allocator, each
+    /// with the definition of its contract.
+    libc: &'a [(String, String)],
     /// The static objects the C side names, but for the arrays of structs.
     statics: &'a [String],
     /// The first selection has a theorem of its copy of the port's
@@ -633,6 +636,7 @@ impl Sides {
             init: &self.project.statics_init(),
             host: &linked.host,
             contracts: &linked.rust,
+            libc: &linked.libc,
             statics: &statics,
             moved: self.moved(rust),
         };
@@ -640,10 +644,13 @@ impl Sides {
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
-        // A callee's theorem that relates structs names the relation.
+        // A callee's theorem that relates structs, or that of a callee of
+        // its own, names the relation.
         let relation = format!("{}.Rel_", self.project.namespace());
-        let related =
-            |h: &Summary| h.binders.contains(&relation) || h.statement.contains(&relation);
+        let related = |h: &Summary| {
+            let texts = [&h.binders, &h.statement, &h.tactic];
+            texts.iter().any(|t| t.contains(&relation))
+        };
         if summaries.iter().any(related) {
             s.imports.insert(self.project.structs_module());
         }
@@ -746,7 +753,6 @@ impl Sides {
 fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
     let kinds: Vec<Passed> = passed.iter().map(|(_, k)| *k).collect();
     let ops = ops(&c.body);
-    if std::env::var("DBGOPS").is_ok_and(|n| c.name.ends_with(&n)) { eprintln!("OPS {} {kinds:?}", ops.join(" ")); }
     TEMPLATES.iter().find(|t| t.takes.takes(&kinds, &ops))
 }
 

@@ -98,7 +98,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
@@ -120,6 +120,13 @@ const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
     (
         "Equiv.Contract.taAsprintf ",
         ("Equiv.Asprintf", "Equiv/Asprintf.lean"),
+    ),
+    // The contracts of `FFmpeg`'s hash functions, which say what bytes they
+    // are handed as a pointer and its count do.
+    ("Equiv.Contract.HashState", shape::sized::MODULE),
+    (
+        "Equiv.Contract.HashState",
+        ("Equiv.Hash", "Equiv/Hash.lean"),
     ),
     // The contract of the one call of `mp_tprintf_buf`.
     (

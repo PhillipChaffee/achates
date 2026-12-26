@@ -16,18 +16,22 @@ glibc and the port's own world.
 namespace Equiv.Host.Files
 open Achates
 
+/-- The pointer `p` is the same once it is stored in memory and read back:
+NULL, a pointer into an object, and every address of 64 bits but 0 are. -/
+def Storable (p : Ptr) : Prop := CVal.decode (α := Ptr) (CVal.encode p) = .ok p
+
 /-- `fdopen (fd, mode)` against the world's: given the C string `s` at
 `mode`, the C callee returns NULL exactly where the world's gives no
 stream, and otherwise a pointer that is not NULL and that `names` relates
-to the world's number; it writes no byte of the model's memory but
-`errno`. -/
+to the world's number; what it returns can be stored (`Storable`), and it
+writes no byte of the model's memory but `errno`. -/
 def fdopen {H : Type} (e : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop) (f : I32 → Ptr → M Ptr)
     (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 →
       Aeneas.Std.Result (Option Aeneas.Std.U64 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (fd : I32) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8),
     Writable m e 4 4 → IsCStr m p s → (∀ b ∈ s.val, b ≠ ⟨0⟩) →
-    Equal (fun r m' y => UnchangedIn m m' [(e, 4)] ∧ (r = .null ↔ y.1 = none) ∧
-        ∀ v, y.1 = some v → names r v)
+    Equal (fun r m' y => UnchangedIn m m' [(e, 4)] ∧ Storable r ∧
+        (r = .null ↔ y.1 = none) ∧ ∀ v, y.1 = some v → names r v)
       (fun _ => f fd p) m (g h (i32 fd) s)
 
 /-- `fwrite (p, n, 1, stream)` against the world's, for the stream both

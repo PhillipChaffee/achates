@@ -94,6 +94,7 @@ fn work(c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String
         init: "Misc.Statics.init",
         host: &[],
         contracts: &[],
+        libc: &[],
         statics: &[],
         moved: false,
     };

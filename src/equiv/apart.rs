@@ -34,7 +34,10 @@ pub(super) fn errno_word(
     }
     let mut regions = Vec::new();
     for p in &sig.params {
-        if matches!(p.arg, Arg::Scalar(_) | Arg::Count(_) | Arg::Parent | Arg::Dropped) {
+        if matches!(
+            p.arg,
+            Arg::Scalar(_) | Arg::Count(_) | Arg::Parent | Arg::Dropped
+        ) {
             continue;
         }
         let Some(len) = bytes_of(p) else {

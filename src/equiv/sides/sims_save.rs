@@ -32,11 +32,14 @@ pub(super) fn save(s: &Site<'_>) -> Option<String> {
         let full = format!("Equiv.Host.Files.{of}");
         s.host.iter().find(|(_, o)| *o == full).map(|(n, _)| n)
     };
+    let mut prints = s.libc.iter();
+    let (print, _) = prints.find(|(_, of)| of == "Equiv.Contract.taAsprintf")?;
     let (path, data, size) = (s.param(0)?, s.param(1)?, s.param(2)?);
     Some(format!(
         "sim_save {path} s_{path} h_{path} small h_{path}_small apart h_errno_{path} \
-         bytes {data} s_{data} h_{data} count h_{size} apart h_errno_{data} \
-         format {format} mode {mode} checked {oom} make h_{} open {} write {} end {} close {} \
+         bytes {data} s_{data} h_{data} count {size} h_{size} apart h_errno_{data} \
+         format {format} mode {mode} checked {oom} make h_{} \
+         print {print} open {} write {} end {} close {} \
          rename {} unlink {}",
         make.name,
         host("fdopen")?,

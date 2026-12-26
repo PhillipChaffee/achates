@@ -692,8 +692,6 @@ macro "sim_mkostemps " tp:ident suf:ident fl:ident &" text " tx:ident ht:ident &
     sim_begin
     sim_lines
     sim_norm
-    rename_i M1
-    rename_i hS
     have hS1 := hS.may_write rfl rfl [(p_errno, 4)]
     obtain ⟨v, h', hv⟩ := h_random
     have hp : rmpv_misc.random.mp_rand_seed inst h 0#u64 = .ok ({ v }, h') := by
@@ -720,7 +718,6 @@ macro "sim_mkostemps " tp:ident suf:ident fl:ident &" text " tx:ident ht:ident &
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_begin
-  rename_i M1 hS
   replace hS := hS.may_write rfl rfl [($tp, ($tx).length + 1), (p_errno, 4)]
   obtain ⟨tb, tq, rfl⟩ := Equiv.region_obj $ht
   sim_norm

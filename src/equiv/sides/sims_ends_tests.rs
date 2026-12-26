@@ -37,6 +37,7 @@ fn ended(
         init: "Misc.Statics.init",
         host: &[],
         contracts: &[],
+        libc: &[],
         statics: &[],
         moved: false,
     };

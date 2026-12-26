@@ -171,6 +171,7 @@ impl Sides {
             init: &self.project.statics_init(),
             host: &linked.host,
             contracts: &linked.rust,
+            libc: &linked.libc,
             statics: &[],
             moved: self.moved(rust),
         };
