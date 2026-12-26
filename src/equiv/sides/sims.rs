@@ -63,6 +63,9 @@ pub(super) mod guess;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
 
+#[path = "sims_stolen.rs"]
+pub(super) mod stolen;
+
 #[path = "sims_split.rs"]
 pub(super) mod split;
 
@@ -144,7 +147,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 28] = [
+const TEMPLATES: [Template; 29] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -449,6 +452,19 @@ const TEMPLATES: [Template; 28] = [
         texts: false,
         unfolded: &[],
         tactic: hand_on::hand_on,
+    },
+    Template {
+        module: stolen::MODULE,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::Struct, Passed::Bstr, Passed::CStr],
+            stolen::OPS,
+        ),
+        layout: true,
+        tails: false,
+        facts: |h| hand_on::with_fresh(with_block(h)),
+        texts: false,
+        unfolded: &[],
+        tactic: stolen::steal,
     },
     Template {
         module: unescape::MODULE.0,
@@ -948,6 +964,7 @@ impl Sides {
             lists::SHOWN,
             guess::MODULE,
             hand_on::MODULE,
+            stolen::MODULE,
             split::MODULE,
             unescape::MODULE.0,
             parts::MODULE,

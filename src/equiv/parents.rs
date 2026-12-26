@@ -48,7 +48,7 @@
 use std::collections::BTreeMap;
 
 use crate::equiv::lean::{self, Def};
-use crate::equiv::shape::{Statement, strlist};
+use crate::equiv::shape::{Statement, stolen, strlist};
 
 /// A call of the C model's `talloc_free`.
 const FREE: &str = "Talloc.ta_free ";
@@ -57,9 +57,10 @@ const FREE: &str = "Talloc.ta_free ";
 const BINDER: &str = "(h_parents : Equiv.ParentsIn m)";
 
 /// The hypothesis in words.
-const WHY: &str = "every block, live or freed, names as its parent, if it has one, a block the \
-                   memory holds: talloc sets a parent only from a live allocation, a moved \
-                   allocation's children follow it, and a freed block keeps its parent";
+const WHY: &str = "every live block names as its parent, if it has one, a block the memory \
+                   holds: talloc sets a parent only from a live allocation, a moved \
+                   allocation's children follow it, and an allocation's children are freed \
+                   before it";
 
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
@@ -97,7 +98,8 @@ pub(crate) fn reached(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def
         .filter_map(|n| c_defs.get(n))
         .collect();
     let frees = st.text.contains(strlist::NEW) || callees.iter().any(|d| frees_local(d));
-    let moves = st.text.contains(GROWN) && callees.iter().any(|d| d.body.contains(REALLOC));
+    let grown = [GROWN, stolen::FRAME].iter().any(|f| st.text.contains(f));
+    let moves = grown && callees.iter().any(|d| d.body.contains(REALLOC));
     if !frees && !moves {
         return;
     }
@@ -155,8 +157,8 @@ mod tests {
         );
         assert!(
             out.iter()
-                .all(|(_, w)| w.starts_with("every block, live or freed")
-                    && w.contains("a freed block keeps its parent"))
+                .all(|(_, w)| w.starts_with("every live block names")
+                    && w.contains("children are freed before it"))
         );
         // No `ta_free`: nothing to assume.
         assert!(held(&def("  pure true\n")).is_empty());

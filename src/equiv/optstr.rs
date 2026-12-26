@@ -25,3 +25,64 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
         )),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Proto, Statement, StructArgs, statement};
+    use crate::equiv::lean::Def;
+
+    fn def(name: &str, params: &[(&str, &str)], ret: &str) -> Def {
+        Def {
+            name: name.to_owned(),
+            params: params
+                .iter()
+                .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+                .collect(),
+            ret: ret.to_owned(),
+            body: String::new(),
+            axiom: false,
+            text: String::new(),
+        }
+    }
+
+    /// `int count(ptr ok)` for the C type `ir`, against a port that takes
+    /// an optional slice.
+    fn state(ir: &str) -> Result<Statement, String> {
+        statement(
+            "t",
+            &def("C.count", &[("fuel", "Nat"), ("ok", "Ptr")], "M I32"),
+            &Proto {
+                params: vec![ir.to_owned()],
+                ret: "int:i32".to_owned(),
+            },
+            &def(
+                "R.count",
+                &[("ok", "Option (Slice Std.U8)")],
+                "Result Std.I32",
+            ),
+            None,
+            false,
+            &StructArgs::new(),
+        )
+    }
+
+    #[test]
+    fn a_c_string_that_may_be_null_is_the_ports_option() {
+        let st = state("ptr<const char:i8>").unwrap();
+        assert!(
+            st.text.contains(
+                "(ok : Achates.Ptr) (s_ok : Option (Aeneas.Std.Slice Aeneas.Std.U8)) \
+                 (h_ok : Equiv.OptCStr m ok (s_ok.map (·.val)))"
+            ),
+            "{}",
+            st.text
+        );
+        assert!(st.text.contains("(R.count s_ok)"), "{}", st.text);
+        assert_eq!(st.shape, "optional C string arguments, scalar result");
+    }
+
+    #[test]
+    fn a_pointer_to_numbers_is_no_optional_string() {
+        assert!(state("ptr<const int:i32>").is_err());
+    }
+}

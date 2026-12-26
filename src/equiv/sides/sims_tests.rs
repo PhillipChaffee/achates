@@ -9,6 +9,9 @@ mod escape;
 #[path = "sims_guess_tests.rs"]
 mod guess_tests;
 
+#[path = "sims_stolen_tests.rs"]
+mod stolen_tests;
+
 #[path = "sims_lists_tests.rs"]
 mod lists;
 

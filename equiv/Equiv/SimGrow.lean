@@ -333,10 +333,15 @@ theorem TaBuf.isBstr (h : TaBuf M q v) (hv : v ≠ []) {a : Agg} (hs : a.bytes.s
   · exact absurd h hv
   · exact ⟨hs, q, hp, hn, h⟩
 
-/-- The `struct bstr` value `r` points into a block that `m` does not have:
-one made after it. -/
+/-- The `struct bstr` value `r` points to the start of a block that `m` does
+not have: one made after it. -/
 def FreshBstr (m : Mem) (r : Agg) : Prop :=
-  ∃ (b : Nat) (o : Int), Agg.get Ptr r 0 = .ok (.obj b o) ∧ m.blocks.size ≤ b
+  ∃ b : Nat, Agg.get Ptr r 0 = .ok (.obj b 0) ∧ m.blocks.size ≤ b
+
+theorem FreshBstr.mono {m M : Mem} {r : Agg} (h : FreshBstr M r)
+    (hs : m.blocks.size ≤ M.blocks.size) : FreshBstr m r := by
+  obtain ⟨b, h1, h2⟩ := h
+  exact ⟨b, h1, Nat.le_trans hs h2⟩
 
 /-- A buffer that holds something is not NULL. -/
 theorem TaBuf.obj (h : TaBuf M q v) (hv : v ≠ []) : ∃ b, q = .obj b 0 := by
@@ -349,7 +354,7 @@ block its caller's memory did not have. -/
 theorem St.fresh_buf {k : Nat} (hS : St (Filling par m n q v) k fr M) (hv : v ≠ []) {a : Agg}
     (hp : Agg.get Ptr a 0 = .ok q) : FreshBstr m a := by
   obtain ⟨b, rfl⟩ := TaBuf.obj hS.world.buf hv
-  exact ⟨b, 0, hp, Nat.le_trans (Nat.le_add_right _ _) (hS.world.past b rfl)⟩
+  exact ⟨b, hp, Nat.le_trans (Nat.le_add_right _ _) (hS.world.past b rfl)⟩
 
 end
 

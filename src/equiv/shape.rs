@@ -45,6 +45,8 @@ mod products;
 mod results;
 #[path = "short.rs"]
 mod short;
+#[path = "stolen.rs"]
+pub(crate) mod stolen;
 #[path = "strlist.rs"]
 pub(crate) mod strlist;
 #[path = "tabuf.rs"]
@@ -524,7 +526,7 @@ fn apply(conv: Conv, x: &str) -> String {
 
 /// The C parameters that name the talloc parent of what the function
 /// allocates, which the port drops: it returns what it allocates.
-pub(crate) const PARENTS: [&str; 2] = ["talloc_ctx", "ta_parent"];
+pub(crate) const PARENTS: [&str; 3] = ["talloc_ctx", "ta_parent", "tmp"];
 
 /// The words of a shape whose theorem takes the outside world.
 const WORLD: &str = " and the outside world";
@@ -572,6 +574,9 @@ struct Signature<'a> {
     errno: bool,
     /// The C side is given strings in the world's memory (`getenv`).
     given_strings: bool,
+    /// The C side moves an allocation under its talloc parent
+    /// (`stolen.rs`).
+    steals: bool,
 }
 
 /// The kind of the C parameter `(n, ir)` the Rust side takes nothing for
@@ -683,7 +688,9 @@ fn signature<'a>(
     let parts = results((c_ret, &proto.ret), r_ret, host.is_some(), &params, structs)?;
     let back = given_back(&params, &parts.backs)?;
     let result = match parts.result {
-        Res::OptBstr(_) => Res::OptBstr(returned_argument(c, &params)),
+        Res::OptBstr(_) => {
+            Res::OptBstr(returned_argument(c, &params).or_else(|| stolen::compared(c, &params)))
+        }
         Res::OptMoved(_) => Res::OptMoved(Some(cstr_views::moved_from(
             c,
             params.iter().filter(|p| p.arg == Arg::CStr).map(|p| p.name),
@@ -706,6 +713,7 @@ fn signature<'a>(
         back,
         errno: false,
         given_strings: errno::given_strings(c),
+        steals: stolen::steals(c),
         host,
         world: parts.world,
         sometimes,

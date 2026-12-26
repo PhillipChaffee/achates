@@ -98,7 +98,8 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 25] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
+    (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
@@ -176,7 +177,7 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 34] = [
+pub(super) const SHAPE_MODULES: [&str; 36] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -208,6 +209,8 @@ pub(super) const SHAPE_MODULES: [&str; 34] = [
     sims::columns::MODULE,
     sims::lists::WORLD,
     sims::lists::TABLES,
+    sims::lists::SHOWN,
+    sims::stolen::MODULE,
     sims::guess::MODULE,
     sims::unescape::MODULE.0,
     sims::parts::MODULE,
