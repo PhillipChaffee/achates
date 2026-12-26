@@ -272,6 +272,10 @@ class Ext.bstr_case_startswith where
 class Ext.bstr_eatstart where
   call : Ptr → Agg → M Bool
 
+/-- C function `bstr_lstrip`. -/
+class Ext.bstr_lstrip where
+  call : Agg → M Agg
+
 /-- C function `bstr_split_tok`. -/
 class Ext.bstr_split_tok where
   call : Agg → Ptr → Ptr → Ptr → M Bool
@@ -291,6 +295,10 @@ class Ext.bstr_validate_utf8 where
 /-- C function `bstrcasecmp`. -/
 class Ext.bstrcasecmp where
   call : Agg → Agg → M I32
+
+/-- C function `bstrchr`. -/
+class Ext.bstrchr where
+  call : Agg → I32 → M I32
 
 /-- C function `bstrcmp`. -/
 class Ext.bstrcmp where
@@ -375,6 +383,10 @@ class Ext.lseek where
 /-- C function `m_option_parse`. -/
 class Ext.m_option_parse where
   call : Ptr → Ptr → Agg → Agg → Ptr → M I32
+
+/-- C function `memrchr`. -/
+class Ext.memrchr where
+  call : Ptr → I32 → U64 → M Ptr
 
 /-- C function `mp_avdict_print_unset`. -/
 class Ext.mp_avdict_print_unset where

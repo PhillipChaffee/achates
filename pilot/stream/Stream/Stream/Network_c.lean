@@ -5,6 +5,7 @@ import Stream.Misc.Bstr_c
 import Stream.Misc.Bstr_c.Part2
 import Stream.Misc.Bstr_h
 import Stream.Misc.Charset_conv_c
+import Stream.Stream.Stream_c
 import Stream.Ta.Ta_h
 
 /-! Emitted by Achates from C; do not edit. -/
@@ -423,6 +424,205 @@ def header_to_utf8 [Adjacency] [Ext.av_log2] [Ext.bstr_validate_utf8] [Ext.mp_lo
     return t14
     : M Agg)
   Mem.popFrame [text_p, conv_2]
+  pure result
+
+/-- C function `mp_parse_content_disposition`, ../.mpv/stream/network.c:230.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
+Assumes external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def mp_parse_content_disposition [Adjacency] [Ext.av_log2] [Ext.bstr_eatstart] [Ext.bstr_lstrip] [Ext.bstr_split_tok] [Ext.bstr_strip] [Ext.bstr_validate_utf8] [Ext.bstrcasecmp] [Ext.bstrchr] [Ext.memrchr] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (s : Ptr) (value : Agg) : M Ptr := do
+  let value_p ← Mem.alloca 16 8
+  let plain_2 ← Mem.alloca 16 8
+  let ext_3 ← Mem.alloca 16 8
+  let name_6 ← Mem.alloca 16 8
+  let val_7 ← Mem.alloca 16 8
+  let name_9 ← Mem.alloca 16 8
+  let charset_10 ← Mem.alloca 16 8
+  let rest_11 ← Mem.alloca 16 8
+  let decoded_12 ← Mem.alloca 16 8
+  let cl41 ← Mem.alloca 16 8
+  let cl58 ← Mem.alloca 16 8
+  let result : Ptr ← (do
+    let mut talloc_ctx_v : Ptr := talloc_ctx
+    let mut s_v : Ptr := s
+    Mem.storeAgg value_p value 8
+    let t1 : Ptr ← Talloc.ta_new_context Ptr.null
+    let t2 : Ptr ← Ta.Ta_h.ta_oom_p fuel t1
+    let mut tmp_1 : Ptr := t2
+    Mem.store plain_2 Ptr.null
+    let t3 : Ptr ← Ptr.add plain_2 1 8
+    Mem.zero t3 8
+    Mem.store ext_3 Ptr.null
+    let t4 : Ptr ← Ptr.add ext_3 1 8
+    Mem.zero t4 8
+    for _ in Fuel.mk fuel do
+      let t5 : Ptr ← Ptr.add value_p 1 8
+      let t6 : U64 ← Mem.load U64 t5
+      if !(t6 != 0) then break
+      let t7 : Agg ← Mem.loadAgg value_p 16 8
+      let t8 : I32 ← Ext.bstrchr.call t7 (61 : I32)
+      let mut eq_4 : I32 := t8
+      let t9 : Agg ← Mem.loadAgg value_p 16 8
+      let t10 : I32 ← Ext.bstrchr.call t9 (59 : I32)
+      let mut semi_5 : I32 := t10
+      if ((decide (eq_4 < (0 : I32))) || ((decide (semi_5 ≥ (0 : I32))) && (decide (semi_5 < eq_4)))) then
+        if (decide (semi_5 < (0 : I32))) then
+          break
+        let t11 : Agg ← Mem.loadAgg value_p 16 8
+        let t12 : I32 ← SInt.add semi_5 (1 : I32)
+        let t13 : Agg ← Misc.Bstr_h.bstr_cut fuel t11 t12
+        Mem.storeAgg value_p t13 8
+        continue
+      let t14 : Agg ← Mem.loadAgg value_p 16 8
+      let t15 : Agg ← Misc.Bstr_c.bstr_splice fuel t14 (0 : I32) eq_4
+      let t16 : Agg ← Ext.bstr_strip.call t15
+      Mem.storeAgg name_6 t16 8
+      let t17 : Agg ← Mem.loadAgg value_p 16 8
+      let t18 : I32 ← SInt.add eq_4 (1 : I32)
+      let t19 : Agg ← Misc.Bstr_h.bstr_cut fuel t17 t18
+      let t20 : Agg ← Ext.bstr_lstrip.call t19
+      Mem.storeAgg value_p t20 8
+      Mem.undefine val_7 16
+      let t21 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel value_p Statics.str_151
+      if t21 then
+        let t22 : Agg ← Mem.loadAgg value_p 16 8
+        let t23 : I32 ← Ext.bstrchr.call t22 (34 : I32)
+        let mut v_end_8 : I32 := t23
+        let mut t27 : Agg := default
+        if (decide (v_end_8 < (0 : I32))) then
+          let t24 : Agg ← Mem.loadAgg value_p 16 8
+          t27 := t24
+        else
+          let t25 : Agg ← Mem.loadAgg value_p 16 8
+          let t26 : Agg ← Misc.Bstr_c.bstr_splice fuel t25 (0 : I32) v_end_8
+          t27 := t26
+        Mem.storeAgg val_7 t27 8
+        let t28 : Agg ← Mem.loadAgg value_p 16 8
+        let t29 : Ptr ← Ptr.add val_7 1 8
+        let t30 : U64 ← Mem.load U64 t29
+        let t31 : Agg ← Misc.Bstr_h.bstr_cut fuel t28 (UInt.toS 32 t30)
+        Mem.storeAgg value_p t31 8
+        let t32 : Agg ← Mem.loadAgg value_p 16 8
+        let t33 : I32 ← Ext.bstrchr.call t32 (59 : I32)
+        semi_5 := t33
+      else
+        let t34 : Agg ← Mem.loadAgg value_p 16 8
+        let t35 : I32 ← Ext.bstrchr.call t34 (59 : I32)
+        semi_5 := t35
+        let mut t39 : Agg := default
+        if (decide (semi_5 < (0 : I32))) then
+          let t36 : Agg ← Mem.loadAgg value_p 16 8
+          t39 := t36
+        else
+          let t37 : Agg ← Mem.loadAgg value_p 16 8
+          let t38 : Agg ← Misc.Bstr_c.bstr_splice fuel t37 (0 : I32) semi_5
+          t39 := t38
+        let t40 : Agg ← Ext.bstr_strip.call t39
+        Mem.storeAgg val_7 t40 8
+      let mut t47 : Agg := default
+      if (decide (semi_5 < (0 : I32))) then
+        Mem.undefine cl41 16
+        Mem.store cl41 Ptr.null
+        let t42 : Ptr ← Ptr.add cl41 1 8
+        Mem.zero t42 8
+        let t43 : Agg ← Mem.loadAgg cl41 16 8
+        t47 := t43
+      else
+        let t44 : Agg ← Mem.loadAgg value_p 16 8
+        let t45 : I32 ← SInt.add semi_5 (1 : I32)
+        let t46 : Agg ← Misc.Bstr_h.bstr_cut fuel t44 t45
+        t47 := t46
+      Mem.storeAgg value_p t47 8
+      let t48 : Agg ← Mem.loadAgg name_6 16 8
+      let t49 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t48 Statics.str_152
+      if (t49 == (0 : I32)) then
+        let t50 : Agg ← Mem.loadAgg val_7 16 8
+        Mem.storeAgg ext_3 t50 8
+      else
+        let t51 : Agg ← Mem.loadAgg name_6 16 8
+        let t52 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t51 Statics.str_153
+        if (t52 == (0 : I32)) then
+          let t53 : Agg ← Mem.loadAgg val_7 16 8
+          Mem.storeAgg plain_2 t53 8
+    Mem.store name_9 Ptr.null
+    let t54 : Ptr ← Ptr.add name_9 1 8
+    Mem.zero t54 8
+    Mem.undefine charset_10 16
+    Mem.undefine rest_11 16
+    let t55 : Agg ← Mem.loadAgg ext_3 16 8
+    let t56 : Bool ← Ext.bstr_split_tok.call t55 Statics.str_154 charset_10 rest_11
+    let mut t61 : Bool := false
+    if ((SInt.ofBool 32 t56) != 0) then
+      let t57 : Agg ← Mem.loadAgg rest_11 16 8
+      Mem.undefine cl58 16
+      Mem.store cl58 Ptr.null
+      let t59 : Ptr ← Ptr.add cl58 1 8
+      Mem.zero t59 8
+      let t60 : Bool ← Ext.bstr_split_tok.call t57 Statics.str_154 cl58 rest_11
+      t61 := ((SInt.ofBool 32 t60) != 0)
+    if t61 then
+      let t62 : Agg ← Mem.loadAgg rest_11 16 8
+      let t63 : Ptr ← Misc.Bstr_h.bstrto0 fuel tmp_1 t62
+      let t64 : Ptr ← Stream.Stream_c.mp_url_unescape fuel tmp_1 t63
+      let t65 : Agg ← Misc.Bstr_h.bstr0 fuel t64
+      Mem.storeAgg decoded_12 t65 8
+      let t66 : Agg ← Mem.loadAgg decoded_12 16 8
+      let t67 : Agg ← Mem.loadAgg charset_10 16 8
+      let t68 : Ptr ← Misc.Bstr_h.bstrto0 fuel tmp_1 t67
+      let t69 : Agg ← Stream.Network_c.header_to_utf8 fuel tmp_1 s_v t66 t68
+      Mem.storeAgg name_9 t69 8
+    let t70 : Ptr ← Ptr.add name_9 1 8
+    let t71 : U64 ← Mem.load U64 t70
+    let mut t74 : Bool := false
+    if (!(t71 != 0)) then
+      let t72 : Ptr ← Ptr.add plain_2 1 8
+      let t73 : U64 ← Mem.load U64 t72
+      t74 := (t73 != 0)
+    if t74 then
+      let t75 : Ptr ← Ptr.add s_v 1 160
+      let t76 : Ptr ← Mem.load Ptr t75
+      let t77 : Ptr ← Ext.mp_get_config_group.call tmp_1 t76 Statics.x_demux_conf
+      let mut opts_13 : Ptr := t77
+      let t78 : Agg ← Mem.loadAgg plain_2 16 8
+      let t79 : Ptr ← Ptr.add opts_13 1 152
+      let t80 : Ptr ← Mem.load Ptr t79
+      let t81 : Agg ← Stream.Network_c.header_to_utf8 fuel tmp_1 s_v t78 t80
+      Mem.storeAgg name_9 t81 8
+    let t82 : Agg ← Mem.loadAgg name_9 16 8
+    let t83 : I32 ← Misc.Bstr_c.bstrrchr fuel t82 (47 : I32)
+    let t84 : Agg ← Mem.loadAgg name_9 16 8
+    let t85 : I32 ← Misc.Bstr_c.bstrrchr fuel t84 (92 : I32)
+    let mut t90 : I32 := default
+    if (decide (t83 > t85)) then
+      let t86 : Agg ← Mem.loadAgg name_9 16 8
+      let t87 : I32 ← Misc.Bstr_c.bstrrchr fuel t86 (47 : I32)
+      t90 := t87
+    else
+      let t88 : Agg ← Mem.loadAgg name_9 16 8
+      let t89 : I32 ← Misc.Bstr_c.bstrrchr fuel t88 (92 : I32)
+      t90 := t89
+    let mut sep_14 : I32 := t90
+    let t91 : Agg ← Mem.loadAgg name_9 16 8
+    let t92 : I32 ← SInt.add sep_14 (1 : I32)
+    let t93 : Agg ← Misc.Bstr_h.bstr_cut fuel t91 t92
+    let t94 : Agg ← Ext.bstr_strip.call t93
+    Mem.storeAgg name_9 t94 8
+    let t95 : Ptr ← Ptr.add name_9 1 8
+    let t96 : U64 ← Mem.load U64 t95
+    let mut t99 : Ptr := default
+    if (t96 != 0) then
+      let t97 : Agg ← Mem.loadAgg name_9 16 8
+      let t98 : Ptr ← Misc.Bstr_h.bstrto0 fuel talloc_ctx_v t97
+      t99 := t98
+    else
+      t99 := Ptr.null
+    let mut res_15 : Ptr := t99
+    Talloc.ta_free tmp_1
+    return res_15
+    : M Ptr)
+  Mem.popFrame [value_p, plain_2, ext_3, name_6, val_7, name_9, charset_10, rest_11, decoded_12, cl41, cl58]
   pure result
 
 end Stream.Stream.Network_c

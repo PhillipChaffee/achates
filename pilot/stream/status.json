@@ -440,14 +440,13 @@
     "function": "mp_parse_content_disposition",
     "line": 230,
     "origin": "MainFile",
-    "lean": null,
-    "status": "not emitted",
-    "reasons": [
-      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
-    ],
+    "lean": "Stream.Stream.Network_c.mp_parse_content_disposition",
+    "status": "emitted",
+    "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
@@ -459,7 +458,7 @@
       "bstr_validate_utf8",
       "bstrcasecmp",
       "bstrchr",
-      "bstrrchr",
+      "memrchr",
       "mp_get_config_group",
       "mp_log2",
       "mp_msg",
@@ -3946,6 +3945,21 @@
     "reasons": [],
     "assumptions": [],
     "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstrrchr",
+    "line": 72,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstrrchr",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "memrchr"
+    ],
     "models": [],
     "adjacency": false
   },
