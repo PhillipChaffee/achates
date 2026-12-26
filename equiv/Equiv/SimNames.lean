@@ -65,9 +65,8 @@ def RowsAt (m : Mem) (p : Ptr) (rows : List (Aeneas.Std.alloc.vec.Vec NameVec)) 
     StrList m q rows[i].val) ∧
   FieldIs m p ((8 * rows.length : Nat) : Int) Ptr .null
 
-/-- A stand-in name for a row, to see an array of rows as one of names. -/
-theorem FieldIs.frame {p : Ptr} {k : Int} {x : Ptr} (h : FieldIs m p k Ptr x)
-    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : FieldIs M p k Ptr x := by
+theorem FieldIs.frame {δ : Type} [CVal δ] {p : Ptr} {k : Int} {x : δ} (h : FieldIs m p k δ x)
+    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : FieldIs M p k δ x := by
   obtain ⟨t, ht, hl⟩ := id h
   obtain ⟨b, o, rfl, -, hok⟩ := run_add_ok_obj ht
   obtain ⟨blk, hb, -⟩ := addOk_live hok
@@ -336,6 +335,33 @@ theorem Sim.fill_loop {σ : Type} {rg : σ → Aeneas.Std.Result (Aeneas.Std.all
     obtain ⟨w, hw, h1, h2⟩ := h
     rw [hw]
     exact hk b M w h1 h2
+
+/-- The port's last call, as one with something after it. -/
+theorem Sim.port_end {c : Nat → Achates.M α} (h : Sim P c M (r >>= Aeneas.Std.Result.ok)) :
+    Sim P c M r := by
+  have h1 : r >>= Aeneas.Std.Result.ok = r := bind_pure r
+  rwa [h1] at h
+
+/-- `Sim.fill_loop` where the port's loop gives back the world too, of type
+`W`. -/
+theorem Sim.fill_loop_world {σ W : Type}
+    {rg : σ → Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec NameVec × W)}
+    {rk : Aeneas.Std.alloc.vec.Vec NameVec × W → Aeneas.Std.Result γ}
+    {qs : List (Nat × List NameVec)} (K : Nat) (num : β → I32) (arr : β → Ptr)
+    (Inv : β → Mem → σ → Prop) (μ : σ → Nat)
+    {body : Nat → Unit → β → Achates.M (ForInStep β)} {k : Nat → β → Achates.M α} {b : β} {s : σ}
+    (hI : Inv b M s)
+    (hbody : ∀ b M s, Inv b M s →
+      Sim (Round (fun b M r => ∃ w h, r = rk (w, h) ∧ Filled m qs (num b) (arr b) M w ∧
+          w.val.length ≤ K)
+        (fun s => rg s >>= rk) Inv μ (μ s)) (fun f => body f () b) M (rg s >>= rk))
+    (hk : ∀ b M w h, Filled m qs (num b) (arr b) M w → w.val.length ≤ K →
+      Sim P (fun f => k f b) M (rk (w, h))) :
+    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
+  Sim.loop_bind Inv μ _ hI hbody fun b M h => by
+    obtain ⟨w, h, hw, h1, h2⟩ := h
+    rw [hw]
+    exact hk b M w h h1 h2
 
 /-- A loop of both sides that looks for something and changes nothing,
 against a loop function of the port that says whether it was found. `val`
