@@ -10,7 +10,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     (keep new : Achates.I32)
     (h_new_ask : SInt.toInt new ≤ 2 ^ 25 ∨ SInt.toInt new = v_s.buffer_mask.val + 1)
     [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
-    Equal (fun r m' y => y.1 = r ∧ ∃ N', Tree wd K d m' s y.2.2 N' ∧ Moved m m' N N' Nowhere)
+    Equal (fun r m' y => y.1 = r ∧ SInt.toInt new ≤ y.2.2.buffer_mask.val + 1 ∧ ∃ N', Tree wd K d m' s y.2.2 N' ∧ Moved m m' N N' Nowhere)
       (fun fuel => @Stream.Stream.Stream_c.stream_resize_buffer _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s keep new) m
       (rmpv_stream.stream.stream_resize_buffer inst h v_s (Equiv.i32 keep) (Equiv.i32 new)) := by
   obtain ⟨keep, rfl⟩ := ex_i32 keep
@@ -70,7 +70,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   tree_port
   tree_if
   · subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, _, hS.tree_self, hS.moved⟩
+    exact Sim.leaf ⟨_, rfl, rfl, by change new.val ≤ v_s.buffer_mask.val + 1; img_omega, _, hS.tree_self, hS.moved⟩
   tree_steps
   tree_join fun J rk => ∀ z : Aeneas.Std.I32, Sim P0 (fun f => J f () (imI32 z)) m (rk z)
   · tree_if
@@ -87,7 +87,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     have h3 : new.val = v_s.buffer_mask.val + 1 := by img_omega
     have h4 := w7 (by
       rw [show (Aeneas.Std.IScalar.hcast .U32 new2 : Aeneas.Std.U32).val = v_s.buffer.val.length by img_omega]
-      exact hS.ring.2.2.2.1.1)
+      exact hS.ring.1.2.2.2.1.1)
     exact hq (Aeneas.Std.UScalar.eq_of_val_eq (by img_omega))
   have hm0 := hS.moved
   obtain ⟨M1, nb, ha, hS1, hm1, hW, hnb, hnew1, hpar⟩ := hS.alloc
@@ -142,7 +142,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   have hlen : s2.val.length = nw.val.toNat := by
     have := hF.length
     rw [new_vec_length] at this; img_omega
-  have hR : RingAt M3 nb s2.val a'.val.toNat (nw.val.toNat - 1) := by
+  have hR : Ring M3 nb s2.val a'.val.toNat (nw.val.toNat - 1) := by
     refine Fresh.ring ?_ ((hF.moved hS.moved hnb.1 (fun _ _ _ h => h)).moved hm3 hnbr
       (fun _ _ _ h => h)).region (by img_omega) ?_
     · have := ((hnew1.moved hm2 hnb.1).moved hS.moved hnb.1).moved hm3 hnbr
@@ -160,5 +160,5 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   port_ok hz
   tree_steps
   subst hP
-  exact Sim.leaf ⟨_, rfl, rfl, _, hS.tree_of rfl rfl (by img_omega) (by img_omega), hS.moved⟩
+  exact Sim.leaf ⟨_, rfl, rfl, by change new.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega, _, hS.tree_of rfl rfl (by img_omega) (by img_omega), hS.moved⟩
 end Equiv.StreamGen

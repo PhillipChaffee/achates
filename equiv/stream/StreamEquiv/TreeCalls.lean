@@ -110,20 +110,23 @@ theorem Held.msg {α γ H L : Type} {Q : α → Mem → Aeneas.Std.Result γ →
 
 /-- A block of `sz` bytes that is no ring yet and has no children. -/
 def Fresh (m : Mem) (nb sz : Nat) : Prop :=
-  nb < m.blocks.size ∧ TaLeaf m nb ∧ (blockOf m nb).data.size = sz
+  nb < m.blocks.size ∧ TaLeaf m nb ∧ (blockOf m nb).data.size = sz ∧
+    (blockOf m nb).readonly = false
 
 theorem Fresh.moved {A A' : List Nat} {nb sz : Nat} (h : Fresh m nb sz) (hm : Moved m m' A A' W)
     (hA : nb ∉ A) : Fresh m' nb sz := by
-  obtain ⟨g1, g2, g3⟩ := h
-  refine ⟨hm.lt g1, hm.taLeaf g1 hA g2, ?_⟩
-  obtain ⟨blk', h1, -, h3, -⟩ := hm.old nb g1 hA
-  rw [blockOf_eq h1, h3, ← blockOf_eq (Array.getElem?_eq_getElem g1), g3]
+  obtain ⟨g1, g2, g3, g4⟩ := h
+  obtain ⟨blk', h1, h2, h3, -⟩ := hm.old nb g1 hA
+  have h0 := blockOf_eq (Array.getElem?_eq_getElem g1)
+  refine ⟨hm.lt g1, hm.taLeaf g1 hA g2, ?_, ?_⟩
+  · rw [blockOf_eq h1, h3, ← h0, g3]
+  · rw [blockOf_eq h1, show blk'.readonly = m.blocks[nb].readonly by rw [← h2], ← h0, g4]
 
 /-- The block a function allocated, filled up to byte `e`, as a ring. -/
 theorem Fresh.ring {nb : Nat} {s : List Aeneas.Std.U8} (h : Fresh m nb s.length)
     (hF : Region m (.obj nb 0) (s.take e)) (hk : s.length = k + 1)
-    (hp : s.length.isPowerOfTwo ∧ s.length ≤ ringMax) : RingAt m nb s e k :=
-  ⟨hF, h.2.2, hk, hp, h.2.1⟩
+    (hp : s.length.isPowerOfTwo ∧ s.length ≤ ringMax) : Ring m nb s e k :=
+  ⟨⟨hF, h.2.2.1, hk, hp, h.2.1⟩, h.2.2.2⟩
 
 /-- The new block of `ta_alloc_size` under the struct, and the state in the
 memory with it: the function goes on as on a caller's buffer. -/
@@ -158,7 +161,7 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
   refine ⟨M, m.blocks.size, hx1, ⟨⟨h.struct.struct.same hbs, h.struct.fixed.moved hx hoff hbs,
       h.struct.nums.same hbs, fieldIs_of_block hbs h.struct.buffer,
       fieldIs_of_block hbs h.struct.priv, h.struct.ask⟩,
-      hx.ringAt (by simpa using fun h => hnd.1.1 h.symm) (fun _ h => h) h.ring,
+      h.ring.moved hx (by simpa using fun h => hnd.1.1 h.symm) (fun _ h => h),
       h.back.moved hx hoff fun i hi => ⟨by
         simp only [List.mem_singleton]; rintro rfl; exact hnd.1.2 hi, fun _ h => h⟩,
       h.nodup, fun i hi => ⟨hx.lt (h.apart i hi).1, (h.apart i hi).2⟩,
@@ -167,7 +170,7 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
       (fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn) (fun _ _ h => h.elim),
     ⟨_, _, rfl, ?_⟩, ⟨hnew, hnK⟩, ⟨by rw [hsize]; omega, ⟨by rw [blockOf_eq hget]; exact hx4,
       by rw [blockOf_eq hget]; exact hx5, fun i hi hl hk q hq => ?_⟩,
-    by rw [blockOf_eq hget]; exact hx2⟩, .inr ⟨_, x, rfl, hget, hx3, hx4⟩⟩
+    by rw [blockOf_eq hget]; exact hx2, by rw [blockOf_eq hget]; exact hx6.2⟩, .inr ⟨_, x, rfl, hget, hx3, hx4⟩⟩
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inl (by simp)
     · exact .inr h
@@ -175,7 +178,7 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
     simp only [hget]
     exact ⟨hx3, Int.le_refl _, by omega, fun _ => hx6.2, .inl (Nat.le_refl _)⟩
   · rcases hx.tall i hi hl hk with ⟨h1, h2, h3, h4⟩ | ⟨h1, q', h2, h3, h4⟩
-    · have := h.ring.2.2.2.2.2.2 i h1 h2 h3 q (h4 ▸ hq)
+    · have := h.ring.1.2.2.2.2.2.2 i h1 h2 h3 q (h4 ▸ hq)
       omega
     · rw [h2] at hq; cases hq
       refine ⟨h3, ?_⟩
@@ -198,7 +201,7 @@ theorem Held.free (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
   have hx : Moved m { m with blocks := m.blocks.modify r kill } [r] [] Nowhere :=
     moved_kill (by simp) (by simp) (by simp) _
   have hoff : Off K m [r] Nowhere := h.kept.off (by simpa using hrK) fun _ _ h => h.elim
-  refine ⟨_, run_ta_free_ring h.ring, ⟨h.struct.moved hx hoff (by simpa using hnd.1.1)
+  refine ⟨_, run_ta_free_ring h.ring.1, ⟨h.struct.moved hx hoff (by simpa using hnd.1.1)
       (fun _ h => h), h.back.moved hx hoff fun i hi => ⟨?_, fun _ h => h⟩, ?_,
       fun i hi => ?_, h.kept.moved hx (by simpa using hrK) (fun _ _ h => h.elim), ?_⟩, hx⟩
   · simp only [List.mem_singleton]; rintro rfl; exact hnd.2.1 hi
@@ -240,7 +243,7 @@ theorem Loose.ring {m1 m2 M : Mem} {nb r0 : Nat} {Pp : List Nat} {q : Ptr}
     (h : Loose init wd K d m2 (b :: r0 :: Pp) Nowhere b q pp P v n M)
     (hm : Moved m0 m1 N0 (b :: r0 :: Pp) W)
     (ha : Moved m1 m2 (b :: r0 :: Pp) (nb :: b :: r0 :: Pp) Nowhere)
-    (hr : RingAt M nb buf e k) (hnb : nb ∉ b :: P ∧ ¬ K nb) :
+    (hr : Ring M nb buf e k) (hnb : nb ∉ b :: P ∧ ¬ K nb) :
     ∃ M', (Mem.store (.obj b 216) (Ptr.obj nb 0)).run M = .ok ((), M') ∧
       Held init wd K d m0 N0 W b nb pp P v n buf e k M' := by
   have hb := h.apart b (by simp)
@@ -250,7 +253,7 @@ theorem Loose.ring {m1 m2 M : Mem} {nb r0 : Nat} {Pp : List Nat} {q : Ptr}
   obtain ⟨M', h1, h2, h3⟩ := h.struct.store_buffer hb.2 nb 0
   have hx := h3 [b] Nowhere (by simp)
   have hoff : Off K M [b] Nowhere := h.kept.off (by simpa using hb.2) fun _ _ h => h.elim
-  refine ⟨M', h1, h2, hx.ringAt (by simpa using hnb.1.1) (fun _ h => h) hr,
+  refine ⟨M', h1, h2, hr.moved hx (by simpa using hnb.1.1) (fun _ h => h),
     h.back.moved hx hoff fun i hi => ⟨?_, fun _ h => h⟩, ?_, fun i hi => ?_,
     h.kept.moved hx (by simpa using hb.2) (fun _ _ h => h.elim), ?_⟩
   · simp only [List.mem_singleton]; rintro rfl; exact hnd.1 hi
@@ -259,7 +262,7 @@ theorem Loose.ring {m1 m2 M : Mem} {nb r0 : Nat} {Pp : List Nat} {q : Ptr}
   · rcases List.mem_cons.mp hi with rfl | hi
     · exact ⟨hx.lt hb.1, hb.2⟩
     rcases List.mem_cons.mp hi with rfl | hi
-    · exact ⟨hx.lt (ringAt_lt hr), hnb.2⟩
+    · exact ⟨hx.lt (ringAt_lt hr.1), hnb.2⟩
     · have := h.apart i (by simp [hi]); exact ⟨hx.lt this.1, this.2⟩
   · refine hm.trans ((ha.widen (fun _ h => h) (fun _ h => h) (fun _ h => .inl h) (fun _ h _ => h)
       (fun _ _ h => h.elim)).trans ?_)

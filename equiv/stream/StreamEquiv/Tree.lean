@@ -145,6 +145,10 @@ structure World where
   cbs : Aeneas.Std.U64 → Host.Callbacks
   keys : Ptr → Option aes.AvAes → Prop
 
+/-- `RingAt`, in a block that may be written. -/
+def Ring (m : Mem) (r : Nat) (s : List Aeneas.Std.U8) (n k : Nat) : Prop :=
+  RingAt m r s n k ∧ (blockOf m r).readonly = false
+
 /-- A stream that a `priv` keeps or a caller holds: the struct at `p`, in
 the block `b`; its ring, in the block `r`; and its backend, by `B`, whose
 blocks are `P`. -/
@@ -152,7 +156,7 @@ def Node (B : Ptr → backend.FillBufferFn → backend.SeekFn → backend.GetSiz
       List Nat → Prop) (wd : World) (K : Nat → Prop) (m : Mem) (p : Ptr) (v : stream_h.Stream)
     (N : List Nat) : Prop :=
   ∃ b r pp P, p = .obj b 0 ∧ N = b :: r :: P ∧ At wd.names K m b v (numsOf v) (.obj r 0) pp ∧
-    RingAt m r v.buffer.val v.buf_end.val v.buffer_mask.val ∧
+    Ring m r v.buffer.val v.buf_end.val v.buffer_mask.val ∧
     B pp v.fill_buffer v.seek v.get_size v.priv_ P
 
 /-- The backend of a stream that wraps none, whose `priv` is `pp`, against
@@ -250,6 +254,13 @@ variable {wd : World} {K : Nat → Prop} {m m' : Mem} {A A' : List Nat} {W : Nat
 def Off (K : Nat → Prop) (m : Mem) (A : List Nat) (W : Nat → Nat → Prop) : Prop :=
   ∀ i, K i → i < m.blocks.size ∧ i ∉ A ∧ ∀ j, ¬ W i j
 
+theorem Ring.moved {r : Nat} {s : List Aeneas.Std.U8} {n k : Nat} (hr : Ring m r s n k)
+    (h : Moved m m' A A' W) (hA : r ∉ A) (hW : ∀ j, ¬ W r j) : Ring m' r s n k := by
+  refine ⟨h.ringAt hA hW hr.1, ?_⟩
+  have := hr.2
+  unfold blockOf at this ⊢
+  rwa [h.same (ringAt_lt hr.1) hA hW]
+
 theorem StrIn.moved (h : Moved m m' A A' W) (hK : Off K m A W) {b : Nat} {o : Int}
     {s : List Aeneas.Std.U8} (hb : m'.blocks[b]? = m.blocks[b]?) (hs : StrIn K m (.obj b 0) o s) :
     StrIn K m' (.obj b 0) o s := by
@@ -300,7 +311,7 @@ theorem Node.moved (h : Moved m m' A A' W) (hK : Off K m A W)
   obtain ⟨b, r, pp, P, rfl, rfl, h1, h2, h3⟩ := hn
   have hb := hN b (by simp)
   have hr := hN r (by simp)
-  exact ⟨b, r, pp, P, rfl, rfl, h1.moved h hK hb.1 hb.2, h.ringAt hr.1 hr.2 h2,
+  exact ⟨b, r, pp, P, rfl, rfl, h1.moved h hK hb.1 hb.2, h2.moved h hr.1 hr.2,
     hB (fun i hi => hN i (by simp [hi])) h3⟩
 
 theorem Leaf.moved (h : Moved m m' A A' W) (hK : Off K m A W) {pp : Ptr}
@@ -655,7 +666,7 @@ structure Held (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat)
     (N0 : List Nat) (W : Nat → Nat → Prop) (b r : Nat) (pp : Ptr) (P : List Nat)
     (v : stream_h.Stream) (n : Nums) (buf : List Aeneas.Std.U8) (e k : Nat) (m : Mem) : Prop where
   struct : At wd.names K m b v n (.obj r 0) pp
-  ring : RingAt m r buf e k
+  ring : Ring m r buf e k
   back : Backing wd K m d pp v.fill_buffer v.seek v.get_size v.priv_ P
   nodup : (b :: r :: P).Nodup
   apart : ∀ i ∈ b :: r :: P, i < m.blocks.size ∧ ¬ K i
@@ -695,7 +706,7 @@ theorem Held.tree_self (h : Held init wd K d m0 N0 W b r pp P v (numsOf v) v.buf
 /-- The size of the ring, a power of two that `mpv` asks for. -/
 theorem Held.size (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
     buf.length = k + 1 ∧ k + 1 ≤ 2 ^ 29 := by
-  obtain ⟨-, -, h1, ⟨-, h2⟩, -⟩ := h.ring
+  obtain ⟨-, -, h1, ⟨-, h2⟩, -⟩ := h.ring.1
   exact ⟨h1, h1 ▸ h2⟩
 
 /-- A call that changed no more than the struct. -/
@@ -707,7 +718,7 @@ theorem Held.own (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {n' : Num
   simp only [List.nodup_cons, List.mem_cons, not_or] at hnd
   have h1 := hm [b] Nowhere (by simp)
   have hbK : ∀ i ∈ [b], ¬ K i := by simpa using hb.2
-  refine ⟨hs, h1.ringAt (by simpa using fun h => hnd.1.1 h.symm) (fun _ h => h) h.ring,
+  refine ⟨hs, h.ring.moved h1 (by simpa using fun h => hnd.1.1 h.symm) (fun _ h => h),
     h.back.moved h1 (h.kept.off hbK fun _ _ h => h.elim) (fun i hi => ⟨?_, fun _ h => h⟩),
     h.nodup, fun i hi => ⟨h1.lt (h.apart i hi).1, (h.apart i hi).2⟩,
     h.kept.moved h1 hbK (fun _ _ h => h.elim), h.moved.trans (hm _ _ (by simp))⟩
@@ -726,7 +737,7 @@ theorem Held.wrote (h : Held init wd K d m0 N0 W b r pp P v n buf e k m)
   have hN : ∀ i ∈ b :: r :: P, i ∉ ([] : List Nat) ∧ ∀ j, ¬ W' i j :=
     fun i hi => ⟨by simp, fun j h => (hW i j h).1 hi⟩
   refine ⟨h.struct.moved h0 hoff (by simp) (hN b (by simp)).2,
-    h0.ringAt (by simp) (hN r (by simp)).2 h.ring,
+    h.ring.moved h0 (by simp) (hN r (by simp)).2,
     h.back.moved h0 hoff (fun i hi => hN i (by simp [hi])), h.nodup,
     fun i hi => ⟨h0.lt (h.apart i hi).1, (h.apart i hi).2⟩,
     h.kept.moved h0 (by simp) (fun i j h => (hW i j h).2), ?_⟩

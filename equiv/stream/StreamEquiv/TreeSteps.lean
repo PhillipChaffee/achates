@@ -162,7 +162,7 @@ theorem Held.copy {k len j i : Int} {s s1 : List Aeneas.Std.U8} {p q : Ptr} {c :
   have hbr : bd ≠ r := fun h => hoff.1 (by simp [h])
   have hi' : i = (i.toNat : Int) := by omega
   have hj' : k + j = k + (j.toNat : Int) := by omega
-  have h2 := hF.ring hk (h.moved.writable h0 hw) hlen (i := i.toNat) (j := j.toNat) h.ring hbr
+  have h2 := hF.ring hk (h.moved.writable h0 hw) hlen (i := i.toNat) (j := j.toNat) h.ring.1 hbr
     (c := imU64 c) (by rw [img_utoNat64]; omega) (by omega) (by omega)
   rw [← hi', ← hj'] at h2
   rcases h2 with ⟨a, m', h1, h2, h3, h4⟩ | h2
@@ -490,6 +490,17 @@ elab "tree_math " z:ident hx:ident hv:ident : tactic => do
   let rule := mkIdent (if (e.getArg! 0).nat? == some 32 then r32 else r64)
   evalTactic (← `(tactic| refine $rule (fun $z $hx $hv => ?_)))
 
+theorem ok_again {δ : Type} {x : Aeneas.Std.Result δ} {a b : δ} (h : x = .ok a) (h' : x = .ok b) : a = b := by
+  rw [h, Aeneas.Std.Result.ok.injEq] at h'; exact h'
+
+/-- The checked operation the C side does next, which `h` gives the value of
+already: the port computed it once. -/
+macro "tree_again " h:term : tactic => `(tactic| (
+  tree_math z' hz' hzv'
+  have he' := Equiv.TreeTactic.ok_again $h hz'
+  clear hz' hzv'
+  subst he'))
+
 /-- The C side's next test as the port writes it. -/
 elab "tree_cond" : tactic => do
   simNorm true
@@ -519,10 +530,10 @@ macro "tree_if" : tactic => `(tactic| (
     | refine Equiv.Sim.ite_bind_same Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
     | refine Equiv.Sim.ite_flip Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
     | refine Equiv.Sim.ite_bind_flip Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_same (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_bind_same (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_flip (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_bind_flip (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)))
+    | (refine Equiv.Sim.ite_same ?h_iff (fun _ hq => ?_) (fun _ hq => ?_); case h_iff => img_iff)
+    | (refine Equiv.Sim.ite_bind_same ?h_iff (fun _ hq => ?_) (fun _ hq => ?_); case h_iff => img_iff)
+    | (refine Equiv.Sim.ite_flip ?h_iff (fun _ hq => ?_) (fun _ hq => ?_); case h_iff => img_iff)
+    | (refine Equiv.Sim.ite_bind_flip ?h_iff (fun _ hq => ?_) (fun _ hq => ?_); case h_iff => img_iff)))
 
 /-- The C side's next test holds, or does not, by the proof given of it as
 the port writes it. -/
@@ -543,6 +554,29 @@ macro "port_no " h:term : tactic => `(tactic| (
   refine Equiv.Sim.port (ite_eq_right $h) ?_
   tree_port))
 
+/-- C's `!!x` as a `bool`. -/
+theorem bool_int (x : Aeneas.Std.I32) :
+    ((Achates.SInt.ofBool 32 (!(!(imI32 x != imI32 0#i32)))) != imI32 0#i32) = (x != 0#i32) := by
+  have h : ∀ b : Bool, ((Achates.SInt.ofBool 32 (!(!b))) != imI32 0#i32) = b := by decide
+  rw [h, img_sbne32]
+  by_cases hx : x = 0#i32 <;> simp [hx]
+
+/-- The members of the streams the port writes out, each read as it is:
+`stream_h.Stream` is one of several inductive types, so its members are
+functions by a `match`. -/
+elab "tree_proj" : tactic => do
+ portNorm
+ withMainContext do
+  let args ← goalArgs
+  let e ← Core.transform args[5]! (post := fun e => do
+    if e.isAppOfArity ``Equiv.StreamGen.withNums 3 then
+      if let some e' ← delta? e then return .visit e'.headBeta
+    if let some (.str ``rmpv_stream.stream_h.Stream _) := e.getAppFn.constName? then
+      if e.getAppNumArgs == 1 && e.appArg!.isAppOf ``rmpv_stream.stream_h.Stream.mk then
+        if let some e' ← delta? e then return .done (← whnfCore e'.headBeta)
+    return .continue)
+  replaceMainGoal [← (← getMainGoal).replaceTargetDefEq (mkAppN (mkConst ``Equiv.Sim) (args.set! 5 e))]
+
 /-- The port's next call by the equation given of it. -/
 macro "port_ok " h:term : tactic => `(tactic| (
   tree_port
@@ -550,7 +584,7 @@ macro "port_ok " h:term : tactic => `(tactic| (
   tree_port))
 
 /-- The C side with each value as an image of the port's. -/
-macro "tree_img" : tactic => `(tactic| conv => arg 2; simp -zeta -zetaUnused only [img])
+macro "tree_img" : tactic => `(tactic| try conv => arg 2; simp -zeta -zetaUnused only [img])
 
 /-- `Vec::is_empty` of a vector with bytes in it. -/
 theorem vec_some {T : Type} {v : Aeneas.Std.alloc.vec.Vec T} (h : v.val.length ≠ 0) :
@@ -581,6 +615,7 @@ def literal (p : Expr) : TacticM Term := do
 
 /-- C's assert against the port's `massert` at its head. -/
 elab "tree_assert" : tactic => do
+  portNorm
   evalTactic (← `(tactic| tree_cond))
   let hp := mkIdent `hp
   evalTactic (← `(tactic| refine Equiv.Sim.assert (by img_iff) ?_ (fun $hp => ?_)))

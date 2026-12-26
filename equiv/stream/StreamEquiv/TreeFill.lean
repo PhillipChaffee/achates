@@ -136,6 +136,19 @@ def FillFns.fn (c : FillFns) : backend.FillBufferFn → Nat → Ptr → Ptr → 
   | .SliceFillBuffer => c.slice
   | .AesCtrFillBuffer => c.aes
 
+/-- The backends' functions, one by one. -/
+def FillFns.all (c : FillFns) : List (Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32) :=
+  [c.bs, c.cb, c.file, c.lavf, c.concat, c.slice, c.aes]
+
+theorem AllFill.mono_le {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {H : Type}
+    {inst : host.Host H} {c : FillFns} (h : AllFill init wd K d inst c)
+    (g : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32) (hg : g ∈ c.all) (n : Nat) (s b : Ptr)
+    (l : Achates.I32) : FuelLe (g n s b l) (g (n + 1) s b l) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h.mono s b l
+  simp only [FillFns.all, List.mem_cons, List.not_mem_nil, or_false] at hg
+  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [h1 n, h2 n, h3 n, h4 n, h5 n, h6 n, h7 n]
+
 /-- The call through the pointer does what the port's `call_fill_buffer`
 does. -/
 theorem AllFill.fn {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {H : Type}
