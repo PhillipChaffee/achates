@@ -285,6 +285,12 @@ def testOf (e : Expr) (bind : Name) (at_ : Nat) : Option Expr :=
 /-- Functions that both sides have by their bodies. -/
 def inlined : List Name := [`Equiv.StreamGen.stream_tell]
 
+/-- A case that the tests before it leave out. -/
+macro "tree_absurd" : tactic => `(tactic| (
+  exfalso
+  simp only [Bool.not_eq_true, gt_iff_lt, ge_iff_le] at *
+  tauto))
+
 /-- The port's next step: a test, a checked operation the C side has done,
 an assert. -/
 def portStep : TacticM Unit := do
@@ -299,7 +305,7 @@ def portStep : TacticM Unit := do
         first
           | (refine Equiv.Sim.port (ite_eq_left ?h_num) ?_; case h_num => tree_num)
           | (refine Equiv.Sim.port (ite_eq_right ?h_num) ?_; case h_num => tree_num)
-          | refine Equiv.port_split (fun _ => ?_) (fun _ => ?_))))
+          | (refine Equiv.port_split (fun _ => ?_) (fun _ => ?_) <;> try tree_absurd))))
   if let some f := x.getAppFn.constName? then
     if inlined.contains (callee f) then
       return ← evalTactic (← `(tactic| (unfold $(mkIdent f); tree_proj)))

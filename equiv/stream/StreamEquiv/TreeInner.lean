@@ -19,6 +19,13 @@ theorem nodup_put {A N B N' : List Nat} (h : (A ++ N ++ B).Nodup) (hN : N'.Nodup
   simp only [List.nodup_append, List.mem_append] at h hi ⊢
   grind
 
+/-- C's `INT64_MAX`, as the port has it. -/
+theorem i64_max : Aeneas.Std.core.num.I64.MAX = 9223372036854775807#i64 := by
+  apply Aeneas.Std.IScalar.eq_of_val_eq
+  rfl
+
+@[img] theorem img_i64_max : (9223372036854775807 : Achates.I64) = imI64 9223372036854775807#i64 := rfl
+
 /-- An `int` through `int64_t` and back. -/
 @[img] theorem i32_long (x : Aeneas.Std.I32) :
     Aeneas.Std.IScalar.cast .I32 (Aeneas.Std.IScalar.cast .I64 x) = x := by
@@ -232,7 +239,7 @@ theorem Tree.loose {p : Ptr} (h : Tree wd K d m p v N) (hk : KeptIn init K m) :
 
 /-- The end of a backend's `fill_buffer`: what `Fills` says of a read of
 `r` bytes, or of an error. -/
-theorem Loose.read_end {v0 v1 v2 : stream_h.Stream} {W : Nat → Nat → Prop} {buf : Ptr} {l len : Int}
+theorem Loose.read_end {v0 v1 v2 : stream_h.Stream} {W : Nat → Nat → Prop} {buf : Ptr} {l : Int}
     {t t' : List Aeneas.Std.U8} {r : Achates.I32} {x : Aeneas.Std.I32} {len' : Achates.I32}
     (h : Loose init wd K d m0 N0 W b q pp P v1 n m) (hx : x = i32 r)
     (hF : Filled m buf l (SInt.toInt r) t t') (hl : l ≤ SInt.toInt len')
@@ -317,7 +324,9 @@ elab "inner_call" : tactic => do
     let (a, b) := ((u.getArg! 5).consumeMData, (t.getArg! 5).consumeMData)
     discard <| isDefEq (u.getArg! 4) (t.getArg! 4)
     if a.getAppFn == b.getAppFn && a.getAppNumArgs == b.getAppNumArgs then
-      for (x, y) in a.getAppArgs.zip b.getAppArgs do discard <| isDefEq x y
+      for (x, y) in a.getAppArgs.zip b.getAppArgs do
+        -- A number is the C side's, by the next step.
+        unless y.isAppOf ``Equiv.i32 || y.isAppOf ``Equiv.i64 do discard <| isDefEq x y
     for i in [3, 4, 5, 2] do
       unless ← isDefEq (u.getArg! i) (t.getArg! i) do
         throwError "inner_call: {thm} has{indentExpr (t.getArg! i)}\nand the call{indentExpr (u.getArg! i)}"
@@ -327,7 +336,8 @@ elab "inner_call" : tactic => do
       if (← isProp (← id.getType)) && !(← id.isAssigned) then
         setGoals [id]
         try evalTactic (← `(tactic| inner_side))
-        catch _ => throwError "inner_call: {thm} asks{indentExpr (← instantiateMVars (← id.getType))}"
+        catch _ => id.withContext do
+          throwError "inner_call: {thm} asks{indentExpr (← instantiateMVars (← id.getType))}"
   let mut rest := []
   for g' in gs do
     if ← g'.isAssigned then continue
@@ -336,15 +346,18 @@ elab "inner_call" : tactic => do
     if u.isAppOf ``Equiv.FuelMono then evalTactic (← `(tactic| tree_mono))
     else if (u.find? (·.isConstOf ``Equiv.Sim)).isSome then
       let hs := mkIdent `hS
+      let hq := mkIdent `hq
       evalTactic (← `(tactic| (
         clear $hs $(mkIdent `hI)
-        rintro $(mkIdent `M):ident $pat:rcasesPat x N' hq $hs
-        dsimp only at hq $hs:ident
+        rintro $(mkIdent `M):ident $pat:rcasesPat x N' $hq $hs
+        dsimp only at $hq:ident $hs:ident
         first
-          | (cases x <;> first
-              | (simp only [Bool.eq_false_iff, ne_eq] at hq; done)
-              | (obtain rfl := hq))
-          | (obtain ⟨x', hx'⟩ := Equiv.ex_i32 x; subst hx'; simp only [Equiv.i32_imI32] at hq)
+          | (have hb : Bool := x; clear hb
+             cases x <;> first
+              | subst $hq:ident
+              | (simp at $hq:ident; done)
+              | (simp at $hq:ident; subst $hq))
+          | (obtain ⟨x', hx'⟩ := Equiv.ex_i32 x; subst hx'; simp only [Equiv.i32_imI32] at $hq:ident)
           | skip)))
       rest := rest ++ (← getGoals)
     else if ← isProp u then
@@ -364,12 +377,16 @@ macro "inner_leaf" : tactic => `(tactic| (
   subst $(mkIdent `hP)
   first
     | exact Equiv.Sim.leaf ⟨_, rfl, by tree_said, $(mkIdent `h_end) $(mkIdent `hS) (by inner_same) rfl rfl⟩
-    | exact Equiv.Sim.leaf ⟨_, rfl, ($(mkIdent `hS)).read_end rfl (Equiv.Filled.none' $(mkIdent `h_buf)
-        (by simp only [img] at *; img_omega) (by simp only [img]; decide) _) (Int.le_refl (Achates.SInt.toInt _))
-        (fun _ _ h => h.elim) (by inner_same) (by inner_same)⟩
-    | (obtain ⟨hx, h0, hF⟩ := $(mkIdent `hq)
-       exact Equiv.Sim.leaf ⟨_, rfl, ($(mkIdent `hS)).read_end hx hF (by simp only [img] at *; img_omega)
-        (fun _ _ h => h) (by inner_same) (by inner_same)⟩)))
+    | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_l⟩
+       case h_l =>
+         dsimp only
+         first
+           | exact ($(mkIdent `hS)).read_end rfl (Equiv.Filled.none' $(mkIdent `h_buf)
+               (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
+               (Int.le_refl (Achates.SInt.toInt _)) (fun _ _ h => h.elim) (by inner_same) (by inner_same)
+           | (obtain ⟨hx, h0, hF⟩ := $(mkIdent `hq)
+              exact ($(mkIdent `hS)).read_end hx hF (by simp only [img] at *; img_omega)
+                (fun _ _ h => h) (by inner_same) (by inner_same)))))
 
 /-- One step of a function of a wrapper's backend. -/
 elab "inner_run1" : tactic => Tactic.withoutRecover do
