@@ -694,12 +694,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2585165,
-        "seconds": 182.7,
+        "heartbeats": 2585162,
+        "seconds": 182.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_validate_utf8",
@@ -759,12 +759,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4328032,
-        "seconds": 298.5,
+        "heartbeats": 4328476,
+        "seconds": 268.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "resize_append",
@@ -1606,12 +1606,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4332732,
-        "seconds": 285.1,
+        "heartbeats": 4333162,
+        "seconds": 283.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith0",
@@ -2456,8 +2456,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 10683,
-        "seconds": 3.7,
+        "heartbeats": 10417,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
@@ -2467,30 +2467,58 @@
     "c": "read_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_str",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
+      "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
+      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "unsolved goals\ncase pos\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 7359596,
+        "seconds": 490.8,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "read_sub",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_sub",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
+      "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
+      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)",
+      "`p_errno` is the address of `errno`, an `int` that may be written, no static object of the program, and apart from `dst`, `src` and the text"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -2498,21 +2526,44 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing",
+      "`contract_errno` (libc's `__errno_location`): returns the same address every time, and writes nothing but the word at it",
+      "`contract_strtoll_errno` (libc's `strtoll`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtoll (p, endptr, 0)` returns the number that the port's `clib::strtoll` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on",
+      "`contract_strtod_errno` (libc's `strtod`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtod (p, endptr)` returns the number that the port's `cfloat::strtod` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "unknown tactic\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 4948045,
+        "seconds": 492.2,
+        "result": "script step failed: unknown tactic"
+      }
+    ],
     "cached": false
   },
   {
     "c": "json_parse",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_parse",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
+      "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
+      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)",
+      "`p_errno` is the address of `errno`, an `int` that may be written, no static object of the program, and apart from `dst`, `src` and the text"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -2520,12 +2571,26 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing",
+      "`contract_errno` (libc's `__errno_location`): returns the same address every time, and writes nothing but the word at it",
+      "`contract_strtoll_errno` (libc's `strtoll`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtoll (p, endptr, 0)` returns the number that the port's `clib::strtoll` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on",
+      "`contract_strtod_errno` (libc's `strtod`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtod (p, endptr)` returns the number that the port's `cfloat::strtod` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "unknown tactic\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 4685053,
+        "seconds": 497.2,
+        "result": "script step failed: unknown tactic"
+      }
+    ],
     "cached": false
   },
   {
@@ -2562,12 +2627,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 338545,
-        "seconds": 98.1,
+        "heartbeats": 289506,
+        "seconds": 114.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "add_indent",
@@ -2637,12 +2702,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2148857,
-        "seconds": 183.6,
+        "heartbeats": 223874,
+        "seconds": 63.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_append_str",
@@ -2681,7 +2746,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_write",
@@ -2716,11 +2781,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 353,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_write_pretty",
@@ -2759,7 +2824,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalnum",
@@ -2963,12 +3028,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2071391,
-        "seconds": 230.0,
+        "heartbeats": 2071396,
+        "seconds": 200.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_guess_lang_from_filename",
@@ -3148,12 +3213,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2718822,
-        "seconds": 195.1,
+        "heartbeats": 2718820,
+        "seconds": 181.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_badd",
@@ -3185,11 +3250,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2708804,
-        "seconds": 206.8,
+        "seconds": 183.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_string",
@@ -3220,11 +3285,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2866926,
-        "seconds": 215.2,
+        "seconds": 197.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_bstr",
@@ -3255,11 +3320,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2900728,
-        "seconds": 218.0,
+        "seconds": 200.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_int64",
@@ -3289,11 +3354,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784624,
-        "seconds": 209.6,
+        "seconds": 189.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_double",
@@ -3324,11 +3389,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784894,
-        "seconds": 218.2,
+        "seconds": 188.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_flag",
@@ -3357,12 +3422,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2784168,
-        "seconds": 192.7,
+        "heartbeats": 2784169,
+        "seconds": 195.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_get",
@@ -4831,12 +4896,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011365,
-        "seconds": 131.0,
+        "heartbeats": 2011763,
+        "seconds": 125.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_parse_escape",
@@ -4873,12 +4938,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3395535,
-        "seconds": 273.8,
+        "heartbeats": 3444199,
+        "seconds": 233.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_append_escaped_string_noalloc",
@@ -4938,12 +5003,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5622046,
-        "seconds": 428.8,
+        "heartbeats": 5720349,
+        "seconds": 367.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_log2",
