@@ -28,7 +28,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcasecmp",
@@ -59,7 +59,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrchr",
@@ -87,7 +87,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrrchr",
@@ -117,7 +117,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcspn",
@@ -146,7 +146,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrspn",
@@ -175,7 +175,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find",
@@ -206,7 +206,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_lstrip",
@@ -234,7 +234,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_strip",
@@ -262,7 +262,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split",
@@ -294,7 +294,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split_tok",
@@ -333,7 +333,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_splice",
@@ -361,7 +361,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrtoll",
@@ -393,7 +393,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrtod",
@@ -441,7 +441,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_strip_linebreaks",
@@ -472,7 +472,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart",
@@ -504,7 +504,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatend",
@@ -536,7 +536,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_lower",
@@ -564,7 +564,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_sscanf",
@@ -611,7 +611,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_partial_utf8",
@@ -639,7 +639,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_utf8",
@@ -669,7 +669,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split_utf8",
@@ -699,7 +699,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_validate_utf8",
@@ -727,7 +727,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -801,7 +801,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend",
@@ -840,7 +840,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -885,7 +885,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_vasprintf",
@@ -930,7 +930,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_case_startswith",
@@ -961,7 +961,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_case_endswith",
@@ -992,7 +992,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "h_to_i",
@@ -1018,7 +1018,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_hex",
@@ -1055,7 +1055,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find_in_list0",
@@ -1088,7 +1088,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_in_list0",
@@ -1121,7 +1121,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr0",
@@ -1149,7 +1149,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_cut",
@@ -1177,7 +1177,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith",
@@ -1208,7 +1208,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith0",
@@ -1239,7 +1239,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith",
@@ -1270,7 +1270,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcasecmp0",
@@ -1301,7 +1301,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcmp0",
@@ -1332,7 +1332,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrdup0",
@@ -1365,7 +1365,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isspace",
@@ -1391,7 +1391,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_tolower",
@@ -1417,7 +1417,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isupper",
@@ -1443,7 +1443,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ta_oom_p",
@@ -1492,7 +1492,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_charset_is_utf16",
@@ -1523,7 +1523,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ms_bom_guess",
@@ -1554,7 +1554,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_charset_guess",
@@ -1611,7 +1611,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith0",
@@ -1642,7 +1642,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdLookup",
@@ -1670,7 +1670,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1698,7 +1698,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdGraphemeDone",
@@ -1724,7 +1724,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1750,7 +1750,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1778,7 +1778,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "term_disp_width",
@@ -1811,7 +1811,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart0",
@@ -1843,7 +1843,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "queue_dtor",
@@ -2371,7 +2371,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "eat_ws",
@@ -2399,7 +2399,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_skip_whitespace",
@@ -2427,7 +2427,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "read_id",
@@ -2554,7 +2554,7 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2589,7 +2589,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append",
@@ -2699,7 +2699,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isalpha",
@@ -2725,7 +2725,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isdigit",
@@ -2751,7 +2751,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_islower",
@@ -2777,7 +2777,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "lang_compare",
@@ -2809,7 +2809,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "canonicalize",
@@ -2842,7 +2842,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_match_lang",
@@ -2877,8 +2877,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2071387,
-        "seconds": 189.8,
+        "heartbeats": 2071384,
+        "seconds": 188.5,
         "result": "proved"
       }
     ],
@@ -2920,7 +2920,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bsearch",
@@ -2967,7 +2967,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_init",
@@ -2999,7 +2999,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_array_add",
@@ -3032,7 +3032,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add",
@@ -3067,7 +3067,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_badd",
@@ -3103,7 +3103,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_string",
@@ -3138,7 +3138,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_bstr",
@@ -3173,7 +3173,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_int64",
@@ -3207,7 +3207,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_double",
@@ -3242,7 +3242,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_flag",
@@ -3276,7 +3276,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_get",
@@ -3307,7 +3307,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_bget",
@@ -3338,7 +3338,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "equal_mpv_value",
@@ -3369,7 +3369,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "equal_mpv_node",
@@ -3399,7 +3399,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals0",
@@ -3430,7 +3430,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals",
@@ -3461,7 +3461,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrto0",
@@ -3495,7 +3495,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_basename_bstr",
@@ -3525,7 +3525,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_basename",
@@ -3555,7 +3555,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_dirname",
@@ -3587,7 +3587,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_strip_trailing_separator",
@@ -3616,7 +3616,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "split_ext",
@@ -3650,7 +3650,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_strip_ext",
@@ -3682,7 +3682,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_get_ext",
@@ -3714,7 +3714,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_is_absolute",
@@ -3743,7 +3743,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_join_bstr",
@@ -3781,7 +3781,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_join",
@@ -3819,7 +3819,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_getcwd",
@@ -3861,7 +3861,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_normalize_path",
@@ -3913,7 +3913,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_isdir",
@@ -3943,7 +3943,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -3969,8 +3969,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 783597,
-        "seconds": 76.8,
+        "heartbeats": 783590,
+        "seconds": 77.4,
         "result": "proved"
       }
     ],
@@ -4003,8 +4003,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2008098,
-        "seconds": 171.0,
+        "heartbeats": 2008095,
+        "seconds": 171.5,
         "result": "proved"
       }
     ],
@@ -4044,7 +4044,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find0",
@@ -4075,7 +4075,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "rotl_u64",
@@ -4101,7 +4101,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "splitmix64",
@@ -4129,7 +4129,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rand_seed",
@@ -4160,7 +4160,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rand_next",
@@ -4188,7 +4188,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rand_next_double",
@@ -4238,7 +4238,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rendezvous",
@@ -4750,7 +4750,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_escape",
@@ -4792,7 +4792,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_append_escaped_string_noalloc",
@@ -4883,7 +4883,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_round_next_power_of_2",
@@ -4909,6 +4909,6 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   }
 ]

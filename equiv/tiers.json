@@ -941,14 +941,14 @@
       "axioms": "'Equiv.Gen.mp_iconv_to_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_is_url": {
-      "key": "2844ea138b5b686d510ed0c92af7876f21136b5cdd3339cd35f746b18a5248bd",
+      "key": "76ef77204bf500577aecfce0b536d317d555e0984a3f502a7135860bc6ce2b18",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 783597,
-          "seconds": 76.8,
+          "heartbeats": 783590,
+          "seconds": 77.4,
           "result": "proved"
         }
       ],
@@ -1053,14 +1053,14 @@
       "axioms": "'Equiv.Gen.mp_log2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_match_lang": {
-      "key": "0a23b683d664d1c9ab44e0074913ab6d788dd29ffe4365c3df387d2a52daa5c8",
+      "key": "4522fe674664e6703298ddcbb89dcf6b428ab8021f2ad98f82809a556f155d5d",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2071387,
-          "seconds": 189.8,
+          "heartbeats": 2071384,
+          "seconds": 188.5,
           "result": "proved"
         }
       ],
@@ -1250,14 +1250,14 @@
       "axioms": "'Equiv.Gen.mp_round_next_power_of_2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_split_proto": {
-      "key": "3a9528f4da158b3e06be4eb34e7094643fed41a418754bdf9ded6f80a4213ba5",
+      "key": "dc50e004950f84edf9330dfce8dbe1a3901d9005a8db29dee41be29400603624",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2008098,
-          "seconds": 171.0,
+          "heartbeats": 2008095,
+          "seconds": 171.5,
           "result": "proved"
         }
       ],
