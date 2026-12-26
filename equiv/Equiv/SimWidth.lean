@@ -60,6 +60,26 @@ theorem left_pos {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : y.val.length ≤ s.
   rw [Loop.slice_len_val, Loop.slice_len_val]
   omega
 
+/-- The port's `total - rest.len` returns: where the rest starts. -/
+theorem left_ok {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : y.val.length ≤ s.val.length) :
+    ∃ e : Aeneas.Std.Usize, (Aeneas.Std.Slice.len s - Aeneas.Std.Slice.len y :
+      Aeneas.Std.Result Aeneas.Std.Usize) = .ok e ∧ e.val + y.val.length = s.val.length := by
+  have hs := Loop.slice_len_val s
+  have hy := Loop.slice_len_val y
+  refine ⟨_, Loop.usize_sub _ _ (by omega), ?_⟩
+  show (Aeneas.Std.Slice.len s).val - (Aeneas.Std.Slice.len y).val + _ = _
+  omega
+
+/-- A count in C's `size_t` and in the port's `usize`, as an `int`. -/
+theorem count_i32 {d : Aeneas.Std.Usize} {k : Nat} (h : d.val = k) :
+    Aeneas.Std.UScalar.hcast .I32 d = i32 (UInt.toS 32 (UInt.ofNat 64 k)) := by
+  subst h
+  show (⟨d.bv.setWidth 32⟩ : Aeneas.Std.I32) = ⟨(BitVec.ofNat 64 d.bv.toNat).setWidth 32⟩
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
+
 /-- `if (s.len)`. -/
 theorem len_ne_test {k : Nat} (h : k < 2 ^ 64) : (UInt.ofNat 64 k != 0) = true ↔ k ≠ 0 := by
   rw [uint64_eq_zero h]
@@ -89,6 +109,42 @@ theorem byte_le_test (x u : Aeneas.Std.U8) (c : I32) (h : c.bv = u.bv.setWidth 3
   rw [h, BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond]
   simp only [BitVec.toNat_setWidth]
   omega
+
+/-- The decoder's code for a sequence that is cut short. -/
+theorem trunc_test (a : I32) :
+    (a == SInt.ofInt 32 (-2)) = true ↔ i32 a = rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE := by
+  rw [i32_eq_test]
+  unfold rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE
+  exact Iff.rfl
+
+/-- C's `%` fails undefined or not at all. -/
+theorem srem_undef {a b : I32} {e : Err} (h : SInt.rem a b = .error e) : Undefined e := by
+  unfold SInt.rem at h
+  split at h
+  · cases h
+    trivial
+  · split at h
+    · cases h
+      trivial
+    · cases h
+
+/-- `a % 8` of C and of the port. -/
+theorem i32_rem8 {a c : I32} (h : SInt.rem a 8 = .ok c) :
+    (i32 a % 8#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 c) := by
+  have h8 : SInt.toInt (8 : I32) = 8 := by decide
+  unfold SInt.rem at h
+  rw [h8, ite_eq_right (by decide), ite_eq_right (fun hx => absurd hx.2 (by decide))] at h
+  cases h
+  show Aeneas.Std.IScalar.rem _ _ = _
+  unfold Aeneas.Std.IScalar.rem
+  rw [ite_eq_left (show ((8#i32 : Aeneas.Std.I32).val != 0) = true by decide)]
+  congr 1
+  apply Aeneas.Std.IScalar.eq_of_val_eq
+  show (BitVec.srem a.bv 8#32).toInt = (BitVec.ofInt 32 (Int.tmod a.bv.toInt 8)).toInt
+  have h8' : (8#32 : BitVec 32).toInt = 8 := by decide
+  have h0 := Int.tmod_lt_of_pos a.bv.toInt (show (0 : Int) < 8 by decide)
+  have h1 := Int.lt_tmod_of_pos a.bv.toInt (show (0 : Int) < 8 by decide)
+  rw [BitVec.toInt_srem, h8', BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
 
 /-! ## The port's callees leave no more than they are given -/
 
@@ -157,6 +213,14 @@ theorem Sim.both_two {α β γ δ ε : Type} {P : α → Mem → Aeneas.Std.Resu
   rw [he]
   exact Sim.both h fun a m' y _ hQ => hk a m' y.1 y.2 hQ
 
+/-- A checked sum of the port that C made too. -/
+theorem Sim.port_add {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {c : Nat → M α} {k : Aeneas.Std.I32 → Aeneas.Std.Result γ} {a b d : I32}
+    {x y : Aeneas.Std.I32} (h : SInt.add a b = .ok d) (hx : x = i32 a) (hy : y = i32 b)
+    (hk : Sim P c m (k (i32 d))) : Sim P c m (Aeneas.Std.bind (x + y) k) := by
+  rw [hx, hy, i32_add h, Aeneas.Std.bind_ok]
+  exact hk
+
 /-- `Sim.once` where nothing of the C side comes after the block. -/
 theorem Sim.once_end {β γ : Type} {P : β → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
     {r : Aeneas.Std.Result γ} {init : β} {body : Nat → Unit → β → M (ForInStep β)}
@@ -184,9 +248,10 @@ macro "static_scalar " h:ident " : " c:ident " = " r:ident &" from " i:ident : t
     have $h : ∀ M, Equiv.StaticsReady $i M →
         (Achates.Mem.load Achates.I32 $c).run M = .ok (⟨($r).bv⟩, M) := by
       clear * -
-      rintro M ⟨m0, h0, hx⟩
-      exact Equiv.static_val (Equiv.Eff.init (by eff_run) h0) hx rfl (by decide +kernel)
-        (by decide +kernel) (by with_unfolding_all rfl))
+      as_aux_lemma =>
+        rintro M ⟨m0, h0, hx⟩
+        exact Equiv.static_val (Equiv.Eff.init (by eff_run) h0) hx rfl (by decide +kernel)
+          (by decide +kernel) (by with_unfolding_all rfl))
 
 /-! ## The test of the `assert` -/
 
@@ -206,6 +271,20 @@ theorem St.add_len (hS : St W k fr M) {b : Nat} {o : Int} {n : Nat}
   rw [e, run_add hb hl (by omega) (by omega)]
   congr 3
   omega
+
+/-- `p - q` for two pointers into one view of the caller's: the count of
+bytes between them, unless C's `ptrdiff_t` cannot hold it. -/
+theorem St.diff_or (hS : St W k fr M) {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
+    (hr : Region m (.obj b o) bs) {i j : Nat} (hji : j ≤ i) (hi : i ≤ bs.length) :
+    (∃ a m', (Ptr.diff (.obj b (o + (i : Int))) (.obj b (o + (j : Int))) 1).run M = .ok (a, m') ∧
+      (a = SInt.ofInt 64 ((i - j : Nat) : Int) ∧ m' = M)) ∨
+    ∃ e, (Ptr.diff (.obj b (o + (i : Int))) (.obj b (o + (j : Int))) 1).run M = .error e ∧
+      Undefined e := by
+  have h := Loop.run_diff_rg (Loop.region_drop hr j (by omega)) hS.old (i - j)
+  rw [show o + (j : Int) + ((i - j : Nat) : Int) = o + (i : Int) by omega] at h
+  split at h
+  · exact Or.inr ⟨_, h, trivial⟩
+  · exact Or.inl ⟨_, _, h, rfl, rfl⟩
 
 /-- `p < q` for two places of one string. -/
 theorem St.lt_in (hS : St W k fr M) {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
@@ -251,6 +330,21 @@ theorem St.wrote_ptr {m M : Mem} {n : Nat} {fr : List Slot} {p : Ptr} (qb : Nat)
 /-! ## The scripts -/
 
 set_option hygiene false in
+/-- An `if` of C whose test the port makes inside a step that has more
+after it: `h` says that the two tests agree, `hc` and `hq` how C's and the
+port's came out. -/
+macro "sim_test " h:term : tactic =>
+  `(tactic| (
+    sim_norm
+    refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+    on_goal 1 =>
+      have hq := ($h).mp hc
+      simp only [hq, ite_true, decide_true, Aeneas.Std.bind_ok]
+    on_goal 2 =>
+      have hq := mt ($h).mpr hc
+      simp only [hq, ite_false, decide_false, Bool.false_eq_true, Aeneas.Std.bind_ok]))
+
+set_option hygiene false in
 /-- `s = bstr_cut(s, 1)` of the local in slot 0, whose view `hr` says is
 what is left (`Rest`): what is left then, `hr'`, and `hl` its length. `hc`
 is the theorem of the cut with where its view ends. -/
@@ -268,5 +362,16 @@ macro "sim_drop_one " hr:ident &" cut " hc:ident &" to " hr':ident hl:ident : ta
     have ha_size := hva.1
     clear hU ha hab hE hva hpa hy
     sim_line))
+
+set_option hygiene false in
+/-- An item of so many columns is read, with less of the view left (`hr`,
+`hl`): every other local is forgotten. `hp` says where the item starts. -/
+macro "sim_item " hr:ident hl:ident hp:ident : tactic =>
+  `(tactic| (
+    replace hS :=
+      (((hS.forget (j := 2) rfl).forget (j := 3) rfl).forget (j := 4) rfl).forget (j := 5) rfl
+    first
+      | exact Equiv.Sim.leaf ⟨_, rfl, _, _, _, rfl, rfl, hS, $hr, $hl, $hp⟩
+      | exact ⟨_, rfl, _, _, _, rfl, rfl, hS, $hr, $hl, $hp⟩))
 
 end Equiv
