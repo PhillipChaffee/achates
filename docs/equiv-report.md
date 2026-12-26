@@ -48,14 +48,24 @@ proof depends on an axiom other than `propext`, `Classical.choice` and
 | `misc/` | 99 of 107 | 106 of 114 | 106 of 127 |
 | `stream/` | 75 of 114 | 75 of 114 | 75 of 147 |
 
-**What closed.** The figures are those of this round's full
-search of `misc/` on the final code (`--prove`, `--jobs 1`). The heartbeats are the sum
-over the theorem's file, which proves the theorems of its callees
-first, each under a budget of 3,000,000, so a sum can pass that figure:
+**What closed.** The figures are those of this round's full search of
+`misc/` on the final code (`--prove`, `--jobs 1`), which the two-hour
+limit of the session's tool stopped once and which went on from its
+cache. The heartbeats are the sum over the theorem's file, which proves
+the theorems of its callees first, each under a budget of 3,000,000, so
+a sum can pass that figure:
 
 | Theorem | Tier | Heartbeats, its file's sum | Seconds | Its callees' theorems in the file |
 | --- | --- | ---: | ---: | --- |
-@@ROWS@@
+| `node_map_badd` | loop | 2,708,804 | 222.8 | `node_init`, `bstrdup0` |
+| `node_map_add` | loop | 2,718,820 | 214.9 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd` |
+| `node_map_add_int64` | loop | 3,461,389 | 294.0 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_double` | loop | 3,480,410 | 296.4 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_flag` | loop | 3,456,655 | 262.1 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_string` | loop | 3,639,677 | 280.5 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add` |
+| `node_map_add_bstr` | loop | 3,628,021 | 257.1 | `bstr0`, `node_init`, `bstrdup0`, `node_map_badd`, `node_map_add`, `bstrto0` |
+| `node_init` (stated again, with the ownership) | loop | 2,260,696 | 169.4 | none |
+| `node_array_add` (proved again on that; its statement is as it was) | loop | 2,452,133 | 194.4 | `node_init` |
 
 **The five templates.** Each takes a pair by its shape: the types of
 both sides, the callees, and the lines of the port. None names a
@@ -74,26 +84,41 @@ with a C string for the key, `h_key : Equiv.IsCStr m key s_key`, and
 `Equiv.Tree.MapOut` for `BstrOut`):
 
 ```lean
-@@BADD@@
+theorem node_map_badd (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr)
+    (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z)
+    (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length)
+    (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound)
+    (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8))
+    (h_key : Equiv.IsBstr m key s_key) (h_key_small : s_key.length < Equiv.allocBound)
+    (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.BstrOut m dst key)
+    (format : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst
+      y.2 Z ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 =
+      .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧
+      (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) =
+      .ok e)
+      (fun fuel => Misc.Misc.Node_c.node_map_badd fuel dst key format) m
+      (rmpv_misc.node.node_map_badd v_dst s_key (Equiv.i32 format))
 ```
 
 In words: the node at `dst` is related to the port's tree and, if it is
 a map, owns its list and its two arrays. Then the two sides fail
 together (the C side at `mp_assert` where the node is no map, the port
-at its assertion) or both return. A key with no bytes is outside the
-theorem: `h_key` says its start is not NULL. The C side stops at an
-assertion there, and the port takes a slice, which always has a
-start. After the
-call the node is related to the tree the port returns and owns its
-arrays again (`Own_mpv_node`), the pointer the C side returns is the
-address of the element at the index the port returns (`ElemAt`), that
-index holds the node the port's `node_init` makes for the tag (the
-last conjunct, which the setters read the tag from), and the memory is
-the caller's but for the map's three blocks (`MapGrown`: every block
-but the list's and its two arrays' is kept, an allocation whose talloc
-parent was an array that moved follows it, each live block the call
-made is a talloc allocation, and each array is afterwards in the block
-it was in or in one the call made).
+at its assertion) or both return. (As in every theorem here, a run of
+the C side that is undefined is outside the claim.) A key with no bytes
+is outside the theorem: `h_key` says its start is not NULL. The C side
+stops at an assertion there, and the port takes a slice, which always
+has a start. After the call the node is related to the tree the port
+returns and owns its arrays again (`Own_mpv_node`), the pointer the C
+side returns is the address of the element at the index the port
+returns (`ElemAt`), that index holds the node the port's `node_init`
+makes for the tag (the last conjunct, which the setters read the tag
+from), and the memory is the caller's but for the map's three blocks
+(`MapGrown`: every block but the list's and its two arrays' is kept, an
+allocation whose talloc parent was an array that moved follows it, each
+live block the call made is a talloc allocation, and each array is
+afterwards in the block it was in or in one the call made).
 
 `Z` is any set of blocks the memory has that no element and no key of
 the map depends on, and the theorem says that this is so after the call
@@ -108,7 +133,20 @@ that no element or key depended on it.
 in the value's binders alone):
 
 ```lean
-@@DOUBLE@@
+theorem node_map_add_double (m : Achates.Mem)
+    (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop)
+    (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode)
+    (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z)
+    (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length)
+    (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound)
+    (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8))
+    (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound)
+    (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (v : Achates.F64)
+    (v_v : Aeneas.Std.U64) (h_v : Equiv.Tree.BitsOf v v_v) :
+    Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node
+      m' dst y Z)
+      (fun fuel => Misc.Misc.Node_c.node_map_add_double fuel dst key v) m
+      (rmpv_misc.node.node_map_add_double v_dst s_key v_v)
 ```
 
 In words: under the adder's hypotheses the two sides fail together or
@@ -130,10 +168,14 @@ side's block does before the NUL it adds.
 **The maker's theorem gives the node owned.** `node_init`'s theorem has
 one conjunct more: `∀ Z, Equiv.Gen.Own_mpv_node m' dst y Z`. In words:
 the node the call left at `dst` owns its list as the adders ask, and as
-it has no element and no key, none depends on any block. A caller that
-makes a map or an array and then adds to it can now use the adders'
-theorems on what the maker's theorem gives. Before, the ownership the
-adders ask for was a hypothesis no theorem concluded. The proof reads
+it has no element and no key, none depends on any block. It is the
+hypothesis `h_dst` of every adder, which no theorem concluded before.
+A caller that makes a map and then adds a key it had before the call
+also needs that the new list is none of the blocks that were there
+(`h_key_out`). That follows from the maker's theorem (`MadeAt`: the
+node stays related whatever becomes of the old blocks, so none of them
+is its list), which a proof outside the repository confirmed; no lemma
+in the library says it yet. The proof reads
 the new facts off the steps of the call (`Equiv/TreeMade.lean`): the
 list is the talloc block the call pushed, in another block than the
 node, and its three members are the zeros it was made with.
@@ -212,26 +254,25 @@ node, and its three members are the zeros it was made with.
 `docs/research/tree-check/node_map_check.c` checks them, and the
 theorems' claims, against mpv's `misc/node.c` and `ta/ta.c`, compiled
 as they are (`docs/research/tree-check/node_lib.c` includes
-`misc/node.c`). It builds maps with mpv's own makers, maps
-in maps included, and before each of 356 calls it tests H1 to H9 on
-the real memory (it tracks `malloc` to know where each talloc
-allocation starts and ends). After each call it tests the claims C1 to
-C13 of its header: the result is the element at the old count; the
-old elements and keys hold the bytes they held; the new key is a C
-string of the key's bytes in an allocation the call made, under the
-list; nothing is freed; each array is where it was or grown to twice
-the count and two more; the node is owned again; after a typed add the
-new element holds the tag and the value (for a string, a copy in an
-allocation of its own under the list), and nothing an element or a key
-points to lies in the caller's local that held the bytes of the key and
-of the value (C13, the claim about `Z`). Before the first add it checks
-the maker's claim, that a map node and an array node `node_init` made,
-with no parent and under a map, own their list (C14). It then checks that a node of
-each other tag, a map with a NULL list, a key with no bytes, a NULL C
-string key, a NULL string value and a value with no bytes each stop at
-an assertion. It prints two lines of "yes" and exits 0. Twelve planted
-bugs each make it
-exit 1:
+`misc/node.c`). It builds maps with mpv's own makers, maps in maps
+included, and before each of 356 calls it tests H1 to H9 on the real
+memory (it tracks `malloc` to know where each talloc allocation starts
+and ends). After each call it tests the claims C1 to C13 of its header:
+the result is the element at the old count; the old elements and keys
+hold the bytes they held; the new key is a C string of the key's bytes
+in an allocation the call made, under the list; nothing is freed; each
+array is where it was or grown to twice the count and two more; the
+node is owned again; after a typed add the new element holds the tag
+and the value (for a string, a copy in an allocation of its own under
+the list), and nothing an element or a key points to lies in the
+caller's local that held the bytes of the key and of the value (C13,
+the claim about `Z`). Before the first add it checks the maker's claim,
+that a map node and an array node `node_init` made, with no parent and
+under a map, own their list (C14). It then checks that a node of each
+other tag, a map with a NULL list, a key with no bytes, a NULL C string
+key, a NULL string value and a value with no bytes each stop at an
+assertion. It prints two lines of "yes" and exits 0. Twelve planted
+bugs each make it exit 1:
 
 | Planted bug | What it does | What fails |
 | --- | --- | --- |
@@ -248,8 +289,8 @@ exit 1:
 | `-DPLANT_LOCAL` | an element is given a string that lies in the caller's local | H9 |
 | `-DPLANT_ONELIST` | `node_init` gives every node the list it made first | C14 |
 
-**What is open, and where each stops.** None is blocked by a fact
-about the C or the port that makes its theorem false.
+**What is open, and where each stops.** This round found no
+fact about the C or the port that makes one of these theorems false.
 
 | Function | Where it stops, and what it needs |
 | --- | --- |
