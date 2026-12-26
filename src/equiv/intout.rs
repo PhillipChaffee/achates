@@ -133,6 +133,21 @@ pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
     }
 }
 
+/// That such a parameter points to no static object, where the C side reads
+/// them (`init` builds them). The model lets a function write through a
+/// pointer to a string literal; the C side stores through this one before
+/// it reads its literals, so the store could change one of them.
+pub(super) fn heap(p: &Param<'_>, init: &str) -> (String, String) {
+    let n = p.name;
+    (
+        format!("(h_{n}_heap : Equiv.NotStatic {init} {n})"),
+        format!(
+            "`{n}` is NULL or points to a local or an allocation, not to a variable at file scope or \
+             a string literal"
+        ),
+    )
+}
+
 /// For such a parameter given back as `yk`: the region the C side may
 /// write, and what it holds after the call.
 pub(super) fn back_text(p: &Param<'_>, ty: &str, yk: &str) -> (String, String) {

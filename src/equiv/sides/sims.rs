@@ -39,6 +39,9 @@ pub(super) mod escape;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
 
+#[path = "sims_lang.rs"]
+pub(super) mod lang;
+
 #[path = "sims_seed.rs"]
 pub(super) mod seed;
 
@@ -123,7 +126,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 15] = [
+const TEMPLATES: [Template; 16] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -294,6 +297,15 @@ const TEMPLATES: [Template; 15] = [
         facts: Summary::clone,
         unfolded: &[],
         tactic: width::width,
+    },
+    Template {
+        module: lang::MODULE,
+        takes: Takes::Exact(&[Passed::Bstr, Passed::IntOut, Passed::IntOut], lang::OPS),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        unfolded: &[],
+        tactic: lang::lang,
     },
 ];
 
@@ -579,6 +591,9 @@ impl Sides {
         let tables = &self.structs.tables;
         let mut statics = self.statics(c_def);
         statics.retain(|n| !tables.values().any(|t| t.c == *n));
+        if t.module == lang::MODULE {
+            lang::with_elements(&mut statics, c_def, &self.c_defs);
+        }
         let site = Site {
             passed,
             callees: &summaries,
@@ -677,6 +692,7 @@ impl Sides {
             parts::MODULE,
             seed::MODULE,
             width::MODULE,
+            lang::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();

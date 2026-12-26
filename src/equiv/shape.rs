@@ -1187,7 +1187,8 @@ fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)
 /// the buffer's `struct bstr` is not one of them (`tabuf::heap`); and the
 /// same for a `struct bstr` the C side writes through a pointer beside
 /// one, which it may write before it grows the buffer
-/// (`Equiv.St.regrow_store`).
+/// (`Equiv.St.regrow_store`). The same for an integer the C side writes
+/// through a pointer (`intout::heap`).
 fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
     let Some(init) = statics else {
         return Vec::new();
@@ -1196,8 +1197,11 @@ fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
     let beside = params.iter().any(buffer);
     params
         .iter()
-        .filter(|p| buffer(p) || (beside && p.arg == Arg::BstrRef))
-        .map(|p| tabuf::heap(p, init))
+        .filter_map(|p| match p.arg {
+            Arg::IntOut(_) => Some(intout::heap(p, init)),
+            Arg::BstrRef if beside => Some(tabuf::heap(p, init)),
+            _ => buffer(p).then(|| tabuf::heap(p, init)),
+        })
         .collect()
 }
 

@@ -31,7 +31,7 @@ pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.al
     return Mem.popFrame pure";
 
 /// The one of `names` that `is` says.
-fn only<'a>(
+pub(super) fn only<'a>(
     s: &Site<'a>,
     names: impl IntoIterator<Item = String>,
     is: impl Fn(&Def) -> bool,

@@ -9,6 +9,9 @@ mod ends;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_lang_tests.rs"]
+mod lang_tests;
+
 #[path = "sims_match_tests.rs"]
 mod parts;
 

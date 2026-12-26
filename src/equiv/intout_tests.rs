@@ -18,6 +18,11 @@ fn def(name: &str, params: &[(&str, &str)], ret: &str, body: &str) -> Def {
 /// `bstr guess(bstr name, int *lang_start, enum track_flags *flags)`,
 /// whose body is `body`, against a port that returns `r_ret`.
 fn state(body: &str, r_ret: &str) -> Result<Statement, String> {
+    state_with(body, r_ret, None)
+}
+
+/// The same where the C side reads the static objects that `statics` builds.
+fn state_with(body: &str, r_ret: &str, statics: Option<&str>) -> Result<Statement, String> {
     let c = def(
         "C.guess",
         &[
@@ -38,7 +43,7 @@ fn state(body: &str, r_ret: &str) -> Result<Statement, String> {
         ret: "struct bstr".into(),
     };
     let r = def("R.guess", &[("name", "Slice Std.U8")], r_ret, "");
-    statement("t", &c, &p, &r, None, false, &StructArgs::new())
+    statement("t", &c, &p, &r, statics, false, &StructArgs::new())
 }
 
 const BODY: &str = "\
@@ -69,6 +74,16 @@ fn integers_the_c_side_writes_come_back_from_the_port() {
     has("Equiv.IntOutIs m' flags Achates.U32 ⟨y.2.2.bv⟩");
     has("(fun fuel => C.guess fuel name lang_start flags) m");
     has("(R.guess s_name)");
+}
+
+#[test]
+fn such_a_pointer_is_no_static_object_where_the_c_side_reads_them() {
+    assert!(!state(BODY, RET).unwrap().text.contains("NotStatic"));
+    let st = state_with(BODY, RET, Some("S.init")).unwrap();
+    for n in ["lang_start", "flags"] {
+        let binder = format!("(h_{n}_heap : Equiv.NotStatic S.init {n})");
+        assert!(st.text.contains(&binder), "{}", st.text);
+    }
 }
 
 #[test]
