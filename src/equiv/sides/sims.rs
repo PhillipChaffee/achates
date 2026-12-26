@@ -39,6 +39,9 @@ pub(super) mod scan;
 #[path = "sims_percent.rs"]
 pub(super) mod percent;
 
+#[path = "sims_columns.rs"]
+pub(super) mod columns;
+
 #[path = "sims_known.rs"]
 pub(super) mod known;
 
@@ -90,7 +93,7 @@ struct Template {
 /// where that is NULL (`ta_oom_p`).
 const GUARD: &str = "let if!= Libc.abort return";
 
-const TEMPLATES: [Template; 17] = [
+const TEMPLATES: [Template; 18] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -258,6 +261,15 @@ const TEMPLATES: [Template; 17] = [
         ends: false,
         tails: false,
         tactic: known::known,
+    },
+    Template {
+        module: columns::MODULE,
+        passed: &[Passed::Cursor, Passed::Columns],
+        ops: columns::OPS,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: columns::columns,
     },
 ];
 
@@ -653,6 +665,7 @@ impl Sides {
             listed::MODULE,
             null::MODULE,
             known::MODULE,
+            columns::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();

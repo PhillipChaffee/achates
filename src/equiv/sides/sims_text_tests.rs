@@ -131,6 +131,15 @@ const KNOWN: Case = Case {
     statics: &[],
 };
 
+const COLUMNS: Case = Case {
+    c_text: include_str!("../../../pilot/stream/Stream/Stream/Cookies_c.lean"),
+    c: "Stream.Stream.Cookies_c.parse_line",
+    rust: "rmpv_stream.cookies.parse_line",
+    passed: &[("ptr", Passed::Cursor), ("cols", Passed::Columns)],
+    callees: &[],
+    statics: &[],
+};
+
 #[test]
 fn each_template_takes_the_function_it_was_written_for() {
     let cases = [
@@ -197,6 +206,14 @@ fn each_template_takes_the_function_it_was_written_for() {
              rmpv_stream.stream_file.is_network_fs_type_loop port \
              rmpv_stream.stream_file.check_stream_network",
         ),
+        (
+            &COLUMNS,
+            "sim_columns cursor b_ptr o_ptr s_ptr pos_ptr h_ptr_str h_ptr_pos h_ptr_fits h_ptr \
+             columns 7 x_cols h_cols h_cols_away h_ptr_cols skip \
+             rmpv_stream.cookies.skip_column loop rmpv_stream.cookies.skip_column_loop above \
+             rmpv_stream.cookies.above_31 byte rmpv_stream.rmpv_misc.clib.cstr_at port \
+             rmpv_stream.cookies.parse_line loop rmpv_stream.cookies.parse_line_loop",
+        ),
     ];
     for (case, tactic) in cases {
         let s = of(case);
@@ -219,6 +236,12 @@ fn another_c_side_is_not_a_template_s() {
         (&PERCENT, "SInt.rem", "SInt.div"),
         // A NULL from the allocator does not stop the program.
         (&PERCENT, "    Libc.abort\n", ""),
+        // The line cut at the bytes above 31.
+        (
+            &COLUMNS,
+            "(SInt.toS 32 t6) > (31 : I32)",
+            "(SInt.toS 32 t6) < (31 : I32)",
+        ),
         // The numbers that differ.
         (&KNOWN, "(UInt.toS 64 t5) == t6", "(UInt.toS 64 t5) != t6"),
         // The list read from its end.

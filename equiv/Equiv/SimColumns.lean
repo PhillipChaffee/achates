@@ -73,11 +73,6 @@ theorem St.add_old (hS : St (Still C n) k fr M) {b : Nat} {o : Int} {N : Nat}
 
 end
 
-theorem ApartAt.flip {p q : Ptr} {n i : Nat} (h : ApartAt p n q i) : ApartAt q i p n := by
-  cases p <;> cases q <;> first | trivial | skip
-  simp only [ApartAt] at h ⊢
-  omega
-
 /-! ## The line and its columns -/
 
 /-- The caller's memory `C` while the function cuts the string `s` at `q`:
@@ -499,7 +494,7 @@ macro "sim_columns " &"cursor " b:ident o:ident s:ident pos:ident hs:ident hpos:
     sim_unfold
     sim_begin
     sim_norm
-    have h0 := Equiv.Cut.start (N := $n) $hs $hp h_room ($x).property (Equiv.ApartAt.flip $hcp) $hcs
+    have h0 := Equiv.Cut.start (N := $n) $hs $hp h_room ($x).property $hcp $hcs
     refine Equiv.Sim.step_ex (hS.undefine (j := 0) rfl) (fun M hS => ?_)
     replace h0 := Equiv.Cutting.start h0 hS $hpos
     clear hS

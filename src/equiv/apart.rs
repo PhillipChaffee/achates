@@ -3,7 +3,8 @@
 //! or carries in its result, and every other pointer parameter.
 
 use super::{
-    Arg, Param, Signature, StructArg, bstrref, byref, intout, printf, read_only, tabuf, viewpos,
+    Arg, Param, Signature, StructArg, bstrref, byref, columns, intout, printf, read_only, tabuf,
+    viewpos,
 };
 use crate::equiv::errno;
 use crate::equiv::lean::Def;
@@ -17,6 +18,7 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
         Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
         Arg::Cursor => Some("8".to_owned()),
+        Arg::Columns => columns::bytes(p),
         _ => None,
     }
 }
@@ -72,6 +74,9 @@ pub(super) fn apartness(
                 format!("(h_{a}_own : {own} m {a} v_{a})"),
                 format!("what the members of `{a}` point to lies outside its bytes"),
             ));
+        }
+        if gp.arg == Arg::Columns {
+            out.extend(columns::away(params, gp));
         }
         for (k, o) in params.iter().enumerate() {
             if k == g

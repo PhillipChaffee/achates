@@ -950,6 +950,7 @@ impl Sides {
         let scripted = if with_struct {
             self.cursor_loop_script(st, rust, (&c_reach, &r_reach), &mut reach)
                 .or_else(|| self.in_range_script(c_def, rust, st, &mut reach))
+                .or_else(|| self.sim_script(c_def, rust, (&st.passed, linked), row, &mut reach))
         } else {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };

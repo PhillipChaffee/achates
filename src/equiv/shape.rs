@@ -17,6 +17,8 @@ mod apart;
 pub(crate) mod bstrref;
 #[path = "byref.rs"]
 mod byref;
+#[path = "columns.rs"]
+pub(crate) mod columns;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
 #[path = "draws.rs"]
@@ -128,6 +130,9 @@ enum Arg<'a> {
     /// `bstr` argument's bytes through; Rust takes a position, and gives
     /// back the stored pointer's or the same (`viewpos`).
     ViewPos,
+    /// An array of pointers into a cursor's string that the C side writes;
+    /// Rust takes offsets into it, and gives them back (`columns`).
+    Columns,
     /// A C string that may be NULL; Rust takes an `Option` (`optstr`).
     OptStr,
     /// A NULL-terminated array of C strings the C side reads; Rust takes
@@ -245,6 +250,8 @@ pub(crate) enum Passed {
     IntOut,
     /// A pointer the C side may store another through (`Equiv.PtrSlot`).
     ViewPos,
+    /// An array of pointers into a cursor's string (`Equiv.PtrSlots`).
+    Columns,
 }
 
 /// How the result corresponds.
@@ -419,6 +426,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         .or_else(|| entry::arg(c_lean, ir, rust, structs))
         .or_else(|| taroom::arg(c_lean, ir, rust))
         .or_else(|| viewpos::arg(c_lean, ir, rust))
+        .or_else(|| columns::arg(c_lean, ir, rust))
     {
         return Ok(a);
     }
@@ -831,6 +839,7 @@ fn check_back(
     inplace::check_given_back(params, back)?;
     intout::check_given_back(params, back)?;
     viewpos::check_given_back(params, back)?;
+    columns::check_given_back(params, back)?;
     if let Some(out) = carried
         .and_then(|k| params.get(k))
         .filter(|p| p.arg == Arg::BstrOut)
@@ -855,6 +864,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             || tabuf::back_type(p) == Some(ty)
             || inplace::back_type(p) == Some(ty)
             || viewpos::back_type(p) == Some(ty)
+            || columns::back_type(p) == Some(ty)
             || intout::comes_back_as(p, ty)
             || (read_only(p) && p.rust == ty)
     };
@@ -1050,6 +1060,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Dropped => Passed::Dropped,
         Arg::IntOut(_) => Passed::IntOut,
         Arg::ViewPos => Passed::ViewPos,
+        Arg::Columns => Passed::Columns,
     };
     (p.name.to_owned(), how)
 }
@@ -1156,6 +1167,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::Dropped => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
+        Arg::Columns => columns::param_text(p),
         Arg::StrList => strlist::param_text(p),
         Arg::OptStr => optstr::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
