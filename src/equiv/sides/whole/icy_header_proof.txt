@@ -1,1 +1,148 @@
-  skip
+refine Equiv.Sim.equal ?_
+have hsz := And.left h_line
+static_strings [@T0@, @T1@, @T2@, @R@]
+sim_unfold
+sim_begin
+sim_steps
+sim_port [@R@]
+refine Equiv.Sim.call (@E0@ _ _ _ (hS.bstr h_line) _ _ (hS.cstr h_static_0) _ (hS.bstrSlot (j := 1) rfl) _ (hS.bstrSlot (j := 2) rfl)
+  (Equiv.IsBstr.other_local h_line) (Equiv.IsCStr.null_other_local h_static_0) (Or.inl (by omega)) (Equiv.IsBstr.other_local h_line) (Equiv.IsCStr.null_other_local h_static_0) (by omega)) (by sim_fuel_mono) ?_
+rintro r M1 ⟨b, l, u⟩ h_split ⟨hU, rfl, hB1, hV1, hB2, hV2⟩
+obtain ⟨n, v, hS, hn, hnb, hv, hvb⟩ := hS.call_out_both (i := 1) (j := 2) rfl rfl (by decide) hU hB1 hV1 hB2 hV2 h_line
+replace hS : Equiv.St (Equiv.Still m 3) m.blocks.size [Equiv.aggS line, Equiv.aggS n, Equiv.aggS v] M1 := hS
+clear hU hB1 hV1 hB2 hV2
+have hns := And.left hn
+have hvs := And.left hv
+sim_steps
+· have hb : b = false := by simpa using hc
+  subst hb
+  simp only [Bool.false_eq_true, if_false]
+  exact hS.left rfl rfl fun _ hU => h_i.leave hU
+have hb : b = true := by simpa using hc
+subst hb
+sim_port [if_true]
+sim_call @S0@
+rintro p0 M1 p hp ⟨hU, hp0⟩
+replace hS := hS.call hU
+sim_steps
+refine Equiv.Sim.call (@E1@ _ _ _ (hS.bstr hn) _ _ hp0 _ (by
+  rw [show @rmpv_misc.clib.strncasecmp = @@RR@.rmpv_misc.clib.strncasecmp by with_unfolding_all rfl]
+  assumption)) (by sim_fuel_mono) ?_
+rintro r M2 b h_start ⟨hU, rfl⟩
+replace hS := hS.call hU
+sim_steps
+· have hb : b = false := by simpa using hc
+  subst hb
+  sim_port [Bool.false_eq_true, if_false]
+  exact hS.left rfl rfl fun _ hU => h_i.leave hU
+have hb : b = true := by simpa using hc
+subst hb
+sim_port [if_true]
+refine Equiv.Sim.call (@E2@ _ _ _ (hS.bstr hv)) (by sim_fuel_mono) ?_
+rintro w M3 z h_strip ⟨hU, hw, hwb⟩
+replace hS := hS.call hU
+replace hw := hS.view hw hwb hv
+have hws := And.left hw
+sim_steps
+sim_call @S1@
+rintro c M4 - h_cmp ⟨hU, rfl⟩
+replace hS := hS.call hU
+sim_steps
+· have hz : Equiv.i32 c = 0#i32 := (Equiv.i32_is_zero c).mp hc
+  sim_port [hz, if_true]
+  refine Equiv.Sim.call (@E3@ _ _ _ (hS.bstr hw) _ _ (by assumption)) (by sim_fuel_mono) ?_
+  rintro d M5 ⟨mi, rest⟩ h_toll ⟨hU, rfl⟩
+  replace hS := hS.call hU
+  sim_steps
+  · have hm := (Equiv.i64_is_pos d).mp hc
+    refine Equiv.Sim.port (ite_eq_left hm) ?_
+    have hI := hS.icy h_i
+    have hH := hS.held (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
+      cases List.mem_singleton.mp hq
+      exact ⟨_, _, h_i.headers.1⟩
+    refine Equiv.Sim.step_ex (hI.put_metaint (Aeneas.Std.IScalar.hcast .U64 (Equiv.i64 d))) fun M6 h => ?_
+    obtain ⟨hU, hI⟩ := h
+    replace hH := hH.write hU fun j _ => Equiv.within_member (o' := 0) (k' := 8) (by simp) (by omega) (by omega) j
+    obtain ⟨M7, hrun, hH, hI⟩ := hI.finish hH (Equiv.icy_lt h_i) (fun j hj => .inl (h_i.headers.1.lt hj)) (fun j hj => .inl (h_i.packet.1.lt hj))
+    sim_norm
+    refine Equiv.Sim.leaf ?_
+    exact ⟨_, rfl, M7, hrun, hH, qh, .inl rfl, hI⟩
+  · have hm : ¬ Equiv.i64 d > 0#i64 := fun h => hc ((Equiv.i64_is_pos d).mpr h)
+    exact hS.left rfl (ite_eq_right hm) fun _ hU => h_i.leave hU
+· have hz : ¬ Equiv.i32 c = 0#i32 := fun h => hc ((Equiv.i32_is_zero c).mpr h)
+  sim_port [hz, if_false]
+  have hI := hS.icy h_i
+  have hH := hS.held (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
+    cases List.mem_singleton.mp hq
+    exact ⟨_, _, h_i.headers.1⟩
+  obtain ⟨-, pn, hnp, hnl, hnr⟩ := id hn
+  obtain ⟨-, pw, hwp, hwl, hwr⟩ := id hw
+  obtain ⟨bn, on, rfl⟩ : ∃ b o, pn = .obj b o := by
+    obtain ⟨b, o, _, h, _⟩ := id hnr
+    exact ⟨b, o, h⟩
+  obtain ⟨bw, ow, rfl⟩ : ∃ b o, pw = .obj b o := by
+    obtain ⟨b, o, _, h, _⟩ := id hwr
+    exact ⟨b, o, h⟩
+  refine Equiv.Sim.step (hI.add 4128 (by omega) (by omega)) ?_
+  sim_steps
+  have e_split : @@RR@.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok := by with_unfolding_all rfl
+  have e_strip : @@RR@.rmpv_misc.bstr.bstr_strip = @rmpv_misc.bstr.bstr_strip := by with_unfolding_all rfl
+  have hl_l : l.length ≤ s_line.length := Equiv.split_tok_left (e_split ▸ h_split)
+  have hl_u : u.length ≤ s_line.length := Equiv.split_tok_len (e_split ▸ h_split)
+  have hl_z : z.length ≤ u.length := Equiv.strip_len (e_strip ▸ h_strip)
+  obtain ⟨x, hx, -, hport⟩ := Equiv.PrintPort.pair_text (n := l) (v := z)
+    (c := Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 2#usize [58#u8, 32#u8])) (d := Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize [10#u8]))
+    (by show l.length + z.length + 2 + 1 < 2 ^ 31; omega)
+  obtain ⟨y0, h_y0, h_room⟩ := h_room
+  simp only [@R@, Aeneas.Std.lift, Aeneas.Std.bind_ok, h_split, if_true, hp, h_start, h_strip, h_cmp, hz, if_false, Aeneas.Std.uncurry_apply_pair, Equiv.result_bind_ok] at h_y0
+  replace h_y0 := (hport _).symm.trans h_y0
+  have h_k := h_y0
+  obtain ⟨g, hg, h_y0⟩ := Equiv.bind_eq_ok h_y0
+  cases Aeneas.Std.Result.ok_injective h_y0
+  have hgv : g.val = v_i.headers.val ++ x.val := by
+    rw [Equiv.PrintPort.extend_val hg, Equiv.PrintPort.deref_val]
+  refine Equiv.Sim.port ((hport _).trans h_k) ?_
+  have h_fmt : ∀ m, Equiv.StaticsReady @CR@.Statics.init m → Equiv.IsCStr m @T4@
+      (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 11#usize [37#u8, 46#u8, 42#u8, 115#u8, 58#u8, 32#u8, 37#u8, 46#u8, 42#u8, 115#u8, 10#u8])) :=
+    fun m h_statics => by
+      clear * - h_statics
+      static_region h_statics
+  have h_text := Equiv.spelled_view (rank := "int") (ty := "char") (s := l) (by omega) (hS.region hnr)
+    (.plain (c := 58#u8) (by decide) (by decide) (.plain (c := 32#u8) (by decide) (by decide)
+      (Equiv.spelled_view (rank := "int") (ty := "char") (s := z) (by omega) (hS.region hwr)
+        (.plain (c := 10#u8) (by decide) (by decide) .nil))))
+  have h_apart : ∀ p, Equiv.OtherView p @P1@ → Equiv.OtherBlock p (.obj bn on) ∧ Equiv.OtherBlock p (.obj bw ow) := fun p h =>
+    ⟨(h.along hnb).at hnp, ((h.along hvb).along hwb).at hwp⟩
+  have ho := h_apart (.obj @P0@ 4128) fun _ _ _ _ h1 h2 => by cases h1; exact h_line_i _ _ _ _ rfl h2
+  have hq := h_apart qh h_line_qh
+  refine Equiv.Sim.call_ok (Equiv.Printf.append_text _ _ _ _ (fun _ => rfl) @Equiv.Printf.Contract.vsnprintfText@ @Equiv.Printf.Contract.vsnprintfText@_va
+    hI.parent hI.headers.1 (h_fmt _ (hS.statics h_statics)) (t := x.val) (by rw [hx]; exact h_text)
+    ⟨(h_i_heap.other_cstr h_statics h_fmt).offset, h_qh_heap.other_cstr h_statics h_fmt⟩ (by
+      intro a ha t r he
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+      rcases ha with rfl | rfl | rfl | rfl <;> cases he
+      · exact ⟨ho.1, hq.1⟩
+      · exact ⟨ho.2, hq.2⟩)
+    hI.headers.2 (by rw [← hgv]; exact h_room)) (by sim_fuel_mono) rfl ?_
+  rintro r5 M5 ⟨h_grown, q', hb', hf', hq'⟩
+  rw [← hgv] at hb' hf'
+  have h_size := hS.world.size
+  replace hH := hH.grow h_grown (.inl (by simp)) fun j _ => Equiv.within_member (o' := 4128) (k' := 16) (by simp) (by omega) (by omega) j
+  replace hI := hI.grow_headers h_grown hb' hf' hq'
+  sim_norm
+  refine Equiv.Sim.step (hI.add 4160 (by omega) (by omega)) ?_
+  sim_norm
+  refine Equiv.Sim.step_ex (hI.put_dirty true) fun M6 h => ?_
+  obtain ⟨hU, hI⟩ := h
+  replace hH := hH.write hU fun j _ => Equiv.within_member (o' := 4160) (k' := 1) (by simp) (by omega) (by omega) j
+  have h_new : ∀ j, Equiv.parentOf q' = some j → j < m.blocks.size ∨ m.blocks.size + 3 ≤ j := by
+    intro j hj
+    rcases hq' with rfl | hq'
+    · exact .inl (h_i.headers.1.lt hj)
+    · cases q' with
+      | obj b o => cases hj; have := hq' _ _ rfl; omega
+      | _ => cases hj
+  obtain ⟨M7, hrun, hH, hI⟩ := hI.finish hH (Equiv.icy_lt h_i) h_new (fun j hj => .inl (h_i.packet.1.lt hj))
+  sim_norm
+  refine Equiv.Sim.leaf ?_
+  exact ⟨_, rfl, M7, hrun, hH, q', hq'.imp id fun h b o hb => by have := h b o hb; omega, hI⟩

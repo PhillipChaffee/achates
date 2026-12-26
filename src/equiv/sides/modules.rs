@@ -178,9 +178,10 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 38] = [
+pub(super) const SHAPE_MODULES: [&str; 39] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
+    blocks::REST_MODULE.0,
     blocks::NULL_MODULE.0,
     blocks::LOCAL_MODULE.0,
     shape::cursor::MODULE.0,
@@ -320,6 +321,9 @@ impl Sides {
         imports: &mut BTreeSet<String>,
         sources: &mut String,
     ) {
+        if imports.contains(blocks::REST_MODULE.0) {
+            self.add_module(blocks::REST_MODULE, imports, sources);
+        }
         // `LocalSlot` builds on `NullView`, whose text enters the key with
         // its own.
         if imports.contains(blocks::LOCAL_MODULE.0) {

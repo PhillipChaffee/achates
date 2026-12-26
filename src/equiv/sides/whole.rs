@@ -12,6 +12,8 @@
 use std::collections::BTreeSet;
 
 use super::{Def, Linked, Reached, Row, Sides, cache, calls, links, sha256, sims};
+use crate::equiv::blocks;
+use crate::equiv::calls::Summary;
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
 
@@ -50,8 +52,11 @@ const WHOLES: [Whole; 3] = [avio::WRITE, ctr::APPLY, icy::ADD_HEADER];
 /// functions, `@CR@` and `@RR@` their root namespaces, `@NS@` the namespace
 /// of the generated theorems, `@P0@`, `@P1@` .. the C side's parameters,
 /// `@<definition>@` the hypothesis of the contract that definition states,
-/// and `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
-/// the order of their first call.
+/// `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
+/// the order of their first call, and `@E0@`, `@E1@` .. those of the
+/// functions of the first selection it calls, in that order too, and
+/// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
+/// first use.
 struct Marks(Vec<(String, String)>);
 
 impl Marks {
@@ -60,10 +65,10 @@ impl Marks {
         for (mark, name) in &self.0 {
             out = out.replace(&format!("@{mark}@"), name);
         }
-        let left = out
-            .split('@')
-            .nth(1)
-            .filter(|_| out.matches('@').count() > 1);
+        // Lean's own `@` is before a name and has a space before the next.
+        let word = |c: char| c.is_alphanumeric() || c == '.' || c == '_';
+        let mut between = out.split('@').skip(1);
+        let left = between.find(|m| !m.is_empty() && m.chars().all(word));
         left.map_or(Ok(out.clone()), |m| Err(format!("nothing for `{m}`")))
     }
 }
@@ -72,6 +77,39 @@ impl Marks {
 fn types(d: &Def) -> impl Iterator<Item = &str> {
     let types = d.params.iter().map(|(_, ty)| ty.as_str());
     types.filter(|ty| *ty != "Nat")
+}
+
+/// The string literals `body` names (`Statics.str_<number>`), in the order of
+/// their first use.
+fn literals(body: &str) -> Vec<&str> {
+    const NAME: &str = "Statics.str_";
+    let mut found: Vec<&str> = Vec::new();
+    for (at, _) in body.match_indices(NAME) {
+        let number = at + NAME.len();
+        let digits = body[number..].bytes().take_while(u8::is_ascii_digit);
+        let name = &body[at..number + digits.count()];
+        if !found.contains(&name) {
+            found.push(name);
+        }
+    }
+    found
+}
+
+/// The module of `own_rules`, and its file.
+const RULES_MODULE: (&str, &str) = ("Equiv.OwnRules", "Equiv/OwnRules.lean");
+
+/// `h` with its script run without the tactic rules that only the goal's
+/// own `modules` bring: the script was made where they were not.
+fn own_rules(mut h: Summary, modules: &[(&str, &str)]) -> Summary {
+    let names: Vec<&str> = modules.iter().map(|(m, _)| *m).collect();
+    let script: Vec<String> = h.tactic.lines().map(|l| format!("  {l}")).collect();
+    h.tactic = format!(
+        "own_rules [{}] =>\n{}",
+        names.join(", "),
+        script.join("\n")
+    );
+    h.imports.push(RULES_MODULE.0.to_owned());
+    h
 }
 
 impl Whole {
@@ -114,6 +152,27 @@ impl Sides {
         Some(made.ok())
     }
 
+    /// The theorems of the first selection's functions that `c_def` calls by
+    /// their emitted definitions (`linked`), as this selection states them
+    /// ([`Sides::linked_summary`]), in the order of their first call.
+    fn first_selections(&self, c_def: &Def, linked: &Linked) -> Result<Vec<Summary>, String> {
+        let other = self.other.as_ref().ok_or("no first selection")?;
+        let mut called: Vec<(usize, &String)> = Vec::new();
+        for n in &linked.emitted {
+            let short = n.rsplit('.').next().unwrap_or(n);
+            called.extend(c_def.body.find(&format!("Ext.{short}.call ")).map(|i| (i, n)));
+        }
+        called.sort_unstable();
+        let summary = |n: &String| {
+            let h = blocks::with_block(&self.linked_summary(n)?);
+            blocks::at_linked_calls(h, c_def, other.defs.get(n)?)
+        };
+        called
+            .into_iter()
+            .map(|(_, n)| summary(n).ok_or_else(|| format!("no theorem of `{n}` to call")))
+            .collect()
+    }
+
     fn write_whole(
         &self,
         w: &Whole,
@@ -123,7 +182,7 @@ impl Sides {
         linked: &Linked,
         row: &mut Row,
     ) -> Result<(Goal, Reach), String> {
-        let summaries = self.imported_steps(c_def, w.adjacency);
+        let mut summaries = self.imported_steps(c_def, w.adjacency);
         let mut marks = vec![
             ("C".to_owned(), c_def.name.clone()),
             ("R".to_owned(), r_def.name.clone()),
@@ -137,11 +196,20 @@ impl Sides {
                 .enumerate()
                 .map(|(i, (n, _))| (format!("P{i}"), n.clone())),
         );
+        for (i, n) in literals(&c_def.body).iter().enumerate() {
+            marks.push((format!("T{i}"), format!("{}.{n}", self.own.root)));
+        }
         let contracts = linked.host.iter().chain(&linked.libc);
         marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));
         for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
             if let Some(h) = summaries.iter().find(|h| h.is_of(n)) {
                 marks.push((format!("S{i}"), format!("h_{}", h.name)));
+            }
+        }
+        if w.tactic.contains("@E0@") {
+            for (i, h) in self.first_selections(c_def, linked)?.into_iter().enumerate() {
+                marks.push((format!("E{i}"), format!("h_{}", h.name)));
+                summaries.push(own_rules(h, w.modules));
             }
         }
         let marks = Marks(marks);
@@ -172,6 +240,9 @@ impl Sides {
         }
         for h in &summaries {
             imports.extend(h.imports.iter().cloned());
+        }
+        if imports.contains(RULES_MODULE.0) {
+            self.add_module(RULES_MODULE, &mut imports, &mut sources);
         }
         self.add_imported_modules(&mut imports, &mut sources);
         self.add_proved_texts(&imports, &mut sources);

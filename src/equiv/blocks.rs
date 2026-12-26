@@ -35,6 +35,10 @@ pub(crate) const NULL_MODULE: (&str, &str) = ("Equiv.NullView", "Equiv/NullView.
 /// file.
 pub(crate) const LOCAL_MODULE: (&str, &str) = ("Equiv.LocalSlot", "Equiv/LocalSlot.lean");
 
+/// The module of the leaf of a callee given NULL for the 16 bytes it fills
+/// whatever they hold; and its file.
+pub(crate) const REST_MODULE: (&str, &str) = ("Equiv.NullRest", "Equiv/NullRest.lean");
+
 /// The module of the leaf of a loop callee whose view is stated with its
 /// block (`view_block_leaf`); and its file.
 pub(crate) const VIEW_BLOCK_MODULE: (&str, &str) = ("Equiv.ViewBlock", "Equiv/ViewBlock.lean");
@@ -344,11 +348,17 @@ fn at_local(h: &Summary, p: &str) -> Option<Summary> {
 /// proved for that may only write there where it is not NULL. `p` and the
 /// facts about it go, its 16 bytes leave the callee's frame (`Unchanged`
 /// where they were all it wrote), and the proof is the callee's without
-/// the step that takes `p`'s fact apart. None for another parameter.
+/// the step that takes `p`'s fact apart. Where the callee fills `p`
+/// whatever it holds (`Equiv.BstrSlot`, `bstrtoll`'s `rest`), the port
+/// still makes the value the caller drops, and a leaf says that this
+/// never fails (`null_rest_leaf`). None for another parameter.
 pub(crate) fn at_null(h: &Summary, p: &str) -> Option<Summary> {
-    if !h.binders.contains(&format!("(h_{p} : Equiv.BstrIn m {p} ")) {
+    if !writes(h, p) {
         return None;
     }
+    let filled = h
+        .binders
+        .contains(&format!("(h_{p} : Equiv.BstrSlot m {p})"));
     let (head, rest) = h.statement.split_once("(fun r m' y => ")?;
     let end = closing(rest)?;
     let facts: Vec<String> = split_top(&rest[..end], " ∧ ")
@@ -373,6 +383,12 @@ pub(crate) fn at_null(h: &Summary, p: &str) -> Option<Summary> {
         .filter(|l| !l.ends_with(&cases))
         .collect::<Vec<_>>()
         .join("\n");
+    if filled {
+        h.tactic = h
+            .tactic
+            .replace("first | slot_leaf", "first | null_rest_leaf | slot_leaf");
+        h.imports.push(REST_MODULE.0.to_owned());
+    }
     Some(h)
 }
 

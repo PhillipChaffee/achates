@@ -16,7 +16,7 @@ use super::{Reach, Reached, Scripted, Sides, modules, short_name};
 use crate::equiv::blocks;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean;
-use crate::equiv::links::Linked;
+use crate::equiv::links::{LIBC, Linked};
 use crate::equiv::project::Proof;
 use crate::equiv::prove::Goal;
 use crate::equiv::search::CLoop;
@@ -56,6 +56,44 @@ fn transported_tactic(p: &Proof, ours: &str) -> Option<String> {
         "rw [show @{ours} = @{} by with_unfolding_all rfl]\n{script}",
         p.rust
     ))
+}
+
+/// The first selection's theorem `p` of a function with a libc callee
+/// whose contract names types of the port's crate (`strtoll`'s struct):
+/// the two translations of such a function are not equal by unfolding,
+/// each has the type of its own crate. The theorem's text over this
+/// selection's crate (`misc`), and its own script over it, given the
+/// theorems it hoisted, whose functions are equal by unfolding.
+fn over_here(p: &Proof, misc: &str) -> Option<(String, String)> {
+    let root = p.rust.split('.').next()?;
+    let here = |s: &str| {
+        s.replace(&format!("{root}."), "\u{0}")
+            .replace(&format!("{}\u{0}", misc.strip_suffix(root).unwrap_or_default()), "\u{0}")
+            .replace('\u{0}', &format!("{misc}."))
+    };
+    let name = short_name(&p.theorem);
+    let hoisted = |l: &str| {
+        let (h, of) = l.split_once(" := @")?;
+        let (_, after) = p.text.split_once(&format!("\ntheorem {} ", of.strip_prefix(&format!("{}.", p.theorem.strip_suffix(name)?.trim_end_matches('.')))?))?;
+        let (binders, statement) = after.split_once(" := by\n")?.0.split_once(" : Equiv.Equal ")?;
+        Some(format!(
+            "{h} : ∀ {}, Equiv.Equal {} := by\n  with_unfolding_all exact @{of}",
+            here(binders),
+            here(statement)
+        ))
+    };
+    let script: Vec<String> = script_in_full(p)?
+        .lines()
+        .map(|l| hoisted(l).unwrap_or_else(|| here(l)))
+        .collect();
+    Some((here(&p.text), script.join("\n")))
+}
+
+/// Whether the theorem `p` takes a contract that names types of the port's
+/// crate.
+fn names_types(p: &Proof) -> bool {
+    LIBC.iter()
+        .any(|l| l.args.contains("{misc}") && p.text.contains(&format!(" : {} ", l.contract)))
 }
 
 /// For this selection's theorem that `transport` proves by applying the
@@ -163,10 +201,14 @@ impl Sides {
         if !self.r_defs.contains_key(&ours) {
             return None;
         }
-        let tactic = transported_tactic(p, &ours)?;
-        let text = p
-            .text
-            .replace(&format!("({} ", p.rust), &format!("({ours} "));
+        let (text, tactic) = if names_types(p) {
+            over_here(p, &self.project.misc_crate())?
+        } else {
+            let text = p
+                .text
+                .replace(&format!("({} ", p.rust), &format!("({ours} "));
+            (text, transported_tactic(p, &ours)?)
+        };
         // What it reaches stays folded in the caller: the first
         // selection's C, and this selection's copy of the Rust side.
         let other = self.other.as_ref()?;
