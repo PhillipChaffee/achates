@@ -55,7 +55,24 @@ proved before is lost, and no proof depends on an axiom other than
 theorem's file, which first proves the theorems of its callees, each
 under a budget of its own:
 
-@table@
+| Theorem | Tier | Heartbeats | Seconds | Template |
+| --- | --- | ---: | ---: | --- |
+| `mp_url_unescape_inplace` | loop | 77,020 | 9.0 | `sims_text.rs`, `Equiv/SimText.lean` |
+| `mp_url_unescape` | loop | 78,091 | 9.9 | `sims_text.rs`, `Equiv/SimTextCopy.lean` |
+| `mp_file_url_to_filename` | loop | 761,005 | 68.2 | `sims_text.rs`, `Equiv/SimGrown.lean` |
+| `mp_file_get_path` | loop | 942,994 | 85.0 | `sims_text.rs`, `Equiv/SimGrown.lean` |
+| `mp_url_escape` | loop | 267,357 | 56.1 | `sims_percent.rs`, `Equiv/SimPercent.lean` |
+| `normalize_url` | loop | 886,884 | 121.7 | `sims_listed.rs`, `Equiv/SimListed.lean` |
+| `check_stream_network` | loop | 9,647 | 3.8 | `sims_known.rs`, `Equiv/SimKnown.lean` |
+| `parse_line` | loop | 18,336 | 3.8 | `sims_columns.rs`, `Equiv/SimColumns.lean` |
+| `get_safe_protocols` | loop | 196,234 | 19.3 | `sims_lists.rs`, `Equiv/SimLists.lean` |
+| `get_unsafe_protocols` | loop | 539,697 | 66.7 | `sims_lists.rs`, `Equiv/SimLists.lean` |
+| `stream_get_proto_list` | loop | 882,886 | 93.2 | `sims_lists.rs`, `Equiv/SimTables.lean` |
+| `stream_has_proto` | loop | 680,706 | 85.0 | `sims_lists.rs`, `Equiv/SimTables.lean` |
+| `header_to_utf8` | loop | 2,577,377 | 196.6 | `sims_stolen.rs`, `Equiv/SimStolen.lean` |
+| `stream_print_proto_list` | loop | 967,582 | 103.6 | `sims_lists.rs`, `Equiv/SimShown.lean` |
+| `mp_charset_guess` | loop | 455,126 | 56.6 | `sims_guess.rs`, `Equiv/SimGuess.lean` |
+| `bstrrchr` | loop | 75,705 | 7.4 | the loop tier, as `misc/` has it |
 
 **Every template of this round takes one function.** There are 16. Each
 takes a pair by how its arguments pass and by the exact list of its C
