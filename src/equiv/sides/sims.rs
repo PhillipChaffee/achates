@@ -30,6 +30,9 @@ pub(super) mod rows;
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
 
+#[path = "sims_writer.rs"]
+pub(super) mod writer;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -402,6 +405,9 @@ impl Sides {
         if !reach.axioms.is_empty() {
             return None;
         }
+        if let Some(s) = self.writer_script(c_def, rust, (passed, linked), reach) {
+            return Some(s);
+        }
         let t = template(c_def, passed)?;
         if row.adjacency != t.layout {
             return None;
@@ -486,7 +492,15 @@ impl Sides {
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0, escape::MODULE];
+        let modules = [
+            PATHS,
+            UTF8,
+            COPY,
+            FILL,
+            rows::MODULE.0,
+            escape::MODULE,
+            writer::STRING,
+        ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {

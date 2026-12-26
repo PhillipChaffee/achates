@@ -498,12 +498,14 @@ set_option hygiene false in
 backslash's, `letter` the format of a letter and `hex` that of a code;
 `table` holds the letters. -/
 macro "sim_write_str " &"buf" hb:ident hfits:ident &"str" hs:ident ss:ident &"small" hsm:ident
-    &"apart" ha:ident &"room" hr:ident &"heap" hh:ident &"statics" hst:ident &"append" hxa:term:max
-    &"whole" hb0:term:max &"print" hpr:term:max &"quote" cq:ident &"quoted" cq2:ident
+    &"apart" ha:ident &"room" hr:ident &"heap" hh:ident &"statics" hst:ident &"append" hxa:ident
+    &"whole" hb0:ident &"print" hpr:ident &"by" hc:ident hcv:ident &"quote" cq:ident &"quoted" cq2:ident
     &"slashed" cb2:ident &"letter" cc:ident &"hex" cu:ident &"table" ct:ident : tactic => `(tactic| (
   have hx : Equiv.XappendSpec _ _ := $hxa
   have h0 : Equiv.Bstr0Spec _ := $hb0
-  have hp : Equiv.AsprintfSpec _ _ := $hpr
+  have hp : Equiv.AsprintfSpec _ _ := fun a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14
+    a15 a16 a17 a18 a19 a20 a21 a22 => $hpr a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16
+      a17 a18 a19 a20 a21 a22 _ $hc $hcv
   have hF : Equiv.Fixed _ _ := ⟨by clear * -; keeps_run, $hh⟩
   have hT := Equiv.letters_table (c := $ct) (by
     intro M hM
