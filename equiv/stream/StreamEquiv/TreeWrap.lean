@@ -6,6 +6,29 @@ import StreamEquiv.TreeConcat
 `hS`, and a call on the stream it wraps is taken by `Loose.inner`.
 -/
 
+/-- The port's next step (`portStep`). -/
+elab "port_step" : tactic => Equiv.TreeTactic.portStep
+
+namespace Equiv.StreamGen
+open Achates Equiv.TreeTactic
+
+/-- `stream_tell` of a stream, which has no callees and writes nothing. -/
+theorem Tree.tell {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m : Mem} {p : Ptr}
+    {v : rmpv_stream.stream_h.Stream} {N : List Nat} (h : Tree wd K d m p v N) (h_statics : KeptIn init K m) :
+    Equal (fun r m' y => m' = m ∧ y = i64 r) (fun fuel => Stream.Stream.Stream_h.stream_tell fuel p) m
+      (rmpv_stream.stream.stream_tell v) := by
+  obtain ⟨b0, r, pp, P, rfl, rfl, hS⟩ := h.held h_statics Nowhere
+  refine Sim.equal ?_
+  generalize hP : Ret _ = P0
+  tree_unfold
+  unfold rmpv_stream.stream.stream_tell
+  tree_run
+  tree_port
+  subst hP
+  exact Sim.leaf ⟨_, by assumption, rfl, rfl⟩
+
+end Equiv.StreamGen
+
 namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
 open Equiv.SimTactic (goalArgs nextOp)
@@ -39,21 +62,25 @@ def imgArgs : TacticM Unit := do
       | return
     evalTactic (← `(tactic| rw [$h:term]))
 
-/-- The port's index into its vector of streams. -/
-partial def portStreams : TacticM Unit := do
+/-- The port up to its next call of a function of its own, with an index into
+its vector of streams taken by the bounds in the context. -/
+partial def portToCall : TacticM Unit := do
   portNorm
   let r := (← goalArgs)[5]!.consumeMData
-  unless r.isAppOfArity ``Aeneas.Std.bind 4 do return
-  let x := (r.getArg! 2).consumeMData
-  if x.isAppOf ``Aeneas.Std.lift then
-    portStep
-    portStreams
-  else if x.isAppOf ``Aeneas.Std.alloc.vec.Vec.index_mut then
+  let isBind := r.isAppOfArity ``Aeneas.Std.bind 4
+  unless isBind || r.isAppOf ``ite do return
+  let x := if isBind then (r.getArg! 2).consumeMData else r
+  if x.isAppOf ``Aeneas.Std.alloc.vec.Vec.index_mut then
     evalTactic (← `(tactic| port_ok (Equiv.StreamGen.port_stream_at
       (Equiv.StreamGen.at_usize (by assumption) (by assumption)))))
   else if x.isAppOf ``Aeneas.Std.alloc.vec.Vec.index then
     evalTactic (← `(tactic| port_ok (Equiv.StreamGen.port_stream_in
       (Equiv.StreamGen.at_usize (by assumption) (by assumption)))))
+  else if let some (.str p _) := x.getAppFn.constName? then
+    if (`rmpv_stream).isPrefixOf p then return
+    portStep
+  else return
+  portToCall
 
 /-- A call of a function on the wrapped stream `hI`. -/
 elab "inner_call" : tactic => do
@@ -126,6 +153,13 @@ elab "inner_call" : tactic => do
               | (simp at $hq:ident; done)
               | (simp at $hq:ident; subst $hq))
           | (obtain ⟨x', hx'⟩ := Equiv.ex_i32 x; subst hx'; try simp only [Equiv.i32_imI32] at $hq:ident)
+          | (obtain ⟨x', hx'⟩ := Equiv.ex_i64 x
+             subst hx'
+             try simp only [Equiv.i64_imI64] at $hq:ident
+             first
+               | subst $hq:ident
+               | (obtain ⟨hx'', $hq:ident⟩ := $hq:ident; subst hx'')
+               | skip)
           | skip)))
       rest := rest ++ (← getGoals)
     else if ← isProp u then
@@ -156,9 +190,6 @@ macro "inner_leaf" : tactic => `(tactic| (
               exact ($(mkIdent `hS)).read_end hx hF (by simp only [img] at *; img_omega)
                 (fun _ _ h => h) (by inner_same) (by inner_same)))))
 
-/-- The port's next step (`portStep`). -/
-elab "port_step" : tactic => portStep
-
 /-- One step of a function of a wrapper's backend. -/
 elab "inner_run1" : tactic => Tactic.withoutRecover do
   let s ← saveState
@@ -170,8 +201,17 @@ elab "inner_run1" : tactic => Tactic.withoutRecover do
     let r := (← goalArgs)[5]!.consumeMData
     if r.isAppOf ``Aeneas.Std.bind || r.isAppOf ``ite then portStep
     else evalTactic (← `(tactic| inner_leaf))
+  | .inline =>
+    portToCall
+    evalTactic (← `(tactic| (
+      refine Equiv.Sim.call (Equiv.StreamGen.Tree.tell ($(mkIdent `hI)).tree ($(mkIdent `hS)).kept) (by tree_mono) ?_
+      intro x M y _ h
+      obtain ⟨h1, h2⟩ := h
+      have h3 : x = Equiv.imI64 y := by rw [h2, Equiv.imI64_i64]
+      clear h2
+      subst h1 h3)))
   | .call | .tail =>
-    portStreams
+    portToCall
     evalTactic (← `(tactic| first | inner_call | tree_run1))
   | .step =>
     simNorm
@@ -190,6 +230,8 @@ elab "inner_run1" : tactic => Tactic.withoutRecover do
       evalTactic (← `(tactic| first
         | refine Equiv.Sim.step (Equiv.FieldIs.load (by assumption)) ?_
         | tree_run1))
+    else if x.getAppArgs.any (·.consumeMData.isConstOf ``Achates.Once.mk) then
+      evalTactic (← `(tactic| refine Equiv.Sim.once ?_))
     else evalTactic (← `(tactic| tree_run1))
   | _ => evalTactic (← `(tactic| tree_run1))
 
