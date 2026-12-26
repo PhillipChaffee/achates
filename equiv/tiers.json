@@ -310,14 +310,14 @@
       "axioms": "'Equiv.Gen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "8f7a63d0f71c9512fdd2f1fc2a7331a6b757ee86469dc14a9641bd85b631275d",
+      "key": "bbb9f5b51f3c252fb1333d8f6fa746ae5fdb5b062f1073ba67d758d41dfb809e",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4328032,
-          "seconds": 298.5,
+          "heartbeats": 4328025,
+          "seconds": 268.9,
           "result": "proved"
         }
       ],
@@ -786,14 +786,14 @@
       "axioms": "'Equiv.Gen.lang_compare' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_escaped_string": {
-      "key": "880155c10ab6734f1234d59f3067a7e94743bb724955289a73b1263544ac6bcd",
+      "key": "c74fff98ac448d35ea8a605481bf45ef592680eade5f8e8db100250e65cea59f",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 5622046,
-          "seconds": 428.8,
+          "heartbeats": 5622061,
+          "seconds": 477.1,
           "result": "proved"
         }
       ],
@@ -1250,18 +1250,19 @@
       "axioms": "'Equiv.Gen.mp_round_next_power_of_2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_split_proto": {
-      "key": "2c47c957d18797cbd080bfd25e1f72b7a0228d2de5250e340459f21cf6f8117b",
-      "proved": 5,
+      "key": "ae2978a1fcd3059618b0ff46b6a0a94afe41d72c43dc3ae68f3d0410230df45e",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4002110,
-          "seconds": 355.7,
-          "result": "proved"
+          "heartbeats": 2109515,
+          "seconds": 189.7,
+          "result": "script step failed: Type mismatch",
+          "first_error": "Type mismatch\n  unchanged_refl ?m.1500\nhas type\n  Unchanged ?m.1500 ?m.1500\nbut is expected to have type\n  Unchanged\n    {\n      blocks :=\n        (m.blocks.push { data := ?w✝, align := 8, kind := Achates.BlockKind.stack }).push\n          { data := ?h.w, align := 8, kind := Achates.BlockKind.stack },\n      vaArgs := m.vaArgs, vaLists := m.vaLists, vaCalls := m.vaCalls }\n    (wr\n"
         }
-      ],
-      "axioms": "'Equiv.Gen.mp_split_proto' depends on axioms: [propext, Classical.choice, Quot.sound]"
+      ]
     },
     "mp_strip_ext": {
       "key": "fe04a3d1e7859318de79031ae64e2391fa1a470db5b1ce9dbd6cefe90a206a74",

@@ -1,10 +1,6 @@
 import Equiv.LoopTactic
 import Equiv.LoopWalk
-import Equiv.SimFrame
-import Equiv.SimGrow
-import Equiv.SimTactic
-import Equiv.SimText
-import Equiv.SimView
+import Equiv.SimPort
 /-!
 Step scripts for a search for a mark in a view, and a loop that checks the
 characters before it (`mp_is_url`: letters, digits and three marks before
@@ -32,6 +28,11 @@ theorem i32_zero_test (a : I32) : (a == (0 : I32)) = true ↔ i32 a = 0#i32 := b
   refine ⟨fun h => by rw [h]; rfl, fun h => ?_⟩
   cases a
   exact congrArg _ (congrArg (fun x : Aeneas.Std.I32 => x.bv) h)
+
+/-- `i + 1`, where the C side's sum is defined. -/
+theorem scan_next {a c : I32} (h : SInt.add a (1 : I32) = .ok c) :
+    (i32 a + 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 c) :=
+  i32_add h
 
 /-- A byte read as a `char` and passed on is the port's byte. -/
 theorem char_of_byte (x : Aeneas.Std.U8) : charU8 (UInt.toS 8 (Loop.cU8 x)) = x := by
@@ -62,7 +63,7 @@ macro "sim_scan_rest " x:ident hn:ident : tactic => `(tactic| (
        sim_norm
        refine Equiv.Sim.lift Equiv.sadd_undef (fun k1 hk1 => ?_)
        have hv := (Equiv.sadd_int hk1).1
-       sim_port [Equiv.i32_add_lit (u := 1#i32) hk1 rfl]
+       sim_port [Equiv.scan_next hk1]
        exact Equiv.Sim.leaf (Equiv.Round.yield _ rfl ⟨_, rfl, rfl, by
            have : Achates.SInt.toInt (1 : Achates.I32) = 1 := by decide
            omega, hS⟩ (by

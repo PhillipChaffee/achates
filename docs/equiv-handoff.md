@@ -1251,7 +1251,10 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - A callee's proof depends on what its caller's file imports. Two
     traps met here: the steps of `Equiv/SlotLoop.lean` extend the loop
     tier's tactics and break a callee's loop of another shape (the
-    step logic imports `Equiv/SlotFacts.lean` alone for that reason);
+    step logic imports `Equiv/SlotFacts.lean` alone for that reason, and
+    `Equiv/SimScan.lean` does without `Equiv/SimText.lean`: with it, the
+    steps of `Equiv/CStrBack.lean` broke the loop tier's script of
+    `mp_split_proto`, which has `mp_is_url`'s proof in its file);
     and `macro_rules` alternatives are tried newest first, in the
     order the modules load, so a module whose leaf must come first
     imports the modules it must precede (`Equiv/LocalCStrView.lean`).
