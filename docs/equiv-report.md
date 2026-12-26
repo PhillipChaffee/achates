@@ -24,7 +24,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: @MP@ of @MG@ proved in `misc/`, @SP@ of @SG@ in `stream/`
+## Status now: 119 of 122 proved in `misc/`, 76 of 114 in `stream/`
 
 This round, json (`equiv-json`, from the tree3 round, 3e3f087, merged
 with main at the escape2 round, 74909a7, before its last searches), took
@@ -32,16 +32,16 @@ with main at the escape2 round, 74909a7, before its last searches), took
 functions are proved: `write_json_str`, `json_append`,
 `json_append_str`, `json_write`, `json_write_pretty`, `read_id`,
 `read_str`, `read_sub` and `json_parse`. Eight of them had no statement
-before. `misc/` is at @MP@ of @MG@ generated theorems (@MP@ of the 127
-functions paired with a Rust function), `stream/` at @SP@ of @SG@ (@SP@
+before. `misc/` is at 119 of 122 generated theorems (119 of the 127
+functions paired with a Rust function), `stream/` at 76 of 114 (76
 of 147). The port is not changed (rmpv 6d234bf). No theorem proved
 before is lost, and no proof depends on an axiom other than `propext`,
 `Classical.choice` and `Quot.sound`.
 
 | Selection | Tree3 round (main, 3e3f087) | Escape2 round | Now | Now, of the paired functions |
 | --- | ---: | ---: | ---: | ---: |
-| `misc/` | 106 of 114 | 110 of 114 | @MP@ of @MG@ | @MP@ of 127 |
-| `stream/` | 75 of 114 | 76 of 114 | @SP@ of @SG@ | @SP@ of 147 |
+| `misc/` | 106 of 114 | 110 of 114 | 119 of 122 | 119 of 127 |
+| `stream/` | 75 of 114 | 76 of 114 | 76 of 114 | 76 of 147 |
 
 **What the writers' theorems leave out.** The tree that `json_append`,
 `json_append_str`, `json_write` and `json_write_pretty` write must hold
@@ -67,7 +67,15 @@ theorem's file, whose hoisted theorems have a budget of 3,000,000 each:
 
 | Theorem | Heartbeats | Seconds | Template |
 | --- | ---: | ---: | --- |
-@ROWS@
+| `write_json_str` | 289,506 | 108.4 | a string written with escapes |
+| `json_append` | 223,874 | 72.5 | a tree written |
+| `json_append_str` | 7,860 | 3.4 | a tree appended to a C string |
+| `json_write` | 353 | 2.3 | a call handed on |
+| `json_write_pretty` | 354 | 2.1 | a call handed on |
+| `read_id` | 10,417 | 3.8 | a name read |
+| `read_str` | 284,706 | 74.5 | a string in quotes read |
+| `read_sub` | 412,059 | 79.2 | a value and a list read |
+| `json_parse` | 412,068 | 71.0 | a value and a list read |
 
 **The templates.** Each takes a function by the types of both sides and
 the exact list of its C side's operations (`sims::ops`), never by name.
@@ -128,7 +136,8 @@ does: its statement is one fact stronger than the escape2 round's
 (`Equiv.TaFreshEnd` for `Equiv.TaFresh`, `src/equiv/ended.rs`). Its
 script states the theorems of `bstr_xappend`, `mp_append_utf8_bstr` and
 `mp_parse_escape` again with that fact and proves each by its own
-script; those functions' own theorems are stated as before.
+script; those functions' own theorems are stated as before. It took
+367.8 s and 5,720,349 heartbeats over its file.
 
 **The hypotheses that are new, and their checks.** In plain words:
 
@@ -174,12 +183,21 @@ wherever the port's functions do. The theorem takes two facts about the
 port's two functions as hypotheses: they read a string up to its first
 NUL, and a number takes no more bytes than the string has.
 
-**What is left open in `misc/`** (@MO@ of the @MG@ generated theorems):
+**What is left open in `misc/`** (three of the 122 generated theorems):
 `term_disp_width`, `mp_guess_lang_from_filename` and `mp_rand_seed`, as
-after the escape2 round. The other @MN@ paired functions have no
+after the escape2 round. The other five paired functions have no
 statement; `equiv/summary.txt` gives the reason for each.
 
-**Checks.** @CHECKS@
+**Checks.** The full search of each selection, whose results the tables
+give; the last one of `misc/` took the theorems it had proved from the
+cache, and the readers needed three searches, as a proved callee is a
+step only in the next one. `lake build Equiv StreamEquiv`, and then the
+same with `--no-build`, which finds every module up to date. The tests
+of `src/equiv` (467), which compare the committed proofs with what the
+generator writes. Full-lint's gates `code` and `hygiene`: all pass but
+the link check, which github.com answers with 403 here. The checkers
+above, each also with its planted bugs. The port did not change, so its
+difftests were not run again.
 
 ## Status after the escape2 round: 110 of 114 proved in `misc/`, 76 of 114 in `stream/`
 

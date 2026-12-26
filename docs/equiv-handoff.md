@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` @MP@ of @MG@ generated theorems proved (@MP@ of
+State: `misc/` 119 of 122 generated theorems proved (119 of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -119,7 +119,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) @SP@ of @SG@ (report, "Status now": the json round's
+`equiv/stream/`) 76 of 114 (report, "Status now": the json round's
 search; "Status after the escape2 round": the escape2 round
 proves its copy of `mp_iconv_to_utf8`; "Status after the handles round": the handles round
 proves `free_stream` and the three closing functions that call it back,
@@ -1129,6 +1129,15 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   failed".
 - `by a; b` in a term cannot break after the `;`: the next line is read
   as the enclosing term.
+- A theorem's key in `tiers.json` holds the text of the modules its
+  template names (`add_module`), and of those the attempt header
+  imports, but not of the modules that a template's module imports. So
+  an edit of `Equiv/ReadStr.lean`, which `read_str`'s template imports
+  through `Equiv/ReadEscape.lean`, leaves `read_str` in the cache. The
+  committed proof is still checked: `lake build Equiv StreamEquiv`
+  builds it against the new text. Build after every edit of the
+  library, before you take a cached result as proved. To hash the
+  imports too would start every search over.
 
 ## Open
 
