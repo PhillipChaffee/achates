@@ -28,7 +28,7 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
 /// ([`errno::held`]): among others that it is apart from the bytes of every
 /// pointer argument, or why no predicate says so yet.
 pub(super) fn errno_word(
-    c: (&Def, &str),
+    (c, rust): (&Def, &Def),
     sig: &Signature<'_>,
     statics: Option<&str>,
 ) -> Result<Vec<(String, String)>, String> {
@@ -51,7 +51,8 @@ pub(super) fn errno_word(
         };
         regions.push((p.name.to_owned(), format!("{} {len}", p.name)));
     }
-    Ok(errno::held(c, statics, &regions))
+    let root = rust.name.split('.').next().unwrap_or_default();
+    Ok(errno::held((c, root), statics, &regions))
 }
 
 /// That the bytes of the parameter `gp` are apart from those that what it

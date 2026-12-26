@@ -147,12 +147,12 @@ pub(super) fn restated(text: &str, c: &str, work: &str) -> Option<String> {
         "∃ q', Equiv.TaBstr ",
     );
     let v = OrView::of(text)?;
-    let (head, after) = v.before.split_once(frame)?;
+    let (start, after) = v.before.split_once(frame)?;
     let (moved, rest) = after.split_once(", 16)] ∧ ")?;
     let held = v.held.strip_prefix(buffer)?;
     let copied = v.copied();
     let out = format!(
-        "{head}{frame}{moved}, 16)] ∧ Equiv.SlotSame m m' {moved} ∧ {rest}\
+        "{start}{frame}{moved}, 16)] ∧ Equiv.SlotSame m m' {moved} ∧ {rest}\
          ({copied} → ∃ q', (r = true → q' ≠ Achates.Ptr.null) ∧ Equiv.TaBstr {held}) ∧ \
          (¬ ({copied}) → r = true ∧ Equiv.UnchangedIn m m' [({}, 16), ({moved}, 16)] ∧ {}){}",
         v.buf, v.view, v.after

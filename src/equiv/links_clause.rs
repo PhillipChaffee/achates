@@ -6,7 +6,7 @@ use super::{Linked, binders};
 use crate::equiv::lean::Def;
 
 /// Which theorems take a clause.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum When {
     Always,
     /// Those whose C side returns a `struct bstr`: their relation says what
@@ -105,12 +105,11 @@ pub(crate) fn clause_name(h: &str, suffix: &str) -> String {
 /// The binders and the words of the clauses of the contract `h` of the
 /// callee `c`, called through the instance `class`; `of` says whose it is.
 pub(crate) fn assume((c, of): (&str, &str), h: &str, class: &str, out: &mut Linked) {
-    let takes = |k: &&Clause| match k.when {
-        When::Always => true,
-        When::Leaves => out.leaves,
-        When::Frees => out.frees,
-    };
-    let clauses: Vec<&Clause> = CLAUSES.iter().filter(|k| k.c == c).filter(takes).collect();
+    let clauses: Vec<&Clause> = CLAUSES
+        .iter()
+        .filter(|k| k.c == c)
+        .filter(|k| k.when == When::Always || out.clauses.contains(&k.when))
+        .collect();
     for k in clauses {
         let hc = clause_name(h, k.suffix);
         out.binders
@@ -122,9 +121,18 @@ pub(crate) fn assume((c, of): (&str, &str), h: &str, class: &str, out: &mut Link
     }
 }
 
+/// Which clauses the theorem of the C definition `c` takes beside those
+/// every theorem takes.
+pub(crate) fn taken(c: &Def) -> Vec<When> {
+    [(When::Leaves, c.ret == "M Agg"), (When::Frees, frees(c))]
+        .into_iter()
+        .filter_map(|(w, holds)| holds.then_some(w))
+        .collect()
+}
+
 /// Whether the C definition `c` frees a talloc context of its own that it
 /// handed to a function that asks the outside world.
-pub(crate) fn frees(c: &Def) -> bool {
+fn frees(c: &Def) -> bool {
     let body = &c.body;
     let own =
         body.contains(" ← Talloc.ta_new_context Ptr.null") && body.contains("Talloc.ta_free ");
