@@ -19,7 +19,7 @@ use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
     Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, errno, lean_files,
-    loops, sha256, taloop, views, walks,
+    loops, sha256, taloop, walks,
 };
 
 mod asprintf;
@@ -50,6 +50,7 @@ mod tree_args;
 mod tree_reads;
 mod trees;
 mod utf8;
+mod whole;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -874,6 +875,9 @@ impl Sides {
             let goal = self.closing_pair(&thm, c_def, &reached, &linked, &mut row);
             return (row, goal);
         }
+        if let Some(goal) = self.whole_goal(&thm, (c_def, r_def), &reached, &linked, &mut row) {
+            return (row, goal);
+        }
         let init = self.project.statics_init();
         let mut st = match self.statement(
             &thm,
@@ -1196,18 +1200,4 @@ fn args_of(st: &shape::Statement) -> Args {
     .into_iter()
     .find_map(|(holds, args)| holds.then_some(args))
     .unwrap_or(Args::Scalars)
-}
-
-impl Scripted {
-    /// `script`, which uses the theorems `summaries`: what they reach
-    /// stays folded, and their modules are imported.
-    fn of(script: String, summaries: &[calls::Summary]) -> Self {
-        let mut imports = views::imports(&script, summaries);
-        blocks::imports(&script, &mut imports);
-        Self {
-            script,
-            folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
-            imports,
-        }
-    }
 }

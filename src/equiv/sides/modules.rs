@@ -315,7 +315,11 @@ impl Sides {
     /// The text of the modules of this kind that a script imports, its own
     /// or a callee's, in the theorem's sources, with the modules they
     /// build on.
-    fn add_imported_modules(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+    pub(super) fn add_imported_modules(
+        &self,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
         // `LocalSlot` builds on `NullView`, whose text enters the key with
         // its own.
         if imports.contains(blocks::LOCAL_MODULE.0) {
@@ -561,6 +565,20 @@ impl Sides {
         imports.insert(self.project.strings_module());
         for text in parts.iter().map(|(_, t)| t).chain([&main]) {
             *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
+    }
+}
+
+impl Scripted {
+    /// `script`, which uses the theorems `summaries`: what they reach
+    /// stays folded, and their modules are imported.
+    pub(super) fn of(script: String, summaries: &[calls::Summary]) -> Self {
+        let mut imports = views::imports(&script, summaries);
+        blocks::imports(&script, &mut imports);
+        Self {
+            script,
+            folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
+            imports,
         }
     }
 }

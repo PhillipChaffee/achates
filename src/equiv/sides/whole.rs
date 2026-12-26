@@ -1,0 +1,193 @@
+//! Goals written out whole: a statement and a tactic for the functions
+//! whose arguments no template of [`super::shape`] states, or whose
+//! statement needs more than its arguments' types say (a member of the
+//! struct that the outside world changes, a table behind a pointer).
+//!
+//! A [`Whole`] takes a function by the types of its parameters in C and in
+//! the port and by the C side's operations ([`sims::ops`]), as the step
+//! templates do; the names of the locals, the constants and the functions
+//! called may be any. Its text has a mark for each name it takes from the
+//! two sides ([`Marks`]).
+
+use std::collections::BTreeSet;
+
+use super::{Def, Linked, Reached, Row, Sides, cache, calls, links, sha256, sims};
+use crate::equiv::prove::Goal;
+use crate::equiv::search::{CLoop, Reach};
+
+mod avio;
+
+/// One such goal.
+pub(super) struct Whole {
+    /// The C side's operations, in order.
+    ops: &'static str,
+    /// The types of the parameters in C, without the fuel.
+    c: &'static [&'static str],
+    /// The types of the port's parameters.
+    rust: &'static [&'static str],
+    /// The library's modules the text names, each with its file. What they
+    /// import enters the theorem's sources with them.
+    modules: &'static [(&'static str, &'static str)],
+    /// The text names the relations of the port's structs.
+    structs: bool,
+    /// The C side may compare two pointers, which the layout may answer.
+    adjacency: bool,
+    /// What the row says of the arguments and the result.
+    shape: &'static str,
+    /// What the theorem asks of its arguments, in words.
+    preconditions: &'static [&'static str],
+    /// The binders and the statement, from after the theorem's name.
+    statement: &'static str,
+    /// The proof.
+    tactic: &'static str,
+}
+
+const WHOLES: [Whole; 1] = [avio::WRITE];
+
+/// The names a text takes from the two sides: `@C@` and `@R@` the two
+/// functions, `@CR@` and `@RR@` their root namespaces, `@NS@` the namespace
+/// of the generated theorems, `@P0@`, `@P1@` .. the C side's parameters,
+/// `@<definition>@` the hypothesis of the contract that definition states,
+/// and `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
+/// the order of their first call.
+struct Marks(Vec<(String, String)>);
+
+impl Marks {
+    fn fill(&self, text: &str) -> Result<String, String> {
+        let mut out = text.to_owned();
+        for (mark, name) in &self.0 {
+            out = out.replace(&format!("@{mark}@"), name);
+        }
+        let left = out
+            .split('@')
+            .nth(1)
+            .filter(|_| out.matches('@').count() > 1);
+        left.map_or(Ok(out.clone()), |m| Err(format!("nothing for `{m}`")))
+    }
+}
+
+/// The types of the parameters of `d`, but for the fuel.
+fn types(d: &Def) -> impl Iterator<Item = &str> {
+    let types = d.params.iter().map(|(_, ty)| ty.as_str());
+    types.filter(|ty| *ty != "Nat")
+}
+
+/// The goal that takes the two functions, if one does.
+fn whole(c_def: &Def, r_def: &Def) -> Option<&'static Whole> {
+    let ops = sims::ops(&c_def.body);
+    WHOLES.iter().find(|w| {
+        w.c.iter().copied().eq(types(c_def))
+            && w.rust.iter().copied().eq(types(r_def))
+            && w.ops.split_whitespace().eq(ops.iter())
+    })
+}
+
+impl Sides {
+    /// The goal of `c_def` and `r_def` where one is written out whole for
+    /// them: `linked` is what the C side's instance arguments are. None
+    /// where none takes them, and no goal where one does and a name it needs
+    /// is not there, which `row` then says.
+    pub(super) fn whole_goal(
+        &self,
+        thm: &str,
+        (c_def, r_def): (&Def, &Def),
+        reached: &Reached,
+        linked: &Linked,
+        row: &mut Row,
+    ) -> Option<Option<(Goal, Reach)>> {
+        let w = whole(c_def, r_def)?;
+        let made = self.write_whole(w, thm, (c_def, r_def), reached, linked, row);
+        if let Err(why) = &made {
+            row.status = format!("no template yet: {why}");
+        }
+        Some(made.ok())
+    }
+
+    fn write_whole(
+        &self,
+        w: &Whole,
+        thm: &str,
+        (c_def, r_def): (&Def, &Def),
+        reached: &Reached,
+        linked: &Linked,
+        row: &mut Row,
+    ) -> Result<(Goal, Reach), String> {
+        let summaries = self.imported_steps(c_def, w.adjacency);
+        let mut marks = vec![
+            ("C".to_owned(), c_def.name.clone()),
+            ("R".to_owned(), r_def.name.clone()),
+            ("CR".to_owned(), self.own.root.clone()),
+            ("RR".to_owned(), self.project.r_root.clone()),
+            ("NS".to_owned(), self.project.namespace()),
+        ];
+        let params = c_def.params.iter().filter(|(_, ty)| ty != "Nat");
+        marks.extend(
+            params
+                .enumerate()
+                .map(|(i, (n, _))| (format!("P{i}"), n.clone())),
+        );
+        let contracts = linked.host.iter().chain(&linked.libc);
+        marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));
+        for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
+            if let Some(h) = summaries.iter().find(|h| h.is_of(n)) {
+                marks.push((format!("S{i}"), format!("h_{}", h.name)));
+            }
+        }
+        let marks = Marks(marks);
+        let tactic = marks.fill(w.tactic)?;
+        let haves: String = summaries.iter().map(|h| h.have(&[])).collect();
+        let text = format!(
+            "/-- `{}` and `{}`. Shape: {}. -/\ntheorem {thm} {} := by\n  TACTIC\n",
+            c_def.name,
+            r_def.name,
+            w.shape,
+            marks.fill(w.statement)?,
+        );
+        let (mut imports, mut sources) = (BTreeSet::new(), reached.sources.clone());
+        if !linked.host.is_empty() {
+            self.add_host(&reached.c, linked, &mut imports, &mut sources);
+        }
+        let named: Vec<String> = w.modules.iter().map(|(m, _)| (*m).to_owned()).collect();
+        let (dir, lib) = self.project.library();
+        for file in cache::imported(&dir, lib, &named).unwrap_or_default() {
+            let text = crate::fsx::read_to_string(&file).unwrap_or_default();
+            sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
+        imports.extend(named);
+        if w.structs {
+            let module = self.structs_text().unwrap_or_default();
+            sources = sha256::hex(format!("{sources}\n{module}").as_bytes());
+            imports.insert(self.project.structs_module());
+        }
+        for h in &summaries {
+            imports.extend(h.imports.iter().cloned());
+        }
+        self.add_imported_modules(&mut imports, &mut sources);
+        self.add_proved_texts(&imports, &mut sources);
+        let mut reach = reached.reach.clone();
+        reach.c_loop = CLoop::Template;
+        "generated".clone_into(&mut row.status);
+        row.theorem = Some(thm.to_owned());
+        row.shape = Some(w.shape.to_owned());
+        row.preconditions = w.preconditions.iter().map(|p| (*p).to_owned()).collect();
+        row.contracts.clone_from(&linked.contracts);
+        row.linked.clone_from(&linked.emitted);
+        row.stated = linked.stated;
+        let goal = Goal {
+            name: thm.to_owned(),
+            text: links::apply(&text, &c_def.name, linked),
+            unfold: vec![c_def.name.clone(), r_def.name.clone()],
+            sources,
+            script: Some(haves + &tactic),
+            transport: None,
+            imports: imports.into_iter().collect(),
+            prelude: None,
+            aux: None,
+        };
+        Ok((goal, reach))
+    }
+}
+
+#[cfg(test)]
+#[path = "whole_tests.rs"]
+mod tests;

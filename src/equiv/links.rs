@@ -734,8 +734,13 @@ impl<'a> Linker<'a> {
     }
 
     /// The contracts with the outside world a callee may take.
-    const fn host_calls(&self) -> &'static [HostCall] {
-        if self.errno { errno::CALLS } else { HOST }
+    fn host_calls(&self) -> impl Iterator<Item = &'static HostCall> {
+        let (own, more) = if self.errno {
+            (errno::CALLS, [].as_slice())
+        } else {
+            (HOST, net::CALLS)
+        };
+        own.iter().chain(more)
     }
 
     /// The linker whose Rust side has the definitions `rust` names, under
@@ -860,7 +865,7 @@ impl<'a> Linker<'a> {
         // The world's contract comes before an emitted definition: the
         // world keeps what that definition reads in the model's memory
         // (`mp_cancel_test`'s flag).
-        let host = self.host_calls().iter().position(|h| h.c == c_name);
+        let host = self.host_calls().position(|h| h.c == c_name);
         if let (Some(host), true) = (host, self.world.is_some()) {
             return Ok(leaf(Leaf::Host {
                 class,
@@ -1051,7 +1056,7 @@ impl<'a> Linker<'a> {
                 root,
                 host,
             } => {
-                if let Some(hc) = self.host_calls().get(*host) {
+                if let Some(hc) = self.host_calls().nth(*host) {
                     let h = self.name(binder, root);
                     assume::host(hc, class, root, &h, self.world.as_ref(), out);
                 }
@@ -1123,6 +1128,10 @@ pub(crate) use apply::apply;
 #[path = "links_clause.rs"]
 mod clause;
 pub(crate) use clause::clause_name;
+
+#[path = "links_net.rs"]
+mod net;
+pub(crate) use net::MODULE as AVIO;
 
 #[path = "links_libc.rs"]
 mod libc;
