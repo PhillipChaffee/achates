@@ -829,14 +829,14 @@
       ]
     },
     "mp_split_proto": {
-      "key": "8ac957cd71146daeb823813bf08fc157d505bb76539861af6bddea1e72816f56",
+      "key": "c71c4d633331d79319814e770cc5854d61db586b70e2c845b6639fe9295262cf",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2608672,
-          "seconds": 233.3,
+          "heartbeats": 617373,
+          "seconds": 49.6,
           "result": "proved"
         }
       ],
@@ -987,16 +987,16 @@
       "axioms": "'Equiv.StreamGen.resize_append' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "ring_copy": {
-      "key": "9d7bac67ac091faa83cffcc377e4ad3a1e06ffe151c1c188b48f17463e127735",
+      "key": "ccdd6242b2cee92868e77de47cd5aca2188e9a19ee0b4e238adfd2e9ecc5fe6b",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3036716 kB\n/root/.local/lean/bin/lean: line 33: 25237 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3009824 kB\n/root/.local/lean/bin/lean: line 33: 14922 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 228.4,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3036716 kB\n/root/.local/lean/bin/lean: line 33: 25237 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 218.5,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3009824 kB\n/root/.local/lean/bin/lean: line 33: 14922 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1201,14 +1201,14 @@
       ]
     },
     "stream_drop_buffers": {
-      "key": "74db34c289cae77d560aeaafb1d6f23c215d9d4982382bd90f432406823bfddf",
+      "key": "7034b5b3892d3cd8bf70ece03c03e4ff5e86b9f1025f508778ddcb9ebe71788e",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2607147,
-          "seconds": 241.1,
+          "heartbeats": 2607148,
+          "seconds": 189.7,
           "result": "proved"
         }
       ],
@@ -1230,7 +1230,7 @@
       ]
     },
     "stream_file_fill_buffer": {
-      "key": "98afe4b13d0889159905edb2a4d0bbdf2b61217bc3346938c16ebc212ed4b631",
+      "key": "17ba3d504d9093e8fdd0e8c61db21be2c233f32e0fbd9ff59a0aa3ff52438ce1",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1238,7 +1238,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4005605,
-          "seconds": 238.6,
+          "seconds": 184.3,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1492,7 +1492,7 @@
       ]
     },
     "stream_read_partial": {
-      "key": "ca80873b8b65db78e8fa6906d70ec55099014226019f704c45659905bd21bde5",
+      "key": "97c7a1796a762e7bbb98f684e31de9d9d680bcc9dd1d26f8d752cae9ba6b3eb6",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1500,7 +1500,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4005928,
-          "seconds": 296.5,
+          "seconds": 216.3,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1537,21 +1537,21 @@
       ]
     },
     "stream_rebase_position": {
-      "key": "12c784b78fdd7d46d6a515d9319477944d3dd525b629ca917453e4cce52708ec",
+      "key": "08b54bce10fe5cc0d98f9077e01a16188e77e079e7d65a1fc3839cf2f81b9c53",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2672011,
-          "seconds": 224.7,
+          "heartbeats": 2672012,
+          "seconds": 195.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_rebase_position' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_resize_buffer": {
-      "key": "0368fc170d6f8b6ce9c379d4f6477e52d3b9a1e974a02d07e01bf718ca8be97c",
+      "key": "099034163b2d8c6194fff53b38305eff15c844b11d297416418b94334d1b1294",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1559,7 +1559,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4006482,
-          "seconds": 326.0,
+          "seconds": 239.3,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1655,14 +1655,14 @@
       ]
     },
     "stream_slice_get_size": {
-      "key": "e860ce14822c865c111b51da32043f6a74cd41b9c26273a1c901547d0dcc6cb7",
+      "key": "488a34788140e8ea05585a6e4f87a280148e5e601693a7737b9aaec04cc40ee7",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 2136037,
-          "seconds": 317.2,
+          "seconds": 211.4,
           "result": "proved"
         }
       ],
