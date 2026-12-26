@@ -22,9 +22,11 @@ block it was (`Moved.same`).
 namespace Equiv
 open Achates
 
-/-- The bytes of a memory by block and offset: `n` from byte `o` of `b`. -/
-def Span (b : Nat) (o : Int) (n : Nat) : Nat → Nat → Prop :=
-  fun i j => i = b ∧ o ≤ j ∧ (j : Int) < o + n
+/-- The bytes of a memory by block and offset: the `n` at `p`. -/
+def Span (p : Ptr) (n : Nat) : Nat → Nat → Prop :=
+  fun i j => match p with
+    | .obj b o => i = b ∧ o ≤ j ∧ (j : Int) < o + n
+    | _ => False
 
 /-- No byte. -/
 def Nowhere : Nat → Nat → Prop := fun _ _ => False
@@ -152,11 +154,11 @@ theorem Moved.same (h : Moved m m' A A' W) {i : Nat} (hi : i < m.blocks.size) (h
 
 theorem moved_unchangedIn {b : Nat} {o : Int} {n : Nat} (h : UnchangedIn m m' [(.obj b o, n)])
     (A : List Nat) (hA : ∀ i ∈ A, i < m.blocks.size) (hb : b ∉ A) :
-    Moved m m' A A (Span b o n) := by
+    Moved m m' A A (Span (.obj b o) n) := by
   have hold : ∀ i (h : i < m.blocks.size), ∃ blk', m'.blocks[i]? = some blk' ∧
       { blk' with data := m.blocks[i].data } = m.blocks[i] ∧
       blk'.data.size = m.blocks[i].data.size ∧
-      ∀ j : Nat, ¬ Span b o n i j → blk'.data[j]? = m.blocks[i].data[j]? := by
+      ∀ j : Nat, ¬ Span (.obj b o) n i j → blk'.data[j]? = m.blocks[i].data[j]? := by
     intro i hi
     obtain ⟨blk', h1, h2, h3, h4⟩ := h.2.1 i hi
     refine ⟨blk', h1, h2, h3, fun j hj => h4 j ?_⟩
