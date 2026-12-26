@@ -179,9 +179,9 @@ impl Sides {
     /// The value of each instance binder of `c`, whose values the linker
     /// made `linked`. Of the functions a client's callbacks may be, only a
     /// backend's own knows anything.
-    fn owned_values(&self, c: &Def, linked: &Linked, backend: &Option<Backend>) -> Vec<Value> {
+    fn owned_values(&self, c: &Def, linked: &Linked, backend: Option<&Backend>) -> Vec<Value> {
         let mut binders = linked.binders.clone();
-        if backend.as_ref().is_some_and(|b| !b.wraps) {
+        if backend.is_some_and(|b| !b.wraps) {
             binders.extend(linked.callbacks.iter().map(|k| k.binder.clone()));
         }
         let mut used = BTreeSet::new();
@@ -205,13 +205,10 @@ impl Sides {
                 match target {
                     Some((m, v)) if used.contains(m) => Value::Backend(m.to_owned(), v),
                     Some(_) => Value::Taken(full, None),
-                    None => match given.get(i).filter(|v| *v != "_") {
-                        Some(v) => Value::Given(v.clone()),
-                        None => {
-                            let contract = contract(&binders, &full);
-                            Value::Taken(full, contract)
-                        }
-                    },
+                    None => given.get(i).filter(|v| *v != "_").map_or_else(
+                        || Value::Taken(full.clone(), contract(&binders, &full)),
+                        |v| Value::Given(v.clone()),
+                    ),
                 }
             })
             .collect()
@@ -236,7 +233,7 @@ impl Sides {
             shape,
             root: &self.project.r_root,
             init: self.project.statics_init(),
-            values: self.owned_values(c, linked, &backend),
+            values: self.owned_values(c, linked, backend.as_ref()),
             ask: self.ring_ask(&c.name),
             backend,
         };

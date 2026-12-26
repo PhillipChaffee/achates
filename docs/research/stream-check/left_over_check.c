@@ -14,7 +14,7 @@
    The check reads files with that many bytes (sparse ones, that take no
    room on the disk) for partial reads, each in a process of its own that an
    alarm ends after 5 seconds, and compares whether it ended with what
-   `LeftOver` says. The sizes around 2^32 and 2^33 are both there. A size
+   `LeftOver` says. The sizes around 2^31, 2^32 and 2^33 are there. A size
    whose low 32 bits are a negative `int` is one more case: mpv asks for an
    allocation of nearly 2^64 bytes, gets none and aborts. That ends the
    program, so `LeftOver` does not speak of it; `AsksRoom` leaves it out.
@@ -25,6 +25,10 @@
         $B/libmpv.a @$B/harness-link.rsp
      ./left_over_check
    It prints:
+     2^31 - 2: returns
+     2^31 - 1: aborts
+     2^31 + 0: aborts
+     2^31 + 1: aborts
      2^32 - 2: aborts
      2^32 - 1: never ends
      2^32 + 0: never ends
@@ -33,7 +37,7 @@
      2^33 - 1: never ends
      2^33 + 0: never ends
      2^33 + 1: returns
-     8 sizes, 0 differ
+     12 sizes, 0 differ
    and exits 0. Built with -DPLANT, `LeftOver` leaves out only the multiples
    of 2^32: 2 sizes differ, and it exits 1. */
 #include <signal.h>
@@ -85,7 +89,7 @@ static int ended_by(int64_t size, int max) {
 
 int main(void) {
     int n = 0, differ = 0;
-    for (int e = 32; e <= 33; e++) {
+    for (int e = 31; e <= 33; e++) {
         for (int k = -2; k <= 1; k++) {
             int64_t size = ((int64_t)1 << e) + k;
             int by = ended_by(size, 100000);

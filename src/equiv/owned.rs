@@ -712,10 +712,9 @@ impl Form<'_> {
             "`K` holds the C side's statics, as its initializers leave them, and the strings the \
              streams point to"
                 .to_owned(),
-            format!(
-                "`v_s.requested_buffer_size` is one the C model can allocate a ring for \
-                 (`Equiv.RingAsk`)"
-            ),
+            "`v_s.requested_buffer_size` is one the C model can allocate a ring for \
+             (`Equiv.RingAsk`)"
+                .to_owned(),
         ];
         if let Some(b) = &self.backend {
             out.push(format!(
@@ -818,13 +817,10 @@ impl Form<'_> {
         let tables = self.tables().unwrap_or_default();
         let text = self.shape.text().unwrap_or(RUN).replace("BACK\n", &back);
         for word in words(&text) {
-            let word = match word.strip_prefix("PORT_") {
-                Some(helper) => {
-                    let _ = write!(out, "{}_", self.r.name);
-                    helper
-                }
-                None => word,
-            };
+            let word = word.strip_prefix("PORT_").map_or(word, |helper| {
+                let _ = write!(out, "{}_", self.r.name);
+                helper
+            });
             out.push_str(match word {
                 "PORT" => &self.r.name,
                 "INIT" => &self.init,
