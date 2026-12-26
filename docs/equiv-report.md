@@ -127,30 +127,30 @@ name `stream_read_complete`'s loop on the port's side
 
 | Theorem | Heartbeats of 8,000,000 | Seconds |
 | --- | ---: | ---: |
-| `ring_copy` | 51,848 | 6.9 |
-| `stream_resize_buffer` | 388,185 | 27.2 |
-| `stream_read_unbuffered` | 11,041 | 4.2 |
-| `stream_read_more` | 322,237 | 34.8 |
-| `stream_read_partial` | 42,954 | 6.9 |
-| `stream_read_char_fallback` | 29,458 | 6.1 |
-| `stream_read` | 48,242 | 9.3 |
-| `stream_peek` | 12,975 | 4.7 |
-| `stream_read_peek` | 9,431 | 3.7 |
-| `stream_write_buffer` | 43,972 | 4.8 |
-| `stream_skip_read` | 51,375 | 7.9 |
-| `stream_seek_unbuffered` | 231,754 | 27.1 |
-| `stream_seek` | 800,258 | 68.4 |
-| `stream_seek_skip` | 60,172 | 10.3 |
-| `stream_skip_bom` | 129,949 | 35.1 |
-| `stream_read_complete` | 189,703 | 17.4 |
-| `stream_aes_ctr.c`'s `seek` | 14,128 | 5.9 |
-| `stream_cb.c`'s `fill_buffer` | 20,881 | 3.3 |
-| `stream_concat.c`'s `fill_buffer` | 83,043 | 11.7 |
-| `stream_concat.c`'s `seek` | 68,767 | 8.8 |
-| `stream_file.c`'s `fill_buffer` | 451,308 | 32.4 |
-| `stream_lavf.c`'s `fill_buffer` | 10,272 | 3.2 |
-| `stream_slice.c`'s `fill_buffer` | 69,104 | 12.5 |
-| `stream_slice.c`'s `seek` | 21,093 | 6.1 |
+| `ring_copy` | 51,848 | 5.4 |
+| `stream_resize_buffer` | 388,185 | 24.0 |
+| `stream_read_unbuffered` | 11,041 | 3.0 |
+| `stream_read_more` | 322,237 | 22.8 |
+| `stream_read_partial` | 42,954 | 5.1 |
+| `stream_read_char_fallback` | 29,458 | 4.2 |
+| `stream_read` | 48,243 | 6.0 |
+| `stream_peek` | 12,975 | 3.7 |
+| `stream_read_peek` | 9,431 | 3.9 |
+| `stream_write_buffer` | 43,972 | 5.2 |
+| `stream_skip_read` | 51,375 | 5.8 |
+| `stream_seek_unbuffered` | 231,754 | 21.5 |
+| `stream_seek` | 800,258 | 55.0 |
+| `stream_seek_skip` | 60,172 | 7.3 |
+| `stream_skip_bom` | 129,949 | 23.4 |
+| `stream_read_complete` | 189,703 | 15.5 |
+| `stream_aes_ctr.c`'s `seek` | 14,128 | 4.3 |
+| `stream_cb.c`'s `fill_buffer` | 20,881 | 4.2 |
+| `stream_concat.c`'s `fill_buffer` | 83,043 | 8.8 |
+| `stream_concat.c`'s `seek` | 68,767 | 9.3 |
+| `stream_file.c`'s `fill_buffer` | 451,308 | 31.7 |
+| `stream_lavf.c`'s `fill_buffer` | 10,272 | 2.8 |
+| `stream_slice.c`'s `fill_buffer` | 69,104 | 7.9 |
+| `stream_slice.c`'s `seek` | 21,093 | 5.4 |
 
 **The hypotheses, and their checks.** In plain words:
 
@@ -200,12 +200,15 @@ other 27 paired functions have no statement; `equiv/stream/summary.txt`
 gives the reason for each.
 
 **Checks.** A full search of `stream/` and one of `misc/` on the merge
-with the json round, then a second of both that took every result from the
-cache and changed nothing. The axioms of each of the 235 proofs
-are the three above, and no generated file has a `sorry`. The code gates
-pass. So do the hygiene gates, but for the link check, which GitHub
-answers with 403 here. The checkers in the table ran with 0 differences,
-and each of their planted bugs was found.
+with the json round, then a second of both that took every result from
+the cache and changed nothing. `lake build Equiv StreamEquiv` checks
+every module, and Lake then finds all of them up to date. It first found
+four names that two library modules declared, one of them this round's
+each time. This round's have other names now. The axioms of each of the
+235 proofs are the three above, and no generated file has a `sorry`. The
+code gates pass. So do the hygiene gates, but for the link check, which
+GitHub answers with 403 here. The checkers in the table ran with 0
+differences, and each of their planted bugs was found.
 
 ## Status after the json round: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
 
