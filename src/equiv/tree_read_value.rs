@@ -290,7 +290,11 @@ pub(crate) fn aux(
     v: &Values,
     (eat, space): (&str, &str),
 ) -> String {
-    let under = |have: &str| have.lines().map(|l| format!("  {l}\n")).collect::<String>();
+    let under = |have: &str| {
+        have.lines()
+            .flat_map(|l| ["  ", l, "\n"])
+            .collect::<String>()
+    };
     let mut p = vec![("@HAVEEAT@", under(eat)), ("@HAVEWS@", under(space))];
     p.extend(pairs(thm, tree, n, v));
     format!("{STEP_BUDGET}{}", fill(STEPS, &p))

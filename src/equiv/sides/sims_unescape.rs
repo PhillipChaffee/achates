@@ -10,14 +10,14 @@
 use super::{Site, Takes, Template, ops, script};
 use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
-use crate::equiv::ended::with_nul;
+use crate::equiv::ended::{ESCAPES, with_nul};
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::shape::{Passed, Statement};
 use crate::equiv::sides::{Sides, short_name};
 
 /// The module of the template's facts and tactics, and its file.
-pub(crate) const MODULE: (&str, &str) = ("Equiv.SimUnescape", "Equiv/SimUnescape.lean");
+pub(crate) const MODULE: (&str, &str) = (ESCAPES, "Equiv/SimUnescape.lean");
 
 /// What the C side does: the work, and where it returned true and left the
 /// buffer a view, a copy of the view's bytes.

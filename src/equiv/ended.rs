@@ -1,13 +1,27 @@
 //! The NUL that `bstr_xappend` leaves after the bytes of a talloc buffer
 //! (`Equiv/TaEnded.lean`), said of a callee that grows such a buffer. The
-//! theorems that `achates equiv` proves do not say it; a script that needs
-//! it states the callee's theorem again with it ([`with_nul`]), and the
-//! theorems the callee's own script uses, and proves them there by their
-//! own scripts.
+//! theorems that `achates equiv` proves do not say it, but for that of a
+//! function that reads escapes ([`stated`]), whose caller hands the bytes on
+//! as a C string. Its script states the theorems of its callees again with
+//! the NUL ([`with_nul`]), and proves them there by their own scripts.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use crate::equiv::calls::Summary;
+
+/// The module of the script of a function that reads escapes into a buffer.
+pub(crate) const ESCAPES: &str = "Equiv.SimUnescape";
+
+/// The statement `text` of a theorem whose script imports `imports`: with the
+/// NUL, if the script is that of a function that reads escapes.
+pub(crate) fn stated(text: String, imports: &BTreeSet<String>) -> String {
+    if imports.contains(ESCAPES) {
+        ended(&text)
+    } else {
+        text
+    }
+}
 
 /// The callee's theorem `h`, and those its proof states, with the fact that
 /// a NUL follows the bytes of the buffer if one did before the call.

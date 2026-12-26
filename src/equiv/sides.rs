@@ -1013,7 +1013,7 @@ impl Sides {
                 t
             });
         self.add_asserts(&unfold, &mut imports, &mut sources);
-        let text = links::apply(&st.text, &c_def.name, linked);
+        let text = super::ended::stated(links::apply(&st.text, &c_def.name, linked), &imports);
         if linked.stated {
             self.add_contract_modules(&text, &mut imports, &mut sources);
         }

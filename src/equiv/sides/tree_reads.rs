@@ -8,7 +8,6 @@ use std::collections::BTreeSet;
 use super::trees::TREE_LIBRARY;
 use super::{Def, Reached, Row, Sides, lean, sha256, short_name, sims};
 use crate::equiv::calls::{self, Summary};
-use crate::equiv::ended::with_nul;
 use crate::equiv::links::{self, Linked};
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
@@ -28,7 +27,7 @@ fn without(c: &Def, other: &str) -> Def {
     let call = format!("{} fuel ", short_name(other));
     let body = c.body.lines().filter(|l| !l.contains(&call));
     Def {
-        body: body.map(|l| format!("{l}\n")).collect(),
+        body: body.flat_map(|l| [l, "\n"]).collect(),
         ..c.clone()
     }
 }
@@ -67,7 +66,10 @@ impl Sides {
         let quoted = tree_read::quoted(&ops);
         let mut summaries = self.imported_steps(c_def, quoted);
         let mut more = More::default();
-        let mut linked = Linked::default();
+        let mut linked = Linked {
+            head: c_def.name.clone(),
+            ..Linked::default()
+        };
         if quoted {
             linked = self.link(c_def, None)?;
             let (escape, rust) = self.escapes(c_def)?;
@@ -155,13 +157,20 @@ impl Sides {
     }
 
     /// The theorem of the function `c` that reads escapes into a talloc
-    /// buffer, with the NUL after the buffer's bytes (`ended::with_nul`),
-    /// proved by its own script, whose modules it takes along.
+    /// buffer, as it is stated, with the NUL after the buffer's bytes
+    /// (`ended::stated`): by its module where that states it so, else proved
+    /// again by its own script, whose modules it takes along.
     fn ended(&self, c: &Def) -> Result<Summary, String> {
         let none = || format!("no theorem to use as a step for `{}`", c.name);
-        let mut h = with_nul(self.summary(&c.name, true).ok_or_else(none)?);
-        let goal = self.emitted.get(&c.name).and_then(|e| self.pair(e).1);
-        h.imports.extend(goal.ok_or_else(none)?.0.imports);
+        let mut h = self.summary(&c.name, true).ok_or_else(none)?;
+        if let Some((_, modules, _)) = self.callee_have(&c.name, true) {
+            let ns = self.project.namespace();
+            h.tactic = format!("apply {ns}.{} <;> assumption", h.name);
+            h.imports.extend(modules);
+        } else {
+            let goal = self.emitted.get(&c.name).and_then(|e| self.pair(e).1);
+            h.imports.extend(goal.ok_or_else(none)?.0.imports);
+        }
         Ok(h)
     }
 

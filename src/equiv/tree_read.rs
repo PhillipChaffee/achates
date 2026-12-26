@@ -8,6 +8,8 @@
 //! `Equiv/Read.lean`), so that a reader's theorem is the step of the
 //! reader that calls it. A tactic is chosen by the steps of the C side.
 
+use std::fmt::Write as _;
+
 use super::lean::Def;
 use super::tree::Tree;
 
@@ -194,16 +196,17 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names, more: &More) -> Strin
     }
     let (mut args, mut port, mut written) = (String::new(), String::new(), String::new());
     if let (Some(depth), Some((init, _))) = (&more.depth, &more.escapes) {
-        let e = ERRNO;
-        heaps.push_str(&format!(
-            " ({depth} : Achates.I32) ({e} : Achates.Ptr) (h_{e} : Equiv.Host.Writable m {e} 4 4) \
-             (h_{e}_heap : Equiv.NotStatic {init} {e}) \
-             (h_{e}_{d} : Equiv.ApartAt {e} 4 {d} {size}) (h_{e}_{s} : Equiv.ApartAt {e} 4 {s} 8) \
-             (h_{e}_text : Equiv.ApartAt {e} 4 {text} (s_{s}.length + 1))"
-        ));
+        let err = ERRNO;
+        let _ = write!(
+            heaps,
+            " ({depth} : Achates.I32) ({err} : Achates.Ptr) (h_{err} : Equiv.Host.Writable m {err} 4 4) \
+             (h_{err}_heap : Equiv.NotStatic {init} {err}) \
+             (h_{err}_{d} : Equiv.ApartAt {err} 4 {d} {size}) (h_{err}_{s} : Equiv.ApartAt {err} 4 {s} 8) \
+             (h_{err}_text : Equiv.ApartAt {err} 4 {text} (s_{s}.length + 1))"
+        );
         args = format!(" {depth}");
         port = format!(" (Equiv.i32 {depth})");
-        written = format!("({e}, 4)");
+        written = format!("({err}, 4)");
     }
     format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\

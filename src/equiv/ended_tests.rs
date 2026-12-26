@@ -36,3 +36,10 @@ fn the_theorems_the_callee_s_proof_states_say_it_too() {
         assert!(!t.contains("Equiv.TaFresh m"), "{t}");
     }
 }
+
+#[test]
+fn the_theorem_of_a_function_that_reads_escapes_says_it_itself() {
+    let with = |m: &str| stated(GROWN.to_owned(), &BTreeSet::from([m.to_owned()]));
+    assert!(with(ESCAPES).contains("Equiv.TaFreshEnd m m' q_s"));
+    assert_eq!(with("Equiv.SimEscape"), GROWN);
+}
