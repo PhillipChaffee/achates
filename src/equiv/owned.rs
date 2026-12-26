@@ -318,6 +318,18 @@ pub(crate) fn calls(c: &Def, f: &str) -> bool {
     c.body.contains(&format!(".{f} fuel "))
 }
 
+/// Whether the form has a value for each parameter of the port's function
+/// `r`: the world, the struct, a slice of bytes or a number.
+pub(crate) fn takes_only_streams(r: &Def) -> bool {
+    r.params.iter().all(|(_, t)| {
+        t.contains("host.Host H")
+            || matches!(
+                t.as_str(),
+                "H" | "stream_h.Stream" | "Slice Std.U8" | "Std.I32" | "Std.I64"
+            )
+    })
+}
+
 /// The parameter of `c` that it hands on, as it is, as the first number of
 /// the call of `f`.
 pub(crate) fn handed<'a>(c: &'a Def, f: &str) -> Option<&'a str> {
@@ -862,3 +874,7 @@ fn field(variant: &str) -> String {
         .map(|f| f.to_lowercase().chain(c).collect())
         .unwrap_or_default()
 }
+
+#[cfg(test)]
+#[path = "owned_tests.rs"]
+mod tests;

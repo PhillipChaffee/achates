@@ -112,6 +112,10 @@ impl Sides {
 
     fn find_shape(&self, lean_name: &str) -> Option<Shape> {
         let ring = self.ring_of(lean_name)?;
+        let (_, _, rust) = self.names_of(self.emitted.get(lean_name)?)?;
+        if !owned::takes_only_streams(self.r_defs.get(&rust)?) {
+            return None;
+        }
         let c = self.c_defs.get(lean_name)?;
         let members = self.members_called(c);
         let called: Vec<Shape> = self
@@ -352,3 +356,7 @@ fn contract(binders: &[String], class: &str) -> Option<String> {
             .replace(" cbs ", " wd.cbs ")
     })
 }
+
+#[cfg(test)]
+#[path = "owned_tests.rs"]
+mod tests;
