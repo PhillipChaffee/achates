@@ -24,42 +24,54 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 119 of 122 proved in `misc/`, 76 of 114 in `stream/`
+## Status now: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
 
 This round, json (`equiv-json`, from the tree3 round, 3e3f087, merged
-with main at the escape2 round, 74909a7, before its last searches), took
-`misc/json.c`: first its five writers, then its reader. All nine
-functions are proved: `write_json_str`, `json_append`,
-`json_append_str`, `json_write`, `json_write_pretty`, `read_id`,
-`read_str`, `read_sub` and `json_parse`. Eight of them had no statement
-before. `misc/` is at 119 of 122 generated theorems (119 of the 127
-functions paired with a Rust function), `stream/` at 76 of 114 (76
-of 147). The port is not changed (rmpv 6d234bf). No theorem proved
-before is lost, and no proof depends on an axiom other than `propext`,
-`Classical.choice` and `Quot.sound`.
+with main at the escape2 round, 74909a7, and after the urls round,
+before its last searches), took `misc/json.c`: first its five writers,
+then its reader. All nine functions are proved: `write_json_str`,
+`json_append`, `json_append_str`, `json_write`, `json_write_pretty`,
+`read_id`, `read_str`, `read_sub` and `json_parse`. Eight of them had no
+statement before. `misc/` is at 119 of 122 generated theorems (119 of
+the 127 functions paired with a Rust function), `stream/` at 92 of 121
+(92 of 148). The port is not changed (rmpv 6d234bf). One statement that
+was proved before changed: `mp_append_escaped_string`'s, which says one
+fact more ("The NUL that the reader of escapes leaves", below). No
+theorem proved before is lost, and no proof depends on an axiom other
+than `propext`, `Classical.choice` and `Quot.sound`.
 
-| Selection | Tree3 round (main, 3e3f087) | Escape2 round | Now | Now, of the paired functions |
+| Selection | Tree3 round (3e3f087) | Urls round (main) | Now | Now, of the paired functions |
 | --- | ---: | ---: | ---: | ---: |
 | `misc/` | 106 of 114 | 110 of 114 | 119 of 122 | 119 of 127 |
-| `stream/` | 75 of 114 | 76 of 114 | 76 of 114 | 76 of 147 |
+| `stream/` | 75 of 114 | 92 of 121 | 92 of 121 | 92 of 148 |
 
-**What the writers' theorems leave out.** The tree that `json_append`,
-`json_append_str`, `json_write` and `json_write_pretty` write must hold
-no `double` that is a NaN with its sign bit set (`Equiv.Json.Printed`).
-C prints `-nan` for one, and the C model's `double` has one NaN, without
-a sign, so the model prints `nan` for it. Every other `double` is in the
-theorem, the other NaNs and both infinities among them. And the theorems
-do not say that a NUL follows the text in the buffer, although mpv's
-code writes one after every append: the theorem of `bstr_xappend` does
-not say so, and theirs rest on it.
+**What each theorem leaves out**, or takes from a contract:
 
-**What the readers' theorems leave out.** Where the call returns -1,
-the theorems say that the text, the cursor and the memory around are as
-the port has them, and nothing of the node: `json.h` says that it is
-invalid then. They say of each new allocation that it is a talloc
-allocation, and not whose child it is, as the frames of the talloc
-buffers before them. And the C model's one NaN stands for every NaN
-that `strtod` may give.
+| Theorem | Values it leaves out | Sizes it assumes | What it does not say | Contracts |
+| --- | --- | --- | --- | --- |
+| `write_json_str` | none | the string is shorter than 1 MiB, the buffer than 2 MiB before and after | whether a NUL follows the buffer's bytes | `vsnprintf` |
+| `json_append` | a tree that holds a NaN with its sign bit set | the text that it appends is shorter than 1 MiB, the buffer than 2 MiB before and after | the same | `vsnprintf` |
+| `json_append_str`, `json_write`, `json_write_pretty` | the same as `json_append` | the same as `json_append` | the same | `vsnprintf` |
+| `read_id` | none | the text is shorter than 1 MiB | where it returns -1, what the node holds; whose child a new allocation is | none |
+| `read_str` | none | the text is shorter than 1 MiB; no string in it with an escape gives 2 MiB or more (`Equiv.Read.EscapeRoom`) | the same as `read_id` | `av_log2`, `strtoll` |
+| `read_sub`, `json_parse` | none; but which NaN `strtod` gives is lost, as the C model has one | the same as `read_str` | the same as `read_id` | `av_log2`, `strtoll`, and `errno` after `strtoll` and after `strtod` |
+| `mp_append_escaped_string` (the escape2 round's, stronger now) | a buffer without an allocation, where the string has no escape before its closing quote: C leaves a view there, not a copy | the buffer is shorter than 2 MiB before and after | nothing new | `av_log2`, `strtoll` |
+
+*The NaN.* C prints `-nan` for a NaN whose sign bit is set, and the C
+model's `double` has one NaN, without a sign, so the model prints `nan`
+for it (`Equiv.Json.Printed`). Every other `double` is in the theorems,
+the other NaNs and both infinities among them.
+
+*The sizes* are the C model's: it refuses an allocation of 64 MiB or
+more.
+
+*The NUL after a writer's text.* mpv's code writes one after every
+append. The theorem of `bstr_xappend` does not say so, and the writers'
+rest on it.
+
+*The node where a reader returns -1.* `json.h` says that it is invalid
+then. The theorems say that the text, the cursor and the memory around
+it are as the port has them.
 
 **What closed.** The figures are those of this round's full search of
 `misc/` (`--prove`, `--jobs 1`). The heartbeats are the sum over the
