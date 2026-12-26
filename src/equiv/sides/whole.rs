@@ -21,6 +21,7 @@ use crate::equiv::tree_map_add;
 mod avio;
 mod ctr;
 mod icy;
+mod tags;
 
 /// One such goal.
 pub(super) struct Whole {
@@ -47,12 +48,13 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 5] = [
+const WHOLES: [Whole; 6] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
     icy::ADD_HEADER,
     icy::PROCESS,
+    tags::SET,
 ];
 
 /// The names a text takes from the two sides: `@C@` and `@R@` the two
@@ -60,7 +62,8 @@ const WHOLES: [Whole; 5] = [
 /// of the generated theorems, `@P0@`, `@P1@` .. the C side's parameters,
 /// `@<definition>@` the hypothesis of the contract that definition states,
 /// `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
-/// the order of their first call, `@B0@`, `@B1@` .. the same with the block
+/// the order of their first call, `@U0@`, `@U1@` .. the definitions those
+/// theorems' own proofs unfold, `@B0@`, `@B1@` .. the same with the block
 /// of the view each returns ([`blocks::with_block`]), and `@E0@`, `@E1@` .. those of the
 /// functions of the first selection it calls, in that order too, and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
@@ -242,6 +245,7 @@ impl Sides {
                     *h = blocks::with_block(h);
                 }
                 marks.push((format!("S{i}"), format!("h_{}", h.name)));
+                marks.push((format!("U{i}"), h.unfold.join(", ")));
                 marks.push((format!("B{i}"), format!("h_{}", h.name)));
             }
         }

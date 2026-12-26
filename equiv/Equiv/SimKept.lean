@@ -90,7 +90,7 @@ theorem St.kept (hS : St (Keeping par rs m n) k fr M) {b : Nat} {bs : List Aenea
     (h : (b, bs) ∈ rs) : Region M (.obj b 0) bs := (hS.world.kept _ h).2
 
 /-- A member of a struct of the caller's: its address, and a read of it. -/
-theorem St.member {W : Mem → Prop} [Quiet W m] (hS : St W k fr M) {b : Nat} {o : Int} {α : Type}
+theorem St.field_at {W : Mem → Prop} [Quiet W m] (hS : St W k fr M) {b : Nat} {o : Int} {α : Type}
     [CVal α] {x : α} (h : FieldIs m (.obj b 0) o α x) :
     (Ptr.add (.obj b 0) 1 o).run M = .ok (.obj b o, M) ∧
       (Mem.load α (.obj b o)).run M = .ok (x, M) := by
@@ -338,7 +338,7 @@ theorem St.addr {W : Mem → Prop} [Quiet W m] (hS : St W k fr M) {b : Nat} {o :
   simpa only [Nat.cast_one, Int.mul_one, Int.zero_add] using this
 
 /-- A part of a slot, for a read or a write. -/
-theorem accessOk_part {b : Nat} {o : Int} {n al : Nat} {w : Bool} (h : AccessOk m b o n al w)
+theorem accessOk_sub {b : Nat} {o : Int} {n al : Nat} {w : Bool} (h : AccessOk m b o n al w)
     (k n' al' : Nat) (hkn : k + n' ≤ n) (hal : al' ≤ 1 ∨ (1 < al ∧ al' ∣ al ∧ al' ∣ k)) :
     AccessOk m b (o + k) n' al' w := by
   have h2 := Tree.accessOk_slot (k := (k : Int)) (n' := n') (al' := al') h (by omega) (by omega)
@@ -439,6 +439,17 @@ theorem St.left_kept {α γ : Type} {R : α → Mem → γ → Prop} {a : α} {r
   subst hps
   obtain ⟨M', hrun, hG, hsame⟩ := hS.pop_kept hk hc
   exact ⟨y, hr, M', hrun, h M' hG hsame⟩
+
+/-- A C string of a vector's bytes, read through the vector's slice. -/
+theorem cstr_deref {m : Achates.Mem} {p : Achates.Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    (h : IsCStr m p v.slice) : IsCStr m p (Aeneas.Std.alloc.vec.Vec.deref v) := by
+  have e : (Aeneas.Std.alloc.vec.Vec.deref v).val = v.val := by
+    simp only [Aeneas.Std.alloc.vec.Vec.deref, Aeneas.Std.Slice.from_val]
+  unfold IsCStr at h ⊢
+  rw [e]
+  have e2 : v.slice.val = v.val := by
+    first | exact Aeneas.Std.Slice.from_val .. | (unfold Aeneas.Std.alloc.vec.Vec.slice; simp) | rfl
+  exact e2 ▸ h
 
 end
 end Equiv

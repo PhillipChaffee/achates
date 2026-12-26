@@ -16,7 +16,7 @@ grows both arrays by one for a name it does not find.
   blocks the map owns and that no two of its parts share a block.
 * `TagsAt ρ M t q xs`: the struct in block `t` of `M` counts `q`, and its
   arrays hold `xs`; `none` in a list is a slot that holds nothing yet.
-* `Owns m ρ₀ n t q xs M`: `M` is the memory `m` after steps that changed
+* `Owns m ρ₀ E n t q xs M`: `M` is the memory `m` after steps that changed
   only the blocks with a role in `ρ₀`, with `n` locals after those of `m`;
   every other live block made since is a part of the map.
 -/
@@ -70,14 +70,16 @@ structure TagsAt (ρ : Nat → Option Role) (M : Mem) (t : Nat) (q : I32)
 
 /-- `M` is `m` after a function with `n` locals changed no block but the
 parts that a map had (`ρ₀`), the map is `xs` now, and every live block made
-since but the locals is a part of it. -/
-def Owns (m : Mem) (ρ₀ : Nat → Option Role) (n t : Nat) (q : I32) (xs : Bool → List (Option Str))
+since, but the locals and those of `E`, is a part of it, as is every block
+that was one and is still live. -/
+def Owns (m : Mem) (ρ₀ : Nat → Option Role) (E : List Nat) (n t : Nat) (q : I32) (xs : Bool → List (Option Str))
     (M : Mem) : Prop :=
   ∃ ρ, m.blocks.size + n ≤ M.blocks.size ∧
     (∀ i, i < m.blocks.size → ρ₀ i = none → M.blocks[i]? = m.blocks[i]?) ∧
     (∀ i, i < m.blocks.size → ρ i ≠ none → ρ₀ i ≠ none) ∧
     (∀ j, j < n → ρ (m.blocks.size + j) = none) ∧
-    (∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i → M.blocks[i]? = some blk → blk.live = true → ρ i ≠ none) ∧
+    (∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i ∨ ρ₀ i ≠ none → M.blocks[i]? = some blk →
+      blk.live = true → ρ i ≠ none ∨ i ∈ E) ∧
     ParentsIn M ∧ TagsAt ρ M t q xs
 
 /-! ## Blocks -/
@@ -162,7 +164,7 @@ end
 /-! ## A string freed -/
 
 section
-variable {m M : Mem} {ρ₀ : Nat → Option Role} {n t : Nat} {q : I32} {s : Bool} {i : Nat}
+variable {m M : Mem} {ρ₀ : Nat → Option Role} {E : List Nat} {n t : Nat} {q : I32} {s : Bool} {i : Nat}
   {xs : Bool → List (Option Str)} {x : Str}
 
 /-- What a map's lists are with place `i` of the array `s` replaced. -/
@@ -182,11 +184,11 @@ theorem set_none_get {l : List (Option Str)} {i j : Nat} {y : Str}
 
 /-- `talloc_free` of a string of the map: its block alone ends, and its
 place holds nothing. -/
-theorem Owns.free (h : Owns m ρ₀ n t q xs M) (hx : (xs s)[i]? = some (some x)) :
+theorem Owns.free (h : Owns m ρ₀ E n t q xs M) (hx : (xs s)[i]? = some (some x)) :
     ∃ b c M', FieldIs M (.obj t 0) (off s) Ptr (.obj b 0) ∧
       FieldIs M (.obj b 0) ((8 * i : Nat) : Int) Ptr (.obj c 0) ∧
       (Talloc.ta_free (.obj c 0)).run M = .ok ((), M') ∧
-      Owns m ρ₀ n t q (put xs s ((xs s).set i none)) M' ∧
+      Owns m ρ₀ E n t q (put xs s ((xs s).set i none)) M' ∧
       ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
   obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
   rcases h7.arr s with ⟨h0, -⟩ | ⟨b, ⟨hb, hb1⟩, hbf, hbs, hall⟩
@@ -393,7 +395,7 @@ theorem Own.wr {M : Mem} {b : Nat} (h : Own M b) (c : Nat) (o : Int) (bs : Array
 /-! ## The array of a map moved, and a string put into it -/
 
 section
-variable {m M M1 : Mem} {ρ₀ ρ : Nat → Option Role} {n t b : Nat} {q : I32} {s : Bool} {i : Nat}
+variable {m M M1 : Mem} {ρ₀ ρ : Nat → Option Role} {E : List Nat} {n t b : Nat} {q : I32} {s : Bool} {i : Nat}
   {xs : Bool → List (Option Str)} {x : Str}
 
 /-- The struct's pointer to its array `s` stored, once the array is the
@@ -403,8 +405,8 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
     (h2 : ∀ i, i < m.blocks.size → ρ₀ i = none → M.blocks[i]? = m.blocks[i]?)
     (h3 : ∀ i, i < m.blocks.size → ρ i ≠ none → ρ₀ i ≠ none)
     (h4 : ∀ j, j < n → ρ (m.blocks.size + j) = none)
-    (h5 : ∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i → M.blocks[i]? = some blk →
-      blk.live = true → ρ i ≠ none)
+    (h5 : ∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i ∨ ρ₀ i ≠ none → M.blocks[i]? = some blk →
+      blk.live = true → ρ i ≠ none ∨ i ∈ E)
     (h6 : ParentsIn M) (h7 : TagsAt ρ M t q xs) (hsz : M.blocks.size ≤ M1.blocks.size)
     (hsame : ∀ j, j ≠ b → ρ j ≠ some (.arr s) → M1.blocks[j]? = M.blocks[j]?)
     (hdead : ∀ (j : Nat) (blk : Block), j ≠ b → ρ j = some (.arr s) → M1.blocks[j]? = some blk →
@@ -416,7 +418,7 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
     (hel : ∀ i x, (xs s)[i]? = some (some x) → ∃ c, ρ c = some (.str s i) ∧
       FieldIs M1 (.obj b 0) ((8 * i : Nat) : Int) Ptr (.obj c 0) ∧ IsCStr M (.obj c 0) x.slice) :
     ∃ M', (Mem.store (.obj t (off s)) (Ptr.obj b 0)).run M1 = .ok ((), M') ∧
-      Owns m ρ₀ n t q (put xs s (xs s ++ [none])) M' ∧
+      Owns m ρ₀ E n t q (put xs s (xs s ++ [none])) M' ∧
       ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
   have hbM : ρ b = none ∨ ρ b = some (.arr s) := by
     rcases hbn with e | e
@@ -610,14 +612,14 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
     exact (hget _ e1).trans (hsame _ e2 (by rw [hj0]; simp))
 /-- `MP_RESIZE_ARRAY` of an array of the map to one more place: the
 allocation, the location talloc notes, and the pointer stored. -/
-theorem Owns.resize (h : Owns m ρ₀ n t q xs M) (hlen : (xs s).length < allocBound) {size : U64}
+theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allocBound) {size : U64}
     (hs : size.toNat = 8 * ((xs s).length + 1)) :
     ∃ p b M1 M', FieldIs M (.obj t 0) (off s) Ptr p ∧
       (Talloc.ta_xrealloc_size (.obj t 0) p size).run M = .ok (.obj b 0, M1) ∧
       (∀ loc, (Talloc.ta_dbg_set_loc (.obj b 0) loc).run M1 = .ok (.obj b 0, M1)) ∧
       (Ptr.add (.obj t 0) 1 (off s)).run M1 = .ok (.obj t (off s), M1) ∧
       (Mem.store (.obj t (off s)) (Ptr.obj b 0)).run M1 = .ok ((), M') ∧
-      Owns m ρ₀ n t q (put xs s (xs s ++ [none])) M' ∧
+      Owns m ρ₀ E n t q (put xs s (xs s ++ [none])) M' ∧
       ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
   obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
   have hto := h7.own t _ h7.root
@@ -630,14 +632,14 @@ theorem Owns.resize (h : Owns m ρ₀ n t q xs M) (hlen : (xs s).length < allocB
       (Talloc.ta_xrealloc_size (.obj t 0) p size).run M = .ok (.obj b 0, M1) → Own M1 b →
       M1.blocks[t]? = M.blocks[t]? →
       (∃ M', (Mem.store (.obj t (off s)) (Ptr.obj b 0)).run M1 = .ok ((), M') ∧
-        Owns m ρ₀ n t q (put xs s (xs s ++ [none])) M' ∧
+        Owns m ρ₀ E n t q (put xs s (xs s ++ [none])) M' ∧
         ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]?) →
       ∃ p b M1 M', FieldIs M (.obj t 0) (off s) Ptr p ∧
       (Talloc.ta_xrealloc_size (.obj t 0) p size).run M = .ok (.obj b 0, M1) ∧
       (∀ loc, (Talloc.ta_dbg_set_loc (.obj b 0) loc).run M1 = .ok (.obj b 0, M1)) ∧
       (Ptr.add (.obj t 0) 1 (off s)).run M1 = .ok (.obj t (off s), M1) ∧
       (Mem.store (.obj t (off s)) (Ptr.obj b 0)).run M1 = .ok ((), M') ∧
-      Owns m ρ₀ n t q (put xs s (xs s ++ [none])) M' ∧
+      Owns m ρ₀ E n t q (put xs s (xs s ++ [none])) M' ∧
       ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
     rintro p b M1 g1 g2 g3 g4 ⟨M', g5, g6, g7⟩
     have := (Tree.FieldIs.runs (Tree.fieldIs_local g4 g1)).1
@@ -744,17 +746,17 @@ end
 /-! ## The other steps -/
 
 section
-variable {m M M1 M' : Mem} {ρ₀ ρ : Nat → Option Role} {n n' t b : Nat} {q : I32} {s : Bool} {i : Nat}
+variable {m M M1 M' : Mem} {ρ₀ ρ : Nat → Option Role} {E : List Nat} {n n' t b : Nat} {q : I32} {s : Bool} {i : Nat}
   {xs xs' : Bool → List (Option Str)} {x : Str}
 
 /-- A place of an array: its address, and, for a string just made, the
 pointer stored into it. -/
-theorem Owns.slot (h : Owns m ρ₀ n t q xs M) (hi : i < (xs s).length) :
+theorem Owns.slot (h : Owns m ρ₀ E n t q xs M) (hi : i < (xs s).length) :
     ∃ b, FieldIs M (.obj t 0) (off s) Ptr (.obj b 0) ∧
       (Ptr.add (.obj b 0) 8 (i : Int)).run M = .ok (.obj b ((8 * i : Nat) : Int), M) ∧
       ∀ r M1 x, NewStr M M1 (some t) r x → ∃ M',
         (Mem.store (.obj b ((8 * i : Nat) : Int)) r).run M1 = .ok ((), M') ∧
-        Owns m ρ₀ n t q (put xs s ((xs s).set i (some x))) M' ∧
+        Owns m ρ₀ E n t q (put xs s ((xs s).set i (some x))) M' ∧
         ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
   obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
   rcases h7.arr s with ⟨e0, -⟩ | ⟨b, ⟨hb, hb1⟩, hf, hr, hall⟩
@@ -900,7 +902,7 @@ theorem Owns.slot (h : Owns m ρ₀ n t q xs M) (hi : i < (xs s).length) :
     exact (hget _ e1).trans (hold _ (by omega))
 
 /-- A string of the map, read. -/
-theorem Owns.elem (h : Owns m ρ₀ n t q xs M) (hi : (xs s)[i]? = some (some x)) :
+theorem Owns.elem (h : Owns m ρ₀ E n t q xs M) (hi : (xs s)[i]? = some (some x)) :
     ∃ b c, FieldIs M (.obj t 0) (off s) Ptr (.obj b 0) ∧
       (Ptr.add (.obj b 0) 8 (i : Int)).run M = .ok (.obj b ((8 * i : Nat) : Int), M) ∧
       (Mem.load Ptr (.obj b ((8 * i : Nat) : Int))).run M = .ok (.obj c 0, M) ∧
@@ -916,8 +918,8 @@ theorem Owns.elem (h : Owns m ρ₀ n t q xs M) (hi : (xs s)[i]? = some (some x)
   exact ⟨b, c, h1, h2, this, k3⟩
 
 /-- The count, stored. -/
-theorem Owns.count (h : Owns m ρ₀ n t q xs M) (q' : I32) : ∃ M',
-    (Mem.store (.obj t (16 : Nat)) q').run M = .ok ((), M') ∧ Owns m ρ₀ n t q' xs M' ∧
+theorem Owns.count (h : Owns m ρ₀ E n t q xs M) (q' : I32) : ∃ M',
+    (Mem.store (.obj t (16 : Nat)) q').run M = .ok ((), M') ∧ Owns m ρ₀ E n t q' xs M' ∧
     ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
   obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
   have hto := h7.own t _ h7.root
@@ -953,12 +955,12 @@ theorem Owns.count (h : Owns m ρ₀ n t q xs M) (q' : I32) : ∃ M',
 
 /-- Steps on the locals alone: they keep them live or not, and their
 parents; or they end them all. -/
-theorem Owns.locals (h : Owns m ρ₀ n t q xs M) (hsz : M'.blocks.size = M.blocks.size)
+theorem Owns.locals (h : Owns m ρ₀ E n t q xs M) (hsz : M'.blocks.size = M.blocks.size)
     (hsame : ∀ i, (i < m.blocks.size ∨ m.blocks.size + n ≤ i) → M'.blocks[i]? = M.blocks[i]?)
     (hloc : ∀ (i : Nat) (blk' : Block), m.blocks.size ≤ i → i < m.blocks.size + n →
       M'.blocks[i]? = some blk' → blk'.live = true → n' = n ∧
         ∃ blk, M.blocks[i]? = some blk ∧ blk.live = true ∧ blk.parent = blk'.parent)
-    (hn : n' ≤ n) : Owns m ρ₀ n' t q xs M' := by
+    (hn : n' ≤ n) : Owns m ρ₀ E n' t q xs M' := by
   obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
   have hinv : ∀ (i : Nat) (blk' : Block), M'.blocks[i]? = some blk' → blk'.live = true →
       ∃ blk, M.blocks[i]? = some blk ∧ blk.live = true ∧ blk.parent = blk'.parent := by
@@ -970,10 +972,14 @@ theorem Owns.locals (h : Owns m ρ₀ n t q xs M) (hsz : M'.blocks.size = M.bloc
     fun j hj => h4 j (by omega), fun i blk' hi hb hl => ?_,
     parentsIn_iff.mpr fun i blk' p hb hl hp => ?_, h7.keep (fun i hi => hsame i ?_)
       fun i blk' p hb hl hp => ?_⟩
-  · by_cases e : m.blocks.size + n ≤ i
-    · exact h5 i blk' e ((hsame i (.inr e)).symm.trans hb) hl
+  · by_cases e : m.blocks.size + n ≤ i ∨ i < m.blocks.size
+    · exact h5 i blk' (by rcases hi with h | h <;> [omega; exact .inr h])
+        ((hsame i (by omega)).symm.trans hb) hl
     · have := (hloc i blk' (by omega) (by omega) hb hl).1
-      omega
+      rcases hi with h | h
+      · omega
+      · obtain ⟨blk, g1, g2, -⟩ := hinv i blk' hb hl
+        exact h5 i blk (.inr h) g1 g2
   · obtain ⟨blk, g1, g2, g3⟩ := hinv i blk' hb hl
     rw [hsz]
     exact parentsIn_iff.mp h6 i blk p g1 g2 (g3.trans hp)
@@ -984,8 +990,39 @@ theorem Owns.locals (h : Owns m ρ₀ n t q xs M) (hsz : M'.blocks.size = M.bloc
   · obtain ⟨blk, g1, g2, g3⟩ := hinv i blk' hb hl
     exact h7.kids' i blk p g1 g2 (g3.trans hp)
 
+/-- What a callee did to the map, in its caller. -/
+theorem Owns.trans {ρ : Nat → Option Role} (h1 : m.blocks.size + n ≤ M.blocks.size)
+    (h2 : ∀ i, i < m.blocks.size → ρ₀ i = none → M.blocks[i]? = m.blocks[i]?)
+    (h3 : ∀ i, i < m.blocks.size → ρ i ≠ none → ρ₀ i ≠ none)
+    (h4 : ∀ j, j < n → ρ (m.blocks.size + j) = none)
+    (h5 : ∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i ∨ ρ₀ i ≠ none → M.blocks[i]? = some blk →
+      blk.live = true → ρ i ≠ none ∨ i ∈ E)
+    (h : Owns M ρ [] 0 t q xs M') : Owns m ρ₀ E n t q xs M' ∧
+      ∀ i, i < M.blocks.size → ρ i = none → M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨ρ', g1, g2, g3, -, g5, g6, g7⟩ := h
+  have g2' : ∀ i, i < M.blocks.size → ρ i = none → ρ' i = none := fun i hi h0 => by
+    by_contra e
+    exact g3 i hi e h0
+  refine ⟨⟨ρ', by omega, fun i hi h0 => ?_, fun i hi hne => h3 i hi (g3 i (by omega) hne),
+    fun j hj => g2' _ (by omega) (h4 j hj), fun i blk hi hb hl => ?_, g6, g7⟩, g2⟩
+  · have : ρ i = none := by
+      by_contra e
+      exact h3 i hi e h0
+    exact (g2 i (by omega) this).trans (h2 i hi h0)
+  · by_cases e : i < M.blocks.size
+    · by_cases e' : ρ i = none
+      · rcases h5 i blk hi ((g2 i e e').symm.trans hb) hl with h | h
+        · exact absurd e' h
+        · exact .inr h
+      · rcases g5 i blk (.inr e') hb hl with h | h
+        · exact .inl h
+        · cases h
+    · rcases g5 i blk (.inl (by omega)) hb hl with h | h
+      · exact .inl h
+      · cases h
+
 /-- A block without a part in the map before is as it was. -/
-theorem Owns.old (h : Owns m ρ₀ n t q xs M) (hi : i < m.blocks.size) (h0 : ρ₀ i = none) :
+theorem Owns.old (h : Owns m ρ₀ E n t q xs M) (hi : i < m.blocks.size) (h0 : ρ₀ i = none) :
     M.blocks[i]? = m.blocks[i]? := by
   obtain ⟨ρ, -, h2, -⟩ := h
   exact h2 i hi h0

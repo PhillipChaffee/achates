@@ -57,7 +57,7 @@ sim_steps
   · have hm := (Equiv.i64_is_pos d).mp hc
     refine Equiv.Sim.port (ite_eq_left hm) ?_
     have hI := hS.icy h_i
-    have hH := hS.held (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
+    have hH := hS.held_at (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
       cases List.mem_singleton.mp hq
       exact ⟨_, _, h_i.headers.1⟩
     refine Equiv.Sim.step_ex (hI.put_metaint (Aeneas.Std.IScalar.hcast .U64 (Equiv.i64 d))) fun M6 h => ?_
@@ -72,7 +72,7 @@ sim_steps
 · have hz : ¬ Equiv.i32 c = 0#i32 := fun h => hc ((Equiv.i32_is_zero c).mpr h)
   sim_port [hz, if_false]
   have hI := hS.icy h_i
-  have hH := hS.held (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
+  have hH := hS.held_at (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
     cases List.mem_singleton.mp hq
     exact ⟨_, _, h_i.headers.1⟩
   obtain ⟨-, pn, hnp, hnl, hnr⟩ := id hn

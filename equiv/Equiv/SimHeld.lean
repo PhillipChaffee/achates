@@ -8,7 +8,7 @@ import Equiv.SimFrame
 `TaGrown` (`Equiv/TaBuf.lean`) says what a call leaves that appends to one
 `struct bstr`. A function that also stores other members of the struct, or
 appends to more than one buffer of it, or does so from its locals, leaves
-more: `Held m n rs qs M` is the memory `M` inside such a function called at
+more: `HeldAt m n rs qs M` is the memory `M` inside such a function called at
 `m`, with `n` locals, where `rs` are the regions of the caller's blocks it
 may write and `qs` the buffers it may grow. With `n = 0` it is what the
 function leaves.
@@ -16,7 +16,7 @@ function leaves.
 * `Past rs b M M'`: a step from `M` to `M'` kept the block `b` but for the
   bytes of `rs` (and who its parent is). Each fact about bytes of the block
   apart from `rs` holds after it (`Past.region`, `Past.fieldIs`).
-* `Held.write`, `Held.grow`, `Held.pop`: a step that stores or calls a
+* `HeldAt.write`, `HeldAt.grow`, `HeldAt.pop`: a step that stores or calls a
   function that does, an append, the end of the locals.
 -/
 namespace Equiv
@@ -198,7 +198,7 @@ for the bytes of `rs`, and for its parent where that was one of the buffers
 or no block of `m` (talloc's children follow an allocation that moves);
 every live block past the locals, and the buffers', is a talloc
 allocation. -/
-structure Held (m : Mem) (n : Nat) (rs : List (Ptr × Nat)) (qs : List Ptr) (M : Mem) : Prop where
+structure HeldAt (m : Mem) (n : Nat) (rs : List (Ptr × Nat)) (qs : List Ptr) (M : Mem) : Prop where
   size : m.blocks.size + n ≤ M.blocks.size
   old : ∀ i b, m.blocks[i]? = some b → (∀ q ∈ qs, parentOf q ≠ some i) →
     ∃ b', M.blocks[i]? = some b' ∧ BlockIn rs i b b' ∧ (b'.parent = b.parent ∨
@@ -209,18 +209,18 @@ structure Held (m : Mem) (n : Nat) (rs : List (Ptr × Nat)) (qs : List Ptr) (M :
 section
 variable {m M M' : Mem} {n : Nat} {rs rs' : List (Ptr × Nat)} {qs : List Ptr}
 
-theorem Held.past (h : Held m n rs qs M) {i : Nat} (hi : ∀ q ∈ qs, parentOf q ≠ some i) :
+theorem HeldAt.past (h : HeldAt m n rs qs M) {i : Nat} (hi : ∀ q ∈ qs, parentOf q ≠ some i) :
     Past rs i m M := fun b hb =>
   have ⟨b', hb', hin, _⟩ := h.old i b hb hi
   ⟨b', hb', hin⟩
 
 /-- The start: nothing written, `n` locals made. -/
-theorem Held.start (hs : m.blocks.size + n ≤ M.blocks.size)
+theorem HeldAt.start (hs : m.blocks.size + n ≤ M.blocks.size)
     (hold : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?)
     (hnew : ∀ i b, M.blocks[i]? = some b → m.blocks.size + n ≤ i → b.live = false)
     (hq : ∀ q ∈ qs, ∀ i b, parentOf q = some i → m.blocks[i]? = some b → b.kind = .talloc)
     (hqm : ∀ q ∈ qs, ∀ i, parentOf q = some i → i < m.blocks.size) :
-    Held m n rs qs M := by
+    HeldAt m n rs qs M := by
   refine ⟨hs, fun i b hb _ => ?_, fun i b hb hc hl => ?_⟩
   · have := (Array.getElem?_eq_some_iff.mp hb).1
     exact ⟨b, (hold i this).trans hb, .refl .., .inl rfl⟩
@@ -231,8 +231,8 @@ theorem Held.start (hs : m.blocks.size + n ≤ M.blocks.size)
 
 /-- A store, or a call that leaves its caller's memory as it is but for
 regions. -/
-theorem Held.write (h : Held m n rs qs M) (hu : UnchangedIn M M' rs')
-    (hw : ∀ i, i < m.blocks.size → Within i rs' rs) : Held m n rs qs M' := by
+theorem HeldAt.write (h : HeldAt m n rs qs M) (hu : UnchangedIn M M' rs')
+    (hw : ∀ i, i < m.blocks.size → Within i rs' rs) : HeldAt m n rs qs M' := by
   refine ⟨Nat.le_trans h.size hu.1, fun i b hb hq => ?_, fun i b hb hc hl => ?_⟩
   · obtain ⟨b1, hb1, hin, hp⟩ := h.old i b hb hq
     obtain ⟨b2, hb2, he, hs, hd⟩ := unchangedIn_some hu hb1
@@ -254,9 +254,9 @@ theorem Held.write (h : Held m n rs qs M) (hu : UnchangedIn M M' rs')
       cases hl
 
 /-- An append to one of the buffers, or to one the function made since. -/
-theorem Held.grow (h : Held m n rs qs M) {p q : Ptr} (hg : TaGrown M M' p q)
+theorem HeldAt.grow (h : HeldAt m n rs qs M) {p q : Ptr} (hg : TaGrown M M' p q)
     (hq : q ∈ qs ∨ ∀ i, parentOf q = some i → m.blocks.size + n ≤ i)
-    (hw : ∀ i, i < m.blocks.size → Within i [(p, 16)] rs) : Held m n rs qs M' := by
+    (hw : ∀ i, i < m.blocks.size → Within i [(p, 16)] rs) : HeldAt m n rs qs M' := by
   refine ⟨Nat.le_trans h.size hg.1, fun i b hb hqi => ?_, fun i b hb hc hl => ?_⟩
   · have him := (Array.getElem?_eq_some_iff.mp hb).1
     obtain ⟨b1, hb1, hin, hp⟩ := h.old i b hb hqi
@@ -293,8 +293,8 @@ theorem Held.grow (h : Held m n rs qs M) {p q : Ptr} (hg : TaGrown M M' p q)
       exact hg.2.2 i hlt' (.inl (by omega)) hl
 
 /-- The end of the locals. -/
-theorem Held.pop (h : Held m n rs qs M) :
-    ∃ M', (Mem.popFrame (localsOf m.blocks.size n)).run M = .ok ((), M') ∧ Held m 0 rs qs M' ∧
+theorem HeldAt.pop (h : HeldAt m n rs qs M) :
+    ∃ M', (Mem.popFrame (localsOf m.blocks.size n)).run M = .ok ((), M') ∧ HeldAt m 0 rs qs M' ∧
       ∀ i, (i < m.blocks.size ∨ m.blocks.size + n ≤ i) → M'.blocks[i]? = M.blocks[i]? := by
   obtain ⟨M', hrun, hsz, hget⟩ := run_popFrame M m.blocks.size n
   have hsame : ∀ i, (i < m.blocks.size ∨ m.blocks.size + n ≤ i) →

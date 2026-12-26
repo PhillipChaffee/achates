@@ -4,7 +4,7 @@ import Equiv.SimOut
 # The steps of a function on a `struct mp_icy`
 
 The function's memory while it has only read is its caller's (`St.icy`), and
-at its first store or append it is what `Held` says (`St.held`). Then each
+at its first store or append it is what `HeldAt` says (`St.held_at`). Then each
 store of a member (`IcyAt.put_*`) and each append to a buffer
 (`IcyAt.grow_*`) gives the struct with that member changed, and the end of
 the locals (`IcyAt.finish`) what the function leaves.
@@ -51,9 +51,9 @@ theorem TaBstr.lt {p q : Ptr} {s : List Aeneas.Std.U8} (h : TaBstr m p q s) {j :
   | _ => cases hj
 
 /-- What a function leaves that wrote nothing. -/
-theorem Held.unchanged {qs : List Ptr} (hU : Unchanged m M)
-    (hq : ∀ q ∈ qs, ∃ p s, TaBstr m p q s) : Held m 0 rs qs M := by
-  refine Held.start hU.1 (fun j hj => ?_) (fun j b hb hj => ?_) (fun q h j b hj hb => ?_)
+theorem HeldAt.unchanged {qs : List Ptr} (hU : Unchanged m M)
+    (hq : ∀ q ∈ qs, ∃ p s, TaBstr m p q s) : HeldAt m 0 rs qs M := by
+  refine HeldAt.start hU.1 (fun j hj => ?_) (fun j b hb hj => ?_) (fun q h j b hj hb => ?_)
     (fun q h j hj => ?_)
   · rw [hU.2.1 j hj, Array.getElem?_eq_getElem hj]
   · obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
@@ -65,14 +65,14 @@ theorem Held.unchanged {qs : List Ptr} (hU : Unchanged m M)
 
 /-- The end of a function on the struct that wrote nothing. -/
 theorem IcyAt.leave (h : IcyAt m i qh qp v) (hU : Unchanged m M) :
-    Held m 0 rs [qh] M ∧ ∃ q', TaFresh m qh q' ∧ IcyAt M i q' qp v :=
-  ⟨Held.unchanged hU fun q hq => by cases List.mem_singleton.mp hq; exact ⟨_, _, h.headers.1⟩,
+    HeldAt m 0 rs [qh] M ∧ ∃ q', TaFresh m qh q' ∧ IcyAt M i q' qp v :=
+  ⟨HeldAt.unchanged hU fun q hq => by cases List.mem_singleton.mp hq; exact ⟨_, _, h.headers.1⟩,
     qh, .inl rfl, h.same fun j hj => by rw [hU.2.1 j hj, Array.getElem?_eq_getElem hj]⟩
 
 /-- A function that has only read, at its first store. -/
-theorem St.held {qs : List Ptr} (hS : St (Still m n) m.blocks.size fr M)
-    (hq : ∀ q ∈ qs, ∃ p s, TaBstr m p q s) : Held m n rs qs M := by
-  refine Held.start hS.world.size hS.world.old (fun j b hb hj => hS.world.past j b hj hb)
+theorem St.held_at {qs : List Ptr} (hS : St (Still m n) m.blocks.size fr M)
+    (hq : ∀ q ∈ qs, ∃ p s, TaBstr m p q s) : HeldAt m n rs qs M := by
+  refine HeldAt.start hS.world.size hS.world.old (fun j b hb hj => hS.world.past j b hj hb)
     (fun q h j b hj hb => ?_) (fun q h j hj => ?_)
   · obtain ⟨p, s, h⟩ := hq q h
     exact (h.2.2.2.1.kind hj hb).1
@@ -81,11 +81,11 @@ theorem St.held {qs : List Ptr} (hS : St (Still m n) m.blocks.size fr M)
 
 /-- The end of the locals of a function on the struct: `qp'` and `q'` are the
 buffers it leaves. -/
-theorem IcyAt.finish {qs : List Ptr} {qp' : Ptr} (hH : Held m n rs qs M)
+theorem IcyAt.finish {qs : List Ptr} {qp' : Ptr} (hH : HeldAt m n rs qs M)
     (h : IcyAt M i q' qp' v) (hi : i < m.blocks.size)
     (hq : ∀ j, parentOf q' = some j → j < m.blocks.size ∨ m.blocks.size + n ≤ j)
     (hp : ∀ j, parentOf qp' = some j → j < m.blocks.size ∨ m.blocks.size + n ≤ j) :
-    ∃ M', (Mem.popFrame (localsOf m.blocks.size n)).run M = .ok ((), M') ∧ Held m 0 rs qs M' ∧
+    ∃ M', (Mem.popFrame (localsOf m.blocks.size n)).run M = .ok ((), M') ∧ HeldAt m 0 rs qs M' ∧
       IcyAt M' i q' qp' v := by
   obtain ⟨M', hrun, hH', hsame⟩ := hH.pop
   refine ⟨M', hrun, hH', h.past (rs := []) (fun j hj => Past.of_eq (hsame j ?_))
@@ -101,7 +101,7 @@ theorem icy_lt (h : IcyAt m i qh qp v) : i < m.blocks.size := by
 
 /-! ## Stores of a member -/
 
-/-- A store of a member inside `rs`, in the terms of `Held`. -/
+/-- A store of a member inside `rs`, in the terms of `HeldAt`. -/
 theorem within_member {o o' : Int} {k k' : Nat} (hm : (Ptr.obj i o', k') ∈ rs) (h0 : o' ≤ o)
     (h1 : o + k ≤ o' + k') (j : Nat) : Within j [(.obj i o, k)] rs := by
   intro x hx r hr

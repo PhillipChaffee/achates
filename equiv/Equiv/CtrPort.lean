@@ -35,17 +35,6 @@ theorem clone_bytes (v : Aeneas.Std.alloc.vec.Vec U8) :
   refine (Aeneas.Std.alloc.vec.Vec.eq_iff _ _).mpr ?_
   exact Aeneas.Std.Slice.from_val _ _
 
-/-- A C string of a vector's bytes, read through the vector's slice. -/
-theorem cstr_deref {m : Achates.Mem} {p : Achates.Ptr} {v : Aeneas.Std.alloc.vec.Vec U8}
-    (h : IsCStr m p v.slice) : IsCStr m p (Aeneas.Std.alloc.vec.Vec.deref v) := by
-  have e : (Aeneas.Std.alloc.vec.Vec.deref v).val = v.val := by
-    simp only [Aeneas.Std.alloc.vec.Vec.deref, Aeneas.Std.Slice.from_val]
-  unfold IsCStr at h ⊢
-  rw [e]
-  have e2 : v.slice.val = v.val := by
-    first | exact Aeneas.Std.Slice.from_val .. | (unfold Aeneas.Std.alloc.vec.Vec.slice; simp) | rfl
-  exact e2 ▸ h
-
 theorem deref_len (v : Aeneas.Std.alloc.vec.Vec U8) :
     (Aeneas.Std.alloc.vec.Vec.deref v).length = v.length := by
   show (Aeneas.Std.alloc.vec.Vec.deref v).val.length = v.val.length
@@ -517,7 +506,7 @@ theorem url_done {m M9 M' : Mem} {stream pb n : Nat} {ax q : Ptr} {cs : _root_.A
     · rw [hc]; decide
     · rw [CStr.size_encode_ptr]
   · refine fieldIs_on ((hold pb hb1).trans (hpp _ _ _ _ hne)) ?_
-    refine Tree.fieldIs_wr_apart (fieldIs_put (accessOk_part hp 0 8 8 (by omega) (.inr (by decide))) hd)
+    refine Tree.fieldIs_wr_apart (fieldIs_put (accessOk_sub hp 0 8 8 (by omega) (.inr (by decide))) hd)
       (.inr (.inl ?_))
     simp [CVal.size]
   · exact region_at_block ((hold pb hb1).trans (hpp _ _ _ _ hne)) hr

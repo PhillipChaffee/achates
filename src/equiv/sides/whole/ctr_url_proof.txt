@@ -3,8 +3,8 @@ have hP : ∀ c, some stream = some c → c < m.blocks.size := by
   rintro c ⟨⟩
   exact Equiv.accessOk_lt h_path_rw
 have hpar : Equiv.parentOf (.obj stream 0) = some stream := rfl
-have h_path' : Equiv.IsCStr m path (Aeneas.Std.alloc.vec.Vec.deref v_stream.path) := Equiv.CtrPort.cstr_deref h_path
-have h_url' : Equiv.IsCStr m url (Aeneas.Std.alloc.vec.Vec.deref v_stream.url) := Equiv.CtrPort.cstr_deref h_url
+have h_path' : Equiv.IsCStr m path (Aeneas.Std.alloc.vec.Vec.deref v_stream.path) := Equiv.cstr_deref h_path
+have h_url' : Equiv.IsCStr m url (Aeneas.Std.alloc.vec.Vec.deref v_stream.url) := Equiv.cstr_deref h_url
 have h_fail : ∀ {rs fr M lit} {s : Aeneas.Std.Slice Aeneas.Std.U8} {ps : List Achates.Ptr} {R : Achates.I32 → Achates.Mem → Aeneas.Std.I32 × H × rmpv_stream.stream_h.Stream → Prop},
     Equiv.St (Equiv.Keeping (some stream) rs m 4) m.blocks.size fr M → Equiv.IsCStr m lit s →
     ps = Equiv.localsOf m.blocks.size 4 →
@@ -19,13 +19,13 @@ have h_fail : ∀ {rs fr M lit} {s : Aeneas.Std.Slice Aeneas.Std.U8} {ps : List 
         let h1 ← inst.mp_msg h v_stream.log rmpv_stream.msg.MSGL_ERR s (Aeneas.Std.Array.make 1#usize [rmpv_stream.rmpv_misc.cprintf.CArg.Str (some (Aeneas.Std.alloc.vec.Vec.deref v_stream.url))]).to_slice
         .ok (rmpv_stream.stream_h.STREAM_ERROR, h1, v_stream)) := by
   intro rs fr M lit s ps R hS hl hps hR
-  refine Equiv.Sim.step (hS.member h_log).1 ?_
+  refine Equiv.Sim.step (hS.field_at h_log).1 ?_
   sim_norm
-  refine Equiv.Sim.step (hS.member h_log).2 ?_
+  refine Equiv.Sim.step (hS.field_at h_log).2 ?_
   sim_norm
-  refine Equiv.Sim.step (hS.member h_url_at).1 ?_
+  refine Equiv.Sim.step (hS.field_at h_url_at).1 ?_
   sim_norm
-  refine Equiv.Sim.step (hS.member h_url_at).2 ?_
+  refine Equiv.Sim.step (hS.field_at h_url_at).2 ?_
   sim_norm
   rw [← Equiv.CtrPort.lev_err]
   refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h log v_stream.log 1 _ _ [Achates.VArg.ptr "char" url] _ (hS.cstr hl) (Equiv.CtrPort.msg_args "char" (hS.cstr h_url'))) (by sim_fuel_mono) ?_
@@ -36,13 +36,13 @@ sim_unfold
 sim_begin_as Equiv.Begin.pristine
 replace hS := hS.keeping rfl h_parents (some stream)
 sim_steps
-refine Equiv.Sim.step (hS.member h_priv).1 ?_
+refine Equiv.Sim.step (hS.field_at h_priv).1 ?_
 sim_norm
-refine Equiv.Sim.step (hS.member h_priv).2 ?_
+refine Equiv.Sim.step (hS.field_at h_priv).2 ?_
 sim_steps
-refine Equiv.Sim.step (hS.member h_path_at).1 ?_
+refine Equiv.Sim.step (hS.field_at h_path_at).1 ?_
 sim_norm
-refine Equiv.Sim.step (hS.member h_path_at).2 ?_
+refine Equiv.Sim.step (hS.field_at h_path_at).2 ?_
 refine Equiv.Sim.port (Equiv.CtrPort.parse_url_steps inst h v_stream p h_backend) ?_
 refine Equiv.Sim.call (@B0@ _ _ _ (hS.cstr h_path')) (by sim_fuel_mono) ?_
 rintro a M1 y h_y ⟨hU, ha, hab⟩
@@ -139,14 +139,14 @@ all_goals
   obtain ⟨ax, M6, hrun, hU, hnn, hno, hdec, hbl⟩ := @Equiv.Host.aesAlloc@ M5
   refine Equiv.Sim.step hrun ?_
   replace hS := hS.call hU
-  have ha8 : Equiv.AccessOk m pb 8 8 8 true := Equiv.accessOk_part h_priv_rw 0 8 8 (by omega) (.inr (by decide))
+  have ha8 : Equiv.AccessOk m pb 8 8 8 true := Equiv.accessOk_sub h_priv_rw 0 8 8 (by omega) (.inr (by decide))
   refine Equiv.Sim.step (hS.put_ptr rfl rfl ha8 ax).1 ?_
   have hf := Equiv.fieldIs_put ha8 hdec
   replace hS := (hS.put_ptr rfl rfl ha8 ax).2
   sim_norm
-  refine Equiv.Sim.step (hS.member hf).1 ?_
+  refine Equiv.Sim.step (hS.field_at hf).1 ?_
   sim_norm
-  refine Equiv.Sim.step (hS.member hf).2 ?_
+  refine Equiv.Sim.step (hS.field_at hf).2 ?_
   sim_steps
   swap
   · exact absurd (by simpa using hnn) hc
@@ -155,9 +155,9 @@ all_goals
   rw [← Equiv.CtrPort.slice_len] at hbv
   sim_steps
   have hf := Equiv.fieldIs_put ha8 hdec
-  refine Equiv.Sim.step (hS.member hf).1 ?_
+  refine Equiv.Sim.step (hS.field_at hf).1 ?_
   sim_norm
-  refine Equiv.Sim.step (hS.member hf).2 ?_
+  refine Equiv.Sim.step (hS.field_at hf).2 ?_
   sim_steps
   refine Equiv.Sim.port (r' := Equiv.CtrPort.install h v_stream p u key ctr) rfl ?_
   refine Equiv.Sim.port (Equiv.CtrPort.install_bits h v_stream p u key ctr hbits hbv) ?_
@@ -176,7 +176,7 @@ all_goals
   sim_steps
   · exact absurd (by assumption) hneg
   have ha16 : ∀ w, Equiv.AccessOk (Equiv.wr m pb 8 (Achates.CVal.encode ax)) pb 16 16 1 w := fun w =>
-    (Equiv.accessOk_wr ..).mpr (Equiv.accessOk_part (Equiv.CtrPort.any_write h_priv_rw w) 8 16 1 (by omega) (.inl (by decide)))
+    (Equiv.accessOk_wr ..).mpr (Equiv.accessOk_sub (Equiv.CtrPort.any_write h_priv_rw w) 8 16 1 (by omega) (.inl (by decide)))
   refine Equiv.Sim.step (hS.addr (ha16 true)) ?_
   sim_steps
   have h16 : (Achates.SInt.toU 64 (16 : Achates.I32)).toNat = 16 := by decide

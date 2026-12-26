@@ -9,7 +9,7 @@ import Equiv.SimCStr
 the metadata between them in the `struct mp_icy`, and appends the text of
 each piece to the struct's `packet`. `IcyRun` is its memory between two
 steps: the struct (`IcyAt`), the bytes it reads, the format of the text, the
-callback's memory, and what the caller may see (`Held`). `IcyRun.write`,
+callback's memory, and what the caller may see (`HeldAt`). `IcyRun.write`,
 `IcyRun.append` and `IcyRun.sink` are its three kinds of steps.
 -/
 namespace Equiv
@@ -357,7 +357,7 @@ struct holds `v` and its packet is at `q`, the bytes `data` and the format
 structure IcyRun {C : Type} (rel : Mem → C → Prop) (rs : List (Ptr × Nat)) (m : Mem) (i : Nat)
     (qh qp buf fmt : Ptr) (data sf : List Aeneas.Std.U8) (q : Ptr) (M : Mem) (v : Icy) (c : C) :
     Prop where
-  held : Held m 0 (rs ++ icyOut i) [qp] M
+  held : HeldAt m 0 (rs ++ icyOut i) [qp] M
   fresh : TaFresh m qp q
   icy : IcyAt M i qh q v
   data : Region M buf data
@@ -492,7 +492,7 @@ theorem IcyRun.sink {call : Ptr → Ptr → U64 → Achates.M Unit}
 /-- The memory at the call. -/
 theorem IcyRun.start (h : IcyAt m i qh qp v) (hd : Region m buf data) (hf : Region m fmt sf)
     (hr : rel m c) : IcyRun rel rs m i qh qp buf fmt data sf qp m v c :=
-  ⟨Held.unchanged ⟨Nat.le_refl _, fun j hj => Array.getElem?_eq_getElem hj,
+  ⟨HeldAt.unchanged ⟨Nat.le_refl _, fun j hj => Array.getElem?_eq_getElem hj,
       fun j hj hj' => absurd hj (by omega)⟩ fun q hq => by
         cases List.mem_singleton.mp hq
         exact ⟨_, _, h.packet.1⟩,
