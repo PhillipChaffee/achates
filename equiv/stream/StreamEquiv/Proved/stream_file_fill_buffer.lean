@@ -28,7 +28,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_file_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (q : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Bare wd K d m s q v_s N) (h_fn : v_s.fill_buffer = .FileFillBuffer) (buffer : Achates.Ptr) (max_len : Achates.I32) (s_buf : Aeneas.Std.Slice Aeneas.Std.U8) (h_buf : Host.Writable m buffer (SInt.toInt max_len).toNat 1) (h_buf_off : Outside K N buffer) (h_buf_room : SInt.toInt max_len ≤ s_buf.length) (h_buf_pos : 0 < SInt.toInt max_len) [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.mp_cancel_get_fd] (contract_mp_cancel_get_fd : Equiv.Host.cancelGetFd wd.names Stream.Ext.mp_cancel_get_fd.call inst.mp_cancel_get_fd) [Stream.Ext.mp_cancel_wait] (contract_mp_cancel_wait : Equiv.Host.cancelWait wd.names Stream.Ext.mp_cancel_wait.call inst.mp_cancel_wait) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.poll] (contract_poll : Equiv.Host.poll Stream.Ext.poll.call inst.poll_in) [Stream.Ext.read] (contract_read : Equiv.Host.read Stream.Ext.read.call inst.read) :
     Equiv.Equal (fun r m' y => ReadOf wd K d m s q N buffer max_len s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧ y.2.2.1 = withPriv v_s y.2.2.1.priv_)
       (fun fuel => @Stream.Stream.Stream_file_c.fill_buffer _ _ _ _ _ _ fuel s buffer max_len) m
@@ -225,6 +225,9 @@ theorem stream_file_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
       inner_run1
       refine Sim.leaf ?_
       exact h_stop _ _ _ hS
+
+/-- info: 'Equiv.StreamGen.stream_file_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_file_fill_buffer
 
 end Equiv.StreamGen

@@ -29,7 +29,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (talloc_ctx : Achates.Ptr) (max_size : Achates.I32) (h_parents : ParentsIn m) (h_ctx : TallocParent m talloc_ctx) (h_ctx_off : Outside K N talloc_ctx) (h_left : LeftOver inst h v_s) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.«long(*)(struct_stream*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) (c_get_size : SizeFns) (h_size : AllSize Stream.Statics.init wd K d inst c_get_size) (h_alloc : AsksRoom (fun fuel => @Stream.Stream.Stream_c.stream_read_complete ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s talloc_ctx max_size) m) :
     Equiv.Equal (fun r m' y => Handed wd K d m s N Nowhere talloc_ctx r y.1 m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_read_complete ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s talloc_ctx max_size) m
@@ -440,6 +440,9 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
     subst hP
     exact Sim.leaf ⟨_, rfl, hH⟩
+
+/-- info: 'Equiv.StreamGen.stream_read_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_read_complete
 
 end Equiv.StreamGen

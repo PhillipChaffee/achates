@@ -28,7 +28,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (q : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Bare wd K d m s q v_s N) (buf : Achates.Ptr) (len : Achates.I32) (s_buf : Aeneas.Std.Slice Aeneas.Std.U8) (h_buf : Host.Writable m buf (SInt.toInt len).toNat 1) (h_buf_off : Outside K N buf) (h_buf_room : SInt.toInt len ≤ s_buf.length) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) :
     Equiv.Equal (fun r m' y => (Got buf (SInt.toInt len) s_buf.val r m' y.1 y.2.2.2.val ∧ SameRing v_s y.2.2.1) ∧ AfterBare wd K d m s q N (Span buf (SInt.toInt r).toNat) m' y.2.2.1)
       (fun fuel => @Stream.Stream.Stream_c.stream_read_unbuffered ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_fill_buffer.file fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ _ _ fuel s buf len) m
@@ -127,6 +127,9 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, ?_⟩, ?_⟩, _, hS.bare rfl, hS.moved⟩
   · exact (Filled.none' h_buf h0 (Int.le_refl _) _).outside hS.moved.nowhere h_buf_off
   · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- info: 'Equiv.StreamGen.stream_read_unbuffered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_read_unbuffered
 
 end Equiv.StreamGen

@@ -29,7 +29,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_drop_buffers (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
     Equiv.Equal (fun r m' y => True ∧ After wd K d m s N Nowhere m' y.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_drop_buffers _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s) m
@@ -40,6 +40,9 @@ theorem stream_drop_buffers (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   tree_unfold
   unfold rmpv_stream.stream.stream_drop_buffers
   tree_run
+
+/-- info: 'Equiv.StreamGen.stream_drop_buffers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_drop_buffers
 
 end Equiv.StreamGen

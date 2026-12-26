@@ -76,7 +76,7 @@ through a pointer of its caller's, `mp_append_escaped_string`, whose
 loop is in a C function without a port, and `mp_match_lang`, which keeps
 the parts of a string in a talloc array of its own and has a loop in a
 loop ("Status after the escape2 round"), and `json.c`'s five writers
-and its reader (the json round, "Status now"): `write_json_str`,
+and its reader ("Status after the json round"): `write_json_str`,
 `json_append`, a function that calls itself on a tree, and
 `json_append_str`, `json_write` and `json_write_pretty`, which append to
 a C string behind a `char **`; and `read_id`, `read_str`, and `read_sub`
@@ -1348,7 +1348,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - A search prints the sum of the heartbeats of a theorem's file. The
     setters' files prove four callees first, and print a sum past
     3,000,000 with each proof under its own budget.
-- `json.c` is proved (report, "Status now"). What to use again:
+- `json.c` is proved (report, "Status after the json round"). What to use again:
   - For a function that writes a tree: `Equiv.memWithout`
     (`Equiv/TreeOutside.lean`), the tree is in no block that the call
     writes, and `Equiv/SimWriteTree.lean`, the induction over its depth
@@ -2015,7 +2015,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `src/equiv/sides/printf.rs`. The hypothesis is checked at every call
   of the pair by `docs/research/contract-check/vsnprintf_modelled_check.rs`,
   which lists the calls: a new call fails it until it is listed and
-  passes. `json.c`'s writers are proved on it (report, "Status now").
+  passes. `json.c`'s writers are proved on it (report, "Status after the json
+  round").
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.

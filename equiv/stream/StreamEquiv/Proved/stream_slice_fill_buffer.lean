@@ -29,7 +29,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_slice_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (q : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Bare wd K (d + 1) m s q v_s N) (h_fn : v_s.fill_buffer = .SliceFillBuffer) (buffer : Achates.Ptr) (len : Achates.I32) (s_buf : Aeneas.Std.Slice Aeneas.Std.U8) (h_buf : Host.Writable m buffer (SInt.toInt len).toNat 1) (h_buf_off : Outside K N buffer) (h_buf_room : SInt.toInt len ≤ s_buf.length) (h_buf_pos : 0 < SInt.toInt len) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) :
     Equiv.Equal (fun r m' y => ReadOf wd K (d + 1) m s q N buffer len s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧ y.2.2.1 = withPriv v_s y.2.2.1.priv_)
       (fun fuel => @Stream.Stream.Stream_slice_c.fill_buffer ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_fill_buffer.file fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s buffer len) m
@@ -53,6 +53,9 @@ theorem stream_slice_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h 
   try rw [i64_max]
   rw [i32_imI32]
   inner_run
+
+/-- info: 'Equiv.StreamGen.stream_slice_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_slice_fill_buffer
 
 end Equiv.StreamGen

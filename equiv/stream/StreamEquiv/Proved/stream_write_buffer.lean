@@ -28,7 +28,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_write_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (buf : Achates.Ptr) (len : Achates.I32) (s_buf : Aeneas.Std.Slice Aeneas.Std.U8) (h_buf : Region m buf (s_buf.val.take (SInt.toInt len).toNat)) (h_buf_off : ∀ b o, buf = .obj b o → b ∉ N) (h_len : 0 ≤ SInt.toInt len) (h_buf_room : SInt.toInt len ≤ s_buf.length) [Stream.Ext.«int(*)(struct_stream*,void*,int)»] (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) (c_write_buffer : WriteFns) (h_write : AllWrite Stream.Statics.init wd K d inst c_write_buffer) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_write_buffer ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_write_buffer .FileWriteBuffer fuel⟩ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_write_buffer .LavfWriteBuffer fuel⟩ ⟨c_fill_buffer.slice fuel⟩ _ fuel s buf len) m
@@ -93,6 +93,9 @@ theorem stream_write_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
     subst ho
     cases failed
     all_goals tree_run
+
+/-- info: 'Equiv.StreamGen.stream_write_buffer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_write_buffer
 
 end Equiv.StreamGen

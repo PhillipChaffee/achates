@@ -32,7 +32,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_read_partial (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (buf : Achates.Ptr) (buf_size : Achates.I32) (s_buf : Aeneas.Std.Slice Aeneas.Std.U8) (h_buf : Host.Writable m buf (SInt.toInt buf_size).toNat 1) (h_buf_off : Outside K N buf) (h_buf_room : SInt.toInt buf_size ≤ s_buf.length) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) :
     Equiv.Equal (fun r m' y => Got buf (SInt.toInt buf_size) s_buf.val r m' y.1 y.2.2.2.val ∧ After wd K d m s N (Span buf (SInt.toInt r).toNat) m' y.2.2.1)
       (fun fuel => @Stream.Stream.Stream_c.stream_read_partial ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_fill_buffer.file fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s buf buf_size) m
@@ -45,6 +45,9 @@ theorem stream_read_partial (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   unfold rmpv_stream.stream.stream_read_partial
   rw [i32_imI32]
   tree_run
+
+/-- info: 'Equiv.StreamGen.stream_read_partial' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_read_partial
 
 end Equiv.StreamGen

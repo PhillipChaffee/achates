@@ -29,7 +29,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_seek_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (newpos : Achates.I64) [Stream.Ext.«int(*)(struct_stream*,long)»] [Stream.Ext.«long(*)(struct_stream*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_seek : SeekFns) (h_seek : AllSeek Stream.Statics.init wd K d inst c_seek) (c_get_size : SizeFns) (h_size : AllSize Stream.Statics.init wd K d inst c_get_size) :
     Equiv.Equal (fun r m' y => y.1 = r ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_seek_unbuffered ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_seek .AesCtrSeek fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_seek .BsSeek fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_seek .CbSeek fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_seek .ConcatSeek fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ ⟨c_seek .FileSeek fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ ⟨c_seek .LavfSeek fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ ⟨c_seek .SliceSeek fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s newpos) m
@@ -42,6 +42,9 @@ theorem stream_seek_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   unfold rmpv_stream.stream.stream_seek_unbuffered
   rw [i64_imI64]
   tree_run
+
+/-- info: 'Equiv.StreamGen.stream_seek_unbuffered' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_seek_unbuffered
 
 end Equiv.StreamGen

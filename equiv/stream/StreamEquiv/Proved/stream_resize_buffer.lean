@@ -29,7 +29,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (keep : Achates.I32) (new : Achates.I32) (h_ask : SInt.toInt new ≤ 2 ^ 25 ∨ SInt.toInt new = v_s.buffer_mask.val + 1) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
     Equiv.Equal (fun r m' y => (y.1 = r ∧ SInt.toInt new ≤ y.2.2.buffer_mask.val + 1 ∧ avail y.2.2 = avail v_s) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_resize_buffer _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s keep new) m
@@ -44,8 +44,8 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   rw [i32_imI32]
   rw [i32_imI32]
   have hsz := hS.size
-  have hask := hS.struct.ask
-  change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at hask
+  have h_asked := hS.struct.ask
+  change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at h_asked
   have hnew : new.val ≤ 2 ^ 25 ∨ new.val = v_s.buffer_mask.val + 1 := h_ask
   tree_steps
   tree_port
@@ -186,6 +186,9 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   refine Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega, ?_⟩, hS.after rfl rfl (by img_omega) (by img_omega)⟩
   change Aeneas.Std.core.num.U32.wrapping_sub (Aeneas.Std.IScalar.hcast .U32 a') (Aeneas.Std.IScalar.hcast .U32 t) = Aeneas.Std.core.num.U32.wrapping_sub v_s.buf_end v_s.buf_cur
   img_omega
+
+/-- info: 'Equiv.StreamGen.stream_resize_buffer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_resize_buffer
 
 end Equiv.StreamGen

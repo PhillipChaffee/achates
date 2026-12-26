@@ -28,7 +28,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem ring_copy (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (dst : Achates.Ptr) (len : Achates.I32) (pos : Achates.I32) (s_buf : Aeneas.Std.Slice Aeneas.Std.U8) (h_buf : Host.Writable m dst (SInt.toInt len).toNat 1) (h_buf_off : Outside K N dst) (h_buf_room : SInt.toInt len ≤ s_buf.length) :
     Equiv.Equal (fun r m' y => Got dst (SInt.toInt len) s_buf.val r m' y.1 y.2.val ∧ After wd K d m s N (Span dst (SInt.toInt r).toNat) m' v_s)
       (fun fuel => @Stream.Stream.Stream_c.ring_copy fuel s dst len pos) m
@@ -181,6 +181,9 @@ theorem ring_copy (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h
       exact hF1
     · exact leaf1 _ _ _ hS hF c0
   · exact leaf0
+
+/-- info: 'Equiv.StreamGen.ring_copy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.ring_copy
 
 end Equiv.StreamGen

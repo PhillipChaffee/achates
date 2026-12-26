@@ -30,7 +30,7 @@ namespace Equiv.StreamGen
 
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
-equiv_budget 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (forward : Achates.I32) (h_ask : SInt.toInt forward ≤ 2 ^ 24) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) :
     Equiv.Equal (fun r m' y => (y.1 = r ∧ (r = true → (avail v_s).val < (avail y.2.2).val)) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_read_more ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_fill_buffer.file fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s forward) m
@@ -43,8 +43,8 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   unfold rmpv_stream.stream.stream_read_more
   rw [i32_imI32]
   have hsz := hS.size
-  have hask := hS.struct.ask
-  change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at hask
+  have h_asked := hS.struct.ask
+  change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at h_asked
   have hfw : forward.val ≤ 2 ^ 24 := h_ask
   tree_steps
   tree_port
@@ -105,10 +105,10 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_port
   refine Sim.call (stream_resize_buffer _ inst h m wd K d hS.kept (.obj b 0) v_s _ hS.tree_self (imI32 keep) (imI32 size) hsize contract_mp_msg)
     (by tree_mono) ?_
-  rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, hge, hav⟩, N1, hT, hm1⟩
-  replace hav : avail s1 = avail v_s := hav
+  rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, h_ge, h_avail⟩, N1, hT, hm1⟩
+  replace h_avail : avail s1 = avail v_s := h_avail
   have ha : a' = a := ha
-  have hge : size.val ≤ s1.buffer_mask.val + 1 := hge
+  have h_ge : size.val ≤ s1.buffer_mask.val + 1 := h_ge
   have hT : Tree wd K d M1 (.obj b 0) s1 N1 := hT
   subst ha
   obtain ⟨r1, pp1, P1, rfl, hS1⟩ := hS.call hT hm1 (W1 := Nowhere) (fun _ _ h => h.elim) (fun _ _ h => h) (fun _ _ h => h)
@@ -145,7 +145,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   rename' hp => hea
   tree_steps
   tree_assert
-  rename' hp => hsa
+  rename' hp => h_struct
   tree_again hkeep
   tree_math rd hrd hrdv
   port_ok hrd
@@ -216,7 +216,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
     rw [e1, e2, hbl]; img_omega
   have hmk : s3.buffer_mask.val + 1 = (back t3).val.length := by rw [e4, hbl]
   have hgain : (avail v_s).val = s1.buf_end.val - s3.buf_cur.val := by
-    rw [← hav, e2]
+    rw [← h_avail, e2]
     have : (avail s1).val = _ := congrArg Aeneas.Std.UScalar.val (show avail s1 = Aeneas.Std.core.num.U32.wrapping_sub s1.buf_end s1.buf_cur from rfl)
     rw [this]
     img_omega
@@ -234,7 +234,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
     tree_proj
     by_cases hw : Aeneas.Std.core.num.U32.wrapping_sub (Aeneas.Std.core.num.U32.wrapping_add s3.buf_end
         (Aeneas.Std.IScalar.hcast .U32 x')) s3.buf_start ≥ Aeneas.Std.IScalar.hcast .U32 al
-    · have hge : (back t3).val.length ≤ s1.buf_end.val + x'.val.toNat := by img_omega
+    · have h_ge : (back t3).val.length ≤ s1.buf_end.val + x'.val.toNat := by img_omega
       tree_yes hw
       port_ok (massert_ok (by rw [Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq]; exact .inr (by img_omega)))
       port_yes hw
@@ -248,9 +248,9 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
       tree_if
       · tree_steps
         tree_port
-        exact hJ _ _ (hS.stop (.inr hge)) (fun hz => by dsimp only; img_omega)
+        exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)
       · tree_port
-        exact hJ _ _ (hS.stop (.inr hge)) (fun hz => by dsimp only; img_omega)
+        exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)
     · tree_no hw
       port_ok (massert_ok (by simp [hw]))
       port_no hw
@@ -278,6 +278,9 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_port
   subst hP
   exact Sim.leaf ⟨_, rfl, ⟨(by simp only [img]; by_cases h0 : x' = 0#i32 <;> simp [h0]), fun h => hmore (by simpa [img] using h)⟩, hS.after rfl rfl rfl rfl⟩
+
+/-- info: 'Equiv.StreamGen.stream_read_more' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
 #print axioms Equiv.StreamGen.stream_read_more
 
 end Equiv.StreamGen
