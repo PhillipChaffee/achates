@@ -26,35 +26,48 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63122,
-        "seconds": 6.8,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_line",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.parse_line",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "columns output and cursor arguments, scalar result, cursor given back, columns given back",
+    "preconditions": [
+      "`ptr` (`ptr<ptr<char:i8>>`) points to a pointer `pos_ptr` bytes into live memory that holds the bytes of `s_ptr` and then a NUL, at most at the NUL; `s_ptr` and its NUL are at most `Usize.max` bytes, so `pos_ptr + 1` is a `usize`",
+      "`cols` (`ptr<ptr<char:i8>>`) points to 7 pointers the C side may write, which need not hold any; the array `x_cols` the port takes for them is any",
+      "the bytes of `ptr` and of `cols` are apart, as Rust's borrow rules make them",
+      "the bytes of `cols` are apart from the string `ptr` points into, and its NUL"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 18336,
+        "seconds": 3.8,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
+    "status": "no template yet: parameter lists differ: C has 4, Rust has 3",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -140,11 +153,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3465,
-        "seconds": 2.8,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_reset",
@@ -169,11 +182,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 48701,
-        "seconds": 5.6,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_add_header",
@@ -218,11 +231,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5739,
-        "seconds": 2.8,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_process",
@@ -293,9 +306,19 @@
     "c": "header_to_utf8",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.header_to_utf8",
-    "status": "no template yet: parameter lists differ: C has 4, Rust has 3",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`tmp` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`text` (`struct bstr`) is a view of `s_text`: its start is an object pointer to live memory holding those bytes",
+      "`cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_cp` and then a NUL",
+      "`s_text` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s_cp` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -303,35 +326,83 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_validate_utf8",
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2577377,
+        "seconds": 196.6,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_parse_content_disposition",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_content_disposition",
-    "status": "not generated: the C side is not emitted",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and struct pointer and talloc parent arguments and the outside world, optional C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`value` (`struct bstr`) is a view of `s_value`: its start is an object pointer to live memory holding those bytes",
+      "`s_value` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
+      "external-reads",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_eatstart",
+      "Misc.Misc.Bstr_c.bstr_lstrip",
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstr_strip",
+      "Misc.Misc.Bstr_c.bstr_validate_utf8",
+      "Misc.Misc.Bstr_c.bstrcasecmp",
+      "Misc.Misc.Bstr_c.bstrchr",
+      "Misc.Common.Common_c.mp_log2"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 40346,
+        "seconds": 6.2,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr0",
@@ -355,11 +426,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.2,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -383,11 +454,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.5,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart0",
@@ -419,7 +490,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_getline",
@@ -447,11 +518,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1074407,
-        "seconds": 77.3,
+        "seconds": 68.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -480,11 +551,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.5,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -514,11 +585,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.9,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -547,11 +618,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.5,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "hex2dec",
@@ -573,11 +644,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 6.2,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -593,19 +664,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s_url : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_url { «end» := w✝.len } =\n      Aeneas.Std.Result.ok w✝\n  h_lt✝ : (↑w✝).length < 18446744073709551616\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 4976,
-        "seconds": 2.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 77020,
+        "seconds": 9.0,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape",
@@ -626,27 +697,33 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_url_small : (↑s_url).length < allocBound\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 5661,
-        "seconds": 2.8,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 78091,
+        "seconds": 9.9,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_escape",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.mp_url_escape",
-    "status": "no template yet: argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and optional C string and talloc parent arguments, C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`url` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_url` and then a NUL",
+      "`ok` (`ptr<const char:i8>`) is NULL where `s_ok` is `none`, and points to live memory holding the bytes of the slice and then a NUL where it is `some`",
+      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -655,10 +732,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 267357,
+        "seconds": 56.1,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -689,12 +774,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1366078,
-        "seconds": 144.1,
+        "heartbeats": 320209,
+        "seconds": 36.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_origin",
@@ -716,11 +801,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 13.8,
+        "seconds": 12.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ring_copy",
@@ -741,15 +826,15 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3036716 kB\n/root/.local/lean/bin/lean: line 33: 25237 Killed                  \"$real\" \"$@\" 9>&-",
+    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3012452 kB\n/root/.local/lean/bin/lean: line 33:  8017 Killed                  \"$real\" \"$@\" 9>&-",
     "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 228.4,
-        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3036716 kB\n/root/.local/lean/bin/lean: line 33: 25237 Killed                  \"$real\" \"$@\" 9>&-"
+        "seconds": 196.6,
+        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3012452 kB\n/root/.local/lean/bin/lean: line 33:  8017 Killed                  \"$real\" \"$@\" 9>&-"
       }
     ],
     "cached": false
@@ -764,7 +849,7 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`keep` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate",
@@ -790,7 +875,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4006482,
-        "seconds": 326.0,
+        "seconds": 239.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -943,7 +1028,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4016629,
-        "seconds": 348.7,
+        "seconds": 273.9,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1005,11 +1090,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 2851396,
-        "seconds": 162.7,
+        "seconds": 140.9,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_partial",
@@ -1070,7 +1155,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4005928,
-        "seconds": 296.5,
+        "seconds": 216.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1130,8 +1215,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3282406,
-        "seconds": 354.1,
+        "heartbeats": 3282487,
+        "seconds": 236.0,
         "result": "unsolved goals"
       }
     ],
@@ -1196,11 +1281,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1337542,
-        "seconds": 104.0,
+        "seconds": 93.9,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_peek",
@@ -1258,11 +1343,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1584184,
-        "seconds": 115.7,
+        "seconds": 109.6,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_peek",
@@ -1322,12 +1407,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1137766,
-        "seconds": 86.8,
+        "heartbeats": 1137767,
+        "seconds": 81.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_write_buffer",
@@ -1382,12 +1467,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1147407,
-        "seconds": 77.0,
+        "heartbeats": 1147408,
+        "seconds": 70.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_skip_read",
@@ -1444,11 +1529,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4004447,
-        "seconds": 215.9,
+        "seconds": 187.7,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_drop_buffers",
@@ -1482,8 +1567,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2607147,
-        "seconds": 241.1,
+        "heartbeats": 2607148,
+        "seconds": 189.7,
         "result": "proved"
       }
     ],
@@ -1521,8 +1606,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2672011,
-        "seconds": 224.7,
+        "heartbeats": 2672012,
+        "seconds": 195.0,
         "result": "proved"
       }
     ],
@@ -1578,15 +1663,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3006900 kB\n/root/.local/lean/bin/lean: line 33:   685 Killed                  \"$real\" \"$@\" 9>&-",
+    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005644 kB\n/root/.local/lean/bin/lean: line 33: 32180 Killed                  \"$real\" \"$@\" 9>&-",
     "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 191.6,
-        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3006900 kB\n/root/.local/lean/bin/lean: line 33:   685 Killed                  \"$real\" \"$@\" 9>&-"
+        "seconds": 174.6,
+        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005644 kB\n/root/.local/lean/bin/lean: line 33: 32180 Killed                  \"$real\" \"$@\" 9>&-"
       }
     ],
     "cached": false
@@ -1662,12 +1747,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4206053,
-        "seconds": 82.6,
+        "heartbeats": 4206056,
+        "seconds": 74.2,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_skip",
@@ -1741,11 +1826,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 55806,
-        "seconds": 9.0,
+        "seconds": 11.3,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_control",
@@ -1799,12 +1884,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1624420,
-        "seconds": 181.5,
+        "heartbeats": 1624421,
+        "seconds": 146.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "free_stream",
@@ -1844,11 +1929,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 60146,
-        "seconds": 7.1,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_skip_bom",
@@ -1923,11 +2008,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 54941,
-        "seconds": 8.4,
+        "seconds": 8.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_complete",
@@ -1940,7 +2025,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "what the members of `s` point to lies outside its bytes",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
       "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
       "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
@@ -1994,12 +2079,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 53335,
+        "heartbeats": 53329,
         "seconds": 8.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_file",
@@ -2055,7 +2140,7 @@
     "shape": "scalar arguments and the outside world, list of C strings result",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -2064,46 +2149,65 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
-      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make"
     ],
     "linked": [
       "Stream.Stream.Stream_lavf_c.get_safe_protocols",
       "Stream.Stream.Stream_lavf_c.get_unsafe_protocols"
     ],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nsafe_only : Bool\nh_parents : ParentsIn m\ninst✝² : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝¹ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
-        "budget": 8000000,
-        "heartbeats": 273890,
-        "seconds": 25.7,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 882886,
+        "seconds": 93.2,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_print_proto_list",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_print_proto_list",
-    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "logger arguments and the outside world, no result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "nothing relates the logger `log` to the port's `v_log`: the theorem holds for any pointer and any logger",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [
+      "Stream.Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream.Stream_lavf_c.get_unsafe_protocols"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 967582,
+        "seconds": 103.6,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2115,7 +2219,7 @@
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`proto` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_proto` and then a NUL",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "cmp-byte-difference",
@@ -2124,26 +2228,26 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
-      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make"
     ],
     "linked": [
       "Stream.Stream.Stream_lavf_c.get_safe_protocols",
       "Stream.Stream.Stream_lavf_c.get_unsafe_protocols"
     ],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\ns_proto : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝² : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝¹ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 250033,
-        "seconds": 24.2,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 680706,
+        "seconds": 85.0,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith0",
@@ -2170,11 +2274,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.5,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -2201,11 +2305,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.6,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_tell",
@@ -2229,11 +2333,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18557,
-        "seconds": 3.7,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "priv_destructor",
@@ -2364,11 +2468,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 93546,
-        "seconds": 14.2,
+        "seconds": 13.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2407,11 +2511,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 1784041,
-        "seconds": 199.2,
+        "seconds": 168.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2455,7 +2559,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_url",
@@ -2561,11 +2665,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249534,
-        "seconds": 22.2,
+        "seconds": 19.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2595,11 +2699,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 128327,
-        "seconds": 14.5,
+        "seconds": 13.5,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2626,11 +2730,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 85232,
-        "seconds": 9.9,
+        "seconds": 10.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2657,11 +2761,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 96057,
-        "seconds": 11.1,
+        "seconds": 11.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2692,7 +2796,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_cb",
@@ -2787,12 +2891,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 93377,
-        "seconds": 13.6,
+        "heartbeats": 93375,
+        "seconds": 13.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2862,11 +2966,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 96906,
-        "seconds": 14.2,
+        "seconds": 13.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2891,11 +2995,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36843,
-        "seconds": 5.3,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2935,11 +3039,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 62279,
-        "seconds": 7.4,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "combine_origin",
@@ -2961,11 +3065,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107292,
-        "seconds": 8.9,
+        "seconds": 9.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -3035,11 +3139,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249428,
-        "seconds": 22.4,
+        "seconds": 20.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3066,11 +3170,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1371093,
-        "seconds": 92.7,
+        "seconds": 80.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -3108,7 +3212,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4005605,
-        "seconds": 238.6,
+        "seconds": 184.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3142,11 +3246,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42115,
-        "seconds": 6.2,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3173,11 +3277,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57360,
-        "seconds": 7.5,
+        "seconds": 8.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3204,11 +3308,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 56751,
-        "seconds": 7.7,
+        "seconds": 10.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_url_to_filename",
@@ -3236,19 +3340,19 @@
       "Misc.Misc.Bstr_c.bstr_split_tok",
       "Misc.Misc.Bstr_c.bstrcasecmp"
     ],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 52806,
-        "seconds": 7.1,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 761005,
+        "seconds": 68.2,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_get_path",
@@ -3276,19 +3380,19 @@
       "Misc.Misc.Bstr_c.bstr_split_tok",
       "Misc.Misc.Bstr_c.bstrcasecmp"
     ],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 53115,
-        "seconds": 7.1,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 942994,
+        "seconds": 85.0,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_stream_network",
@@ -3304,19 +3408,19 @@
       "`fstatfs` (the outside world, `contract_fstatfs`, `Equiv.Host.fstatfs`) returns 0 exactly where the world's `fstatfs_type` says it succeeded, writes no byte of the model's memory but the 120 bytes of the `struct statfs` it is handed, and there, on success, leaves `f_type` (byte 0) as the world's `fstatfs_type` returns it"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nfd : Achates.I32\ninst✝ : Stream.Ext.fstatfs\ncontract_fstatfs : Host.fstatfs Stream.Ext.fstatfs.call inst.fstatfs_type\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree (fun r m' y => Unchanged m m' ∧ y.1 = r)\n    (do\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
-        "budget": 8000000,
-        "heartbeats": 42394,
-        "seconds": 5.6,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 9647,
+        "seconds": 3.8,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3369,11 +3473,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 69446,
-        "seconds": 8.1,
+        "seconds": 10.2,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -3418,11 +3522,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58959,
-        "seconds": 7.5,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3453,7 +3557,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "close_f",
@@ -3480,11 +3584,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 41108,
-        "seconds": 6.2,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "control",
@@ -3537,7 +3641,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_setup_av_network_options",
@@ -3571,7 +3675,7 @@
     "shape": "no arguments and the outside world, list of C strings result",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3581,23 +3685,23 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
-      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\nx✝¹ : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
-        "budget": 8000000,
-        "heartbeats": 190325,
-        "seconds": 18.7,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 196234,
+        "seconds": 19.3,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_unsafe_protocols",
@@ -3607,7 +3711,7 @@
     "shape": "no arguments and the outside world, list of C strings result",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3617,23 +3721,23 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
-      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\nx✝¹ : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
-        "budget": 8000000,
-        "heartbeats": 207170,
-        "seconds": 20.3,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 539697,
+        "seconds": 66.7,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "normalize_url",
@@ -3659,19 +3763,19 @@
       "Misc.Misc.Bstr_c.bstr_split_tok",
       "Misc.Misc.Bstr_c.bstrcmp"
     ],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 53006,
-        "seconds": 7.1,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 886884,
+        "seconds": 121.7,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3748,7 +3852,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -3775,11 +3879,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.6,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_s",
@@ -3814,7 +3918,7 @@
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`args`'s member `special_arg` (byte 40) holds what `v_args.special_arg` stands for: NULL for `Null`, a `struct bstr` of the same bytes for `Bstr`, and for `Concat` a record of streams related to the vector's, and their count",
       "`v_args.special_arg` is not `Concat`: the port panics on it here, and mpv passes such a value only to the backend its `sinfo` names, never to this one (`docs/research/special-check/special_check.py`)",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3836,11 +3940,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 998531,
-        "seconds": 77.9,
+        "seconds": 68.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_memory_open",
@@ -3893,11 +3997,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 6.5,
+        "seconds": 8.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mf_stream_open",
@@ -3923,11 +4027,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249170,
-        "seconds": 22.4,
+        "seconds": 19.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_mpv",
@@ -3953,11 +4057,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249431,
-        "seconds": 21.8,
+        "seconds": 19.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_s",
@@ -3982,11 +4086,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30672,
-        "seconds": 4.7,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -4043,11 +4147,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 65291,
-        "seconds": 9.6,
+        "seconds": 9.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -4117,11 +4221,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 89895,
-        "seconds": 13.3,
+        "seconds": 12.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -4159,7 +4263,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 2136037,
-        "seconds": 317.2,
+        "seconds": 211.4,
         "result": "proved"
       }
     ],
@@ -4207,7 +4311,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_slice_range",
@@ -4244,11 +4348,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 294291,
-        "seconds": 32.1,
+        "seconds": 29.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -4269,7 +4373,7 @@
       "the function `write_buffer` of `stream` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4306,8 +4410,8 @@
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
       "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
-      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
-      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`open_f` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_open_f`) agrees with `rmpv_stream.stream_lavf.open_f` as its own theorem would state",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -4363,12 +4467,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 61770,
-        "seconds": 14.6,
+        "heartbeats": 61785,
+        "seconds": 9.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_fill_buffer",
@@ -4395,12 +4499,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1701656,
-        "seconds": 123.1,
+        "heartbeats": 1701650,
+        "seconds": 113.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_seek",
@@ -4425,11 +4529,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30697,
-        "seconds": 4.7,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_get_size",
@@ -4454,11 +4558,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37306,
-        "seconds": 5.3,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_bstr_open2",
@@ -4491,11 +4595,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1275132,
-        "seconds": 84.3,
+        "seconds": 75.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -4509,7 +4613,7 @@
       "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
       "what the members of `stream` point to lies outside its bytes",
       "the bytes of `stream` and of `args` are apart, as Rust's borrow rules make them",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
     ],
     "assumptions": [
@@ -4533,11 +4637,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 482997,
-        "seconds": 37.3,
+        "seconds": 35.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_is_url",
@@ -4563,12 +4667,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1153226,
-        "seconds": 114.0,
+        "heartbeats": 117661,
+        "seconds": 11.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -4599,12 +4703,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2608672,
-        "seconds": 233.3,
+        "heartbeats": 617373,
+        "seconds": 51.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find0",
@@ -4635,7 +4739,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalnum",
@@ -4661,7 +4765,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalpha",
@@ -4683,11 +4787,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 58,
-        "seconds": 2.5,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isdigit",
@@ -4709,11 +4813,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 51,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_islower",
@@ -4735,11 +4839,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 52,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isupper",
@@ -4762,6 +4866,43 @@
         "budget": 1000000,
         "heartbeats": 52,
         "seconds": 2.6,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstrrchr",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstrrchr",
+    "status": "generated",
+    "shape": "bstr and scalar arguments, scalar result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 218,
+        "seconds": 2.8,
+        "result": "script step failed: failed to synthesize instance of type class"
+      },
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 75705,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -4792,11 +4933,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.5,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_splice",
@@ -4820,11 +4961,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 64,
-        "seconds": 2.6,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip_linebreaks",
@@ -4850,12 +4991,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 573748,
-        "seconds": 60.8,
+        "heartbeats": 573742,
+        "seconds": 54.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_parse_utf8_code_length",
@@ -4879,11 +5020,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 67,
-        "seconds": 2.7,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_partial_utf8",
@@ -4909,11 +5050,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 128,
-        "seconds": 3.0,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_utf8",
@@ -4941,11 +5082,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 163,
-        "seconds": 3.1,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -4958,7 +5099,7 @@
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes",
       "`s_s` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4979,12 +5120,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2156534,
-        "seconds": 190.6,
+        "heartbeats": 2103943,
+        "seconds": 128.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "resize_append",
@@ -5016,12 +5157,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 432307,
-        "seconds": 30.0,
+        "heartbeats": 432308,
+        "seconds": 26.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend",
@@ -5055,12 +5196,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1899413,
-        "seconds": 129.0,
+        "heartbeats": 1899412,
+        "seconds": 122.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -5124,11 +5265,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 64,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_hex",
@@ -5143,7 +5284,7 @@
       "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
       "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
       "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -5160,12 +5301,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878942,
-        "seconds": 67.7,
+        "heartbeats": 878951,
+        "seconds": 61.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -5192,11 +5333,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 78,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith",
@@ -5223,11 +5364,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.5,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_is_utf8",
@@ -5254,11 +5395,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 87631,
-        "seconds": 16.6,
+        "seconds": 16.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
@@ -5285,30 +5426,48 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 199783,
-        "seconds": 24.5,
+        "seconds": 24.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_guess",
     "file": "../.mpv/misc/charset_conv.c",
-    "rust": "rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess",
-    "status": "not generated: the port calls mp_msg through its outside world, which the Rust side does not take",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.network.charset_guess",
+    "status": "generated",
+    "shape": "C string and bstr and logger and scalar and unread talloc parent arguments and the outside world, C string argument or literal result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "nothing relates the logger `log` to the port's `v_log`: the theorem holds for any pointer and any logger",
+      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
+      "`user_cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_user_cp` and then a NUL"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_validate_utf8"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 455126,
+        "seconds": 56.6,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -5322,7 +5481,7 @@
       "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
       "`cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_cp` and then a NUL",
       "`s_buf` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -5336,19 +5495,19 @@
     "linked": [
       "Misc.Common.Common_c.mp_log2"
     ],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  h_parents : ParentsIn m\n  inst✝ : Stream.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 227278,
-        "seconds": 16.6,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2109901,
+        "seconds": 138.8,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_append_utf8_bstr",
@@ -5382,10 +5541,10 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2019029,
-        "seconds": 148.7,
+        "seconds": 128.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   }
 ]
