@@ -341,10 +341,10 @@
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
+      "bstrcasecmp",
       "mp_get_config_group",
       "mp_log2",
       "mp_msg",
-      "mp_tags_set_bstr",
       "strcasecmp"
     ],
     "models": [
@@ -354,10 +354,13 @@
       "memmove",
       "strcmp",
       "strlen",
+      "ta_calc_array_size",
       "ta_dbg_set_loc",
       "ta_free",
       "ta_get_size",
       "ta_xrealloc_size",
+      "ta_xstrdup",
+      "ta_xstrndup",
       "ta_zalloc_size"
     ],
     "adjacency": true
@@ -380,10 +383,10 @@
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
+      "bstrcasecmp",
       "mp_get_config_group",
       "mp_log2",
       "mp_msg",
-      "mp_tags_set_bstr",
       "strcasecmp"
     ],
     "models": [
@@ -393,10 +396,13 @@
       "memmove",
       "strcmp",
       "strlen",
+      "ta_calc_array_size",
       "ta_dbg_set_loc",
       "ta_free",
       "ta_get_size",
       "ta_xrealloc_size",
+      "ta_xstrdup",
+      "ta_xstrndup",
       "ta_zalloc_size"
     ],
     "adjacency": true
@@ -2911,13 +2917,13 @@
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
+      "bstrcasecmp",
       "bstrcmp",
       "const_char*(*)(void*)",
       "mp_get_config_group",
       "mp_log2",
       "mp_msg",
       "mp_round_next_power_of_2",
-      "mp_tags_set_bstr",
       "strcasecmp",
       "void*(*)(void*,void*)"
     ],
@@ -2930,10 +2936,13 @@
       "strcmp",
       "strlen",
       "ta_alloc_size",
+      "ta_calc_array_size",
       "ta_dbg_set_loc",
       "ta_free",
       "ta_get_size",
       "ta_xrealloc_size",
+      "ta_xstrdup",
+      "ta_xstrndup",
       "ta_zalloc_size"
     ],
     "adjacency": true
@@ -3261,11 +3270,11 @@
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
+      "bstrcasecmp",
       "bstrcmp",
       "mp_get_config_group",
       "mp_log2",
       "mp_msg",
-      "mp_tags_set_bstr",
       "strcasecmp"
     ],
     "models": [
@@ -3275,10 +3284,13 @@
       "memmove",
       "strcmp",
       "strlen",
+      "ta_calc_array_size",
       "ta_dbg_set_loc",
       "ta_free",
       "ta_get_size",
       "ta_xrealloc_size",
+      "ta_xstrdup",
+      "ta_xstrndup",
       "ta_zalloc_size"
     ],
     "adjacency": true
@@ -4349,6 +4361,32 @@
       "ta_dbg_set_loc",
       "ta_get_size",
       "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/tags.c",
+    "function": "mp_tags_set_bstr",
+    "line": 31,
+    "origin": "MainFile",
+    "lean": "Stream.Common.Tags_c.mp_tags_set_bstr",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstrcasecmp"
+    ],
+    "models": [
+      "strlen",
+      "ta_calc_array_size",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_xrealloc_size",
+      "ta_xstrdup",
+      "ta_xstrndup"
     ],
     "adjacency": false
   }

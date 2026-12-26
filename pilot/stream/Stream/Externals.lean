@@ -464,10 +464,6 @@ class Ext.mp_streamcb_lookup where
 class Ext.mp_strerror_buf where
   call : Ptr → U64 → I32 → M Ptr
 
-/-- C function `mp_tags_set_bstr`. -/
-class Ext.mp_tags_set_bstr where
-  call : Ptr → Agg → Agg → M Unit
-
 /-- C function `open`. -/
 class Ext.«open» where
   call : Ptr → I32 → List VArg → M I32
