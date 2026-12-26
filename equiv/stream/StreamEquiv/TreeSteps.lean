@@ -232,8 +232,8 @@ def isJoin (t v : Expr) : Bool := t.consumeMData.isForall && v.consumeMData.isLa
 /-- `e` with its outer bindings substituted, but for a join point. -/
 partial def zeta (joins : Bool) (e : Expr) : Expr :=
   match e.consumeMData with
-  | .letE n t v b nd =>
-    if !joins && isJoin t v then .letE n t v b nd else zeta joins (b.instantiate1 (proj v))
+  | .letE n t v b dep =>
+    if !joins && isJoin t v then .letE n t v b dep else zeta joins (b.instantiate1 (proj v))
   | e' =>
     if e'.getAppFn.consumeMData.isLambda then zeta joins e'.headBeta else e'
 

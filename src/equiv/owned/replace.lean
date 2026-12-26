@@ -5,8 +5,8 @@ tree_unfold
 unfold PORT
 BACK
 have hsz := hS.size
-have hask := hS.struct.ask
-change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at hask
+have h_asked := hS.struct.ask
+change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at h_asked
 have hnew : NUM2.val ≤ 2 ^ 25 ∨ NUM2.val = v_s.buffer_mask.val + 1 := h_ask
 tree_steps
 tree_port

@@ -320,7 +320,7 @@ theorem round_ask {u : Aeneas.Std.U32} (h : u.val ≤ 2 ^ 29) :
   have hle : ∀ k, u.val ≤ 2 ^ k → k ≤ 29 → Round.round u.val ≤ 2 ^ k := fun k hk _ =>
     Nat.le_trans (Nat.mod_le _ _) (Nat.nextPowerOfTwo_le hk ⟨k, rfl⟩)
   have h29 := hle 29 h (by omega)
-  have hge : u.val ≤ Round.round u.val := by
+  have h_ge : u.val ≤ Round.round u.val := by
     rw [Round.round_bound]
     split
     · omega
@@ -333,8 +333,8 @@ theorem round_ask {u : Aeneas.Std.U32} (h : u.val ≤ 2 ^ 29) :
     change (BitVec.ofNat 32 _).toNat = _
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
   rw [hv]
-  refine ⟨hge, Nat.pos_of_isPowerOfTwo hp, hp, h29, fun h => hle 25 h (by omega), fun h => ?_⟩
-  exact Nat.le_antisymm (Nat.le_trans (Nat.mod_le _ _) (Nat.nextPowerOfTwo_le (Nat.le_refl _) h)) hge
+  refine ⟨h_ge, Nat.pos_of_isPowerOfTwo hp, hp, h29, fun h => hle 25 h (by omega), fun h => ?_⟩
+  exact Nat.le_antisymm (Nat.le_trans (Nat.mod_le _ _) (Nat.nextPowerOfTwo_le (Nat.le_refl _) h)) h_ge
 
 end Equiv
 

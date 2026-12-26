@@ -102,7 +102,7 @@ theorem Ring.fill {A A' : List Nat} {i l : Nat} {x : Int} {t' : List Aeneas.Std.
   · rw [List.length_take, hlen, g3, h2]; push_cast; omega
   · rw [List.length_take, hlen] at hj
     have hmod := Nat.mod_lt e (show 0 < buf.length by omega)
-    have hed : e < buf.length → e % buf.length = e := Nat.mod_eq_of_lt
+    have h_edge : e < buf.length → e % buf.length = e := Nat.mod_eq_of_lt
     rw [List.getElem_take, show (0 : Int).toNat + j = j by simp]
     by_cases hin : i ≤ j ∧ j < i + x.toNat
     · obtain ⟨_, _, blk2, he, hb2, -, -, -, hd⟩ := hF.region

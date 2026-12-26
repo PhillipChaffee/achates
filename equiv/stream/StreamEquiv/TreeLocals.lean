@@ -52,7 +52,7 @@ theorem moved_killAll {m : Mem} {L A A' : List Nat} (hL : ∀ i ∈ L, i ∈ A)
     exact Option.some.inj h1
   refine ⟨Nat.le_of_eq hs.symm, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩,
     fun i hi => .inl (hA' i hi).1, fun i hi hn h => hin i h (hA i hi hn),
-    fun i h hge => absurd h (by omega), fun i h hl => ?_⟩
+    fun i h h_ge => absurd h (by omega), fun i h hl => ?_⟩
   · rw [hget i (by omega), ite_eq_right (fun h => hn (hL i h)), Array.getElem?_eq_getElem hi]
   · by_cases hi : i ∈ L
     · rw [hin i h hi] at hl; cases hl

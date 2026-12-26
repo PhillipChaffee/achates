@@ -5,8 +5,8 @@ tree_unfold
 unfold PORT
 BACK
 have hsz := hS.size
-have hask := hS.struct.ask
-change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at hask
+have h_asked := hS.struct.ask
+change 0 ≤ v_s.requested_buffer_size.val ∧ v_s.requested_buffer_size.val ≤ 2 ^ 24 at h_asked
 have hfw : NUM1.val ≤ 2 ^ 24 := h_ask
 tree_steps
 tree_port
@@ -67,10 +67,10 @@ port_ok hkeep
 tree_port
 refine Sim.call (stream_resize_buffer _ inst h m wd K d hS.kept (.obj b 0) v_s _ hS.tree_self (imI32 keep) (imI32 size) hsize contract_mp_msg)
   (by tree_mono) ?_
-rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, hge, hav⟩, N1, hT, hm1⟩
-replace hav : avail s1 = avail v_s := hav
+rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, h_ge, h_avail⟩, N1, hT, hm1⟩
+replace h_avail : avail s1 = avail v_s := h_avail
 have ha : a' = a := ha
-have hge : size.val ≤ s1.buffer_mask.val + 1 := hge
+have h_ge : size.val ≤ s1.buffer_mask.val + 1 := h_ge
 have hT : Tree wd K d M1 (.obj b 0) s1 N1 := hT
 subst ha
 obtain ⟨r1, pp1, P1, rfl, hS1⟩ := hS.call hT hm1 (W1 := Nowhere) (fun _ _ h => h.elim) (fun _ _ h => h) (fun _ _ h => h)
@@ -107,7 +107,7 @@ tree_assert
 rename' hp => hea
 tree_steps
 tree_assert
-rename' hp => hsa
+rename' hp => h_struct
 tree_again hkeep
 tree_math rd hrd hrdv
 port_ok hrd
@@ -178,7 +178,7 @@ have hnum : s3.buf_start.val ≤ s3.buf_cur.val ∧ s3.buf_cur.val ≤ s1.buf_en
   rw [e1, e2, hbl]; img_omega
 have hmk : s3.buffer_mask.val + 1 = (back t3).val.length := by rw [e4, hbl]
 have hgain : (avail v_s).val = s1.buf_end.val - s3.buf_cur.val := by
-  rw [← hav, e2]
+  rw [← h_avail, e2]
   have : (avail s1).val = _ := congrArg Aeneas.Std.UScalar.val (show avail s1 = Aeneas.Std.core.num.U32.wrapping_sub s1.buf_end s1.buf_cur from rfl)
   rw [this]
   img_omega
@@ -196,7 +196,7 @@ tree_join fun J rk => ∀ (M : Mem) (n : Nums),
   tree_proj
   by_cases hw : Aeneas.Std.core.num.U32.wrapping_sub (Aeneas.Std.core.num.U32.wrapping_add s3.buf_end
       (Aeneas.Std.IScalar.hcast .U32 x')) s3.buf_start ≥ Aeneas.Std.IScalar.hcast .U32 al
-  · have hge : (back t3).val.length ≤ s1.buf_end.val + x'.val.toNat := by img_omega
+  · have h_ge : (back t3).val.length ≤ s1.buf_end.val + x'.val.toNat := by img_omega
     tree_yes hw
     port_ok (massert_ok (by rw [Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq]; exact .inr (by img_omega)))
     port_yes hw
@@ -210,9 +210,9 @@ tree_join fun J rk => ∀ (M : Mem) (n : Nums),
     tree_if
     · tree_steps
       tree_port
-      exact hJ _ _ (hS.stop (.inr hge)) (fun hz => by dsimp only; img_omega)
+      exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)
     · tree_port
-      exact hJ _ _ (hS.stop (.inr hge)) (fun hz => by dsimp only; img_omega)
+      exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)
   · tree_no hw
     port_ok (massert_ok (by simp [hw]))
     port_no hw

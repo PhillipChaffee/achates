@@ -388,7 +388,7 @@ theorem port_copy_le {v : stream_h.Stream} {dst : Aeneas.Std.Slice Aeneas.Std.U8
   split at h
   · simp only [Aeneas.Std.Result.ok.injEq] at h; subst h; exact Int.natCast_nonneg _
   obtain ⟨p3, hp3, h⟩ := Equiv.bind_eq_ok h
-  obtain ⟨av, hav, h⟩ := Equiv.bind_eq_ok h
+  obtain ⟨av, h_avail, h⟩ := Equiv.bind_eq_ok h
   obtain ⟨n3, hn3, h⟩ := Equiv.bind_eq_ok h
   obtain ⟨l1, hl1, h⟩ := Equiv.bind_eq_ok h
   obtain ⟨⟨d1, k1, l2, q1⟩, hc, h⟩ := Equiv.bind_eq_ok h
@@ -399,8 +399,8 @@ theorem port_copy_le {v : stream_h.Stream} {dst : Aeneas.Std.Slice Aeneas.Std.U8
     · rename_i hc; simpa using hc
     · simp at h1
   have e1 : l1.val ≤ v.buf_end.val := by
-    simp only [Aeneas.Std.lift, Aeneas.Std.Result.ok.injEq] at hp3 hav hn3 hp2
-    subst hp3 hav hn3 hp2
+    simp only [Aeneas.Std.lift, Aeneas.Std.Result.ok.injEq] at hp3 h_avail hn3 hp2
+    subst hp3 h_avail hn3 hp2
     have w := ImageOmega.wsub32 v.buf_end (Aeneas.Std.IScalar.hcast .U32 pos)
     rename_i g
     have g' : (Aeneas.Std.IScalar.hcast .U32 pos : Aeneas.Std.U32).val ≤ v.buf_end.val := by simpa using g
