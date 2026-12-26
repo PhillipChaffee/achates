@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 18] = [
+pub(crate) const MODULES: [&str; 19] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -42,10 +42,12 @@ pub(crate) const MODULES: [&str; 18] = [
     "TreeLeaf",
     "TreeFile",
     "TreeTable",
+    "TreeWhole",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
-pub(crate) const FILES: [&str; 5] = [
+pub(crate) const FILES: [&str; 6] = [
+    "Equiv/AllocRoom.lean",
     "Equiv/Image.lean",
     "Equiv/ImageOmega.lean",
     "Equiv/ImageWide.lean",
@@ -70,6 +72,10 @@ const RETRY: &str = "TreeFile";
 /// The one a proof imports whose function looks its first bytes up in a
 /// static table.
 const TABLE: &str = "TreeTable";
+
+/// The one a proof imports whose function reads into an allocation of its
+/// own and returns it.
+const WHOLE: &str = "TreeWhole";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -128,6 +134,9 @@ pub(crate) enum Shape {
     /// A look at the stream's first bytes, in a local, and one loop over a
     /// static table of strings for one that they start with.
     Looks,
+    /// One loop that reads into a talloc allocation, which it grows, and
+    /// which the function returns.
+    Gathers,
 }
 
 /// The member of the struct that points to a backend's function, and the
@@ -211,6 +220,8 @@ impl Shape {
             Self::Byte
         } else if !loops {
             Self::Steps
+        } else if c.body.contains("Talloc.ta_xrealloc_size ") && c.ret.trim() == "M Agg" {
+            Self::Gathers
         } else if c.body.contains("Mem.alloca ") && c.body.contains("Ptr.add Statics.") {
             Self::Looks
         } else if pointers < 2 {
@@ -246,6 +257,7 @@ impl Shape {
             Self::Leaf => Some(include_str!("owned/leaf.lean")),
             Self::Retries => Some(include_str!("owned/retry.lean")),
             Self::Looks => Some(include_str!("owned/look.lean")),
+            Self::Gathers => Some(include_str!("owned/gather.lean")),
             Self::Steps => None,
         }
     }
@@ -269,6 +281,7 @@ impl Shape {
             Self::Leaf => "stream by its blocks, a read from outside",
             Self::Retries => "stream by its blocks, a loop that reads from outside",
             Self::Looks => "stream by its blocks, a loop over a static table",
+            Self::Gathers => "stream by its blocks, a loop into an allocation it returns",
         }
     }
 }
@@ -281,6 +294,7 @@ impl Shape {
             Self::Leaf => LEAF,
             Self::Retries => RETRY,
             Self::Looks => TABLE,
+            Self::Gathers => WHOLE,
             _ => ENGINE,
         }
     }
@@ -376,7 +390,17 @@ impl Form<'_> {
             .map_or("s", |(n, _)| n)
     }
 
+    /// The talloc context the function allocates under.
+    fn context(&self) -> Option<&str> {
+        let mut at = self.c.params.iter().filter(|(_, t)| t == "Ptr");
+        let ctx = at.nth(1).filter(|_| self.shape == Shape::Gathers)?;
+        Some(&ctx.0)
+    }
+
     fn buffer(&self) -> Option<Buffer<'_>> {
+        if self.shape == Shape::Gathers {
+            return None;
+        }
         let at = self
             .c
             .params
@@ -427,6 +451,13 @@ impl Form<'_> {
                 let _ = write!(out, " (h_buf_pos : 0 < SInt.toInt {l})");
             }
         }
+        if let Some(x) = self.context() {
+            let _ = write!(
+                out,
+                " (h_parents : ParentsIn m) (h_ctx : TallocParent m {x}) \
+                 (h_ctx_off : Outside K N {x}) (h_left : LeftOver inst h v_s)"
+            );
+        }
         if let Some(a) = &self.ask {
             let _ = write!(out, " (h_ask : SInt.toInt {a} ≤ {ASK})");
         }
@@ -461,6 +492,10 @@ impl Form<'_> {
                     self.init
                 );
             }
+        }
+        if self.shape == Shape::Gathers {
+            let head = self.head();
+            let _ = write!(out, " (h_alloc : AsksRoom (fun fuel => {head}) m)");
         }
         out
     }
@@ -548,6 +583,12 @@ impl Form<'_> {
         let depth = self.depth();
         let rets = parts(&self.r.ret);
         let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
+        let after = at("stream_h.Stream").unwrap_or_else(|| "v_s".to_owned());
+        if let Some(x) = self.context() {
+            return Ok(format!(
+                "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after}"
+            ));
+        }
         let conv = match self.c.ret.trim() {
             "M Unit" => None,
             "M Bool" => Some("r".to_owned()),
@@ -555,7 +596,6 @@ impl Form<'_> {
             "M I64" => Some("Equiv.i64 r".to_owned()),
             t => return Err(format!("the C side returns `{t}`")),
         };
-        let after = at("stream_h.Stream").unwrap_or_else(|| format!("v_s"));
         let mut span = "Nowhere".to_owned();
         let mut said = conv.map_or_else(|| "True".to_owned(), |c| format!("y.1 = {c}"));
         if let Some(b) = self.buffer().filter(|b| b.written) {
@@ -680,6 +720,23 @@ impl Form<'_> {
             } else {
                 format!("`{p}` holds the `{l}` bytes the port's slice has, in none of those blocks, and `{l}` is not negative")
             });
+        }
+        if let Some(x) = self.context() {
+            out.push(format!(
+                "`{x}` is NULL or a talloc allocation, in none of those blocks, and the parent of \
+                 each block of `m` is a block of `m` (`ParentsIn`)"
+            ));
+            out.push(
+                "a stream opened for partial reads has not a multiple of 2^32 bytes left, nor one \
+                 byte less (`LeftOver`): the C would then ask for a buffer of 1 byte or none, never \
+                 grow it, and not return"
+                    .to_owned(),
+            );
+            out.push(
+                "the C's own run asks for no allocation of 2^26 bytes or more, which the C model \
+                 refuses (`AsksRoom`)"
+                    .to_owned(),
+            );
         }
         if let Some(a) = &self.ask {
             out.push(format!(

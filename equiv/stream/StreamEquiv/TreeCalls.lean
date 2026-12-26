@@ -26,7 +26,7 @@ theorem moved_push {A : List Nat} {x : Block} {q : Nat} (hq : q ∈ A) (hlt : q 
     (hp : x.parent = some q) (W : Nat → Nat → Prop) :
     Moved m { m with blocks := m.blocks.push x } A (m.blocks.size :: A) W := by
   refine ⟨by simp, fun i hi _ => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
-    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl hk => ?_⟩
+    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_⟩
   · rw [push_get_lt m x hi, Array.getElem?_eq_getElem hi]
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inr (Nat.le_refl _)
@@ -35,28 +35,28 @@ theorem moved_push {A : List Nat} {x : Block} {q : Nat} (hq : q ∈ A) (hlt : q 
     exact absurd (by simp; omega) hn
   · simp only [Array.size_push] at hi ⊢
     by_cases h : i < m.blocks.size
-    · simp only [Array.getElem_push, h, dite_true] at hl hk ⊢
-      exact .inl ⟨trivial, hl, hk, trivial⟩
-    · simp only [Array.getElem_push, h, dite_false] at hl hk ⊢
-      exact .inr ⟨by omega, q, hp, by omega, .inl hq⟩
+    · simp only [Array.getElem_push, h, dite_true] at hl ⊢
+      exact .inl ⟨trivial, hl, trivial, trivial⟩
+    · simp only [Array.getElem_push, h, dite_false] at hl ⊢
+      exact .inr ⟨by omega, fun q' hq' => by rw [hp] at hq'; cases hq'; exact ⟨by omega, .inl hq⟩⟩
 
 /-- A block of `A` freed. -/
 theorem moved_kill {A : List Nat} {r : Nat} {A' : List Nat} (hr : r ∈ A) (hA' : ∀ i ∈ A', i ∈ A)
     (hA : ∀ i ∈ A, i ∉ A' → i = r) (W : Nat → Nat → Prop) :
     Moved m { m with blocks := m.blocks.modify r kill } A A' W := by
   refine ⟨by simp, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩,
-    fun i hi => .inl (hA' i hi), fun i hi hn hlt => ?_, fun i hi hs => ?_, fun i hi hl hk => ?_⟩
+    fun i hi => .inl (hA' i hi), fun i hi hn hlt => ?_, fun i hi hs => ?_, fun i hi hl => ?_⟩
   · rw [kill_get_ne m (fun h => by subst h; exact hn hr), Array.getElem?_eq_getElem hi]
   · have := hA i hi hn
     subst this
     simp [Array.getElem_modify, kill]
   · simp only [Array.size_modify] at hi; omega
   · simp only [Array.size_modify] at hi
-    simp only [Array.getElem_modify] at hl hk ⊢
+    simp only [Array.getElem_modify] at hl ⊢
     split at hl
     · cases hl
     · rename_i h
-      exact .inl ⟨hi, hl, by simpa [h] using hk, by simp [h]⟩
+      exact .inl ⟨hi, hl, by simp [h], by simp [h]⟩
 
 namespace StreamGen
 section
@@ -196,18 +196,18 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
   · unfold AccessOk
     simp only [hget]
     exact ⟨hx3, Int.le_refl _, by omega, fun _ => hx6.2, .inl (Nat.le_refl _)⟩
-  · rcases hx.tall i hi hl hk with ⟨h1, h2, h3, h4⟩ | ⟨h1, q', h2, h3, h4⟩
-    · have := h.ring.1.2.2.2.2.2.2 i h1 h2 h3 q (h4 ▸ hq)
+  · rcases hx.tall i hi hl with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2⟩
+    · have := h.ring.1.2.2.2.2.2.2 i h1 h2 (h3 ▸ hk) q (h4 ▸ hq)
       omega
-    · rw [h2] at hq; cases hq
+    · obtain ⟨h3, h4⟩ := h2 q hq
       refine ⟨h3, ?_⟩
       rw [hsize] at hi
       have hi' : i = m.blocks.size := by omega
       subst hi'
       have h5 : M.blocks[m.blocks.size] = x := by
         have := hget; rw [Array.getElem?_eq_getElem (by omega)] at this; exact Option.some.inj this
-      rw [h5, hx6.1] at h2
-      cases h2
+      rw [h5, hx6.1] at hq
+      cases hq
       omega
 
 /-- `ta_free` of the ring. -/
