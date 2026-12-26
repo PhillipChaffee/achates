@@ -3,7 +3,7 @@
 //! other ([`tree_read_value`]). The theorems of the callees, the tactic,
 //! and what the theorem's file imports.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::trees::TREE_LIBRARY;
 use super::{Def, Reached, Row, Sides, lean, sha256, short_name, sims};
@@ -168,10 +168,15 @@ impl Sides {
             h.tactic = format!("apply {ns}.{} <;> assumption", h.name);
             h.imports.extend(modules);
         } else {
-            let goal = self.emitted.get(&c.name).and_then(|e| self.pair(e).1);
-            h.imports.extend(goal.ok_or_else(none)?.0.imports);
+            h.imports.extend(self.own_modules(c).ok_or_else(none)?);
         }
         Ok(sims::unescape::copied_to(h))
+    }
+
+    /// The modules that the script of the theorem of `c` takes.
+    fn own_modules(&self, c: &Def) -> Option<Vec<String>> {
+        let goal = self.emitted.get(&c.name).and_then(|e| self.pair(e).1);
+        Some(goal?.0.imports)
     }
 
     /// The row and goal of a pair whose C side has a callee without a value
@@ -337,8 +342,22 @@ impl Sides {
     ) -> Result<(Vec<Summary>, Values, &Def), String> {
         let (value, list) = (readers.value.0, readers.list.0);
         let cut = [without(list, &value.name), without(value, &list.name)];
+        // A step whose module does not state it as now is proved again.
+        let again: BTreeMap<String, Vec<String>> = cut
+            .iter()
+            .flat_map(|c| calls::callees(c, &self.c_defs))
+            .filter(|n| self.callee_have(n, true).is_none())
+            .filter_map(|n| {
+                Some((
+                    short_name(&n).to_owned(),
+                    self.own_modules(self.c_defs.get(&n)?)?,
+                ))
+            })
+            .collect();
         let mut steps: Vec<Summary> = Vec::new();
-        for h in cut.iter().flat_map(|c| self.imported_steps(c, true)) {
+        for mut h in cut.iter().flat_map(|c| self.imported_steps(c, true)) {
+            h.imports
+                .extend(again.get(&h.name).into_iter().flatten().cloned());
             if steps.iter().all(|s| s.name != h.name) {
                 steps.push(h);
             }
