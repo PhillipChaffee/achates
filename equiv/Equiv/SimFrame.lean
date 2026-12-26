@@ -373,9 +373,14 @@ structure Begin (m : Mem) (fr : List Slot) (M : Mem) : Prop where
     ∃ blk, M.blocks[m.blocks.size + j]? = some blk ∧ s blk
   bare : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk →
     blk.parent = none
+  /-- No byte of a local has a value yet. -/
+  blank : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk →
+    ∀ (j : Nat) (x : MByte), blk.data[j]? = some x → x = .undef
 
 theorem Begin.nil (m : Mem) : Begin m [] m :=
   ⟨rfl, fun _ _ => rfl, fun _ _ h => by simp at h, fun i blk hi hb => by
+    have := (Array.getElem?_eq_some_iff.mp hb).1
+    omega, fun i blk hi hb => by
     have := (Array.getElem?_eq_some_iff.mp hb).1
     omega⟩
 
@@ -385,7 +390,7 @@ theorem Begin.alloca {m M : Mem} {fr : List Slot} (h : Begin m fr M) {j : Nat}
       Begin m (fr ++ [rawS n al]) M' := by
   subst hj
   refine ⟨_, by rw [s_alloca n al M hn, h.size], ?_, fun i hi => ?_, fun i s hs => ?_,
-    fun i blk hi hb => ?_⟩
+    fun i blk hi hb => ?_, fun i blk hi hb q x hx => ?_⟩
   · simp only [Array.size_push, List.length_append, List.length_singleton, h.size]
     omega
   · simp only [Array.getElem?_push, h.size, ite_eq_right (show ¬ i = m.blocks.size + fr.length by omega)]
@@ -409,6 +414,14 @@ theorem Begin.alloca {m M : Mem} {fr : List Slot} (h : Begin m fr M) {j : Nat}
     · cases hb
       rfl
     · exact h.bare i blk hi hb
+  · simp only [Array.getElem?_push] at hb
+    split at hb
+    · cases hb
+      simp only [Array.getElem?_replicate] at hx
+      split at hx
+      · exact (Option.some.inj hx).symm
+      · cases hx
+    · exact h.blank i blk hi hb q x hx
 
 /-- The state of a function that leaves its caller's memory as it is, once
 its locals are made. -/
