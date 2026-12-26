@@ -38,7 +38,7 @@ fn the_cascade_template_takes_the_function_it_was_written_for() {
          sim_guess text h_buf buf s_buf name h_user_cp s_user_cp flags flags \
          {misc}.charset_conv.MP_ICONV_ALLOW_CUTOFF first h_ms_bom_guess_first \
          utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port {net}.charset_guess \
-         inner {misc}.charset_conv.mp_charset_guess content {misc}.bstr.bstr0 \
+         inner {misc}.charset_conv.guess_charset content {misc}.bstr.bstr0 \
          get {misc}.clib.cstr_at compare {misc}.clib.strcmp \
          names {misc}.charset_conv.ENC_UTF8 {misc}.charset_conv.ENC_UTF8_BROKEN \
          one {net}.verbose none {net}.verbose0 log contract_mp_msg \
@@ -76,4 +76,37 @@ fn a_port_that_logs_with_one_function_only_is_no_template_s() {
         "network.verbose hostHostInst",
     );
     assert_eq!(edited(&GUESS, str::to_owned, port), None);
+}
+
+/// The C file's own selection, whose port has a function of its own that
+/// logs and which holds the check itself.
+const OWN: Case = Case {
+    c_text: include_str!("../../../pilot/misc/Misc/Misc/Charset_conv_c.lean"),
+    c: "Misc.Misc.Charset_conv_c.mp_charset_guess",
+    rust: "rmpv_misc.charset_conv.mp_charset_guess",
+    passed: GUESS.passed,
+    callees: &[
+        GUESS.callees[0],
+        ("bstr_validate_utf8", "(s : Achates.Agg)", "y = r"),
+        GUESS.callees[1],
+    ],
+    statics: &[],
+    texts: 8,
+};
+
+#[test]
+fn the_check_can_be_a_function_of_the_same_selection() {
+    let s = of(&OWN);
+    let own = "rmpv_misc.charset_conv";
+    let end = format!(
+        "utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port {own}.mp_charset_guess \
+         inner {own}.guess_charset content rmpv_misc.bstr.bstr0 \
+         get rmpv_misc.clib.cstr_at compare rmpv_misc.clib.strcmp \
+         names {own}.ENC_UTF8 {own}.ENC_UTF8_BROKEN one {own}.verbose none {own}.verbose0 "
+    );
+    assert!(s.contains(&end), "{s}");
+    assert_eq!(s.matches("have h_bstr_validate_utf8 ").count(), 1, "{s}");
+    let from = "Bstr_c.bstr_validate_utf8 fuel t7";
+    let checked = edited(&OWN, with(from, "Ext.other.call t7"), str::to_owned);
+    assert_eq!(checked, None);
 }

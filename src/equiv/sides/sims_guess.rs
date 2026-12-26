@@ -2,7 +2,8 @@
 //! and logs which answer it took (`misc/`'s `mp_charset_guess`): a cascade
 //! of tests in which the first that holds gives the answer
 //! (`Equiv/SimGuess.lean`). The port finds the answer in one function and
-//! logs in another ([`crate::equiv::logged`]).
+//! logs in another ([`crate::equiv::logged`]). The check of the text can be
+//! a function of the other selection, or of this one.
 //!
 //! The string a callee looks up in static tables (`ms_bom_guess`) is in the
 //! memory of the call by its own theorem, and so could be a local of the
@@ -13,6 +14,8 @@
 use super::Site;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean::Def;
+use crate::equiv::logged;
+use crate::equiv::shape::Passed;
 use crate::equiv::sides::Sides;
 use crate::equiv::sides::short_name;
 
@@ -21,11 +24,34 @@ pub(crate) const MODULE: &str = "Equiv.SimGuess";
 
 /// The cascade: the name's first byte, a callee's string, a check of the
 /// text, a flag, and the name compared with a literal.
-pub(super) const OPS: &str = "Mem.alloca do let let Mem.storeAgg let let Ptr.add Mem.load if== \
+const OPS: &str = "Mem.alloca do let let Mem.storeAgg let let Ptr.add Mem.load if== \
     Ptr.add Ext.mp_msg.call Ptr.add return Mem.loadAgg call let if!= Ext.mp_msg.call return \
-    Mem.loadAgg Ext.bstr_validate_utf8.call let if!= Libc.strcmp let if!= call set if \
+    Mem.loadAgg CHECK let if!= Libc.strcmp let if!= call set if \
     Ext.mp_msg.call return let Ext.strcasecmp.call if== if!= Ext.mp_msg.call let set else set \
     Ext.mp_msg.call return Mem.popFrame pure";
+
+/// The check of the text, for `CHECK`: a function of this selection, or of
+/// the other.
+const CHECKS: [&str; 2] = ["call", "Ext.bstr_validate_utf8.call"];
+
+/// Whether the template takes a C side whose parameters pass as `passed`
+/// and that does `ops`.
+pub(super) fn takes(passed: &[Passed], ops: &[String]) -> bool {
+    let kinds = [
+        Passed::Dropped,
+        Passed::Dropped,
+        Passed::Bstr,
+        Passed::CStr,
+        Passed::Scalar,
+    ];
+    let is = |check: &str| {
+        let words = OPS.split_whitespace();
+        words
+            .map(|w| if w == "CHECK" { check } else { w })
+            .eq(ops.iter())
+    };
+    passed == kinds && CHECKS.into_iter().any(is)
+}
 
 /// A lookup in static tables: the first of `n` keys that the argument
 /// starts with, by a callee, gives the value at its place, and none NULL.
@@ -43,14 +69,17 @@ pub(super) struct Guess {
     /// what it does, up to the caller's argument.
     pub(super) tables: String,
     pub(super) first: String,
-    /// The theorem of the check, a function of the other selection.
-    pub(super) valid: Summary,
+    /// The theorem of the check, where it is a function of the other
+    /// selection.
+    pub(super) valid: Option<Summary>,
 }
 
 impl Guess {
     /// The theorems that the script states and the callees' list has not.
-    pub(super) fn steps(&self) -> [Summary; 2] {
-        [self.test.clone(), self.valid.clone()]
+    pub(super) fn steps(&self) -> impl Iterator<Item = Summary> + use<> {
+        [Some(self.test.clone()), self.valid.clone()]
+            .into_iter()
+            .flatten()
     }
 }
 
@@ -77,8 +106,10 @@ impl Sides {
             .next()?;
         let [test] = <[String; 1]>::try_from(calls::callees(first, &self.c_defs)).ok()?;
         let test = self.summary(&test, false)?;
-        let [valid] = emitted else {
-            return None;
+        let valid = match emitted {
+            [] => None,
+            [valid] => Some(self.linked_summary(valid)?),
+            _ => return None,
         };
         if !self.r_defs.contains_key(&format!("{rust}_loop")) {
             return None;
@@ -93,7 +124,7 @@ impl Sides {
             ),
             tables: keys.have() + &values.have(),
             test,
-            valid: self.linked_summary(valid)?,
+            valid,
         })
     }
 }
@@ -102,7 +133,13 @@ impl Sides {
 pub(super) fn guess(s: &Site<'_>) -> Option<String> {
     let g = s.guess.as_ref()?;
     let (text, name, flags) = (s.param(2)?, s.param(3)?, s.param(4)?);
-    let inner = s.named(s.rust, short_name(&s.c_def.name))?;
+    let inner = format!("{}.{}", s.root(), logged::answer(s.r_defs.get(s.rust)?)?);
+    // The check is the last but one callee, where it is one.
+    let own = usize::from(g.valid.is_none());
+    let valid = match &g.valid {
+        Some(h) => format!("h_{}", h.name),
+        None => s.callee(1)?,
+    };
     let first = format!("h_{}_first", s.callees.first()?.name);
     let names = s.names(&inner);
     let words = names.iter().filter(|n| {
@@ -131,15 +168,14 @@ pub(super) fn guess(s: &Site<'_>) -> Option<String> {
     }
     Some(format!(
         "{}{}static_first {first} of {text} s_{text} {}\nsim_guess text h_{text} {text} s_{text} \
-         name h_{name} s_{name} flags {flags} {} first {first} utf8 {} valid h_{} port {} inner \
+         name h_{name} s_{name} flags {flags} {} first {first} utf8 {} valid {valid} port {} inner \
          {inner} content {} get {} compare {} names {} one {} none {} log {msg} case {case} \
          texts {}",
         s.text_facts(),
         g.tables,
         g.first,
         s.constant(&inner, "Std.I32")?,
-        s.callee(1)?,
-        g.valid.name,
+        s.callee(1 + own)?,
         s.rust,
         s.named(&inner, "bstr0")?,
         s.named(&inner, "cstr_at")?,

@@ -439,16 +439,7 @@ const TEMPLATES: [Template; 36] = [
     },
     Template {
         module: guess::MODULE,
-        takes: Takes::Exact(
-            &[
-                Passed::Dropped,
-                Passed::Dropped,
-                Passed::Bstr,
-                Passed::CStr,
-                Passed::Scalar,
-            ],
-            guess::OPS,
-        ),
+        takes: Takes::Class(guess::takes),
         layout: false,
         tails: false,
         facts: with_block,

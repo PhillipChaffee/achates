@@ -312,7 +312,8 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
                 test: step("bstr_startswith0"),
                 tables: String::new(),
                 first: "LOOKUP".to_owned(),
-                valid: step("bstr_validate_utf8"),
+                valid: (!case.callees.iter().any(|c| c.0 == "bstr_validate_utf8"))
+                    .then(|| step("bstr_validate_utf8")),
             }
         }),
     };
