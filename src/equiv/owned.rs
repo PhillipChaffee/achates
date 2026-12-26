@@ -205,6 +205,11 @@ impl Backend {
     }
 }
 
+/// The first shape whose test holds.
+fn first(tests: &[(bool, Shape)]) -> Option<Shape> {
+    tests.iter().find(|(holds, _)| *holds).map(|(_, s)| *s)
+}
+
 impl Shape {
     pub(crate) fn of(c: &Def, around: &Around<'_>) -> Self {
         let loops = c.body.contains("Fuel.mk fuel");
@@ -234,7 +239,7 @@ impl Shape {
             (through("fill_buffer"), Self::Fill),
             (around.fills && calls(c, replacer), Self::Grow),
         ];
-        acts.into_iter().find(|(does, _)| *does).map(|(_, s)| s)
+        first(&acts)
     }
 
     /// The shape of any other function with a loop, by what the loop is
@@ -242,17 +247,17 @@ impl Shape {
     fn looped(c: &Def) -> Self {
         let pointers = c.params.iter().filter(|(_, t)| t == "Ptr").count();
         let counted = |(n, _): &(String, String)| c.body.contains(&format!("{n}_v := "));
-        if c.body.contains("Talloc.ta_xrealloc_size ") && c.ret.trim() == "M Agg" {
-            Self::Gathers
-        } else if c.body.contains("Mem.alloca ") && c.body.contains("Ptr.add Statics.") {
-            Self::Looks
-        } else if pointers >= 2 {
-            Self::Reads
-        } else if c.params.iter().any(counted) {
-            Self::Skips
-        } else {
-            Self::Fuller
-        }
+        let has = |text: &str| c.body.contains(text);
+        let loops = [
+            (
+                has("Talloc.ta_xrealloc_size ") && c.ret.trim() == "M Agg",
+                Self::Gathers,
+            ),
+            (has("Mem.alloca ") && has("Ptr.add Statics."), Self::Looks),
+            (pointers >= 2, Self::Reads),
+            (c.params.iter().any(counted), Self::Skips),
+        ];
+        first(&loops).unwrap_or(Self::Fuller)
     }
 
     /// The proof after the numbers are written as images, with the names a
