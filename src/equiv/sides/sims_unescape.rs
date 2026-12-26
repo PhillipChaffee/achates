@@ -171,9 +171,10 @@ impl Sides {
             init: &self.project.statics_init(),
             host: &linked.host,
             contracts: &linked.rust,
+            statics: &[],
             moved: self.moved(rust),
         };
-        let tactic = script(&WORK, &site, &[])?;
+        let tactic = script(&WORK, &site)?;
         let text = crate::equiv::links::apply(&st.text, &c_def.name, linked);
         let text = restated(&text, &c_def.name, &d.name)?;
         let (_, theorem) = text.split_once("theorem ")?;

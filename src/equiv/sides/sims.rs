@@ -30,6 +30,9 @@ pub(super) mod parts;
 #[path = "sims_rows.rs"]
 pub(super) mod rows;
 
+#[path = "sims_ends.rs"]
+mod ends;
+
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
 
@@ -44,6 +47,9 @@ pub(super) mod split;
 
 #[path = "sims_unescape.rs"]
 pub(super) mod unescape;
+
+#[path = "sims_width.rs"]
+pub(super) mod width;
 
 /// The module of the templates that look for the parts of a path in
 /// place.
@@ -117,7 +123,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 14] = [
+const TEMPLATES: [Template; 15] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -280,6 +286,15 @@ const TEMPLATES: [Template; 14] = [
         unfolded: &[],
         tactic: seed::seed,
     },
+    Template {
+        module: width::MODULE,
+        takes: Takes::Exact(&[Passed::Bstr, Passed::Scalar, Passed::ViewPos], width::OPS),
+        layout: false,
+        tails: false,
+        facts: Summary::clone,
+        unfolded: &[],
+        tactic: width::width,
+    },
 ];
 
 /// A callee's theorem with where the view it returns lies, and where it
@@ -310,6 +325,8 @@ struct Site<'a> {
     /// The hypotheses of the contracts that name a function of the port,
     /// each with that function.
     contracts: &'a [(String, String)],
+    /// The static objects the C side names, but for the arrays of structs.
+    statics: &'a [String],
     /// The first selection has a theorem of its copy of the port's
     /// function: the lemmas of the template's module are about that copy.
     moved: bool,
@@ -551,6 +568,11 @@ impl Sides {
             return None;
         }
         let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
+        if t.module == width::MODULE {
+            // The script follows a pointer through what every callee that
+            // moves the string on leaves.
+            summaries = self.all_with_ends(c_def, &summaries, &linked.emitted);
+        }
         summaries.splice(..0, self.work(c_def, rust, st, linked));
         summaries.extend(self.search(c_def, rust, linked));
         let unfolded = t.unfolded(calls::missing(c_def, &summaries, &self.c_defs))?;
@@ -567,9 +589,10 @@ impl Sides {
             init: &self.project.statics_init(),
             host: &linked.host,
             contracts: &linked.rust,
+            statics: &statics,
             moved: self.moved(rust),
         };
-        let script = script(t, &site, &statics)?;
+        let script = script(t, &site)?;
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
@@ -653,6 +676,7 @@ impl Sides {
             unescape::MODULE.0,
             parts::MODULE,
             seed::MODULE,
+            width::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -673,7 +697,7 @@ fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
 
 /// The script of the template `t`: the callees' theorems, the string
 /// literals of both sides, and the tactic.
-fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
+fn script(t: &Template, site: &Site<'_>) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
     for h in site.callees {
@@ -687,11 +711,12 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             out.push('\n');
         }
     }
-    if !statics.is_empty() {
+    // A tactic that names the static objects proves what they hold itself.
+    if !site.statics.is_empty() && !site.statics.iter().any(|n| tactic.contains(n)) {
         let _ = writeln!(
             out,
             "static_strings [{}, {}]",
-            statics.join(", "),
+            site.statics.join(", "),
             site.literals().join(", ")
         );
     }

@@ -3,6 +3,9 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::equiv::lean;
 
+#[path = "sims_ends_tests.rs"]
+mod ends;
+
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
@@ -17,6 +20,9 @@ mod split;
 
 #[path = "sims_unescape_tests.rs"]
 mod unescape;
+
+#[path = "sims_width_tests.rs"]
+mod width;
 
 #[path = "sims_hand_on_tests.rs"]
 mod hand_on;
@@ -197,9 +203,10 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         host: &[("mkdir", "mkdir"), ("av_random_bytes", "randomBytes")]
             .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
         contracts: &[],
+        statics: &statics,
         moved: false,
     };
-    script(t, &site, &statics)
+    script(t, &site)
 }
 
 fn of(case: &Case) -> String {
@@ -394,6 +401,7 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         init: "Stream.Statics.init",
         host: &[],
         contracts: &contracts,
+        statics: &[],
         moved: true,
     };
     let tactic = "sim_fill h_put port rmpv_stream.rmpv_misc.fill";
