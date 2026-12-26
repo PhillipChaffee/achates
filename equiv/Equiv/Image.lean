@@ -45,6 +45,10 @@ theorem ex_i64 (x : Achates.I64) : ∃ y, x = imI64 y := ⟨i64 x, rfl⟩
 @[img] theorem lit_u32_1 : Aeneas.Std.IScalar.hcast .U32 1#i32 = 1#u32 := by decide
 @[img] theorem lit_u32_2 : Aeneas.Std.IScalar.hcast .U32 2#i32 = 2#u32 := by decide
 
+/-- `STREAM_MAX_BUFFER_SIZE` as the C computes it. -/
+theorem mul_512_1024 : SInt.mul (512 : Achates.I32) 1024 = .ok (imI32 524288#i32) := by rfl
+theorem mul_max : SInt.mul (imI32 524288#i32) 1024 = .ok (imI32 536870912#i32) := by rfl
+
 /-! ## Operations -/
 
 section
@@ -180,6 +184,12 @@ theorem Sim.sub32 (hk : ∀ c, (a - b : Aeneas.Std.Result Aeneas.Std.I32) = .ok 
       c.val = a.val - b.val → Sim P (fun f => k f (imI32 c)) m r) :
     Sim P (fun f => (liftM (SInt.sub (imI32 a) (imI32 b)) : Achates.M Achates.I32) >>= k f) m r :=
   Sim.of_checked32 (i := a.val - b.val) rfl hk
+
+/-- The same difference again, where the port computes it once. -/
+theorem Sim.sub32_again {c : Aeneas.Std.I32} (h : (a - b : Aeneas.Std.Result Aeneas.Std.I32) = .ok c)
+    (hk : Sim P (fun f => k f (imI32 c)) m r) :
+    Sim P (fun f => (liftM (SInt.sub (imI32 a) (imI32 b)) : Achates.M Achates.I32) >>= k f) m r :=
+  Sim.sub32 fun c' h' _ => by rw [h] at h'; rw [Aeneas.Std.Result.ok.injEq] at h'; exact h' ▸ hk
 
 theorem Sim.mul32 (hk : ∀ c, (a * b : Aeneas.Std.Result Aeneas.Std.I32) = .ok c →
       c.val = a.val * b.val → Sim P (fun f => k f (imI32 c)) m r) :

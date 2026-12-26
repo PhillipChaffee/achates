@@ -21,6 +21,20 @@ theorem Sim.head {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → 
     {r : Aeneas.Std.Result γ} {x x' : M β} {k : Nat → β → M α} (hx : x = x')
     (h : Sim P (fun f => x' >>= k f) m r) : Sim P (fun f => x >>= k f) m r := hx ▸ h
 
+/-- A load whose value is known by what is said of it. -/
+theorem Sim.step_known {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {r : Aeneas.Std.Result γ} {x : M β} {k : Nat → β → M α} {Q : β → Prop}
+    (hx : ∃ a, x.run m = .ok (a, m) ∧ Q a) (hk : ∀ a, Q a → Sim P (fun f => k f a) m r) :
+    Sim P (fun f => x >>= k f) m r := by
+  obtain ⟨a, h1, h2⟩ := hx
+  exact Sim.step h1 (hk a h2)
+
+/-- The C side's first operation, which needs no fuel, written another way. -/
+theorem Sim.head_fuel {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {r : Aeneas.Std.Result γ} {x : Nat → M β} {x' : M β} {k : Nat → β → M α} (hx : ∀ f, x f = x')
+    (h : Sim P (fun f => x' >>= k f) m r) : Sim P (fun f => x f >>= k f) m r := by
+  rwa [show (fun f => x f >>= k f) = fun f => x' >>= k f from funext fun f => by rw [hx]]
+
 /-- A test whose branches give a value: both sides go on with it, `φ z` in
 C where the port has `z`. -/
 theorem Sim.value {α β γ δ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
@@ -155,7 +169,46 @@ end Equiv
 
 namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
-open Equiv.SimTactic (goalArgs proj nullTest instProj fuelFun nextOp withNewState newM newS)
+open Equiv.SimTactic (goalArgs proj nullTest instProj fuelFun nextOp stateHyp newM newS)
+
+/-- The numbers `n` of a stream written out: what each store left. -/
+partial def normNums (n : Expr) : MetaM Expr := do
+  let n := n.consumeMData
+  if n.isAppOfArity ``Equiv.StreamGen.numsOf 1 then
+    let some n' ← delta? n | return n
+    return n'.headBeta
+  if n.isAppOf ``Equiv.StreamGen.Nums.mk then
+    let args ← n.getAppArgs.mapM field
+    return mkAppN n.getAppFn args
+  return n
+where
+  field (x : Expr) : MetaM Expr := do
+    let some (.str ``Equiv.StreamGen.Nums f) := x.consumeMData.getAppFn.constName? | return x
+    let i := (getStructureFields (← getEnv) ``Equiv.StreamGen.Nums).idxOf (.mkSimple f)
+    let n ← normNums (x.consumeMData.getArg! 0)
+    if n.isAppOf ``Equiv.StreamGen.Nums.mk then return n.getArg! i else return x
+
+/-- Writes out the numbers of the state after a step. -/
+def normHeld : TacticM Unit := withMainContext do
+  let d ← stateHyp ``Equiv.StreamGen.Held
+  let t := (← instantiateMVars d.type).consumeMData
+  let args := t.getAppArgs
+  let i := args.size - 5
+  let n ← normNums args[i]!
+  unless n == args[i]! do
+    replaceMainGoal [← (← getMainGoal).replaceLocalDeclDefEq d.fvarId (mkAppN t.getAppFn (args.set! i n))]
+
+/-- Runs `tac`, which gives a new memory `M` and a new state `hS`, and drops
+the old ones where nothing else mentions them. -/
+def withNewHeld (tac : TacticM Unit) : TacticM Unit := do
+  let old ← stateHyp ``Equiv.StreamGen.Held
+  let M := (← goalArgs)[4]!
+  tac
+  normHeld
+  let g ← getMainGoal
+  let g ← g.tryClear old.fvarId
+  let g ← if M.isFVar then g.tryClear M.fvarId! else pure g
+  replaceMainGoal [g]
 
 /-- Whether a `let` holds the rest of a function that several branches go
 on with. -/
@@ -376,6 +429,13 @@ def treeStep : TacticM Unit := do
     evalTactic (← `(tactic| refine Equiv.Sim.step (Equiv.StreamGen.At.add ($hS).struct _ (by decide)) ?_))
   | ``Achates.Mem.load =>
     let some off := offset (x.getArg! 2) | throwError "tree_step: a load{indentExpr x}"
+    if off == 152 then
+      return ← evalTactic (← `(tactic|
+        refine Equiv.Sim.step_known (Equiv.StreamGen.At.load_log ($hS).struct) (fun _ _ => ?_)))
+    if off == 168 then
+      let hn := mkIdent `hcancel
+      return ← evalTactic (← `(tactic|
+        refine Equiv.Sim.step_known (Equiv.StreamGen.At.load_cancel ($hS).struct) (fun _ $hn => ?_)))
     let some (_, l, _) := members.find? (·.1 == off) | throwError "tree_step: no member{indentExpr x}"
     evalTactic (← `(tactic| refine Equiv.Sim.step ($(mkIdent l) ($hS).struct) ?_))
   | ``Achates.Mem.loadBits =>
@@ -387,7 +447,7 @@ def treeStep : TacticM Unit := do
     let some (_, _, l) := members.find? (·.1 == off) | throwError "tree_step: no member{indentExpr x}"
     if l.isAnonymous then throwError "tree_step: no store{indentExpr x}"
     imgHead
-    withNewState ``Equiv.StreamGen.Held do evalTactic (← `(tactic|
+    withNewHeld do evalTactic (← `(tactic|
       refine Equiv.Sim.step_ex ($(mkIdent l) $hS _) (fun $newM $newS => ?_)))
   | _ => throwError "tree_step: no rule for{indentExpr x}"
 
@@ -429,6 +489,9 @@ elab "tree_cond" : tactic => do
     let h ← Term.exprToSyntax (← mkExpectedTypeHint (← r.getProof) (← mkEq (e.getArg! 1) r.expr))
     evalTactic (← `(tactic| refine $(mkIdent rule) $h ?_))
 
+/-- Two tests that are the same after the round trips of a cast. -/
+macro "img_iff" : tactic => `(tactic| first | exact Iff.rfl | (simp only [img]; done) | (simp; done))
+
 set_option hygiene false in
 /-- The test both sides do next, on conditions that are the same after
 `tree_cond`, or each other's negation. -/
@@ -441,10 +504,10 @@ macro "tree_if" : tactic => `(tactic| (
     | refine Equiv.Sim.ite_bind_same Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
     | refine Equiv.Sim.ite_flip Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
     | refine Equiv.Sim.ite_bind_flip Iff.rfl (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_same (by simp) (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_bind_same (by simp) (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_flip (by simp) (fun _ hq => ?_) (fun _ hq => ?_)
-    | refine Equiv.Sim.ite_bind_flip (by simp) (fun _ hq => ?_) (fun _ hq => ?_)))
+    | refine Equiv.Sim.ite_same (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_bind_same (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_flip (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)
+    | refine Equiv.Sim.ite_bind_flip (by img_iff) (fun _ hq => ?_) (fun _ hq => ?_)))
 
 /-- The C side's next test holds, or does not, by the proof given of it as
 the port writes it. -/
@@ -474,6 +537,18 @@ macro "port_ok " h:term : tactic => `(tactic| (
 /-- The C side with each value as an image of the port's. -/
 macro "tree_img" : tactic => `(tactic| conv => arg 2; simp -zeta -zetaUnused only [img])
 
+/-- `Vec::is_empty` of a vector with bytes in it. -/
+theorem vec_some {T : Type} {v : Aeneas.Std.alloc.vec.Vec T} (h : v.val.length ≠ 0) :
+    Aeneas.Std.alloc.vec.Vec.is_empty v = .ok false := by
+  simp [Aeneas.Std.alloc.vec.Vec.is_empty, Aeneas.Std.alloc.vec.Vec.length, h]
+
+/-- `STREAM_MAX_BUFFER_SIZE`, which the port computes. -/
+theorem max_port : rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE = .ok 536870912#i32 := by
+  unfold rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE
+  rw [show (512#i32 * 1024#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok 524288#i32 by
+    with_unfolding_all rfl, Aeneas.Std.bind_ok]
+  with_unfolding_all rfl
+
 /-- The end of a branch at its join point `J`, by what `S` says of it. -/
 macro "tree_rest " h:term : tactic => `(tactic| (
   tree_port
@@ -493,7 +568,7 @@ def literal (p : Expr) : TacticM Term := do
 elab "tree_assert" : tactic => do
   evalTactic (← `(tactic| tree_cond))
   let hp := mkIdent `hp
-  evalTactic (← `(tactic| refine Equiv.Sim.assert (by first | exact Iff.rfl | simp) ?_ (fun $hp => ?_)))
+  evalTactic (← `(tactic| refine Equiv.Sim.assert (by img_iff) ?_ (fun $hp => ?_)))
   let gs ← getGoals
   match gs with
   | g :: rest =>
