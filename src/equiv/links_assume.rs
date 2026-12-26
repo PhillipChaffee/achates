@@ -46,7 +46,7 @@ pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut L
         "`{}` ({}, `{h}`, `{}`) {}",
         l.c, l.of, l.contract, l.words
     ));
-    clause::assume(l.c, h, class, out);
+    clause::assume((l.c, "libc"), h, class, out);
     out.libc.push((h.to_owned(), l.contract.to_owned()));
     out.rust.extend(rust.map(|r| (h.to_owned(), r)));
 }
@@ -113,4 +113,5 @@ pub(super) fn host(
             hc.c, k.def, k.words
         ));
     }
+    clause::assume((hc.c, "libc"), h, class, out);
 }

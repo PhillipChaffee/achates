@@ -39,37 +39,46 @@ def AllKin (par : Option Nat) (k : Nat) (M : Mem) : Prop :=
   ∀ i blk, k ≤ i → M.blocks[i]? = some blk → blk.live = true → blk.kind = .talloc →
     blk.parent = par
 
+/-- No live block from `k` on has a destructor. -/
+def NoDtorFrom (k : Nat) (M : Mem) : Prop :=
+  ∀ i blk, k ≤ i → M.blocks[i]? = some blk → blk.live = true → blk.dtor = none
+
 /-- What a run from `M` to `M'` does to the blocks: none goes, none that
 ended is live again, and `AllKin` holds after if it held before, where no
-block before `k` ended. -/
+block before `k` ended. So does `NoDtorFrom`: a function that sets a destructor
+has no rule. -/
 structure KinStep (par : Option Nat) (k : Nat) (M M' : Mem) : Prop where
   size : M.blocks.size ≤ M'.blocks.size
   dead : ∀ i, i < M.blocks.size → LiveAt M' i → LiveAt M i
   kin : (∀ i, i < k → LiveAt M i → LiveAt M' i) → AllKin par k M → AllKin par k M'
+  plain : (∀ i, i < k → LiveAt M i → LiveAt M' i) → NoDtorFrom k M → NoDtorFrom k M'
 
 section
 variable {par : Option Nat} {k : Nat} {M M' : Mem}
 
 theorem KinStep.refl (par : Option Nat) (k : Nat) (M : Mem) : KinStep par k M M :=
-  ⟨Nat.le_refl _, fun _ _ h => h, fun _ h => h⟩
+  ⟨Nat.le_refl _, fun _ _ h => h, fun _ h => h, fun _ h => h⟩
 
 theorem KinStep.trans {M1 M2 : Mem} (hk : k ≤ M.blocks.size) (h1 : KinStep par k M M1)
     (h2 : KinStep par k M1 M2) : KinStep par k M M2 := by
   have hs := h1.size
   refine ⟨Nat.le_trans hs h2.size, fun i hi h => h1.dead i hi (h2.dead i (by omega) h),
-    fun hl ha => ?_⟩
-  refine h2.kin (fun i hi h => hl i hi (h1.dead i (by omega) h)) (h1.kin (fun i hi h => ?_) ha)
-  exact h2.dead i (by omega) (hl i hi h)
+    fun hl ha => ?_, fun hl ha => ?_⟩
+  · refine h2.kin (fun i hi h => hl i hi (h1.dead i (by omega) h)) (h1.kin (fun i hi h => ?_) ha)
+    exact h2.dead i (by omega) (hl i hi h)
+  · refine h2.plain (fun i hi h => hl i hi (h1.dead i (by omega) h))
+      (h1.plain (fun i hi h => ?_) ha)
+    exact h2.dead i (by omega) (hl i hi h)
 
-/-- A block changed in place that keeps its kind and its parent, and is not
-live where it was not. -/
+/-- A block changed in place that keeps its kind, its parent and its
+destructor, and is not live where it was not. -/
 theorem KinStep.modify {b : Nat} {f : Block → Block} (h : M'.blocks = M.blocks.modify b f)
     (hf : ∀ blk, (f blk).kind = blk.kind ∧ (f blk).parent = blk.parent ∧
-      ((f blk).live = true → blk.live = true)) : KinStep par k M M' := by
+      ((f blk).live = true → blk.live = true) ∧ (f blk).dtor = blk.dtor) : KinStep par k M M' := by
   have hg : ∀ (i : Nat) (blk' : Block), M'.blocks[i]? = some blk' →
       ∃ blk : Block, M.blocks[i]? = some blk ∧
       blk'.kind = blk.kind ∧ blk'.parent = blk.parent ∧
-      (blk'.live = true → blk.live = true) := by
+      (blk'.live = true → blk.live = true) ∧ blk'.dtor = blk.dtor := by
     intro i blk' hi
     rw [h, Array.getElem?_modify] at hi
     split at hi
@@ -78,19 +87,25 @@ theorem KinStep.modify {b : Nat} {f : Block → Block} (h : M'.blocks = M.blocks
       | some blk =>
         obtain rfl : f blk = blk' := by simpa [hM] using hi
         exact ⟨blk, rfl, hf blk⟩
-    · exact ⟨blk', hi, rfl, rfl, fun h => h⟩
-  refine ⟨by rw [h, Array.size_modify], fun i _ hl => ?_, fun _ ha i blk' hi hb hl hk => ?_⟩
+    · exact ⟨blk', hi, rfl, rfl, fun h => h, rfl⟩
+  refine ⟨by rw [h, Array.size_modify], fun i _ hl => ?_, fun _ ha i blk' hi hb hl hk => ?_,
+    fun _ ha i blk' hi hb hl => ?_⟩
   · obtain ⟨blk', hi, hl⟩ := hl
-    obtain ⟨blk, hb, -, -, h3⟩ := hg i blk' hi
+    obtain ⟨blk, hb, -, -, h3, -⟩ := hg i blk' hi
     exact ⟨blk, hb, h3 hl⟩
-  · obtain ⟨blk, hb', h1, h2, h3⟩ := hg i blk' hb
+  · obtain ⟨blk, hb', h1, h2, h3, -⟩ := hg i blk' hb
     rw [h2]
     exact ha i blk hi hb' (h3 hl) (h1 ▸ hk)
+  · obtain ⟨blk, hb', -, -, h3, h4⟩ := hg i blk' hb
+    rw [h4]
+    exact ha i blk hi hb' (h3 hl)
 
-/-- A new block, which is no talloc allocation or has the parent `par`. -/
+/-- A new block, which is no talloc allocation or has the parent `par`, and
+has no destructor. -/
 theorem KinStep.push {x : Block} (h : M'.blocks = M.blocks.push x)
-    (hx : x.kind = .talloc → x.parent = par) : KinStep par k M M' := by
-  refine ⟨by rw [h, Array.size_push]; omega, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_⟩
+    (hx : x.kind = .talloc → x.parent = par) (hd : x.dtor = none) : KinStep par k M M' := by
+  refine ⟨by rw [h, Array.size_push]; omega, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_,
+    fun _ ha i blk hi hb hl => ?_⟩
   · obtain ⟨blk, hb, hl⟩ := hl
     rw [h, Array.getElem?_push, ite_eq_right (by omega)] at hb
     exact ⟨blk, hb, hl⟩
@@ -99,17 +114,28 @@ theorem KinStep.push {x : Block} (h : M'.blocks = M.blocks.push x)
     · cases hb
       exact hx hk
     · exact ha i blk hi hb hl hk
+  · rw [h, Array.getElem?_push] at hb
+    split at hb
+    · cases hb
+      exact hd
+    · exact ha i blk hi hb hl
 
 /-- A callee that leaves its caller's memory as it is. -/
 theorem KinStep.unchanged (hU : Unchanged M M') : KinStep par k M M' := by
   obtain ⟨h1, h2, h3⟩ := hU
-  refine ⟨h1, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_⟩
+  refine ⟨h1, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_, fun _ ha i blk hi hb hl => ?_⟩
   · obtain ⟨blk, hb, hl⟩ := hl
     rw [h2 i hi] at hb
     exact ⟨blk, by rw [Array.getElem?_eq_getElem hi]; exact hb, hl⟩
   · by_cases hlt : i < M.blocks.size
     · rw [h2 i hlt] at hb
       exact ha i blk hi (by rw [Array.getElem?_eq_getElem hlt]; exact hb) hl hk
+    · obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+      rw [h3 i hlt' (by omega)] at hl
+      cases hl
+  · by_cases hlt : i < M.blocks.size
+    · rw [h2 i hlt] at hb
+      exact ha i blk hi (by rw [Array.getElem?_eq_getElem hlt]; exact hb) hl
     · obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
       rw [h3 i hlt' (by omega)] at hl
       cases hl
@@ -133,7 +159,7 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
     · rename_i hne
       exact ⟨fun h => hne h.symm, _, rfl, (Option.some.inj hb').symm⟩
   refine ⟨by simp only [regrown_size]; omega, fun i hi h => ?_,
-    fun hlive ha i blk hi hb' hl' hk' => ?_⟩
+    fun hlive ha i blk hi hb' hl' hk' => ?_, fun hlive ha i blk hi hb' hl' => ?_⟩
   · obtain ⟨blk, hb', hl'⟩ := h
     obtain ⟨-, blk0, h0, rfl⟩ := hg i blk hi hb' hl'
     exact ⟨blk0, h0, by rwa [reparent_live] at hl'⟩
@@ -162,6 +188,22 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
       rw [regrown_getElem?, ite_eq_left (by omega)] at hb2
       obtain rfl := Option.some.inj hb2
       exact hsame _ (ha b old hbk hb hl hk)
+  · have hbk : k ≤ b := by
+      by_contra hlt
+      obtain ⟨blk', hb2, hl2⟩ := hlive b (by omega) ⟨old, hb, hl⟩
+      exact (hg b blk' hbl hb2 hl2).1 rfl
+    by_cases hlt : i < M.blocks.size
+    · obtain ⟨-, blk0, h0, rfl⟩ := hg i blk hlt hb' hl'
+      rw [reparent_live] at hl'
+      rw [reparent_dtor]
+      exact ha i blk0 hi h0 hl'
+    · have hb2 : (Equiv.regrown M.blocks b old n)[i]? = some blk := hb'
+      have hi' := (Array.getElem?_eq_some_iff.mp hb2).1
+      rw [regrown_size] at hi'
+      rw [regrown_getElem?, ite_eq_left (by omega)] at hb2
+      obtain rfl := Option.some.inj hb2
+      rw [reparent_dtor]
+      exact ha b old hbk hb hl
 
 end
 
@@ -294,7 +336,7 @@ theorem KeepsKin.storeBytes (p : Ptr) (bs : Array MByte) (al : Nat) :
     KeepsKin par k (Mem.storeBytes p bs al) := by
   refine ⟨fun _ M u M' _ h => ?_⟩
   cases p with
-  | obj b off => exact KinStep.modify (storeBytes_ok h) fun _ => ⟨rfl, rfl, fun h => h⟩
+  | obj b off => exact KinStep.modify (storeBytes_ok h) fun _ => ⟨rfl, rfl, fun h => h, rfl⟩
   | _ =>
     unfold Mem.storeBytes at h
     simp only [StateT.run_bind] at h
@@ -317,7 +359,7 @@ theorem KeepsKin.undefine (p : Ptr) (n : Nat) : KeepsKin par k (Mem.undefine p n
   KeepsKin.storeBytes _ _ _
 
 theorem KeepsKin.alloca (n al : Nat) : KeepsKin par k (Mem.alloca n al) :=
-  ⟨fun _ _ _ _ _ h => KinStep.push (alloc_ok h).2 fun h => by cases h⟩
+  ⟨fun _ _ _ _ _ h => KinStep.push (alloc_ok h).2 (fun h => by cases h) rfl⟩
 
 theorem KeepsKin.popFrame (ps : List Ptr) : KeepsKin par k (Mem.popFrame ps) := by
   refine ⟨fun _ M u M' hM h => ?_⟩
@@ -330,7 +372,7 @@ theorem KeepsKin.popFrame (ps : List Ptr) : KeepsKin par k (Mem.popFrame ps) := 
     cases p with
     | obj b off =>
       have h1 : KinStep par k M { M with blocks := M.blocks.modify b kill } :=
-        KinStep.modify rfl fun _ => ⟨rfl, rfl, fun h => by cases h⟩
+        KinStep.modify rfl fun _ => ⟨rfl, rfl, (fun h => by cases h), rfl⟩
       exact h1.trans hM (ih { M with blocks := M.blocks.modify b kill } (Nat.le_trans hM h1.size))
     | _ => exact ih M hM
 
@@ -480,7 +522,7 @@ theorem KeepsKin.ta_alloc_size {ctx : Ptr} {size : U64} (hc : parentOf ctx = par
   · by_cases hs : size.toNat < Mem.allocLimit
     · rw [run_ta_alloc_size hp size hs] at h
       cases h
-      exact KinStep.push rfl fun _ => hc
+      exact KinStep.push rfl (fun _ => hc) rfl
     · unfold Talloc.ta_alloc_size at h
       simp only [StateT.run_bind, run_discard (run_block hp _), except_bind_ok] at h
       unfold Mem.alloc at h
@@ -515,7 +557,7 @@ theorem KeepsKin.ta_realloc_size {ctx p : Ptr} {size : U64} (hc : parentOf ctx =
   · by_cases hctx : TallocParent M ctx
     · rw [run_ta_realloc_null hctx size h0 hs] at h
       cases h
-      exact KinStep.push rfl fun _ => hc
+      exact KinStep.push rfl (fun _ => hc) rfl
     · obtain ⟨s, hs'⟩ := run_ta_alloc_size_ub hctx size
       unfold Talloc.ta_realloc_size at h
       rw [ite_eq_right (by omega), ite_eq_right h0] at h

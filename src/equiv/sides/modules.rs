@@ -96,9 +96,12 @@ const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
 /// struct with an array of integers (`mp_rand_state`) have them.
 const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
+/// The module of the clauses on the objects a callee leaves, and its file.
+const KIN_VA_MODULE: (&str, &str) = ("Equiv.KinVa", "Equiv/KinVa.lean");
+
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 30] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 31] = [
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
@@ -128,10 +131,8 @@ const NAMED_MODULES: [(&str, (&str, &str)); 30] = [
         "Equiv.Contract.HashState",
         ("Equiv.Hash", "Equiv/Hash.lean"),
     ),
-    (
-        "Equiv.Contract.vsnprintfBlocks",
-        ("Equiv.KinVa", "Equiv/KinVa.lean"),
-    ),
+    ("Equiv.Contract.vsnprintfBlocks", KIN_VA_MODULE),
+    ("Equiv.Contract.getcwdBlocks", KIN_VA_MODULE),
     (
         "dupAppendBuffer ",
         ("Equiv.TaAppend", "Equiv/TaAppend.lean"),

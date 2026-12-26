@@ -2,21 +2,48 @@
 //! C callee alone: each is a hypothesis of its own, named after the main
 //! one, which only the proofs that need it use.
 
-use super::Linked;
+use super::{Linked, binders};
+use crate::equiv::lean::Def;
 
-/// A clause of the contract of the libc function `c`.
+/// Which theorems take a clause.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum When {
+    Always,
+    /// Those whose C side returns a `struct bstr`: their relation says what
+    /// every allocation it leaves is.
+    Leaves,
+    /// Those whose C side frees a talloc context of its own that it handed
+    /// to other functions: what they made under it goes with it, and none
+    /// of that may have a destructor, which the C model does not run.
+    Frees,
+}
+
+/// A clause of the contract of the callee `c`, of libc's or mpv's or of the
+/// outside world.
 pub(crate) struct Clause {
     pub(crate) c: &'static str,
     /// The hypothesis is the main one's name and `_suffix`.
     pub(crate) suffix: &'static str,
     /// The definition, applied to the C callee.
     pub(crate) contract: &'static str,
-    /// Only a theorem whose C side returns a `struct bstr` takes it: its
-    /// relation says what every allocation it leaves is.
-    pub(crate) left: bool,
+    pub(crate) when: When,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
+
+/// What the clauses on the objects a callee leaves say of those it finds.
+macro_rules! keeps {
+    ($of:literal) => {
+        concat!(
+            "leaves every object of the memory as live as it was, of the same kind and with the \
+             same talloc parent and destructor, and ",
+            $of
+        )
+    };
+}
+
+/// What it says of the objects of a callee that leaves none.
+const ENDED: &str = keeps!("what it makes for itself has ended when it returns");
 
 /// The clauses, each checked against the compiled library
 /// (`docs/research/contract-check/`).
@@ -25,18 +52,48 @@ pub(crate) const CLAUSES: &[Clause] = &[
         c: "vsnprintf",
         suffix: "va",
         contract: "Equiv.Contract.vaKept",
-        left: false,
+        when: When::Always,
         words: "leaves the arguments of every variadic call where they are, and every \
-            `va_list` but the one it is handed as it was; that one stays open and keeps its \
-            owner",
+                `va_list` but the one it is handed as it was; that one stays open and keeps its \
+                owner",
     },
     Clause {
         c: "vsnprintf",
         suffix: "blocks",
         contract: "Equiv.Contract.vsnprintfBlocks",
-        left: true,
-        words: "leaves every object of the memory as live as it was, of the same kind and with the \
-            same talloc parent, and what it makes for itself has ended when it returns",
+        when: When::Leaves,
+        words: ENDED,
+    },
+    Clause {
+        c: "getcwd",
+        suffix: "blocks",
+        contract: "Equiv.Contract.getcwdBlocks",
+        when: When::Frees,
+        words: ENDED,
+    },
+    Clause {
+        c: "stat",
+        suffix: "blocks",
+        contract: "Equiv.Contract.statBlocks",
+        when: When::Frees,
+        words: ENDED,
+    },
+    Clause {
+        c: "getenv",
+        suffix: "blocks",
+        contract: "Equiv.Contract.getenvBlocks",
+        when: When::Frees,
+        words: keeps!("what it adds is the environment's, no allocation of the program"),
+    },
+    Clause {
+        c: "ta_asprintf",
+        suffix: "blocks",
+        contract: "Equiv.Contract.taAsprintfBlocks",
+        when: When::Frees,
+        words: keeps!(
+            "what it adds is an allocation under the parent it is handed, with no \
+                       destructor"
+        ),
     },
 ];
 
@@ -46,18 +103,30 @@ pub(crate) fn clause_name(h: &str, suffix: &str) -> String {
 }
 
 /// The binders and the words of the clauses of the contract `h` of the
-/// libc function `c`, called through the instance `class`.
-pub(crate) fn assume(c: &str, h: &str, class: &str, out: &mut Linked) {
-    for k in CLAUSES
-        .iter()
-        .filter(|k| k.c == c && (out.leaves || !k.left))
-    {
+/// callee `c`, called through the instance `class`; `of` says whose it is.
+pub(crate) fn assume((c, of): (&str, &str), h: &str, class: &str, out: &mut Linked) {
+    let takes = |k: &&Clause| match k.when {
+        When::Always => true,
+        When::Leaves => out.leaves,
+        When::Frees => out.frees,
+    };
+    let clauses: Vec<&Clause> = CLAUSES.iter().filter(|k| k.c == c).filter(takes).collect();
+    for k in clauses {
         let hc = clause_name(h, k.suffix);
         out.binders
             .push(format!("({hc} : {} {class}.call)", k.contract));
         out.contracts.push(format!(
-            "`{c}` (libc, `{hc}`, `{}`) {}",
+            "`{c}` ({of}, `{hc}`, `{}`) {}",
             k.contract, k.words
         ));
     }
+}
+
+/// Whether the C definition `c` frees a talloc context of its own that it
+/// handed to a function that asks the outside world.
+pub(crate) fn frees(c: &Def) -> bool {
+    let body = &c.body;
+    let own =
+        body.contains(" ← Talloc.ta_new_context Ptr.null") && body.contains("Talloc.ta_free ");
+    own && binders(c).iter().any(|b| b == "Ext.getcwd")
 }

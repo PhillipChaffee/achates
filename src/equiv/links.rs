@@ -554,6 +554,8 @@ pub(crate) struct Linked {
     /// The C side returns a `struct bstr`, whose bytes may be an allocation
     /// it leaves.
     pub(crate) leaves: bool,
+    /// The C side frees a talloc context of its own (`clause::frees`).
+    pub(crate) frees: bool,
     /// The hypotheses of the libc contracts, each with the definition of
     /// its contract, which a proof unfolds.
     pub(crate) libc: Vec<(String, String)>,
@@ -780,6 +782,7 @@ impl<'a> Linker<'a> {
             emitted: all.linked,
             adjacency: all.adjacency,
             leaves: def.ret == "M Agg",
+            frees: clause::frees(def),
             ..Linked::default()
         };
         for leaf in &all.leaves {

@@ -94,13 +94,21 @@ def realpath {H : Type} (e : Ptr) (f : Ptr → Ptr → M Ptr)
         | none => r = .null ∧ UnchangedIn m m' [(e, 4)]
         | some v => (∀ b ∈ v.val, b ≠ ⟨0⟩) ∧ r = .obj m.blocks.size 0 ∧
           ∃ m1 : Mem, UnchangedIn m m1 [(e, 4)] ∧ m1.blocks.size = m.blocks.size ∧
-            m' = { m1 with blocks := m1.blocks.push
-              { data := (List.map byte (v.val ++ [⟨0⟩])).toArray, align := 16, kind := .malloc } })
+            m' = { m1 with blocks := m1.blocks.push (
+              { data := (List.map byte (v.val ++ [⟨0⟩])).toArray, align := 16,
+                kind := .malloc } : Block) })
       (fun _ => f p .null) m (g h s)
 
 /-- Every path the world resolves is shorter than `n` bytes. -/
 def PathsFit {H : Type} (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
       Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) (n : Nat) : Prop :=
   ∀ h s v h1, g h s = .ok (some v, h1) → v.val.length < n
+
+/-- The path of the working directory, as the port's function `g` finds it, is
+shorter than `n` bytes. -/
+def CwdSmall {H : Type}
+    (g : H → Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) (n : Nat) :
+    Prop :=
+  ∀ h v h1, g h = .ok (some v, h1) → v.val.length < n
 
 end Equiv.Host.Files

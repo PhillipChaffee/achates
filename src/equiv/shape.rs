@@ -968,6 +968,7 @@ pub(crate) fn statement_of(
         kinds.push(kind);
     }
     let call = format!("({}{r_args})", rust.name);
+    let root = rust.name.split('.').next().unwrap_or_default();
     let carried = sig.carried.map(|(k, _)| k);
     for (binder, why) in lengths::lengths(params)?
         .into_iter()
@@ -981,7 +982,7 @@ pub(crate) fn statement_of(
         .chain(printf::modelled(params)?)
         .chain(heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
-        .chain(apart::errno_word(c, &sig, statics)?)
+        .chain(apart::errno_word((c, root), &sig, statics)?)
     {
         let _ = write!(binders, " {binder}");
         pre.push(why);

@@ -273,9 +273,10 @@ pub(crate) fn given_strings(c: &Def) -> bool {
 /// The binders of the word and what a statement assumes of it, each in
 /// words, for the C side `c`. `statics` is the definition that builds the
 /// static objects, where the C side reads any; `apart` are the regions of
-/// the other pointer arguments, each with its argument's name.
+/// the other pointer arguments, each with its argument's name, and `root`
+/// is the port's root namespace.
 pub(crate) fn held(
-    c: &Def,
+    (c, root): (&Def, &str),
     statics: Option<&str>,
     apart: &[(String, String)],
 ) -> Vec<(String, String)> {
@@ -297,8 +298,11 @@ pub(crate) fn held(
     }
     // The model refuses an allocation of 2^26 bytes or more, so a loop
     // that doubles the buffer until the path fits must end before that.
-    if c.body.contains(" ← Ext.getcwd.call ") && c.body.contains(" ← Talloc.ta_xrealloc_size ")
-    {
+    // So must one that calls the function with that loop.
+    let asks = c.body.contains(CWD);
+    let grows =
+        c.body.contains(" ← Ext.getcwd.call ") && c.body.contains(" ← Talloc.ta_xrealloc_size ");
+    if asks || grows {
         out.push((
             format!("({HELD}_cwd : Equiv.Host.CwdFits inst.{METHOD} inst.getcwd Equiv.allocBound)"),
             "the path of the working directory fits in 1 MiB: the world's `getcwd` does not fail \
@@ -307,12 +311,22 @@ pub(crate) fn held(
         ));
     }
     // It refuses the copy of a longer string too.
-    if c.body.contains(" ← Ext.getenv.call ") && c.body.contains(" ← Talloc.ta_xstrdup ") {
+    let copies = c.body.contains(" ← Ext.getenv.call ") && c.body.contains(" ← Talloc.ta_xstrdup ");
+    if asks || copies {
         out.push((
             "(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)".to_owned(),
             "a string of the environment is shorter than 1 MiB: the C model refuses to allocate \
              64 MiB or more"
                 .to_owned(),
+        ));
+    }
+    if asks {
+        out.push((
+            format!(
+                "(h_cwd_small : Equiv.Host.Files.CwdSmall ({root}.path_utils.mp_getcwd inst) \
+                 Equiv.allocBound)"
+            ),
+            "the path of the working directory is shorter than 1 MiB".to_owned(),
         ));
     }
     if c.body.contains(" ← Ext.realpath.call ") && c.body.contains(" ← Talloc.ta_xstrdup ") {
@@ -326,6 +340,9 @@ pub(crate) fn held(
     }
     out
 }
+
+/// The call of the function that finds the working directory.
+const CWD: &str = ".mp_getcwd fuel ";
 
 /// The word's region, which the callees may write, for the frame.
 pub(crate) fn region() -> String {
@@ -377,7 +394,11 @@ mod tests {
     #[test]
     fn the_word_is_apart_from_the_other_objects() {
         let path = ("path".to_owned(), "path (s_path.length + 1)".to_owned());
-        let got = held(&def(&[LOCATION], ""), Some("M.Statics.init"), &[path]);
+        let got = held(
+            (&def(&[LOCATION], ""), "rmpv_misc"),
+            Some("M.Statics.init"),
+            &[path],
+        );
         let binders: Vec<&str> = got.iter().map(|(b, _)| b.as_str()).collect();
         assert_eq!(
             binders,
@@ -393,25 +414,31 @@ mod tests {
     fn a_buffer_grown_until_the_path_fits_stays_below_the_models_bound() {
         let grows = "  let t23 : Ptr ← Ext.getcwd.call wd_4 t22\n  \
                      let t29 : Ptr ← Talloc.ta_xrealloc_size ctx wd_4 t28\n";
-        let got = held(&def(&[LOCATION], grows), None, &[]);
+        let got = held((&def(&[LOCATION], grows), "rmpv_misc"), None, &[]);
         assert_eq!(
             got.last().map(|(b, _)| b.as_str()),
             Some("(h_errno_cwd : Equiv.Host.CwdFits inst.errno inst.getcwd Equiv.allocBound)")
         );
         let once = "  let t23 : Ptr ← Ext.getcwd.call wd_4 t22\n";
-        assert_eq!(held(&def(&[LOCATION], once), None, &[]).len(), 1);
+        assert_eq!(
+            held((&def(&[LOCATION], once), "rmpv_misc"), None, &[]).len(),
+            1
+        );
     }
 
     #[test]
     fn a_string_of_the_environment_the_c_side_copies_is_short() {
         let asks = "  let t1 : Ptr ← Ext.getenv.call Statics.str_139\n";
         let copies = format!("{asks}  let t17 : Ptr ← Talloc.ta_xstrdup ctx e_wd_1\n");
-        let got = held(&def(&[LOCATION, GETENV], &copies), None, &[]);
+        let got = held((&def(&[LOCATION, GETENV], &copies), "rmpv_misc"), None, &[]);
         assert_eq!(
             got.last().map(|(b, _)| b.as_str()),
             Some("(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)")
         );
-        assert_eq!(held(&def(&[LOCATION, GETENV], asks), None, &[]).len(), 1);
+        assert_eq!(
+            held((&def(&[LOCATION, GETENV], asks), "rmpv_misc"), None, &[]).len(),
+            1
+        );
     }
 
     #[test]
