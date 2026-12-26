@@ -205,7 +205,8 @@ theorem ErrnoIs.still {H : Type} {errno : H → Aeneas.Std.Result (Aeneas.Std.I3
 /-- C stores a number in `errno`, and the port sets its world's. -/
 theorem St.set_errno {α γ H : Type} {errno : H → Aeneas.Std.Result (Aeneas.Std.I32 × H)}
     {set : H → Aeneas.Std.I32 → Aeneas.Std.Result H} {loc : Achates.M Ptr}
-    {P : α → Mem → Aeneas.Std.Result γ → Prop} {kc : Nat → Achates.M α} {rk : H → Aeneas.Std.Result γ}
+    {P : α → Mem → Aeneas.Std.Result γ → Prop} {kc : Nat → Achates.M α}
+    {rk : H → Aeneas.Std.Result γ}
     (hl : Host.errnoSet e errno loc set) (hS : St (Wrote m n rs mb) k fr M) (hk : k = m.blocks.size)
     (hn : fr.length = n) (hw : Host.Writable mb e 4 4) (hr : (e, 4) ∈ rs) (w : H) (x : I32)
     (h : ∀ w' M' mb', St (Wrote m n rs mb') k fr M' → UnchangedIn mb mb' [(e, 4)] →
@@ -250,6 +251,21 @@ theorem St.load_slot {W : Mem → Prop} {j sz : Nat} {Q : Array MByte → Prop} 
   rw [s_loadAgg (hS.access hj (le_refl _) (by simp) (Or.inr ⟨rfl, rfl⟩)), blockOf_eq hb]
   rw [Int.toNat_zero, Nat.zero_add, extract_all _ _ hsz]
 
+/-- The integers of a local array, as a callee gets them by its address. -/
+theorem St.word_field {W : Mem → Prop} {j sz : Nat} {xs : List U64} (hS : St W k fr M)
+    (hj : fr[j]? = some (wordsS sz xs)) {i : Nat} {x : U64} (hi : xs[i]? = some x)
+    (hsz : i < sz) : FieldIs M (.obj (k + j) 0) ((8 * i : Nat) : Int) U64 x := by
+  have h8 : CVal.size U64 = 8 := rfl
+  obtain ⟨blk, hb, hl, -, -, hs, -⟩ := hS.slots _ _ hj
+  refine ⟨.obj (k + j) ((8 * i : Nat) : Int), ?_, ?_⟩
+  · have := run_add (off := 0) (es := 1) (i := ((8 * i : Nat) : Int)) hb hl (by omega) (by omega)
+    simpa using this
+  · refine hS.load hj (by omega) (by rw [h8]; omega) (Or.inr ⟨?_, rfl⟩) fun d hd hQ => ?_
+    · rw [Int.toNat_natCast]
+      exact Nat.mul_mod_right 8 i
+    · have := hQ i x hi
+      rwa [agg_get] at this
+
 /-- A local written whole. -/
 theorem St.store_slot {W : Mem → Prop} {j sz : Nat} {Q Q' : Array MByte → Prop} {v : Agg}
     (hS : St W k fr M) (hj : fr[j]? = some (slotS sz 8 Q)) (hv : v.bytes.size = sz)
@@ -261,6 +277,22 @@ theorem St.store_slot {W : Mem → Prop} {j sz : Nat} {Q Q' : Array MByte → Pr
       Loop.write_all d v.bytes (by rw [hv, hd])
     rw [h]
     exact hQ
+
+/-- A local set to zero bytes. -/
+theorem St.zero {W : Mem → Prop} {j sz al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
+    (hj : fr[j]? = some (slotS sz al Q)) :
+    ∃ M', (Mem.zero (.obj (k + j) 0) sz).run M = .ok ((), M') ∧
+      St W k (fr.set j (rawS sz al)) M' :=
+  hS.store hj (le_refl _) (by simp) (Or.inl (le_refl _)) fun _ _ _ => trivial
+
+/-- A local shares no byte with one of the caller's. -/
+theorem St.local_apart_mb {j a c : Nat} {o : Int} {p : Ptr} {bs : List Aeneas.Std.U8}
+    (hS : St (Wrote m n rs mb) k fr M) (hk : k = m.blocks.size) (h : Region mb p bs) :
+    ApartAt (.obj (k + j) o) a p c := by
+  obtain ⟨b, o', rfl⟩ := region_obj h
+  have h1 := region_lt h
+  rw [hS.world.bsize] at h1
+  exact Or.inl (by omega)
 
 /-- The bytes of a local may be written, whatever they are aligned to. -/
 theorem St.writable_bytes {W : Mem → Prop} {j sz al : Nat} {Q : Array MByte → Prop}
@@ -300,7 +332,10 @@ theorem put_name_port (s : Slice Aeneas.Std.U8) (i : Usize) (y : Array Aeneas.St
   have h6 : (6#usize : Usize).val = 6 := rfl
   have hl : s.length = s.val.length := rfl
   obtain ⟨i2, hi2, hv⟩ := spec_exists (Aeneas.Std.UScalar.add_spec (x := i) (y := 6#usize)
-    (by rw [h6]; rw [Aeneas.Std.UScalar.max_def]; have h2 : s.val.length < 2 ^ UScalarTy.Usize.numBits := length_lt_usize s; omega))
+    (by
+      rw [h6, Aeneas.Std.UScalar.max_def]
+      have h2 : s.val.length < 2 ^ UScalarTy.Usize.numBits := length_lt_usize s
+      omega))
   have hv' : i2.val = i.val + 6 := hv
   rw [hi2, Aeneas.Std.bind_ok]
   simp only [core.slice.index.Slice.index_mut, core.slice.index.SliceIndexRangeUsizeSlice.index_mut]
@@ -332,7 +367,8 @@ theorem u64_succ (a : Aeneas.Std.U64) (h : a.val < 4294967295) :
     omega))
 
 /-- One try of the port. -/
-theorem temp_round (inst : host.Host H) (h : H) (t : Slice Aeneas.Std.U8) (flags : Aeneas.Std.I32) (i : Usize)
+theorem temp_round (inst : host.Host H) (h : H) (t : Slice Aeneas.Std.U8)
+    (flags : Aeneas.Std.I32) (i : Usize)
     (s : random.MpRandState) (r : Aeneas.Std.I32) (a : Aeneas.Std.U64) (ha : a.val < 4294967295)
     (hi : i.val + 6 ≤ t.length) :
     ∃ a' : Aeneas.Std.U64, a'.val = a.val + 1 ∧
@@ -385,7 +421,8 @@ theorem temp_round (inst : host.Host H) (h : H) (t : Slice Aeneas.Std.U8) (flags
         Aeneas.Std.bind_ok, io_utils.mp_mkostemps_loop]
       rfl
 
-theorem temp_end (inst : host.Host H) (h : H) (t : Slice Aeneas.Std.U8) (flags : Aeneas.Std.I32) (i : Usize)
+theorem temp_end (inst : host.Host H) (h : H) (t : Slice Aeneas.Std.U8)
+    (flags : Aeneas.Std.I32) (i : Usize)
     (s : random.MpRandState) (r : Aeneas.Std.I32) (a : Aeneas.Std.U64) (ha : ¬ a.val < 4294967295) :
     io_utils.mp_mkostemps_loop inst h t flags i s r false a = .ok (h, t, r, false) := by
   rw [io_utils.mp_mkostemps_loop]
@@ -400,7 +437,8 @@ theorem temp_need {suf t : Achates.I32} (h : SInt.add (6 : Achates.I32) suf = .o
   · cases h
     have e : (core.num.I32.wrapping_add 6#i32 (i32 suf)).bv =
         (i32 (SInt.ofInt 32 (SInt.toInt (6 : Achates.I32) + SInt.toInt suf))).bv := by
-      show (6#32 : BitVec 32) + suf.bv = BitVec.ofInt 32 (SInt.toInt (6 : Achates.I32) + suf.bv.toInt)
+      show (6#32 : BitVec 32) + suf.bv =
+        BitVec.ofInt 32 (SInt.toInt (6 : Achates.I32) + suf.bv.toInt)
       rw [BitVec.ofInt_add, BitVec.ofInt_toInt]
       rfl
     exact congrArg Aeneas.Std.IScalar.mk e
@@ -559,6 +597,300 @@ theorem temp_start (inst : host.Host H) (h : H) (s : Slice Aeneas.Std.U8)
     rfl
   · rw [ite_eq_left (by simp [h0]), ite_eq_left h0]
 
+/-- The flags `open` gets, in the port. -/
+theorem temp_flags (flags : Achates.I32) :
+    ((2#i32 ||| 64#i32) ||| 128#i32) ||| i32 flags =
+      i32 (SInt.bor (SInt.bor (SInt.bor (2 : Achates.I32) 64) 128) flags) := rfl
+
+/-- The port's string after `bstr0`, as `open` asks for it. -/
+theorem temp_path (s : Slice Aeneas.Std.U8) :
+    ∃ y, bstr.bstr0 s = .ok y ∧ (∀ c ∈ y.val, c ≠ ⟨0⟩) ∧
+      ∀ (m : Mem) (p : Ptr), IsCStr m p s → IsCStr m p y := by
+  obtain ⟨y, hy, hv⟩ := bstr0_ok s
+  refine ⟨y, hy, fun c hc => ?_, fun m p h => h.content hy⟩
+  rw [hv] at hc
+  intro e
+  subst e
+  exact Loop.cnt_nz _ _ hc rfl
+
+theorem temp_nonneg (r : Achates.I32) :
+    (!decide (r ≥ 0)) = true ↔ ¬ i32 r ≥ 0#i32 := by
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+  exact Iff.rfl
+
+theorem temp_exists (v : Aeneas.Std.I32) :
+    ((⟨v.bv⟩ : Achates.I32) != 17) = true ↔ v ≠ 17#i32 := by
+  rw [bne_iff_ne]
+  exact not_congr ⟨fun h => congrArg i32 h, fun h => by rw [h]; rfl⟩
+
+/-! ## The loop -/
+
+/-- Before each try: the caller's memory, the state of the generator in the
+function's own local, and as many tries done on both sides. -/
+def TempLoop (m : Mem) (rs : List (Ptr × Nat)) (e t fmt : Ptr) (l : Nat)
+    (c : Option Achates.I32 × Achates.U64) (M : Mem)
+    (s : H × random.MpRandState × Slice Aeneas.Std.U8 × Aeneas.Std.U64) : Prop :=
+  c.1 = none ∧ c.2.toNat = s.2.2.2.val ∧ s.2.2.2.val ≤ 4294967295 ∧
+    ∃ mb, St (Wrote m 2 rs mb) m.blocks.size [wordsS 4 (wordsOf s.2.1.v 4), rawS 7 1] M ∧
+      TempInv mb e t fmt l s.2.2.1
+
+/-- After the loop: what `open` returned where the C side returns it, and
+no try left where it does not. -/
+def TempDone (m : Mem) (rs : List (Ptr × Nat)) (errno : H → Result (Aeneas.Std.I32 × H))
+    (e t fmt : Ptr) (l : Nat) (c : Option Achates.I32 × Achates.U64) (M : Mem)
+    (y : H × Slice Aeneas.Std.U8 × Aeneas.Std.I32 × Bool) : Prop :=
+  ∃ mb fr, St (Wrote m 2 rs mb) m.blocks.size fr M ∧ fr.length = 2 ∧ TempInv mb e t fmt l y.2.1 ∧
+    match c.1 with
+    | some r => y.2.2 = (i32 r, true) ∧ (SInt.toInt r < 0 → Host.ErrnoIs errno e mb y.1)
+    | none => y.2.2 = ((-1)#i32, false)
+
+theorem temp_count {c : Achates.U64} {a : Nat} (h : c.toNat = a) :
+    (!decide (c < UInt.toU 64 (4294967295 : Achates.U32))) = true ↔ ¬ a < 4294967295 := by
+  have h1 : c < UInt.toU 64 (4294967295 : Achates.U32) ↔
+      c.toNat < (UInt.toU 64 (4294967295 : Achates.U32)).toNat := Iff.rfl
+  have h2 : (UInt.toU 64 (4294967295 : Achates.U32)).toNat = 4294967295 := by decide
+  rw [Bool.not_eq_true', decide_eq_false_iff_not, h1, h2, h]
+
+theorem temp_succ {c : Achates.U64} {a : Nat} (h : c.toNat = a) (ha : a < 4294967295) :
+    (c + 1).toNat = a + 1 := by
+  show (c.bv + 1#64).toNat = a + 1
+  have h1 : c.bv.toNat = a := h
+  rw [BitVec.toNat_add, h1]
+  show (a + 1) % 2 ^ 64 = a + 1
+  omega
+
 end
+
+set_option hygiene false in
+/-- `tp`, `suf` and `fl` are the function's arguments: the string `tx` that
+`ht` says is at `tp`, as short as `hsh` says and apart from `errno` by
+`hap`, the bytes after the six characters, and the flags. `xs` is the
+literal of those characters and `fm` the format. `hn` is the theorem of the
+callee that draws, `sd` the C function that makes the generator's state,
+and the others are the contracts of the system's calls and of the callee
+that prints. -/
+macro "sim_mkostemps " tp:ident suf:ident fl:ident &" text " tx:ident ht:ident &" short " hsh:ident
+    &" apart " hap:ident &" end " xs:ident &" format " fm:ident &" next " hn:ident
+    &" seed " sd:ident &" bytes " hb:ident &" word " hl:ident &" set " hs:ident
+    &" print " hp:ident &" open " ho:ident : tactic => `(tactic| (
+  have hX : Equiv.Region m $xs (Equiv.exes ++ [⟨0⟩]) := by
+    clear * - h_statics; static_region h_statics
+  have hF : Equiv.ReadOnlyAt m $fm (Equiv.Contract.nameFormat ++ [⟨0⟩]) := by
+    clear * - h_statics
+    obtain ⟨m0, h0, hx⟩ := h_statics
+    refine Equiv.ReadOnlyAt.of_block (Equiv.Eff.init (by eff_run) h0) hx ?_
+    decide +kernel
+  have h_seed : ∀ M, Equiv.Host.Writable M p_errno 4 4 →
+      Equiv.Equal (fun r M' y => Equiv.UnchangedIn M M' [(p_errno, 4)] ∧ r.bytes.size = 32 ∧
+        ∀ i x, (Equiv.wordsOf y.1.v 4)[i]? = some x → Achates.Agg.get Achates.U64 r (8 * i) = .ok x)
+      (fun fuel => $sd fuel (Achates.SInt.toU 64 (0 : Achates.I32))) M
+      (rmpv_misc.random.mp_rand_seed inst h 0#u64) := by
+    intro M hw
+    clear * - hw h_random $hb
+    refine Equiv.Sim.equal ?_
+    sim_unfold
+    sim_begin
+    sim_lines
+    sim_norm
+    rename_i M1
+    rename_i hS
+    have hS1 := hS.may_write rfl rfl [(p_errno, 4)]
+    obtain ⟨v, h', hv⟩ := h_random
+    have hp : rmpv_misc.random.mp_rand_seed inst h 0#u64 = .ok ({ v }, h') := by
+      unfold rmpv_misc.random.mp_rand_seed
+      rw [hv, Aeneas.Std.bind_ok]
+      exact ite_eq_left rfl
+    rw [hp]
+    obtain ⟨b, o, rfl, hacc⟩ := id hw
+    have hb := Equiv.accessOk_lt hacc
+    refine Equiv.Sim.call_ok ($hb _ _ _ (hS1.writable_mb hw)
+      (hS1.writable rfl rfl) (Or.inl (by omega))) (Equiv.FuelMono.of_const fun _ _ => rfl) hv ?_
+    rintro r M2 ⟨hU, rfl, h0, h1, h2, h3⟩
+    obtain ⟨mb, hS2, hU2, -⟩ := hS1.call_both rfl rfl (j := 1) rfl hU (by omega)
+      (List.mem_singleton_self _) (Q' := fun d => ∀ i x, (Equiv.wordsOf v 4)[i]? = some x →
+        Achates.Agg.get Achates.U64 ⟨d⟩ (8 * i) = .ok x) fun blk hb hsz i x hi => by
+          have hl := (List.getElem?_eq_some_iff.mp hi).1
+          rw [Equiv.wordsOf_length (by decide)] at hl
+          exact Equiv.field_get hb hsz (by omega) (Equiv.seed_words h0 h1 h2 h3 i x hi)
+    sim_norm
+    obtain ⟨r, hrun, hsz, hr⟩ := hS2.load_slot (j := 1) rfl
+    refine Equiv.Sim.tail (Equiv.Sim.step hrun (Equiv.Sim.leaf (hS2.left_wrote rfl rfl ?_)))
+    intro M3 hU3 hU4
+    exact ⟨Equiv.unchangedIn_unchanged hU3 hU4, hsz, hr⟩
+  refine Equiv.Sim.equal ?_
+  sim_unfold
+  sim_begin
+  rename_i M1 hS
+  replace hS := hS.may_write rfl rfl [($tp, ($tx).length + 1), (p_errno, 4)]
+  obtain ⟨tb, tq, rfl⟩ := Equiv.region_obj $ht
+  sim_norm
+  refine Equiv.Sim.step (Equiv.Moved.run_strlen_at $ht hS.old) ?_
+  sim_norm
+  refine Equiv.Sim.lift (x := Achates.SInt.add _ _) (fun _ h => Equiv.checked_undef h)
+    fun t2 ht2 => ?_
+  sim_norm
+  have hA0 : Equiv.ApartAt (.obj tb tq) (($tx).length + 1) p_errno 4 := by
+    obtain ⟨eb, eo, rfl, -⟩ := h_errno
+    simp only [Equiv.ApartAt] at $hap ⊢
+    omega
+  have hI : Equiv.TempInv m p_errno (.obj tb tq) $fm ($tx).length $tx :=
+    ⟨h_errno, $ht, rfl, hF⟩
+  have hL : (Equiv.Loop.cnt ($tx).val).length < 2 ^ 31 :=
+    Nat.lt_of_le_of_lt (Equiv.Loop.cnt_length_le _) $hsh
+  refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+  · have hc' := (Equiv.temp_test hL).mp hc
+    rw [← Equiv.temp_need ht2] at hc'
+    obtain ⟨i, hi, hp⟩ := Equiv.temp_start inst h $tx (Equiv.i32 $suf) (Equiv.i32 $fl) hc'
+    rw [hp]
+    have hil : i.val ≤ ($tx).val.length := by
+      have := Equiv.Loop.cnt_length_le ($tx).val
+      omega
+    refine Equiv.Sim.lift_ok ht2 ?_
+    rw [Equiv.temp_offset hL ((Equiv.temp_test hL).mp hc), ← Equiv.temp_need ht2, ← hi]
+    refine Equiv.Sim.step (hS.add_view $ht (Int.natCast_nonneg _)
+      (by rw [List.length_append]; push_cast; omega)) ?_
+    sim_norm
+    have hD : Equiv.Region m (.obj tb (tq + (i.val : Int))) (($tx).val.drop i.val ++ [⟨0⟩]) := by
+      have := Equiv.Loop.region_drop $ht i.val (by rw [List.length_append]; omega)
+      rwa [List.drop_append_of_le_length hil] at this
+    refine Equiv.Sim.step (Equiv.Moved.run_strncmp hD hX hS.old) ?_
+    sim_norm
+    refine Equiv.Sim.ite (fun hx => ?_) (fun hx => ?_)
+    · have hx' : Equiv.Moved.ncmpI (($tx).val.drop i.val) Equiv.exes 6 ≠ 0#i32 := by
+        intro h0
+        rw [show (Achates.SInt.toU 64 (6 : Achates.I32)).toNat = 6 by decide, h0] at hx
+        exact absurd hx (by decide)
+      rw [ite_eq_left hx']
+      refine hS.set_errno $hs rfl rfl hI.err (by simp) h
+        (22 : Achates.I32) fun w' M' mb' hS' hU hE => Equiv.Sim.leaf ?_
+      exact (hI.errno hU hA0).left hS' rfl fun _ => hE
+    have hx' : Equiv.Moved.ncmpI (($tx).val.drop i.val) Equiv.exes 6 = 0#i32 := by
+      rw [show (Achates.SInt.toU 64 (6 : Achates.I32)).toNat = 6 by decide] at hx
+      by_contra h0
+      refine hx (bne_iff_ne.mpr fun e => h0 ?_)
+      exact congrArg Equiv.i32 e
+    have hfit := Equiv.temp_fits hil hx'
+    rw [ite_eq_right (by simp [hx'])]
+    clear hx hx' hp hc hc' hi hD hL ht2 hX h_random
+    obtain ⟨eb, eo, rfl, hacc⟩ := id h_errno
+    have hbs := Equiv.accessOk_lt hacc
+    have hts := Equiv.region_lt $ht
+    refine Equiv.Sim.call (h_seed _ (hS.writable_mb hI.err)) (by sim_fuel_mono) ?_
+    rintro r M' ⟨st, w⟩ - ⟨hU, hsz, hr⟩
+    obtain ⟨mb, hS1, hU1, -⟩ := hS.call_caller rfl rfl hU fun r hr => by
+      obtain rfl := List.mem_singleton.mp hr
+      exact ⟨by simp, eb, eo, rfl, hbs⟩
+    replace hI := hI.errno hU1 hA0
+    obtain ⟨M2, hrun, hS2⟩ := hS1.store_slot (j := 0) (v := r) (Q' := fun d => ∀ i x,
+      (Equiv.wordsOf st.v 4)[i]? = some x →
+        Achates.Agg.get Achates.U64 ⟨d⟩ (8 * i) = .ok x) rfl hsz hr
+    dsimp only
+    refine Equiv.Sim.step hrun ?_
+    sim_norm
+    refine Equiv.Sim.loop_both
+      (rf := fun s : H × rmpv_misc.random.MpRandState × Aeneas.Std.Slice Aeneas.Std.U8 ×
+          Aeneas.Std.U64 => rmpv_misc.io_utils.mp_mkostemps_loop inst s.1 s.2.2.1 (Equiv.i32 $fl) i
+            s.2.1 (-1)#i32 false s.2.2.2)
+      (Inv := Equiv.TempLoop m [(.obj tb tq, ($tx).length + 1), (.obj eb eo, 4)] (.obj eb eo)
+        (.obj tb tq) $fm ($tx).length)
+      (μ := fun s => 4294967295 - s.2.2.2.val)
+      (Q := Equiv.TempDone m [(.obj tb tq, ($tx).length + 1), (.obj eb eo, 4)] inst.errno
+        (.obj eb eo)
+        (.obj tb tq) $fm ($tx).length)
+      (s := (w, st, $tx, 0#u64))
+      ⟨rfl, show (Achates.SInt.toU 64 (0 : Achates.I32)).toNat = 0 by decide,
+        Nat.zero_le _, mb, hS2, hI⟩ ?_ ?_
+    · rintro ⟨c, n⟩ M ⟨w, st, t, a⟩ ⟨hc, hn, ha, mb, hS, hI⟩
+      dsimp only at hc hn ha hS hI ⊢
+      subst hc
+      sim_norm
+      refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+      · rw [Equiv.temp_end _ _ _ _ _ _ _ _ ((Equiv.temp_count hn).mp hc)]
+        exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, mb, _, hS, rfl, hI, rfl⟩)
+      have ha1 := Decidable.not_not.mp (mt (Equiv.temp_count hn).mpr hc)
+      obtain ⟨a', ha', hround⟩ := Equiv.temp_round inst w t (Equiv.i32 $fl) i st (-1)#i32 a ha1
+        (by rw [hI.len]; exact hfit)
+      rw [hround]
+      refine Equiv.Sim.once ?_
+      sim_norm
+      have hf : ∀ i (hi : i < 4), Equiv.FieldIs M (.obj (m.blocks.size + 0) 0) ((8 * i : Nat) : Int)
+          Achates.U64 ⟨(Equiv.elt st.v i).bv⟩ := fun i hi =>
+        hS.word_field (j := 0) rfl (Equiv.wordsOf_get hi (by decide)) hi
+      refine Equiv.Sim.assoc (Equiv.Sim.call ($hn _ _ st
+        ⟨hf 0 (by decide), hf 1 (by decide), hf 2 (by decide), hf 3 (by decide)⟩)
+        (by sim_fuel_mono) ?_)
+      rintro x M1 ⟨y, st'⟩ - ⟨hU, hy, h0, h1, h2, h3⟩
+      clear hf
+      replace hS := hS.words_in (n := 4) (j := 0) (l := Equiv.wordsOf st'.v 4) rfl hU
+        (Nat.le_of_eq (Equiv.wordsOf_length (by decide))) (Equiv.seed_words h0 h1 h2 h3)
+      dsimp only at hy ⊢
+      subst hy
+      clear h0 h1 h2 h3 hU
+      obtain ⟨M2, hrun, hS⟩ := hS.zero (j := 1) rfl
+      refine Equiv.Sim.assoc (Equiv.Sim.step hrun ?_)
+      refine Equiv.Sim.assoc (Equiv.Sim.call ($hp _ _ _ _ (hS.writable_bytes (j := 1) rfl)
+        (hS.region (m := mb) hI.fmt.1) (hS.local_apart_mb rfl hI.fmt.1))
+        (Equiv.FuelMono.of_const fun _ _ => rfl) ?_)
+      rintro _ M3 y - ⟨hU, rfl, hR, -⟩
+      replace hS := hS.call_local (Q' := fun _ => True) rfl hU fun _ _ _ => trivial
+      try dsimp only
+      refine Equiv.Sim.assoc (Equiv.Sim.step_or (hS.put_name rfl rfl hI hfit y.property
+        (Nat.le_add_right _ _) hR (by simp) hA0) ?_)
+      clear hS hI hR hU
+      rintro - M4 ⟨mb, hS, hI⟩
+      try dsimp only
+      obtain ⟨z, hz, hz0, hzC⟩ := Equiv.temp_path (t.setSlice! i.val y.val)
+      rw [hz, Aeneas.Std.bind_ok, Equiv.temp_flags]
+      refine Equiv.Sim.assoc (Equiv.Sim.call ($ho _ w _ z _ (384 : Achates.I32)
+        (hS.writable_mb hI.err) (hzC _ _ (hS.region (m := mb) hI.text)) hz0 (by decide) (by decide))
+        (Equiv.FuelMono.of_const fun _ _ => rfl) ?_)
+      rintro r M5 ⟨y1, w1⟩ - ⟨hU, hy1, hE⟩
+      dsimp only at hy1 hE
+      subst hy1
+      obtain ⟨mb5, hS5, hU5, -⟩ := hS.call_caller rfl rfl hU fun r hr => by
+        obtain rfl := List.mem_singleton.mp hr
+        exact ⟨by simp, eb, eo, rfl, hbs⟩
+      replace hI := hI.errno hU5 hA0
+      clear hS hU hU5 hz0 hzC
+      try dsimp only
+      sim_if Equiv.temp_nonneg r
+      · have hE := hE (Int.not_le.mp hq)
+        obtain ⟨v, hv, hload⟩ := Equiv.Host.errno_read $hl hE
+        sim_norm
+        refine Equiv.Sim.assoc (Equiv.Sim.step (($hl).1 _)
+          (Equiv.Sim.assoc (Equiv.Sim.step hload ?_)))
+        rw [hv, Aeneas.Std.bind_ok]
+        sim_if Equiv.temp_exists v
+        · sim_norm
+          exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, mb5, _, hS5, rfl, hI, rfl, fun _ =>
+            hS5.errno_mb hI.err hE⟩)
+        · sim_norm
+          refine Equiv.Sim.leaf (Equiv.Round.yield (w1, st', t.setSlice! i.val y.val, a') rfl
+            ⟨rfl, (Equiv.temp_succ hn ha1).trans ha'.symm, by rw [ha']; exact ha1, mb5, hS5, hI⟩ ?_)
+          show 4294967295 - a'.val < 4294967295 - a.val
+          omega
+      · sim_norm
+        exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, mb5, _, hS5, rfl, hI, rfl, fun h =>
+          absurd hq (Int.not_le.mpr h)⟩)
+    · rintro ⟨c, n⟩ M ⟨w, t, r, d⟩ - ⟨mb, fr, hS, hn, hI, hQ⟩
+      cases c with
+      | some c =>
+        obtain ⟨hr, hE⟩ := hQ
+        cases hr
+        sim_norm
+        exact Equiv.Sim.leaf (hI.left (hS) rfl hE)
+      | none =>
+        cases hQ
+        sim_norm
+        refine hS.set_errno $hs rfl hn hI.err (by simp) w
+          (17 : Achates.I32) fun w' M' mb' hS' hU hE => Equiv.Sim.leaf ?_
+        exact (hI.errno hU hA0).left hS' rfl fun _ => hE
+  · have hc' := Decidable.not_not.mp (mt (Equiv.temp_test hL).mpr hc)
+    rw [← Equiv.temp_need ht2] at hc'
+    rw [Equiv.temp_short inst h $tx _ _ hc']
+    sim_norm
+    refine hS.set_errno $hs rfl rfl hI.err (by simp) h (22 : Achates.I32)
+      fun w' M' mb' hS' hU hE => Equiv.Sim.leaf ?_
+    exact (hI.errno hU hA0).left hS' rfl fun _ => hE))
 
 end Equiv

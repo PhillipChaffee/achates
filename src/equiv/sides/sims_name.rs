@@ -33,10 +33,11 @@ pub(super) fn name(s: &Site<'_>) -> Option<String> {
     // The callee that prints, by the port's function it is stated against.
     let r_loop = s.names(&format!("{}_loop", s.rust));
     let (print, _) = s.contracts.iter().find(|(_, of)| r_loop.contains(of))?;
+    let text = s.param(0)?;
     Some(format!(
-        "sim_mkostemps m {} {} {} end {xs} format {format} next h_{} seed {seed} bytes {} \
-         word {} set {} print {print} open {} port {}",
-        s.param(0)?,
+        "sim_mkostemps {text} {} {} text s_{text} h_{text} short h_{text}_short \
+         apart h_errno_{text} end {xs} format {format} next h_{} seed {seed} bytes {} word {} \
+         set {} print {print} open {}",
         s.param(1)?,
         s.param(2)?,
         next.name,
@@ -44,6 +45,5 @@ pub(super) fn name(s: &Site<'_>) -> Option<String> {
         host("errnoLocation")?,
         host("errnoSet")?,
         host("WithErrno.«open»")?,
-        s.rust
     ))
 }
