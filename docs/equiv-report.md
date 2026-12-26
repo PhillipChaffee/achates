@@ -57,9 +57,16 @@ under a budget of its own:
 
 @table@
 
-**Which templates take one function.** Each template takes a pair by how
-its arguments pass and by the exact list of its C side's operations, and
-none names a mpv function. @one@
+**Every template of this round takes one function.** There are 16. Each
+takes a pair by how its arguments pass and by the exact list of its C
+side's operations, and none names a mpv function, but no other function
+of the two selections has the same list. The one for `mp_is_url` takes
+it in both selections. The parts of the library that the scripts are
+made of are not tied to one function: the unescaping loop serves
+`mp_url_unescape_inplace` and, on a copy, its three callers; the rules
+for lists of names serve five functions; the script for a callee at a
+NULL out-pointer (`Equiv/SimNull.lean`) serves the callers of
+`mp_split_proto`.
 
 **The strings and URLs.** `mp_url_unescape_inplace` writes the string it
 reads: `Equiv/SimText.lean` runs its loop in a world where one block, the
