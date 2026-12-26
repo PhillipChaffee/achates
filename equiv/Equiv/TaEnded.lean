@@ -57,6 +57,26 @@ theorem taEnd_block {M : Mem} {b n : Nat} (hb : b < M.blocks.size)
   · simpa using h1
   · cases h1
 
+/-- The NUL just written, `Z` over `X` at `o`. -/
+theorem nul_written {X Z : Array MByte} {o n : Nat} (hz : Z = #[.byte 0]) (ho : o = n)
+    (hs : n < X.size) : (write X o Z).extract n (n + 1) = #[.byte 0] := by
+  subst hz ho
+  exact Loop.extract_write_same _ _ _ _ rfl hs
+
+/-- The NUL that followed the bytes of a block still as it was. -/
+theorem nul_before {m : Mem} {b n : Nat} {blk : Block} (h : TaEnd m (.obj b 0) n)
+    (hb : m.blocks[b]? = some blk) : blk.data.extract n (n + 1) = #[.byte 0] := by
+  have h1 := h b blk rfl hb
+  apply Array.ext_getElem?
+  intro i
+  rw [Array.getElem?_extract]
+  rcases i with - | i
+  · have h2 := (Array.getElem?_eq_some_iff.mp h1).1
+    rw [if_pos (by omega)]
+    exact h1
+  · rw [if_neg (by omega)]
+    rfl
+
 /-- `taBstr_next`, with the NUL. -/
 theorem taBstr_ended {M m : Mem} {sb : Nat} {o : Int} {w : List Aeneas.Std.U8} {q0 : Ptr} {k : Nat}
     (q : Ptr)
@@ -99,6 +119,7 @@ theorem frame_ended {m m1 m2 m3 : Mem} {fr : List Block} {p q q' : Ptr} {k : Nat
 
 end Equiv
 
+set_option hygiene false in
 /-- `tabuf_bstr` with the NUL: the C side wrote it after the bytes, or the
 buffer is as it was. -/
 macro "tabuf_ended" : tactic => `(tactic| (
@@ -128,9 +149,16 @@ macro "tabuf_ended" : tactic => `(tactic| (
     | (apply Equiv.taFresh_new; tabuf_side)
   case hend => first
     | exact fun _ => Equiv.taEnd_null _ _
-    | (intro _
+    | (intro he
        apply Equiv.taEnd_block
-       all_goals (tabuf_mem; try first | tabuf_arith | rfl))))
+       case hb => (tabuf_mem; tabuf_arith)
+       case h => (tabuf_mem
+                  first
+                    | exact Equiv.nul_before he (by assumption)
+                    | (apply Equiv.nul_written
+                       case hz => rfl
+                       case ho => tabuf_arith
+                       case hs => tabuf_arith)))))
 
 /-- The allocation tier's leaf, with that of a call that leaves a NUL tried
 first, in the files that import this module. -/

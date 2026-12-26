@@ -9,7 +9,11 @@
    H1 (`h_src_str`, `h_src_pos`, `h_src_small`) the cursor is in the text
       or at its NUL; the text is shorter than 1 MiB;
    H2 (`h_dst_src`, `h_dst_text`, `h_src_apart`) the 16 bytes of the node,
-      the 8 of the cursor and the text with its NUL lie apart.
+      the 8 of the cursor and the text with its NUL lie apart;
+   H3 (`h_p_errno_dst`, `h_p_errno_src`, `h_p_errno_text`) `errno`'s 4 bytes
+      lie apart from all three;
+   H4 (`Equiv.NotStatic`) none of the four is in the program's own static
+      objects or string literals.
    That the three may be written (`Equiv.Host.Writable`) is so because the
    reader is given them to write; a text in read-only memory would crash.
 
@@ -19,7 +23,7 @@
       the call it is as it was, and the cursor has not gone back and is at
       most at the NUL;
    C3 the 16 bytes on either side of the node are as they were (only a
-      part of the frame that the theorem states, `Equiv.Read.GrownUnder`);
+      part of the frame that the theorem states, `Equiv.Read.GrownBy`);
    C4 (`Equiv.Read.Stays`) where the result is 0, the node reads the same,
       to its leaves, from a copy of its 16 bytes at another place, and
       whatever the text holds from its new cursor on.
@@ -42,11 +46,14 @@
      json_parse: 403102 calls, 180801 gave a node
      65357 strings lie in the text
      0 differ
-   Three planted bugs, each of which makes it exit 1: built with
+   Five planted bugs, each of which makes it exit 1: built with
    -DPLANT_TEXT, no byte of the text is taken to change (385667 differ);
    with -DPLANT_STAY, a node is taken not to depend on the text before its
    cursor either (104172 differ); with -DPLANT_APART, the first node lies
-   in the text (110637 differ, all from H2 on). */
+   in the text (110637 differ, all from H2 on); with -DPLANT_ERRNO,
+   `errno` is taken to be the text's first bytes (816780 differ); with
+   -DPLANT_STATIC, the cursor is a static variable (816780 differ). */
+#include <errno.h>
 #include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -126,6 +133,14 @@ static char *dumped(const struct mpv_node *n)
     return s;
 }
 
+/* The program's image: its code, literals and static objects. */
+extern const char __executable_start[], _end[];
+
+static int is_static(const void *p, size_t n)
+{
+    return !apart(p, n, __executable_start, _end - __executable_start);
+}
+
 static int inside(const struct mpv_node *n)
 {
     if (n->format == MPV_FORMAT_STRING)
@@ -141,6 +156,14 @@ static int checked(int which, void *up, struct mpv_node *dst, char **src, int ma
         fail("H1");
     if (!apart(dst, 16, src, 8) || !apart(dst, 16, text, len + 1) || !apart(src, 8, text, len + 1))
         fail("H2");
+    const void *e = &errno;
+#ifdef PLANT_ERRNO
+    e = text;
+#endif
+    if (!apart(e, 4, dst, 16) || !apart(e, 4, src, 8) || !apart(e, 4, text, len + 1))
+        fail("H3");
+    if (is_static(dst, 16) || is_static(src, 8) || is_static(text, len + 1) || is_static(e, 4))
+        fail("H4");
     char *before = malloc(len + 1);
     memcpy(before, text, len + 1);
     int r = which == 0   ? real_read_id(up, dst, src)
@@ -260,7 +283,11 @@ int main(void)
         unsigned char room[48];
         memset(room, 0x5a, sizeof(room));
         void *up = rnd(8) ? talloc_new(NULL) : NULL;
-        char *cursor = text;
+#ifdef PLANT_STATIC
+        static
+#endif
+        char *cursor;
+        cursor = text;
         struct mpv_node *dst = (void *)(room + 16);
 #ifdef PLANT_APART
         if (len > 64)
