@@ -10,7 +10,8 @@
 //! and of a local into the clock's value, which differ from one process to
 //! the next: the model refuses them, and the port seeds from the clock
 //! alone. The theorem assumes that the system has bytes to give, and so
-//! does the theorem of a function that calls it with the seed 0.
+//! does the theorem of a function that calls it with the seed 0
+//! (`mp_mkostemps`), and of one that calls that (`mp_save_to_file`).
 
 use super::{Arg, Param};
 use crate::equiv::lean::Def;
@@ -22,8 +23,14 @@ const REDRAW: [&str; 2] = ["for _ in Fuel.mk fuel do", "for _ in Once.mk do"];
 const RANDOM: &str = " ← Ext.av_random_bytes.call ";
 const ADDRESS: &str = " ← Ptr.toNat ";
 
-/// The call of the function that asks the system for them, with the seed 0.
-const SEEDED: &str = ".mp_rand_seed fuel (SInt.toU 64 (0 : I32))";
+/// The call of the function that asks the system for them, with the seed 0,
+/// and that of the one function of the selection that others call and that
+/// makes it: each of their theorems assumes the same of the world it starts
+/// from.
+const SEEDED: [&str; 2] = [
+    ".mp_rand_seed fuel (SInt.toU 64 (0 : I32))",
+    ".mp_mkostemps fuel ",
+];
 
 /// What the statement says of the system's random bytes, and why.
 const GIVES: &str = "∃ v h', inst.av_random_bytes h = .ok (some v, h')";
@@ -50,7 +57,7 @@ pub(super) fn held(c: &Def, params: &[Param<'_>], call: &str) -> Vec<(String, St
     });
     let seeded = lines
         .iter()
-        .any(|l| l.ends_with(SEEDED))
+        .any(|l| SEEDED.iter().any(|s| l.contains(s)))
         .then(|| (format!("(h_random : {GIVES})"), HAS.to_owned()));
     ends.into_iter()
         .chain(entropy(&lines, params))

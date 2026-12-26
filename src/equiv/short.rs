@@ -57,8 +57,9 @@ fn small_slice(n: &str) -> (String, String) {
 }
 
 /// For each C string parameter that `c` copies into an allocation that no
-/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), or whose parts it
-/// keeps in an array no caller sees ([`takes_apart`]), what `small` asks
+/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), or prints into
+/// one (`talloc_asprintf(NULL, "%sXXXXXX", filepath)`: `mp_save_to_file`),
+/// or whose parts it keeps in an array no caller sees ([`takes_apart`]), what `small` asks
 /// of the arguments of a function that gives its allocation back: the C
 /// model refuses the copy of a string of 64 MiB, and the port, which
 /// copies nothing, has a result for it.
@@ -74,12 +75,21 @@ fn copied(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
         .filter(|p| {
             p.arg == Arg::CStr
                 && (takes_apart(c, p.name)
+                    || prints(c, p.name)
                     || copies
                         .iter()
                         .any(|of| of.strip_suffix("_v").unwrap_or(of) == p.name))
         })
         .map(|p| small_slice(p.name))
         .collect()
+}
+
+/// Whether `c` prints its C string parameter `n` into an allocation under
+/// no parent (`talloc_asprintf(NULL, ..)`).
+fn prints(c: &Def, n: &str) -> bool {
+    let printed = format!("(VArg.ptr \"const char\" {n}_v)");
+    let mut lines = c.body.lines();
+    lines.any(|l| l.contains("← Ext.ta_asprintf.call Ptr.null ") && l.contains(&printed))
 }
 
 /// Whether `c` views its C string parameter `n` as a `struct bstr` and

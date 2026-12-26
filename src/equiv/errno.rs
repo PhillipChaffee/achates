@@ -26,6 +26,10 @@ pub(crate) const RELATION: &str = "Equiv.Host.ErrnoIs ";
 const WRITABLE: &str = "Equiv.Host.Writable";
 const HELD: &str = "h_errno";
 
+/// The contracts of the calls that write a file, and their module.
+pub(crate) const FILES: &str = "Equiv.Host.Files.";
+pub(crate) const FILES_MODULE: (&str, &str) = ("Equiv.Files", "Equiv/Files.lean");
+
 /// The module of the relation and of [`CALLS`], and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Errno", "Equiv/Errno.lean");
 
@@ -163,6 +167,75 @@ pub(crate) const CALLS: &[HostCall] = &[
             args: "",
             words: "returns what the world's `mp_raw_time_ns` returns, and writes no byte of the \
                     model's memory, `errno`'s word among them",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "fdopen",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.fdopen",
+            method: "fdopen",
+            args: WORD,
+            words: "given a mode with no NUL byte in it, returns NULL exactly where the world's \
+                    `fdopen` gives no stream, and otherwise a pointer that is not NULL and that \
+                    names the world's stream (`names`); it writes no byte of the model's memory \
+                    but `errno`",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "fwrite",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.fwrite",
+            method: "fwrite",
+            args: WORD,
+            words: "handed `n` readable bytes, at least one, and the count 1, returns what the \
+                    world's `fwrite` returns for those bytes and the stream the pointer names \
+                    (`names`), and writes no byte of the model's memory but `errno`",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "fclose",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.fclose",
+            method: "fclose",
+            args: WORD,
+            words: "returns what the world's `fclose` returns for the stream the pointer names \
+                    (`names`), and writes no byte of the model's memory but `errno`",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "close",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.close",
+            method: "close",
+            args: WORD,
+            words: "returns what the world's `close` returns for the same descriptor, and writes \
+                    no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "rename",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.rename",
+            method: "rename",
+            args: WORD,
+            words: "given two paths with no NUL byte in them, returns what the world's `rename` \
+                    returns, and writes no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "unlink",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.unlink",
+            method: "unlink",
+            args: WORD,
+            words: "given a path with no NUL byte in it, returns what the world's `unlink` \
+                    returns, and writes no byte of the model's memory but `errno`",
         }],
         named: false,
     },
@@ -325,6 +398,7 @@ mod tests {
             include_str!("../../equiv/Equiv/Errno.lean"),
             include_str!("../../equiv/Equiv/Env.lean"),
             include_str!("../../equiv/Equiv/Entropy.lean"),
+            include_str!("../../equiv/Equiv/Files.lean"),
         ];
         let defined = |full: &str| {
             let head = format!("\ndef {} ", full.rsplit('.').next().unwrap());

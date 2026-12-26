@@ -13,7 +13,7 @@ use crate::equiv::lean::Def;
 /// predicates name.
 fn bytes_of(p: &Param<'_>) -> Option<String> {
     match p.arg {
-        Arg::Buffer => Some(format!("s_{}.length", p.name)),
+        Arg::Buffer | Arg::Bytes => Some(format!("s_{}.length", p.name)),
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
         Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
         Arg::Cursor => Some("8".to_owned()),
@@ -34,7 +34,7 @@ pub(super) fn errno_word(
     }
     let mut regions = Vec::new();
     for p in &sig.params {
-        if matches!(p.arg, Arg::Scalar(_) | Arg::Parent | Arg::Dropped) {
+        if matches!(p.arg, Arg::Scalar(_) | Arg::Count(_) | Arg::Parent | Arg::Dropped) {
             continue;
         }
         let Some(len) = bytes_of(p) else {

@@ -43,6 +43,8 @@ mod results;
 mod short;
 #[path = "strlist.rs"]
 mod strlist;
+#[path = "sized.rs"]
+pub(crate) mod sized;
 #[path = "tabuf.rs"]
 mod tabuf;
 #[path = "taroom.rs"]
@@ -111,6 +113,12 @@ enum Arg<'a> {
     TaRoom,
     /// A `size_t`; Rust takes the same number as a `usize` (`taroom`).
     Size,
+    /// Bytes, or NULL where there are none, whose number follows; Rust
+    /// takes a slice (`sized`).
+    Bytes,
+    /// The number of the bytes at the parameter it names; Rust takes
+    /// nothing for it (`sized`).
+    Count(&'a str),
     /// A logger the C side never reads; Rust takes nothing for it
     /// (`dropped`).
     Dropped,
@@ -231,6 +239,10 @@ pub(crate) enum Passed {
     VaArgs,
     /// A `size_t` against a `usize` of the same number.
     Size,
+    /// Bytes at a pointer that may be NULL (`Equiv.BytesAt`).
+    Bytes,
+    /// The number of the bytes before it.
+    Count,
     /// A `struct bstr` whose bytes the C side writes.
     BstrBytes,
     /// A pointer the C side never reads.
@@ -563,8 +575,13 @@ fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
 /// The parameters `named` (names and C types) the Rust side takes nothing
 /// for and the C side writes, by their indices, where the C side has
 /// `extra` more than the port: a `struct bstr` or a talloc buffer through
-/// a pointer, or integers.
-fn outputs(c: &Def, named: &[(&str, &str)], extra: usize) -> Vec<(usize, Arg<'static>)> {
+/// a pointer, or integers; or the number of the bytes the port takes as a
+/// slice.
+fn outputs<'a>(
+    c: &Def,
+    named: &[(&'a str, &'a str)],
+    extra: usize,
+) -> Vec<(usize, Arg<'a>)> {
     let irs: Vec<&str> = named.iter().map(|(_, ir)| *ir).collect();
     let room = |k: usize| {
         named
@@ -579,6 +596,7 @@ fn outputs(c: &Def, named: &[(&str, &str)], extra: usize) -> Vec<(usize, Arg<'st
                 .collect()
         })
         .or_else(|| intout::outputs(c, named, extra))
+        .or_else(|| sized::outputs(named, extra))
         .unwrap_or_default()
 }
 
@@ -652,6 +670,7 @@ fn signature<'a>(
             backend,
         });
     }
+    sized::pair(&mut params);
     taroom::check(&params)?;
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
@@ -1036,6 +1055,8 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Cursor => Passed::Cursor,
         Arg::TaBstr | Arg::TaRoom => Passed::TaBstr,
         Arg::Size => Passed::Size,
+        Arg::Bytes => Passed::Bytes,
+        Arg::Count(_) => Passed::Count,
         Arg::StrList => Passed::StrList,
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
@@ -1145,6 +1166,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::TaBstr => tabuf::param_text(p),
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
+        Arg::Bytes | Arg::Count(_) => sized::param_text(p),
         Arg::Dropped => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
@@ -1171,7 +1193,7 @@ fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)
         .filter_map(|p| match p.arg {
             Arg::TaBstr => Some(tabuf::small(p)),
             Arg::TaRoom | Arg::Size => Some(taroom::small(p)),
-            Arg::Bstr | Arg::CStr | Arg::Buffer => Some((
+            Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::Bytes => Some((
                 format!("(h_{0}_small : s_{0}.length < Equiv.allocBound)", p.name),
                 format!(
                     "`s_{}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",

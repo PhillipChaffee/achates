@@ -98,7 +98,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 24] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
@@ -110,6 +110,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 24] = [
     (errno::RELATION, SEVERAL_MODULE),
     (errno::RELATION, ENTROPY_MODULE),
     (errno::RELATION, errno::MODULE),
+    (errno::FILES, errno::FILES_MODULE),
     (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
     // The contract of `ta_asprintf`, a binder of the theorems that take it,
     // with the steps for a string joined with it, which build on those of
@@ -128,6 +129,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 24] = [
     // Integers the C side only writes, through pointers that may be NULL.
     (shape::intout::SLOT, shape::intout::MODULE),
     (shape::viewpos::SLOT, shape::viewpos::MODULE),
+    (shape::sized::PREDICATE, shape::sized::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
     // Room made in a talloc buffer the port does not take.

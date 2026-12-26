@@ -630,7 +630,8 @@ impl Sides {
         s.imports.insert(t.module.to_owned());
         // A callee's theorem that relates structs names the relation.
         let relation = format!("{}.Rel_", self.project.namespace());
-        let related = |h: &Summary| h.binders.contains(&relation) || h.statement.contains(&relation);
+        let related =
+            |h: &Summary| h.binders.contains(&relation) || h.statement.contains(&relation);
         if summaries.iter().any(related) {
             s.imports.insert(self.project.structs_module());
         }
