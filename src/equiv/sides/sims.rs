@@ -39,6 +39,9 @@ pub(super) mod escape;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
 
+#[path = "sims_hash.rs"]
+pub(super) mod hash;
+
 #[path = "sims_lang.rs"]
 pub(super) mod lang;
 
@@ -132,7 +135,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 18] = [
+const TEMPLATES: [Template; 19] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -330,6 +333,18 @@ const TEMPLATES: [Template; 18] = [
         facts: Summary::clone,
         unfolded: &[save::CHECKED],
         tactic: save::save,
+    },
+    Template {
+        module: hash::MODULE,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::Bytes, Passed::Count, Passed::CStr],
+            hash::OPS,
+        ),
+        layout: false,
+        tails: false,
+        facts: Summary::clone,
+        unfolded: &[],
+        tactic: hash::hash,
     },
 ];
 
@@ -738,6 +753,7 @@ impl Sides {
             lang::MODULE,
             name::MODULE,
             save::MODULE,
+            hash::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();

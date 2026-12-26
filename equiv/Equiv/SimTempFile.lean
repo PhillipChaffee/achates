@@ -281,35 +281,16 @@ theorem St.held_call {e : Ptr} {l : Nat} {t t' : List Aeneas.Std.U8}
       · exact ⟨_, 0, rfl, by omega⟩
       · exact ⟨b, o, rfl, by omega⟩
 
-/-- `ta_free` of the last slot's allocation, which nothing is under. -/
-theorem St.free_held (hS : St (Own m (n + 1) rs mb) k fr M) (hj : fr[n]? = some (heldS t))
-    (hk : k = m.blocks.size) (hn : fr.length = n + 1) (hp : ParentsIn m) :
-    ∃ M', (Talloc.ta_free (.obj (k + n) 0)).run M = .ok ((), M') ∧
-      St (Wrote m n rs mb) k (fr.take n) M' := by
+/-- The state once the last slot's block has ended. -/
+theorem St.end_last {s : Slot} (hS : St (Own m (n + 1) rs mb) k fr M) (hj : fr[n]? = some s)
+    (hk : k = m.blocks.size) (hn : fr.length = n + 1) :
+    St (Wrote m n rs mb) k (fr.take n) { M with blocks := M.blocks.modify (k + n) kill } := by
   subst hk
   have hW := hS.world.wrote
-  obtain ⟨blk, hb, hl, hkd, hd, -⟩ := hS.slots _ _ hj
-  obtain ⟨hlt, hbe⟩ := Array.getElem?_eq_some_iff.mp hb
+  obtain ⟨blk, hb, -⟩ := hS.slots _ _ hj
   have hsz := hW.size
-  have hleaf : TaLeaf M (m.blocks.size + n) := by
-    refine ⟨by rw [blockOf_eq hb]; exact hkd, by rw [blockOf_eq hb]; exact hd,
-      fun i hi hli _ q hq => ?_⟩
-    by_cases h : i < m.blocks.size
-    · have h1 := hW.old i h
-      have hi' : i < mb.blocks.size := by rw [hW.bsize]; exact h
-      obtain ⟨blk', hb', he, -⟩ := hW.frame.2.1 i h
-      rw [Array.getElem?_eq_getElem hi, hb', Option.some.injEq] at h1
-      have h2 : M.blocks[i].parent = m.blocks[i].parent := by
-        rw [h1]
-        exact (congrArg Block.parent he :)
-      have := hp i h q (h2.symm.trans hq)
-      omega
-    · have := hS.world.bare i _ (by omega) (Array.getElem?_eq_getElem hi) hli
-      rw [this] at hq
-      cases hq
-  refine ⟨_, run_ta_free_leaf hleaf hlt (by rw [hbe]; exact hl), ⟨⟨hW.bsize, hW.frame, ?_,
-    fun i hi => ?_, fun i b hi hb' => ?_⟩, fun i u hu => ?_, fun M1 i f hi _ hW1 =>
-      hW1.modify (by rw [List.length_take] at hi; omega) f⟩⟩
+  refine ⟨⟨hW.bsize, hW.frame, ?_, fun i hi => ?_, fun i b hi hb' => ?_⟩, fun i u hu => ?_,
+    fun M1 i f hi _ hW1 => hW1.modify (by rw [List.length_take] at hi; omega) f⟩
   · simp only [Array.size_modify]
     omega
   · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + n = i by omega)]
@@ -329,6 +310,34 @@ theorem St.free_held (hS : St (Own m (n + 1) rs mb) k fr M) (hj : fr[n]? = some 
     simp only [Array.getElem?_modify,
       ite_eq_right (show ¬ m.blocks.size + n = m.blocks.size + i by omega)]
     exact h1
+
+/-- `ta_free` of the last slot's allocation, which nothing is under. -/
+theorem St.free_held (hS : St (Own m (n + 1) rs mb) k fr M) (hj : fr[n]? = some (heldS t))
+    (hk : k = m.blocks.size) (hn : fr.length = n + 1) (hp : ParentsIn m) :
+    ∃ M', (Talloc.ta_free (.obj (k + n) 0)).run M = .ok ((), M') ∧
+      St (Wrote m n rs mb) k (fr.take n) M' := by
+  have hE := hS.end_last hj hk hn
+  subst hk
+  have hW := hS.world.wrote
+  obtain ⟨blk, hb, hl, hkd, hd, -⟩ := hS.slots _ _ hj
+  obtain ⟨hlt, hbe⟩ := Array.getElem?_eq_some_iff.mp hb
+  have hleaf : TaLeaf M (m.blocks.size + n) := by
+    refine ⟨by rw [blockOf_eq hb]; exact hkd, by rw [blockOf_eq hb]; exact hd,
+      fun i hi hli _ q hq => ?_⟩
+    by_cases h : i < m.blocks.size
+    · have h1 := hW.old i h
+      have hi' : i < mb.blocks.size := by rw [hW.bsize]; exact h
+      obtain ⟨blk', hb', he, -⟩ := hW.frame.2.1 i h
+      rw [Array.getElem?_eq_getElem hi, hb', Option.some.injEq] at h1
+      have h2 : M.blocks[i].parent = m.blocks[i].parent := by
+        rw [h1]
+        exact (congrArg Block.parent he :)
+      have := hp i h q (h2.symm.trans hq)
+      omega
+    · have := hS.world.bare i _ (by omega) (Array.getElem?_eq_getElem hi) hli
+      rw [this] at hq
+      cases hq
+  exact ⟨_, run_ta_free_leaf hleaf hlt (by rw [hbe]; exact hl), hE⟩
 
 end
 

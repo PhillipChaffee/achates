@@ -551,6 +551,9 @@ pub(crate) struct Linked {
     pub(crate) adjacency: bool,
     /// The relations of struct arguments the contracts name.
     pub(crate) relations: Vec<String>,
+    /// The C side returns a `struct bstr`, whose bytes may be an allocation
+    /// it leaves.
+    pub(crate) leaves: bool,
     /// The hypotheses of the libc contracts, each with the definition of
     /// its contract, which a proof unfolds.
     pub(crate) libc: Vec<(String, String)>,
@@ -776,6 +779,7 @@ impl<'a> Linker<'a> {
             },
             emitted: all.linked,
             adjacency: all.adjacency,
+            leaves: def.ret == "M Agg",
             ..Linked::default()
         };
         for leaf in &all.leaves {

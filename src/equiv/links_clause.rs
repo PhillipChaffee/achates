@@ -11,20 +11,34 @@ pub(crate) struct Clause {
     pub(crate) suffix: &'static str,
     /// The definition, applied to the C callee.
     pub(crate) contract: &'static str,
+    /// Only a theorem whose C side returns a `struct bstr` takes it: its
+    /// relation says what every allocation it leaves is.
+    pub(crate) left: bool,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
 
 /// The clauses, each checked against the compiled library
 /// (`docs/research/contract-check/`).
-pub(crate) const CLAUSES: &[Clause] = &[Clause {
-    c: "vsnprintf",
-    suffix: "va",
-    contract: "Equiv.Contract.vaKept",
-    words: "leaves the arguments of every variadic call where they are, and every \
+pub(crate) const CLAUSES: &[Clause] = &[
+    Clause {
+        c: "vsnprintf",
+        suffix: "va",
+        contract: "Equiv.Contract.vaKept",
+        left: false,
+        words: "leaves the arguments of every variadic call where they are, and every \
             `va_list` but the one it is handed as it was; that one stays open and keeps its \
             owner",
-}];
+    },
+    Clause {
+        c: "vsnprintf",
+        suffix: "blocks",
+        contract: "Equiv.Contract.vsnprintfBlocks",
+        left: true,
+        words: "leaves every object of the memory as live as it was, of the same kind and with the \
+            same talloc parent, and what it makes for itself has ended when it returns",
+    },
+];
 
 /// The hypothesis of the clause `suffix` of the contract hypothesis `h`.
 pub(crate) fn clause_name(h: &str, suffix: &str) -> String {
@@ -34,7 +48,10 @@ pub(crate) fn clause_name(h: &str, suffix: &str) -> String {
 /// The binders and the words of the clauses of the contract `h` of the
 /// libc function `c`, called through the instance `class`.
 pub(crate) fn assume(c: &str, h: &str, class: &str, out: &mut Linked) {
-    for k in CLAUSES.iter().filter(|k| k.c == c) {
+    for k in CLAUSES
+        .iter()
+        .filter(|k| k.c == c && (out.leaves || !k.left))
+    {
         let hc = clause_name(h, k.suffix);
         out.binders
             .push(format!("({hc} : {} {class}.call)", k.contract));

@@ -389,7 +389,15 @@ def kinRules : List (Name × Name) := [
   (``Achates.Mem.popFrame, `Equiv.KeepsKin.popFrame), (``Achates.Ptr.live, `Equiv.KeepsKin.live),
   (``Achates.Talloc.block, `Equiv.KeepsKin.block),
   (``Achates.Talloc.ta_alloc_size, `Equiv.KeepsKin.ta_alloc_size),
-  (``Achates.Talloc.ta_realloc_size, `Equiv.KeepsKin.ta_realloc_size)]
+  (``Achates.Talloc.ta_realloc_size, `Equiv.KeepsKin.ta_realloc_size),
+  -- `Equiv/KinVa.lean`, which a script with a variadic call imports.
+  (``modify, `Equiv.KeepsKin.beside), (``Achates.VaList.enter, `Equiv.KeepsKin.vaEnter),
+  (``Achates.VaList.leave, `Equiv.KeepsKin.vaLeave),
+  (``Achates.VaList.call, `Equiv.KeepsKin.vaCall),
+  (``Achates.VaList.checkEnded, `Equiv.KeepsKin.vaCheckEnded),
+  (``Achates.VaList.start, `Equiv.KeepsKin.vaStart), (``Achates.VaList.copy, `Equiv.KeepsKin.vaCopy),
+  (``Achates.VaList.end, `Equiv.KeepsKin.vaEnd),
+  (``Achates.VaList.passing, `Equiv.KeepsKin.vaPassing)]
 
 /-- Proves `KeepsKin par k f` by the steps of `f`: a rule for the operation
 at its head (`kinRules`), a branch, a loop, a hypothesis about a function
