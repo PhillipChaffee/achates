@@ -88,7 +88,7 @@ theorem RowsAt.row {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
 theorem RowsAt.field {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
     (h : RowsAt M p rows) {k : Nat} (hk : k ≤ rows.length) :
     FieldIs M p ((8 * k : Nat) : Int) Ptr (strAt M p k) := by
-  rcases Nat.lt_or_ge k rows.length with hlt | hge
+  rcases Nat.lt_or_ge k rows.length with hlt | hnl
   · obtain ⟨q, hq, -⟩ := h.1 k hlt
     rw [strAt_of_fieldIs hq]
     exact hq
@@ -147,7 +147,7 @@ theorem StrList.end_iff {p : Ptr} {l : List NameVec} (h : StrList M p l) {k : Na
 theorem RowsAt.end_iff {p : Ptr} {rows : List (Aeneas.Std.alloc.vec.Vec NameVec)}
     (h : RowsAt M p rows) {k : Nat} (hk : k ≤ rows.length) :
     (!(strAt M p k != Ptr.null)) = true ↔ ¬ k < rows.length := by
-  rcases Nat.lt_or_ge k rows.length with hlt | hge
+  rcases Nat.lt_or_ge k rows.length with hlt | hnl
   · obtain ⟨b, o, he⟩ := (h.row hlt).obj
     rw [he]
     simp [hlt]

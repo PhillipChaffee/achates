@@ -116,7 +116,7 @@ theorem Words.write {d : Array MByte} {n : Nat} {w : List (Nat × List Ptr)} {of
   · rename_i hr
     have h3 := hw.get i q hq hk
     rw [hgoal] at h3
-    rcases Nat.lt_or_ge i j with hlt | hge
+    rcases Nat.lt_or_ge i j with hlt | hnl
     · rw [List.append_assoc, List.drop_append_of_le_length (by omega), List.take_append_of_le_length
         (by rw [List.length_drop]; omega), List.drop_take, List.take_take,
         Nat.min_eq_left (by omega)]

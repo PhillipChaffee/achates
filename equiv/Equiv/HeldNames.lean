@@ -197,15 +197,15 @@ theorem Held.call {k : Nat} {r : Ptr} {y : List NameVec} (h : Held m p l n e qs 
   refine ⟨b, rfl, ?_, hk⟩
   refine ⟨Nat.le_trans h.size h1, fun i hi => (hold i (Nat.lt_of_lt_of_le hi h.size)).trans
     (h.same i hi), h.before, h5, fun i blk hi hb hl => ?_, ?_, fun x hx => ?_, ?_, fun x hx => ?_⟩
-  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hnl
     · obtain ⟨g1, g2, g3⟩ := h.tree i blk hi ((hold i hlt).symm.trans hb) hl
       refine ⟨g1, g2, g3.imp (fun g => ⟨hR i g.1, g.2⟩) ?_⟩
       rintro ⟨b', g, g'⟩
       exact ⟨b', hR b' g, g'⟩
     · obtain ⟨hi', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-      obtain ⟨g1, g2, -⟩ := h3 i hi' hge hl
+      obtain ⟨g1, g2, -⟩ := h3 i hi' hnl hl
       refine ⟨g1, g2, ?_⟩
-      rcases h4 i hi' hge hl with ⟨he, hp⟩ | ⟨b', he, -, hp⟩
+      rcases h4 i hi' hnl hl with ⟨he, hp⟩ | ⟨b', he, -, hp⟩
       · cases he
         exact .inl ⟨hRb, hp⟩
       · cases he
@@ -380,7 +380,7 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
       fun x hx => ?_, h.nodup, fun x hx he => ?_⟩
     · intro i hi hil q hq
       simp only [Array.size_push] at hi ⊢
-      rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+      rcases Nat.lt_or_ge i M.blocks.size with hlt | hnl
       · rw [Array.getElem_push_lt hlt] at hq hil
         have := h.parents i hlt hil q hq
         omega
@@ -388,7 +388,7 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
         rw [Array.getElem_push_eq] at hq
         cases hq
     · intro i blk hi hb hbl
-      rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+      rcases Nat.lt_or_ge i M.blocks.size with hlt | hnl
       · obtain ⟨g1, g2, g3⟩ := h.tree i blk hi ((hold i hlt).symm.trans hb) hbl
         refine ⟨g1, g2, g3.imp (fun g => ⟨?_, g.2⟩) ?_⟩
         · exact .inr (g.1.resolve_left (by simp))
@@ -598,7 +598,7 @@ theorem Held.dup (h : Held m (.obj b 0) l n e qs M) {q : Ptr} {v : NameVec}
   · exact (push_get_lt M _ (Nat.lt_of_lt_of_le hi h.size)).trans (h.same i hi)
   · intro i hi hil q hq
     simp only [Array.size_push] at hi ⊢
-    rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+    rcases Nat.lt_or_ge i M.blocks.size with hlt | hnl
     · rw [Array.getElem_push_lt hlt] at hq hil
       have := h.parents i hlt hil q hq
       omega
@@ -607,7 +607,7 @@ theorem Held.dup (h : Held m (.obj b 0) l n e qs M) {q : Ptr} {v : NameVec}
       cases hq
       have := getElem?_lt hob
       omega
-  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hnl
     · exact h.tree i blk hi ((push_get_lt M _ hlt).symm.trans hb) hbl
     · obtain rfl : i = M.blocks.size := by
         have := getElem?_lt hb
@@ -736,7 +736,7 @@ theorem Held.put (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤ n
   refine ⟨M', hst, { h' with own := ?_ }⟩
   obtain ⟨g1, g2, g3, -⟩ := h'.own_at
   refine .inr ⟨b, rfl, g1, g2, fun i hi => ?_, by simp⟩
-  rcases Nat.lt_or_ge i l.length with hlt | hge
+  rcases Nat.lt_or_ge i l.length with hlt | hnl
   · rw [List.getElem_append_left hlt]
     exact g3 i hlt
   · obtain rfl : i = l.length := by
@@ -767,10 +767,10 @@ theorem Held.still (h : Held m p l n e qs M) (hU : Unchanged M M') : Held m p l 
   refine ⟨Nat.le_trans h.size hU.1, fun i hi => (hsame i (Nat.lt_of_lt_of_le hi h.size)).trans
     (h.same i hi), h.before, h.parents.unchanged hU, fun i blk hi hb hl => ?_, h.own.imp_right ?_,
     fun x hx => ?_, h.nodup, h.apart⟩
-  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hnl
     · exact h.tree i blk hi ((hsame i hlt).symm.trans hb) hl
     · obtain ⟨hi', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-      rw [hU.2.2 i hi' hge] at hl
+      rw [hU.2.2 i hi' hnl] at hl
       cases hl
   · rintro ⟨b, rfl, g1, ⟨blk, g2, g3⟩, g4, g5⟩
     have hb := (hold b blk g2).trans g2.symm

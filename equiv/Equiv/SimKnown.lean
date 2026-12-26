@@ -248,7 +248,7 @@ macro "sim_known " &"call " call:ident &" list " list:ident &" test " test:ident
         sim_norm
         refine Equiv.Sim.step (hS.add_table (j := 1) rfl hq' hn) ?_
         sim_norm
-        rcases Nat.lt_or_ge n.val ($list).val.length with hlt | hge
+        rcases Nat.lt_or_ge n.val ($list).val.length with hlt | hnl
         · refine Equiv.Sim.step (hS.load_table (j := 1) rfl hlt) ?_
           sim_norm
           simp only [if_neg (Equiv.cU32_test _ (h_nums _ (List.getElem_mem hlt)))]
@@ -277,12 +277,12 @@ macro "sim_known " &"call " call:ident &" list " list:ident &" test " test:ident
             refine Equiv.Sim.lift_ok hq1 ?_
             sim_norm
             exact Equiv.Sim.leaf (Equiv.Round.yield n1 rfl ⟨rfl, by rw [hq1v, hn1v], by omega, rfl⟩ (by omega))
-        · obtain rfl' : n.val = ($list).val.length := Nat.le_antisymm hn hge
+        · obtain rfl' : n.val = ($list).val.length := Nat.le_antisymm hn hnl
           rw [rfl']
           refine Equiv.Sim.step (hS.load_table_end (j := 1) rfl) ?_
           sim_norm
           simp only [if_pos Equiv.zero_test_u32]
-          sim_flat [if_neg (fun h => absurd ((Equiv.table_len _ n).1 h) (Nat.not_lt.mpr hge))]
+          sim_flat [if_neg (fun h => absurd ((Equiv.table_len _ n).1 h) (Nat.not_lt.mpr hnl))]
           exact Equiv.Sim.leaf (Equiv.Round.done ⟨rfl, .inl ⟨rfl, rfl⟩⟩)
       · rintro ⟨r, q⟩ M ⟨rfl, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩ <;> rw [h2] <;> simp only [] at h1 <;> subst h1 <;>
           sim_norm <;> exact Equiv.Sim.leaf (hS.left rfl rfl fun _ hU => ⟨hU, rfl⟩)

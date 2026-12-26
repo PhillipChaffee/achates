@@ -156,8 +156,8 @@ instance {r : Agg} {y : Aeneas.Std.Slice Aeneas.Std.U8} : Quiet (Handed par m n 
 theorem St.handed (hS : St (Loosely par m n) m.blocks.size fr M) (hn : fr.length = n) {M0 : Mem}
     {r : Agg} {y : Aeneas.Std.Slice Aeneas.Std.U8} (hy : IsBstr M r y) (hf : FreshBstr M0 r)
     (h0 : m.blocks.size + n ≤ M0.blocks.size) : St (Handed par m n r y) m.blocks.size fr M := by
-  obtain ⟨b, hb, hge⟩ := hf
-  refine ⟨⟨hS.world, hy, b, hb, Nat.le_trans h0 hge⟩, hS.slots, fun M' j f hj hd hW => ?_⟩
+  obtain ⟨b, hb, hnl⟩ := hf
+  refine ⟨⟨hS.world, hy, b, hb, Nat.le_trans h0 hnl⟩, hS.slots, fun M' j f hj hd hW => ?_⟩
   obtain ⟨c, hc, hle⟩ := hW.past
   refine ⟨hS.keep M' j f hj hd hW.world, ?_, hW.past⟩
   exact hW.view.of_block hc (by

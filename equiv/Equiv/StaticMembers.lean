@@ -166,7 +166,7 @@ theorem StructsAt.snoc {ρ σ : Type} {p : Ptr} {f : ρ → Aeneas.Std.Result σ
     (h : ∃ q, FieldIs m p ((8 * l.length : Nat) : Int) Ptr q ∧ ∃ y, f x = .ok y ∧ R q y) :
     StructsAt m p f R (l ++ [x]) := by
   intro i hi
-  rcases Nat.lt_or_ge i l.length with hlt | hge
+  rcases Nat.lt_or_ge i l.length with hlt | hnl
   · rw [List.getElem_append_left hlt]
     exact hs i hlt
   · obtain rfl : i = l.length := by
