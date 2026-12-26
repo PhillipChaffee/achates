@@ -439,55 +439,62 @@ def kinRules : List (Name × Name) := [
   (``Achates.VaList.checkEnded, `Equiv.KeepsKin.vaCheckEnded),
   (``Achates.VaList.start, `Equiv.KeepsKin.vaStart), (``Achates.VaList.copy, `Equiv.KeepsKin.vaCopy),
   (``Achates.VaList.end, `Equiv.KeepsKin.vaEnd),
-  (``Achates.VaList.passing, `Equiv.KeepsKin.vaPassing)]
+  (``Achates.VaList.passing, `Equiv.KeepsKin.vaPassing),
+  -- `Equiv/KinCopy.lean`, which a script with a copy of a string imports.
+  (``Achates.Libc.cstr, `Equiv.KeepsKin.cstr), (``Achates.Libc.bytesAt, `Equiv.KeepsKin.bytesAt),
+  (``Achates.Talloc.ta_xstrndup, `Equiv.KeepsKin.ta_xstrndup)]
 
 /-- Proves `KeepsKin par k f` by the steps of `f`: a rule for the operation
 at its head (`kinRules`), a branch, a loop, a hypothesis about a function
-from outside the selection (`Ext.f.call`), or the body of a function. -/
-partial def kinRun : TacticM Unit := withMainContext do
+from outside the selection (`Ext.f.call`), or the body of a function. Another
+predicate of a computation, with as many arguments as `arity`, the
+computation the last, may have such rules (`Equiv/KinParents.lean`). -/
+partial def kinRun (pred : Name := ``Equiv.KeepsKin) (arity : Nat := 4)
+    (rules : List (Name × Name) := kinRules) : TacticM Unit := withMainContext do
+  let again := kinRun pred arity rules
   let g ← getMainGoal
   let t := (← instantiateMVars (← g.getType)).consumeMData
   let t := if t.isForall then t else t.headBeta
   if t.isForall then
     evalTactic (← `(tactic| intro _))
-    kinRun
+    again
     return
-  unless t.isAppOfArity ``Equiv.KeepsKin 4 do
+  unless t.isAppOfArity pred arity do
     -- What a rule asks beside its steps: that the parent is the one meant.
     evalTactic (← `(tactic| first | rfl | assumption))
     return
-  let f := t.getArg! 3
+  let f := t.getArg! (arity - 1)
   let f' := Equiv.fuelZeta f
   let set (e : Expr) : TacticM MVarId := do
     let g ← getMainGoal
-    let g' ← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! 3 e))
+    let g' ← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! (arity - 1) e))
     replaceMainGoal [g']
     return g'
   if f' != f then
     let _ ← set f'
-    kinRun
+    again
     return
   let split : TacticM Unit := focus do
     evalTactic (← `(tactic| split))
-    allGoals kinRun
+    allGoals again
   if f.isAppOf ``dite || (← isMatcherApp f) then split; return
   if f.isAppOf ``ForIn.forIn then
     focus do
       evalTactic (← `(tactic| first
-        | refine Equiv.KeepsKin.forIn_fuel (fun _ _ => ?_)
-        | refine Equiv.KeepsKin.forIn_once (fun _ _ => ?_)))
-      allGoals kinRun
+        | refine $(mkIdent (pred ++ `forIn_fuel)):ident (fun _ _ => ?_)
+        | refine $(mkIdent (pred ++ `forIn_once)):ident (fun _ _ => ?_)))
+      allGoals again
     return
   let some op := f.getAppFn.constName? | throwError "kin_run: no step for{indentExpr f}"
-  if let some (_, rule) := kinRules.find? (·.1 == op) then
+  if let some (_, rule) := rules.find? (·.1 == op) then
     let gs ← g.apply (← mkConstWithFreshMVarLevels rule)
     replaceMainGoal gs
-    allGoals kinRun
+    allGoals again
     return
   if (← getEnv).isProjectionFn op then
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
-      if (← instantiateMVars d.type).getForallBody.isAppOf ``Equiv.KeepsKin then
+      if (← instantiateMVars d.type).getForallBody.isAppOf pred then
         let s ← saveState
         try
           replaceMainGoal (← g.apply d.toExpr)
@@ -497,7 +504,7 @@ partial def kinRun : TacticM Unit := withMainContext do
     throwError "kin_run: no hypothesis about{indentExpr f}"
   let some f' ← delta? f | throwError "kin_run: {op} has no body"
   let _ ← set f'.headBeta
-  kinRun
+  again
 
 /-- `KeepsKin` of a C function given its arguments. -/
 elab "kin_run" : tactic => focus kinRun

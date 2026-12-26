@@ -1,4 +1,6 @@
 import Equiv.Freed
+import Equiv.KinCopy
+import Equiv.KinParents
 import Equiv.KinVa
 import Equiv.Regrow
 import Equiv.SimTempFile
@@ -59,6 +61,53 @@ theorem St.calm_still {m M : Mem} {n k : Nat} {fr : List Slot} (hS : St (Calm m 
     (hk : k = m.blocks.size) (hn : fr.length = n) : St (Still m n) k fr M := by
   subst hk hn
   exact ⟨hS.world.still, hS.slots, fun M' j f hj _ hW => hW.modify hj f⟩
+
+/-- `Calm`, and the parents of all blocks are blocks if those of the
+caller's are. -/
+def CalmIn (m : Mem) (n : Nat) (M : Mem) : Prop := Calm m n M ∧ (ParentsIn m → ParentsIn M)
+
+theorem Begin.calm_in {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat}
+    (hn : fr.length = n) : St (CalmIn m n) m.blocks.size fr M := by
+  have hS := h.calm hn
+  refine ⟨⟨hS.world, fun hp i hi q hq => ?_⟩, hS.slots, fun M' j f hj hf hW =>
+    ⟨hS.keep M' j f hj hf hW.1, fun hp i hi q hq => ?_⟩⟩
+  · by_cases h1 : i < m.blocks.size
+    · have h2 := h.old i h1
+      rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem h1, Option.some.injEq] at h2
+      rw [h2] at hq
+      have := hp i h1 q hq
+      have := h.size
+      omega
+    · rw [h.bare i _ (Nat.not_lt.mp h1) (Array.getElem?_eq_getElem hi)] at hq
+      cases hq
+  · have hi' : i < M'.blocks.size := by simpa only [Array.size_modify] using hi
+    show q < (M'.blocks.modify _ f).size
+    rw [Array.size_modify]
+    have hq' : (M'.blocks.modify (m.blocks.size + j) f)[i].parent = some q := hq
+    rw [Array.getElem_modify] at hq'
+    split at hq'
+    · rename_i h3
+      subst h3
+      exact hW.2 hp _ hi' q ((congrArg Block.parent (hf _ (Array.getElem?_eq_getElem hi')) :).symm.trans
+        hq')
+    · exact hW.2 hp i hi' q hq'
+
+theorem St.calm_of {m M : Mem} {n k : Nat} {fr : List Slot} (hS : St (CalmIn m n) k fr M)
+    (hk : k = m.blocks.size) (hn : fr.length = n) : St (Calm m n) k fr M := by
+  subst hk hn
+  refine ⟨hS.world.1, hS.slots, fun M' j f hj hf hW => ⟨hW.still.modify hj f, fun i blk h1 h2 hb => ?_⟩⟩
+  simp only [Array.getElem?_modify] at hb
+  by_cases hi : m.blocks.size + j = i
+  · subst hi
+    rw [ite_eq_left rfl] at hb
+    cases hM : M'.blocks[m.blocks.size + j]? with
+    | none => rw [hM] at hb; cases hb
+    | some b0 =>
+      rw [hM] at hb
+      cases hb
+      exact (congrArg Block.parent (hf b0 hM) :).trans (hW.locals _ b0 h1 h2 hM)
+  · rw [ite_eq_right hi] at hb
+    exact hW.locals i blk h1 h2 hb
 
 /-! ## The world after -/
 
@@ -522,6 +571,223 @@ theorem St.kids_left (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M)
 
 end
 
+/-- `Kids`, where the parents of all blocks are blocks. -/
+def KidsIn (m : Mem) (e ctx : Ptr) (T : Nat) (mb M : Mem) : Prop :=
+  Kids m e ctx T (fun _ => False) mb M ∧ ParentsIn M
+
+section
+variable {m mb M : Mem} {e ctx : Ptr} {T k : Nat} {fr : List Slot}
+
+theorem St.kids_in (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) (hp : ParentsIn M) : St (KidsIn m e ctx T mb) k fr M := by
+  subst hk
+  refine ⟨⟨hS.world, hp⟩, hS.slots, fun M' j f hj hf hW => ⟨hW.1.modify (by omega) hf, ?_⟩⟩
+  intro i hi q hq
+  have hi' : i < M'.blocks.size := by simpa only [Array.size_modify] using hi
+  show q < (M'.blocks.modify _ f).size
+  rw [Array.size_modify]
+  have hq' : (M'.blocks.modify (m.blocks.size + j) f)[i].parent = some q := hq
+  rw [Array.getElem_modify] at hq'
+  split at hq'
+  · rename_i h3
+    subst h3
+    exact hW.2 _ hi' q ((congrArg Block.parent (hf _ (Array.getElem?_eq_getElem hi')) :).symm.trans
+      hq')
+  · exact hW.2 i hi' q hq'
+
+theorem St.kids_out (hS : St (KidsIn m e ctx T mb) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) : St (Kids m e ctx T (fun _ => False) mb) k fr M := by
+  subst hk
+  exact ⟨hS.world.1, hS.slots, fun M' j f hj hf hW => hW.modify (by omega) hf⟩
+
+/-- The context as a parent. -/
+theorem Kids.parent {X : Nat → Prop} (h : Kids m e ctx T X mb M) : TallocParent M (.obj T 0) := by
+  obtain ⟨blk, hb, hl, hk, -⟩ := h.tmp
+  exact .inr ⟨T, blk, rfl, hb, hl, hk⟩
+
+theorem Kids.writable {X : Nat → Prop} (h : Kids m e ctx T X mb M) (hw : Host.Writable mb e 4 4) :
+    Host.Writable M e 4 4 := by
+  obtain ⟨b, o, rfl, hacc⟩ := hw
+  refine ⟨b, o, rfl, ?_⟩
+  have hlt := accessOk_lt hacc
+  unfold AccessOk at hacc ⊢
+  rw [h.old b (by rw [← h.bsize]; exact hlt)]
+  exact hacc
+
+end
+
+/-! ## The strings the function holds -/
+
+/-- A copy of a string under `ctx` (`talloc_strdup`), of up to 4 MiB. -/
+theorem run_strdup {M : Mem} {ctx : Ptr} {b : Nat} {o : Int} {c : List Aeneas.Std.U8}
+    (hc : TallocParent M ctx) (hr : Region M (.obj b o) (c ++ [⟨0⟩])) (hz : ∀ x ∈ c, x ≠ ⟨0⟩)
+    (hl : c.length < 4 * allocBound) :
+    (Talloc.ta_xstrdup ctx (.obj b o)).run M =
+      .ok (.obj M.blocks.size 0, { M with blocks := M.blocks.push (
+        { data := (List.map byte (c ++ [⟨0⟩])).toArray, align := 16, kind := .talloc,
+          parent := parentOf ctx } : Block) }) := by
+  unfold allocBound at hl
+  have hn : (UInt.ofNat 64 c.length).toNat = c.length := uofNat_toNat_lt (by omega)
+  have hcut : cut (c ++ [⟨0⟩]) c.length = c := by
+    unfold cut
+    rw [List.take_left]
+    exact Regrow.cnt_self hz
+  unfold Talloc.ta_xstrdup
+  rw [ite_eq_right (by simp)]
+  simp only [StateT.run_bind, Loop.run_cstr hr fun _ _ => rfl, Regrow.cnt_self hz, except_bind_ok,
+    List.length_map]
+  rw [run_ta_xstrndup hc hr (by rw [hn]; simp)
+    (by unfold Mem.allocLimit; simp only [List.length_append, List.length_singleton]; omega), hn,
+    hcut]
+
+/-- A string as one allocation. -/
+def strBlock (c : List Aeneas.Std.U8) (par : Option Nat) : Block :=
+  { data := (List.map byte (c ++ [⟨0⟩])).toArray, align := 16, kind := .talloc, parent := par }
+
+/-- Blocks made after the context, each with what it is. -/
+abbrev Facts := List (Nat × Block)
+
+/-- `Kids`, with what some of the blocks made after the context are. -/
+def KidsF (m : Mem) (e ctx : Ptr) (T : Nat) (X : Nat → Prop) (mb : Mem) (F : Facts) (M : Mem) :
+    Prop := Kids m e ctx T X mb M ∧ ∀ x ∈ F, T < x.1 ∧ M.blocks[x.1]? = some x.2
+
+/-- The bytes `bs` are at `p` in every memory that has the caller's blocks as
+they are in `mb` and the blocks of `F`. -/
+def Held (m mb : Mem) (F : Facts) (p : Ptr) (bs : List Aeneas.Std.U8) : Prop :=
+  ∀ M : Mem, (∀ i, i < m.blocks.size → M.blocks[i]? = mb.blocks[i]?) →
+    (∀ x ∈ F, M.blocks[x.1]? = some x.2) → Region M p bs
+
+section
+variable {m mb M : Mem} {e ctx : Ptr} {T k : Nat} {X : Nat → Prop} {F : Facts} {fr : List Slot}
+
+theorem St.facts_in (hS : St (Kids m e ctx T X mb) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) (hF : ∀ x ∈ F, T < x.1 ∧ M.blocks[x.1]? = some x.2) :
+    St (KidsF m e ctx T X mb F) k fr M := by
+  subst hk
+  refine ⟨⟨hS.world, hF⟩, hS.slots, fun M' j f hj hf hW => ⟨hW.1.modify (by omega) hf,
+    fun x hx => ⟨(hW.2 x hx).1, ?_⟩⟩⟩
+  have h1 := hW.1.after
+  have h2 := (hW.2 x hx).1
+  simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + j = x.1 by omega)]
+  exact (hW.2 x hx).2
+
+theorem St.facts_out (hS : St (KidsF m e ctx T X mb F) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) : St (Kids m e ctx T X mb) k fr M := by
+  subst hk
+  exact ⟨hS.world.1, hS.slots, fun M' j f hj hf hW => hW.modify (by omega) hf⟩
+
+theorem Held.region {p : Ptr} {bs : List Aeneas.Std.U8} (h : Held m mb F p bs) {G : Facts}
+    (hW : KidsF m e ctx T X mb G M) (hG : ∀ x ∈ F, x ∈ G) : Region M p bs :=
+  h M hW.1.old fun x hx => (hW.2 x (hG x hx)).2
+
+theorem Held.of_caller {p : Ptr} {bs : List Aeneas.Std.U8} (hb : mb.blocks.size = m.blocks.size)
+    (h : Region mb p bs) (F : Facts) : Held m mb F p bs :=
+  fun _ h1 _ => region_frame h fun i hi => h1 i (by omega)
+
+theorem Held.of_block {b : Nat} {o : Int} {bs : List Aeneas.Std.U8} {blk : Block}
+    (h : Region M (.obj b o) bs) (hb : M.blocks[b]? = some blk) :
+    Held m mb [(b, blk)] (.obj b o) bs := fun M' _ h2 => by
+  obtain ⟨b1, o1, blk1, e1, h3, h4⟩ := h
+  cases e1
+  rw [hb] at h3
+  cases h3
+  exact ⟨_, _, blk, rfl, h2 _ (.head _), h4⟩
+
+/-- The caller's parent, inside the function. -/
+theorem Kids.caller (h : Kids m e ctx T X mb M) (hc : TallocParent m ctx) : TallocParent M ctx := by
+  rcases hc with rfl | ⟨b, blk, rfl, hb, hl, hk⟩
+  · exact .inl rfl
+  · have hlt := (Array.getElem?_eq_some_iff.mp hb).1
+    obtain ⟨y, hy, he, -⟩ := h.frame.2.1 b hlt
+    rw [(Array.getElem?_eq_some_iff.mp hb).2] at he
+    exact .inr ⟨b, y, rfl, (h.old b hlt).trans hy, (block_same he).1.trans hl,
+      (block_same he).2.2.2.1.trans hk⟩
+
+/-- `talloc_strdup (q, p)`, where `q` is the context or the caller's
+parent. -/
+theorem St.kids_copy (hS : St (KidsF m e ctx T X mb F) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) {q : Ptr} (hq : TallocParent M q)
+    (hq' : parentOf q = some T ∨ parentOf q = parentOf ctx) {b : Nat} {o : Int}
+    {c : List Aeneas.Std.U8} (hr : Region M (.obj b o) (c ++ [⟨0⟩])) (hz : ∀ x ∈ c, x ≠ ⟨0⟩)
+    (hl : c.length < 4 * allocBound) :
+    ∃ rb M', (Talloc.ta_xstrdup q (.obj b o)).run M = .ok (.obj rb 0, M') ∧ T < rb ∧
+      (∀ x ∈ F, x.1 < rb) ∧
+      St (KidsF m e ctx T X mb ((rb, strBlock c (parentOf q)) :: F)) k fr M' := by
+  refine ⟨M.blocks.size, _, run_strdup hq hr hz hl, hS.world.1.size,
+    fun x hx => (Array.getElem?_eq_some_iff.mp (hS.world.2 x hx).2).1, ?_⟩
+  have h1 := (hS.facts_out hk hn).kids_push (blk := strBlock c (parentOf q)) hk hn (fun _ h => h)
+    ⟨rfl, .inl ⟨rfl, hq'⟩⟩
+  refine h1.facts_in hk hn fun x hx => ?_
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact ⟨hS.world.1.size, Array.getElem?_push_size⟩
+  · obtain ⟨h2, h3⟩ := hS.world.2 x hx
+    refine ⟨h2, ?_⟩
+    have := (Array.getElem?_eq_some_iff.mp h3).1
+    simp only [Array.getElem?_push, ite_eq_right (show ¬ x.1 = M.blocks.size by omega)]
+    exact h3
+
+theorem strBlock_region {rb : Nat} {c : List Aeneas.Std.U8} {par : Option Nat}
+    (h : M.blocks[rb]? = some (strBlock c par)) : Region M (.obj rb 0) (c ++ [⟨0⟩]) := by
+  refine ⟨_, _, _, rfl, h, rfl, le_refl _, by simp [strBlock], fun i hi => ?_⟩
+  rw [Int.toNat_zero, Nat.zero_add]
+  simp only [strBlock, List.getElem?_toArray, List.getElem?_map, List.getElem?_eq_getElem hi,
+    Option.map_some]
+
+/-- The string at the block `rb` with `u` after it, in a new block. -/
+theorem St.kids_more {rb : Nat} {c : List Aeneas.Std.U8}
+    (hS : St (KidsF m e ctx T X mb ((rb, strBlock c (some T)) :: F)) k fr M)
+    (hk : k = m.blocks.size) (hn : fr.length = 4) (hp : ParentsIn m) (hc : TallocParent m ctx)
+    (hF : ∀ x ∈ F, x.1 < rb ∧ x.2.parent = some T) (u : List Aeneas.Std.U8) :
+    Contract.JustStr M rb (strBlock c (some T)) c ∧ T < M.blocks.size ∧
+      (∀ x ∈ F, x.1 < M.blocks.size ∧ x.2.parent = some T) ∧
+      St (KidsF m e ctx T X mb ((M.blocks.size, strBlock (c ++ u) (some T)) :: F)) k fr
+        { M with blocks := Contract.appended M.blocks rb (strBlock c (some T)) (c ++ u) } := by
+  obtain ⟨hrb, hb⟩ := hS.world.2 _ (.head _)
+  have hlt := (Array.getElem?_eq_some_iff.mp hb).1
+  have hJ : Contract.JustStr M rb (strBlock c (some T)) c := ⟨hb, rfl, rfl, rfl, rfl⟩
+  have h1 := (hS.facts_out hk hn).kids_append (t' := c ++ u) hk hn hp (parentOf_lt hc) hrb hJ rfl
+  refine ⟨hJ, hS.world.1.size, fun x hx => ⟨by have := (hF x hx).1; omega, (hF x hx).2⟩,
+    h1.facts_in hk hn fun x hx => ?_⟩
+  rcases List.mem_cons.mp hx with rfl | hx
+  · refine ⟨hS.world.1.size, ?_⟩
+    show (Contract.appended M.blocks rb _ _)[M.blocks.size]? = _
+    unfold Contract.appended
+    rw [Array.getElem?_push, ite_eq_left (by simp)]
+    rfl
+  · obtain ⟨h2, h3⟩ := hS.world.2 x (.tail _ hx)
+    obtain ⟨h4, h5⟩ := hF x hx
+    refine ⟨h2, ?_⟩
+    show (Contract.appended M.blocks rb _ _)[x.1]? = _
+    unfold Contract.appended
+    rw [Array.getElem?_push, ite_eq_right (by simp; omega), Array.getElem?_modify,
+      ite_eq_right (by omega), Array.getElem?_map, h3, Option.map_some,
+      reparent_ne (by rw [h5]; intro h; cases h; omega)]
+
+end
+
+/-- A string allocated under `ctx`, as the function's answer: the context
+freed, the answer read, and the locals ended. -/
+theorem St.kids_finish {m mb M : Mem} {e ctx : Ptr} {T k : Nat} {fr : List Slot}
+    (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) (hp : ParentsIn m) (hc : TallocParent m ctx) {rb : Nat}
+    (hj : fr[1]? = some (valS Ptr (some (.obj rb 0)))) (hrb : T < rb)
+    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hr : IsCStr M (.obj rb 0) y)
+    (hpar : ∀ blk, M.blocks[rb]? = some blk → blk.parent = parentOf ctx) :
+    ∃ M1 M2, (Talloc.ta_free (.obj T 0)).run M = .ok ((), M1) ∧
+      (Mem.load Ptr (.obj (k + 1) 0)).run M1 = .ok (.obj rb 0, M1) ∧
+      (Mem.popFrame (localsOf m.blocks.size 4)).run M1 = .ok ((), M2) ∧
+      GrownWorld m M2 ctx [(e, 4)] ∧ IsCStr M2 (.obj rb 0) y := by
+  have hc' := parentOf_lt hc
+  obtain ⟨M1, h1, hS1, M2, h2, hG, hkeep⟩ := hS.kids_left hk hn hp hc'
+  refine ⟨M1, M2, h1, hS1.load_val hj, h2, hG, ?_⟩
+  obtain ⟨b, o, blk, e1, hb, hrest⟩ := hr
+  cases e1
+  refine ⟨_, _, blk, rfl, hkeep _ blk hrb hb fun h => ?_, hrest⟩
+  rw [hpar blk hb] at h
+  have := hc' T h
+  have := hS.world.after
+  omega
+
 /-! ## The port's loop -/
 
 /-- The part of the path `s` that starts at `i`: up to a `/` or the end. -/
@@ -714,5 +980,331 @@ theorem normal_end (s : Slice Aeneas.Std.U8) (r : alloc.vec.Vec Aeneas.Std.U8) (
     simp [this]
 
 end
+
+/-- `M` with one more block. -/
+def withBlock (M : Mem) (blk : Block) : Mem := { M with blocks := M.blocks.push blk }
+
+/-- The way out before the context is made: a copy of the path. -/
+theorem St.early {m M : Mem} {k : Nat} {fr : List Slot} {ctx e : Ptr}
+    (hS : St (Calm m 4) k fr M) (hc : TallocParent m ctx) {b : Nat} {o : Int}
+    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hr : IsCStr m (.obj b o) y) (hz : ∀ x ∈ y.val, x ≠ ⟨0⟩)
+    (hl : y.val.length < allocBound) :
+    ∃ r M1 M2, (Talloc.ta_xstrdup ctx (.obj b o)).run M = .ok (r, M1) ∧
+      (Mem.popFrame (localsOf m.blocks.size 4)).run M1 = .ok ((), M2) ∧
+      GrownWorld m M2 ctx [(e, 4)] ∧ IsCStr M2 r y := by
+  have hW := hS.world.still
+  have hz1 := hW.size
+  have hrun := run_strdup (tallocParent_frame hc hW.old) (region_frame hr hW.old) hz (by omega)
+  obtain ⟨M2, hpop, hsz, hget⟩ := run_popFrame
+    (withBlock M (strBlock y.val (parentOf ctx))) m.blocks.size 4
+  simp only [withBlock, Array.size_push] at hsz
+  refine ⟨_, _, M2, hrun, hpop, ⟨by omega, fun i hi => ?_, fun i x h1 hx hlx => ?_⟩, ?_⟩
+  · refine ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩
+    rw [hget, ite_eq_right (by omega)]
+    simp only [withBlock, Array.getElem?_push, ite_eq_right (show ¬ i = M.blocks.size by omega)]
+    rw [hW.old i hi, Array.getElem?_eq_getElem hi]
+  · rw [hget] at hx
+    by_cases h2 : i < m.blocks.size + 4
+    · rw [ite_eq_left ⟨h1, h2⟩] at hx
+      cases hM : (withBlock M (strBlock y.val (parentOf ctx))).blocks[i]? with
+      | none => rw [hM] at hx; cases hx
+      | some z =>
+        rw [hM] at hx
+        cases hx
+        cases hlx
+    · rw [ite_eq_right (by omega)] at hx
+      simp only [withBlock, Array.getElem?_push] at hx
+      split at hx
+      · cases hx
+        exact .inl ⟨rfl, rfl⟩
+      · rw [hW.past i x (by omega) hx] at hlx
+        cases hlx
+  · have h1 : M2.blocks[M.blocks.size]? = some (strBlock y.val (parentOf ctx)) := by
+      rw [hget, ite_eq_right (by omega)]
+      exact Array.getElem?_push_size
+    refine ⟨_, _, _, rfl, h1, rfl, le_refl _, by simp [strBlock], fun i hi => ?_⟩
+    rw [Int.toNat_zero, Nat.zero_add]
+    simp only [strBlock, List.getElem?_toArray, List.getElem?_map, List.getElem?_eq_getElem hi,
+      Option.map_some]
+
+/-- `strcmp (path, "-")`, both sides. -/
+theorem dash_cmp {M : Mem} {p q : Ptr} {y : Aeneas.Std.Slice Aeneas.Std.U8} (hp : IsCStr M p y)
+    (hq : Region M q [45#u8, ⟨0⟩]) :
+    ∃ v, rmpv_misc.clib.strcmp y (Aeneas.Std.Array.to_slice
+      (Aeneas.Std.Array.make 1#usize [45#u8])) = .ok v ∧
+      (Libc.strcmp p q).run M = .ok (Tree.cI32 v, M) := by
+  refine Tree.strcmp_eq hp ?_
+  rw [Aeneas.Std.Array.val_to_slice]
+  exact hq
+
+section
+open Aeneas.Std rmpv_misc
+variable {H : Type}
+
+/-- What the port answers once it has the parts of the whole path `full`. -/
+def answer (inst : host.Host H) (h : H) (full : Slice Aeneas.Std.U8) :
+    Option (alloc.vec.Vec Aeneas.Std.U8) → Result (alloc.vec.Vec Aeneas.Std.U8 × H)
+  | some r => .ok (r, h)
+  | none => Aeneas.Std.bind (inst.realpath h full) fun o =>
+    match o.1 with
+    | none => .ok (⟨full⟩, o.2)
+    | some v => .ok (v, o.2)
+
+/-- The port from the whole path on. -/
+def wholePath (inst : host.Host H) (h : H) (full : Slice Aeneas.Std.U8) :
+    Result (alloc.vec.Vec Aeneas.Std.U8 × H) :=
+  Aeneas.Std.bind (partsFrom full (alloc.vec.Vec.new Aeneas.Std.U8) 0#usize) (answer inst h full)
+
+theorem normal_port (inst : host.Host H) (h : H) {s y : Slice Aeneas.Std.U8}
+    (hy : bstr.bstr0 s = .ok y) (hz : ∀ x ∈ y.val, x ≠ ⟨0⟩) :
+    path_utils.mp_normalize_path inst h s =
+      if y.val = [] then .ok (⟨y⟩, h) else
+      Aeneas.Std.bind (path_utils.mp_is_url y) fun u => if u = true then .ok (⟨y⟩, h) else
+      Aeneas.Std.bind (clib.strcmp y (Array.to_slice (Array.make 1#usize [45#u8]))) fun d =>
+      if d = 0#i32 then .ok (⟨y⟩, h) else
+      Aeneas.Std.bind (path_utils.mp_path_is_absolute y) fun a =>
+      if a = true then wholePath inst h y else
+      Aeneas.Std.bind (path_utils.mp_getcwd inst h) fun o =>
+      match o.1 with
+      | none => .ok (⟨y⟩, o.2)
+      | some cwd =>
+        Aeneas.Std.bind (path_utils.mp_path_join cwd.slice y) fun j =>
+          wholePath inst o.2 j.slice := by
+  have hd : ∀ v : alloc.vec.Vec Aeneas.Std.U8, alloc.vec.Vec.deref v = v.slice := fun v =>
+    Slice.ext _ _ (Slice.from_val _ _)
+  have hans : ∀ (h1 : H) (full : Slice Aeneas.Std.U8), (do
+      let o ← path_utils.normalize_components full
+      match o with
+      | none => do
+        let (o1, h2) ← inst.realpath h1 full
+        match o1 with
+        | none => Result.ok (⟨full⟩, h2)
+        | some resolved => Result.ok (resolved, h2)
+      | some result => Result.ok (result, h1)) = wholePath inst h1 full := by
+    intro h1 full
+    unfold wholePath path_utils.normalize_components
+    refine congrArg _ (funext fun o => ?_)
+    cases o with
+    | some r => rfl
+    | none =>
+      show Aeneas.Std.bind _ _ = Aeneas.Std.bind _ _
+      refine congrArg _ (funext fun p => ?_)
+      obtain ⟨o1, h2⟩ := p
+      cases o1 <;> rfl
+  unfold path_utils.mp_normalize_path
+  rw [hy, Aeneas.Std.bind_ok]
+  simp only [Loop.cstr_at_eq, Aeneas.Std.bind_ok, to_vec_u8, lift, hd]
+  have h0 : Loop.cat y.val (0#usize : Usize).val = 0#u8 ↔ y.val = [] := by
+    rw [show (0#usize : Usize).val = 0 from rfl]
+    cases hv : y.val with
+    | nil => simp [Loop.cat]
+    | cons x l =>
+      have := hz x (by rw [hv]; exact .head _)
+      show x = 0#u8 ↔ _
+      simp only [reduceCtorEq, iff_false]
+      exact this
+  by_cases he : y.val = []
+  · rw [ite_eq_left he, ite_eq_left (h0.mpr he)]
+  rw [ite_eq_right he, ite_eq_right fun h' => he (h0.mp h')]
+  refine congrArg _ (funext fun u => ?_)
+  refine ite_congr rfl (fun _ => rfl) fun _ => ?_
+  refine congrArg _ (funext fun d => ?_)
+  refine ite_congr rfl (fun _ => rfl) fun _ => ?_
+  refine congrArg _ (funext fun a => ?_)
+  refine ite_congr rfl (fun _ => hans h y) fun _ => ?_
+  refine congrArg _ (funext fun o => ?_)
+  obtain ⟨o, h1⟩ := o
+  cases o with
+  | none => rfl
+  | some cwd =>
+    show Aeneas.Std.bind _ _ = Aeneas.Std.bind _ _
+    exact congrArg _ (funext fun j : alloc.vec.Vec Aeneas.Std.U8 => hans h1 j.slice)
+
+end
+
+/-! ## Reads of a string -/
+
+/-- `p[i]`, a `char`. -/
+theorem char_at {M : Mem} {b : Nat} {o z : Int} {bs : List Aeneas.Std.U8}
+    (hr : Region M (.obj b o) bs) {i : Nat} (hi : i < bs.length) (hz : z = i) :
+    (Ptr.add (.obj b o) 1 z).run M = .ok (.obj b (o + i), M) ∧
+      (Mem.load I8 (.obj b (o + i))).run M = .ok (⟨(bs[i]).bv⟩, M) := by
+  subst hz
+  obtain ⟨b1, o1, blk, e1, hb, hl, h0, hsz, hd⟩ := id hr
+  cases e1
+  refine ⟨?_, ?_⟩
+  · have := run_add (es := 1) (i := (i : Int)) hb hl (off := o) (by omega) (by omega)
+    simpa using this
+  · have := s_load_i8_frame hr (fun _ _ => rfl) (o' := o + i) (by omega) (by omega)
+    simpa using this
+
+/-- The first byte of a string with its NUL. -/
+theorem first_of_empty {l : List Aeneas.Std.U8} (h : ∀ x ∈ l, x ≠ ⟨0⟩)
+    (hp : 0 < (l ++ [(⟨0⟩ : Aeneas.Std.U8)]).length) :
+    l = [] ↔ ¬ (l ++ [(⟨0⟩ : Aeneas.Std.U8)])[0] ≠ 0#u8 := by
+  cases l with
+  | nil => exact ⟨fun _ h1 => h1 rfl, fun _ => rfl⟩
+  | cons x l =>
+    have := h x (.head _)
+    simp only [List.cons_append, List.getElem_cons_zero, reduceCtorEq, false_iff, not_not]
+    exact this
+
+/-- C's test of a `char` against 0 and against `'.'`. -/
+theorem char_zero (x : Aeneas.Std.U8) : ((⟨x.bv⟩ : I8) != 0) = true ↔ x ≠ 0#u8 := by
+  obtain ⟨bv⟩ := x
+  rw [bne_iff_ne]
+  constructor
+  · rintro h e
+    cases e
+    exact h rfl
+  · rintro h e
+    cases e
+    exact h rfl
+
+theorem char_dot (x : Aeneas.Std.U8) :
+    (SInt.toS 32 (⟨x.bv⟩ : I8) == (46 : I32)) = true ↔ x = 46#u8 := by
+  have key : ∀ bv : BitVec 8, (SInt.toS 32 (⟨bv⟩ : I8) == (46 : I32)) = true ↔ bv = 46#8 := by
+    decide +kernel
+  obtain ⟨bv⟩ := x
+  rw [key]
+  constructor
+  · rintro rfl
+    rfl
+  · intro h
+    cases h
+    rfl
+
+/-- C's test that `strcmp` gives 0. -/
+theorem dash_test (d : Aeneas.Std.I32) : (!(Tree.cI32 d != 0)) = true ↔ d = 0#i32 := by
+  have h := Tree.cI32_beq_zero d
+  rw [show (!(Tree.cI32 d != 0)) = (Tree.cI32 d == 0) by simp [bne], h, decide_eq_true_iff]
+
+theorem bstr0_self {y : Aeneas.Std.Slice Aeneas.Std.U8} (h : ∀ x ∈ y.val, x ≠ ⟨0⟩) :
+    rmpv_misc.bstr.bstr0 y = .ok y := by
+  obtain ⟨z, hz, hv⟩ := bstr0_ok y
+  rw [hz]
+  congr 1
+  exact Aeneas.Std.Slice.ext _ _ (hv.trans (Regrow.cnt_self h))
+
+/-- A C string the caller holds, after a write of `errno`. -/
+theorem cstr_errno {mb mb' : Mem} {e p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : IsCStr mb p s) (hU : UnchangedIn mb mb' [(e, 4)]) (hw : Host.Writable mb e 4 4)
+    (hA : ApartAt e 4 p (s.length + 1)) : IsCStr mb' p s := by
+  obtain ⟨b, o, rfl, -⟩ := hw
+  refine region_past hU (fun r hr => ?_) h
+  obtain rfl := List.mem_singleton.mp hr
+  obtain ⟨pb, po, rfl⟩ := region_obj h
+  simp only [ApartAt, List.length_append, List.length_singleton] at hA ⊢
+  have : s.val.length = s.length := rfl
+  omega
+
+theorem writable_errno {mb mb' : Mem} {e : Ptr} (hU : UnchangedIn mb mb' [(e, 4)])
+    (hw : Host.Writable mb e 4 4) : Host.Writable mb' e 4 4 := by
+  obtain ⟨b, o, rfl, hacc⟩ := hw
+  exact ⟨b, o, rfl, accessOk_in hU hacc⟩
+
+section
+open Aeneas.Std rmpv_misc
+
+/-- The joined path has no NUL, and is no longer than its parts and a `/`. -/
+theorem join_text {a b : Slice Aeneas.Std.U8} {v : alloc.vec.Vec Aeneas.Std.U8}
+    (h : path_utils.mp_path_join a b = .ok v) :
+    (∀ c ∈ v.val, c ≠ ⟨0⟩) ∧ v.val.length ≤ a.val.length + b.val.length + 1 := by
+  have hd : ∀ v : alloc.vec.Vec Aeneas.Std.U8, (alloc.vec.Vec.deref v).val = v.val := fun v =>
+    Slice.from_val _ _
+  unfold path_utils.mp_path_join at h
+  obtain ⟨s, hs, h⟩ := bind_eq_ok h
+  obtain ⟨t, ht, h⟩ := bind_eq_ok h
+  obtain ⟨s', hs', hsv⟩ := Regrow.bstrdup0_ok s
+  obtain ⟨t', ht', htv⟩ := Regrow.bstrdup0_ok t
+  obtain ⟨x, hx, hxv⟩ := bstr0_ok a
+  obtain ⟨z, hz, hzv⟩ := bstr0_ok b
+  cases ok_same hs hx
+  cases ok_same ht hz
+  have hsl : s'.val.length ≤ a.val.length := by
+    rw [hsv, hxv]
+    exact Nat.le_trans (Loop.cnt_length_le _) (Loop.cnt_length_le _)
+  have htl : t'.val.length ≤ b.val.length := by
+    rw [htv, hzv]
+    exact Nat.le_trans (Loop.cnt_length_le _) (Loop.cnt_length_le _)
+  have hs0 : ∀ c ∈ s'.val, c ≠ ⟨0⟩ := by rw [hsv]; exact Regrow.cnt_no_nul _
+  have ht0 : ∀ c ∈ t'.val, c ≠ ⟨0⟩ := by rw [htv]; exact Regrow.cnt_no_nul _
+  have two : ∀ {l : List Aeneas.Std.U8} {o : alloc.vec.Vec Aeneas.Std.U8} (v : alloc.vec.Vec _),
+      alloc.vec.Vec.extend_from_slice core.clone.CloneU8 o (alloc.vec.Vec.deref t') = .ok v →
+      o.val = s'.val ++ l → (∀ c ∈ l, c ≠ (⟨0⟩ : Aeneas.Std.U8)) → l.length ≤ 1 →
+      (∀ c ∈ v.val, c ≠ ⟨0⟩) ∧ v.val.length ≤ a.val.length + b.val.length + 1 := by
+    intro l o v hv ho hl0 hl
+    have hvv : v.val = o.val ++ t'.val := by
+      unfold alloc.vec.Vec.extend_from_slice at hv
+      split at hv
+      · simp only [list_clone_u8, result_bind_ok] at hv
+        cases Result.ok_injective hv
+        simp [hd]
+      · exact absurd hv fail_not_ok
+    rw [hvv, ho]
+    refine ⟨fun c hc => ?_, by simp only [List.length_append]; omega⟩
+    simp only [List.mem_append] at hc
+    rcases hc with (hc | hc) | hc
+    · exact hs0 c hc
+    · exact hl0 c hc
+    · exact ht0 c hc
+  have one : (∀ c ∈ s'.val, c ≠ ⟨0⟩) ∧ s'.val.length ≤ a.val.length + b.val.length + 1 :=
+    ⟨hs0, by omega⟩
+  have one' : (∀ c ∈ t'.val, c ≠ ⟨0⟩) ∧ t'.val.length ≤ a.val.length + b.val.length + 1 :=
+    ⟨ht0, by omega⟩
+  unfold path_utils.mp_path_join_bstr at h
+  obtain ⟨b1, -, h⟩ := bind_eq_ok h
+  split at h
+  · cases ok_same ht' h
+    exact one'
+  obtain ⟨b2, -, h⟩ := bind_eq_ok h
+  split at h
+  · cases ok_same hs' h
+    exact one
+  obtain ⟨b3, -, h⟩ := bind_eq_ok h
+  split at h
+  · cases ok_same ht' h
+    exact one'
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨o, ho, h⟩ := bind_eq_ok h
+  cases ok_same hs' ho
+  split at h
+  · obtain ⟨w, hw, h⟩ := bind_eq_ok h
+    cases ok_same ht' hw
+    exact two (l := []) v h (List.append_nil _).symm (by simp) (by simp)
+  · obtain ⟨o1, ho1, h⟩ := bind_eq_ok h
+    obtain ⟨w, hw, h⟩ := bind_eq_ok h
+    cases ok_same ht' hw
+    have hov : o1.val = s'.val ++ [47#u8] := by
+      unfold alloc.vec.Vec.push at ho1
+      simp only at ho1
+      split at ho1
+      · cases Result.ok_injective ho1
+        rw [alloc.vec.Vec.from_val, List.concat_eq_append]
+      · exact absurd ho1 fail_not_ok
+    exact two (l := [47#u8]) v h hov (by decide) (by simp)
+
+end
+
+/-! ## The script -/
+
+set_option hygiene false in
+/-- The way out before the context is made. -/
+macro "normal_early " hcx:ident : tactic => `(tactic| (
+  obtain ⟨r1, M1, M2, hr1, hpop, hG, hC⟩ := hS.early (e := p_errno) $hcx hfp hy0 hsm
+  refine Equiv.Sim.assoc (Equiv.Sim.step hr1 ?_)
+  sim_norm
+  exact Equiv.Sim.leaf ⟨_, rfl, M2, hpop, hG, hC⟩))
+
+set_option hygiene false in
+/-- The end of the function, the answer at the block `rb`: `hr` says that it
+is there and `hpar` that it is under the caller's parent. -/
+macro "normal_finish " hp:ident hcx:ident hrb:term:max hr:term:max hpar:term:max : tactic => `(tactic| (
+  obtain ⟨M1, M2, hfree, hlast, hpop, hG, hC⟩ := (hS.facts_out rfl rfl).kids_finish rfl rfl $hp $hcx rfl $hrb $hr $hpar
+  sim_lines
+  refine Equiv.Sim.step hfree ?_
+  refine Equiv.Sim.tail (Equiv.Sim.step hlast (Equiv.Sim.leaf ⟨_, rfl, M2, hpop, hG, hC⟩))))
 
 end Equiv
