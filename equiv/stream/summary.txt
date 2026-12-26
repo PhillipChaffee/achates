@@ -84,10 +84,10 @@ tries this run: 2 (2 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own
 open:   6  budget: out of heartbeats at the top tier for its shape
-open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB
-/root/.local/lean/bin/lean: line 33: 10128 Killed                  "$real" "$@" 9>&-
-open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB
-/root/.local/lean/bin/lean: line 33: 15855 Killed                  "$real" "$@" 9>&-
+open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000812 kB
+/root/.local/lean/bin/lean: line 33: 31187 Killed                  "$real" "$@" 9>&-
+open:   1  lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3034644 kB
+/root/.local/lean/bin/lean: line 33: 23225 Killed                  "$real" "$@" 9>&-
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:  21  struct: what the members' reads leave is not closed by tier 1's steps
@@ -119,8 +119,8 @@ mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: generated, open after 1 t
 mp_url_escape -> rmpv_stream.stream.mp_url_escape: no template yet: argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`
 match_proto -> rmpv_stream.stream.match_proto: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1), cached
-ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB
-/root/.local/lean/bin/lean: line 33: 10128 Killed                  "$real" "$@" 9>&-
+ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3034644 kB
+/root/.local/lean/bin/lean: line 33: 23225 Killed                  "$real" "$@" 9>&-
 stream_resize_buffer -> rmpv_stream.stream.stream_resize_buffer: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_mp_msg
 stream_create_instance -> rmpv_stream.stream.stream_create_instance: no template yet: parameter lists differ: C has 3, Rust has 2
 stream_create_with_args -> rmpv_stream.stream.stream_create_with_args: no template yet: parameter lists differ: C has 2, Rust has 1
@@ -137,8 +137,8 @@ stream_write_buffer -> rmpv_stream.stream.stream_write_buffer: generated, open a
 stream_skip_read -> rmpv_stream.stream.stream_skip_read: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_concat_c_fill_buffer, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_write, contract_avio_read_partial, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_mp_cancel_test
 stream_drop_buffers -> rmpv_stream.stream.stream_drop_buffers: generated, proved at struct, 1 try (struct), cached; assumes contract_mp_msg
 stream_rebase_position -> rmpv_stream.stream.stream_rebase_position: generated, proved at struct, 1 try (struct), cached; assumes contract_mp_msg
-stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB
-/root/.local/lean/bin/lean: line 33: 15855 Killed                  "$real" "$@" 9>&-; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_lseek_lseek_set, contract_avio_size, contract_avio_seek, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test, contract_mp_msg
+stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: generated, open after 1 try (struct): lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000812 kB
+/root/.local/lean/bin/lean: line 33: 31187 Killed                  "$real" "$@" 9>&-; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_lseek_lseek_set, contract_avio_size, contract_avio_seek, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test, contract_mp_msg
 stream_seek -> rmpv_stream.stream.stream_seek: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
 stream_seek_skip -> rmpv_stream.stream.stream_seek_skip: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
 stream_control -> rmpv_stream.stream.stream_control: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.control: no template yet: argument `ptr<void>` ↔ `backend.ControlArg`)

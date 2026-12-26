@@ -758,42 +758,42 @@
       "axioms": "'Equiv.Gen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_append": {
-      "key": "1c1049daa5b22a757c4a5e07896fea420b44fbd61fb0f4b25be0dbab1e90a860",
+      "key": "37fd51a911c5ccfb82fcd242dd7aa8ebfe44b18f754831ba4c3f01e07e0ef5ae",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 223874,
-          "seconds": 63.1,
+          "seconds": 72.5,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.json_append' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_append_str": {
-      "key": "ce0d0fef9a278a79e4acb2249770c6c1dffd6e6ebcca9d08f7eef44efbbab2bf",
+      "key": "cfd52a5a7a5a1306f2d20f8f9137309ecae45c3cf633feb7ab4f05a61adc056a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 7860,
-          "seconds": 3.1,
+          "seconds": 3.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.json_append_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_parse": {
-      "key": "8b03111f68155f7157fcaf59fe81b13b5c2f28ba61b1517fd97dcc91baae1e81",
+      "key": "e49c0fccc211642ffc7fe82f7baf59342f40e7bdd7bde2d1a055807e4aa0c98d",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 412068,
-          "seconds": 81.2,
+          "seconds": 71.0,
           "result": "proved"
         }
       ],
@@ -814,28 +814,28 @@
       "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_write": {
-      "key": "819df605f8884ea56b79253b62aad846da201834a3820aada99e1858b12b7116",
+      "key": "93e83e9a04ba05ddc32ae9fea75b694ec239618bee78038a369f3eb41929884e",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 353,
-          "seconds": 2.5,
+          "seconds": 2.3,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.json_write' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_write_pretty": {
-      "key": "da8b81ecd78aed53a46c195190a836bfc34e77d084424182086ea4f7365ddb85",
+      "key": "08489e179647f0b473a8fbb5640b182bd2bdf0bfa051e352fd8d56817b643700",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 354,
-          "seconds": 2.5,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
@@ -1558,14 +1558,14 @@
       "axioms": "'Equiv.Gen.read_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "read_sub": {
-      "key": "d2fff8887dc4b0c08b5474e4584dd45b8936ebfa40ff16a8b649e9cde2a698c4",
+      "key": "43d13825cceeae75e66753aa63e49e0f1e6a7213b472b975b3b67c411a0bd0ca",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 412059,
-          "seconds": 85.8,
+          "seconds": 79.2,
           "result": "proved"
         }
       ],
@@ -1699,14 +1699,14 @@
       "axioms": "'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "write_json_str": {
-      "key": "bf11ed43f3fccf602bdf5736b5755ec0ad078c2ff569066419963fa12523bbe8",
+      "key": "d9b1dd8b434c879878dba2a2458a72c3d21bf1a749de8efbae438ea4611556c5",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 289506,
-          "seconds": 114.6,
+          "seconds": 108.4,
           "result": "proved"
         }
       ],

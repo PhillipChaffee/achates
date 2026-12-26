@@ -85,8 +85,8 @@ proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 120
-tries this run: 2 (2 theorems with one, 0 with two)
+outcomes from the cache, not run again: 115
+tries this run: 7 (7 theorems with one, 0 with two)
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; growing a talloc buffer by calls: the template takes one talloc buffer; below a search's result: the C function has 3 loops of its own, a template takes one; over tables: a loop over static tables takes only `bstr` arguments
@@ -185,12 +185,12 @@ read_id -> rmpv_misc.json.read_id: generated, proved at loop, 1 try (loop), cach
 read_str -> rmpv_misc.json.read_str: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
 read_sub -> rmpv_misc.json.read_sub: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
 json_parse -> rmpv_misc.json.json_parse: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
-write_json_str -> rmpv_misc.json.write_json_str: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+write_json_str -> rmpv_misc.json.write_json_str: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
-json_append -> rmpv_misc.json.json_append: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
-json_append_str -> rmpv_misc.json.json_append_str: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
-json_write -> rmpv_misc.json.json_write: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
-json_write_pretty -> rmpv_misc.json.json_write_pretty: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+json_append -> rmpv_misc.json.json_append: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+json_append_str -> rmpv_misc.json.json_append_str: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+json_write -> rmpv_misc.json.json_write: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+json_write_pretty -> rmpv_misc.json.json_write_pretty: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
 mp_isalnum -> rmpv_misc.ctype.mp_isalnum: generated, proved at enum, 1 try (enum), cached
 mp_isalpha -> rmpv_misc.ctype.mp_isalpha: generated, proved at enum, 1 try (enum), cached
 mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum), cached

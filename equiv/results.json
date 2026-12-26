@@ -2542,7 +2542,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 412059,
-        "seconds": 85.8,
+        "seconds": 79.2,
         "result": "proved"
       }
     ],
@@ -2587,7 +2587,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 412068,
-        "seconds": 81.2,
+        "seconds": 71.0,
         "result": "proved"
       }
     ],
@@ -2628,11 +2628,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 289506,
-        "seconds": 114.6,
+        "seconds": 108.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "add_indent",
@@ -2703,11 +2703,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 223874,
-        "seconds": 63.1,
+        "seconds": 72.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_append_str",
@@ -2742,11 +2742,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 7860,
-        "seconds": 3.1,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_write",
@@ -2781,11 +2781,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 353,
-        "seconds": 2.5,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_write_pretty",
@@ -2820,11 +2820,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 354,
-        "seconds": 2.5,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalnum",

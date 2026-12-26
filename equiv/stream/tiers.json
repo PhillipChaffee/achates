@@ -240,14 +240,14 @@
       "axioms": "'Equiv.StreamGen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "9b78d366214529015ea1b3f2a7d6cd7141a2702729af5a1c1a7bcfb0f1963cd7",
+      "key": "105b240beba7a8812bb25e08bd5c2458b041412156885214e69bd4bb6b414ace",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2103925,
-          "seconds": 134.1,
+          "heartbeats": 2104317,
+          "seconds": 135.4,
           "result": "proved"
         }
       ],
@@ -565,14 +565,14 @@
       "axioms": "'Equiv.StreamGen.mf_stream_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "880981c011309ae048a2c79f28acd8e71e958cd9c634e77d6a71fd2ea51dcb67",
+      "key": "781e46b778fd2bfb1e8826d04f25c6f23564486446ff8ea2337f962cdacb2555",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2019029,
-          "seconds": 166.9,
+          "heartbeats": 2019438,
+          "seconds": 127.9,
           "result": "proved"
         }
       ],
@@ -623,14 +623,14 @@
       ]
     },
     "mp_iconv_to_utf8": {
-      "key": "6ba56472ade0689808ff97cecb6953ff6978637bc16cf0572e0b25c7aa3752c4",
+      "key": "eeccd95493110515a5f5d4a4c6a59aaa3be2f0a685cdb5b118cceeb1e9038490",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2109888,
-          "seconds": 133.9,
+          "heartbeats": 2110278,
+          "seconds": 137.3,
           "result": "proved"
         }
       ],
@@ -895,14 +895,14 @@
     "ring_copy": {
       "key": "aaf4ddaf3cb0c4207c043236bf6c0a81149607ee32a50921e7b451550a4ddce7",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB\n/root/.local/lean/bin/lean: line 33: 10128 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3034644 kB\n/root/.local/lean/bin/lean: line 33: 23225 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 201.1,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000916 kB\n/root/.local/lean/bin/lean: line 33: 10128 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 230.9,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3034644 kB\n/root/.local/lean/bin/lean: line 33: 23225 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1490,14 +1490,14 @@
     "stream_seek_unbuffered": {
       "key": "f45a01579e4c85b14c631affaffb351707148e393df9d6ccfa8e51aa7eab518e",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 33: 15855 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000812 kB\n/root/.local/lean/bin/lean: line 33: 31187 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 170.7,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 33: 15855 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 202.2,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000812 kB\n/root/.local/lean/bin/lean: line 33: 31187 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
