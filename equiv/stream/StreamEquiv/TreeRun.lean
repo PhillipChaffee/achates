@@ -1,4 +1,4 @@
-import StreamEquiv.TreeCallee
+import StreamEquiv.TreeReads
 
 /-! # A stream's function by the steps it takes
 
@@ -23,6 +23,21 @@ theorem port_split {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → P
   by_cases h : q
   · rw [ite_eq_left h]; exact h1 h
   · rw [ite_eq_right h]; exact h2 h
+
+/-- An operation of the port's that has a value. -/
+theorem port_known {α γ δ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {c : Nat → M α}
+    {x : Aeneas.Std.Result δ} {k : δ → Aeneas.Std.Result γ} {q : δ → Prop} (h : ∃ z, x = .ok z ∧ q z)
+    (hk : ∀ z, x = .ok z → q z → Sim P c m (k z)) : Sim P c m (Aeneas.Std.bind x k) := by
+  obtain ⟨z, h1, h2⟩ := h
+  exact Sim.port (bind_ok_of h1 _) (hk z h1 h2)
+
+/-- A part of a buffer the port takes, and gives back. -/
+theorem port_part {α γ δ ε : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {c : Nat → M α}
+    {x : Aeneas.Std.Result (δ × ε)} {k : δ × ε → Aeneas.Std.Result γ} {q : δ → Prop} {q' : ε → Prop}
+    (h : ∃ z z', x = .ok (z, z') ∧ q z ∧ q' z')
+    (hk : ∀ z z', q z → q' z' → Sim P c m (k (z, z'))) : Sim P c m (Aeneas.Std.bind x k) := by
+  obtain ⟨z, z', h1, h2, h3⟩ := h
+  exact Sim.port (bind_ok_of h1 _) (hk z z' h2 h3)
 
 theorem known {p q : Prop} (h : q) (k : q → p) : p := k h
 
@@ -104,7 +119,8 @@ macro "tree_side" : tactic => `(tactic| first
   | (rintro _ _ he; exact (($(mkIdent `h_buf_off)).moved ($(mkIdent `hS)).moved $(mkIdent `h_buf) _ _ he).imp
       (fun h hc => h (by simp only [List.mem_cons] at hc ⊢; tauto)) id)
   | decide
-  | (left; decide))
+  | (left; decide)
+  | (simp only [img]; img_omega))
 
 /-- The pattern for a value of the product type `t`. -/
 partial def pairPat (t : Expr) : MetaM (TSyntax `rcasesPat) := do
@@ -255,7 +271,12 @@ def portStep : TacticM Unit := do
       if l.consumeMData == x || (l.getAppFn == x.getAppFn && (← withReducible <| isDefEq l x)) then
         let h ← Term.exprToSyntax h.toExpr
         return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of $h _) ?_))
-    evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.udiv_two _) _) ?_))
+    evalTactic (← `(tactic| first
+      | refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.udiv_two _) _) ?_
+      | (refine Equiv.port_known (Equiv.StreamGen.port_place ?h_num) (fun z hz hzv => ?_)
+         case h_num => tree_num)
+      | (refine Equiv.port_part (Equiv.StreamGen.port_slice_from ?h_num) (fun part back h_part h_back => ?_)
+         case h_num => tree_num)))
 
 /-- What a loop keeps: the state, and what else its rounds share. -/
 macro "tree_runs" : tactic => `(tactic| first
@@ -296,8 +317,9 @@ def leafStep : TacticM Unit := do
          case h_l => tree_less)
       | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_i⟩
          case h_i => tree_runs)
-      | (refine Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.Wrote.after ?h_w $(mkIdent `hS) rfl ?h_a⟩
+      | (refine Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.Wrote.after ?h_w $(mkIdent `hS) ?h_y ?h_a⟩
          case h_w => assumption
+         case h_y => first | rfl | assumption
          case h_a => held_after)
       | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_q, ?h_a⟩
          case h_q => first | exact trivial | rfl | tree_num
@@ -357,7 +379,10 @@ def cNext : TacticM Next := do
 then the port's. -/
 def runStep : TacticM Unit := do
   match ← cNext with
-  | .step => treeStep
+  | .step =>
+    evalTactic (← `(tactic| first
+      | tree_step
+      | (refine Equiv.Sim.step_or (Equiv.add_or _ _ _ _ _) ?_; rintro _ _ ⟨ha, hm, -, -⟩; subst ha hm)))
   | .pick => pickStep
   | .test => cTest
   | .math => evalTactic (← `(tactic| tree_math z hz hzv))
@@ -370,8 +395,11 @@ def runStep : TacticM Unit := do
     let r := (← goalArgs)[5]!.consumeMData
     if r.isAppOfArity ``Aeneas.Std.bind 4 then
       let x := (r.getArg! 2).consumeMData
-      if x.isAppOf ``ite || x.isAppOf ``Aeneas.Std.massert || x.isAppOf ``HDiv.hDiv || x.isAppOf ``HAdd.hAdd ||
-          x.isAppOf ``HSub.hSub then portStep
+      let f ← withMainContext do return (← nextOp).bind (·.getAppFn.constName?)
+      let same := match f, x.getAppFn.constName? with
+        | some (.str _ f), some (.str _ g) => f == g
+        | _, _ => false
+      if !same then portStep
       else evalTactic (← `(tactic| tree_call))
     else if r.isAppOf ``ite then portStep
     else evalTactic (← `(tactic| (refine Equiv.Sim.port (Equiv.bind_ok_self _).symm ?_; tree_call)))
