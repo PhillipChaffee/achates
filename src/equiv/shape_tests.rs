@@ -311,7 +311,7 @@ fn a_list_of_c_strings_the_c_side_allocates_is_the_ports_vector() {
     let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
     assert!(
         st.text.contains(
-            "(fun r m' y => Equiv.Made m m' Achates.Ptr.null ∧ Equiv.NewStrList m m' r y.1.val)"
+            "(fun r m' y => Equiv.NewNames 12 m m' r y.1.val)"
         ),
         "{}",
         st.text

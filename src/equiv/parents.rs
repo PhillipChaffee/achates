@@ -29,7 +29,7 @@
 //! end reaches. A caller that makes a block and then frees it through
 //! such a callee (a second ring in one call) is not found by this rule.
 //!
-//! A statement whose frame is `Equiv.Made` (a call that makes a list of C
+//! A statement whose relation is `Equiv.NewNames` (a call that makes a list of C
 //! strings, growing its array) takes the hypothesis too, whatever it
 //! frees: the model's `ta_realloc_size` gives the children of the array
 //! it moves the new block, live or freed, so only the hypothesis keeps
@@ -43,7 +43,7 @@
 use std::collections::BTreeMap;
 
 use crate::equiv::lean::{self, Def};
-use crate::equiv::shape::Statement;
+use crate::equiv::shape::{Statement, strlist};
 
 /// A call of the C model's `talloc_free`.
 const FREE: &str = "Talloc.ta_free ";
@@ -58,9 +58,6 @@ const WHY: &str = "every block, live or freed, names as its parent, if it has on
 
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
-
-/// The frame of a call that grows a list (`src/equiv/shape.rs`).
-const MADE: &str = "Equiv.Made m m' ";
 
 /// The frame of a call that leaves its caller an allocation.
 const GROWN: &str = "Equiv.Grown m m' ";
@@ -81,7 +78,7 @@ pub(super) fn held(c: &Def) -> Vec<(String, String)> {
 /// `st`, the statement of `c`, with the hypothesis where `c` does not
 /// call `ta_free` itself but a function of `c_defs` it reaches by name
 /// frees one of its own locals (an allocation that function made),
-/// where the frame of `st` is `Made`, or where it is `Grown` and a
+/// where `st` returns a new list of names, or where it is `Grown` and a
 /// function `c` reaches moves an allocation: the buffer `c` leaves its
 /// caller was grown on the way, and a block of the caller's that named a
 /// block the memory does not hold as its parent could be taken for a
@@ -94,7 +91,7 @@ pub(crate) fn reached(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def
         .iter()
         .filter_map(|n| c_defs.get(n))
         .collect();
-    let frees = st.text.contains(MADE) || callees.iter().any(|d| frees_local(d));
+    let frees = st.text.contains(strlist::NEW) || callees.iter().any(|d| frees_local(d));
     let moves = st.text.contains(GROWN) && callees.iter().any(|d| d.body.contains(REALLOC));
     if !frees && !moves {
         return;

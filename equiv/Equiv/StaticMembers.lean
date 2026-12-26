@@ -186,12 +186,11 @@ theorem FieldIs.of_words {m0 m : Mem} {b : Nat} {d al ro kd par dt} {n : Nat}
   exact ⟨q, static_field hb hx hal (by rw [hw.size]; exact hsz) (Nat.le_refl i)
     (hw.get _ _ h1 h2), h3⟩
 
-/-- A static struct against the port's value of it: an `int` at `kO`, a
+/-- Two members of a static struct against the port's values of them: a
 pointer to a function at `kG` that `G` relates to the port's enum of such
 functions, and a list of names at `kL`. -/
-structure InfoAt {γ : Type} (m : Mem) (q : Ptr) (kO kG kL : Int) (G : Ptr → γ → Prop)
-    (o : Aeneas.Std.I32) (g : γ) (l : Option (Aeneas.Std.alloc.vec.Vec NameVec)) : Prop where
-  origin : FieldIs m q kO Achates.I32 (Tree.cI32 o)
+structure InfoAt {γ : Type} (m : Mem) (q : Ptr) (kG kL : Int) (G : Ptr → γ → Prop)
+    (g : γ) (l : Option (Aeneas.Std.alloc.vec.Vec NameVec)) : Prop where
   get : ∃ f, FieldIs m q kG Ptr f ∧ G f g
   list : ∃ a, FieldIs m q kL Ptr a ∧ ListAt m a l
 
@@ -270,12 +269,15 @@ macro "static_structs " hw:ident h0:ident hx:ident " => " t:tacticSeq : tactic =
       ($t)
   exact Equiv.StructsAt.nil rfl))
 
-/-- Proves `InfoAt m q kO kG kL G o g l` for a static `q`; `t` proves `G f g`
+/-- Proves `FieldIs m q k T v` for a static `q`. -/
+macro "static_member " hw:ident h0:ident hx:ident k:num : tactic => `(tactic|
+  exact Equiv.FieldIs.of_wroteIs $k (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx (by wrote_run)
+    (by decide +kernel) (by decide +kernel))
+
+/-- Proves `InfoAt m q kG kL G g l` for a static `q`; `t` proves `G f g`
 for the function `f` it leaves to find. -/
-macro "static_info " hw:ident h0:ident hx:ident kO:num kG:num kL:num " => " t:tacticSeq : tactic => `(tactic| (
-  dsimp only
-  refine ⟨Equiv.FieldIs.of_wroteIs $kO (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx (by wrote_run)
-    (by decide +kernel) (by decide +kernel), ⟨_, ?_, by ($t)⟩, ?_⟩
+macro "static_info " hw:ident h0:ident hx:ident kG:num kL:num " => " t:tacticSeq : tactic => `(tactic| (
+  refine ⟨⟨_, ?_, by ($t)⟩, ?_⟩
   · exact Equiv.FieldIs.of_wroteIs $kG (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx (by wrote_run)
       (by decide +kernel) (by decide +kernel)
   · refine Equiv.FieldIs.ptr_of_wrote (o := $kL) (Equiv.Walk.init $hw $h0 _ (by block_of)) $hx

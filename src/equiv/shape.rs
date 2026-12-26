@@ -46,7 +46,7 @@ mod results;
 #[path = "short.rs"]
 mod short;
 #[path = "strlist.rs"]
-mod strlist;
+pub(crate) mod strlist;
 #[path = "tabuf.rs"]
 mod tabuf;
 #[path = "taroom.rs"]
@@ -296,7 +296,7 @@ enum Res<'a> {
     /// the C side writes through a pointer (`truthout`).
     Carried,
     /// A NULL-terminated array of C strings the C side allocates, and the
-    /// port's vector of the strings' bytes (`Equiv.NewStrList`).
+    /// port's vector of the strings' bytes (`Equiv.NewNames`).
     StrList,
     /// A printf-style count of bytes, and the port's `Result` of it
     /// (`Equiv.PrintfRes`, `printf`).

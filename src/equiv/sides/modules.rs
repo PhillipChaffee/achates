@@ -98,7 +98,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 23] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 24] = [
     ("Equiv.Entry ", sims::rows::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
     // which build on those of the world's other callees.
@@ -128,8 +128,8 @@ const NAMED_MODULES: [(&str, (&str, &str)); 23] = [
     // Room made in a talloc buffer the port does not take.
     (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
-    // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
-    ("StrList m ", STR_LIST_MODULE),
+    ("Equiv.StrList m ", STR_LIST_MODULE),
+    (shape::strlist::NEW, STR_LIST_MODULE),
     ("Equiv.ParentsIn ", PARENTS_MODULE),
     // A printf-style count and the arguments apart from a buffer.
     ("Equiv.PrintfRes ", printf::MODULE),
@@ -175,7 +175,7 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 29] = [
+pub(super) const SHAPE_MODULES: [&str; 31] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -205,6 +205,8 @@ pub(super) const SHAPE_MODULES: [&str; 29] = [
     sims::null::MODULE,
     sims::known::MODULE,
     sims::columns::MODULE,
+    sims::lists::WORLD,
+    sims::lists::TABLES,
 ];
 
 impl Sides {

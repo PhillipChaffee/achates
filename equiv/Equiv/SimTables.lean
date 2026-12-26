@@ -17,14 +17,15 @@ port's, whose row's pointer `row` reads. The members are at the offsets
 name for the function, NULL first. `port` walks with `loop`, and does with
 one row what `add` does, with the loop `each` over the row's names;
 `info` gives those, through `has`, `run` and `clone` with its loop
-`copy`. Where `safe`
-is true, a row is left out whose integer has the bit `flag`. -/
+`copy`.
+Where `safe` is true,
+a row is left out whose integer at `origin` has the bit `flag`. -/
 macro "sim_table_names "
     &"calls " "[" calls:ident,* "]" &"static " static:ident &"size " n:num
-    &"at " origin:num get:num list:num &"kinds " kinds:term:max &"infos " infos:ident
-    &"row " row:ident &"port " port:ident &"loop " loop:ident &"add " add:ident
-    &"each " each:ident &"info " info:ident &"has " has:ident &"run " run:ident
-    &"clone " clone:ident &"copy " copy:ident &"byte " byte:ident &"unless " safe:ident
+    &"at " get:num list:num &"kinds " kinds:term:max &"infos " infos:ident &"row " row:ident
+    &"port " port:ident &"loop " loop:ident &"add " add:ident &"each " each:ident
+    &"info " info:ident &"has " has:ident &"run " run:ident &"clone " clone:ident
+    &"copy " copy:ident &"byte " byte:ident &"origin " origin:num &"unless " safe:ident
     &"flag " flag:ident &"bit " bit:num bitR:term:max : tactic => do
   let loopEq := mkIdent (loop.getId ++ `eq_1)
   let copyEq := mkIdent (copy.getId ++ `eq_1)
@@ -39,15 +40,17 @@ macro "sim_table_names "
   unfold $port
   obtain ⟨V, h_run, hv⟩ : ∃ y, $infos = .ok y ∧ ∃ t, y.val = t ∧
       Equiv.StructsAt m $static $row
-        (fun q y => Equiv.InfoAt m q $origin $get $list $kinds
-          y.stream_origin y.get_protocols y.protocols) t ∧ t.length = $n := by
+        (fun q y => Equiv.FieldIs m q $origin Achates.I32 (Equiv.Tree.cI32 y.stream_origin) ∧ Equiv.InfoAt m q $get $list $kinds
+          y.get_protocols y.protocols) t ∧ t.length = $n := by
     port_rows
     rename_i hv
     refine ⟨_, hv, ?_, by decide +kernel⟩
     clear * - h_walk h0 hx
     show Equiv.StructsAt _ (Achates.Ptr.obj _ 0) _ _ _
     static_structs h_walk h0 hx =>
-      static_info h_walk h0 hx $origin $get $list =>
+      dsimp only
+      refine ⟨by static_member h_walk h0 hx $origin, ?_⟩
+      static_info h_walk h0 hx $get $list =>
         try dsimp only
         focus
           repeat first
@@ -186,15 +189,15 @@ port's, whose row's pointer `row` reads. The members are at the offsets
 name for the function, NULL first. `port` walks with `loop`, and does with
 one row what `add` does, with the loop `each` over the row's names;
 `info` gives those, through `has`, `run` and `clone` with its loop
-`copy`. `compare`
+`copy`.
+`compare`
 is the port's `strcmp`. -/
 macro "sim_table_find "
     &"calls " "[" calls:ident,* "]" &"static " static:ident &"size " n:num
-    &"at " origin:num get:num list:num &"kinds " kinds:term:max &"infos " infos:ident
-    &"row " row:ident &"port " port:ident &"loop " loop:ident &"add " add:ident
-    &"each " each:ident &"info " info:ident &"has " has:ident &"run " run:ident
-    &"clone " clone:ident &"copy " copy:ident &"byte " byte:ident &"compare " compare:ident
-    &"text " text:ident &"given " given:ident : tactic => do
+    &"at " get:num list:num &"kinds " kinds:term:max &"infos " infos:ident &"row " row:ident
+    &"port " port:ident &"loop " loop:ident &"add " add:ident &"each " each:ident
+    &"info " info:ident &"has " has:ident &"run " run:ident &"clone " clone:ident
+    &"copy " copy:ident &"compare " compare:ident &"text " text:ident &"given " given:ident : tactic => do
   let loopEq := mkIdent (loop.getId ++ `eq_1)
   let copyEq := mkIdent (copy.getId ++ `eq_1)
   `(tactic| (
@@ -207,15 +210,16 @@ macro "sim_table_find "
   unfold $port
   obtain ⟨V, h_run, hv⟩ : ∃ y, $infos = .ok y ∧ ∃ t, y.val = t ∧
       Equiv.StructsAt m $static $row
-        (fun q y => Equiv.InfoAt m q $origin $get $list $kinds
-          y.stream_origin y.get_protocols y.protocols) t ∧ t.length = $n := by
+        (fun q y => Equiv.InfoAt m q $get $list $kinds
+          y.get_protocols y.protocols) t ∧ t.length = $n := by
     port_rows
     rename_i hv
     refine ⟨_, hv, ?_, by decide +kernel⟩
     clear * - h_walk h0 hx
     show Equiv.StructsAt _ (Achates.Ptr.obj _ 0) _ _ _
     static_structs h_walk h0 hx =>
-      static_info h_walk h0 hx $origin $get $list =>
+      dsimp only
+      static_info h_walk h0 hx $get $list =>
         try dsimp only
         focus
           repeat first
@@ -224,7 +228,6 @@ macro "sim_table_find "
             | refine .inr ?_
   obtain ⟨t, rfl, h_table, h_size⟩ := hv
   sim_flat [h_run]
-  have h_byte : @$byte = @rmpv_misc.clib.cstr_at := by with_unfolding_all rfl
   have h_copy : ∀ L : Aeneas.Std.alloc.vec.Vec Equiv.NameVec, $copy L (Aeneas.Std.alloc.vec.Vec.new _) 0#usize = .ok L :=
     fun L => Equiv.copy_names (g := fun w n => $copy L w n) L (fun w n => $copyEq L w n)
   have h_cmp : @$compare = @rmpv_misc.clib.strcmp := by with_unfolding_all rfl
@@ -255,7 +258,7 @@ macro "sim_table_find "
     have hlt : n.val < V.val.length := Equiv.usize_lt_len.mp hq
     obtain ⟨n1, hn1, hn1v⟩ := Equiv.usize_next V hlt
     obtain ⟨q, si, h_a, h_l, h_si, h_info⟩ := h_table.at_ hH.same hi hlt
-    obtain ⟨-, ⟨g, h_get, h_g⟩, a, h_list, h_names⟩ := h_info
+    obtain ⟨⟨g, h_get, h_g⟩, a, h_list, h_names⟩ := h_info
     replace h_get := h_get.frame hH.same
     replace h_list := h_list.frame hH.same
     sim_flat [Equiv.list_index V n hlt, h_si, $add:ident, $info:ident, $has:ident]

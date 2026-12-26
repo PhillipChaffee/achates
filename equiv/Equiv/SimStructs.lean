@@ -40,12 +40,12 @@ theorem StructsAt.at_ {ρ σ : Type} {b : Nat} {f : ρ → Aeneas.Std.Result σ}
   rw [hi]
   exact ⟨q, y, h4, h5, h2, h3⟩
 
-theorem InfoAt.frame {γ : Type} {q : Ptr} {kO kG kL : Int} {G : Ptr → γ → Prop}
-    {o : Aeneas.Std.I32} {g : γ} {l : Option (Aeneas.Std.alloc.vec.Vec NameVec)}
-    (h : InfoAt m q kO kG kL G o g l) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
-    InfoAt M q kO kG kL G o g l := by
-  obtain ⟨h1, ⟨f, h2, h3⟩, a, h4, h5⟩ := h
-  exact ⟨h1.frame hf, ⟨f, h2.frame hf, h3⟩, a, h4.frame hf, h5.frame hf⟩
+theorem InfoAt.frame {γ : Type} {q : Ptr} {kG kL : Int} {G : Ptr → γ → Prop}
+    {g : γ} {l : Option (Aeneas.Std.alloc.vec.Vec NameVec)}
+    (h : InfoAt m q kG kL G g l) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
+    InfoAt M q kG kL G g l := by
+  obtain ⟨⟨f, h2, h3⟩, a, h4, h5⟩ := h
+  exact ⟨⟨f, h2.frame hf, h3⟩, a, h4.frame hf, h5.frame hf⟩
 
 /-- The bound of the list after a row that adds `l` names. -/
 theorem row_bound {v w l n n1 k : Nat} (h : v ≤ n * k) (hw : w ≤ v + l) (hl : l ≤ k)

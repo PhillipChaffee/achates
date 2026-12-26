@@ -23,6 +23,7 @@ use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::Passed;
 use crate::equiv::shape::entry::RowTable;
+use crate::equiv::shape::strlist;
 
 #[path = "sims_rows.rs"]
 pub(super) mod rows;
@@ -50,6 +51,9 @@ pub(super) mod null;
 
 #[path = "sims_listed.rs"]
 pub(super) mod listed;
+
+#[path = "sims_lists.rs"]
+pub(super) mod lists;
 
 /// The module of the templates that look for the parts of a path in
 /// place.
@@ -93,7 +97,7 @@ struct Template {
 /// where that is NULL (`ta_oom_p`).
 const GUARD: &str = "let if!= Libc.abort return";
 
-const TEMPLATES: [Template; 18] = [
+const TEMPLATES: [Template; 22] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -270,6 +274,42 @@ const TEMPLATES: [Template; 18] = [
         ends: false,
         tails: false,
         tactic: columns::columns,
+    },
+    Template {
+        module: lists::WORLD,
+        passed: &[],
+        ops: lists::KNOWN,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: lists::known,
+    },
+    Template {
+        module: lists::WORLD,
+        passed: &[],
+        ops: lists::OTHER,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: lists::other,
+    },
+    Template {
+        module: lists::TABLES,
+        passed: &[Passed::Scalar],
+        ops: lists::COLLECT,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: lists::collect,
+    },
+    Template {
+        module: lists::TABLES,
+        passed: &[Passed::CStr],
+        ops: lists::FIND,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: lists::find,
     },
 ];
 
@@ -559,6 +599,11 @@ impl Sides {
         }
         let mut summaries = self.steps_of(c_def);
         summaries.extend(self.search(c_def, rust, linked));
+        // The functions a static table points to are values of `c_def`'s
+        // instance arguments.
+        let pointed = strlist::through(c_def);
+        let pointed = pointed.iter().filter(|n| linked.emitted.contains(n));
+        summaries.extend(pointed.filter_map(|n| self.step(n, t.layout, true)));
         let guards = guards(c_def, &self.c_defs);
         let steps = calls::callees(c_def, &self.c_defs);
         if !steps
@@ -666,6 +711,8 @@ impl Sides {
             null::MODULE,
             known::MODULE,
             columns::MODULE,
+            lists::WORLD,
+            lists::TABLES,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
