@@ -151,15 +151,16 @@ impl Rng {
     }
 }
 
-fn main() {
-    let mut ints = Check { cases: 0, differ: 0, erange: 0 };
-    let mut floats = Check { cases: 0, differ: 0, erange: 0 };
-    // Every string of up to three bytes of those that numbers are made of.
-    let alphabet = b"-+0179.eExXbBpPaAfFnNiItT( ,]\t\xff";
+/// The bytes that numbers are made of.
+const ALPHABET: &[u8] = b"-+0179.eExXbBpPaAfFnNiItT( ,]\t\xff";
+
+/// Every string of up to three bytes of [`ALPHABET`], and numbers at the
+/// ends of the ranges.
+fn listed() -> Vec<Vec<u8>> {
     let mut texts = vec![Vec::new()];
     for _ in 0..3 {
         for t in texts.clone() {
-            for &b in alphabet {
+            for &b in ALPHABET {
                 let mut t = t.clone();
                 t.push(b);
                 texts.push(t);
@@ -177,51 +178,69 @@ fn main() {
     ] {
         texts.push(t.as_bytes().to_vec());
     }
-    for t in &texts {
-        both(t, &mut ints, &mut floats);
+    texts
+}
+
+/// Digits in base 16 with an exponent now and then.
+fn hex(rng: &mut Rng, t: &mut Vec<u8>) {
+    t.extend_from_slice(b"0x");
+    for _ in 0..rng.below(20) {
+        t.push(b"0123456789abcdefABCDEF."[rng.below(23)]);
+    }
+    if rng.below(2) == 0 {
+        t.push(b'p');
+        sign(rng, t);
+        rng.digits(5, t);
+    }
+}
+
+/// A minus sign, half the time.
+fn sign(rng: &mut Rng, t: &mut Vec<u8>) {
+    if rng.below(2) == 0 {
+        t.push(b'-');
+    }
+}
+
+/// Digits in base 10, with a fraction, an exponent and a byte after them
+/// as `kind` has it.
+fn decimal(kind: usize, rng: &mut Rng, t: &mut Vec<u8>) {
+    rng.digits(24, t);
+    if kind > 3 {
+        t.push(b'.');
+        rng.digits(24, t);
+    }
+    if kind > 5 {
+        t.push(b'e');
+        sign(rng, t);
+        rng.digits(4, t);
+    }
+    t.extend_from_slice([&b""[..], b",", b"]", b" x"][rng.below(4)]);
+}
+
+fn random(rng: &mut Rng) -> Vec<u8> {
+    let mut t = Vec::new();
+    sign(rng, &mut t);
+    match rng.below(8) {
+        0 => hex(rng, &mut t),
+        1 => {
+            for _ in 0..rng.below(24) {
+                t.push(ALPHABET[rng.below(ALPHABET.len())]);
+            }
+        }
+        kind => decimal(kind, rng, &mut t),
+    }
+    t
+}
+
+fn main() {
+    let mut ints = Check { cases: 0, differ: 0, erange: 0 };
+    let mut floats = Check { cases: 0, differ: 0, erange: 0 };
+    for t in listed() {
+        both(&t, &mut ints, &mut floats);
     }
     let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
     for _ in 0..400_000 {
-        let mut t = Vec::new();
-        if rng.below(2) == 0 {
-            t.push(b'-');
-        }
-        match rng.below(8) {
-            0 => {
-                t.extend_from_slice(b"0x");
-                for _ in 0..rng.below(20) {
-                    t.push(b"0123456789abcdefABCDEF."[rng.below(23)]);
-                }
-                if rng.below(2) == 0 {
-                    t.push(b'p');
-                    if rng.below(2) == 0 {
-                        t.push(b'-');
-                    }
-                    rng.digits(5, &mut t);
-                }
-            }
-            1 => {
-                for _ in 0..rng.below(24) {
-                    t.push(alphabet[rng.below(alphabet.len())]);
-                }
-            }
-            kind => {
-                rng.digits(24, &mut t);
-                if kind > 3 {
-                    t.push(b'.');
-                    rng.digits(24, &mut t);
-                }
-                if kind > 5 {
-                    t.push(b'e');
-                    if rng.below(2) == 0 {
-                        t.push(b'-');
-                    }
-                    rng.digits(4, &mut t);
-                }
-                t.extend_from_slice([&b""[..], b",", b"]", b" x"][rng.below(4)]);
-            }
-        }
-        both(&t, &mut ints, &mut floats);
+        both(&random(&mut rng), &mut ints, &mut floats);
     }
     for (name, c) in [("strtoll", &ints), ("strtod", &floats)] {
         println!("{name}: {} cases, {} differ ({} out of range)", c.cases, c.differ, c.erange);

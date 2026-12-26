@@ -76,8 +76,8 @@ impl Rng {
     }
 }
 
-fn main() {
-    let mut c = Count::default();
+/// Every string of up to seven of nine bytes that escapes are made of.
+fn short(c: &mut Count) {
     let bytes = b"\\ux\"n0fD8";
     for len in 1..=7u32 {
         for mut k in 0..bytes.len().pow(len) {
@@ -89,6 +89,10 @@ fn main() {
             c.check(&s);
         }
     }
+}
+
+/// Every `\uXXXX`, and pairs around the ends of the surrogates' ranges.
+fn code_points(c: &mut Count) {
     for u in 0..=0xffffu32 {
         c.check(format!("\\u{u:04x}").as_bytes());
     }
@@ -97,24 +101,35 @@ fn main() {
             c.check(format!("\\u{hi:04x}\\u{lo:04x}").as_bytes());
         }
     }
+}
+
+/// A string of up to 40 random parts, escapes for the most part.
+fn random(r: &mut Rng) -> Vec<u8> {
+    let mut s = Vec::new();
+    for _ in 0..1 + r.next(40) {
+        match r.next(8) {
+            0 => s.extend_from_slice(format!("\\u{:04X}", r.next(0x10000)).as_bytes()),
+            1 => s.extend_from_slice(
+                format!("\\ud{:03x}\\ud{:03x}", 0x800 + r.next(0x400), 0xc00 + r.next(0x400))
+                    .as_bytes(),
+            ),
+            2 => s.extend_from_slice(format!("\\x{:02x}", r.next(256)).as_bytes()),
+            3 => s.extend_from_slice(&[b'\\', b"\"\\/bfnrte'0"[r.next(11)]]),
+            4 if r.next(4) == 0 => s.push(b'\\'),
+            5 if r.next(8) == 0 => s.push(b'"'),
+            _ => s.push(1 + r.next(255) as u8),
+        }
+    }
+    s
+}
+
+fn main() {
+    let mut c = Count::default();
+    short(&mut c);
+    code_points(&mut c);
     let mut r = Rng(88_172_645_463_325_252);
     for _ in 0..2_000_000 {
-        let mut s = Vec::new();
-        for _ in 0..1 + r.next(40) {
-            match r.next(8) {
-                0 => s.extend_from_slice(format!("\\u{:04X}", r.next(0x10000)).as_bytes()),
-                1 => s.extend_from_slice(
-                    format!("\\ud{:03x}\\ud{:03x}", 0x800 + r.next(0x400), 0xc00 + r.next(0x400))
-                        .as_bytes(),
-                ),
-                2 => s.extend_from_slice(format!("\\x{:02x}", r.next(256)).as_bytes()),
-                3 => s.extend_from_slice(&[b'\\', b"\"\\/bfnrte'0"[r.next(11)]]),
-                4 if r.next(4) == 0 => s.push(b'\\'),
-                5 if r.next(8) == 0 => s.push(b'"'),
-                _ => s.push(1 + r.next(255) as u8),
-            }
-        }
-        c.check(&s);
+        c.check(&random(&mut r));
     }
     println!(
         "{} strings with an escape, {} of them broken: {} gave more bytes than they have",
