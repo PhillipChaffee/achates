@@ -55,7 +55,7 @@ budget of its own:
 | Theorem | Tier | Heartbeats | Seconds | Template |
 | --- | --- | ---: | ---: | --- |
 | `mp_iconv_to_utf8` (`misc/`) | loop | 4,332,732 | 285.1 | `sims_hand_on.rs`, `Equiv/SimHandOn.lean` |
-| `mp_iconv_to_utf8` (`stream/`) | @t2@ | @h2@ | @s2@ | the same |
+| `mp_iconv_to_utf8` (`stream/`) | loop | 2,109,888 | 133.9 | the same |
 | `bstr_split_utf8` | loop | 2,585,165 | 182.7 | `sims_split.rs`, `Equiv/SimSplit.lean` |
 | `mp_append_escaped_string` | loop | 5,622,046 | 428.8 | `sims_unescape.rs`, `Equiv/SimUnescape.lean` |
 | `mp_match_lang` | loop | 2,071,394 | 187.6 | `sims_match.rs`, `Equiv/SimMatch.lean` |
@@ -158,7 +158,19 @@ has every part that the loops of these need, a loop inside a loop among
 them, but no template takes them. The other 13 paired functions have no
 statement; `equiv/summary.txt` gives the reason for each.
 
-**Checks.** @checks@
+**Checks.** The full searches ran with one Lean process at a time.
+`misc/`'s search of all 107 theorems before the merge of the tree3 round
+took two hours. After the merge 101 of 114 came from the cache and the
+other 13, `node.c`'s, were tried again and proved again (33 minutes).
+`stream/`'s tried all 114 (115 minutes with the build of what the
+theorems import), because this round changed `Equiv/FuelMono.lean`,
+which every attempt file imports. The second run of `misc/` had nothing to try;
+that of `stream/` tried again only `ring_copy` and
+`stream_seek_unbuffered`, whose Lean processes the watchdog stops at
+3 GB, as in earlier rounds. Neither changed a theorem.
+The two checkers of the table pass on the real code and catch each
+planted bug.
+
 
 ## Status after the tree3 round: 106 of 114 proved in `misc/`, 75 of 114 in `stream/`
 
