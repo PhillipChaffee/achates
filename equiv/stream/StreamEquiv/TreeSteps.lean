@@ -29,6 +29,16 @@ theorem Sim.step_known {α β γ : Type} {P : α → Mem → Aeneas.Std.Result �
   obtain ⟨a, h1, h2⟩ := hx
   exact Sim.step h1 (hk a h2)
 
+/-- The C side's first operation written another way, at every fuel. -/
+theorem Sim.head_at {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {r : Aeneas.Std.Result γ} {x x' : Nat → M β} {k : Nat → β → M α} (hx : ∀ f, x f = x' f)
+    (h : Sim P (fun f => x' f >>= k f) m r) : Sim P (fun f => x f >>= k f) m r := by
+  rwa [show x = x' from funext hx]
+
+/-- The port's `massert` of what holds. -/
+theorem massert_ok {p : Prop} [Decidable p] (h : p) : Aeneas.Std.massert p = .ok () := by
+  simp [Aeneas.Std.massert, h]
+
 /-- The C side's first operation, which needs no fuel, written another way. -/
 theorem Sim.head_fuel {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
     {r : Aeneas.Std.Result γ} {x : Nat → M β} {x' : M β} {k : Nat → β → M α} (hx : ∀ f, x f = x')
@@ -188,12 +198,17 @@ where
     let n ← normNums (x.consumeMData.getArg! 0)
     if n.isAppOf ``Equiv.StreamGen.Nums.mk then return n.getArg! i else return x
 
+/-- The state of the goal's memory: `Held`, or `Loose` where the function
+has no ring. -/
+def theState : TacticM LocalDecl := do
+  try stateHyp ``Equiv.StreamGen.Held catch _ => stateHyp ``Equiv.StreamGen.Loose
+
 /-- Writes out the numbers of the state after a step. -/
 def normHeld : TacticM Unit := withMainContext do
-  let d ← stateHyp ``Equiv.StreamGen.Held
+  let d ← theState
   let t := (← instantiateMVars d.type).consumeMData
   let args := t.getAppArgs
-  let i := args.size - 5
+  let i := args.size - if t.isAppOf ``Equiv.StreamGen.Held then 5 else 2
   let n ← normNums args[i]!
   unless n == args[i]! do
     replaceMainGoal [← (← getMainGoal).replaceLocalDeclDefEq d.fvarId (mkAppN t.getAppFn (args.set! i n))]
@@ -201,7 +216,7 @@ def normHeld : TacticM Unit := withMainContext do
 /-- Runs `tac`, which gives a new memory `M` and a new state `hS`, and drops
 the old ones where nothing else mentions them. -/
 def withNewHeld (tac : TacticM Unit) : TacticM Unit := do
-  let old ← stateHyp ``Equiv.StreamGen.Held
+  let old ← theState
   let M := (← goalArgs)[4]!
   tac
   normHeld
@@ -398,16 +413,16 @@ one, and the one that stores one. -/
 def members : List (Nat × Name × Name) :=
   [(8, ``StreamGen.At.load_fill, .anonymous), (24, ``StreamGen.At.load_seek, .anonymous),
    (32, ``StreamGen.At.load_get_size, .anonymous),
-   (56, ``StreamGen.At.load_pos, ``StreamGen.Held.store_pos),
-   (64, ``StreamGen.At.load_eof, ``StreamGen.Held.store_eof),
+   (56, ``StreamGen.At.load_pos, `store_pos),
+   (64, ``StreamGen.At.load_eof, `store_eof),
    (68, ``StreamGen.At.load_mode, .anonymous), (80, ``StreamGen.At.load_priv, .anonymous),
-   (176, ``StreamGen.At.load_read, ``StreamGen.Held.store_read),
-   (184, ``StreamGen.At.load_seeks, ``StreamGen.Held.store_seeks),
+   (176, ``StreamGen.At.load_read, `store_read),
+   (184, ``StreamGen.At.load_seeks, `store_seeks),
    (192, ``StreamGen.At.load_requested, .anonymous),
-   (196, ``StreamGen.At.load_start, ``StreamGen.Held.store_start),
-   (200, ``StreamGen.At.load_cur, ``StreamGen.Held.store_cur),
-   (204, ``StreamGen.At.load_stop, ``StreamGen.Held.store_stop),
-   (208, ``StreamGen.At.load_mask, ``StreamGen.Held.store_mask),
+   (196, ``StreamGen.At.load_start, `store_start),
+   (200, ``StreamGen.At.load_cur, `store_cur),
+   (204, ``StreamGen.At.load_stop, `store_stop),
+   (208, ``StreamGen.At.load_mask, `store_mask),
    (216, ``StreamGen.At.load_buffer, .anonymous)]
 
 /-- The offset of a pointer to a member: `.obj b off`. -/
@@ -448,7 +463,7 @@ def treeStep : TacticM Unit := do
     if l.isAnonymous then throwError "tree_step: no store{indentExpr x}"
     imgHead
     withNewHeld do evalTactic (← `(tactic|
-      refine Equiv.Sim.step_ex ($(mkIdent l) $hS _) (fun $newM $newS => ?_)))
+      refine Equiv.Sim.step_ex (($hS).$(mkIdent l) _) (fun $newM $newS => ?_)))
   | _ => throwError "tree_step: no rule for{indentExpr x}"
 
 elab "tree_step" : tactic => treeStep

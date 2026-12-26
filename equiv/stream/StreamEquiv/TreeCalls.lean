@@ -188,18 +188,6 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
       cases h2
       omega
 
-/-- The state of a function on a stream that has no ring: the struct's
-member points to what was one (`q`). -/
-structure Loose (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat) (m0 : Mem)
-    (N0 : List Nat) (W : Nat → Nat → Prop) (b : Nat) (q pp : Ptr) (P : List Nat)
-    (v : rmpv_stream.stream_h.Stream) (n : Nums) (m : Mem) : Prop where
-  struct : At wd.names K m b v n q pp
-  back : Backing wd K m d pp v.fill_buffer v.seek v.get_size v.priv_ P
-  nodup : (b :: P).Nodup
-  apart : ∀ i ∈ b :: P, i < m.blocks.size ∧ ¬ K i
-  kept : KeptIn init K m
-  moved : Moved m0 m N0 (b :: P) W
-
 /-- `ta_free` of the ring. -/
 theorem Held.free (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
     ∃ M, (Talloc.ta_free (.obj r 0)).run m = .ok ((), M) ∧

@@ -49,6 +49,13 @@ theorem Moved.writable {m m' : Mem} {A A' : List Nat} {W : Nat → Nat → Prop}
     exact ⟨e1 ▸ g1, g2, g3, fun _ => e2 ▸ g4 rfl, e3 ▸ g5⟩
   · exact hw.elim
 
+/-- `Moved.writable` at any pointer. -/
+theorem Host.Writable.moved {m m' : Mem} {A A' : List Nat} {W : Nat → Nat → Prop} {p : Ptr}
+    {n al : Nat} (hw : Writable m p n al) (h : Moved m m' A A' W)
+    (hA : ∀ b o, p = .obj b o → b ∉ A) : Writable m' p n al := by
+  obtain ⟨b, o, rfl, _⟩ := id hw
+  exact h.writable (hA b o rfl) hw
+
 theorem Host.Writable.lt {m : Mem} {b : Nat} {o : Int} {n al : Nat} (hw : Writable m (.obj b o) n al) :
     b < m.blocks.size := by
   obtain ⟨_, _, he, hw⟩ := hw
@@ -137,6 +144,12 @@ variable {m m' : Mem} {b : Nat} {o : Int} {len n k : Int} {s s' s1 : List Aeneas
 theorem Filled.none {al : Nat} (hw : Writable m (.obj b o) len.toNat al) (h0 : n ≤ len) (hn : n ≤ 0)
     (s : List Aeneas.Std.U8) : Filled m (.obj b o) len n s s :=
   ⟨h0, rfl, by rw [show n.toNat = 0 by omega]; exact hw.nil, rfl⟩
+
+/-- The same at any pointer. -/
+theorem Filled.none' {al : Nat} {p : Ptr} (hw : Writable m p len.toNat al) (h0 : n ≤ len)
+    (hn : n ≤ 0) (s : List Aeneas.Std.U8) : Filled m p len n s s := by
+  obtain ⟨b, o, rfl, _⟩ := id hw
+  exact Filled.none hw h0 hn s
 
 theorem Filled.moved {A A' : List Nat} {W : Nat → Nat → Prop} (h : Filled m (.obj b o) len n s s')
     (hm : Moved m m' A A' W) (hA : b ∉ A) (hW : ∀ j : Nat, o ≤ j → (j : Int) < o + n → ¬ W b j) :

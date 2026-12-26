@@ -785,4 +785,124 @@ theorem Held.store_mask (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) (x
 
 end
 
+/-! ## A stream without its ring -/
+
+/-- As `Held`, for a function that has nothing to say of the ring: the
+struct's member `buffer` is `q`. The port takes a stream's ring out of it to
+read into it; and between `ta_free` and the new pointer there is none. -/
+structure Loose (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat) (m0 : Mem)
+    (N0 : List Nat) (W : Nat → Nat → Prop) (b : Nat) (q pp : Ptr) (P : List Nat)
+    (v : rmpv_stream.stream_h.Stream) (n : Nums) (m : Mem) : Prop where
+  struct : At wd.names K m b v n q pp
+  back : Backing wd K m d pp v.fill_buffer v.seek v.get_size v.priv_ P
+  nodup : (b :: P).Nodup
+  apart : ∀ i ∈ b :: P, i < m.blocks.size ∧ ¬ K i
+  kept : KeptIn init K m
+  moved : Moved m0 m N0 (b :: P) W
+
+section
+variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 m m' : Mem}
+  {N0 N : List Nat} {W : Nat → Nat → Prop} {b : Nat} {q pp : Ptr} {P : List Nat}
+  {v : stream_h.Stream} {n : Nums}
+
+theorem Bare.loose {p : Ptr} (h : Bare wd K d m p q v N) (hk : KeptIn init K m)
+    (W : Nat → Nat → Prop) :
+    ∃ b pp P, p = .obj b 0 ∧ N = b :: P ∧ Loose init wd K d m N W b q pp P v (numsOf v) m := by
+  obtain ⟨⟨b, pp, P, rfl, rfl, h1, h2⟩, h4, h5⟩ := h
+  exact ⟨b, pp, P, rfl, rfl, h1, h2, h4, h5, hk, Moved.refl _ _ _⟩
+
+/-- The stream as the port has it, with whatever it holds for a ring. -/
+theorem Loose.bare (h : Loose init wd K d m0 N0 W b q pp P v n m) {v' : stream_h.Stream}
+    (hv : v' = withNums v n v'.buffer) : Bare wd K d m (.obj b 0) q v' (b :: P) := by
+  rw [hv]
+  exact ⟨⟨b, pp, P, rfl, rfl, h.struct.withNums _ _, h.back⟩, h.nodup, h.apart⟩
+
+/-- `Loose.bare` of a stream whose numbers are its own. -/
+theorem Loose.bare_self (h : Loose init wd K d m0 N0 W b q pp P v (numsOf v) m) :
+    Bare wd K d m (.obj b 0) q v (b :: P) := h.bare (withNums_self v).symm
+
+theorem Loose.own (h : Loose init wd K d m0 N0 W b q pp P v n m) {n' : Nums}
+    (hs : At wd.names K m' b v n' q pp) (hm : ∀ A W, b ∈ A → Moved m m' A A W) :
+    Loose init wd K d m0 N0 W b q pp P v n' m' := by
+  have hb := h.apart b (by simp)
+  have hnd := h.nodup
+  simp only [List.nodup_cons] at hnd
+  have h1 := hm [b] Nowhere (by simp)
+  have hbK : ∀ i ∈ [b], ¬ K i := by simpa using hb.2
+  refine ⟨hs, h.back.moved h1 (h.kept.off hbK fun _ _ h => h.elim) (fun i hi => ⟨?_, fun _ h => h⟩),
+    h.nodup, fun i hi => ⟨h1.lt (h.apart i hi).1, (h.apart i hi).2⟩,
+    h.kept.moved h1 hbK (fun _ _ h => h.elim), h.moved.trans (hm _ _ (by simp))⟩
+  simp only [List.mem_singleton]
+  rintro rfl
+  exact hnd.1 hi
+
+/-- A call that wrote only bytes of the caller's. -/
+theorem Loose.wrote (h : Loose init wd K d m0 N0 W b q pp P v n m)
+    {W' : Nat → Nat → Prop} (hm : ∀ A, Moved m m' A A W')
+    (hW : ∀ i j, W' i j → i ∉ b :: P ∧ ¬ K i) (W1 : Nat → Nat → Prop)
+    (h1 : ∀ i j, W i j → W1 i j) (h2 : ∀ i j, W' i j → W1 i j) :
+    Loose init wd K d m0 N0 W1 b q pp P v n m' := by
+  have h0 := hm []
+  have hoff : Off K m [] W' := h.kept.off (by simp) fun i j h => (hW i j h).2
+  have hN : ∀ i ∈ b :: P, i ∉ ([] : List Nat) ∧ ∀ j, ¬ W' i j :=
+    fun i hi => ⟨by simp, fun j h => (hW i j h).1 hi⟩
+  refine ⟨h.struct.moved h0 hoff (by simp) (hN b (by simp)).2,
+    h.back.moved h0 hoff (fun i hi => hN i (by simp [hi])), h.nodup,
+    fun i hi => ⟨h0.lt (h.apart i hi).1, (h.apart i hi).2⟩,
+    h.kept.moved h0 (by simp) (fun i j h => (hW i j h).2), ?_⟩
+  have g1 : Moved m0 m N0 (b :: P) W1 := h.moved.widen (fun _ h => h) (fun _ h => h)
+    (fun _ h => .inl h) (fun _ h _ => h) (fun i j h => .inr (h1 i j h))
+  exact g1.trans ((hm _).widen (fun _ h => h) (fun _ h => h)
+    (fun _ h => .inl h) (fun _ h _ => h) (fun i j h => .inr (h2 i j h)))
+
+theorem Loose.store_pos (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.I64) :
+    ∃ m', (Mem.store (.obj b 56) (imI64 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with pos := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_pos (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_eof (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.I32) :
+    ∃ m', (Mem.store (.obj b 64) (imI32 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with eof := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_eof (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_read (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.U64) :
+    ∃ m', (Mem.store (.obj b 176) (imU64 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with read := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_read (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_seeks (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.U64) :
+    ∃ m', (Mem.store (.obj b 184) (imU64 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with seeks := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_seeks (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_start (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.U32) :
+    ∃ m', (Mem.store (.obj b 196) (imU32 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with start := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_start (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_cur (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.U32) :
+    ∃ m', (Mem.store (.obj b 200) (imU32 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with cur := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_cur (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_stop (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.U32) :
+    ∃ m', (Mem.store (.obj b 204) (imU32 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with stop := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_stop (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+theorem Loose.store_mask (h : Loose init wd K d m0 N0 W b q pp P v n m) (x : Aeneas.Std.U32) :
+    ∃ m', (Mem.store (.obj b 208) (imU32 x)).run m = .ok ((), m') ∧
+      Loose init wd K d m0 N0 W b q pp P v { n with mask := x } m' := by
+  obtain ⟨m', h1, h2, h3⟩ := h.struct.store_mask (h.apart b (by simp)).2 x
+  exact ⟨m', h1, h.own h2 h3⟩
+
+end
+
 end Equiv.StreamGen
