@@ -28,6 +28,10 @@ def After (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (s : Ptr) (N : Lis
     (W : Nat → Nat → Prop) (m' : Mem) (v' : stream_h.Stream) : Prop :=
   ∃ N', Tree wd K d m' s v' N' ∧ Moved m m' N N' W
 
+/-- The bytes the ring has past the stream's position, as both sides count
+them. -/
+def avail (v : stream_h.Stream) : Aeneas.Std.U32 := Aeneas.Std.core.num.U32.wrapping_sub v.buf_end v.buf_cur
+
 section
 variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 m m' : Mem}
   {N0 N : List Nat} {W W' W1 : Nat → Nat → Prop} {b r : Nat} {pp : Ptr} {P : List Nat}

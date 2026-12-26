@@ -10,7 +10,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     (keep new : Achates.I32)
     (h_new_ask : SInt.toInt new ≤ 2 ^ 25 ∨ SInt.toInt new = v_s.buffer_mask.val + 1)
     [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
-    Equal (fun r m' y => (y.1 = r ∧ SInt.toInt new ≤ y.2.2.buffer_mask.val + 1) ∧ After wd K d m s N Nowhere m' y.2.2)
+    Equal (fun r m' y => (y.1 = r ∧ SInt.toInt new ≤ y.2.2.buffer_mask.val + 1 ∧ avail y.2.2 = avail v_s) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_resize_buffer _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s keep new) m
       (rmpv_stream.stream.stream_resize_buffer inst h v_s (Equiv.i32 keep) (Equiv.i32 new)) := by
   obtain ⟨keep, rfl⟩ := ex_i32 keep
@@ -70,7 +70,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   tree_port
   tree_if
   · subst hP
-    exact Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ v_s.buffer_mask.val + 1; img_omega⟩, hS.after_self⟩
+    exact Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ v_s.buffer_mask.val + 1; img_omega, rfl⟩, hS.after_self⟩
   tree_steps
   tree_join fun J rk => ∀ z : Aeneas.Std.I32, Sim P0 (fun f => J f () (imI32 z)) m (rk z)
   · tree_if
@@ -161,5 +161,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   port_ok hz
   tree_steps
   subst hP
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega⟩, hS.after rfl rfl (by img_omega) (by img_omega)⟩
+  refine Sim.leaf ⟨_, rfl, ⟨rfl, by change new.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega, ?_⟩, hS.after rfl rfl (by img_omega) (by img_omega)⟩
+  change Aeneas.Std.core.num.U32.wrapping_sub (Aeneas.Std.IScalar.hcast .U32 a') (Aeneas.Std.IScalar.hcast .U32 t) = Aeneas.Std.core.num.U32.wrapping_sub v_s.buf_end v_s.buf_cur
+  img_omega
 end Equiv.StreamGen

@@ -10,6 +10,11 @@ the function in it, and takes for a function without a body what `h_fill`
 says of it.
 -/
 
+/-- A join point: what the rest `v` of a function comes to with more fuel,
+and what the branches that go on with it come to, once each. -/
+theorem Equiv.FuelLe.join {α τ : Type} (S : τ → τ → Prop) {v v' : τ} {l r : τ → Achates.M α} (hv : S v v')
+    (hb : ∀ J J', S J J' → Equiv.FuelLe (l J) (r J')) : Equiv.FuelLe (l v) (r v') := hb _ _ hv
+
 namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
 
@@ -27,7 +32,7 @@ partial def treeFuel : TacticM Unit := withMainContext do
   if l == r || (← withReducible (isDefEq l r)) then
     return ← evalTactic (← `(tactic| exact Equiv.FuelLe.refl _))
   if let (some (ty, v, b), some (_, v', b')) := (Equiv.fuelLet? l, Equiv.fuelLet? r) then
-    if v == v' && !ty.consumeMData.isForall then
+    if v == v' then
       let g ← getMainGoal
       let all := .forallE `x ty (mkAppN t.getAppFn #[t.getArg! 0, b, b']) .default
       let g' ← mkFreshExprSyntheticOpaqueMVar all (← g.getTag)
@@ -35,6 +40,29 @@ partial def treeFuel : TacticM Unit := withMainContext do
       let (_, g') ← g'.mvarId!.intro1
       replaceMainGoal [g']
       return ← treeFuel
+    if ty.consumeMData.isForall then
+      -- The rest of the function that several branches go on with.
+      let g ← getMainGoal
+      let S ← withLocalDeclD `J ty fun J => withLocalDeclD `J' ty fun J' => do
+        let p ← forallTelescope ty fun xs _ => do
+          let l := mkAppN J xs
+          mkForallFVars xs (← mkAppM ``Equiv.FuelLe #[l, mkAppN J' xs])
+        mkLambdaFVars #[J, J'] p
+      let α := t.getArg! 0
+      let e ← mkAppOptM ``Equiv.FuelLe.join #[α, ty, S, v, v', Expr.lam `J ty b .default,
+        Expr.lam `J ty b' .default]
+      let [g1, g2] ← g.apply e | throwError "tree_mono: the rule of a join has two parts"
+      let g1 ← g1.replaceTargetDefEq (← instantiateMVars (← g1.getType)).headBeta
+      let (_, g1) ← g1.intros
+      let (_, g2) ← g2.introN 3
+      for g in [g1, g2] do
+        setGoals [g]
+        withMainContext do
+          let t := (← instantiateMVars (← getMainTarget)).consumeMData
+          let t := mkAppN t.getAppFn (t.getAppArgs.map (·.headBeta))
+          replaceMainGoal [← (← getMainGoal).replaceTargetDefEq t]
+        treeFuel
+      return
   let (l', r') := (Equiv.fuelZeta l, Equiv.fuelZeta r)
   if l' != l || r' != r then return ← change l' r'
   if l.isAppOfArity ``Bind.bind 6 then
@@ -45,6 +73,16 @@ partial def treeFuel : TacticM Unit := withMainContext do
       | refine Equiv.FuelLe.forIn_once (fun _ _ => ?_)))
   if l.isAppOf ``ite || l.isAppOf ``dite || (← isMatcherApp l) then
     return ← again (← `(tactic| first | refine Equiv.FuelLe.ite ?_ ?_ | split))
+  -- The rest of the function, of which the join point gave what it comes to.
+  if l.getAppFn.consumeMData.isFVar then
+    let g ← getMainGoal
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let u ← forallTelescope d.type fun _ u => pure (u.isAppOfArity ``Equiv.FuelLe 3 && (u.getArg! 1).getAppFn == l.getAppFn)
+      if u then
+        setGoals (← g.apply d.toExpr)
+        return
+    throwError "tree_mono: no rest {l}"
   let some f := l.getAppFn.constName? | throwError "tree_mono: no step for {l}"
   -- The function in an instance.
   if let some i := (← getEnv).getProjectionFnInfo? f then

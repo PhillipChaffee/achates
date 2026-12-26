@@ -1,0 +1,336 @@
+import StreamEquiv.TreeCallee
+
+/-! # A stream's function by the steps it takes
+
+`tree_run` proves the body of a function that has no loop. Each side goes on
+by the step its next operation has: a load, a store, a checked operation, an
+assert, a test, a call of a function with a theorem in this file
+(`tree_call`). A test splits the proof where the numbers known so far do not
+decide it, and the other side's test of the same follows from them.
+-/
+
+namespace Equiv
+open Achates
+
+/-- The end of the port's side as a first part of nothing more. -/
+theorem bind_ok_self {γ : Type} (x : Aeneas.Std.Result γ) : Aeneas.Std.bind x Aeneas.Std.Result.ok = x := by
+  exact _root_.bind_pure x
+
+/-- The port's test, both ways. -/
+theorem port_split {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {c : Nat → M α}
+    {q : Prop} [Decidable q] {x y : Aeneas.Std.Result γ} (h1 : q → Sim P c m x) (h2 : ¬ q → Sim P c m y) :
+    Sim P c m (if q then x else y) := by
+  by_cases h : q
+  · rw [ite_eq_left h]; exact h1 h
+  · rw [ite_eq_right h]; exact h2 h
+
+/-- Half of an `unsigned`. -/
+def udiv2 (x : Aeneas.Std.U32) : Aeneas.Std.U32 := ⟨BitVec.ofNat 32 (x.val / 2)⟩
+
+theorem udiv2_val (x : Aeneas.Std.U32) : (udiv2 x).val = x.val / 2 := by
+  have := ImageOmega.u32_lt x
+  change (BitVec.ofNat 32 _).toNat = _
+  rw [BitVec.toNat_ofNat]
+  exact Nat.mod_eq_of_lt (by omega)
+
+theorem udiv_two (x : Aeneas.Std.U32) : (x / 2#u32 : Aeneas.Std.Result Aeneas.Std.U32) = .ok (udiv2 x) := by
+  obtain ⟨z, h1, h2⟩ := Aeneas.Std.UScalar.div_spec x (y := 2#u32) (by decide)
+  rw [h1]
+  congr 1
+  exact Aeneas.Std.UScalar.eq_of_val_eq (by rw [udiv2_val, h2]; rfl)
+
+theorem img_udiv2 (x : Aeneas.Std.U32) : Achates.UInt.div (imU32 x) (imU32 2#u32) = .ok (imU32 (udiv2 x)) := by
+  unfold Achates.UInt.div
+  rw [if_neg (by decide)]
+  rfl
+
+/-- C's `x / 2` of an `unsigned`. -/
+theorem Sim.uhalf {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {r : Aeneas.Std.Result γ}
+    {x : Aeneas.Std.U32} {k : Nat → Achates.U32 → Achates.M α}
+    (hk : (udiv2 x).val = x.val / 2 → Sim P (fun f => k f (imU32 (udiv2 x))) m r) :
+    Sim P (fun f => (liftM (Achates.UInt.div (imU32 x) (imU32 2#u32)) : Achates.M Achates.U32) >>= k f) m r :=
+  Sim.lift_ok (img_udiv2 x) (hk (udiv2_val x))
+
+theorem StreamGen.Wrote.after {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 M m : Mem}
+    {N0 N : List Nat} {b r : Nat} {pp : Ptr} {P : List Nat} {v : rmpv_stream.stream_h.Stream} {n : Nums}
+    {buf : List Aeneas.Std.U8} {e k : Nat} {p : Ptr} {len x : Int} {t t' : List Aeneas.Std.U8}
+    (hw : Wrote K m0 N0 p len t M N x t') (h : Held init wd K d M N Nowhere b r pp P v n buf e k m)
+    {y : Aeneas.Std.I32} (hy : y.val = x) {v' : rmpv_stream.stream_h.Stream}
+    (ha : After wd K d M (.obj b 0) N Nowhere m v') :
+    Got p len t (imI32 y) m y t' ∧
+      After wd K d m0 (.obj b 0) N0 (Span p (SInt.toInt (imI32 y)).toNat) m v' := by
+  subst hy
+  obtain ⟨N', h1, h2⟩ := ha
+  exact ⟨⟨rfl, hw.nonneg, hw.filled.outside h.moved hw.out⟩, N', h1, hw.moved.own_after h2⟩
+
+end Equiv
+
+namespace Equiv.TreeTactic
+open Lean Elab Tactic Meta
+open Equiv.SimTactic (goalArgs fuelFun nextOp stateHyp)
+
+/-- What the numbers known so far decide. -/
+macro "tree_num" : tactic => `(tactic| first
+  | assumption
+  | (simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at *; img_omega)
+  | img_omega
+  | (simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, *]; done)
+  | (simp [*]; done))
+
+/-- The proof of `After` from the state. -/
+macro "held_after" : tactic => `(tactic| first
+  | exact ($(mkIdent `hS)).after_self
+  | exact ($(mkIdent `hS)).after rfl rfl rfl rfl
+  | exact (($(mkIdent `hS)).stop (.inl (Nat.zero_le _))).after rfl rfl rfl rfl)
+
+/-- The theorems of the functions a stream's functions call, by the C
+side's name. -/
+def callee (n : Name) : Name := match n with
+  | .str _ s => .str `Equiv.StreamGen s
+  | _ => .anonymous
+
+/-- What a theorem of a callee asks: the stream as the state has it, the
+caller's buffer, and what the caller was given. -/
+macro "tree_side" : tactic => `(tactic| first
+  | held_tree
+  | exact ($(mkIdent `hS)).kept
+  | exact ($(mkIdent `hS)).bare rfl
+  | exact ($(mkIdent `hS)).bare (Equiv.StreamGen.withNums_self _).symm
+  | assumption
+  | exact ($(mkIdent `h_buf)).moved ($(mkIdent `hS)).moved (fun b o h => ($(mkIdent `h_buf_off) b o h).1)
+  | exact ($(mkIdent `h_buf_off)).moved ($(mkIdent `hS)).moved $(mkIdent `h_buf)
+  | (rintro _ _ he; exact (($(mkIdent `h_buf_off)).moved ($(mkIdent `hS)).moved $(mkIdent `h_buf) _ _ he).imp
+      (fun h hc => h (by simp only [List.mem_cons] at hc ⊢; tauto)) id)
+  | decide
+  | (left; decide))
+
+/-- The pattern for a value of the product type `t`. -/
+partial def pairPat (t : Expr) : MetaM (TSyntax `rcasesPat) := do
+  let t ← whnfR t
+  if t.isAppOfArity ``Prod 2 then
+    let p ← pairPat (t.getArg! 1)
+    `(rcasesPat| ⟨_, $p⟩)
+  else `(rcasesPat| _)
+
+/-- What a callee's theorem says of its results, part by part, with the port's
+value for the C side's. -/
+syntax "tree_results " ident : tactic
+macro_rules
+  | `(tactic| tree_results $h) => `(tactic| first
+    | (obtain ⟨h1, h2⟩ := $h; tree_results h1; tree_results h2)
+    | subst $h
+    | skip)
+
+/-- The rule `n` for the state `hS`, its first explicit argument. -/
+def ruleAt (n : Name) (hS : FVarId) : MetaM Expr := do
+  let mut e ← mkConstWithFreshMVarLevels n
+  let mut t ← inferType e
+  repeat
+    let .forallE _ d b bi := t | throwError "tree_call: {n} is about no state"
+    if bi.isExplicit then
+      let u ← inferType (mkFVar hS)
+      unless ← isDefEq d u do throwError "tree_call: {n} is about{indentExpr d}\nand the state is{indentExpr u}"
+      return .app e (mkFVar hS)
+    let x ← mkFreshExprMVar d
+    e := .app e x
+    t := b.instantiate1 x
+  return e
+
+/-- A call of a function that has a theorem in this file. -/
+elab "tree_call" : tactic => do
+  simNorm
+  imgHead
+  portNorm
+  let some x ← withMainContext nextOp | throwError "tree_call: no operation"
+  let some op := x.getAppFn.constName? | throwError "tree_call: no function{indentExpr x}"
+  let thm := callee op
+  unless (← getEnv).contains thm do throwError "tree_call: no theorem of {op}"
+  let δ ← withMainContext do
+    let r := (← goalArgs)[5]!.consumeMData
+    unless r.isAppOfArity ``Aeneas.Std.bind 4 do throwError "tree_call: no bind in the port{indentExpr r}"
+    return r.getArg! 0
+  let hS := (← theState).fvarId
+  let g ← getMainGoal
+  let pat ← g.withContext <| pairPat δ
+  -- The theorem with a hole for each of its hypotheses.
+  let (h, holes, t) ← g.withContext do
+    let c ← mkConstWithFreshMVarLevels thm
+    let (xs, _, t) ← forallMetaTelescope (← inferType c)
+    return (mkAppN c xs, xs, t.consumeMData)
+  unless t.isAppOfArity ``Equiv.Equal 6 do throwError "tree_call: {thm} is not of two sides"
+  -- The rule whose form the theorem has.
+  let mut found := none
+  let mut err := m!""
+  for (rule, bytes) in [(``Equiv.StreamGen.Held.fn_bytes, true), (``Equiv.StreamGen.Held.fn_bare, true),
+      (``Equiv.StreamGen.Held.fn, false)] do
+    if found.isSome then break
+    let s ← saveState
+    try
+      let gs ← g.withContext do
+        g.apply (← instantiateMVars (← ruleAt rule hS))
+      -- `gs`: the theorem, its fuel, then what the rule asks.
+      let some gh ← gs.findM? fun g' => do
+          return (← instantiateMVars (← g'.getType)).consumeMData.isAppOfArity ``Equiv.Equal 6
+        | throwError "tree_call: {rule}"
+      gh.withContext do
+        let u := (← instantiateMVars (← gh.getType)).consumeMData
+        for i in [3, 4, 5, 2] do
+          unless ← isDefEq (u.getArg! i) (t.getArg! i) do
+            throwError "tree_call: {thm} has{indentExpr (t.getArg! i)}\nand the call{indentExpr (u.getArg! i)}"
+        gh.assign h
+      found := some (bytes, gs.filter (· != gh))
+    catch e => s.restore; err := err ++ e.toMessageData ++ "\n"
+  let some (bytes, gs) := found | throwError "tree_call: {thm} does not fit the call{indentExpr x}\n{err}"
+  -- The theorem's hypotheses.
+  for hole in holes do
+    let hole ← instantiateMVars hole
+    if let .mvar id := hole then
+      unless ← id.isAssigned do
+        if ← isProp (← id.getType) then
+          setGoals [id]
+          try evalTactic (← `(tactic| tree_side))
+          catch _ => throwError "tree_call: {thm} asks{indentExpr (← instantiateMVars (← id.getType))}"
+  let mut rest := []
+  for g' in gs do
+    if ← g'.isAssigned then continue
+    setGoals [g']
+    let u := (← instantiateMVars (← g'.getType)).consumeMData
+    if u.isAppOf ``Equiv.FuelMono then
+      evalTactic (← `(tactic| tree_mono))
+    else if u.isForall && !(u.isAppOf ``Equiv.StreamGen.Outside) then
+      let hs := mkIdent `hS
+      evalTactic (← `(tactic| (clear $hs; rintro $(mkIdent `M):ident $pat:rcasesPat r' pp' P')))
+      if bytes then evalTactic (← `(tactic| (intro hw $hs; dsimp only at hw $hs:ident)))
+      else evalTactic (← `(tactic| (intro x hq $hs; dsimp only at hq $hs:ident; tree_results hq)))
+      rest := rest ++ (← getGoals)
+    else if ← isProp u then evalTactic (← `(tactic| tree_side))
+  setGoals rest
+/-- `e` is a test, or a bind whose first part is one. -/
+def testOf (e : Expr) (bind : Name) (at_ : Nat) : Option Expr :=
+  let e := e.consumeMData
+  let e := if e.isAppOfArity bind (at_ + 2) then (e.getArg! at_).consumeMData else e
+  if e.isAppOfArity ``ite 5 then some e else none
+
+/-- The C side's next test: decided by what is known, or both cases. -/
+def cTest : TacticM Unit := do
+  simNorm true
+  let some t ← withMainContext do
+      let .lam _ _ b _ := (← goalArgs)[3]! | return none
+      return testOf b ``Bind.bind 4
+    | throwError "tree_run: no test"
+  if (t.getArg! 4).find? (·.isConstOf ``Achates.Libc.«__assert_fail») |>.isSome then
+    try return ← evalTactic (← `(tactic| tree_assert)) catch _ => pure ()
+  evalTactic (← `(tactic| (
+    tree_cond
+    first
+      | (refine Equiv.Sim.if_true ?h_num ?_; case h_num => tree_num)
+      | (refine Equiv.Sim.if_false ?h_num ?_; case h_num => tree_num)
+      | refine Equiv.Sim.ite_bind (fun _ => ?_) (fun _ => ?_)
+      | refine Equiv.Sim.ite (fun _ => ?_) (fun _ => ?_))))
+
+/-- The port's next step: a test, a checked operation the C side has done,
+an assert. -/
+def portStep : TacticM Unit := do
+  portNorm
+  let some x ← withMainContext do
+      let r := (← goalArgs)[5]!.consumeMData
+      if (testOf r ``Aeneas.Std.bind 2).isSome then return none
+      unless r.isAppOfArity ``Aeneas.Std.bind 4 do throwError "tree_run: no bind in the port{indentExpr r}"
+      return some (r.getArg! 2).consumeMData
+    | evalTactic (← `(tactic| (
+        try refine Equiv.Sim.port (Equiv.port_ite_bind _ _ _) ?_
+        first
+          | (refine Equiv.Sim.port (ite_eq_left ?h_num) ?_; case h_num => tree_num)
+          | (refine Equiv.Sim.port (ite_eq_right ?h_num) ?_; case h_num => tree_num)
+          | refine Equiv.port_split (fun _ => ?_) (fun _ => ?_))))
+  if x.isAppOf ``Aeneas.Std.massert then
+    return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.massert_ok ?h_num) _) ?_; case h_num => tree_num))
+  evalTactic (← `(tactic| first
+    | refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.udiv_two _) _) ?_
+    | (refine Equiv.Sim.port (Equiv.bind_ok_of ?h_num _) ?_; case h_num => assumption)))
+
+/-- The end of the C side, against the port's. -/
+def leafStep : TacticM Unit := do
+  evalTactic (← `(tactic| (
+    subst $(mkIdent `hP)
+    first
+      | (refine Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.Wrote.after ?h_w $(mkIdent `hS) rfl ?h_a⟩
+         case h_w => assumption
+         case h_a => held_after)
+      | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_q, ?h_a⟩
+         case h_q => first | exact trivial | rfl | tree_num
+         case h_a => held_after))))
+
+/-- What the C side does next. -/
+inductive Next where
+  | step | test | math | half | call | tail | leaf
+
+def cNext : TacticM Next := do
+  simNorm
+  withMainContext do
+    let .lam _ _ b _ := (← goalArgs)[3]! | throwError "tree_run: no function of the fuel"
+    let b := b.consumeMData
+    if b.isLet then return .test
+    if b.isAppOfArity ``Bind.bind 6 then
+      let x := (b.getArg! 4).consumeMData
+      if x.isAppOf ``ite then return .test
+      if (x.find? fun e => mathRules.any fun (n, _) => e.isAppOf n).isSome && x.isAppOf ``liftM then return .math
+      if (x.find? (·.isAppOf ``Achates.UInt.div)).isSome && x.isAppOf ``liftM then return .half
+      if let some n := x.getAppFn.constName? then
+        if (← getEnv).contains (callee n) then return .call
+      return .step
+    if b.isAppOf ``ite then return .test
+    if b.isAppOf ``Pure.pure then return .leaf
+    return .tail
+
+/-- One step of either side: the C side's until it is at a call or its end,
+then the port's. -/
+def runStep : TacticM Unit := do
+  match ← cNext with
+  | .step => treeStep
+  | .test => cTest
+  | .math => evalTactic (← `(tactic| tree_math z hz hzv))
+  | .half =>
+    imgHead
+    evalTactic (← `(tactic| refine Equiv.Sim.uhalf (fun _ => ?_)))
+  | .tail => evalTactic (← `(tactic| refine Equiv.Sim.tail ?_))
+  | .call =>
+    portNorm
+    let r := (← goalArgs)[5]!.consumeMData
+    if r.isAppOfArity ``Aeneas.Std.bind 4 then
+      let x := (r.getArg! 2).consumeMData
+      if x.isAppOf ``ite || x.isAppOf ``Aeneas.Std.massert || x.isAppOf ``HDiv.hDiv || x.isAppOf ``HAdd.hAdd ||
+          x.isAppOf ``HSub.hSub then portStep
+      else evalTactic (← `(tactic| tree_call))
+    else if r.isAppOf ``ite then portStep
+    else evalTactic (← `(tactic| (refine Equiv.Sim.port (Equiv.bind_ok_self _).symm ?_; tree_call)))
+  | .leaf =>
+    portNorm
+    if (← goalArgs)[5]!.consumeMData.isAppOf ``Aeneas.Std.Result.ok then leafStep else portStep
+
+/-- The proof of a body without loops; what it has no step for stays. -/
+partial def treeRun (dbg : Bool := false) : TacticM Unit := do
+  let s ← saveState
+  let t0 ← IO.monoMsNow
+  try
+    Tactic.withoutRecover runStep
+    if dbg then IO.eprintln s!"step {(← IO.monoMsNow) - t0} ms"
+  catch e =>
+    if dbg then IO.eprintln s!"stop {(← IO.monoMsNow) - t0} ms {((← e.toMessageData.toString).take 1500)}"
+    s.restore
+    if e.isRuntime then throw e
+    return
+  let gs ← getGoals
+  let mut rest := []
+  for g in gs do
+    if ← g.isAssigned then continue
+    setGoals [g]
+    treeRun dbg
+    rest := rest ++ (← getGoals)
+  setGoals rest
+
+elab "tree_run" : tactic => treeRun
+elab "tree_run?" : tactic => treeRun true
+elab "tree_run1" : tactic => runStep
+
+end Equiv.TreeTactic

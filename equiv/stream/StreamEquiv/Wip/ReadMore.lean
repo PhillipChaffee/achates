@@ -22,7 +22,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
     (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg)
     (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test)
     (c : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c) :
-    Equal (fun r m' y => y.1 = r ∧ After wd K d m s N Nowhere m' y.2.2)
+    Equal (fun r m' y => (y.1 = r ∧ (r = true → (avail v_s).val < (avail y.2.2).val)) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => readMore c fuel s forward) m
       (rmpv_stream.stream.stream_read_more inst h v_s (Equiv.i32 forward)) := by
   obtain ⟨forward, rfl⟩ := ex_i32 forward
@@ -44,7 +44,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_port
   tree_if
   · subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, hS.after_self⟩
+    exact Sim.leaf ⟨_, rfl, ⟨rfl, fun h => by simp at h⟩, hS.after_self⟩
   tree_steps
   tree_math half hhalf hhalfv
   port_ok hhalf
@@ -96,7 +96,8 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_port
   refine Sim.call (stream_resize_buffer _ inst h m wd K d hS.kept (.obj b 0) v_s _ hS.tree_self (imI32 keep) (imI32 size) hsize contract_mp_msg)
     (by tree_mono) ?_
-  rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, hge⟩, N1, hT, hm1⟩
+  rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, hge, hav⟩, N1, hT, hm1⟩
+  replace hav : avail s1 = avail v_s := hav
   have ha : a' = a := ha
   have hge : size.val ≤ s1.buffer_mask.val + 1 := hge
   have hT : Tree wd K d M1 (.obj b 0) s1 N1 := hT
@@ -109,7 +110,7 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_if
   · have hq : a' = false := by simpa using hq
     subst hq hP
-    exact Sim.leaf ⟨_, rfl, rfl, hS.after_self⟩
+    exact Sim.leaf ⟨_, rfl, ⟨rfl, fun h => by simp at h⟩, hS.after_self⟩
   have hsz1 := hS.size
   tree_steps
   tree_img
@@ -205,14 +206,20 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
       (back t3).val.length ≤ 2 ^ 29 ∧ x'.val.toNat ≤ (back t3).val.length := by
     rw [e1, e2, hbl]; img_omega
   have hmk : s3.buffer_mask.val + 1 = (back t3).val.length := by rw [e4, hbl]
+  have hgain : (avail v_s).val = s1.buf_end.val - s3.buf_cur.val := by
+    rw [← hav, e2]
+    have : (avail s1).val = _ := congrArg Aeneas.Std.UScalar.val (show avail s1 = Aeneas.Std.core.num.U32.wrapping_sub s1.buf_end s1.buf_cur from rfl)
+    rw [this]
+    img_omega
   rw [← e4] at hS3
   clear hS
   rename' hS3 => hS
-  clear * - hP hS hstp hall hnum hmk
+  clear * - hP hS hstp hall hnum hmk hgain hx0
   tree_steps
   tree_port
   tree_join fun J rk => ∀ (M : Mem) (n : Nums),
       Held Stream.Statics.init wd K d m (b :: r :: P) Nowhere b r1 pp3 P3 s3 n (back t3).val n.stop.val n.mask.val M →
+      (x'.val ≠ 0 → (avail v_s).val < (Aeneas.Std.core.num.U32.wrapping_sub n.stop n.cur).val) →
       Sim P0 (fun f => J f ()) M (rk (withNums s3 n (back t3)))
   · unfold rmpv_stream.stream.read_more_wrap
     tree_proj
@@ -232,16 +239,16 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
       tree_if
       · tree_steps
         tree_port
-        exact hJ _ _ (hS.stop (.inr hge))
+        exact hJ _ _ (hS.stop (.inr hge)) (fun hz => by dsimp only; img_omega)
       · tree_port
-        exact hJ _ _ (hS.stop (.inr hge))
+        exact hJ _ _ (hS.stop (.inr hge)) (fun hz => by dsimp only; img_omega)
     · tree_no hw
       port_ok (massert_ok (by simp [hw]))
       port_no hw
       tree_port
-      exact hJ _ _ (hS.stop (.inl (Nat.le_of_eq hstp)))
+      exact hJ _ _ (hS.stop (.inl (Nat.le_of_eq hstp))) (fun hz => by dsimp only; img_omega)
   clear hS
-  intro M n hS
+  intro M n hS hmore
   tree_proj
   tree_steps
   tree_assert
@@ -261,5 +268,5 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_steps
   tree_port
   subst hP
-  exact Sim.leaf ⟨_, rfl, (bool_int x').symm, hS.after rfl rfl rfl rfl⟩
+  exact Sim.leaf ⟨_, rfl, ⟨(bool_int x').symm, fun h => hmore (by rw [bool_int] at h; simpa using h)⟩, hS.after rfl rfl rfl rfl⟩
 end Equiv.StreamGen
