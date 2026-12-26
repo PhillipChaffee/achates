@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 12] = [
+pub(crate) const MODULES: [&str; 15] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -36,6 +36,9 @@ pub(crate) const MODULES: [&str; 12] = [
     "TreeLocals",
     "TreeRun",
     "TreeSize",
+    "TreeInner",
+    "TreeConcat",
+    "TreeWrap",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
@@ -47,8 +50,11 @@ pub(crate) const FILES: [&str; 5] = [
     "Equiv/ReadBuf.lean",
 ];
 
-/// The module of the proof engine, which imports the others.
-pub(crate) const ENGINE: &str = "TreeSize";
+/// The module of the proof engine, which imports those before it.
+const ENGINE: &str = "TreeSize";
+
+/// The module that runs the functions of a backend on the streams it wraps.
+const WRAPPER: &str = "TreeWrap";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -92,6 +98,22 @@ pub(crate) enum Shape {
     Writes,
     /// No loop, and a local of one byte that a callee fills.
     Byte,
+    /// A backend's function that hands the call on to the stream it wraps.
+    Passes,
+    /// A backend's read of streams strung together: one loop that goes on to
+    /// the next stream where one has ended.
+    Strung,
+    /// A backend's seek in streams strung together: one loop that finds the
+    /// stream.
+    Finds,
+}
+
+/// The member of the struct that points to a backend's function, and the
+/// variant of that member's type that stands for the function.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Backend {
+    pub(crate) member: String,
+    pub(crate) variant: String,
 }
 
 /// One C function as this form takes it.
@@ -108,6 +130,8 @@ pub(crate) struct Form<'a> {
     pub(crate) values: Vec<Value>,
     /// The parameter whose value the ring is asked for, if a caller's is.
     pub(crate) ask: Option<String>,
+    /// Of which backend it is, if a stream's member points to it.
+    pub(crate) backend: Option<Backend>,
 }
 
 /// The value of one instance binder.
@@ -130,6 +154,8 @@ pub(crate) struct Around<'a> {
     pub(crate) members: &'a [&'a str],
     /// It calls a function of the shape [`Shape::Fill`].
     pub(crate) fills: bool,
+    /// The member that points to it, if it is a backend's.
+    pub(crate) backend: Option<&'a str>,
 }
 
 impl Shape {
@@ -138,6 +164,13 @@ impl Shape {
         let loops = c.body.contains("Fuel.mk fuel");
         let pointers = c.params.iter().filter(|(_, t)| t == "Ptr").count();
         let through = |m: &str| around.members.contains(&m);
+        if let Some(member) = around.backend {
+            return match member {
+                _ if !loops => Self::Passes,
+                "seek" => Self::Finds,
+                _ => Self::Strung,
+            };
+        }
         if c.name.ends_with(&format!(".{replacer}")) {
             Self::Replace
         } else if c.body.contains("Libc.memcpy") {
@@ -179,6 +212,9 @@ impl Shape {
             Self::Reads => Some(include_str!("owned/read.lean")),
             Self::Byte => Some(include_str!("owned/byte.lean")),
             Self::Writes => Some(include_str!("owned/write.lean")),
+            Self::Passes => Some(include_str!("owned/pass.lean")),
+            Self::Strung => Some(include_str!("owned/strung.lean")),
+            Self::Finds => Some(include_str!("owned/find.lean")),
             Self::Steps => None,
         }
     }
@@ -196,6 +232,19 @@ impl Shape {
             Self::Reads => "stream by its blocks, a loop into a caller's buffer",
             Self::Writes => "stream by its blocks, a loop over a caller's bytes",
             Self::Byte => "stream by its blocks, a local of one byte",
+            Self::Passes => "stream by its blocks, a call on the stream it wraps",
+            Self::Strung => "stream by its blocks, a read of the streams it wraps",
+            Self::Finds => "stream by its blocks, a seek in the streams it wraps",
+        }
+    }
+}
+
+impl Shape {
+    /// The module of the proof engine that a proof of this shape imports.
+    pub(crate) fn engine(self) -> &'static str {
+        match self {
+            Self::Passes | Self::Strung | Self::Finds => WRAPPER,
+            _ => ENGINE,
         }
     }
 }
@@ -326,6 +375,9 @@ impl Form<'_> {
                 );
             }
             let _ = write!(out, " (h_buf_room : SInt.toInt {l} ≤ s_buf.length)");
+            if self.backend.is_some() {
+                let _ = write!(out, " (h_buf_pos : 0 < SInt.toInt {l})");
+            }
         }
         if let Some(a) = &self.ask {
             let _ = write!(out, " (h_ask : SInt.toInt {a} ≤ {ASK})");
@@ -363,6 +415,22 @@ impl Form<'_> {
             }
         }
         out
+    }
+
+    /// How deep the stream wraps others: the contracts are of those at most
+    /// `d` deep, and the stream of a backend that wraps them is one more.
+    fn depth(&self) -> &'static str {
+        if self.backend.is_some() {
+            "(d + 1)"
+        } else {
+            "d"
+        }
+    }
+
+    /// Whether the stream comes without its ring: it is read into a caller's
+    /// buffer, past the ring.
+    fn bare(&self) -> bool {
+        self.shape == Shape::Fill || self.backend.is_some() && self.buffer().is_some()
     }
 
     fn takes(&self, member: &str) -> bool {
@@ -429,6 +497,7 @@ impl Form<'_> {
     /// the stream after.
     fn result(&self) -> Result<String, String> {
         let own = self.owner();
+        let depth = self.depth();
         let rets = parts(&self.r.ret);
         let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
         let conv = match self.c.ret.trim() {
@@ -451,6 +520,12 @@ impl Form<'_> {
                 format!("(SInt.toInt {l})")
             };
             let bytes = at("Slice Std.U8").ok_or("no bytes of the buffer's")?;
+            if self.backend.is_some() {
+                return Ok(format!(
+                    "ReadOf wd K {depth} m {own} q N {p} {l} s_buf.val r m' y.1 {after} {bytes}.val \
+                     ∧ {after} = withPriv v_s {after}.priv_"
+                ));
+            }
             said = format!("Got {p} {len} s_buf.val r m' y.1 {bytes}.val");
             span = format!("(Span {p} (SInt.toInt r).toNat)");
         }
@@ -476,7 +551,10 @@ impl Form<'_> {
                 format!("({said} ∧ (r = true → (avail v_s).val < (avail {after}).val))"),
                 format!("After wd K d m {own} N {span} m' {after}"),
             ),
-            _ => (said, format!("After wd K d m {own} N {span} m' {after}")),
+            _ => (
+                said,
+                format!("After wd K {depth} m {own} N {span} m' {after}"),
+            ),
         };
         Ok(format!("{said} ∧ {end}"))
     }
@@ -491,15 +569,22 @@ impl Form<'_> {
         } else {
             String::new()
         };
-        let (more, rel) = if self.shape == Shape::Fill {
-            (" (q : Achates.Ptr)", format!("Bare wd K d m {own} q v_s N"))
+        let depth = self.depth();
+        let (more, rel) = if self.bare() {
+            (
+                " (q : Achates.Ptr)",
+                format!("Bare wd K {depth} m {own} q v_s N"),
+            )
         } else {
-            ("", format!("Tree wd K d m {own} v_s N"))
+            ("", format!("Tree wd K {depth} m {own} v_s N"))
         };
+        let backend = self.backend.as_ref().map_or_else(String::new, |b| {
+            format!(" (h_fn : v_s.{} = .{})", b.member, b.variant)
+        });
         Ok(format!(
             "theorem {}{world} (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) \
              (h_statics : KeptIn {} K m) ({own} : Achates.Ptr){more} (v_s : {root}.stream_h.Stream) \
-             (N : List Nat) (h_s : {rel}){}{} :\n    \
+             (N : List Nat) (h_s : {rel}){backend}{}{} :\n    \
              Equiv.Equal (fun r m' y => {})\n      (fun fuel => {}) m\n      ({}) := by\n  TACTIC\n",
             self.thm,
             self.init,
@@ -516,9 +601,12 @@ impl Form<'_> {
         let own = self.owner();
         let mut out = vec![
             format!(
-                "`{own}` points to a stream that `Tree` relates to `v_s`, with its ring, its \
-                 backend's `priv` and every stream that keeps, at most `d` deep: each is a talloc \
-                 allocation of its own, `N` lists them, each once, and none is a block of `K`"
+                "`{own}` points to a stream that `{}` relates to `v_s`, with {}its \
+                 backend's `priv` and every stream that keeps, at most `{}` deep: each is a talloc \
+                 allocation of its own, `N` lists them, each once, and none is a block of `K`",
+                if self.bare() { "Bare" } else { "Tree" },
+                if self.bare() { "" } else { "its ring, " },
+                self.depth().trim_matches(['(', ')']),
             ),
             "`K` holds the C side's statics, as its initializers leave them, and the strings the \
              streams point to"
@@ -528,8 +616,17 @@ impl Form<'_> {
                  (`Equiv.RingAsk`)"
             ),
         ];
+        if let Some(b) = &self.backend {
+            out.push(format!(
+                "`{own}->{}` points to this function, as `v_s.{}` says",
+                b.member, b.member
+            ));
+        }
         if let Some(b) = self.buffer() {
             let (p, l) = (b.ptr, b.len);
+            if self.backend.is_some() {
+                out.push(format!("`{l}` is above 0"));
+            }
             out.push(if b.written {
                 format!("the caller may write `{l}` bytes at `{p}`, in none of those blocks, and the port's slice has as many")
             } else {

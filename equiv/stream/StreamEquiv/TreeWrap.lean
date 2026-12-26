@@ -33,8 +33,14 @@ namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
 open Equiv.SimTactic (goalArgs nextOp)
 
+/-- `t`, where a term that does not elaborate is a failure of `t`, for `first`
+to go on to the next. -/
+elab "strict " t:tacticSeq : tactic => Term.withoutErrToSorry (Tactic.withoutRecover (evalTactic t))
+
 /-- The members of a `priv` that was just written out. -/
-macro "priv_dsimp" : tactic => `(tactic| dsimp only [rmpv_stream.stream_concat.Priv.streams,
+macro "priv_dsimp" : tactic => `(tactic| dsimp only [rmpv_stream.stream_slice.Priv.slice_start,
+  rmpv_stream.stream_slice.Priv.slice_max_end, rmpv_stream.stream_slice.Priv.inner,
+  rmpv_stream.stream_concat.Priv.streams,
   rmpv_stream.stream_concat.Priv.size, rmpv_stream.stream_concat.Priv.cur])
 
 /-- What a theorem about a wrapped stream asks. -/

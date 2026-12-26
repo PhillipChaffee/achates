@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Def, Linked, Proto, Reached, Row, Sides, cache, lean, links, sha256, short_name};
 use crate::equiv::dispatch;
-use crate::equiv::owned::{self, Around, Form, Shape, Value};
+use crate::equiv::owned::{self, Around, Backend, Form, Shape, Value};
 use crate::equiv::prove::Goal;
 use crate::equiv::ring::{self, Ring};
 use crate::equiv::search::{CLoop, Given, Reach};
@@ -66,6 +66,21 @@ impl Sides {
             .collect()
     }
 
+    /// The backend that the C function `lean_name` is a function of, and the
+    /// struct's member that points to it.
+    fn backend_of(&self, lean_name: &str) -> Option<Backend> {
+        self.dispatch.iter().find_map(|m| {
+            let (variant, _) = m
+                .variants
+                .iter()
+                .find(|(_, k)| lean_name == format!("{}.{k}", self.project.c_root))?;
+            Some(Backend {
+                member: m.field.clone(),
+                variant: variant.clone(),
+            })
+        })
+    }
+
     /// The shape of the C function `lean_name` where it takes the form of
     /// block ownership: it copies out of the ring or replaces it, reads,
     /// writes or seeks through the backend, or calls such a function on the
@@ -100,9 +115,16 @@ impl Sides {
             .into_iter()
             .filter_map(|d| self.owned_shape(&d.name))
             .collect();
-        let itself = lean_name.ends_with(&format!(".{}", ring.replacer))
-            || members.iter().any(|m| *m != "get_size")
-            || c.body.contains("Libc.memcpy") && self.ring_read(c, ring);
+        let backend = self.backend_of(lean_name);
+        if let Some(b) = &backend
+            && !matches!(b.member.as_str(), "fill_buffer" | "seek")
+        {
+            return None;
+        }
+        let itself = backend.is_none()
+            && (lean_name.ends_with(&format!(".{}", ring.replacer))
+                || members.iter().any(|m| *m != "get_size")
+                || c.body.contains("Libc.memcpy") && self.ring_read(c, ring));
         (itself || !called.is_empty()).then(|| {
             Shape::of(
                 c,
@@ -110,6 +132,7 @@ impl Sides {
                     ring,
                     members: &members,
                     fills: called.contains(&Shape::Fill),
+                    backend: backend.as_ref().map(|b| b.member.as_str()),
                 },
             )
         })
@@ -200,6 +223,7 @@ impl Sides {
             init: self.project.statics_init(),
             values: self.owned_values(c, linked),
             ask: self.ring_ask(&c.name),
+            backend: self.backend_of(&c.name),
         };
         let text = match form.statement() {
             Ok(t) => t,
@@ -216,7 +240,7 @@ impl Sides {
         let lib = self.project.proved_lib();
         let mut imports = BTreeSet::from([
             self.project.structs_module(),
-            format!("{lib}.{}", owned::ENGINE),
+            format!("{lib}.{}", shape.engine()),
         ]);
         for d in self.called(c) {
             if self.owned_shape(&d.name).is_some() {
