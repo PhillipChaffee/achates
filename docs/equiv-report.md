@@ -210,7 +210,8 @@ handles round and the tree3 round left it, below. `mp_icy_*`,
 search was stopped for the merge after ten theorems; on the merge it took
 those ten from the cache and tried the other 111 (70 minutes). `ring_copy`
 and `stream_seek_unbuffered` stop at the watchdog's 3 GB, and
-`stream_read_unbuffered` runs out of heartbeats, as in earlier rounds. The
+`stream_read_unbuffered` runs out of heartbeats, as in earlier rounds.
+`normalize_url` is proved close to that limit, with a peak of 2.9 GB. The
 library's files were built one by one, and then `lake build Equiv
 StreamEquiv` built every proof against them, which found nothing to
 report. The checkers of the table pass on the real code and catch each
