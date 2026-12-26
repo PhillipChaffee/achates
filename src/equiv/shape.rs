@@ -572,11 +572,33 @@ struct Signature<'a> {
     /// The C side reaches `errno`, which the port keeps in its outside
     /// world (`errno.rs`).
     errno: bool,
-    /// The C side is given strings in the world's memory (`getenv`).
-    given_strings: bool,
-    /// The C side moves an allocation under its talloc parent
-    /// (`stolen.rs`).
-    steals: bool,
+    leaves: Leaves,
+}
+
+/// What a function with a talloc parent leaves its caller, beside what it
+/// allocates under that parent.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Leaves {
+    /// Nothing.
+    Own,
+    /// Strings in the world's memory, which it is given (`getenv`).
+    GivenStrings,
+    /// What it did not move under the parent of what a callee allocated
+    /// without one (`stolen.rs`).
+    Unmoved,
+}
+
+impl Leaves {
+    /// What the C definition `c` leaves.
+    fn of(c: &Def) -> Self {
+        if errno::given_strings(c) {
+            Self::GivenStrings
+        } else if stolen::steals(c) {
+            Self::Unmoved
+        } else {
+            Self::Own
+        }
+    }
 }
 
 /// The kind of the C parameter `(n, ir)` the Rust side takes nothing for
@@ -712,8 +734,7 @@ fn signature<'a>(
         leading_result: parts.leading,
         back,
         errno: false,
-        given_strings: errno::given_strings(c),
-        steals: stolen::steals(c),
+        leaves: Leaves::of(c),
         host,
         world: parts.world,
         sometimes,

@@ -4,8 +4,8 @@
 use std::fmt::Write as _;
 
 use super::{
-    Arg, Conv, Param, Res, Signature, apply, bstrref, byref, columns, cursor, inplace, intout,
-    printf, read_only, stolen, strlist, tabuf, taroom, truthout, viewpos,
+    Arg, Conv, Leaves, Param, Res, Signature, apply, bstrref, byref, columns, cursor, inplace,
+    intout, printf, read_only, stolen, strlist, tabuf, taroom, truthout, viewpos,
 };
 use crate::equiv::{cstr_views, errno};
 
@@ -201,13 +201,17 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
         (Some(b), _) if extra.is_empty() => tabuf::frame(b),
         (Some(b), _) => truthout::buffer_frame(b, extra),
         // The strings the world gave it stay, too.
-        (None, Some(p)) if sig.given_strings => format!(
+        (None, Some(p)) if sig.leaves == Leaves::GivenStrings => format!(
             "{}m m' {} [{}]",
             errno::GROWN_WORLD,
             p.name,
             [&regions[..], extra].concat().join(", ")
         ),
-        (None, Some(p)) if sig.steals && regions.is_empty() && extra.is_empty() => stolen::frame(p),
+        (None, Some(p))
+            if sig.leaves == Leaves::Unmoved && regions.is_empty() && extra.is_empty() =>
+        {
+            stolen::frame(p)
+        }
         (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
             format!("Equiv.Grown m m' {}", p.name)
         }

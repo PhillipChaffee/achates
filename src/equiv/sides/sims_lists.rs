@@ -4,6 +4,8 @@
 //! (`Equiv/SimTables.lean`). A third logs the names of a list that a callee
 //! makes (`Equiv/SimShown.lean`).
 
+use std::fmt::Write as _;
+
 use super::Site;
 use crate::equiv::links;
 use crate::equiv::shape::strlist;
@@ -222,7 +224,7 @@ fn kinds(s: &Site<'_>, run: &str) -> Option<String> {
         let short = rust.strip_prefix(&format!("{}.", s.root()))?;
         let kind = named(&|does| does.split_whitespace().any(|w| w == short))?;
         let (_, name) = c.split_once('.')?;
-        out.push_str(&format!(" ∨ (g = {kind} ∧ f = Achates.Ptr.fn \"{name}\")"));
+        let _ = write!(out, " ∨ (g = {kind} ∧ f = Achates.Ptr.fn \"{name}\")");
     }
     Some(out + ")")
 }
