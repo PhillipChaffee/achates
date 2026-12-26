@@ -26,6 +26,11 @@
 //! `mp_guess_lang_from_filename` walks its name backwards from the `int`
 //! `name.len - 1`. At 2^31 bytes the port casts the length to `i32` before
 //! it subtracts, which overflows, and from there on C's `int` wraps.
+//!
+//! `mp_mkostemps` compares `strlen (template)` with an `int` it widens to
+//! `size_t`. Where that is negative, C's 64 bits and the port's `usize` of
+//! 32 are different large numbers, and a string of 2^31 bytes or more may
+//! be longer than one and shorter than the other.
 
 use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
@@ -98,7 +103,8 @@ fn takes_apart(c: &Def, n: &str) -> bool {
 /// an `int` it kept the length in (`int_length_compared`) or whose bytes it
 /// indexes by an `int` that starts from the length (`int_position`), and
 /// each C string parameter from which it measures a pointer a callee
-/// returned (`measures_pointer`), that its bytes are shorter than 2^31: the
+/// returned (`measures_pointer`) or whose length it compares with an `int`
+/// ([`strlen_compared`]), that its bytes are shorter than 2^31: the
 /// binder and the precondition in words.
 fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
     params
@@ -108,7 +114,8 @@ fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
                 && (measures_view(c, p.name)
                     || int_length_compared(c, p.name)
                     || int_position(c, p.name)))
-                || (p.arg == Arg::CStr && measures_pointer(c, p.name))
+                || (p.arg == Arg::CStr
+                    && (measures_pointer(c, p.name) || strlen_compared(c, p.name)))
         })
         .map(|p| {
             let n = p.name;
@@ -121,6 +128,22 @@ fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
             )
         })
         .collect()
+}
+
+/// Whether `c` compares the length of its C string parameter `n`, which
+/// it keeps in a `size_t`, with an `int` made a `size_t`.
+fn strlen_compared(c: &Def, n: &str) -> bool {
+    let call = format!(" : U64 ← Libc.strlen {n}_v");
+    let mut lines = c.body.lines().map(str::trim);
+    let Some(length) = lines.find_map(|l| l.strip_prefix("let ")?.strip_suffix(&call)) else {
+        return false;
+    };
+    let kept = format!(" : U64 := {length}");
+    let Some(kept) = lines.find_map(|l| l.strip_prefix("let mut ")?.strip_suffix(&kept)) else {
+        return false;
+    };
+    let test = format!("if (decide ({kept} ≥ (SInt.toU 64 ");
+    lines.any(|l| l.starts_with(&test))
 }
 
 /// For a result that is NULL or a pointer moved from the C string
