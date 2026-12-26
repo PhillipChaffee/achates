@@ -45,7 +45,7 @@ set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Json_c.read_id` and `rmpv_misc.json.read_id`. Shape: output node and cursor arguments, a node of a tagged tree read off a text. -/
 theorem read_id (m : Achates.Mem) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) :
-    Equiv.Equal (Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m ta_parent dst src b_src o_src s_src pos_src)
+    Equiv.Equal (Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m dst src b_src o_src s_src pos_src [])
       (fun fuel => Misc.Misc.Json_c.read_id fuel ta_parent dst src) m
       (rmpv_misc.json.read_id v_dst s_src pos_src) := by
   have h_mp_isalpha := @read_id.callee_mp_isalpha

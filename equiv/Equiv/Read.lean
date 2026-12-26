@@ -16,9 +16,9 @@ The value they read (`struct mpv_node *dst`) then points into the text
 and into the blocks made. The port takes the text as a slice and the
 position as a `usize`, and gives both back.
 
-* `GrownUnder`: the frame of such a call. What it made hangs off the
-  parent, at any depth; of the memory it was given, it wrote only the
-  regions named.
+* `GrownBy`: the frame of such a call. What it made are talloc
+  allocations; of the memory it was given, it wrote only the regions
+  named.
 * `Room`: the cursor and the text can be written, and lie apart.
 * `At`: where such a function stands, a cursor `pos` bytes into the text
   as it is by now.
@@ -34,67 +34,71 @@ open Achates Equiv.Tree
 
 /-! ## The frame -/
 
-/-- `m'` is `m` after a call that allocated under `ctx` and wrote the
+/-- `m'` is `m` after a call that allocated with talloc and wrote the
 regions `rs`: every block of `m` is in `m'` with everything but its bytes,
 and each byte outside the regions as it was; every block after them that
 is live, but for the locals `ks` of a call under way, is a talloc
-allocation whose parent is `ctx`'s block or another block after them. -/
-def GrownUnder (m m' : Mem) (ctx : Ptr) (rs : List (Ptr × Nat)) (ks : List Nat := []) : Prop :=
+allocation. As the frames of the talloc buffers (`Equiv.TaGrownIn`), it
+does not say whose child an allocation is, and a block of `m` keeps its
+parent where that is a block of `m`. -/
+def GrownBy (m m' : Mem) (rs : List (Ptr × Nat)) (ks : List Nat := []) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧
   (∀ i blk, m.blocks[i]? = some blk → ∃ blk', m'.blocks[i]? = some blk' ∧
-    { blk' with data := blk.data } = blk ∧ blk'.data.size = blk.data.size ∧
-    ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = blk.data[j]?) ∧
+    { blk' with data := blk.data, parent := blk.parent } = blk ∧ blk'.data.size = blk.data.size ∧
+    (∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = blk.data[j]?) ∧
+    (blk'.parent = blk.parent ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∧
   (∀ i blk, m.blocks.size ≤ i → i ∉ ks → m'.blocks[i]? = some blk → blk.live = true →
-    blk.kind = .talloc ∧ (blk.parent = parentOf ctx ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j))
+    blk.kind = .talloc)
 
 section
-variable {m M M' : Mem} {ctx : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat}
+variable {m M M' : Mem} {rs : List (Ptr × Nat)} {ks : List Nat}
 
-theorem grown_refl (m : Mem) (ctx : Ptr) (rs : List (Ptr × Nat)) : GrownUnder m m ctx rs [] :=
-  ⟨Nat.le_refl _, fun i blk h => ⟨blk, h, rfl, rfl, fun _ _ => rfl⟩,
+theorem grown_refl (m : Mem) (rs : List (Ptr × Nat)) : GrownBy m m rs [] :=
+  ⟨Nat.le_refl _, fun i blk h => ⟨blk, h, rfl, rfl, fun _ _ => rfl, .inl rfl⟩,
     fun i blk hi _ hb _ => by
       have := (Array.getElem?_eq_some_iff.mp hb).1
       omega⟩
 
-/-- What two blocks that differ in their bytes alone share. -/
-theorem block_but_data {blk blk' : Block} (e : { blk' with data := blk.data } = blk) :
+/-- What two blocks that differ in their bytes and parents alone share. -/
+theorem block_but {blk blk' : Block}
+    (e : { blk' with data := blk.data, parent := blk.parent } = blk) :
     blk'.live = blk.live ∧ blk'.readonly = blk.readonly ∧ blk'.align = blk.align ∧
-      blk'.kind = blk.kind ∧ blk'.dtor = blk.dtor ∧ blk'.parent = blk.parent := by
+      blk'.kind = blk.kind ∧ blk'.dtor = blk.dtor := by
   rw [← e]
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- What the caller could access, it still can. -/
-theorem GrownUnder.access (h : GrownUnder m M ctx rs ks) {b : Nat} {o : Int} {n al : Nat} {w : Bool}
+theorem GrownBy.access (h : GrownBy m M rs ks) {b : Nat} {o : Int} {n al : Nat} {w : Bool}
     (ha : AccessOk m b o n al w) : AccessOk M b o n al w := by
   unfold AccessOk at ha ⊢
   split at ha
   · rename_i blk hb
     obtain ⟨blk', hb', e, hsz, -⟩ := h.2.1 b blk hb
-    obtain ⟨e1, e2, e3, -⟩ := block_but_data e
+    obtain ⟨e1, e2, e3, -⟩ := block_but e
     rw [hb']
     simp only [e1, e2, e3, hsz]
     exact ha
   · exact ha.elim
 
-theorem GrownUnder.parent (h : GrownUnder m M ctx rs ks) {q : Ptr} (hq : TallocParent m q) :
+theorem GrownBy.parent (h : GrownBy m M rs ks) {q : Ptr} (hq : TallocParent m q) :
     TallocParent M q := by
   rcases hq with rfl | ⟨b, blk, rfl, hb, hl, hk⟩
   · exact .inl rfl
   · obtain ⟨blk', hb', e, -⟩ := h.2.1 b blk hb
-    obtain ⟨e1, -, -, e4, -⟩ := block_but_data e
+    obtain ⟨e1, -, -, e4, -⟩ := block_but e
     exact .inr ⟨b, blk', rfl, hb', e1.trans hl, e4.trans hk⟩
 
 /-- A write inside one of the regions. -/
-theorem GrownUnder.wr_in (h : GrownUnder m M ctx rs ks) {b : Nat} {o o0 : Int} {n : Nat}
+theorem GrownBy.wr_in (h : GrownBy m M rs ks) {b : Nat} {o o0 : Int} {n : Nat}
     {bs : Array MByte} (hr : ((Ptr.obj b o0, n) : Ptr × Nat) ∈ rs) (h0 : o0 ≤ o)
-    (h1 : o + bs.size ≤ o0 + n) : GrownUnder m (wr M b o bs) ctx rs ks := by
+    (h1 : o + bs.size ≤ o0 + n) : GrownBy m (wr M b o bs) rs ks := by
   obtain ⟨hs, hk, hn⟩ := h
   refine ⟨by simpa using hs, fun i blk hb => ?_, fun i blk hi hni hb hl => ?_⟩
-  · obtain ⟨blk', hb', he, hsz, hj⟩ := hk i blk hb
+  · obtain ⟨blk', hb', he, hsz, hj, hp⟩ := hk i blk hb
     rw [wr_getElem?, hb']
     by_cases hc : 0 ≤ o ∧ b = i
     · rw [ite_eq_left hc]
-      refine ⟨{ blk' with data := write blk'.data o.toNat bs }, rfl, he, ?_, fun j hj' => ?_⟩
+      refine ⟨{ blk' with data := write blk'.data o.toNat bs }, rfl, he, ?_, fun j hj' => ?_, hp⟩
       · simpa only [Loop.size_write] using hsz
       · rw [Loop.write_get, ite_eq_right ?_]
         · exact hj j hj'
@@ -102,7 +106,7 @@ theorem GrownUnder.wr_in (h : GrownUnder m M ctx rs ks) {b : Nat} {o o0 : Int} {
           simp only [ApartAt, hc.2, ne_eq, not_true_eq_false, false_or] at this
           omega
     · rw [ite_eq_right hc]
-      exact ⟨blk', rfl, he, hsz, hj⟩
+      exact ⟨blk', rfl, he, hsz, hj, hp⟩
   · rw [wr_getElem?] at hb
     split at hb
     · cases hx : M.blocks[i]? with
@@ -113,79 +117,74 @@ theorem GrownUnder.wr_in (h : GrownUnder m M ctx rs ks) {b : Nat} {o o0 : Int} {
         exact hn i b0 hi hni hx hl
     · exact hn i blk hi hni hb hl
 
-/-- A write to a block made since. -/
-theorem GrownUnder.wr_new (h : GrownUnder m M ctx rs ks) {b : Nat} (hb : m.blocks.size ≤ b)
-    (o : Int) (bs : Array MByte) : GrownUnder m (wr M b o bs) ctx rs ks := by
-  obtain ⟨hs, hk, hn⟩ := h
-  refine ⟨by simpa using hs, fun i blk hb' => ?_, fun i blk hi hni hb' hl => ?_⟩
-  · obtain ⟨blk', hb1, rest⟩ := hk i blk hb'
-    have := (Array.getElem?_eq_some_iff.mp hb').1
-    exact ⟨blk', by rw [wr_getElem?, ite_eq_right (by omega)]; exact hb1, rest⟩
-  · rw [wr_getElem?] at hb'
-    split at hb'
-    · cases hx : M.blocks[i]? with
-      | none => rw [hx] at hb'; cases hb'
-      | some b0 =>
-        rw [hx] at hb'
-        cases hb'
-        exact hn i b0 hi hni hx hl
-    · exact hn i blk hi hni hb' hl
+/-- A change of the blocks made since alone. -/
+theorem GrownBy.new (h : GrownBy m M rs ks) (hs : M.blocks.size ≤ M'.blocks.size)
+    (hk : ∀ i, i < m.blocks.size → M'.blocks[i]? = M.blocks[i]?)
+    (hn : ∀ i blk, m.blocks.size ≤ i → i ∉ ks → M'.blocks[i]? = some blk → blk.live = true →
+      blk.kind = .talloc) : GrownBy m M' rs ks :=
+  ⟨by have := h.1; omega, fun i blk hb => by
+    rw [hk i (Array.getElem?_eq_some_iff.mp hb).1]
+    exact h.2.1 i blk hb, hn⟩
 
-/-- A block pushed: a talloc allocation under the parent or under a block
-made since. -/
-theorem GrownUnder.push (h : GrownUnder m M ctx rs ks) (x : Block)
-    (hx : x.live = true → x.kind = .talloc ∧
-      (x.parent = parentOf ctx ∨ ∃ j, x.parent = some j ∧ m.blocks.size ≤ j)) :
-    GrownUnder m { M with blocks := M.blocks.push x } ctx rs ks := by
-  obtain ⟨hs, hk, hn⟩ := h
-  refine ⟨by simp only [Array.size_push]; omega, fun i blk hb => ?_, fun i blk hi hni hb hl => ?_⟩
-  · obtain ⟨blk', hb1, rest⟩ := hk i blk hb
-    refine ⟨blk', ?_, rest⟩
-    have := (Array.getElem?_eq_some_iff.mp hb1).1
-    simp only [Array.getElem?_push, show ¬ i = M.blocks.size by omega, ite_false]
-    exact hb1
+/-- A write to a block made since. -/
+theorem GrownBy.wr_new (h : GrownBy m M rs ks) {b : Nat} (hb : m.blocks.size ≤ b)
+    (o : Int) (bs : Array MByte) : GrownBy m (wr M b o bs) rs ks := by
+  refine h.new (by simp) (fun i hi => by rw [wr_getElem?, ite_eq_right (by omega)])
+    fun i blk hi hni hb' hl => ?_
+  rw [wr_getElem?] at hb'
+  split at hb'
+  · cases hx : M.blocks[i]? with
+    | none => rw [hx] at hb'; cases hb'
+    | some b0 =>
+      rw [hx] at hb'
+      cases hb'
+      exact h.2.2 i b0 hi hni hx hl
+  · exact h.2.2 i blk hi hni hb' hl
+
+/-- A block pushed: a talloc allocation. -/
+theorem GrownBy.push (h : GrownBy m M rs ks) (x : Block) (hx : x.live = true → x.kind = .talloc) :
+    GrownBy m { M with blocks := M.blocks.push x } rs ks := by
+  have hs := h.1
+  refine h.new (by simp) (fun i hi => ?_) fun i blk hi hni hb hl => ?_
+  · simp only [Array.getElem?_push, show ¬ i = M.blocks.size by omega, ite_false]
   · simp only [Array.getElem?_push] at hb
     split at hb
     · cases hb
       exact hx hl
-    · exact hn i blk hi hni hb hl
+    · exact h.2.2 i blk hi hni hb hl
 
-/-- One call after another: the second allocated under the parent of the
-first or under a block made since, and wrote, of what the first call's
+/-- One call after another: the second wrote, of what the first call's
 caller has, only what the first may write. -/
-theorem GrownUnder.trans (h : GrownUnder m M ctx rs ks) {ctx' : Ptr} {rs' : List (Ptr × Nat)}
-    (h' : GrownUnder M M' ctx' rs') (hc : parentOf ctx' = parentOf ctx ∨
-      ∃ j, parentOf ctx' = some j ∧ m.blocks.size ≤ j)
+theorem GrownBy.trans (h : GrownBy m M rs ks) {rs' : List (Ptr × Nat)} (h' : GrownBy M M' rs')
     (hr : ∀ i j : Nat, i < m.blocks.size → (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) →
-      ∀ r ∈ rs', ApartAt (.obj i j) 1 r.1 r.2) : GrownUnder m M' ctx rs ks := by
+      ∀ r ∈ rs', ApartAt (.obj i j) 1 r.1 r.2) : GrownBy m M' rs ks := by
   obtain ⟨hs, hk, hn⟩ := h
   obtain ⟨hs', hk', hn'⟩ := h'
   refine ⟨by omega, fun i blk hb => ?_, fun i blk hi hni hb hl => ?_⟩
-  · obtain ⟨b1, h1, e1, z1, d1⟩ := hk i blk hb
-    obtain ⟨b2, h2, e2, z2, d2⟩ := hk' i b1 h1
+  · obtain ⟨b1, h1, e1, z1, d1, p1⟩ := hk i blk hb
+    obtain ⟨b2, h2, e2, z2, d2, p2⟩ := hk' i b1 h1
     have hi := (Array.getElem?_eq_some_iff.mp hb).1
-    refine ⟨b2, h2, ?_, z2.trans z1, fun j hj => (d2 j (hr i j hi hj)).trans (d1 j hj)⟩
-    obtain ⟨a1, a2, a3, a4, a5, a6⟩ := block_but_data e1
-    obtain ⟨c1, c2, c3, c4, c5, c6⟩ := block_but_data e2
-    cases blk
-    cases b1
-    cases b2
-    simp only at a1 a2 a3 a4 a5 a6 c1 c2 c3 c4 c5 c6
-    simp only [a1, a2, a3, a4, a5, a6, c1, c2, c3, c4, c5, c6]
+    refine ⟨b2, h2, ?_, z2.trans z1, fun j hj => (d2 j (hr i j hi hj)).trans (d1 j hj), ?_⟩
+    · obtain ⟨a1, a2, a3, a4, a5⟩ := block_but e1
+      obtain ⟨c1, c2, c3, c4, c5⟩ := block_but e2
+      cases blk
+      cases b1
+      cases b2
+      simp only at a1 a2 a3 a4 a5 c1 c2 c3 c4 c5
+      simp only [a1, a2, a3, a4, a5, c1, c2, c3, c4, c5]
+    · rcases p1 with p1 | p1
+      · rcases p2 with p2 | ⟨j, p2, hj⟩
+        · exact .inl (p2.trans p1)
+        · exact .inr ⟨j, p1 ▸ p2, by omega⟩
+      · exact .inr p1
   · by_cases hlt : i < M.blocks.size
     · obtain ⟨b2, h2, e2, -⟩ := hk' i _ (Array.getElem?_eq_getElem hlt)
       rw [hb] at h2
       cases h2
-      obtain ⟨c1, -, -, c4, -, c6⟩ := block_but_data e2
-      rw [c4, c6]
+      obtain ⟨c1, -, -, c4, -⟩ := block_but e2
+      rw [c4]
       exact hn i _ hi hni (Array.getElem?_eq_getElem hlt) (c1 ▸ hl)
-    · obtain ⟨k1, p1⟩ := hn' i blk (by omega) (List.not_mem_nil) hb hl
-      refine ⟨k1, ?_⟩
-      rcases p1 with p1 | ⟨j, p1, hj⟩
-      · rcases hc with hc | ⟨j, hc, hj⟩
-        · exact .inl (p1.trans hc)
-        · exact .inr ⟨j, p1.trans hc, hj⟩
-      · exact .inr ⟨j, p1, by omega⟩
+    · exact hn' i blk (by omega) (List.not_mem_nil) hb hl
 
 end
 
@@ -200,9 +199,9 @@ structure Room (m : Mem) (bs : Nat) (os : Int) (b : Nat) (o : Int) (n : Nat) : P
 
 /-- Where a reader stands: the frame so far, the cursor `pos` bytes into
 the text, and the text, `s`, as it is by now. -/
-structure At (m M : Mem) (ctx : Ptr) (rs : List (Ptr × Nat)) (ks : List Nat) (bs : Nat) (os : Int)
+structure At (m M : Mem) (rs : List (Ptr × Nat)) (ks : List Nat) (bs : Nat) (os : Int)
     (b : Nat) (o : Int) (s : List Aeneas.Std.U8) (pos : Nat) : Prop where
-  grown : GrownUnder m M ctx rs ks
+  grown : GrownBy m M rs ks
   room : Room M bs os b o s.length
   src : FieldIs M (.obj bs os) 0 Ptr (.obj b (o + (pos : Int)))
   text : Region M (.obj b o) (s ++ [⟨0⟩])
@@ -211,7 +210,7 @@ structure At (m M : Mem) (ctx : Ptr) (rs : List (Ptr × Nat)) (ks : List Nat) (b
   textIn : ((Ptr.obj b o, s.length) : Ptr × Nat) ∈ rs
 
 section
-variable {m M M' : Mem} {ctx : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {bs : Nat} {os : Int}
+variable {m M M' : Mem} {rs : List (Ptr × Nat)} {ks : List Nat} {bs : Nat} {os : Int}
   {b : Nat} {o : Int} {s : List Aeneas.Std.U8} {pos : Nat}
 
 theorem Room.wr {n : Nat} (h : Room M bs os b o n) (b' : Nat) (o' : Int) (x : Array MByte) :
@@ -219,22 +218,22 @@ theorem Room.wr {n : Nat} (h : Room M bs os b o n) (b' : Nat) (o' : Int) (x : Ar
   ⟨(accessOk_wr _ _ _ _ _ _ _ _ _).mpr h.src, (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h.text, h.apart⟩
 
 /-- `*src`. -/
-theorem At.load (h : At m M ctx rs ks bs os b o s pos) :
+theorem At.load (h : At m M rs ks bs os b o s pos) :
     (Mem.load Ptr (.obj bs os)).run M = .ok (.obj b (o + (pos : Int)), M) :=
   (fieldIs_zero.mp h.src).2
 
 /-- `**src`. -/
-theorem At.char (h : At m M ctx rs ks bs os b o s pos) :
+theorem At.char (h : At m M rs ks bs os b o s pos) :
     (Mem.load I8 (.obj b (o + (pos : Int)))).run M = .ok (Loop.cI8 (Loop.cat s pos), M) :=
   Loop.walk_load h.text (fun _ _ => rfl) pos h.le
 
 /-- A byte of the text, at any place up to its NUL. -/
-theorem At.char_at (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.length) :
+theorem At.char_at (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.length) :
     (Mem.load I8 (.obj b (o + (k : Int)))).run M = .ok (Loop.cI8 (Loop.cat s k), M) :=
   Loop.walk_load h.text (fun _ _ => rfl) k hk
 
 /-- A pointer into the text, moved on. -/
-theorem At.add (h : At m M ctx rs ks bs os b o s pos) {k d : Nat} (hk : k + d ≤ s.length + 1) :
+theorem At.add (h : At m M rs ks bs os b o s pos) {k d : Nat} (hk : k + d ≤ s.length + 1) :
     (Ptr.add (.obj b (o + (k : Int))) 1 (d : Int)).run M =
       .ok (.obj b (o + ((k + d : Nat) : Int)), M) := by
   obtain ⟨b1, o1, blk, he, hb, hl, h0, hsz, -⟩ := h.text
@@ -250,9 +249,9 @@ theorem At.add (h : At m M ctx rs ks bs os b o s pos) {k d : Nat} (hk : k + d �
   omega
 
 /-- `*src = p`, for a pointer `p` into the text. -/
-theorem At.move (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.length) :
+theorem At.move (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.length) :
     ∃ M', (Mem.store (.obj bs os) (Ptr.obj b (o + (k : Int)))).run M = .ok ((), M') ∧
-      At m M' ctx rs ks bs os b o s k ∧ M' = wr M bs os (CVal.encode (Ptr.obj b (o + (k : Int)))) := by
+      At m M' rs ks bs os b o s k ∧ M' = wr M bs os (CVal.encode (Ptr.obj b (o + (k : Int)))) := by
   have h8 : (CVal.encode (Ptr.obj b (o + (k : Int)))).size = 8 := CStr.size_encode_ptr _
   refine ⟨_, ?_, ?_, rfl⟩
   · rw [run_store_if _ _ _ _ rfl, ite_eq_left]
@@ -268,9 +267,9 @@ theorem At.move (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k ≤ s.l
     omega
 
 /-- `**src = 0`, before the text's end: the text with a NUL there. -/
-theorem At.nul (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k < s.length) :
+theorem At.nul (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k < s.length) :
     ∃ M', (Mem.store (.obj b (o + (k : Int))) (⟨0#8⟩ : I8)).run M = .ok ((), M') ∧
-      At m M' ctx rs ks bs os b o (s.set k ⟨0⟩) pos ∧
+      At m M' rs ks bs os b o (s.set k ⟨0⟩) pos ∧
       M' = wr M b (o + (k : Int)) (CVal.encode (⟨0#8⟩ : I8)) := by
   have he : CVal.encode (⟨0#8⟩ : I8) = (([⟨0⟩] : List Aeneas.Std.U8).map byte).toArray := by decide
   have h1 : (CVal.encode (⟨0#8⟩ : I8)).size = 1 := by decide
@@ -302,11 +301,11 @@ theorem At.nul (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k < s.leng
 
 /-- A write to the slot `.obj bd od` of `n` bytes, which lies apart from
 the cursor and the text. -/
-theorem At.wr_slot (h : At m M ctx rs ks bs os b o s pos) {bd : Nat} {od o' : Int} {n : Nat}
+theorem At.wr_slot (h : At m M rs ks bs os b o s pos) {bd : Nat} {od o' : Int} {n : Nat}
     {x : Array MByte} (hr : ((Ptr.obj bd od, n) : Ptr × Nat) ∈ rs ∨ m.blocks.size ≤ bd)
     (hs : ApartAt (.obj bd od) n (.obj bs os) 8)
     (ht : ApartAt (.obj bd od) n (.obj b o) (s.length + 1)) (h0 : od ≤ o')
-    (h1 : o' + x.size ≤ od + n) : At m (wr M bd o' x) ctx rs ks bs os b o s pos := by
+    (h1 : o' + x.size ≤ od + n) : At m (wr M bd o' x) rs ks bs os b o s pos := by
   simp only [ApartAt] at hs ht
   refine ⟨?_, h.room.wr _ _ _, fieldIs_wr_apart h.src ?_, region_wr_apart h.text ?_, h.le,
     h.srcIn, h.textIn⟩
@@ -319,28 +318,28 @@ theorem At.wr_slot (h : At m M ctx rs ks bs os b o s pos) {bd : Nat} {od o' : In
     omega
 
 /-- Through a callee that leaves every block of the memory as it was. -/
-theorem At.same (h : At m M ctx rs ks bs os b o s pos) (hU : Unchanged M M') :
-    At m M' ctx rs ks bs os b o s pos := by
+theorem At.same (h : At m M rs ks bs os b o s pos) (hU : Unchanged M M') :
+    At m M' rs ks bs os b o s pos := by
   have hf : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [hU.2.1 i hi]
     simp [hi]
-  have hg : GrownUnder M M' ctx [] :=
+  have hg : GrownBy M M' [] :=
     ⟨hU.1, fun i blk hb => ⟨blk, by
-        rw [hf i (Array.getElem?_eq_some_iff.mp hb).1]; exact hb, rfl, rfl, fun _ _ => rfl⟩,
+        rw [hf i (Array.getElem?_eq_some_iff.mp hb).1]; exact hb, rfl, rfl, fun _ _ => rfl,
+          .inl rfl⟩,
       fun i blk hi _ hb hl => by
         obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
         rw [hU.2.2 i hlt hi] at hl
         cases hl⟩
-  exact ⟨h.grown.trans hg (.inl rfl) (fun _ _ _ _ r hr => absurd hr List.not_mem_nil),
+  exact ⟨h.grown.trans hg (fun _ _ _ _ r hr => absurd hr List.not_mem_nil),
     ⟨hg.access h.room.src, hg.access h.room.text, h.room.apart⟩,
     fieldIs_local (hf _ (accessOk_lt h.room.src)) h.src, region_frame h.text hf, h.le, h.srcIn,
     h.textIn⟩
 
 /-- A block pushed: a talloc allocation of the call's. -/
-theorem At.push (h : At m M ctx rs ks bs os b o s pos) (x : Block)
-    (hx : x.live = true → x.kind = .talloc ∧
-      (x.parent = parentOf ctx ∨ ∃ j, x.parent = some j ∧ m.blocks.size ≤ j)) :
-    At m { M with blocks := M.blocks.push x } ctx rs ks bs os b o s pos := by
+theorem At.push (h : At m M rs ks bs os b o s pos) (x : Block)
+    (hx : x.live = true → x.kind = .talloc) :
+    At m { M with blocks := M.blocks.push x } rs ks bs os b o s pos := by
   have hf : ∀ i, i < M.blocks.size →
       ({ M with blocks := M.blocks.push x } : Mem).blocks[i]? = M.blocks[i]? := fun i hi => by
     simp only [Array.getElem?_push, show ¬ i = M.blocks.size by omega, ite_false]
@@ -360,12 +359,13 @@ theorem takeWhile_same {p : Aeneas.Std.U8 → Bool} {l : List Aeneas.Std.U8}
 /-- `talloc_strndup (ctx, start, *src - start)`, for `start` a place in the
 text before the cursor, with no NUL between them: the bytes between in a
 new allocation under `ctx`. -/
-theorem At.strndup (h : At m M ctx rs ks bs os b o s pos) (hc : TallocParent M ctx) {k : Nat}
+theorem At.strndup (h : At m M rs ks bs os b o s pos) {ctx : Ptr} (hc : TallocParent M ctx)
+    {k : Nat}
     (hk : k ≤ pos) (hnul : ∀ x ∈ (s.drop k).take (pos - k), x ≠ 0#u8)
     (hs : s.length + 2 < Mem.allocLimit) {n : U64} (hn : n.toNat = pos - k) :
     ∃ M', (Talloc.ta_xstrndup ctx (.obj b (o + (k : Int))) n).run M =
         .ok (.obj M.blocks.size 0, M') ∧
-      At m M' ctx rs ks bs os b o s pos ∧ M'.blocks.size = M.blocks.size + 1 ∧
+      At m M' rs ks bs os b o s pos ∧ M'.blocks.size = M.blocks.size + 1 ∧
       Region M' (.obj M.blocks.size 0) ((s.drop k).take (pos - k) ++ [⟨0⟩]) := by
   have hle := h.le
   have hr : Region M (.obj b (o + (k : Int))) ((s ++ [(⟨0⟩ : Aeneas.Std.U8)]).drop k) :=
@@ -377,7 +377,7 @@ theorem At.strndup (h : At m M ctx rs ks bs os b o s pos) (hc : TallocParent M c
     exact takeWhile_same fun x hx => by simpa using hnul x hx
   have hrun := run_ta_xstrndup hc hr (n := n) (by simp; omega) (by simp; omega)
   rw [hcut] at hrun
-  refine ⟨_, hrun, h.push _ (fun _ => ⟨rfl, .inl rfl⟩), by simp, ?_⟩
+  refine ⟨_, hrun, h.push _ (fun _ => rfl), by simp, ?_⟩
   refine ⟨_, 0, _, rfl, Array.getElem?_push_size, rfl, Int.le_refl _, by simp, fun i hi => ?_⟩
   simp only [Int.toNat_zero, Nat.zero_add, List.getElem?_toArray, List.getElem?_map,
     List.getElem?_eq_getElem hi, Option.map_some]
@@ -396,18 +396,19 @@ def Stays {α : Type} (R : Mem → Ptr → α → Prop) (n al : Nat) (X : Nat �
 
 /-- What the theorem of a reader says of its return, from the cursor `pos`
 bytes into the text `s` at `.obj b o`: the port returns the same number,
-0 or -1; the call wrote only the cursor, the `n` bytes at `dst` and the
-text's bytes, and what it made hangs off `ta_parent`; the cursor is where
+0 or -1; the call wrote only the cursor, the `n` bytes at `dst`, the
+text's bytes and the regions `es`, and what it made are talloc
+allocations; the cursor is where
 the port's position is, not before `pos`, and the text is the port's, as
 long as it was and the same up to `pos`. Where the number is 0, the value
 read is at `dst` and stays there. Where it is -1, `dst` holds nothing to
 speak of (`json.h`: "`*dst` is invalid"). -/
-def Gives {α : Type} (R : Mem → Ptr → α → Prop) (n al : Nat) (m : Mem) (ta_parent dst src : Ptr)
-    (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (pos : Aeneas.Std.Usize) (r : I32)
-    (m' : Mem) (y : Aeneas.Std.I32 × α × Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.Usize) :
+def Gives {α : Type} (R : Mem → Ptr → α → Prop) (n al : Nat) (m : Mem) (dst src : Ptr)
+    (b : Nat) (o : Int) (s : Aeneas.Std.Slice Aeneas.Std.U8) (pos : Aeneas.Std.Usize)
+    (es : List (Ptr × Nat)) (r : I32) (m' : Mem) (y : Aeneas.Std.I32 × α × Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.Usize) :
     Prop :=
   y.1 = i32 r ∧ (r = 0 ∨ r = SInt.ofInt 32 (-1)) ∧
-  GrownUnder m m' ta_parent [(src, 8), (dst, n), (.obj b o, s.length)] ∧
+  GrownBy m m' ((src, 8) :: (dst, n) :: (.obj b o, s.length) :: es) ∧
   FieldIs m' src 0 Ptr (.obj b (o + (y.2.2.2.val : Int))) ∧ IsCStr m' (.obj b o) y.2.2.1 ∧
   y.2.2.1.length = s.length ∧ pos.val ≤ y.2.2.2.val ∧ y.2.2.2.val ≤ s.length ∧
   y.2.2.1.val.take pos.val = s.val.take pos.val ∧

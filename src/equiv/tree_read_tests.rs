@@ -97,7 +97,7 @@ fn the_statement_takes_room_for_the_node_a_text_and_its_cursor() {
         "(h_dst : Equiv.Host.Writable m dst 16 8)",
         "(h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1)",
         "(h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1))",
-        "Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_n (fun _ => True))) 16 8 m up dst src",
+        "Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_n (fun _ => True))) 16 8 m dst src",
         "(fun fuel => M.read fuel up dst src) m",
         "(r.read v_dst s_src pos_src) := by\n  TACTIC\n",
     ] {

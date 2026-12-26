@@ -16,21 +16,21 @@ shape; the generator gives them the hypotheses' names.
 namespace Equiv.Read
 open Achates Equiv.Tree
 
-variable {m : Mem} {M M' : Mem} {ctx : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {bs : Nat} {os : Int}
+variable {m : Mem} {M M' : Mem} {rs : List (Ptr × Nat)} {ks : List Nat} {bs : Nat} {os : Int}
   {b : Nat} {o : Int} {s : List Aeneas.Std.U8} {pos : Nat} {bd : Nat} {od : Int}
 
 /-! ## The node written -/
 
 /-- `dst->format = t; dst->u.string = q;`: the node's two members, and
 every block but the node's as it was. -/
-theorem At.put (h : At m M ctx rs ks bs os b o s pos) (hd : AccessOk M bd od 16 8 true)
+theorem At.put (h : At m M rs ks bs os b o s pos) (hd : AccessOk M bd od 16 8 true)
     (hr : ((Ptr.obj bd od, 16) : Ptr × Nat) ∈ rs ∨ m.blocks.size ≤ bd)
     (hs : ApartAt (.obj bd od) 16 (.obj bs os) 8)
     (ht : ApartAt (.obj bd od) 16 (.obj b o) (s.length + 1)) (t : U32) (c : Nat) (x : Int) :
     (Ptr.add (.obj bd od) 1 8).run M = .ok (.obj bd (od + 8), M) ∧
     ∃ M1, (Mem.store (.obj bd (od + 8)) t).run M = .ok ((), M1) ∧
       ∃ M2, (Mem.store (.obj bd od) (Ptr.obj c x)).run M1 = .ok ((), M2) ∧
-        At m M2 ctx rs ks bs os b o s pos ∧ FieldIs M2 (.obj bd od) 8 U32 t ∧
+        At m M2 rs ks bs os b o s pos ∧ FieldIs M2 (.obj bd od) 8 U32 t ∧
         FieldIs M2 (.obj bd od) 0 Ptr (.obj c x) ∧ AccessOk M2 bd od 16 8 true ∧
         ∀ i, i ≠ bd → M2.blocks[i]? = M.blocks[i]? := by
   have h4 : (CVal.encode t).size = 4 := CStr.size_encode_uint _
@@ -69,7 +69,7 @@ theorem At.put (h : At m M ctx rs ks bs os b o s pos) (hd : AccessOk M bd od 16 
     rw [wr_getElem?, ite_eq_right (fun h => hi h.2.symm), wr_getElem?, ite_eq_right (fun h => hi h.2.symm)]
 
 /-- `*src - start`, for `start` a place in the text before the cursor. -/
-theorem At.diff (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k ≤ pos)
+theorem At.diff (h : At m M rs ks bs os b o s pos) {k : Nat} (hk : k ≤ pos)
     (hs : s.length + 2 < Mem.allocLimit) :
     ∃ d : I64, (Ptr.diff (.obj b (o + (pos : Int))) (.obj b (o + (k : Int))) 1).run M = .ok (d, M) ∧
       (SInt.toU 64 d).toNat = pos - k := by
@@ -86,12 +86,12 @@ theorem At.diff (h : At m M ctx rs ks bs os b o s pos) {k : Nat} (hk : k ≤ pos
 
 /-- A reader's return of 0, from where it stands: the value stays. -/
 theorem At.gives {α : Type} {R : Mem → Ptr → α → Prop} {S S' : Aeneas.Std.Slice Aeneas.Std.U8}
-    {pos0 pos' : Aeneas.Std.Usize} {n : Nat} {v : α}
-    (h : At m M ctx [(.obj bs os, 8), (.obj bd od, n), (.obj b o, S.length)] [] bs os b o S'.val
+    {pos0 pos' : Aeneas.Std.Usize} {n : Nat} {v : α} {es : List (Ptr × Nat)}
+    (h : At m M ((.obj bs os, 8) :: (.obj bd od, n) :: (.obj b o, S.length) :: es) [] bs os b o S'.val
       pos'.val) (hd : AccessOk M bd od n 8 true) (hl : S'.length = S.length)
     (h0 : pos0.val ≤ pos'.val) (hp : S'.val.take pos0.val = S.val.take pos0.val)
     (hv : Stays R n 8 (fun j => j < m.blocks.size) b o pos'.val M (.obj bd od) v) :
-    Gives R n 8 m ctx (.obj bd od) (.obj bs os) b o S pos0 0 M (0#i32, v, S', pos') := by
+    Gives R n 8 m (.obj bd od) (.obj bs os) b o S pos0 es 0 M (0#i32, v, S', pos') := by
   have hle := h.le
   have ht : AccessOk M b o pos'.val 1 true := by
     have := h.room.text
@@ -104,11 +104,11 @@ theorem At.gives {α : Type} {R : Mem → Ptr → α → Prop} {S S' : Aeneas.St
 
 /-- A reader's return of -1. -/
 theorem At.gives_none {α : Type} {R : Mem → Ptr → α → Prop} {S S' : Aeneas.Std.Slice Aeneas.Std.U8}
-    {pos0 pos' : Aeneas.Std.Usize} {n al : Nat} {v : α}
-    (h : At m M ctx [(.obj bs os, 8), (.obj bd od, n), (.obj b o, S.length)] [] bs os b o S'.val
+    {pos0 pos' : Aeneas.Std.Usize} {n al : Nat} {v : α} {es : List (Ptr × Nat)}
+    (h : At m M ((.obj bs os, 8) :: (.obj bd od, n) :: (.obj b o, S.length) :: es) [] bs os b o S'.val
       pos'.val) (hl : S'.length = S.length)
     (h0 : pos0.val ≤ pos'.val) (hp : S'.val.take pos0.val = S.val.take pos0.val) :
-    Gives R n al m ctx (.obj bd od) (.obj bs os) b o S pos0 (SInt.ofInt 32 (-1)) M
+    Gives R n al m (.obj bd od) (.obj bs os) b o S pos0 es (SInt.ofInt 32 (-1)) M
       ((-1)#i32, v, S', pos') :=
   ⟨rfl, .inr rfl, h.grown, h.src, h.text, hl, h0, Nat.le_trans h.le (Nat.le_of_eq hl), hp,
     fun h => absurd h (by decide)⟩
@@ -275,10 +275,10 @@ macro "read_run " h:ident test:ident x:term:max f:ident : tactic => do
   `(tactic| (
   sim_norm
   refine Equiv.Sim.loop_both (rf := fun p => $f s p)
-    (fun _ M (p : Aeneas.Std.Usize) => Equiv.Read.At m M ctx rs [] bs os b o s.val p.val ∧
+    (fun _ M (p : Aeneas.Std.Usize) => Equiv.Read.At m M rs [] bs os b o s.val p.val ∧
       Equiv.Read.Run $test $x s.val pos.val p.val)
     (fun p => s.val.length + 1 - p.val)
-    (fun _ M (p : Aeneas.Std.Usize) => Equiv.Read.At m M ctx rs [] bs os b o s.val p.val ∧
+    (fun _ M (p : Aeneas.Std.Usize) => Equiv.Read.At m M rs [] bs os b o s.val p.val ∧
       Equiv.Read.Run $test $x s.val pos.val p.val)
     ⟨hA, Equiv.Read.Run.nil _ _ _ _⟩ ?_ ?_
   · clear hA
@@ -446,9 +446,9 @@ macro "sim_read_name " f:ident l0:ident l1:ident &"parent" hp:ident &"slot" hd:i
   obtain ⟨bd, od, rfl, h_slot⟩ := $hd
   have hds := $hds
   have hdt := $hdt
-  have hA : Equiv.Read.At m m ctx [(.obj bs os, 8), (.obj bd od, 16), (.obj b o, s.length)] [] bs os
+  have hA : Equiv.Read.At m m [(.obj bs os, 8), (.obj bd od, 16), (.obj b o, s.length)] [] bs os
       b o s.val pos.val :=
-    ⟨Equiv.Read.grown_refl _ _ _, ⟨h_cur, h_text, $ha⟩, $hsrc, $hstr, $hpos,
+    ⟨Equiv.Read.grown_refl _ _, ⟨h_cur, h_text, $ha⟩, $hsrc, $hstr, $hpos,
       .head _, .tail _ (.tail _ (.head _))⟩
   have hin : ((Achates.Ptr.obj bd od, 16) : Achates.Ptr × Nat) ∈
       [(.obj bs os, 8), (.obj bd od, 16), ((.obj b o : Achates.Ptr), s.length)] :=

@@ -118,8 +118,8 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> String {
          (h_{s}_apart : Equiv.ApartAt {s} 8 {text} (s_{s}.length + 1)) \
          (h_{d}_{s} : Equiv.ApartAt {d} {size} {s} 8) \
          (h_{d}_text : Equiv.ApartAt {d} {size} {text} (s_{s}.length + 1)) :\n    \
-         Equiv.Equal (Equiv.Read.Gives ({holds}) {size} {align} m {p} {d} {s} b_{s} o_{s} \
-         s_{s} pos_{s})\n      \
+         Equiv.Equal (Equiv.Read.Gives ({holds}) {size} {align} m {d} {s} b_{s} o_{s} \
+         s_{s} pos_{s} [])\n      \
          (fun fuel => {c} fuel {p} {d} {s}) m\n      \
          ({r} v_{d} s_{s} pos_{s}) := by\n  TACTIC\n",
         holds = tree_make::holds(tree, &n.ns),
