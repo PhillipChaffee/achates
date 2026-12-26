@@ -156,6 +156,10 @@ theorem byte_eq_test (x u : Aeneas.Std.U8) (c : I32) (h : c.bv = u.bv.setWidth 3
     (UInt.toS 32 (Loop.cU8 x) == c) = true ↔ x = u := by
   rw [byte_test x u c h, decide_eq_true_iff]
 
+/-- The members of the tuples in the goal, with its `have`s as they are. -/
+macro "sim_proj" : tactic =>
+  `(tactic| dsimp (config := { zeta := false, zetaHave := false }) only)
+
 set_option hygiene false in
 /-- `name[i]`, for a position `i` with `h0 : 0 ≤ i` and `hl : i < name.len`:
 the byte C loads, and the port's. `hr` is the name's bytes in the caller's
@@ -563,6 +567,14 @@ theorem ElemIs.static {m0 m : Mem} {b j : Nat} {blk : Block} {p : Ptr}
   rw [e]
   exact hv
 
+/-- The elements `l` of a static array, by the array's bytes. -/
+theorem ElemIs.table {m0 m : Mem} {b : Nat} {blk : Block} {l : List (Nat × Ptr)}
+    (h0 : m0.blocks[b]? = some blk) (hx : Extends m0 m)
+    (h : (blk.live = true ∧ blk.align % 8 = 0) ∧ ∀ x ∈ l, 8 * x.1 + 8 ≤ blk.data.size ∧
+      CVal.decode (blk.data.extract (8 * x.1) (8 * x.1 + 8)) = .ok x.2) :
+    ∀ j p, (j, p) ∈ l → ElemIs m (.obj b 0) j p := fun j p hj =>
+  .static h0 hx h.1.1 (h.2 _ hj).1 h.1.2 (h.2 _ hj).2
+
 /-- C's table of the suffixes for the hearing impaired holds the port's. -/
 def SufTable (M : Mem) (t : Ptr) : Prop :=
   (∃ p, ElemIs M t 0 p ∧ IsCStr M p sdh) ∧ (∃ p, ElemIs M t 1 p ∧ IsCStr M p hi) ∧
@@ -596,5 +608,370 @@ theorem suffix_flags_eq (tag : Aeneas.Std.Slice Aeneas.Std.U8) :
   cases b <;>
     simp only [ite_true, ite_false, Bool.false_eq_true, Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc,
       h4, s2, s5, s6]
+
+/-- What the function reads of its static objects. -/
+structure LangStatics (M : Mem) (t f d : Ptr) : Prop where
+  table : SufTable M t
+  forced : IsCStr M f forced
+  dflt : IsCStr M d dflt
+
+/-! ## The loop over the suffixes -/
+
+/-- The function's memory where `tag` holds the tag at `p`. -/
+def TagMem (init : Achates.M Unit) (m : Mem) (lang flags : Ptr) (v : Agg)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (p : Ptr) (len : U64) (x : U32) (M : Mem) : Prop :=
+  ∃ mb, St (Wrote m 7 [(lang, 4), (flags, 4)] mb) m.blocks.size [aggS v, bstrS (some p) (some len),
+      rawS 16 8, cellS (flags = .null) U32 x, rawS 16 8, rawS 16 8, rawS 16 8] M ∧
+    Outs init mb lang flags v s (SInt.ofInt 32 (-1)) x
+
+theorem TagMem.done {init : Achates.M Unit} {m M : Mem} {lang flags p : Ptr} {v : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {len : U64} {x : U32}
+    (h : TagMem init m lang flags v s p len x M) : GuessMem init m lang flags v s x M := by
+  obtain ⟨mb, hS, hO⟩ := h
+  exact ⟨mb, hS.forget (j := 1) rfl, hO⟩
+
+/-- The local `tag`, read whole and as its two members again. -/
+theorem TagMem.load {init : Achates.M Unit} {m M : Mem} {lang flags p : Ptr} {a : Agg}
+    {s tag : Aeneas.Std.Slice Aeneas.Std.U8} {len : U64} {x : U32}
+    (h : TagMem init m lang flags a s p len x M)
+    (ht : ∀ (mb : Mem) (v : Agg), IsBstr mb a s → v.bytes.size = 16 → Agg.get Ptr v 0 = .ok p →
+      Agg.get U64 v 8 = .ok len → IsBstr mb v tag) :
+    ∃ v M', (Mem.loadAgg (.obj (m.blocks.size + 1) 0) 16 8).run M = .ok (v, M') ∧
+      TagMem init m lang flags a s p len x M' ∧ IsBstr M' v tag := by
+  obtain ⟨mb, hS, hO⟩ := h
+  obtain ⟨v, M', hr, hS', hsz, hp, hn⟩ := hS.loadAgg_bstr (j := 1) rfl
+  refine ⟨v, M', hr, ⟨mb, ?_, hO⟩, hS'.bstr (ht mb v hO.text hsz hp hn)⟩
+  exact hS'.retype (j := 1) rfl fun _ _ ⟨hl, hro, hal, hs, he⟩ => ⟨hl, hro, hal, hs,
+    fun _ h => by cases h; rw [he]; exact hp, fun _ h => by cases h; rw [he]; exact hn⟩
+
+theorem TagMem.call {init : Achates.M Unit} {m M M' : Mem} {lang flags p : Ptr} {v : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {len : U64} {x : U32}
+    (h : TagMem init m lang flags v s p len x M) (hU : Unchanged M M') :
+    TagMem init m lang flags v s p len x M' := by
+  obtain ⟨mb, hS, hO⟩ := h
+  exact ⟨mb, hS.call hU, hO⟩
+
+theorem TagMem.ready {init : Achates.M Unit} {m M : Mem} {lang flags p : Ptr} {v : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {len : U64} {x : U32}
+    (h : TagMem init m lang flags v s p len x M) : StaticsReady init M := by
+  obtain ⟨mb, hS, hO⟩ := h
+  exact hS.statics hO.ready
+
+/-- `*f |= y`. -/
+theorem TagMem.flag {init : Achates.M Unit} {m M : Mem} {lang flags p f : Ptr} {v : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {len : U64} {x : U32}
+    (h : TagMem init m lang flags v s p len x M) (hA : OutsApart init lang flags v)
+    (hf : f = if flags = .null then .obj (m.blocks.size + 3) 0 else flags) :
+    (Mem.load U32 f).run M = .ok (x, M) ∧ ∀ y : U32, ∃ M', (Mem.store f y).run M = .ok ((), M') ∧
+      TagMem init m lang flags v s p len y M' := by
+  obtain ⟨mb, hS, hO⟩ := h
+  refine ⟨hS.load_cell (j := 3) rfl rfl hf hO.flagIs (Loop.decode_encode_uint (by decide) _),
+    fun y => ?_⟩
+  obtain ⟨M', mb', hr, hS', hc, hP⟩ := hS.store_cell (j := 3) y rfl rfl rfl hf hO.flagIs
+    (fun _ => CStr.size_encode_uint _) (List.Mem.tail _ (List.Mem.head _))
+    (Loop.decode_encode_uint (by decide) _) rfl
+  exact ⟨M', hr, mb', hS', hO.flag hA hc hP⟩
+
+/-- `matched` and the flags after some of the tests, against the port's
+flags so far. -/
+def FlagsIs (x : U32) (matched : Bool) (y : U32) (found : Aeneas.Std.U32) : Prop :=
+  matched = (found != 0#u32) ∧ y = UInt.bor x ⟨found.bv⟩
+
+/-- The byte after position `i` of a view. -/
+theorem St.add_next {W : Mem → Prop} {m M : Mem} {k : Nat} {fr : List Slot} [Quiet W m]
+    (hS : St W k fr M) {b : Nat} {o i : Int} {bs : List Aeneas.Std.U8}
+    (hr : Region m (.obj b o) bs) (h0 : 0 ≤ i) (h1 : i < bs.length) :
+    (Ptr.add (.obj b (o + i)) 1 (SInt.toInt (1 : I32))).run M = .ok (.obj b (o + i + 1), M) := by
+  have hd := Loop.region_drop hr i.toNat (by omega)
+  have e : o + (i.toNat : Int) = o + i := by omega
+  rw [e] at hd
+  exact hS.add_view hd (i := 1) (by decide) (by rw [List.length_drop]; omega)
+
+/-- Round `j` of C's loop over the suffixes, against the port's test. -/
+theorem SufTable.round {M : Mem} {t : Ptr} (h : SufTable M t)
+    (tag : Aeneas.Std.Slice Aeneas.Std.U8) {j : Nat} (hj : j < 3) :
+    ∃ p s, ElemIs M t j p ∧ IsCStr M p s ∧
+      hearingFrom tag j = orTag tag s (hearingFrom tag (j + 1)) := by
+  obtain ⟨⟨p0, h0, s0⟩, ⟨p1, h1, s1⟩, p2, h2, s2⟩ := h
+  obtain rfl | rfl | rfl : j = 0 ∨ j = 1 ∨ j = 2 := by omega
+  · exact ⟨p0, _, h0, s0, rfl⟩
+  · exact ⟨p1, _, h1, s1, rfl⟩
+  · exact ⟨p2, _, h2, s2, rfl⟩
+
+theorem suf_test {n : I32} {j : Nat} (h : SInt.toInt n = j) :
+    (!decide (SInt.toU 64 n < (3 : U64))) = true ↔ ¬ j < 3 := by
+  have h1 : SInt.toU 64 n = UInt.ofNat 64 (SInt.toInt n).toNat :=
+    Loop.toU64_cI32 (i32 n) (by show 0 ≤ SInt.toInt n; omega)
+  have hb := (i32 n).hmax
+  have h4 : (i32 n).val = SInt.toInt n := rfl
+  simp only [Aeneas.Std.IScalarTy.numBits] at hb
+  rw [Bool.not_eq_true', decide_eq_false_iff_not, h1]
+  refine not_congr ?_
+  show (UInt.ofNat 64 (SInt.toInt n).toNat).toNat < 3 ↔ _
+  rw [uint64_toNat (by omega)]
+  omega
+
+theorem bor_zero (x : U32) : x = UInt.bor x ⟨(0#u32 : Aeneas.Std.U32).bv⟩ := by
+  cases x with
+  | mk x => exact congrArg UInt.mk (BitVec.or_zero (x := x)).symm
+
+theorem FlagsIs.none (x : U32) : FlagsIs x false x 0#u32 := ⟨rfl, bor_zero x⟩
+
+/-- C's loop over the suffixes at the head of round `j`. -/
+def SufInv (G : U32 → Mem → Prop) (x : U32) (s : Bool × I32) (M : Mem) (j : Nat) : Prop :=
+  j ≤ 3 ∧ s.1 = false ∧ SInt.toInt s.2 = j ∧ G x M
+
+/-- After that loop, where the port's test gave `b`. -/
+def SufEnd (G : U32 → Mem → Prop) (x : U32) (s : Bool × I32) (M : Mem) (b : Bool) : Prop :=
+  ∃ y, FlagsIs x s.1 y (if b = true then 4#u32 else 0#u32) ∧ G y M
+
+/-- `!(r != 0)`, the result of a comparison that is 0. -/
+theorem same_test (r : I32) : (!(r != (0 : I32))) = true ↔ i32 r = 0#i32 := by
+  rw [Bool.not_eq_true', bne_eq_false_iff_eq]
+  constructor
+  · rintro rfl
+    rfl
+  · intro h
+    cases r
+    exact congrArg SInt.mk (congrArg Aeneas.Std.IScalar.bv h)
+
+theorem same_test' (r : I32) : ¬ (!(r != (0 : I32))) = true ↔ ¬ i32 r = 0#i32 :=
+  not_congr (same_test r)
+
+/-- `*f |= y` against the port's flags. -/
+theorem FlagsIs.add {x y : U32} {b : Bool} {found c : Aeneas.Std.U32} (h : FlagsIs x b y found)
+    (hc : c.bv ≠ 0#32) : FlagsIs x true (UInt.bor y ⟨c.bv⟩) (found ||| c) := by
+  obtain ⟨-, rfl⟩ := h
+  refine ⟨?_, ?_⟩
+  · refine (bne_iff_ne.mpr fun h0 => hc ?_).symm
+    have h1 : found.bv ||| c.bv = 0#32 := congrArg Aeneas.Std.UScalar.bv h0
+    exact (BitVec.or_eq_zero_iff.mp h1).2
+  · exact congrArg UInt.mk (BitVec.or_assoc _ _ _)
+
+theorem FlagsIs.zero {x y : U32} {b : Bool} {found : Aeneas.Std.U32} (h : FlagsIs x b y found)
+    (hb : b = false) : found = 0#u32 ∧ y = x := by
+  obtain ⟨rfl, rfl⟩ := h
+  obtain rfl : found = 0#u32 := by
+    rw [bne_eq_false_iff_eq] at hb
+    exact hb
+  exact ⟨rfl, (bor_zero x).symm⟩
+
+theorem DelimIs.dot_test {d : I8} {e : Aeneas.Std.U8} (h : DelimIs d e) :
+    (SInt.toS 32 d != (46 : I32)) = true ↔ ¬ e = 46#u8 := by
+  have h1 := h.ne_test 46#u8
+  have h2 : (UInt.toS 32 (Loop.cU8 46#u8)) = (46 : I32) := rfl
+  rw [h2] at h1
+  rw [bne_comm, h1]
+  exact ⟨fun h h' => h h'.symm, fun h h' => h h'.symm⟩
+
+/-- The port's step where the tag added a flag. -/
+theorem scanOn_found {s : Aeneas.Std.Slice Aeneas.Std.U8} {d : I8} {e : Aeneas.Std.U8}
+    {i i2 : I32} {len suf : Aeneas.Std.I32} {x y : U32} {found : Aeneas.Std.U32} {b f : Bool}
+    (hd : DelimIs d e) (hF : FlagsIs x b y found) (hb : b = true)
+    (hi : SInt.sub i (if (SInt.toS 32 d != (46 : I32)) = true then 2 else 1) = .ok i2) :
+    scanOn s e ⟨i32 i, len, suf, ⟨x.bv⟩, f⟩ found =
+      .ok (true, ⟨i32 i2, 0#i32, suf, ⟨y.bv⟩, f⟩) := by
+  obtain ⟨rfl, rfl⟩ := hF
+  unfold scanOn
+  by_cases he : e = 46#u8
+  · rw [ite_eq_right (fun h => hd.dot_test.mp h he)] at hi
+    have h1 : (i32 i - 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 i2) := i32_sub hi
+    simp only [hb, he, ite_true, Aeneas.Std.lift, Aeneas.Std.bind_ok, h1]
+    rfl
+  · rw [ite_eq_left (hd.dot_test.mpr he)] at hi
+    have h1 : (i32 i - 2#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 i2) := i32_sub hi
+    simp only [hb, he, ite_true, ite_false, Aeneas.Std.lift, Aeneas.Std.bind_ok, h1]
+    rfl
+
+theorem sub_less {i i2 : I32} {p : Prop} [Decidable p]
+    (h : SInt.sub i (if p then 2 else 1) = .ok i2) : SInt.toInt i2 < SInt.toInt i := by
+  have h1 : SInt.toInt (1 : I32) = 1 := rfl
+  have h2 : SInt.toInt (2 : I32) = 2 := rfl
+  have h3 := (ssub_int h).1
+  split at h3 <;> omega
+
+/-! ## Behind a tag that is no flag -/
+
+theorem not_lt_test (a b : I32) : (!decide (a < b)) = true ↔ ¬ i32 a < i32 b := by
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+  exact Iff.rfl
+
+theorem gt_test (a b : I32) : decide (a > b) = decide (i32 a > i32 b) := rfl
+
+/-- The end of the port's step: at a `-` it goes round again. -/
+def dashAt (nm : Aeneas.Std.Slice Aeneas.Std.U8) (scan : rmpv_misc.language.LangScan) :
+    Aeneas.Std.Result (Bool × rmpv_misc.language.LangScan) := do
+  if scan.i >= 0#i32
+  then
+    let i3 ← Aeneas.Std.lift (Aeneas.Std.IScalar.hcast .Usize scan.i)
+    let i4 ← Aeneas.Std.Slice.index_usize nm i3
+    if i4 = 45#u8
+    then
+      let i5 ← scan.lang_length + 1#i32
+      let i6 ← scan.i - 1#i32
+      .ok (true, { scan with i := i6, lang_length := i5, suffixes_length := i5 })
+    else .ok (false, scan)
+  else .ok (false, scan)
+
+theorem scanOn_zero (nm : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.U8)
+    (scan : rmpv_misc.language.LangScan) : scanOn nm e scan 0#u32 =
+      Aeneas.Std.bind (scan.suffixes_length + 1#i32) fun i1 =>
+        if scan.lang_length < i1 then .ok (false, { scan with failed := true })
+        else Aeneas.Std.bind (scan.suffixes_length + 8#i32) fun i2 =>
+          if scan.lang_length > i2 then .ok (false, { scan with failed := true })
+          else dashAt nm scan := by
+  have h0 : (scan.flags ||| 0#u32) = scan.flags := by
+    apply Aeneas.Std.UScalar.eq_of_val_eq
+    exact congrArg BitVec.toNat (BitVec.or_zero (x := scan.flags.bv))
+  have h1 : (0#u32 != 0#u32) = false := rfl
+  unfold scanOn dashAt
+  simp only [h0, h1, Aeneas.Std.lift, Aeneas.Std.bind_ok, Bool.false_eq_true, ite_false]
+
+/-- Whether there is a `-` at position `i`. -/
+def dashed (s : Aeneas.Std.Slice Aeneas.Std.U8) (i : I32) : Bool :=
+  decide (0 ≤ SInt.toInt i ∧ s.val[(SInt.toInt i).toNat]? = some 45#u8)
+
+theorem dashed_byte {s : Aeneas.Std.Slice Aeneas.Std.U8} {i : I32} (h0 : 0 ≤ SInt.toInt i)
+    (hi : (SInt.toInt i).toNat < s.val.length) :
+    (UInt.toS 32 (Loop.cU8 s.val[(SInt.toInt i).toNat]) == (45 : I32)) = dashed s i := by
+  unfold dashed
+  rw [Bool.eq_iff_iff]
+  refine (byte_eq_test _ 45#u8 45 rfl).trans ?_
+  exact ⟨fun h => decide_eq_true ⟨h0, (List.getElem?_eq_getElem hi).trans (congrArg some h)⟩,
+    fun h => Option.some.inj ((List.getElem?_eq_getElem hi).symm.trans (of_decide_eq_true h).2)⟩
+
+theorem not_dashed {s : Aeneas.Std.Slice Aeneas.Std.U8} {i : I32} (h : ¬ i32 i ≥ 0#i32) :
+    dashed s i = false := decide_eq_false fun h' => h h'.1
+
+theorem dashAt_yes {s : Aeneas.Std.Slice Aeneas.Std.U8} {i i2 len l2 : I32}
+    {suf : Aeneas.Std.I32} {x : Aeneas.Std.U32} {f : Bool} (h : dashed s i = true)
+    (hi : (SInt.toInt i).toNat < s.val.length) (hl : SInt.add len 1 = .ok l2)
+    (h2 : SInt.sub i 1 = .ok i2) :
+    dashAt s ⟨i32 i, i32 len, suf, x, f⟩ = .ok (true, ⟨i32 i2, i32 l2, i32 l2, x, f⟩) := by
+  obtain ⟨h0, hb⟩ := of_decide_eq_true h
+  rw [List.getElem?_eq_getElem hi, Option.some.injEq] at hb
+  have e0 : i32 i ≥ 0#i32 := h0
+  have e1 : (i32 len + 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 l2) := i32_add hl
+  have e2 : (i32 i - 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 i2) := i32_sub h2
+  unfold dashAt
+  simp only [e0, ite_true, Aeneas.Std.lift, Aeneas.Std.bind_ok, index_at (hcast_index h0) hi, hb,
+    e1, e2]
+
+theorem dashAt_no {s : Aeneas.Std.Slice Aeneas.Std.U8} {i : I32} {len suf : Aeneas.Std.I32}
+    {x : Aeneas.Std.U32} {f : Bool} (h : dashed s i = false)
+    (hi : SInt.toInt i < s.val.length) :
+    dashAt s ⟨i32 i, len, suf, x, f⟩ = .ok (false, ⟨i32 i, len, suf, x, f⟩) := by
+  unfold dashAt
+  by_cases h0 : 0 ≤ SInt.toInt i
+  · have hi' : (SInt.toInt i).toNat < s.val.length := by omega
+    have hb : ¬ s.val[(SInt.toInt i).toNat] = 45#u8 := fun hb =>
+      of_decide_eq_false h ⟨h0, by rw [List.getElem?_eq_getElem hi', hb]⟩
+    have e0 : i32 i ≥ 0#i32 := h0
+    simp only [e0, ite_true, Aeneas.Std.lift, Aeneas.Std.bind_ok, index_at (hcast_index h0) hi',
+      hb, ite_false]
+  · have e0 : ¬ i32 i ≥ 0#i32 := h0
+    simp only [e0, ite_false]
+
+theorem scan_stop (s : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.U8)
+    (scan : rmpv_misc.language.LangScan) :
+    rmpv_misc.language.mp_guess_lang_from_filename_loop s e scan false = .ok scan := by
+  rw [rmpv_misc.language.mp_guess_lang_from_filename_loop]
+  simp only [Bool.false_eq_true, ite_false]
+
+/-! ## The end of the name's scan -/
+
+/-- What the port returns once it knows that there is a language. -/
+def tagEnd (nm : Aeneas.Std.Slice Aeneas.Std.U8) (scan : rmpv_misc.language.LangScan) :
+    Aeneas.Std.Result (Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.I32 × Aeneas.Std.U32) := do
+  let i9 ← scan.i + 1#i32
+  let i11 ← i9 + scan.lang_length
+  let s1 ← Aeneas.Std.core.slice.index.Slice.index
+    (Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice Aeneas.Std.U8) nm
+    { start := Aeneas.Std.IScalar.hcast .Usize i9, «end» := Aeneas.Std.IScalar.hcast .Usize i11 }
+  .ok (s1, scan.i, scan.flags)
+
+/-- The port's test of the byte before the language. -/
+def delimEnd (nm s0 : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.U8)
+    (scan : rmpv_misc.language.LangScan) :
+    Aeneas.Std.Result (Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.I32 × Aeneas.Std.U32) := do
+  if scan.i <= 0#i32 then .ok (s0, (-1)#i32, scan.flags)
+  else
+    let i8 ← Aeneas.Std.Slice.index_usize nm (Aeneas.Std.IScalar.hcast .Usize scan.i)
+    if (i8 != e) = true then .ok (s0, (-1)#i32, scan.flags) else tagEnd nm scan
+
+/-- Whether the name has no delimiter before position `i`'s tag. -/
+def noDelim (s : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.U8) (i : I32) : Bool :=
+  decide (¬ (0 < SInt.toInt i ∧ s.val[(SInt.toInt i).toNat]? = some e))
+
+theorem noDelim_byte {s : Aeneas.Std.Slice Aeneas.Std.U8} {d : I8} {e : Aeneas.Std.U8}
+    {i : I32} (hd : DelimIs d e) (h0 : 0 < SInt.toInt i)
+    (hi : (SInt.toInt i).toNat < s.val.length) :
+    (UInt.toS 32 (Loop.cU8 s.val[(SInt.toInt i).toNat]) != SInt.toS 32 d) = noDelim s e i := by
+  unfold noDelim
+  rw [Bool.eq_iff_iff, hd.ne_test, decide_eq_true_iff, List.getElem?_eq_getElem hi,
+    Option.some.injEq]
+  exact ⟨fun h h' => h h'.2, fun h h' => h ⟨h0, h'⟩⟩
+
+theorem delimEnd_eq {s s0 : Aeneas.Std.Slice Aeneas.Std.U8} {e : Aeneas.Std.U8} {i : I32}
+    {len suf : Aeneas.Std.I32} {x : Aeneas.Std.U32} {f : Bool}
+    (hi : SInt.toInt i < s.val.length) : delimEnd s s0 e ⟨i32 i, len, suf, x, f⟩ =
+      if noDelim s e i = true then .ok (s0, (-1)#i32, x) else tagEnd s ⟨i32 i, len, suf, x, f⟩ := by
+  unfold delimEnd noDelim
+  by_cases h0 : 0 < SInt.toInt i
+  · have hi' : (SInt.toInt i).toNat < s.val.length := by omega
+    have e0 : ¬ i32 i ≤ 0#i32 := Int.not_le.mpr h0
+    simp only [e0, ite_false, index_at (hcast_index (Int.le_of_lt h0)) hi', Aeneas.Std.bind_ok,
+      h0, true_and, List.getElem?_eq_getElem hi', Option.some.injEq, bne_iff_ne,
+      decide_eq_true_eq]
+  · have e0 : i32 i ≤ 0#i32 := Int.not_lt.mp h0
+    simp only [e0, ite_true, h0, false_and, not_false_eq_true, decide_true]
+
+theorem le0_test (a : I32) : decide (a ≤ (0 : I32)) = true ↔ ¬ 0 < SInt.toInt a := by
+  rw [decide_eq_true_iff]
+  exact Int.not_lt.symm
+
+theorem CellIs.slot {mb : Mem} {p : Ptr} {x : I32} (h : CellIs mb p x) : IntSlot mb p 4 := by
+  obtain ⟨b, o, rfl, ha, -⟩ := h
+  exact .inr ⟨b, o, rfl, ha⟩
+
+open Lean in
+set_option hygiene false in
+/-- `lang_statics h : t a b c f d from init`: what the function reads of its
+static objects, in every memory they are ready in. `t` is the table of the
+suffixes `a`, `b` and `c`, and `f` and `d` the two others. -/
+macro "lang_statics " h:ident " : " t:ident a:ident b:ident c:ident f:ident d:ident
+    &" from " i:ident : tactic =>
+  `(tactic|
+    have $h : ∀ M, Equiv.StaticsReady $i M → Equiv.LangStatics M $t $f $d := by
+      clear * -
+      as_aux_lemma =>
+        intro M hst
+        have he : ∀ j p, (j, p) ∈ [(0, $a), (1, $b), (2, $c)] → Equiv.ElemIs M $t j p := by
+          clear * - hst
+          obtain ⟨m0, h0, hx⟩ := id hst
+          exact Equiv.ElemIs.table (Equiv.Eff.init (by eff_run) h0) hx (by decide +kernel)
+        have h1 : Equiv.IsCStr M $a Equiv.sdh := by
+          clear * - hst
+          unfold Equiv.sdh
+          static_region hst
+        have h2 : Equiv.IsCStr M $b Equiv.hi := by
+          clear * - hst
+          unfold Equiv.hi
+          static_region hst
+        have h3 : Equiv.IsCStr M $c Equiv.cc := by
+          clear * - hst
+          unfold Equiv.cc
+          static_region hst
+        have h4 : Equiv.IsCStr M $f Equiv.forced := by
+          clear * - hst
+          unfold Equiv.forced
+          static_region hst
+        have h5 : Equiv.IsCStr M $d Equiv.dflt := by
+          clear * - hst
+          unfold Equiv.dflt
+          static_region hst
+        exact ⟨⟨⟨_, he 0 $a (List.Mem.head _), h1⟩,
+          ⟨_, he 1 $b (List.Mem.tail _ (List.Mem.head _)), h2⟩,
+          _, he 2 $c (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))), h3⟩, h4, h5⟩)
 
 end Equiv
