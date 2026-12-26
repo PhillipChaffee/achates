@@ -36,6 +36,9 @@ pub(super) mod escape;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
 
+#[path = "sims_seed.rs"]
+pub(super) mod seed;
+
 #[path = "sims_split.rs"]
 pub(super) mod split;
 
@@ -114,7 +117,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 13] = [
+const TEMPLATES: [Template; 14] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -267,6 +270,15 @@ const TEMPLATES: [Template; 13] = [
         facts: parts::as_stated,
         unfolded: &["ta_oom_p"],
         tactic: parts::matched,
+    },
+    Template {
+        module: seed::MODULE,
+        takes: Takes::Exact(&[Passed::Scalar], seed::OPS),
+        layout: false,
+        tails: false,
+        facts: Summary::clone,
+        unfolded: &[],
+        tactic: seed::seed,
     },
 ];
 
@@ -640,6 +652,7 @@ impl Sides {
             split::MODULE,
             unescape::MODULE.0,
             parts::MODULE,
+            seed::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();

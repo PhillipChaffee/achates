@@ -9,6 +9,9 @@ mod escape;
 #[path = "sims_match_tests.rs"]
 mod parts;
 
+#[path = "sims_seed_tests.rs"]
+mod seed;
+
 #[path = "sims_split_tests.rs"]
 mod split;
 
@@ -191,7 +194,8 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
-        host: &[("contract_mkdir".to_owned(), "Equiv.Host.mkdir".to_owned())],
+        host: &[("mkdir", "mkdir"), ("av_random_bytes", "randomBytes")]
+            .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
         contracts: &[],
         moved: false,
     };
