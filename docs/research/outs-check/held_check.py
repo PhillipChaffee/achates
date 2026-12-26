@@ -42,8 +42,8 @@ Usage: held_check.py <mpv tree> <mpv build directory>
 
 With gcc 13.3 and glibc 2.39 on x86-64 it prints, for the two callers,
 75,736 calls, all of the first case, and 193,177 calls of which 86,592 are of
-the second: 68,227 leave a view and 18,365 no bytes. 0 differ. `--view` stops at an assertion of ta/ta.c: `h->canary ==
-CANARY`, in the append of the quote.
+the second: 68,227 leave a view and 18,365 no bytes. 0 differ. `--view` stops
+at an assertion of ta/ta.c: `h->canary == CANARY`, in the append of the quote.
 """
 
 import pathlib

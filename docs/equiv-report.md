@@ -86,7 +86,11 @@ gone. The theorem now says what `dst` is in two cases:
   before its closing quote, a view of the string's own bytes that holds
   the port's bytes (`Equiv.FirstView`). In C, the "guarantee copy"
   compares `dst->start` with `src->start` after `src` moved on, so it
-  copies only a string of no bytes.
+  sees no view that has bytes. `docs/research/outs-check/held_check.py`
+  runs both of mpv's callers: 68,227 of the 86,592 calls leave a view and
+  18,365 no bytes, 0 differ, and none of `read_str`'s 75,736 calls is one
+  of them. Planted: `held`, `copy`, `parent`, `caller`: each fails.
+  `outs_check.c` checks the statement on 27 written cases.
 
 `read_str` calls the function only for a string with an escape. Its script
 takes the theorem without the second case

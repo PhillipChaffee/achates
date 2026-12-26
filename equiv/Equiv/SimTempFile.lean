@@ -823,7 +823,7 @@ macro "sim_save " fp:ident tx:ident ht:ident &" small " hsm:ident &" apart " hap
   have hsm : y.val.length < Equiv.allocBound := Nat.lt_of_le_of_lt hyl $hsm
   rw [Equiv.save_port inst h $tx $dx y t hy ht (by unfold Equiv.allocBound at hsm; omega)]
   have hap := Equiv.apartAt_mono $hap (Nat.add_le_add_right hyl 1)
-  obtain ⟨fb, fo, rfl⟩ := Equiv.region_obj $ht
+  obtain ⟨fb, atOff, rfl⟩ := Equiv.region_obj $ht
   have hoom : ∀ fuel b, $oom fuel (.obj b 0) = pure (.obj b 0) := by
     intro fuel b
     unfold $oom
@@ -842,7 +842,7 @@ macro "sim_save " fp:ident tx:ident ht:ident &" small " hsm:ident &" apart " hap
   simp only [List.set] at hS
   sim_norm
   have hspell : Equiv.Contract.Spelled m ([37#u8, 115#u8] ++ Equiv.exes)
-      [.ptr "const char" (.obj fb fo)] t.val := by
+      [.ptr "const char" (.obj fb atOff)] t.val := by
     rw [ht]
     exact Equiv.spelled_name hfp hy0
   have hroom : t.val.length + 1 < Achates.Mem.allocLimit := by
@@ -865,7 +865,7 @@ macro "sim_save " fp:ident tx:ident ht:ident &" small " hsm:ident &" apart " hap
     obtain ⟨eb, eo, rfl, hacc⟩ := id h_errno
     have := Equiv.accessOk_lt hacc
     exact fun _ => Or.inl (by omega)
-  have hI : Equiv.SaveInv m p_errno (.obj fb fo) $dt $md y ($dx).val :=
+  have hI : Equiv.SaveInv m p_errno (.obj fb atOff) $dt $md y ($dx).val :=
     ⟨h_errno, hfp, $hd, hW⟩
   refine Equiv.Sim.call_eq ($mk h _ (hS.statics h_statics) _ t
     (hS.held_cstr (j := 6) rfl) (0 : Achates.I32) (524288 : Achates.I32) h31

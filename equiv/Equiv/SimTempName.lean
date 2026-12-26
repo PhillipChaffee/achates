@@ -143,8 +143,8 @@ theorem St.put_name (hS : St (Wrote m n rs mb) k fr M) (hk : k = m.blocks.size) 
           refine Or.inl ⟨_, _, rfl, mb', hS', ?_⟩
           have hW' := hS'.world
           obtain ⟨blk, hblk, hro⟩ := accessOk_writable hacc
-          obtain ⟨be, oe, rfl, hae⟩ := h.err
-          refine ⟨⟨be, oe, rfl, accessOk_in hU' hae⟩, ?_, ?_, h.fmt.past hU' fun r hr' => ?_⟩
+          obtain ⟨be, oe, rfl, hArr⟩ := h.err
+          refine ⟨⟨be, oe, rfl, accessOk_in hU' hArr⟩, ?_, ?_, h.fmt.past hU' fun r hr' => ?_⟩
           · have h1 := region_wr_copy (n := 6) (k := i) (i := 0) (j := 6) (os := 0) hT hR rfl rfl
               (by omega) (by simp [hy]) rfl
               (by simp only [List.length_append, List.length_singleton]

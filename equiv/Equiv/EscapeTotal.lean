@@ -304,7 +304,7 @@ theorem utf8_spec (v : alloc.vec.Vec U8) (c : U32) (hv : v.val.length < 2 ^ 21)
     have hlt : i1.val < 21 := by
       rw [h1]
       exact (Nat.log2_lt (by omega)).2 hc'
-    have hge : 7 ≤ i1.val := by
+    have hLow : 7 ≤ i1.val := by
       rw [h1]
       exact (Nat.le_log2 (by omega)).2 h128
     step as ⟨i2, h2⟩

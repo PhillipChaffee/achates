@@ -413,11 +413,11 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
     &" apart " hap:ident &" dash " dash:ident &" slash " slash:ident &" empty " empty:ident
     &" checked " oom:ident &" text " hbo:ident &" url " hur:ident &" absolute " hab:ident
     &" cwd " hcw:ident &" join " hjo:ident &" errno " hloc:ident &" real " hrp:ident
-    &" append " hda:ident &" part " hna:ident &" blocks " hbc:ident hbs:ident hbg:ident
+    &" append " hData:ident &" part " hna:ident &" blocks " hbc:ident hbs:ident hbg:ident
     hba:ident : tactic => `(tactic| (
   have hRP := $hrp
   have hPF := h_realpath_small
-  have hDA := $hda
+  have hDA := $hData
   have hNA := $hna
   have hpar := h_parents
   have hcx := $hcx
@@ -434,7 +434,7 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
     refine Equiv.ReadOnlyAt.of_block (Equiv.Eff.init (by eff_run) h0) hx ?_
     decide +kernel
   obtain ⟨y, hy, hfp, hy0, hyl⟩ := Equiv.path_text $hx
-  obtain ⟨fb, fo, rfl⟩ := Equiv.region_obj $hx
+  obtain ⟨fb, atOff, rfl⟩ := Equiv.region_obj $hx
   have hsm : y.val.length < Equiv.allocBound := Nat.lt_of_le_of_lt hyl $hsm
   have hoom : ∀ fuel b, $oom fuel (.obj b 0) = pure (.obj b 0) := by
     intro fuel b
@@ -449,7 +449,7 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
   have hyy := Equiv.bstr0_self hy0
   sim_norm
   refine Equiv.Sim.once ?_
-  have hreg : Equiv.Region m (.obj fb fo) (y.val ++ [⟨0⟩]) := hfp
+  have hreg : Equiv.Region m (.obj fb atOff) (y.val ++ [⟨0⟩]) := hfp
   sim_norm
   have hpos : 0 < (y.val ++ [(⟨0⟩ : Aeneas.Std.U8)]).length := by simp
   obtain ⟨hadd, hload⟩ := Equiv.char_at (hS.region hreg) hpos
@@ -469,7 +469,7 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
   rw [ite_eq_right fun h => h00.mp h hc]
   clear h00 hc hadd hload
   sim_norm
-  refine Equiv.Sim.assoc (Equiv.Sim.call_ok (($hbo M (.obj fb fo) y (hS.region hfp)).parents
+  refine Equiv.Sim.assoc (Equiv.Sim.call_ok (($hbo M (.obj fb atOff) y (hS.region hfp)).parents
     (fun f => by parents_run) hP) (by sim_fuel_mono) hyy ?_)
   rintro b1 M1 ⟨⟨hU, hb1⟩, hP1⟩
   replace hS := hS.call hU
@@ -509,7 +509,7 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
     generalize ({ M2 with blocks := M2.blocks.push Equiv.newContext } : Achates.Mem) = M3 at hS ⊢
     simp only [hoom]
     sim_lines
-    refine Equiv.Sim.call_ok (($hbo M (.obj fb fo) y
+    refine Equiv.Sim.call_ok (($hbo M (.obj fb atOff) y
       ((hS.kids_out rfl rfl).region hfp)).parents
       (fun f => by parents_run) hS.world.2) (by sim_fuel_mono) hyy ?_
     rintro b1 M1 ⟨⟨hU, hb1⟩, hP⟩
@@ -535,7 +535,7 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
       have hf0 := hy0
       have hfl : y.val.length < 3 * Equiv.allocBound := by omega
       unfold Equiv.wholePath
-      normal_rest inst h p_errno $cx m [] fb fo y
+      normal_rest inst h p_errno $cx m [] fb atOff y
     | false =>
       rw [ite_eq_right Bool.false_ne_true]
       sim_lines
@@ -588,7 +588,7 @@ macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short 
           $hba (ctx := .obj T 0) rfl a b
         refine Equiv.Sim.call ((($hjo M4
           (hS.statics (Equiv.statics_errno h_statics hU1 h_errno_static))
-          (.obj T 0) hW.parent (.obj cb co) cwd.slice hC' (.obj fb fo) y (hS.region hfp1)
+          (.obj T 0) hW.parent (.obj cb co) cwd.slice hC' (.obj fb atOff) y (hS.region hfp1)
           (h_cwd_small _ _ _ hcwd) hsm _ (by assumption)).gives (fun f => by new_run)).kin
           (par := some T) (k := T + 1) (fun f => by kin_run) (fun b hb => by cases hb; omega)
           hW.size)

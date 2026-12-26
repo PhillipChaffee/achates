@@ -96,20 +96,20 @@ macro "sim_width_partial " s:ident &" valid " hvalid:ident : tactic =>
   `(tactic| (
     sim_line
     sim_line
-    refine Equiv.Sim.step_or (hS.diff_or h_reg hpe hel) ?_
+    refine Equiv.Sim.step_or (hS.diff_or h_reg hPosEnd hEndLen) ?_
     rintro _ _ ⟨rfl, rfl⟩
     rw [Equiv.toU_diff]
     sim_line
     sim_line
     sim_line
-    rw [he_eq, Aeneas.Std.bind_ok, Equiv.Loop.usize_sub e pos hpe]
+    rw [he_eq, Aeneas.Std.bind_ok, Equiv.Loop.usize_sub e pos hPosEnd]
     simp only [Aeneas.Std.bind_ok]
     rw [Equiv.count_i32 (k := e.val - pos.val) rfl]
     sim_test Equiv.trunc_test _
     · obtain ⟨vp, hS, hvp_size, hvp_ptr, hvp_len⟩ := hS.whole (j := 3) rfl
       simp only [List.set] at hS
-      obtain ⟨cutoff, hcut_eq, hcut⟩ := Equiv.slice_range_ok ($s) pos e hpe hel
-      have hvp := Equiv.isBstr_mid hvp_size hvp_ptr hvp_len h_reg hpe hel hcut
+      obtain ⟨cutoff, hcut_eq, hcut⟩ := Equiv.slice_range_ok ($s) pos e hPosEnd hEndLen
+      have hvp := Equiv.isBstr_mid hvp_size hvp_ptr hvp_len h_reg hPosEnd hEndLen hcut
       rw [he_eq, Aeneas.Std.bind_ok, hcut_eq, Aeneas.Std.bind_ok]
       sim_line
       sim_call $hvalid
@@ -132,16 +132,17 @@ macro "sim_width_partial " s:ident &" valid " hvalid:ident : tactic =>
 
 set_option hygiene false in
 /-- A character and all that combines with it. The width is the sum of
-theirs, and at most 2. `cl` is the port's function and `cll` its loop. -/
+theirs, and at most 2. `cl` is the port's function and `innerLoop` its loop. -/
 macro "sim_width_cluster " m:ident s:ident &" statics " hst:ident &" look " hlook:ident
     &" cells " hcell:ident &" next " hnext:ident &" joins " hjoin:ident &" done " hdone:ident
-    &" port " cl:ident &" loop " cll:ident : tactic => do
-  let cl1 := mkIdent (cll.getId ++ `eq_1)
+    &" port " cl:ident &" loop " innerLoop:ident :
+    tactic => do
+  let cl1 := mkIdent (innerLoop.getId ++ `eq_1)
   `(tactic| (
     sim_port [$cl:ident]
     refine Equiv.Sim.loop_both
       (σ := Aeneas.Std.I32 × Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.I32 × Aeneas.Std.I32)
-      (rf := fun x => $cll x.1 x.2.1 x.2.2.1 x.2.2.2)
+      (rf := fun x => $innerLoop x.1 x.2.1 x.2.2.1 x.2.2.2)
       (s := (_, s3, 0#i32, 0#i32))
       (fun _ M x => ∃ v cp cw st,
         x.1 = Equiv.i32 cp ∧ x.2.2.1 = Equiv.i32 cw ∧ x.2.2.2 = Equiv.i32 st ∧
@@ -331,7 +332,8 @@ macro "sim_width " m:ident h:ident s:ident &" max " mx:ident &" out " out:ident 
     &" eat " heat:ident &" cut " hcut:ident &" part " hpart:ident &" valid " hvalid:ident
     &" look " hlook:ident &" cells " hcell:ident &" next " hnext:ident &" joins " hjoin:ident
     &" done " hdone:ident &" port " r:ident &" loop " rl:ident &" item " item:ident
-    &" skip " sk:ident &" loop " skl:ident &" cluster " cl:ident &" loop " cll:ident : tactic => do
+    &" skip " sk:ident &" loop " skl:ident &" cluster " cl:ident &" loop " innerLoop:ident :
+    tactic => do
   let r1 := mkIdent (rl.getId ++ `eq_1)
   `(tactic| (
     have hesc : Equiv.IsCStr $m $esc $lit := by
@@ -432,8 +434,8 @@ macro "sim_width " m:ident h:ident s:ident &" max " mx:ident &" out " out:ident 
         sim_line
         sim_line
         obtain ⟨e, he_eq, he⟩ := Equiv.left_ok hr3.2.2
-        have hpe : pos.val ≤ e.val := by omega
-        have hel : e.val ≤ ($s).val.length := by omega
+        have hPosEnd : pos.val ≤ e.val := by omega
+        have hEndLen : e.val ≤ ($s).val.length := by omega
         have hv_ptr3 := Equiv.ptr_eq hr3.2.1 (show _ = o + (e.val : Int) by omega)
         simp only [Aeneas.Std.uncurry_apply_pair]
         sim_test Equiv.i32_neg_test _
@@ -461,7 +463,7 @@ macro "sim_width " m:ident h:ident s:ident &" max " mx:ident &" out " out:ident 
           sim_item hr3 hlt3 hposlt
         sim_line
         sim_width_cluster $m $s statics $hst look $hlook cells $hcell next $hnext joins $hjoin
-          done $hdone port $cl loop $cll
+          done $hdone port $cl loop $innerLoop
       · sim_width_sum $s max $mx out $ho
     · rintro ⟨w, pp⟩ M ⟨y, fr, hr, h⟩
       rw [hr]

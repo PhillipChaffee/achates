@@ -394,13 +394,13 @@ theorem Sim.print_hex {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ �
   have hsz := hS.world.world.size
   obtain ⟨sf, hsf⟩ : ∃ sf : Aeneas.Std.Slice Aeneas.Std.U8,
       sf.val = [37#u8, 48#u8, 50#u8, 88#u8] := slice_with [37#u8, 48#u8, 50#u8, 88#u8] (by decide)
-  obtain ⟨sa, hsa⟩ : ∃ sa : Aeneas.Std.Slice rmpv_misc.cprintf.PrintfArg,
+  obtain ⟨sa, hSame⟩ : ∃ sa : Aeneas.Std.Slice rmpv_misc.cprintf.PrintfArg,
       sa.val = [.Int (i32 x)] := slice_with _ (by simp)
   have hb8 : b.val < 256 := by
     have := b.hBounds
     exact this
   have hx' : (i32 x).val = b.val := hx
-  obtain ⟨u, hu, huv⟩ := PrintfRun.text_X2 hsf hsa (by omega) (by omega)
+  obtain ⟨u, hu, huv⟩ := PrintfRun.text_X2 hsf hSame (by omega) (by omega)
   rw [show (i32 x).val.toNat = b.val by omega] at huv
   have hul : u.val.length = 2 := by rw [huv]; rfl
   obtain ⟨y, hy, hyv⟩ := asprintf_ok (v := v) hu (by
@@ -421,9 +421,9 @@ theorem Sim.print_hex {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ �
   · unfold IsCStr
     rw [hsf]
     exact hf'
-  · rw [hsa]
+  · rw [hSame]
     exact ⟨Or.inl ⟨rfl, _, rfl, rfl⟩, trivial⟩
-  · obtain ⟨fb, fo, blk, rfl, hb, -⟩ := hf
+  · obtain ⟨fb, atOff, blk, rfl, hb, -⟩ := hf
     have hlt := (Array.getElem?_eq_some_iff.mp hb).1
     constructor
     · intro b1 o1 b2 o2 e1 e2
