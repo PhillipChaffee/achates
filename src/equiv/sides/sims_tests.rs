@@ -15,6 +15,9 @@ mod lang_tests;
 #[path = "sims_match_tests.rs"]
 mod parts;
 
+#[path = "sims_name_tests.rs"]
+mod name;
+
 #[path = "sims_seed_tests.rs"]
 mod seed;
 
@@ -203,9 +206,19 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
-        host: &[("mkdir", "mkdir"), ("av_random_bytes", "randomBytes")]
-            .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
-        contracts: &[],
+        host: &[
+            ("mkdir", "mkdir"),
+            ("av_random_bytes", "randomBytes"),
+            ("random_errno", "WithErrno.randomBytes"),
+            ("errno", "errnoLocation"),
+            ("set_errno", "errnoSet"),
+            ("open", "WithErrno.«open»"),
+        ]
+        .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
+        contracts: &[(
+            "contract_mp_tprintf_buf".to_owned(),
+            "rmpv_misc.io_utils.mkostemps_name".to_owned(),
+        )],
         statics: &statics,
         moved: false,
     };

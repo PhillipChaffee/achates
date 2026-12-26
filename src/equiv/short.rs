@@ -316,6 +316,24 @@ mod tests {
     }
 
     #[test]
+    fn a_c_string_whose_length_is_compared_with_a_widened_int_is_short() {
+        // `mp_mkostemps`: `len >= 6 + suffixlen`.
+        let body = "    let t1 : U64 ← Libc.strlen template_v\n    let mut len_1 : U64 := t1\n    \
+            let t2 : I32 ← SInt.add (6 : I32) suffixlen_v\n    \
+            if (decide (len_1 ≥ (SInt.toU 64 t2))) then\n";
+        let params = [param("template", Arg::CStr), param("other", Arg::CStr)];
+        let out = short(&def(body), &params);
+        assert_eq!(out.len(), 1);
+        assert_eq!(
+            out.first().map(|(b, _)| b.as_str()),
+            Some("(h_template_short : s_template.length < 2 ^ 31)")
+        );
+        // Against a `size_t` of the caller's there is no `int` to widen.
+        let sizes = body.replace("(SInt.toU 64 t2)", "n_v");
+        assert!(short(&def(&sizes), &params).is_empty());
+    }
+
+    #[test]
     fn a_bstr_whose_length_an_int_kept_is_compared_with_is_short() {
         // `bstr_split_tok`: `pos = str.len` and then `pos != str.len`.
         let split_tok = "    let t5 : Ptr ← Ptr.add str_p 1 8\n    \
