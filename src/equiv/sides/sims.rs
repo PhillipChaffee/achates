@@ -580,7 +580,7 @@ const TEMPLATES: [Template; 36] = [
         takes: Takes::Exact(&[Passed::Parent, Passed::CStr], normal::OPS),
         layout: false,
         tails: false,
-        texts: false,
+        texts: true,
         facts: Summary::clone,
         unfolded: &[normal::CHECKED],
         tactic: normal::normal,

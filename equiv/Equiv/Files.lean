@@ -11,7 +11,8 @@ is the `FILE`, which the port's world names by a number (`names`).
 
 None says what `errno` is after a call that fails: the callers here do not
 ask. `docs/research/contract-check/files_check.rs` checks all of these on
-glibc and the port's own world.
+glibc and the port's own world, and `realpath_check.rs` beside it
+`realpath` and the bounds on what it and the working directory give.
 -/
 namespace Equiv.Host.Files
 open Achates

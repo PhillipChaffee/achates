@@ -11,7 +11,8 @@ change no parent.
 The contracts say what a callee does where its arguments are as they should
 be, and `kin_run` goes through a function without knowing that they are. So
 a clause of its own says the little it needs of every call that returns
-(`Makes`).
+(`Makes`). `docs/research/contract-check/blocks_check.c` checks the clauses
+of `getcwd`, `stat`, `getenv` and `ta_asprintf`.
 -/
 namespace Equiv
 open Achates

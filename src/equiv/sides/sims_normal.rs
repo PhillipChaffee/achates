@@ -1,12 +1,13 @@
 //! The template of a function that takes a path apart and puts its parts
 //! together again without the empty ones and the `.` ones
 //! (`misc/path_utils.c`'s `mp_normalize_path`), in a talloc context of its own
-//! (`Equiv/SimNormal.lean`).
+//! (`Equiv/SimNormal.lean`, `Equiv/SimPath.lean`,
+//! `Equiv/SimPathRound.lean`).
 
 use super::Site;
 
 /// The module of the template's facts and tactic.
-pub(crate) const MODULE: &str = "Equiv.SimNormal";
+pub(crate) const MODULE: &str = "Equiv.SimPathRound";
 
 /// The function the script unfolds: talloc's test of what it allocated.
 pub(super) const CHECKED: &str = "ta_oom_p";
@@ -32,9 +33,37 @@ pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let
 
 /// The end of the script.
 pub(super) fn normal(s: &Site<'_>) -> Option<String> {
-    let [oom] = s.unfolded else {
+    let ([text, url, absolute, cwd, join], [oom], [dash, slash, empty]) =
+        (s.callees, s.unfolded, s.statics)
+    else {
         return None;
     };
-    eprintln!("OPSX {:?} {oom:?} {:?} {:?} {:?}", s.callees.iter().map(|c| &c.name).collect::<Vec<_>>(), s.statics, s.libc, s.host);
-    Some("sim_normal".to_owned())
+    let host = |of: &str| {
+        let full = format!("Equiv.Host.{of}");
+        s.host.iter().find(|(_, o)| *o == full).map(|(n, _)| n)
+    };
+    let of = |what: &str| {
+        let full = format!("Equiv.Contract.{what}");
+        s.libc.iter().find(|(_, o)| *o == full).map(|(n, _)| n)
+    };
+    let (ctx, path) = (s.param(0)?, s.param(1)?);
+    Some(format!(
+        "sim_normal context {ctx} h_{ctx} path h_{path} short h_{path}_small \
+         apart h_errno_{path} dash {dash} slash {slash} empty {empty} checked {oom} \
+         text h_{} url h_{} absolute h_{} cwd h_{} join h_{} errno {} real {} \
+         append {} part {} blocks {}_blocks {}_blocks {}_blocks {}_blocks",
+        text.name,
+        url.name,
+        absolute.name,
+        cwd.name,
+        join.name,
+        host("errnoLocation")?,
+        host("Files.realpath")?,
+        of("strdupAppendBuffer")?,
+        of("strndupAppendBuffer")?,
+        host("WithErrno.getcwd")?,
+        host("WithErrno.stat")?,
+        host("WithErrno.getenv")?,
+        of("taAsprintf")?,
+    ))
 }

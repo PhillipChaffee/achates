@@ -396,4 +396,237 @@ macro "normal_rest " inst:term:max h:term:max e:term:max ctx:term:max mb:term:ma
   · normal_after $inst $h $pb $po $full))
 
 
+/-- `__errno_location` writes nothing. -/
+theorem KeepsKin.errnoLocation {par : Option Nat} {k : Nat} {e : Ptr} {f : Achates.M Ptr}
+    {H : Type} {g : H → Aeneas.Std.Result (Aeneas.Std.I32 × H)} (h : Host.errnoLocation e f g) :
+    KeepsKin par k f :=
+  Reads.keeps fun M a M' hr => by
+    rw [h.1 M] at hr
+    cases hr
+    rfl
+
+set_option hygiene false in
+/-- The whole proof, with `cx` the caller's talloc parent, the three literals, the
+port's facts of the path, the theorems of the callees and the contracts of the C
+functions it calls. -/
+macro "sim_normal " &" context " cx:ident hcx:ident &" path " hx:ident &" short " hsm:ident
+    &" apart " hap:ident &" dash " dash:ident &" slash " slash:ident &" empty " empty:ident
+    &" checked " oom:ident &" text " hbo:ident &" url " hur:ident &" absolute " hab:ident
+    &" cwd " hcw:ident &" join " hjo:ident &" errno " hloc:ident &" real " hrp:ident
+    &" append " hda:ident &" part " hna:ident &" blocks " hbc:ident hbs:ident hbg:ident
+    hba:ident : tactic => `(tactic| (
+  have hRP := $hrp
+  have hPF := h_realpath_small
+  have hDA := $hda
+  have hNA := $hna
+  have hpar := h_parents
+  have hcx := $hcx
+  have hSd : Equiv.Region m $dash [45#u8, ⟨0⟩] := by
+    clear * - h_statics; static_region h_statics
+  have hSs : Equiv.ReadOnlyAt m $slash [47#u8, ⟨0⟩] := by
+    clear * - h_statics
+    obtain ⟨m0, h0, hx⟩ := h_statics
+    refine Equiv.ReadOnlyAt.of_block (Equiv.Eff.init (by eff_run) h0) hx ?_
+    decide +kernel
+  have hSe : Equiv.ReadOnlyAt m $empty [⟨0⟩] := by
+    clear * - h_statics
+    obtain ⟨m0, h0, hx⟩ := h_statics
+    refine Equiv.ReadOnlyAt.of_block (Equiv.Eff.init (by eff_run) h0) hx ?_
+    decide +kernel
+  obtain ⟨y, hy, hfp, hy0, hyl⟩ := Equiv.path_text $hx
+  obtain ⟨fb, fo, rfl⟩ := Equiv.region_obj $hx
+  have hsm : y.val.length < Equiv.allocBound := Nat.lt_of_le_of_lt hyl $hsm
+  have hoom : ∀ fuel b, $oom fuel (.obj b 0) = pure (.obj b 0) := by
+    intro fuel b
+    unfold $oom
+    rfl
+  rw [Equiv.normal_port inst h hy hy0]
+  refine Equiv.Sim.equal ?_
+  sim_unfold
+  sim_begin_as Equiv.Begin.calm_in
+  have hP := hS.world.2 hpar
+  replace hS := hS.calm_of rfl rfl
+  have hyy := Equiv.bstr0_self hy0
+  sim_norm
+  refine Equiv.Sim.once ?_
+  have hreg : Equiv.Region m (.obj fb fo) (y.val ++ [⟨0⟩]) := hfp
+  sim_norm
+  have hpos : 0 < (y.val ++ [(⟨0⟩ : Aeneas.Std.U8)]).length := by simp
+  obtain ⟨hadd, hload⟩ := Equiv.char_at (hS.region hreg) hpos
+    (z := Achates.SInt.toInt (0 : Achates.I32)) rfl
+  refine Equiv.Sim.assoc (Equiv.Sim.step hadd (Equiv.Sim.assoc (Equiv.Sim.step hload ?_)))
+  sim_norm
+  have h00 : (y.val = []) ↔
+      ¬ (!!((⟨((y.val ++ [(⟨0⟩ : Aeneas.Std.U8)])[0]'hpos).bv⟩ : Achates.I8) != 0)) =
+        true := by
+    rw [Bool.not_not, Equiv.char_zero]
+    exact Equiv.first_of_empty hy0 hpos
+  refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
+  on_goal 2 =>
+    rw [ite_eq_left (h00.mpr hc)]
+    sim_norm
+    normal_early hcx
+  rw [ite_eq_right fun h => h00.mp h hc]
+  clear h00 hc hadd hload
+  sim_norm
+  refine Equiv.Sim.assoc (Equiv.Sim.call_ok (($hbo M (.obj fb fo) y (hS.region hfp)).parents
+    (fun f => by parents_run) hP) (by sim_fuel_mono) hyy ?_)
+  rintro b1 M1 ⟨⟨hU, hb1⟩, hP1⟩
+  replace hS := hS.call hU
+  clear hU hP
+  try dsimp only
+  refine Equiv.Sim.assoc (Equiv.Sim.call (($hur M1 (hS.statics h_statics) b1 y hb1).parents
+    (fun f => by parents_run) hP1) (by sim_fuel_mono) ?_)
+  rintro a M2 u - ⟨⟨hU, hu⟩, hP⟩
+  subst hu
+  replace hS := hS.call hU
+  clear hU hP1 hb1
+  cases u with
+  | true =>
+    rw [ite_eq_left rfl]
+    sim_norm
+    normal_early hcx
+  | false =>
+    rw [ite_eq_right Bool.false_ne_true]
+    sim_norm
+    obtain ⟨d, hd, hrund⟩ := Equiv.dash_cmp (M := M2) (hS.region hfp) (hS.region hSd)
+    rw [hd, Aeneas.Std.bind_ok]
+    refine Equiv.Sim.assoc (Equiv.Sim.step hrund ?_)
+    sim_norm
+    refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
+    · rw [ite_eq_left ((Equiv.dash_test d).mp hc)]
+      sim_norm
+      normal_early hcx
+    rw [ite_eq_right fun h => hc ((Equiv.dash_test d).mpr h)]
+    clear hc hd hrund hreg hpos hSd
+    sim_norm
+    obtain ⟨hnew, hS1⟩ := hS.kids_start rfl rfl p_errno $cx
+    replace hP := hP.push (blk := Equiv.newContext) rfl
+    refine Equiv.Sim.assoc (Equiv.Sim.step hnew ?_)
+    replace hS := hS1.kids_in rfl rfl hP
+    clear hS1 hnew hP
+    generalize M2.blocks.size = T at hS ⊢
+    generalize ({ M2 with blocks := M2.blocks.push Equiv.newContext } : Achates.Mem) = M3 at hS ⊢
+    simp only [hoom]
+    sim_lines
+    refine Equiv.Sim.call_ok (($hbo M (.obj fb fo) y
+      ((hS.kids_out rfl rfl).region hfp)).parents
+      (fun f => by parents_run) hS.world.2) (by sim_fuel_mono) hyy ?_
+    rintro b1 M1 ⟨⟨hU, hb1⟩, hP⟩
+    replace hS := ((hS.kids_out rfl rfl).call hU).kids_in rfl rfl hP
+    clear hU hP
+    try dsimp only
+    refine Equiv.Sim.assoc (Equiv.Sim.call (($hab M1
+      ((hS.kids_out rfl rfl).statics h_statics) b1 y hb1).parents
+      (fun f => by parents_run) hS.world.2) (by sim_fuel_mono) ?_)
+    rintro a M3 u - ⟨⟨hU, hu⟩, hP⟩
+    subst hu
+    replace hS := ((hS.kids_out rfl rfl).call hU).kids_in rfl rfl hP
+    clear hU hP hb1
+    cases u with
+    | true =>
+      rw [ite_eq_left rfl]
+      sim_norm
+      replace hS := (hS.kids_out rfl rfl).facts_in (F := []) rfl rfl (by simp)
+      have hkept := Equiv.Stays.of_caller (m := m) (T := T) rfl hfp
+      have hFlt : ∀ x ∈ ([] : Equiv.Facts), x.1 < M3.blocks.size := by simp
+      have hw := h_errno
+      have hap := Equiv.apartAt_mono $hap (Nat.add_le_add_right hyl 1)
+      have hf0 := hy0
+      have hfl : y.val.length < 3 * Equiv.allocBound := by omega
+      unfold Equiv.wholePath
+      normal_rest inst h p_errno $cx m [] fb fo y
+    | false =>
+      rw [ite_eq_right Bool.false_ne_true]
+      sim_lines
+      have hW := hS.world.1
+      have h_k_loc := Equiv.KeepsKin.errnoLocation (par := some T) (k := T + 1) $hloc
+      have h_k_cwd := fun a b => Equiv.KeepsKin.makes_none (par := some T) (k := T + 1)
+        ($hbc a b)
+      have h_k_stat := fun a b => Equiv.KeepsKin.makes_none (par := some T) (k := T + 1)
+        ($hbs a b)
+      have h_k_env := fun a => Equiv.KeepsKin.getenv (par := some T) (k := T + 1)
+        $hbg a
+      refine Equiv.Sim.call (($hcw h _ ((hS.kids_out rfl rfl).statics h_statics)
+        (.obj T 0) hW.parent hS.world.2 p_errno (hW.writable h_errno) h_errno_static h_errno_cwd
+        h_getenv_small _ (by assumption) _ (by assumption) _ (by assumption) _ (by assumption)).kin
+        (par := some T) (k := T + 1) (fun f => by kin_run) (fun b hb => by cases hb; omega) hW.size)
+        (by sim_fuel_mono) ?_
+      rintro c M4 ⟨o, w1⟩ hcwd ⟨⟨hG, hC, -⟩, hK⟩
+      dsimp only at hC
+      obtain ⟨mb1, hS1, hU1⟩ := (hS.kids_out rfl rfl).kids_grown rfl rfl h_errno hG hK
+      clear hS hW hK h_k_loc h_k_cwd h_k_stat h_k_env
+      have hS := hS1
+      clear hS1
+      try dsimp only
+      cases o with
+      | none =>
+        obtain rfl : c = .null := hC
+        sim_norm
+        have hfp1 := Equiv.cstr_errno hfp hU1 h_errno (Equiv.apartAt_mono $hap
+          (Nat.add_le_add_right hyl 1))
+        obtain ⟨rb, M5, hrun, hrb, -, hS1⟩ :=
+          (hS.facts_in (F := []) rfl rfl (by simp)).kids_copy rfl rfl
+          (hS.world.caller hcx) (.inr rfl) (hS.region hfp1) hy0 (by omega)
+        refine Equiv.Sim.assoc (Equiv.Sim.step hrun ?_)
+        clear hS hrun
+        have hS := hS1
+        clear hS1
+        sim_lines
+        normal_finish hpar hcx hrb (Equiv.strBlock_region (hS.world.2 _ (.head _)).2)
+          (fun blk hb => by rw [(hS.world.2 _ (.head _)).2] at hb; cases hb; rfl)
+      | some cwd =>
+        have hC' : Equiv.IsCStr M4 c cwd.slice := hC
+        obtain ⟨cb, co, rfl⟩ := Equiv.region_obj hC'
+        sim_norm
+        sim_lines
+        have hW := hS.world
+        have hz4 := hW.size
+        have hfp1 := Equiv.cstr_errno hfp hU1 h_errno (Equiv.apartAt_mono $hap
+          (Nat.add_le_add_right hyl 1))
+        have h_k_asp := fun a b => Equiv.KeepsKin.asprintf (par := some T) (k := T + 1)
+          $hba (ctx := .obj T 0) rfl a b
+        refine Equiv.Sim.call ((($hjo M4
+          (hS.statics (Equiv.statics_errno h_statics hU1 h_errno_static))
+          (.obj T 0) hW.parent (.obj cb co) cwd.slice hC' (.obj fb fo) y (hS.region hfp1)
+          (h_cwd_small _ _ _ hcwd) hsm _ (by assumption)).gives (fun f => by new_run)).kin
+          (par := some T) (k := T + 1) (fun f => by kin_run) (fun b hb => by cases hb; omega)
+          hW.size)
+          (by sim_fuel_mono) ?_
+        rintro j M5 jv hj ⟨⟨⟨hG, hJ⟩, hnew⟩, hK⟩
+        obtain ⟨mb2, hS1, hU2⟩ := hS.kids_grown rfl rfl (Equiv.writable_errno hU1 h_errno)
+          (Equiv.grownWorld_of_grownIn (Equiv.grownIn_of_grown [(p_errno, 4)] hG)) hK
+        clear hS hW hK h_k_asp hG hC hC'
+        have hS := hS1
+        clear hS1
+        obtain ⟨hf0, hfl⟩ := Equiv.join_text hj
+        have hcs : cwd.slice.val.length < Equiv.allocBound := h_cwd_small _ _ _ hcwd
+        have hfl : jv.slice.val.length < 3 * Equiv.allocBound := by
+          have h1 : (2 : Nat) < Equiv.allocBound := by decide
+          have h2 : jv.slice.val.length ≤ cwd.slice.val.length + y.val.length + 1 := hfl
+          omega
+        have hzT := hz4
+        obtain ⟨F, hkept, hFlt, hS1⟩ := hS.kids_made rfl rfl hcx hJ
+          (fun b o e => Nat.lt_of_lt_of_le hzT (hnew b o e))
+        obtain ⟨pb, po, rfl⟩ := Equiv.region_obj hJ
+        clear hS
+        have hS := hS1
+        clear hS1
+        have hw1 := Equiv.writable_errno hU1 h_errno
+        have hw := Equiv.writable_errno hU2 hw1
+        have hap : Equiv.ApartAt p_errno 4 (.obj pb po) (jv.slice.val.length + 1) := by
+          obtain ⟨eb, eo, rfl, hacc⟩ := id h_errno
+          have h1 := Equiv.accessOk_lt hacc
+          have h2 := hnew pb po rfl
+          have h3 := hS.world.1.after
+          exact .inl (by omega)
+        replace hf0 : ∀ x ∈ jv.slice.val, x ≠ ⟨0⟩ := hf0
+        clear hnew hcwd hj
+        replace hSs := Equiv.readOnly_errno (Equiv.readOnly_errno hSs hU1 h_errno) hU2 hw1
+        replace hSe := Equiv.readOnly_errno (Equiv.readOnly_errno hSe hU1 h_errno) hU2 hw1
+        generalize jv.slice = y1 at *
+        unfold Equiv.wholePath
+        sim_norm
+        normal_rest inst w1 p_errno $cx mb2 F pb po y1))
+
 end Equiv

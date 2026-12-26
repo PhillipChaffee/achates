@@ -9,10 +9,10 @@ mod ends;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
-#[path = "sims_lang_tests.rs"]
-mod lang_tests;
 #[path = "sims_guess_tests.rs"]
 mod guess_tests;
+#[path = "sims_lang_tests.rs"]
+mod lang_tests;
 
 #[path = "sims_stolen_tests.rs"]
 mod stolen_tests;
@@ -33,6 +33,9 @@ mod hash;
 
 #[path = "sims_name_tests.rs"]
 mod name;
+
+#[path = "sims_normal_tests.rs"]
+mod normal;
 
 #[path = "sims_seed_tests.rs"]
 mod seed;
@@ -268,11 +271,21 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
             ("fstatfs", "fstatfs"),
             ("protocols", "strList"),
             ("mp_msg", "mpMsg"),
+            ("getcwd", "WithErrno.getcwd"),
+            ("getenv", "WithErrno.getenv"),
+            ("realpath", "Files.realpath"),
+            ("stat", "WithErrno.stat"),
         ]
         .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
         contracts: &[
-            ("contract_mp_tprintf_buf", "rmpv_misc.io_utils.mkostemps_name"),
-            ("contract_strcasecmp", "rmpv_stream.rmpv_misc.clib.strcasecmp"),
+            (
+                "contract_mp_tprintf_buf",
+                "rmpv_misc.io_utils.mkostemps_name",
+            ),
+            (
+                "contract_strcasecmp",
+                "rmpv_stream.rmpv_misc.clib.strcasecmp",
+            ),
         ]
         .map(|(n, of)| (n.to_owned(), of.to_owned())),
         libc: &[
@@ -284,6 +297,8 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
             ("av_hash_update", "hashUpdate"),
             ("av_hash_final", "hashFinal"),
             ("av_hash_freep", "hashFreep"),
+            ("ta_talloc_strdup_append_buffer", "strdupAppendBuffer"),
+            ("ta_talloc_strndup_append_buffer", "strndupAppendBuffer"),
         ]
         .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Contract.{of}"))),
         statics: &statics,
