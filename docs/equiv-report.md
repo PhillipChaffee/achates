@@ -193,6 +193,9 @@ and no Lean theorem joins them to the proofs yet:
 `mp_parse_content_disposition`, `stream_slice.c`'s `parse_slice_range`,
 and the `open2` of `stream_memory.c`, `stream_env.c` and
 `stream_slice.c`, each where it stopped before. None was a target. The
+last still takes the backends' `fill_buffer` and `seek` by their older
+statements, which are false, so it must be stated by blocks before it is
+tried again. No proved theorem takes those contracts. The
 other 27 paired functions have no statement; `equiv/stream/summary.txt`
 gives the reason for each.
 
