@@ -94,16 +94,22 @@ macro "held_after" : tactic => `(tactic| first
   | exact ($(mkIdent `hS)).after rfl rfl rfl rfl
   | exact (($(mkIdent `hS)).stop (.inl (Nat.zero_le _))).after rfl rfl rfl rfl)
 
-/-- The theorems of the functions a stream's functions call, by the C
-side's name. -/
+/-- The name both sides give the function the C side calls `n`. -/
 def callee (n : Name) : Name := match n with
   | .str _ s => .str `Equiv.StreamGen s
   | _ => .anonymous
 
+/-- The theorem of the function the C side calls `n`: its own, or one of the
+library's (`stream_get_size_owned`) where its own relates the stream in
+another way. -/
+def calleeThm (n : Name) : MetaM Name := do
+  let owned := (callee n).appendAfter "_owned"
+  return if (← getEnv).contains owned then owned else callee n
+
 /-- Whether the environment has a theorem of the C function `n` that says
 which stream is there after it. -/
 def hasCallee (n : Name) : MetaM Bool := do
-  let some i := (← getEnv).find? (callee n) | return false
+  let some i := (← getEnv).find? (← calleeThm n) | return false
   return (i.type.find? fun e => e.isConstOf ``Equiv.StreamGen.After || e.isConstOf ``Equiv.StreamGen.AfterBare).isSome
 
 /-- The calls through a stream's pointers: the member's image, the C side's
@@ -195,7 +201,7 @@ elab "tree_call" : tactic => do
   portNorm
   let some x ← withMainContext nextOp | throwError "tree_call: no operation"
   let some op := x.getAppFn.constName? | throwError "tree_call: no function{indentExpr x}"
-  let thm := callee op
+  let thm ← calleeThm op
   unless ← hasCallee op do throwError "tree_call: no theorem of {op}"
   let δ ← withMainContext do
     let r := (← goalArgs)[5]!.consumeMData

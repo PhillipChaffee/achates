@@ -1,7 +1,8 @@
 //! Which functions of the selection take the form of block ownership
 //! ([`owned`]), and their goals.
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Def, Linked, Proto, Reached, Row, Sides, cache, lean, links, sha256, short_name};
 use crate::equiv::dispatch;
@@ -10,6 +11,16 @@ use crate::equiv::prove::Goal;
 use crate::equiv::ring::{self, Ring};
 use crate::equiv::search::{CLoop, Given, Reach};
 use crate::equiv::structs;
+
+/// What the callers of a function in this form ask of it, by its Lean
+/// name, once asked for.
+#[derive(Debug, Default)]
+pub(super) struct Known {
+    /// Its shape; none for a function of another form.
+    shapes: RefCell<BTreeMap<String, Option<Shape>>>,
+    /// The module of its proof, if the last search proved its goal.
+    modules: RefCell<BTreeMap<String, Option<String>>>,
+}
 
 impl Sides {
     /// The ring of the struct the C function `lean_name` takes first, where
@@ -64,13 +75,19 @@ impl Sides {
         if self.dispatch.is_empty() {
             return None;
         }
-        if let Some(known) = self.shapes.borrow().get(lean_name) {
+        if let Some(known) = self.owned.shapes.borrow().get(lean_name) {
             return *known;
         }
         // A function that calls itself has no shape of its own.
-        self.shapes.borrow_mut().insert(lean_name.to_owned(), None);
+        self.owned
+            .shapes
+            .borrow_mut()
+            .insert(lean_name.to_owned(), None);
         let shape = self.find_shape(lean_name);
-        self.shapes.borrow_mut().insert(lean_name.to_owned(), shape);
+        self.owned
+            .shapes
+            .borrow_mut()
+            .insert(lean_name.to_owned(), shape);
         shape
     }
 
@@ -202,12 +219,8 @@ impl Sides {
             format!("{lib}.{}", owned::ENGINE),
         ]);
         for d in self.called(c) {
-            if self.owned_shape(&d.name).is_some()
-                && let Some(e) = self.emitted.get(&d.name)
-                && let Some((goal, _)) = self.pair(e).1
-                && let Some(module) = self.proved_module(&goal)
-            {
-                imports.insert(module);
+            if self.owned_shape(&d.name).is_some() {
+                imports.extend(self.owned_module(&d.name));
             }
         }
         let imports: Vec<String> = imports.into_iter().collect();
@@ -231,6 +244,19 @@ impl Sides {
             ..reached.reach.clone()
         };
         Some((goal, reach))
+    }
+
+    /// The module of the proof of the C function `lean_name`, if the last
+    /// search proved the goal it has now.
+    fn owned_module(&self, lean_name: &str) -> Option<String> {
+        if let Some(known) = self.owned.modules.borrow().get(lean_name) {
+            return known.clone();
+        }
+        let goal = self.pair(self.emitted.get(lean_name)?).1;
+        let module = goal.and_then(|(g, _)| self.proved_module(&g));
+        let mut modules = self.owned.modules.borrow_mut();
+        modules.insert(lean_name.to_owned(), module.clone());
+        module
     }
 
     /// The digest of what a proof in this form depends on: the relations,
@@ -281,8 +307,9 @@ fn values(head: &str) -> Vec<String> {
 /// The contract with the outside world that `binders` give the class
 /// `class`, with the world's names taken from the relation's (`wd`).
 fn contract(binders: &[String], class: &str) -> Option<String> {
-    let start = format!("[{class}] ");
-    let text = binders.iter().find_map(|b| b.trim().strip_prefix(&start))?;
-    text.contains("Equiv.Host.")
-        .then(|| text.replace(" names ", " wd.names "))
+    let call = format!(" {class}.call ");
+    let text = binders.iter().find(|b| b.contains(&call))?;
+    let at = text.find("(contract_")?;
+    text.contains(": Equiv.Host.")
+        .then(|| text[at..].replace(" names ", " wd.names "))
 }

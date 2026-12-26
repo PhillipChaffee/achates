@@ -125,9 +125,8 @@ pub(super) struct Sides {
     /// keeps ([`super::closing`]).
     closings: Vec<super::closing::Closing>,
     chains: RefCell<BTreeMap<String, chain::Chain>>,
-    /// The shape of each function related by block ownership
-    /// ([`owned`](super::owned)), or none, once asked for.
-    shapes: RefCell<BTreeMap<String, Option<super::owned::Shape>>>,
+    /// What is known of the functions related by block ownership.
+    owned: owned::Known,
     /// The module of each theorem's stated contracts ([`stated`](super::stated)), by the
     /// theorem's name, once its goal made it.
     stated_modules: RefCell<BTreeMap<String, String>>,
@@ -219,7 +218,7 @@ impl Sides {
             cycles: Vec::new(),
             closings: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
-            shapes: RefCell::new(BTreeMap::new()),
+            owned: owned::Known::default(),
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),

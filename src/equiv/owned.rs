@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 11] = [
+pub(crate) const MODULES: [&str; 12] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -35,18 +35,20 @@ pub(crate) const MODULES: [&str; 11] = [
     "TreeReads",
     "TreeLocals",
     "TreeRun",
+    "TreeSize",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
-pub(crate) const FILES: [&str; 4] = [
+pub(crate) const FILES: [&str; 5] = [
     "Equiv/Image.lean",
     "Equiv/ImageOmega.lean",
+    "Equiv/ImageWide.lean",
     "Equiv/Owned.lean",
     "Equiv/ReadBuf.lean",
 ];
 
 /// The module of the proof engine, which imports the others.
-pub(crate) const ENGINE: &str = "TreeRun";
+pub(crate) const ENGINE: &str = "TreeSize";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -79,12 +81,17 @@ pub(crate) enum Shape {
     Grow,
     /// No loop: any number of tests, member accesses and calls.
     Steps,
-    /// One loop whose rounds keep the stream and count something down.
-    Rounds,
+    /// One loop whose rounds make the ring fuller.
+    Fuller,
+    /// One loop that counts a parameter down as it takes bytes out of the
+    /// ring.
+    Skips,
     /// One loop that reads into a caller's buffer, piece by piece.
     Reads,
     /// One loop that writes a caller's bytes, piece by piece.
     Writes,
+    /// No loop, and a local of one byte that a callee fills.
+    Byte,
 }
 
 /// One C function as this form takes it.
@@ -141,12 +148,38 @@ impl Shape {
             Self::Fill
         } else if around.fills && calls(c, replacer) {
             Self::Grow
+        } else if !loops && c.body.contains("Mem.alloca 1 1\n") {
+            Self::Byte
         } else if !loops {
             Self::Steps
         } else if pointers < 2 {
-            Self::Rounds
+            let counted = c
+                .params
+                .iter()
+                .any(|(n, _)| c.body.contains(&format!("{n}_v := ")));
+            if counted { Self::Skips } else { Self::Fuller }
         } else {
             Self::Reads
+        }
+    }
+
+    /// The proof after the numbers are written as images, with the names a
+    /// theorem's own take: `PORT` the Rust function, `INIT` the statics'
+    /// initial memory, `ROOT` the port's namespace, `BUF` the caller's buffer, `NUM1` and
+    /// `NUM2` the first two numbers. None for the proof that runs both sides from end
+    /// to end.
+    fn text(self) -> Option<&'static str> {
+        match self {
+            Self::Copy => Some(include_str!("owned/copy.lean")),
+            Self::Replace => Some(include_str!("owned/replace.lean")),
+            Self::Fill => Some(include_str!("owned/fill.lean")),
+            Self::Grow => Some(include_str!("owned/grow.lean")),
+            Self::Fuller => Some(include_str!("owned/fuller.lean")),
+            Self::Skips => Some(include_str!("owned/skip.lean")),
+            Self::Reads => Some(include_str!("owned/read.lean")),
+            Self::Byte => Some(include_str!("owned/byte.lean")),
+            Self::Writes => Some(include_str!("owned/write.lean")),
+            Self::Steps => None,
         }
     }
 
@@ -158,9 +191,11 @@ impl Shape {
             Self::Fill => "stream by its blocks without the ring, a backend's read",
             Self::Grow => "stream by its blocks, the ring filled",
             Self::Steps => "stream by its blocks",
-            Self::Rounds => "stream by its blocks, a loop",
+            Self::Fuller => "stream by its blocks, a loop that fills the ring",
+            Self::Skips => "stream by its blocks, a loop that empties the ring",
             Self::Reads => "stream by its blocks, a loop into a caller's buffer",
             Self::Writes => "stream by its blocks, a loop over a caller's bytes",
+            Self::Byte => "stream by its blocks, a local of one byte",
         }
     }
 }
@@ -277,30 +312,30 @@ impl Form<'_> {
         }
         if let Some(b) = self.buffer() {
             let (p, l) = (b.ptr, b.len);
-            let _ = write!(out, " (s_{p} : Aeneas.Std.Slice Aeneas.Std.U8)");
+            let _ = write!(out, " (s_buf : Aeneas.Std.Slice Aeneas.Std.U8)");
             if b.written {
                 let _ = write!(
                     out,
-                    " (h_{p} : Host.Writable m {p} (SInt.toInt {l}).toNat 1) (h_{p}_off : Outside K N {p})"
+                    " (h_buf : Host.Writable m {p} (SInt.toInt {l}).toNat 1) (h_buf_off : Outside K N {p})"
                 );
             } else {
                 let _ = write!(
                     out,
-                    " (h_{p} : Region m {p} (s_{p}.val.take (SInt.toInt {l}).toNat)) \
-                     (h_{p}_off : ∀ b o, {p} = .obj b o → b ∉ N) (h_{l} : 0 ≤ SInt.toInt {l})"
+                    " (h_buf : Region m {p} (s_buf.val.take (SInt.toInt {l}).toNat)) \
+                     (h_buf_off : ∀ b o, {p} = .obj b o → b ∉ N) (h_len : 0 ≤ SInt.toInt {l})"
                 );
             }
-            let _ = write!(out, " (h_{p}_room : SInt.toInt {l} ≤ s_{p}.length)");
+            let _ = write!(out, " (h_buf_room : SInt.toInt {l} ≤ s_buf.length)");
         }
         if let Some(a) = &self.ask {
-            let _ = write!(out, " (h_{a}_ask : SInt.toInt {a} ≤ {ASK})");
+            let _ = write!(out, " (h_ask : SInt.toInt {a} ≤ {ASK})");
         }
         if self.shape == Shape::Replace
             && let Some((new, _)) = self.numbers().last()
         {
             let _ = write!(
                 out,
-                " (h_{new}_ask : SInt.toInt {new} ≤ 2 ^ 25 ∨ SInt.toInt {new} = v_{own}.buffer_mask.val + 1)"
+                " (h_ask : SInt.toInt {new} ≤ 2 ^ 25 ∨ SInt.toInt {new} = v_s.buffer_mask.val + 1)"
             );
         }
         out
@@ -371,11 +406,9 @@ impl Form<'_> {
             } else if t == "H" {
                 "h".to_owned()
             } else if t == "stream_h.Stream" {
-                format!("v_{}", self.owner())
-            } else if t == "Slice Std.U8"
-                && let Some(b) = self.buffer()
-            {
-                format!("s_{}", b.ptr)
+                "v_s".to_owned()
+            } else if t == "Slice Std.U8" && self.buffer().is_some() {
+                "s_buf".to_owned()
             } else if matches!(t.as_str(), "Std.I32" | "Std.I64")
                 && let Some((c, ct)) = numbers.next()
                 && let Some((f, ..)) = image(ct)
@@ -405,7 +438,7 @@ impl Form<'_> {
             "M I64" => Some("Equiv.i64 r".to_owned()),
             t => return Err(format!("the C side returns `{t}`")),
         };
-        let after = at("stream_h.Stream").unwrap_or_else(|| format!("v_{own}"));
+        let after = at("stream_h.Stream").unwrap_or_else(|| format!("v_s"));
         let mut span = "Nowhere".to_owned();
         let mut said = conv.map_or_else(|| "True".to_owned(), |c| format!("y.1 = {c}"));
         if let Some(b) = self.buffer().filter(|b| b.written) {
@@ -418,7 +451,7 @@ impl Form<'_> {
                 format!("(SInt.toInt {l})")
             };
             let bytes = at("Slice Std.U8").ok_or("no bytes of the buffer's")?;
-            said = format!("Got {p} {len} s_{p}.val r m' y.1 {bytes}.val");
+            said = format!("Got {p} {len} s_buf.val r m' y.1 {bytes}.val");
             span = format!("(Span {p} (SInt.toInt r).toNat)");
         }
         let number = |i: usize| {
@@ -429,18 +462,18 @@ impl Form<'_> {
         };
         let (said, end) = match self.shape {
             Shape::Fill => (
-                format!("({said} ∧ SameRing v_{own} {after})"),
+                format!("({said} ∧ SameRing v_s {after})"),
                 format!("AfterBare wd K d m {own} q N {span} m' {after}"),
             ),
             Shape::Replace => (
                 format!(
-                    "({said} ∧ SInt.toInt {} ≤ {after}.buffer_mask.val + 1 ∧ avail {after} = avail v_{own})",
+                    "({said} ∧ SInt.toInt {} ≤ {after}.buffer_mask.val + 1 ∧ avail {after} = avail v_s)",
                     number(1)?
                 ),
                 format!("After wd K d m {own} N {span} m' {after}"),
             ),
             Shape::Grow => (
-                format!("({said} ∧ (r = true → (avail v_{own}).val < (avail {after}).val))"),
+                format!("({said} ∧ (r = true → (avail v_s).val < (avail {after}).val))"),
                 format!("After wd K d m {own} N {span} m' {after}"),
             ),
             _ => (said, format!("After wd K d m {own} N {span} m' {after}")),
@@ -459,17 +492,14 @@ impl Form<'_> {
             String::new()
         };
         let (more, rel) = if self.shape == Shape::Fill {
-            (
-                " (q : Achates.Ptr)",
-                format!("Bare wd K d m {own} q v_{own} N"),
-            )
+            (" (q : Achates.Ptr)", format!("Bare wd K d m {own} q v_s N"))
         } else {
-            ("", format!("Tree wd K d m {own} v_{own} N"))
+            ("", format!("Tree wd K d m {own} v_s N"))
         };
         Ok(format!(
             "theorem {}{world} (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) \
-             (h_statics : KeptIn {} K m) ({own} : Achates.Ptr){more} (v_{own} : {root}.stream_h.Stream) \
-             (N : List Nat) (h_{own} : {rel}){}{} :\n    \
+             (h_statics : KeptIn {} K m) ({own} : Achates.Ptr){more} (v_s : {root}.stream_h.Stream) \
+             (N : List Nat) (h_s : {rel}){}{} :\n    \
              Equiv.Equal (fun r m' y => {})\n      (fun fuel => {}) m\n      ({}) := by\n  TACTIC\n",
             self.thm,
             self.init,
@@ -486,7 +516,7 @@ impl Form<'_> {
         let own = self.owner();
         let mut out = vec![
             format!(
-                "`{own}` points to a stream that `Tree` relates to `v_{own}`, with its ring, its \
+                "`{own}` points to a stream that `Tree` relates to `v_s`, with its ring, its \
                  backend's `priv` and every stream that keeps, at most `d` deep: each is a talloc \
                  allocation of its own, `N` lists them, each once, and none is a block of `K`"
             ),
@@ -494,7 +524,7 @@ impl Form<'_> {
              streams point to"
                 .to_owned(),
             format!(
-                "`v_{own}.requested_buffer_size` is one the C model can allocate a ring for \
+                "`v_s.requested_buffer_size` is one the C model can allocate a ring for \
                  (`Equiv.RingAsk`)"
             ),
         ];
@@ -539,30 +569,61 @@ impl Form<'_> {
 
     /// The proof.
     pub(crate) fn script(&self) -> String {
-        let own = self.owner();
-        let port = &self.r.name;
         let mut out = String::new();
+        let mut back = String::new();
         for (n, t) in self.numbers() {
-            if let Some((_, ex, _)) = image(t) {
+            if let Some((_, ex, undo)) = image(t) {
                 let _ = writeln!(out, "obtain ⟨{n}, rfl⟩ := {ex} {n}");
+                let _ = writeln!(back, "rw [{undo}]");
             }
         }
-        let _ = writeln!(
-            out,
-            "obtain ⟨b0, r, pp, P, rfl, rfl, hS⟩ := h_{own}.held h_statics Nowhere\n\
-             refine Sim.equal ?_\n\
-             generalize hP : Ret _ = P0\n\
-             tree_unfold\n\
-             unfold {port}"
-        );
-        for (_, t) in self.numbers() {
-            if let Some((.., back)) = image(t) {
-                let _ = writeln!(out, "rw [{back}]");
-            }
+        let buffer = self.buffer().map_or("BUF", |b| b.ptr);
+        let numbers: Vec<&str> = self.numbers().map(|(n, _)| n).collect();
+        let text = self.shape.text().unwrap_or(RUN).replace("BACK\n", &back);
+        for word in words(&text) {
+            let word = match word.strip_prefix("PORT_") {
+                Some(helper) => {
+                    let _ = write!(out, "{}_", self.r.name);
+                    helper
+                }
+                None => word,
+            };
+            out.push_str(match word {
+                "PORT" => &self.r.name,
+                "INIT" => &self.init,
+                "ROOT" => self.root,
+                "BUF" => buffer,
+                "NUM1" => numbers.first().copied().unwrap_or(word),
+                "NUM2" => numbers.get(1).copied().unwrap_or(word),
+                _ => word,
+            });
         }
-        out.push_str("tree_run");
-        out
+        out.trim_end().to_owned()
     }
+}
+
+/// The proof that runs both sides from end to end.
+const RUN: &str = "\
+obtain ⟨b, r, pp, P, rfl, rfl, hS⟩ := h_s.held h_statics Nowhere
+refine Sim.equal ?_
+generalize hP : Ret _ = P0
+tree_unfold
+unfold PORT
+BACK
+tree_run
+";
+
+/// `text` in runs of letters, digits and `_`, and what is between them.
+fn words(text: &str) -> impl Iterator<Item = &str> {
+    let part = |c: char| c.is_alphanumeric() || c == '_';
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        let first = rest.chars().next()?;
+        let end = rest.find(|c| part(c) != part(first)).unwrap_or(rest.len());
+        let (word, after) = rest.split_at(end);
+        rest = after;
+        Some(word)
+    })
 }
 
 /// The field of `FillFns` for the variant `V` (`BsFillBuffer` is `bs`).

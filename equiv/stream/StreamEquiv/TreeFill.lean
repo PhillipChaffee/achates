@@ -105,7 +105,7 @@ structure FillFns where
   lavf : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32
   concat : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32
   slice : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32
-  aes : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32
+  aesCtr : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32
 
 /-- Each of them does with a stream that wraps others at most `d` deep what
 the port's does (`Fills`), and more fuel changes no run of it. -/
@@ -118,11 +118,11 @@ structure AllFill (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : N
   lavf : Fills init wd K d .LavfFillBuffer c.lavf (stream_lavf.fill_buffer inst)
   concat : Fills init wd K d .ConcatFillBuffer c.concat (stream_concat.fill_buffer inst)
   slice : Fills init wd K d .SliceFillBuffer c.slice (stream_slice.fill_buffer inst)
-  aes : Fills init wd K d .AesCtrFillBuffer c.aes (stream_aes_ctr.fill_buffer inst)
+  aes : Fills init wd K d .AesCtrFillBuffer c.aesCtr (stream_aes_ctr.fill_buffer inst)
   mono : ∀ s b l, FuelMono (fun f => c.bs f s b l) ∧ FuelMono (fun f => c.cb f s b l) ∧
     FuelMono (fun f => c.file f s b l) ∧ FuelMono (fun f => c.lavf f s b l) ∧
     FuelMono (fun f => c.concat f s b l) ∧ FuelMono (fun f => c.slice f s b l) ∧
-    FuelMono (fun f => c.aes f s b l)
+    FuelMono (fun f => c.aesCtr f s b l)
 
 /-- The C side's function that a stream's `fill_buffer` points to. -/
 def FillFns.fn (c : FillFns) : backend.FillBufferFn → Nat → Ptr → Ptr → Achates.I32 →
@@ -134,11 +134,11 @@ def FillFns.fn (c : FillFns) : backend.FillBufferFn → Nat → Ptr → Ptr → 
   | .LavfFillBuffer => c.lavf
   | .ConcatFillBuffer => c.concat
   | .SliceFillBuffer => c.slice
-  | .AesCtrFillBuffer => c.aes
+  | .AesCtrFillBuffer => c.aesCtr
 
 /-- The backends' functions, one by one. -/
 def FillFns.all (c : FillFns) : List (Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32) :=
-  [c.bs, c.cb, c.file, c.lavf, c.concat, c.slice, c.aes]
+  [c.bs, c.cb, c.file, c.lavf, c.concat, c.slice, c.aesCtr]
 
 theorem AllFill.mono_le {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {H : Type}
     {inst : host.Host H} {c : FillFns} (h : AllFill init wd K d inst c)
