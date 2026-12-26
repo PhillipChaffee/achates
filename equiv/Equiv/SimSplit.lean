@@ -71,25 +71,23 @@ theorem IsBstr.other {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {b : Nat} {o
   exact ⟨hsz, _, hp, hl, region_frame_at hr fun hlt =>
     hsame vb hlt fun he => ho b o vb vo rfl hp he.symm⟩
 
-/-- The state after a store of the 16 bytes of `a` at `.obj b o`, in a
+/-- The state after a store of the `sz` bytes `bs` at `.obj b o`, in a
 block of the caller's: the caller's blocks are as they were but for those
-bytes, which are `a`'s. -/
-theorem St.wrote_store {b : Nat} {o : Int} {a : Agg}
+bytes, which are `bs`. -/
+theorem St.wrote_bytes {b : Nat} {o : Int} {sz al : Nat} {bs : Array MByte}
     (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
-    (hp : BstrSlot m (.obj b o)) (hsz : a.bytes.size = 16) :
-    ∃ M', (Mem.storeAgg (.obj b o) a 8).run M = .ok ((), M') ∧
-      St (Wrote m n [(.obj b o, 16)] (callerOf m.blocks.size M')) m.blocks.size fr M' ∧
-      AccessOk (callerOf m.blocks.size M') b o 16 8 true ∧
-      bytesAt (callerOf m.blocks.size M') b o 16 = a.bytes ∧
+    (hacc : AccessOk m b o sz al true) (hsz : bs.size = sz) :
+    ∃ M', (Mem.storeBytes (.obj b o) bs al).run M = .ok ((), M') ∧
+      St (Wrote m n [(.obj b o, sz)] (callerOf m.blocks.size M')) m.blocks.size fr M' ∧
+      AccessOk (callerOf m.blocks.size M') b o sz al true ∧
+      bytesAt (callerOf m.blocks.size M') b o sz = bs ∧
       ∀ i, i < m.blocks.size → i ≠ b → (callerOf m.blocks.size M').blocks[i]? = m.blocks[i]? := by
   have hW := hS.world
   have hszM := hW.size
-  obtain ⟨b', o', h_pe, hacc⟩ := hp
-  cases h_pe
   have hb : b < m.blocks.size := accessOk_lt hacc
   have hmb : m.blocks[b]? = some m.blocks[b] := Array.getElem?_eq_getElem hb
   have hMb : M.blocks[b]? = some m.blocks[b] := (hW.old b hb).trans hmb
-  have haccM : AccessOk M b o a.bytes.size 8 true := by
+  have haccM : AccessOk M b o bs.size al true := by
     rw [hsz]
     unfold AccessOk at hacc ⊢
     rw [hmb] at hacc
@@ -97,12 +95,12 @@ theorem St.wrote_store {b : Nat} {o : Int} {a : Agg}
     exact hacc
   unfold AccessOk at hacc
   rw [hmb] at hacc
-  obtain ⟨hl, h0, hn16, hro, hal⟩ := hacc
+  obtain ⟨hl, h0, hn', hro, hal⟩ := hacc
   refine ⟨_, s_storeBytes haccM, ?_⟩
   generalize hM' : ({ M with blocks := M.blocks.modify b fun blk =>
-    { blk with data := write blk.data o.toNat a.bytes } } : Mem) = M'
+    { blk with data := write blk.data o.toNat bs } } : Mem) = M'
   have hget : ∀ i, M'.blocks[i]? = if b = i then (M.blocks[i]?).map (fun blk =>
-      { blk with data := write blk.data o.toNat a.bytes }) else M.blocks[i]? := fun i => by
+      { blk with data := write blk.data o.toNat bs }) else M.blocks[i]? := fun i => by
     subst hM'
     simp only [Array.getElem?_modify]
   have hsize : M'.blocks.size = M.blocks.size := by
@@ -111,7 +109,7 @@ theorem St.wrote_store {b : Nat} {o : Int} {a : Agg}
   have hne : ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [hget, if_neg (Ne.symm hi)]
   have hb' : M'.blocks[b]? = some { m.blocks[b] with
-      data := write m.blocks[b].data o.toNat a.bytes } := by
+      data := write m.blocks[b].data o.toNat bs } := by
     rw [hget, if_pos rfl, hMb]
     rfl
   have hcb := (callerOf_get (M := M') hb).trans hb'
@@ -136,9 +134,23 @@ theorem St.wrote_store {b : Nat} {o : Int} {a : Agg}
     exact ⟨blk, (hne _ (by omega)).trans hbk, hs⟩
   · unfold AccessOk
     rw [hcb]
-    exact ⟨hl, h0, by rw [size_write]; exact hn16, hro, hal⟩
+    exact ⟨hl, h0, by rw [size_write]; exact hn', hro, hal⟩
   · simp only [bytesAt, blockOf_eq hcb]
-    exact extract_write_same _ _ _ 16 hsz (by omega)
+    exact extract_write_same _ _ _ sz hsz (by omega)
+
+/-- `St.wrote_bytes` of a `struct bstr`. -/
+theorem St.wrote_store {b : Nat} {o : Int} {a : Agg}
+    (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
+    (hp : BstrSlot m (.obj b o)) (hsz : a.bytes.size = 16) :
+    ∃ M', (Mem.storeAgg (.obj b o) a 8).run M = .ok ((), M') ∧
+      St (Wrote m n [(.obj b o, 16)] (callerOf m.blocks.size M')) m.blocks.size fr M' ∧
+      AccessOk (callerOf m.blocks.size M') b o 16 8 true ∧
+      bytesAt (callerOf m.blocks.size M') b o 16 = a.bytes ∧
+      ∀ i, i < m.blocks.size → i ≠ b →
+        (callerOf m.blocks.size M').blocks[i]? = m.blocks[i]? := by
+  obtain ⟨_, _, h_pe, hacc⟩ := hp
+  cases h_pe
+  exact hS.wrote_bytes hn hacc hsz
 
 /-- The end of such a function: its locals end, and the caller's blocks
 are those of `mb`. -/
