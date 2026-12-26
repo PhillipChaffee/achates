@@ -32,3 +32,34 @@ pub(super) fn split(s: &Site<'_>) -> Option<String> {
         s.rust
     ))
 }
+
+/// The module of the facts and the tactic of a function that splits its
+/// `struct bstr` argument past the first of a character, or past its end
+/// where it has none (`misc/bstr.c`'s `bstr_splitchar`): it stores the
+/// bytes past it through a pointer of its caller's and returns those up to
+/// it.
+pub(crate) const CHAR_MODULE: &str = "Equiv.SimSplitChar";
+
+/// What the C side does: the search, the length for the place where it
+/// found nothing, the cut past that place and its store, and the splice up
+/// to it.
+pub(super) const CHAR_OPS: &str = "Mem.alloca do Mem.storeAgg let let Mem.loadAgg call let if< \
+    Ptr.add Mem.load let set if!= Mem.loadAgg SInt.add call Mem.storeAgg Mem.loadAgg SInt.add \
+    call return Mem.popFrame pure";
+
+/// The end of the script. The callees are the search, the cut and the
+/// splice.
+pub(super) fn split_char(s: &Site<'_>) -> Option<String> {
+    let (arg, out) = (s.param(0)?, s.param(1)?);
+    if s.callees.len() != 3 {
+        return None;
+    }
+    Some(format!(
+        "sim_split_char h_{arg} s_{arg} out h_{out} other h_{out}_{arg} find {} cut {} splice {} \
+         port {}",
+        s.callee(0)?,
+        s.callee(1)?,
+        s.callee(2)?,
+        s.rust
+    ))
+}

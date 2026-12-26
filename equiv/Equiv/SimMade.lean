@@ -1,6 +1,8 @@
 import Equiv.SimTags
 import Equiv.Freed
 import Equiv.SimKept
+import Equiv.SimStolen
+import Equiv.SimTextCopy
 
 /-!
 # The steps of a function that makes a `struct mp_tags`
@@ -215,6 +217,30 @@ theorem _root_.Equiv.St.still (hS : St (Pristine m n) m.blocks.size fr M) (hn : 
     have := hS.world.size
     omega, fun _ h => h⟩, hS.slots, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) f⟩
 
+/-- What a theorem says of a call, and what follows from it. -/
+theorem _root_.Equiv.Equal.imp {α β : Type} {R R' : α → Mem → β → Prop} {c : Nat → Achates.M α}
+    {r : Aeneas.Std.Result β} (h : Equal R c m r) (hi : ∀ a m' y, R a m' y → R' a m' y) :
+    Equal R' c m r := by
+  obtain ⟨n, hn⟩ := h
+  refine ⟨n, fun f hf => ?_⟩
+  rcases hn f hf with ⟨a, m', h1, y, h2, h3⟩ | h | h
+  · exact .inl ⟨a, m', h1, y, h2, hi _ _ _ h3⟩
+  · exact .inr (.inl h)
+  · exact .inr (.inr h)
+
+/-! ## A view that may be of nothing -/
+
+/-- The `struct bstr` value `a` is a view of `s`; of an empty `s` only its
+length is known, as in `(bstr){0}`, whose start is NULL. -/
+def _root_.Equiv.BstrOrEmpty (m : Mem) (a : Agg) (s : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
+  a.bytes.size = 16 ∧ Agg.get U64 a 8 = .ok (UInt.ofNat 64 s.length) ∧
+    (s.length ≠ 0 → IsBstr m a s)
+
+theorem _root_.Equiv.IsBstr.or_empty {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : IsBstr m a s) : BstrOrEmpty m a s := by
+  obtain ⟨h1, _, -, h2, -⟩ := id h
+  exact ⟨h1, h2, fun _ => h⟩
+
 /-! ## Two ways to one place -/
 
 /-- C's `if (a && b) return ..`: the ways past it meet in `J`, with the test
@@ -225,6 +251,32 @@ theorem _root_.Equiv.Sim.join {α β γ : Type} {P : α → Mem → Aeneas.Std.R
     (hJ : Sim P (fun f => J f () b) M r)
     (hB : ∀ J' : Nat → Unit → β → Achates.M α, Sim P (fun f => J' f () b) M r →
       Sim P (fun f => B f (J' f)) M r) :
+    Sim P (fun f => have jp := J f; B f jp) M r := hB J hJ
+
+/-- A step that runs the same way for each fuel. -/
+theorem _root_.Equiv.Sim.step_all {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
+    {r : Aeneas.Std.Result γ} {x : Nat → Achates.M β} {k : Nat → β → Achates.M α} {a : β}
+    (hx : ∀ f, (x f).run M = .ok (a, M')) (hk : Sim P (fun f => k f a) M' r) :
+    Sim P (fun f => x f >>= k f) M r :=
+  Sim.cut (Q := fun a2 m2 _ => a2 = a ∧ m2 = M') (.inl ⟨0, a, M', fun f _ => hx f, rfl, rfl⟩)
+    (by rintro _ _ ⟨rfl, rfl⟩; exact hk)
+
+/-- `Sim.join` for the ways that leave different states, each with `Q`. -/
+theorem _root_.Equiv.Sim.meet {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
+    {r : Aeneas.Std.Result γ} {J : Nat → Unit → β → Achates.M α}
+    {B : Nat → (Unit → β → Achates.M α) → Achates.M α} (Q : β → Mem → Aeneas.Std.Result γ → Prop)
+    (hJ : ∀ b M r, Q b M r → Sim P (fun f => J f () b) M r)
+    (hB : ∀ J' : Nat → Unit → β → Achates.M α,
+      (∀ b M r, Q b M r → Sim P (fun f => J' f () b) M r) → Sim P (fun f => B f (J' f)) M r) :
+    Sim P (fun f => have jp := J f; B f jp) M r := hB J hJ
+
+/-- `Sim.meet` for ways that leave no value. -/
+theorem _root_.Equiv.Sim.meet_unit {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
+    {r : Aeneas.Std.Result γ} {J : Nat → Unit → Achates.M α}
+    {B : Nat → (Unit → Achates.M α) → Achates.M α} (Q : Mem → Aeneas.Std.Result γ → Prop)
+    (hJ : ∀ M r, Q M r → Sim P (fun f => J f ()) M r)
+    (hB : ∀ J' : Nat → Unit → Achates.M α,
+      (∀ M r, Q M r → Sim P (fun f => J' f ()) M r) → Sim P (fun f => B f (J' f)) M r) :
     Sim P (fun f => have jp := J f; B f jp) M r := hB J hJ
 
 open Lean Elab Tactic Meta in
@@ -248,6 +300,22 @@ elab "sim_join " b:term : tactic => withMainContext do
   let bJ ← Term.exprToSyntax jF
   let bB ← Term.exprToSyntax bF
   evalTactic (← `(tactic| refine Equiv.Sim.join (J := $bJ) (B := $bB) $b ?_ ?_))
+  evalTactic (← `(tactic| rotate_left))
+
+open Lean Elab Tactic Meta Equiv.SimTactic in
+/-- `sim_meet Q`: `Sim.meet` at the goal's next place where ways meet, with
+what each leaves; the ways to it first. -/
+elab "sim_meet " q:term : tactic => withMainContext do
+  let args ← goalArgs
+  let some (jF, bF) ← lambdaBoundedTelescope args[3]! 1 fun xs c => joinParts xs c.headBeta
+    | throwError "sim_meet: no place where two ways meet"
+  let bJ ← Term.exprToSyntax jF
+  let bB ← Term.exprToSyntax bF
+  let two := match jF with
+    | .lam _ _ (.lam _ _ (.lam ..) _) _ => true
+    | _ => false
+  if two then evalTactic (← `(tactic| refine Equiv.Sim.meet (J := $bJ) (B := $bB) $q ?_ ?_))
+  else evalTactic (← `(tactic| refine Equiv.Sim.meet_unit (J := $bJ) (B := $bB) $q ?_ ?_))
   evalTactic (← `(tactic| rotate_left))
 
 /-! ## The struct made -/
@@ -407,6 +475,11 @@ def Span (a c i : Nat) : Prop := a ≤ i ∧ i < c
 theorem Copies.same {b : Nat} (h : Copies E b M) (hs : ∀ i, E i → M'.blocks[i]? = M.blocks[i]?) :
     Copies E b M' := fun i blk hi hb hl => h i blk hi ((hs i hi).symm.trans hb) hl
 
+theorem _root_.Equiv.St.made_parents {W : Mem → Prop} (hS : St W k fr M)
+    (hW : ∀ M, W M → Made m E n t v M) : ParentsIn M := by
+  obtain ⟨ρ, -, -, -, -, -, h6, -⟩ := hW M hS.world
+  exact h6
+
 /-- The state after `mp_get_config_group (NULL, ..)`. -/
 theorem _root_.Equiv.St.made_copy (hS : St (Made m (fun _ => False) n t v) m.blocks.size fr M)
     (hn : fr.length = n) {r : Ptr} (hK : Host.KeptBlocks M M') (hN : Host.NewTree M M' .null r) :
@@ -494,6 +567,8 @@ theorem _root_.Equiv.St.made_free {b c : Nat} (hS : St (Made m E n t v) m.blocks
     (hl : ∃ blk, M.blocks[c]? = some blk ∧ blk.live = true ∧ blk.parent = none) :
     ∃ M', (Talloc.ta_free (.obj c 0)).run M = .ok ((), M') ∧
       St (Made m E n t v) m.blocks.size fr M' ∧ Copies E b M' ∧
+      (∀ i x, E i → M'.blocks[i]? = some x → x.live = true →
+        M.blocks[i]? = some x ∧ x.parent ≠ some c) ∧
       ∀ i, i ≠ c → (∀ blk, M.blocks[i]? = some blk → blk.live = true → blk.parent = none) →
         M'.blocks[i]? = M.blocks[i]? := by
   have h' := hS.world
@@ -553,7 +628,7 @@ theorem _root_.Equiv.St.made_free {b c : Nat} (hS : St (Made m E n t v) m.blocks
     by rw [killAll_size]; exact (h5 i hi).2.2, .inl hi⟩) (fun i _ _ hi => hget i fun h => hi (hE i h).1)
     (fun i blk' hi hi' hb' => h8 i blk' hi (.inl hi') ((hget i fun h => ?_).symm.trans hb'))
     fun i blk' hb' hl' hi => ?_) (fun i hi _ => hget i fun h => ?_),
-    fun i x hi hx hxl => hC i x hi (hlive i x hx hxl) hxl, fun i hi hp => hget i fun h => ?_⟩
+    fun i x hi hx hxl => hC i x hi (hlive i x hx hxl) hxl, fun i x hi hx hxl => ⟨hlive i x hx hxl, fun hp => ?_⟩, fun i hi hp => hget i fun h => ?_⟩
   · have := (h5 i (hE i h).1).2.1
     omega
   · have hEi : E i := by
@@ -567,6 +642,11 @@ theorem _root_.Equiv.St.made_free {b c : Nat} (hS : St (Made m E n t v) m.blocks
       .inl hEi, fun _ => hb0⟩⟩
   · have := (h5 i (hE i h).1).2.1
     omega
+  · have hx0 := hlive i x hx hxl
+    have hin : InTree M c i := .child hx0 hxl (hC i x hi hx0 hxl).1 hp .root
+    rw [killAll_get, if_pos ((mem_descendants hlt).mpr hin), hx0] at hx
+    rw [← Option.some.inj hx] at hxl
+    cases hxl
   · rcases (hE i h).2 with e | ⟨x, hx, hxl, p, hxp⟩
     · exact hi e
     · rw [hp x hx hxl] at hxp
@@ -609,6 +689,74 @@ theorem _root_.Equiv.St.left_made {b : Nat} (hS : St (Made m E n t v) m.blocks.s
   · have : i = t := by omega
     subst this
     exact h8 i blk (by omega) (.inr rfl) ((hsame i (.inr ht)).symm.trans hb)
+
+/-! ## What stays past a callee that writes nothing -/
+
+/-- `c` is a live block of `E` under nothing. -/
+def Alone (E : Nat → Prop) (c : Nat) (M : Mem) : Prop :=
+  E c ∧ ∃ blk, M.blocks[c]? = some blk ∧ blk.live = true ∧ blk.parent = none
+
+theorem Alone.same {c : Nat} (h : Alone E c M) (hs : M'.blocks[c]? = M.blocks[c]?) :
+    Alone E c M' := ⟨h.1, by rw [hs]; exact h.2⟩
+
+/-- The blocks of `E` after a callee that wrote nothing. -/
+theorem _root_.Equiv.St.made_same (hS : St (Made m E n t v) m.blocks.size fr M)
+    (hU : Unchanged M M') (i : Nat) (hi : E i) : M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨ρ, -, -, -, -, h5, -⟩ := hS.world
+  have := (h5 i hi).2.2
+  rw [hU.2.1 i this, Array.getElem?_eq_getElem this]
+
+/-- The blocks of `E` past a store to a local. -/
+theorem _root_.Equiv.St.made_free_local (hS : St (Made m E n t v) m.blocks.size fr M) {i : Nat}
+    (hi : E i) : m.blocks.size + n ≤ i := by
+  obtain ⟨ρ, -, -, -, -, h5, -⟩ := hS.world
+  exact (h5 i hi).2.1
+
+/-- A `struct bstr` value stored in a local: no other block changes. -/
+theorem _root_.Equiv.St.made_store {Q : Array MByte → Prop} {j : Nat} {a : Agg}
+    (hS : St (Made m E n t v) m.blocks.size fr M) (hj : fr[j]? = some (slotS 16 8 Q))
+    (ha : a.bytes.size = 16) :
+    ∃ M', (Mem.storeAgg (.obj (m.blocks.size + j) 0) a 8).run M = .ok ((), M') ∧
+      St (Made m E n t v) m.blocks.size (fr.set j (aggS a)) M' ∧
+      ∀ i, i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨M', hrun, h⟩ := hS.storeAgg hj ha
+  refine ⟨M', hrun, h, fun i hi => ?_⟩
+  have e := s_storeBytes (bs := a.bytes) (hS.access hj (le_refl _) (by rw [ha]; decide)
+    (Or.inr ⟨rfl, rfl⟩) (a := 8))
+  cases Except.ok.inj (hrun.symm.trans e)
+  exact (Array.getElem?_modify ..).trans (if_neg fun h => hi h.symm)
+
+/-- A view whose block is as it was. -/
+theorem _root_.Equiv.IsBstr.at_block {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {c : Nat}
+    {o : Int} (h : IsBstr M a s) (ha : Agg.get Ptr a 0 = .ok (.obj c o))
+    (hs : M'.blocks[c]? = M.blocks[c]?) : IsBstr M' a s := by
+  obtain ⟨hsz, q, hq, hl, c', o', blk, rfl, hb, h1⟩ := h
+  cases Except.ok.inj (ha.symm.trans hq)
+  exact ⟨hsz, _, hq, hl, c, o, blk, rfl, hs.trans hb, h1⟩
+
+/-- `p != q` for the starts of two views that are not empty, of two blocks:
+C answers yes, whatever the layout is. -/
+theorem _root_.Equiv.views_fresh [Adjacency] {a c : Agg} {x y : Aeneas.Std.Slice Aeneas.Std.U8}
+    (ha : IsBstr M a x) (hx : 0 < x.length) (hc : IsBstr M c y) (hy : 0 < y.length)
+    (hne : ∀ b o b' o', Agg.get Ptr a 0 = .ok (.obj b o) → Agg.get Ptr c 0 = .ok (.obj b' o') →
+      b ≠ b') :
+    ∃ p q, Agg.get Ptr a 0 = .ok p ∧ Agg.get Ptr c 0 = .ok q ∧
+      (Ptr.ne p q).run M = .ok (true, M) := by
+  obtain ⟨-, p, hp, -, b, o, blk, rfl, hb, hl, h0, h1, -⟩ := ha
+  obtain ⟨-, q, hq, -, b', o', blk', rfl, hb', hl', h0', h1', -⟩ := hc
+  refine ⟨_, _, hp, hq, ?_⟩
+  have hx' : 0 < x.val.length := hx
+  have hy' : 0 < y.val.length := hy
+  unfold Ptr.ne Ptr.eq
+  simp only [StateT.run_bind]
+  rw [run_live hb hl]
+  simp only [Equiv.except_bind_ok]
+  rw [run_live hb' hl']
+  simp only [Equiv.except_bind_ok]
+  rw [if_neg (hne b o b' o' hp hq), if_neg]
+  · rfl
+  · simp only [beq_iff_eq]
+    omega
 
 end
 

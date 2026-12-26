@@ -272,8 +272,20 @@ impl Sides {
 
     /// What [`Sides::imported_steps`] gives, made.
     fn find_imported_steps(&self, c_def: &Def, adjacency: bool) -> Vec<Summary> {
-        let ns = self.project.namespace();
         let mut steps = self.steps_of(c_def, adjacency, &[]);
+        self.by_module(c_def, adjacency, &mut steps);
+        steps
+    }
+
+    /// Each of `steps`, the theorems of the functions `c_def` calls, by its
+    /// module where that states it so.
+    pub(in crate::equiv::sides) fn by_module(
+        &self,
+        c_def: &Def,
+        adjacency: bool,
+        steps: &mut [Summary],
+    ) {
+        let ns = self.project.namespace();
         for name in calls::callees(c_def, &self.c_defs) {
             let of = |h: &&mut Summary| h.name == short_name(&name);
             let Some(h) = steps.iter_mut().find(of) else {
@@ -293,7 +305,6 @@ impl Sides {
                 h.imports.extend(modules);
             }
         }
-        steps
     }
 
     /// The texts of this selection's proved modules that a writer's script

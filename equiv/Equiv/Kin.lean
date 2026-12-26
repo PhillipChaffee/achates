@@ -440,9 +440,23 @@ def kinRules : List (Name × Name) := [
   (``Achates.Talloc.ta_alloc_size, `Equiv.KeepsKin.ta_alloc_size),
   (``Achates.Talloc.ta_realloc_size, `Equiv.KeepsKin.ta_realloc_size)]
 
+/-- `f s ..` for the projection `f` of an instance written out as `s`: the
+function that `s` holds. -/
+def heldFn? (e : Expr) : MetaM (Option Expr) := do
+  let some f := e.getAppFn.constName? | return none
+  let some info ← getProjectionFnInfo? f | return none
+  let args := e.getAppArgs
+  let some s := args[info.numParams]? | return none
+  let s := s.consumeMData
+  let some c := s.getAppFn.constName? | return none
+  unless (← getEnv).isConstructor c do return none
+  let some v := s.getAppArgs[info.numParams + info.i]? | return none
+  return some (mkAppN v (args.extract (info.numParams + 1) args.size)).headBeta
+
 /-- Proves `KeepsKin par k f` by the steps of `f`: a rule for the operation
 at its head (`kinRules`), a branch, a loop, a hypothesis about a function
-from outside the selection (`Ext.f.call`), or the body of a function. -/
+from outside the selection (`Ext.f.call`), what an instance of one holds, or
+the body of a function. -/
 partial def kinRun : TacticM Unit := withMainContext do
   let g ← getMainGoal
   let t := (← instantiateMVars (← g.getType)).consumeMData
@@ -493,6 +507,11 @@ partial def kinRun : TacticM Unit := withMainContext do
           if (← getGoals).isEmpty then return
         catch _ => pure ()
         s.restore
+    -- The function that an instance written out holds.
+    if let some f' ← heldFn? f then
+      let _ ← set f'
+      kinRun
+      return
     throwError "kin_run: no hypothesis about{indentExpr f}"
   let some f' ← delta? f | throwError "kin_run: {op} has no body"
   let _ ← set f'.headBeta

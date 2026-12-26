@@ -380,14 +380,14 @@
       "axioms": "'Equiv.Gen.bstr_split_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_splitchar": {
-      "key": "34842adcef65cb391110a3292fb4331d23aa53b65060a52d3bcf80dfb7677285",
+      "key": "00a8255ba2e7dc11809be07cf0a7810f4ecf2649e71e522ee28f15ca36a3e160",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1616085,
-          "seconds": 110.9,
+          "heartbeats": 766862,
+          "seconds": 93.5,
           "result": "proved"
         }
       ],

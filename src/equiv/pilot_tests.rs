@@ -176,6 +176,7 @@ fn check(pilot: &Pilot) {
         prove: true,
         jobs: 1,
         no_cache: false,
+        keep: false,
         only: vec![],
     };
     let status: Vec<Value> =

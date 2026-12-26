@@ -147,31 +147,31 @@ def rest {H : Type} (hostHostInst : host.Host H) (h : H) (s : stream_h.Stream)
         83#u8, 116#u8, 114#u8, 101#u8, 97#u8, 109#u8, 84#u8, 105#u8, 116#u8,
         108#u8, 101#u8, 61#u8, 39#u8
         ]))
-  let head ← rmpv_misc.bstr.bstr0 s1
-  let i ← rmpv_misc.bstr.bstr_find packet head
+  let head ← rmpv_stream.rmpv_misc.bstr.bstr0 s1
+  let i ← rmpv_stream.rmpv_misc.bstr.bstr_find packet head
   if i >= 0#i32
   then
     let i1 ← lift (IScalar.hcast .Usize i)
     let i2 := Slice.len head
     let i3 ← lift (core.num.Usize.wrapping_add i1 i2)
     let i4 ← lift (UScalar.hcast .I32 i3)
-    let packet1 ← rmpv_misc.bstr.bstr_cut packet i4
+    let packet1 ← rmpv_stream.rmpv_misc.bstr.bstr_cut packet i4
     let s2 ← lift (Array.to_slice (Array.make 2#usize [ 39#u8, 59#u8 ]))
-    let s3 ← rmpv_misc.bstr.bstr0 s2
-    let «end» ← rmpv_misc.bstr.bstr_find packet1 s3
+    let s3 ← rmpv_stream.rmpv_misc.bstr.bstr0 s2
+    let «end» ← rmpv_stream.rmpv_misc.bstr.bstr_find packet1 s3
     let packet2 ←
       if «end» >= 0#i32
-      then rmpv_misc.bstr.bstr_splice packet1 0#i32 «end»
+      then rmpv_stream.rmpv_misc.bstr.bstr_splice packet1 0#i32 «end»
       else ok packet1
     let (meta_cp, h1) ← hostHostInst.get_meta_cp h s.global
     let s4 := alloc.vec.Vec.deref meta_cp
     let (charset, h2) ←
       network.charset_guess hostHostInst h1 s.log packet2 s4 0#i32
-    let b1 ← rmpv_misc.charset_conv.mp_charset_is_utf8 charset
+    let b1 ← rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8 charset
     let conv ←
       if b1
       then ok none
-      else rmpv_misc.charset_conv.mp_iconv_to_utf8 packet2 charset 0#i32
+      else rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 packet2 charset 0#i32
     match conv with
     | none =>
       let s5 ←
@@ -180,7 +180,7 @@ def rest {H : Type} (hostHostInst : host.Host H) (h : H) (s : stream_h.Stream)
             105#u8, 99#u8, 121#u8, 45#u8, 116#u8, 105#u8, 116#u8, 108#u8,
             101#u8
             ]))
-      let s6 ← rmpv_misc.bstr.bstr0 s5
+      let s6 ← rmpv_stream.rmpv_misc.bstr.bstr0 s5
       let res2 ← tags.mp_tags_set_bstr res1 s6 packet2
       ok (some res2, h2)
     | some conv1 =>
@@ -190,11 +190,94 @@ def rest {H : Type} (hostHostInst : host.Host H) (h : H) (s : stream_h.Stream)
             105#u8, 99#u8, 121#u8, 45#u8, 116#u8, 105#u8, 116#u8, 108#u8,
             101#u8
             ]))
-      let s6 ← rmpv_misc.bstr.bstr0 s5
+      let s6 ← rmpv_stream.rmpv_misc.bstr.bstr0 s5
       let s7 := alloc.vec.Vec.deref conv1
       let res2 ← tags.mp_tags_set_bstr res1 s6 s7
       ok (some res2, h2)
   else ok (some res1, h)
+
+/-- What the port looks for before the title, and after it, and the name it
+gives the title. -/
+def titleHead : Slice U8 := Array.to_slice (Array.make 13#usize [
+  83#u8, 116#u8, 114#u8, 101#u8, 97#u8, 109#u8, 84#u8, 105#u8, 116#u8, 108#u8, 101#u8, 61#u8, 39#u8])
+def titleEnd : Slice U8 := Array.to_slice (Array.make 2#usize [ 39#u8, 59#u8 ])
+def titleKey : Slice U8 := Array.to_slice (Array.make 9#usize [
+  105#u8, 99#u8, 121#u8, 45#u8, 116#u8, 105#u8, 116#u8, 108#u8, 101#u8])
+
+/-- The text the title is set to: the converted one, if there is one. -/
+def titleText (s : Slice U8) : Option (alloc.vec.Vec U8) → Slice U8
+  | none => s
+  | some v => alloc.vec.Vec.deref v
+
+/-- The port from the title's text on. -/
+def setTitle {H : Type} (h : H) (res : tags.MpTags) (text : Slice U8) :
+    Result ((Option tags.MpTags) × H) :=
+  Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr0 titleKey) fun k =>
+    Aeneas.Std.bind (tags.mp_tags_set_bstr res k text) fun r => .ok (some r, h)
+
+/-- The port from the title found on. -/
+def title {H : Type} (inst : host.Host H) (h : H) (s : stream_h.Stream) (res : tags.MpTags)
+    (text : Slice U8) : Result ((Option tags.MpTags) × H) :=
+  Aeneas.Std.bind (inst.get_meta_cp h s.global) fun g =>
+    Aeneas.Std.bind (network.charset_guess inst g.2 s.log text (alloc.vec.Vec.deref g.1) 0#i32)
+      fun c => Aeneas.Std.bind (rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8 c.1) fun b =>
+        if b = true then setTitle c.2 res text
+        else Aeneas.Std.bind (rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 text c.1 0#i32)
+          fun conv => setTitle c.2 res (titleText text conv)
+
+theorem rest_eq {H : Type} (inst : host.Host H) (h : H) (s : stream_h.Stream)
+    (packet : Slice U8) (res : tags.MpTags) : rest inst h s packet res =
+      Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr0 titleHead) fun head =>
+        Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_find packet head) fun i =>
+          if i ≥ 0#i32 then
+            Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_cut packet (UScalar.hcast .I32
+                (core.num.Usize.wrapping_add (IScalar.hcast .Usize i) (Slice.len head)))) fun p1 =>
+              Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr0 titleEnd) fun q =>
+                Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_find p1 q) fun e =>
+                  if e ≥ 0#i32 then
+                    Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_splice p1 0#i32 e)
+                      (title inst h s res)
+                  else title inst h s res p1
+          else .ok (some res, h) := by
+  unfold rest
+  refine (Aeneas.Std.bind_ok _ _).trans ?_
+  refine congrArg (Aeneas.Std.bind _) (funext fun head => ?_)
+  refine congrArg (Aeneas.Std.bind _) (funext fun i => ?_)
+  refine ite_congr rfl (fun _ => ?_) fun _ => rfl
+  refine (Aeneas.Std.bind_ok _ _).trans ?_
+  refine (Aeneas.Std.bind_ok _ _).trans ?_
+  refine (Aeneas.Std.bind_ok _ _).trans ?_
+  refine congrArg (Aeneas.Std.bind _) (funext fun p1 => ?_)
+  refine (Aeneas.Std.bind_ok _ _).trans ?_
+  refine congrArg (Aeneas.Std.bind _) (funext fun q => ?_)
+  refine congrArg (Aeneas.Std.bind _) (funext fun e => ?_)
+  by_cases he : e ≥ 0#i32
+  · rw [if_pos he, if_pos he]
+    refine congrArg (Aeneas.Std.bind _) (funext fun text => ?_)
+    unfold title
+    refine congrArg (Aeneas.Std.bind _) (funext fun g => ?_)
+    refine congrArg (Aeneas.Std.bind _) (funext fun c => ?_)
+    refine congrArg (Aeneas.Std.bind _) (funext fun b => ?_)
+    cases b
+    · rw [if_neg Bool.false_ne_true, if_neg Bool.false_ne_true]
+      refine congrArg (Aeneas.Std.bind _) (funext fun conv => ?_)
+      cases conv <;> exact (Aeneas.Std.bind_ok _ _).trans rfl
+    · rw [if_pos rfl, if_pos rfl]
+      refine (Aeneas.Std.bind_ok _ _).trans ?_
+      exact (Aeneas.Std.bind_ok _ _).trans rfl
+  · rw [if_neg he, if_neg he]
+    refine (Aeneas.Std.bind_ok _ _).trans ?_
+    unfold title
+    refine congrArg (Aeneas.Std.bind _) (funext fun g => ?_)
+    refine congrArg (Aeneas.Std.bind _) (funext fun c => ?_)
+    refine congrArg (Aeneas.Std.bind _) (funext fun b => ?_)
+    cases b
+    · rw [if_neg Bool.false_ne_true, if_neg Bool.false_ne_true]
+      refine congrArg (Aeneas.Std.bind _) (funext fun conv => ?_)
+      cases conv <;> exact (Aeneas.Std.bind_ok _ _).trans rfl
+    · rw [if_pos rfl, if_pos rfl]
+      refine (Aeneas.Std.bind_ok _ _).trans ?_
+      exact (Aeneas.Std.bind_ok _ _).trans rfl
 
 theorem loop_empty (res : tags.MpTags) (headers : Slice U8) (h : headers.length = 0) :
     network.mp_parse_icy_metadata_loop0 res headers = .ok res ∧
@@ -239,6 +322,16 @@ theorem loop_round {α : Type} {res : tags.MpTags} {headers : Slice U8} {k : tag
   cases f
   · rfl
   · exact Aeneas.Std.bind_assoc _ _ _
+
+/-- Nothing is found in nothing. -/
+theorem find_empty {s n : Slice U8} (h : s.length = 0) :
+    rmpv_stream.rmpv_misc.bstr.bstr_find s n = .ok (-1)#i32 := by
+  show rmpv_stream.rmpv_misc.bstr.bstr_find_loop s n 0#i32 = _
+  rw [rmpv_stream.rmpv_misc.bstr.bstr_find_loop.eq_def]
+  refine (Aeneas.Std.bind_ok _ _).trans (if_neg fun hlt => ?_)
+  have hl : (Slice.len s).val = s.length := Loop.slice_len_val s
+  have h0 : (IScalar.hcast .Usize 0#i32 : Usize).val < (Slice.len s).val := hlt
+  omega
 
 theorem port_none {H : Type} (inst : host.Host H) (h : H) (s : stream_h.Stream)
     (headers packet : Slice U8) (h1 : headers.length = 0) (h2 : packet.length = 0) :

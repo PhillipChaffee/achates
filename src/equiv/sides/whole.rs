@@ -203,11 +203,10 @@ impl Sides {
         let mut summaries = self.imported_steps(c_def, w.adjacency);
         // A callee with instance arguments of its own, where the function's
         // are given the same definitions.
-        for h in self.steps_of(c_def, w.adjacency, &linked.emitted) {
-            if !summaries.iter().any(|s| s.name == h.name) {
-                summaries.push(h);
-            }
-        }
+        let mut given = self.steps_of(c_def, w.adjacency, &linked.emitted);
+        given.retain(|h| !summaries.iter().any(|s| s.name == h.name));
+        self.by_module(c_def, w.adjacency, &mut given);
+        summaries.extend(given);
         let mut marks = vec![
             ("C".to_owned(), c_def.name.clone()),
             ("R".to_owned(), r_def.name.clone()),
