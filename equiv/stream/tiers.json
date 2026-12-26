@@ -695,6 +695,20 @@
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_active' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_icy_get_metadata": {
+      "key": "55778b7ce8a144839643155ee2e6d4ace32d2e93a7818bf016b4b5e6d43c6913",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 90578,
+          "seconds": 45.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_icy_get_metadata' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_icy_new": {
       "key": "f1a50e0b20ac3c62f21b0836929adee271cd2772a6b139b80cb8c5dfe08ed853",
       "proved": 10,
@@ -990,6 +1004,20 @@
           "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }
       ]
+    },
+    "read_icy": {
+      "key": "b4320fba034c75c5ba8bbaace8453784fc219a581bb761fa69b1913729cd2a19",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 175554,
+          "seconds": 24.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.read_icy' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "resize_append": {
       "key": "b1b6d6091d923b4a699e2ab9e16e711255d11cede58e55cbff85590e08d847bc",

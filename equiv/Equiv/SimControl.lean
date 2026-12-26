@@ -243,6 +243,12 @@ theorem ptr_out {p : Ptr} (hw : Host.Writable m p 8 8) {v : Ptr} (hv : v = .null
     exact ⟨h1, by omega, by omega⟩
   · exact hok'.elim
 
+/-- What the C side has for the port's text: NULL for none, or its string. -/
+def NameIs (m : Mem) (p : Ptr) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) : Prop :=
+  match o with
+  | none => p = .null
+  | some v => IsCStr m p (Aeneas.Std.alloc.vec.Vec.deref v)
+
 theorem i64_nonneg (a : I64) :
     decide (a ≥ SInt.toS 64 (0 : I32)) = true ↔ i64 a ≥ 0#i64 := by
   rw [decide_eq_true_iff]
