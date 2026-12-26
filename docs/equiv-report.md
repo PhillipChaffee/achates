@@ -299,7 +299,42 @@ fact about the C or the port that makes one of these theorems false.
 
 **Checks.**
 
-@@CHECKS@@
+* The full search of `misc/` (`--prove`, `--jobs 1`, under the 3 GB
+  watchdog) tried all 114 theorems: 106 proved, 8 open, and all 99
+  that were proved on main are among the 106. The two-hour limit of
+  the session's tool stopped it once, after 48 theorems; started again,
+  it took those from its cache and tried the other 66. The full search
+  of `stream/` took 112 of 114 theorems from the cache of the handles
+  round (nothing they depend on changed) and tried the 2 no cache
+  keeps, `ring_copy` and `stream_seek_unbuffered`, which the watchdog
+  stops, as on main: 75 proved, the same as on main.
+* The statement of each theorem proved on main was compared with the
+  one proved now, by their text: 98 of `misc/`'s 99 and all 75 of
+  `stream/`'s are the same, and `node_init`'s has its new conjunct.
+* `lake build Equiv StreamEquiv` under the watchdog builds the modules
+  that changed, each proof with its check of the axioms (`#guard_msgs`
+  over `#print axioms`), and exits 0; then `lake build --no-build Equiv
+  StreamEquiv` says "All targets up-to-date (4481 jobs)".
+* `docs/research/tree-check/node_map_check.c`, built and run as its
+  header says: two lines of "yes", 356 calls, exit 0; with each of the
+  twelve planted bugs, exit 1 at the place the table gives.
+  `node_init_check.c` ("61 cases, 0 differ", exit 0; exit 1 with each
+  of its two plants) and `node_add_check.c` (exit 0; exit 1 with each
+  of its three plants) ran again, because they share `node_lib.c`.
+* The generator's tests of the new parts: the C side with a `bstr` in a
+  local is taken, and not one that copies something else than what it
+  keeps, that passes another key, that takes a pointer or that returns
+  a value; the port is taken, and not one that copies the key; the
+  statement carries `Z` and the script adds the local's block to it;
+  the copier's theorem is stated again with the block of the copy with
+  and without the static objects among its hypotheses; the maker's
+  statement has the ownership only for a tree whose nodes own their
+  lists.
+* `./gates code`: "all gates pass" (format, lint, doc, tests, coverage,
+  cognitive, file-length), with the test that the committed proofs are
+  what the generator writes. `./gates hygiene`: everything passes but
+  the link check, which is refused by github.com (403) in this session
+  for links that were there before.
 
 **Not verified.** The checker runs mpv's C, not the port: that the
 port does the same is the theorems' part. Its 356 calls are of maps it
@@ -320,8 +355,11 @@ inductive type with one constructor (see "Status after the tree2
 round"), so the setters' scripts let the port's own evaluation give
 the result. A continuation passed to `ev_bind_mono` must be a closed
 term or an earlier `have`: a `?_` filled later leaves "No goals" at
-its bullet. The spell check reads the short
-names of hypotheses in Lean files too, and rejects some of them.
+its bullet. A value that a later goal finds by unification has to be a
+named goal (`refine f (bl := ?bl) ..` and `rotate_left`): with `_` the
+step fails, and `first` then reports the error of its last alternative.
+The spell check reads the short names of hypotheses in Lean files too,
+and rejects some of them.
 
 ## Status after the handles round: 99 of 107 proved in `misc/`, 75 of 114 in `stream/`
 
