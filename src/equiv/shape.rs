@@ -47,6 +47,8 @@ mod strlist;
 mod tabuf;
 #[path = "taroom.rs"]
 pub(crate) mod taroom;
+#[path = "treearg.rs"]
+mod treearg;
 #[path = "truthout.rs"]
 pub(crate) mod truthout;
 #[path = "viewpos.rs"]
@@ -56,6 +58,7 @@ mod voidarg;
 
 use products::pair_type;
 pub(crate) use products::{components, unparen};
+pub(crate) use treearg::TreeArg;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,6 +139,8 @@ enum Arg<'a> {
     /// The variadic arguments; Rust takes them as a slice of its printf
     /// arguments, of the crate it names (`printf`).
     VaArgs(&'a str),
+    /// A pointer to a tagged tree; Rust takes the tree (`treearg`).
+    Tree(&'a TreeArg),
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -191,6 +196,9 @@ pub(crate) struct StructArgs {
     /// The static array of each C struct whose entries the port takes by
     /// index, by the C tag.
     pub(crate) tables: BTreeMap<String, entry::RowTable>,
+    /// The relation of each tagged tree, by the Rust type as the Aeneas
+    /// file names it.
+    pub(crate) trees: BTreeMap<String, TreeArg>,
 }
 
 impl StructArgs {
@@ -239,6 +247,8 @@ pub(crate) enum Passed {
     IntOut,
     /// A pointer the C side may store another through (`Equiv.PtrSlot`).
     ViewPos,
+    /// A tagged tree (`Equiv.Tree.Holds`).
+    Tree,
 }
 
 /// How the result corresponds.
@@ -413,6 +423,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         .or_else(|| entry::arg(c_lean, ir, rust, structs))
         .or_else(|| taroom::arg(c_lean, ir, rust))
         .or_else(|| viewpos::arg(c_lean, ir, rust))
+        .or_else(|| treearg::arg(ir, rust, structs))
     {
         return Ok(a);
     }
@@ -653,6 +664,7 @@ fn signature<'a>(
         });
     }
     taroom::check(&params)?;
+    treearg::check(&params)?;
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
     let parts = results((c_ret, &proto.ret), r_ret, host.is_some(), &params, structs)?;
@@ -961,6 +973,7 @@ pub(crate) fn statement_of(
         .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
+        .chain(treearg::held(params, &call))
         .chain(draws::held(c, params, &call))
         .chain(printf::modelled(params)?)
         .chain(heaps(params, statics))
@@ -1042,6 +1055,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Dropped => Passed::Dropped,
         Arg::IntOut(_) => Passed::IntOut,
         Arg::ViewPos => Passed::ViewPos,
+        Arg::Tree(_) => Passed::Tree,
     };
     (p.name.to_owned(), how)
 }
@@ -1148,6 +1162,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::Dropped => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
+        Arg::Tree(t) => treearg::param_text(p, t),
         Arg::StrList => strlist::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }

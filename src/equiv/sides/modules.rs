@@ -37,6 +37,7 @@
 //! keys.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use anyhow::Result;
 
@@ -174,7 +175,7 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 21] = [
+pub(super) const SHAPE_MODULES: [&str; 22] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -196,6 +197,7 @@ pub(super) const SHAPE_MODULES: [&str; 21] = [
     sims::rows::MODULE.0,
     sims::escape::MODULE,
     sims::writer::STRING,
+    sims::writer::TREE,
 ];
 
 impl Sides {
@@ -260,6 +262,7 @@ impl Sides {
             self.add_module(shape::truthout::MODULE, imports, sources);
         }
         self.add_imported_modules(imports, sources);
+        self.add_tree_args(st, imports, sources);
         if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
             self.add_module(views::MODULE, imports, sources);
             self.add_module(cstr_views::MODULE, imports, sources);
@@ -447,39 +450,12 @@ impl Sides {
     }
 
     /// Writes the strings module and its parts (`Strings/Part<k>.lean`),
-    /// and removes a part, or the module, that a run before wrote and that
-    /// is not one now.
+    /// and those of the literals that writers of trees append.
     pub(in crate::equiv) fn write_strings(&self) -> Result<()> {
-        let file = self.project.strings_file();
-        let dir = file.with_extension("");
-        let (main, parts) = self.strings_texts().unwrap_or_default();
-        if dir.is_dir() {
-            for entry in std::fs::read_dir(&dir)? {
-                let path = entry?.path();
-                let name = path
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or_default();
-                if !parts.iter().any(|(n, _)| n == name) {
-                    std::fs::remove_file(&path)?;
-                }
-            }
-        }
-        if parts.is_empty() {
-            if dir.is_dir() {
-                std::fs::remove_dir(&dir)?;
-            }
-            if file.exists() {
-                std::fs::remove_file(&file)?;
-            }
-            return Ok(());
-        }
-        std::fs::create_dir_all(&dir)?;
-        for (name, text) in &parts {
-            std::fs::write(dir.join(format!("{name}.lean")), text)?;
-        }
-        std::fs::write(&file, main)?;
-        Ok(())
+        let literals = self.literals_texts().unwrap_or_default();
+        write_parts(&self.project.literals_file(), literals)?;
+        let strings = self.strings_texts().unwrap_or_default();
+        write_parts(&self.project.strings_file(), strings)
     }
 
     /// Moves the contracts each goal states as its callees' theorems into
@@ -568,4 +544,38 @@ impl Sides {
             *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
         }
     }
+}
+
+/// Writes the module `file` and its parts (`<module>/Part<k>.lean`), and
+/// removes a part, or the module, that a run before wrote and that is not
+/// one now.
+fn write_parts(file: &Path, (main, parts): (String, Vec<(String, String)>)) -> Result<()> {
+    let dir = file.with_extension("");
+    if dir.is_dir() {
+        for entry in std::fs::read_dir(&dir)? {
+            let path = entry?.path();
+            let name = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or_default();
+            if !parts.iter().any(|(n, _)| n == name) {
+                std::fs::remove_file(&path)?;
+            }
+        }
+    }
+    if parts.is_empty() {
+        if dir.is_dir() {
+            std::fs::remove_dir(&dir)?;
+        }
+        if file.exists() {
+            std::fs::remove_file(&file)?;
+        }
+        return Ok(());
+    }
+    std::fs::create_dir_all(&dir)?;
+    for (name, text) in &parts {
+        std::fs::write(dir.join(format!("{name}.lean")), text)?;
+    }
+    std::fs::write(&file, main)?;
+    Ok(())
 }

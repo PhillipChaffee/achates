@@ -53,7 +53,7 @@ def TreeWriter (init : Achates.M Unit) (m : Mem) (p q : Ptr)
     (c : Nat → Ptr → Ptr → I32 → Achates.M I32) (d : Nat) : Prop :=
   ∀ (e : Ptr) (v : rmpv_misc.node.MpvNode) (ind : I32) (u t : List Aeneas.Std.U8) (M : Mem),
     Gen.Rel_mpv_node Json.Printed d (memWithout m p q) e v → Json.Writes d v (i32 ind) u →
-    Held init m p q [] t M → (t ++ u).length < 2 * allocBound →
+    Held init m p q [] t M → (t ++ u).length < 2 * allocBound → u.length < allocBound →
     Equal (fun r M' (_ : Unit) => Json.code v = i32 r ∧ Held init m p q [] (t ++ u) M')
       (fun f => c f p e ind) M (.ok ())
 
@@ -63,7 +63,9 @@ theorem TreeWriter.end {init : Achates.M Unit} {m : Mem} {p q src : Ptr}
     (hs : StaticsReady init m) {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     (hb : TaBstr m p q v.val) (hf : TaFits m q v.val.length) {x : rmpv_misc.node.MpvNode}
     (hsrc : Tree.Holds (Gen.Rel_mpv_node Json.Printed) (memWithout m p q) src x) {ind : I32}
-    (hr : ∃ y, rmpv_misc.json.json_append v x (i32 ind) = .ok y ∧ TaRoom y.2.val) :
+    (hr : ∃ y, rmpv_misc.json.json_append v x (i32 ind) = .ok y ∧ TaRoom y.2.val)
+    (hsm : ∀ y, rmpv_misc.json.json_append v x (i32 ind) = .ok y →
+      y.2.val.length < v.val.length + allocBound) :
     Equal (fun r m' y => y.1 = i32 r ∧ TaGrown m m' p q ∧
         ∃ q', TaBstr m' p q' y.2.val ∧ TaFits m' q' y.2.val.length ∧ TaFresh m q q')
       (fun f => c f p src ind) m (rmpv_misc.json.json_append v x (i32 ind)) := by
@@ -79,6 +81,7 @@ theorem TreeWriter.end {init : Achates.M Unit} {m : Mem} {p q src : Ptr}
       rw [this]
       exact taChain_start hs hb hf⟩, fun j s hj => by simp at hj, fun M j f hj => by simp at hj⟩⟩
   obtain ⟨n, hn⟩ := h d src x ind u v.val m hd hu hH (by rw [← hyv]; exact hroom)
+    (by have := hsm y hy; rw [hyv, List.length_append] at this; omega)
   refine ⟨n, fun f hf => ?_⟩
   rcases hn f hf with ⟨a, m', h1, _, -, h2, h3⟩ | h1 | ⟨e, -, -, e', h1⟩
   · rw [← hyv] at h3

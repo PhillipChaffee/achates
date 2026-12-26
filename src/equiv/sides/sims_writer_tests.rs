@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{Linked, Passed, STRING, Site, WRITERS, Writer, objects, ops, script};
+use super::{CSide, Linked, Passed, STRING, Site, TREE, WRITERS, Writer, objects, ops, script};
 use crate::equiv::calls::Summary;
 use crate::equiv::lean::{self, Def};
 
@@ -50,7 +50,12 @@ fn scripted(t: &Writer, params: &[&str], callees: &[&str], objects: &[&str]) -> 
         contracts: &linked.rust,
         moved: false,
     };
-    script(t, &site, objects, PRINT)
+    let c = CSide {
+        name: "Misc.J_c.f",
+        objects,
+        print: PRINT,
+    };
+    script(t, &site, &c)
 }
 
 const STATICS: [&str; 7] = [
@@ -87,6 +92,44 @@ fn the_writer_of_a_string_takes_the_function_it_was_written_for() {
                S.str_90 quoted S.str_91 slashed S.str_92 letter S.str_93 hex S.str_94 table \
                S.g_Misc_Json_c_special_escape";
     assert!(s.ends_with(end), "{s}");
+}
+
+#[test]
+fn the_writer_of_a_tree_takes_the_function_it_was_written_for() {
+    let done = ops(&body(JSON_C, "json_append").body).join(" ");
+    let t = taker(JSON_C, "json_append").unwrap_or_else(|| panic!("a writer of: {done}"));
+    assert_eq!(t.module, TREE);
+    let mut statics: Vec<String> = [84, 85, 86, 90]
+        .iter()
+        .chain(&[96, 97, 98, 99])
+        .chain(&[100, 101, 102, 103, 104])
+        .map(|k| format!("S.str_{k}"))
+        .collect();
+    statics.sort();
+    let used = objects(&body(JSON_C, "json_append").body, &statics);
+    let callees = [
+        "bstr0",
+        "bstr_xappend",
+        "bstr_xappend_asprintf",
+        "write_json_str",
+        "add_indent",
+    ];
+    let s = scripted(t, &["b", "src", "indent"], &callees, &used).expect("a script");
+    let end = "sim_write_tree buf h_b h_b_fits tree h_src room h_b_room small h_src_small heap \
+               h_b_heap statics h_statics append h_bstr_xappend whole h_bstr0 print \
+               h_bstr_xappend_asprintf by contract_vsnprintf contract_vsnprintf_va quoted \
+               h_write_json_str indent h_add_indent in Misc.J_c.f none S.lit_84 yes S.lit_85 no \
+               S.lit_86 long S.lit_96 bare S.lit_97 quote S.lit_90 double S.lit_98 open S.lit_99 \
+               first S.lit_100 comma S.lit_101 colon S.lit_102 close S.lit_103 last S.lit_104";
+    assert!(s.ends_with(end), "{s}");
+    assert_eq!(
+        scripted(t, &["b", "src", "indent"], &callees[..4], &used),
+        None
+    );
+    assert_eq!(
+        scripted(t, &["b", "src", "indent"], &callees, &used[1..]),
+        None
+    );
 }
 
 #[test]

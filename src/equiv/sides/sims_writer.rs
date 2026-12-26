@@ -6,6 +6,10 @@
 //! the hypothesis that says it fits. The C side's steps then each add the
 //! next piece of it (`Equiv/AppendCall.lean`).
 
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+
+use super::super::tree_args::theorem;
 use super::super::{Scripted, Sides, printf};
 use super::{Site, ops};
 use crate::equiv::blocks::with_block;
@@ -19,21 +23,42 @@ use crate::equiv::shape::Passed;
 /// of JSON.
 pub(crate) const STRING: &str = "Equiv.SimWriteStr";
 
+/// The module of the template that writes a tagged tree as JSON.
+pub(crate) const TREE: &str = "Equiv.WriteTreeTactic";
+
 /// A template: the functions it takes, and how its tactic is called with
 /// the static objects of the C side, in the order it names them.
 struct Writer {
     module: &'static str,
     passed: &'static [Passed],
     ops: &'static str,
-    tactic: fn(&Site<'_>, &[&str], (&str, &str)) -> Option<String>,
+    tactic: fn(&Site<'_>, &CSide<'_>) -> Option<String>,
 }
 
-const WRITERS: [Writer; 1] = [Writer {
-    module: STRING,
-    passed: &[Passed::TaBstr, Passed::CStr],
-    ops: WRITE_STR,
-    tactic: write_str,
-}];
+/// What a tactic names of the C side.
+struct CSide<'a> {
+    /// The function.
+    name: &'a str,
+    /// The static objects its body names, in the order of their first use.
+    objects: &'a [&'a str],
+    /// The hypotheses of the two contracts of `vsnprintf`.
+    print: (&'a str, &'a str),
+}
+
+const WRITERS: [Writer; 2] = [
+    Writer {
+        module: STRING,
+        passed: &[Passed::TaBstr, Passed::CStr],
+        ops: WRITE_STR,
+        tactic: write_str,
+    },
+    Writer {
+        module: TREE,
+        passed: &[Passed::TaBstr, Passed::Tree, Passed::Scalar],
+        ops: WRITE_TREE,
+        tactic: write_tree,
+    },
+];
 
 /// What the writer of a string does: a quote; then, for each byte that
 /// needs an escape, the bytes before it and one of four escapes; and the
@@ -46,6 +71,24 @@ const WRITE_STR: &str = "Mem.alloca Mem.alloca Mem.alloca do let let let if!= se
     Mem.store Mem.loadAgg call else Ptr.add Mem.load let if< Ptr.add Mem.load Ptr.add Mem.load \
     set!= if Ptr.add Mem.load Ptr.add Mem.load call pure else Ptr.add Mem.load call pure Ptr.add \
     set call call call call pure Mem.popFrame pure";
+
+/// The literals of a tree's writer, in the order of their first use, as
+/// `sim_write_tree` names them.
+const LITERALS: [&str; 13] = [
+    "none", "yes", "no", "long", "bare", "quote", "double", "open", "first", "comma", "colon",
+    "close", "last",
+];
+
+/// What the writer of a tree does: a step for each kind of node; for a
+/// list, an opening literal; for each element, a comma, an indent, the key
+/// of a map with a colon, and a call of itself; an indent and a closing
+/// literal.
+const WRITE_TREE: &str = "call | call let let let Ptr.add Mem.load let let once if≤ call call return if≤ Mem.load \
+    call call return if≤ Mem.load call return if≤ Mem.load let Mem.load call return if≤ if== \
+    Mem.load call call else Mem.load call return if≤ Mem.load let Ptr.add Mem.load let call \
+    call let if≥ SInt.add set else set let let loop Mem.load break-if< once if!= call call \
+    call if Ptr.add Mem.load Ptr.add Mem.load call call call Ptr.add Mem.load Ptr.add call \
+    pure let SInt.add set call call call return return call";
 
 /// The static objects that `body` names, in the order of their first use,
 /// without the texts of its asserts.
@@ -70,10 +113,10 @@ fn short(name: &str) -> &str {
 /// the append and the formatted append; the objects are the quote, the
 /// escapes of the quote and of the backslash, the two formats, and the
 /// table of letters, which is read before the formats are.
-fn write_str(s: &Site<'_>, objects: &[&str], print: (&str, &str)) -> Option<String> {
+fn write_str(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
     let (b, p) = (s.param(0)?, s.param(1)?);
     let (literals, tables): (Vec<&str>, Vec<&str>) =
-        objects.iter().partition(|n| short(n).starts_with("str_"));
+        c.objects.iter().partition(|n| short(n).starts_with("str_"));
     let ([quote, quoted, slashed, letter, hex], [table]) = (&*literals, &*tables) else {
         return None;
     };
@@ -85,11 +128,57 @@ fn write_str(s: &Site<'_>, objects: &[&str], print: (&str, &str)) -> Option<Stri
          room h_{b}_room heap h_{b}_heap statics h_statics append h_{} whole h_{} print h_{} \
          by {} {} quote {quote} quoted {quoted} slashed {slashed} letter {letter} \
          hex {hex} table {table}",
-        append.name, whole.name, format.name, print.0, print.1
+        append.name, whole.name, format.name, c.print.0, c.print.1
     ))
 }
 
+/// The call of `sim_write_tree`, for the C function `c`: the callees are
+/// the view of a C string, the append, the formatted append, the indent
+/// and the writer of a string; the objects are the 13 literals, each by
+/// its theorem.
+fn write_tree(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
+    let (b, p) = (s.param(0)?, s.param(1)?);
+    let literals: Vec<String> = c
+        .objects
+        .iter()
+        .map(|n| theorem(n))
+        .collect::<Option<_>>()?;
+    if literals.len() != LITERALS.len() {
+        return None;
+    }
+    let [whole, append, format, quoted, indent] = s.callees else {
+        return None;
+    };
+    let mut t = format!(
+        "sim_write_tree buf h_{b} h_{b}_fits tree h_{p} room h_{b}_room small h_{p}_small \
+         heap h_{b}_heap statics h_statics append h_{} whole h_{} print h_{} by {} {} \
+         quoted h_{} indent h_{} in {}",
+        append.name,
+        whole.name,
+        format.name,
+        c.print.0,
+        c.print.1,
+        quoted.name,
+        indent.name,
+        c.name,
+    );
+    for (word, literal) in LITERALS.iter().zip(&literals) {
+        let _ = write!(t, " {word} {literal}");
+    }
+    Some(t)
+}
+
 impl Sides {
+    /// The string literals that the C side's writers of trees name.
+    pub(in crate::equiv::sides) fn tree_literals(&self) -> BTreeSet<String> {
+        self.c_defs
+            .values()
+            .filter(|d| ops(&d.body).iter().eq(WRITE_TREE.split_whitespace()))
+            .flat_map(|d| self.statics(d))
+            .filter(|n| short(n).starts_with("str_"))
+            .collect()
+    }
+
     /// The script of the first of these templates that takes `c_def`.
     pub(super) fn writer_script(
         &self,
@@ -118,7 +207,12 @@ impl Sides {
             moved: false,
         };
         let (h, h_va) = printf::contract(linked).ok()?;
-        let script = script(t, &site, &objects(&c_def.body, &statics), (h, &h_va))?;
+        let c = CSide {
+            name: &c_def.name,
+            objects: &objects(&c_def.body, &statics),
+            print: (h, &h_va),
+        };
+        let script = script(t, &site, &c)?;
         let mut s = Scripted::of(script, &callees);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
@@ -128,8 +222,8 @@ impl Sides {
 }
 
 /// The callees' theorems and the tactic of `t`.
-fn script(t: &Writer, site: &Site<'_>, objects: &[&str], print: (&str, &str)) -> Option<String> {
-    let tactic = (t.tactic)(site, objects, print)?;
+fn script(t: &Writer, site: &Site<'_>, c: &CSide<'_>) -> Option<String> {
+    let tactic = (t.tactic)(site, c)?;
     let haves: String = site
         .callees
         .iter()

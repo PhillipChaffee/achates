@@ -120,13 +120,18 @@ fn names(dir: &Path) -> Vec<String> {
 /// library's directory `out` with the committed ones in `kept`.
 fn same_modules(out: &Path, kept: &Path) {
     same(&out.join("Proved.lean"), &kept.join("Proved.lean"));
-    for module in ["Structs.lean", "Trees.lean", "Strings.lean"] {
+    for module in [
+        "Structs.lean",
+        "Trees.lean",
+        "Strings.lean",
+        "Literals.lean",
+    ] {
         assert_eq!(out.join(module).exists(), kept.join(module).exists());
         if kept.join(module).exists() {
             same(&out.join(module), &kept.join(module));
         }
     }
-    for dir in ["Strings", "Stated"] {
+    for dir in ["Strings", "Literals", "Stated"] {
         assert_eq!(names(&out.join(dir)), names(&kept.join(dir)));
         for n in names(&kept.join(dir)) {
             same(&out.join(dir).join(&n), &kept.join(dir).join(&n));

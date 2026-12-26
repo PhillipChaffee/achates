@@ -500,6 +500,7 @@ impl Sides {
             rows::MODULE.0,
             escape::MODULE,
             writer::STRING,
+            writer::TREE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
