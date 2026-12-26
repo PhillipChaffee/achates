@@ -843,8 +843,8 @@ integers, one goal for each argument. The port's list may be an array's
 arithmetic, the last resort, runs under the struct tier's budget for it,
 150,000 heartbeats (`hb_guard`): it reads every fact of the context. -/
 macro "args_are" : tactic => `(tactic| (
-  simp only [Equiv.Host.ArgsAre, Equiv.Host.LogArg.arg, Equiv.Host.ArgIs, Aeneas.Std.Array.val_to_slice,
-    Aeneas.Std.Array.make_val, true_and, and_true]
+  simp only [Equiv.Host.ArgsAre, Equiv.Host.LogArg.arg, Equiv.Host.ArgIs,
+    Aeneas.Std.Array.val_to_slice, Aeneas.Std.Array.make_val, true_and, and_true]
   all_goals repeat' apply And.intro
   all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) |
     hb_guard 150000 bv_close))
