@@ -32,8 +32,8 @@ the next section).
 ## Status after the urls round: 110 of 114 proved in `misc/`, 92 of 121 in `stream/`
 
 That round, urls (`equiv-urls`, from the handles round, merged with main
-at the tree3 round, 3e3f087, and with the escape2 round's branch,
-0739751), brought the step logic of the escape rounds
+at the tree3 round, 3e3f087, and at the escape2 round, 74909a7, before
+its last searches), brought the step logic of the escape rounds
 (`equiv/Equiv/Sim.lean`) to `stream/`'s functions about strings, URLs
 and lists of names. Its 14 targets had no proof. 13 have one now, and so
 do three functions that were not on its list: `stream/`'s copy of
@@ -45,7 +45,7 @@ in the selection). The port is not changed (rmpv 6d234bf). No theorem
 proved before is lost, and no proof depends on an axiom other than
 `propext`, `Classical.choice` and `Quot.sound`.
 
-| Selection | Tree3 round (main, 3e3f087) | Escape2 round | Now | Now, of the paired functions |
+| Selection | Tree3 round (3e3f087) | Escape2 round (main, 74909a7) | Now | Now, of the paired functions |
 | --- | ---: | ---: | ---: | ---: |
 | `misc/` | 106 of 114 | 110 of 114 | 110 of 114 | 110 of 127 |
 | `stream/` | 75 of 114 | 76 of 114 | 92 of 121 | 92 of 148 |
