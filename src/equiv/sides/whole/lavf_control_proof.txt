@@ -1,5 +1,1 @@
-refine Equiv.Sim.equal ?_
-sim_unfold
-unfold @R@
-trace_state
-sorry
+exact @S0@ @Equiv.Host.avioSeekTime@ @S1@

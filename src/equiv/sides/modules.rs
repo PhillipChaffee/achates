@@ -99,7 +99,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 27] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -128,6 +128,8 @@ const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
     (shape::columns::SLOTS, shape::columns::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
+    // An allocated `struct bstr` in a block of its own.
+    (shape::results::FRESH, shape::results::FRESH_MODULE),
     // Room made in a talloc buffer the port does not take.
     (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),

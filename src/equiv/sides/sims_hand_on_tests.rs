@@ -1,12 +1,12 @@
-use super::super::hand_on::{takes, with_fresh};
-use super::{Case, Passed, edited, of, summary, with};
+use super::super::hand_on::takes;
+use super::{Case, Passed, edited, of, with};
 
 const CHARSET_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Charset_conv_c.lean");
 
 const SANITIZE: (&str, &str, &str) = (
     "bstr_sanitize_utf8_latin1",
     "(talloc_ctx : Achates.Ptr) (s : Achates.Agg) (s_s : T) (h_s : Equiv.IsBstr m s s_s)",
-    "Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y",
+    "Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y",
 );
 
 const ICONV: Case = Case {
@@ -35,7 +35,6 @@ fn the_template_takes_the_function_it_was_written_for() {
                h_bstr_sanitize_utf8_latin1 port [rmpv_misc.charset_conv.mp_iconv_to_utf8, \
                rmpv_misc.charset_conv.MP_NO_LATIN1_FALLBACK]";
     assert!(s.ends_with(&format!("\n{end}")), "{s}");
-    // The callee's theorem is stated with where an allocated result lies.
     assert!(
         s.contains("(fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)"),
         "{s}"
@@ -93,27 +92,4 @@ fn takes_the_argument_or_the_callees_result_whatever_the_other_arguments() {
     assert!(!takes(&[Passed::Bstr, Passed::Scalar], &twice));
     let none = words("Mem.alloca do Mem.storeAgg let Mem.loadAgg return Mem.popFrame pure");
     assert!(!takes(&[Passed::Bstr, Passed::Scalar], &none));
-}
-
-#[test]
-fn the_callees_theorem_says_where_an_allocated_result_lies() {
-    let h = summary(&SANITIZE);
-    let fresh = with_fresh(h.clone());
-    assert!(
-        fresh
-            .statement
-            .contains("Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)")
-    );
-    assert_eq!(fresh.tactic, h.tactic);
-    // Another selection's theorem does not say it: that selection's script
-    // proves it.
-    let mut theirs = h;
-    theirs.tactic = "apply G.f <;> assumption".to_owned();
-    theirs.restated = Some("rw [e]\nt".to_owned());
-    let fresh = with_fresh(theirs);
-    assert_eq!(fresh.tactic, "rw [e]\nt");
-    assert!(fresh.restated.is_none());
-    // A statement of another result is left as it is.
-    let other = summary(&("f", SANITIZE.1, "Equiv.IsBstr m' r y"));
-    assert_eq!(with_fresh(other.clone()), other);
 }

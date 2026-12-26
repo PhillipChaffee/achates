@@ -231,9 +231,7 @@ macro "sim_hand_on " h:ident &" parents " hp:ident &" mem " m:ident &" parent " 
       | none => exact Equiv.St.left_making hS rfl rfl rfl (fun M' hG' _ => ⟨hG', hO⟩)
       | some v =>
         refine Equiv.St.left_making hS rfl rfl rfl (fun M' hG' hsame => ?_)
-        first
-          | exact ⟨hG', Equiv.IsBstr.past hO.1 hO.2 hsz hsame⟩
-          | exact ⟨hG', Equiv.IsBstr.past hO.1 hO.2 hsz hsame,
-              hO.2.mono (Nat.le_trans (Nat.le_add_right _ _) hsz)⟩))
+        exact ⟨hG', Equiv.IsBstr.past hO.1 hO.2 hsz hsame,
+          hO.2.mono (Nat.le_trans (Nat.le_add_right _ _) hsz)⟩))
 
 end Equiv

@@ -7,7 +7,6 @@
 //! never reads, in any number and order.
 
 use super::Site;
-use crate::equiv::calls::Summary;
 use crate::equiv::shape::Passed;
 
 /// The module of the template's facts and tactic.
@@ -18,9 +17,9 @@ pub(crate) const MODULE: &str = "Equiv.SimHandOn";
 const BODY: &str = "if!= Mem.loadAgg return else Mem.loadAgg call return Mem.popFrame pure";
 
 /// An allocated `struct bstr` result that may be the argument instead, as
-/// a statement ends, and the same with the block it lies in.
-pub(super) const ALLOCATED: &str = "(fun r v => Equiv.IsBstr m' r v.slice) r y)";
-const FRESH: &str = "(fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)";
+/// a statement ends (`Res::OptBstr`).
+pub(super) const ALLOCATED: &str =
+    "(fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)";
 
 /// Whether the template takes a function whose arguments pass as `passed`
 /// and whose C side does `ops`: one `struct bstr` by value, which gets a
@@ -41,20 +40,6 @@ pub(super) fn takes(passed: &[Passed], ops: &[String]) -> bool {
         .chain(copies)
         .chain(BODY.split_whitespace());
     all.eq(ops.iter().map(String::as_str))
-}
-
-/// The callee's theorem `h` with where an allocated result lies: in a
-/// block made after the call. The callee's own script proves it, which
-/// for another selection's theorem is that selection's script.
-pub(in crate::equiv::sides) fn with_fresh(mut h: Summary) -> Summary {
-    let stated = h.statement.replacen(ALLOCATED, FRESH, 1);
-    if stated != h.statement {
-        h.statement = stated;
-        if let Some(script) = h.restated.take() {
-            h.tactic = script;
-        }
-    }
-    h
 }
 
 /// The end of the script: the one callee's theorem, with the parent it

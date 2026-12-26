@@ -19,6 +19,7 @@ import Equiv.NullView
 import Equiv.OrNull
 import Equiv.Parents
 import Equiv.SimFill
+import Equiv.SimGrow
 import Equiv.SlotFacts
 import Equiv.SlotLoop
 import Equiv.SlotView
@@ -91,7 +92,7 @@ set_option maxHeartbeats 3000000 in
 Assumed, each a hypothesis `contract_..`:
 * `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
 theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (h_s_small : s_s.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y)
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)
       (fun fuel => Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1 fuel talloc_ctx s) m
       (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   have h_bstr_decode_utf8 := @bstr_sanitize_utf8_latin1.callee_bstr_decode_utf8

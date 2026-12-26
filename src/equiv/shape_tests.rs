@@ -765,7 +765,8 @@ fn an_optional_bstr_is_none_where_c_returns_a_null_bstr_or_its_argument() {
     let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
     assert!(
         st.text
-            .contains("Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y"),
+            .contains("Equiv.OrNull (· = s) \
+                 (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y"),
         "{}",
         st.text
     );

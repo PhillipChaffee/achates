@@ -9,6 +9,11 @@ use super::{
 };
 use crate::equiv::{cstr_views, errno};
 
+/// How a statement says that an allocated `struct bstr` is in a block that
+/// the caller's memory did not have, and the module that defines it.
+pub(crate) const FRESH: &str = "Equiv.FreshBstr ";
+pub(crate) const FRESH_MODULE: (&str, &str) = ("Equiv.SimGrow", "Equiv/SimGrow.lean");
+
 /// The projection of the part `i` of `n` parts of a right-nested tuple
 /// `y`.
 pub(super) fn proj(i: usize, n: usize) -> String {
@@ -92,10 +97,16 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
             "allocated bstr",
         ),
         Res::OptBstr(arg) => (
-            Some(format!(
-                "Equiv.OrNull {} (fun r v => Equiv.IsBstr m' r v.slice) r {y}",
-                arg.map_or_else(|| "Equiv.IsNullBstr".to_owned(), |a| format!("(· = {a})"))
-            )),
+            Some(match arg {
+                None => format!(
+                    "Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstr m' r v.slice) r {y}"
+                ),
+                // Not the argument, it is in a block of its own: the caller
+                // may free or move it.
+                Some(a) => format!(
+                    "Equiv.OrNull (· = {a}) (fun r v => Equiv.IsBstr m' r v.slice ∧ {FRESH}m r) r {y}"
+                ),
+            }),
             "allocated bstr or none",
         ),
         Res::Struct(s) => (

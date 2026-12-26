@@ -212,14 +212,14 @@
       "axioms": "'Equiv.StreamGen.bstr_find0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_getline": {
-      "key": "77cdd4e1ca166efaa76353df2fb49f33cbf65d5e2248b336945689d43231105e",
+      "key": "c53c61d5feaabb3610b320ede28943b455fe9169c87f8d15c447751571948c0c",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 15000,
-          "seconds": 3.5,
+          "seconds": 4.5,
           "result": "proved"
         }
       ],
@@ -240,14 +240,14 @@
       "axioms": "'Equiv.StreamGen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "b6e8c65fd800530d74bec6f8cc9b3cba57dcfff432e0c44fb5378694efbe7098",
+      "key": "eae564db306660b40aaaaa32007ee447a8b688a85c58fa831fd72a84256db7a9",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2104312,
-          "seconds": 134.4,
+          "heartbeats": 2104407,
+          "seconds": 109.4,
           "result": "proved"
         }
       ],
@@ -668,14 +668,14 @@
       "axioms": "'Equiv.StreamGen.mp_file_url_to_filename' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_iconv_to_utf8": {
-      "key": "9b407deeeec227e6140b1adf2d3d6e0651c998adb57ac8aa21496c9983e94c41",
+      "key": "bccb2009c4a660eb8327deb032dea1f7197c40c5c13cd1e3ee704824c7989194",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2110274,
-          "seconds": 124.9,
+          "heartbeats": 2110321,
+          "seconds": 123.4,
           "result": "proved"
         }
       ],
@@ -821,6 +821,20 @@
           "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }
       ]
+    },
+    "mp_parse_icy_metadata": {
+      "key": "0997ca45b2ace9398eb760868a56082be829050cd418cf223c030149f3e3ecd1",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1583173,
+          "seconds": 110.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_parse_icy_metadata' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_split_proto": {
       "key": "bdfc7c2997771374e30a7811d5b24ff6c1ee64fd04fb0f956ad3aafcce3b48d2",

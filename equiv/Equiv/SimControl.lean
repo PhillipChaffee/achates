@@ -1,4 +1,8 @@
 import Equiv.AvioSeek
+import Equiv.Chain
+import Equiv.IcyTags
+import Equiv.SimTexts
+import Equiv.SimNames
 import Equiv.LavfPort
 import Equiv.SimLists
 import Equiv.StaticRows
@@ -161,5 +165,100 @@ theorem fieldIs_before {α : Type} [CVal α] {rs : List (Ptr × Nat)} (hu : Unch
       hi.kind.symm, hi.dtor.symm, hi.size.symm, fun j hj => (hi.data j hj).symm⟩
   refine hp.fieldIs (fun r hr => ?_) h
   simpa only [Nat.cast_one, Int.mul_one] using apartAt_sub (ha r hr) h0 hn
+
+/-- What a member points to is still apart from what it was. -/
+theorem fieldApart_past {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs) {b n : Nat}
+    (hb : b < m.blocks.size) (ha : ∀ r ∈ rs, ApartAt (.obj b 0) n r.1 r.2) {o : Int}
+    (h0 : 0 ≤ o) (hn : o + 8 ≤ n) {k j : Nat} {q : Ptr} (h : FieldApart m (.obj b 0) o k q j) :
+    FieldApart m' (.obj b 0) o k q j :=
+  fun r hr => h r (fieldIs_before hu hb ha h0 hn hr)
+
+/-- Two members' regions are still apart. -/
+theorem ringApart_past {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs) {b n : Nat}
+    (hb : b < m.blocks.size) (ha : ∀ r ∈ rs, ApartAt (.obj b 0) n r.1 r.2) {o o' : Int}
+    (h0 : 0 ≤ o) (hn : o + 8 ≤ n) (h0' : 0 ≤ o') (hn' : o' + 8 ≤ n) {k j : Nat}
+    (h : RingApart m (.obj b 0) o k o' j) : RingApart m' (.obj b 0) o k o' j :=
+  fun r q hr hq => h r q (fieldIs_before hu hb ha h0 hn hr) (fieldIs_before hu hb ha h0' hn' hq)
+
+/-- `Own_stream`, one part after the other, past a call that writes
+elsewhere. -/
+macro "own_past " hu:term:max hb:term:max ha:term:max h:term:max : tactic => `(tactic| (
+  refine And.imp ?_ ?_ $h
+  repeat' refine And.imp ?_ ?_
+  all_goals first
+    | exact Equiv.fieldApart_past $hu $hb $ha (by decide) (by decide)
+    | exact Equiv.ringApart_past $hu $hb $ha (by decide) (by decide) (by decide) (by decide)))
+
+/-- C's read of a member: the member's address, then the load. -/
+theorem FieldIs.reads {α : Type} [CVal α] {b : Nat} {o k : Int} {x : α}
+    (h : FieldIs m (.obj b o) k α x) :
+    (Ptr.add (.obj b o) 1 k).run m = .ok (.obj b (o + k), m) ∧
+      (Mem.load α (.obj b (o + k))).run m = .ok (x, m) := by
+  obtain ⟨q, hq, hl⟩ := h
+  obtain ⟨b', o', he, hq', -⟩ := run_add_ok_obj hq
+  cases he
+  subst hq'
+  simp only [Nat.cast_one, Int.mul_one] at hq hl ⊢
+  exact ⟨hq, hl⟩
+
+/-- The first member, read at the struct's address. -/
+theorem FieldIs.first {α : Type} [CVal α] {b : Nat} {o : Int} {x : α}
+    (h : FieldIs m (.obj b o) 0 α x) : (Mem.load α (.obj b o)).run m = .ok (x, m) := by
+  simpa only [Int.add_zero] using h.reads.2
+
+/-- C's store of a pointer where a call may write one, and the load back,
+after a call that kept the block. -/
+theorem ptr_out {p : Ptr} (hw : Host.Writable m p 8 8) {v : Ptr} (hv : v = .null ∨ ∃ t, v = .obj t 0)
+    (hs : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
+    ∃ M, (Mem.store p v).run m' = .ok ((), M) ∧ (Mem.load Ptr p).run M = .ok (v, M) ∧
+      UnchangedIn m' M [(p, 8)] ∧ FieldIs M p 0 Ptr v := by
+  obtain ⟨b, o, rfl, hok⟩ := hw
+  have hn : CVal.noBytes v = none := by rcases hv with rfl | ⟨t, rfl⟩ <;> rfl
+  have he : (CVal.encode v).size = 8 := CStr.size_encode_ptr v
+  have hd : CVal.decode (α := Ptr) (CVal.encode v) = .ok v := by
+    rcases hv with rfl | ⟨t, rfl⟩
+    · exact decode_encode_null
+    · exact CStr.decode_encode_obj _ _
+  have hb : b < m.blocks.size := by
+    unfold AccessOk at hok
+    split at hok
+    · exact getElem?_lt (by assumption)
+    · exact hok.elim
+  have hok' : AccessOk m' b o 8 8 true := by
+    unfold AccessOk at hok ⊢
+    rwa [hs b hb]
+  have hok2 : AccessOk m' b o (CVal.encode v).size (CVal.align Ptr) true := by
+    rw [he]
+    exact hok'
+  have hl := run_load_wr_encode m' b o v hok2 he hd
+  refine ⟨_, by rw [run_store_if _ _ _ _ hn, if_pos hok2], hl,
+    unchangedIn_wr_of (unchangedIn_refl _ _) (.inl ⟨rfl, Int.le_refl _, by rw [he]⟩),
+    (fieldIs_obj_iff _ b o 0 v).mpr ⟨?_, by simpa only [Int.add_zero] using hl⟩⟩
+  rw [addOk_wr]
+  unfold AccessOk at hok'
+  unfold AddOk
+  split at hok'
+  · rename_i blk hb'
+    obtain ⟨h1, h2, h3, -⟩ := hok'
+    exact ⟨h1, by omega, by omega⟩
+  · exact hok'.elim
+
+theorem i64_nonneg (a : I64) :
+    decide (a ≥ SInt.toS 64 (0 : I32)) = true ↔ i64 a ≥ 0#i64 := by
+  rw [decide_eq_true_iff]
+  exact Iff.rfl
+
+/-- A member's struct is an object. -/
+theorem FieldIs.obj {α : Type} [CVal α] {p : Ptr} {o : Int} {x : α} (h : FieldIs m p o α x) :
+    ∃ b k, p = .obj b k ∧ b < m.blocks.size := by
+  obtain ⟨q, hq, -⟩ := h
+  obtain ⟨b, k, rfl, -, hok⟩ := run_add_ok_obj hq
+  obtain ⟨blk, hb, -⟩ := addOk_live hok
+  exact ⟨b, k, rfl, getElem?_lt hb⟩
+
+/-- One step of the C side, in a block that runs once too. -/
+macro "sim_in " h:term : tactic => `(tactic| first
+  | sim_by $h
+  | (refine Equiv.Sim.assoc ?_; sim_by $h))
 
 end Equiv
