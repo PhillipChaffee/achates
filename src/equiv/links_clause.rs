@@ -92,7 +92,7 @@ pub(crate) const CLAUSES: &[Clause] = &[
         when: When::Frees,
         words: keeps!(
             "what it adds is an allocation under the parent it is handed, with no \
-                       destructor"
+                       destructor, and the object it returns is one it made"
         ),
     },
 ];

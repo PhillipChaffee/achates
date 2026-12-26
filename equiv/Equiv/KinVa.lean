@@ -45,10 +45,12 @@ def getenvBlocks (f : Ptr → M Ptr) : Prop :=
   ∀ p, Makes (fun blk => WorldBlock blk ∧ blk.parent = none) (f p)
 
 /-- What mpv's `ta_asprintf` leaves is an allocation under the parent it is
-handed, with no destructor. -/
+handed, with no destructor, and the object it returns is one it made. -/
 def taAsprintfBlocks (f : Ptr → Ptr → List VArg → M Ptr) : Prop :=
   ∀ ctx fmt args, Makes (fun blk => blk.kind = .talloc ∧ blk.parent = parentOf ctx ∧
-    blk.dtor = none) (f ctx fmt args)
+    blk.dtor = none) (f ctx fmt args) ∧
+    ∀ (m : Mem) (b : Nat) (o : Int) (m' : Mem), (f ctx fmt args).run m = .ok (.obj b o, m') →
+      m.blocks.size ≤ b
 
 end Contract
 
@@ -159,7 +161,7 @@ theorem KeepsKin.getenv {f : Ptr → Achates.M Ptr} (h : Contract.getenvBlocks f
 theorem KeepsKin.asprintf {f : Ptr → Ptr → List VArg → Achates.M Ptr}
     (h : Contract.taAsprintfBlocks f) {ctx : Ptr} (hc : parentOf ctx = par) (fmt : Ptr)
     (args : List VArg) : KeepsKin par k (f ctx fmt args) :=
-  .makes (h ctx fmt args) fun _ h => ⟨h.2.2, fun _ => h.2.1.trans hc⟩
+  .makes (h ctx fmt args).1 fun _ h => ⟨h.2.2, fun _ => h.2.1.trans hc⟩
 
 end
 

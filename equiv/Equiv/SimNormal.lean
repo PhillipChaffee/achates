@@ -92,26 +92,6 @@ theorem Begin.calm_in {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat}
         hq')
     · exact hW.2 hp i hi' q hq'
 
-/-- A local of `n` bytes none of which has a value. -/
-def blankS (n al : Nat) : Slot := slotS n al fun d => ∀ (i : Nat) (x : MByte), d[i]? = some x → x = .undef
-
-/-- [`Begin.calm_in`] for four locals of 8 bytes, with no value in the last
-three. -/
-theorem Begin.calm_blank {m M : Mem} (h : Begin m [rawS 8 8, rawS 8 8, rawS 8 8, rawS 8 8] M) {n : Nat}
-    (hn : [rawS 8 8, rawS 8 8, rawS 8 8, rawS 8 8].length = n) :
-    St (CalmIn m n) m.blocks.size [rawS 8 8, blankS 8 8, blankS 8 8, blankS 8 8] M := by
-  have hS := h.calm_in hn
-  refine ⟨hS.world, fun j s hj => ?_, hS.keep⟩
-  have hlt := (List.getElem?_eq_some_iff.mp hj).1
-  simp only [List.length_cons, List.length_nil] at hlt
-  have key : ∀ j, [rawS 8 8, rawS 8 8, rawS 8 8, rawS 8 8][j]? = some (rawS 8 8) →
-      ∃ blk, M.blocks[m.blocks.size + j]? = some blk ∧ blankS 8 8 blk := fun j hj => by
-    obtain ⟨blk, hb, h1, h2, h3, h4, -⟩ := h.slots j _ hj
-    exact ⟨blk, hb, h1, h2, h3, h4, fun i x hx => h.blank _ blk (by omega) hb i x hx⟩
-  obtain rfl | rfl | rfl | rfl : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
-  · exact h.slots 0 s hj
-  all_goals (cases hj; exact key _ rfl)
-
 theorem St.calm_of {m M : Mem} {n k : Nat} {fr : List Slot} (hS : St (CalmIn m n) k fr M)
     (hk : k = m.blocks.size) (hn : fr.length = n) : St (Calm m n) k fr M := by
   subst hk hn
@@ -671,11 +651,13 @@ abbrev Facts := List (Nat × Block)
 def KidsF (m : Mem) (e ctx : Ptr) (T : Nat) (X : Nat → Prop) (mb : Mem) (F : Facts) (M : Mem) :
     Prop := Kids m e ctx T X mb M ∧ ∀ x ∈ F, T ≤ x.1 ∧ M.blocks[x.1]? = some x.2
 
-/-- The bytes `bs` are at `p` in every memory that has the caller's blocks as
-they are in `mb` and the blocks of `F`. -/
-def Held (m mb : Mem) (F : Facts) (p : Ptr) (bs : List Aeneas.Std.U8) : Prop :=
-  ∀ M : Mem, (∀ i, i < m.blocks.size → M.blocks[i]? = mb.blocks[i]?) →
+/-- The bytes `bs` are at `p`, in the caller's memory as it is in `mb` or in a
+block of `F`, and are there in every memory that has those. -/
+structure Stays (m mb : Mem) (T : Nat) (F : Facts) (p : Ptr) (bs : List Aeneas.Std.U8) : Prop where
+  held : ∀ M : Mem, (∀ i, i < m.blocks.size → M.blocks[i]? = mb.blocks[i]?) →
     (∀ x ∈ F, M.blocks[x.1]? = some x.2) → Region M p bs
+  par : ∀ x ∈ F, ∀ q, x.2.parent = some q → q ≤ T
+  place : ∃ b o, p = .obj b o ∧ (b < m.blocks.size ∨ ∃ blk, (b, blk) ∈ F)
 
 section
 variable {m mb M : Mem} {e ctx : Ptr} {T k : Nat} {X : Nat → Prop} {F : Facts} {fr : List Slot}
@@ -696,22 +678,51 @@ theorem St.facts_out (hS : St (KidsF m e ctx T X mb F) k fr M) (hk : k = m.block
   subst hk
   exact ⟨hS.world.1, hS.slots, fun M' j f hj hf hW => hW.modify (by omega) hf⟩
 
-theorem Held.region {p : Ptr} {bs : List Aeneas.Std.U8} (h : Held m mb F p bs) {G : Facts}
+theorem Stays.region {p : Ptr} {bs : List Aeneas.Std.U8} (h : Stays m mb T F p bs) {G : Facts}
     (hW : KidsF m e ctx T X mb G M) (hG : ∀ x ∈ F, x ∈ G) : Region M p bs :=
-  h M hW.1.old fun x hx => (hW.2 x (hG x hx)).2
+  h.held M hW.1.old fun x hx => (hW.2 x (hG x hx)).2
 
-theorem Held.of_caller {p : Ptr} {bs : List Aeneas.Std.U8} (hb : mb.blocks.size = m.blocks.size)
-    (h : Region mb p bs) (F : Facts) : Held m mb F p bs :=
-  fun _ h1 _ => region_frame h fun i hi => h1 i (by omega)
+theorem Stays.of_caller {p : Ptr} {bs : List Aeneas.Std.U8} (hb : mb.blocks.size = m.blocks.size)
+    (h : Region mb p bs) : Stays m mb T [] p bs := by
+  refine ⟨fun _ h1 _ => region_frame h fun i hi => h1 i (by omega), by simp, ?_⟩
+  obtain ⟨b, o, blk, rfl, h1, -⟩ := h
+  exact ⟨b, o, rfl, .inl (by have := (Array.getElem?_eq_some_iff.mp h1).1; omega)⟩
 
-theorem Held.of_block {b : Nat} {o : Int} {bs : List Aeneas.Std.U8} {blk : Block}
-    (h : Region M (.obj b o) bs) (hb : M.blocks[b]? = some blk) :
-    Held m mb [(b, blk)] (.obj b o) bs := fun M' _ h2 => by
-  obtain ⟨b1, o1, blk1, e1, h3, h4⟩ := h
-  cases e1
-  rw [hb] at h3
-  cases h3
-  exact ⟨_, _, blk, rfl, h2 _ (.head _), h4⟩
+/-- The string is in no block made after it. -/
+theorem Stays.ne {p : Ptr} {bs : List Aeneas.Std.U8} (h : Stays m mb T F p bs) {rb : Nat}
+    (hT : m.blocks.size ≤ rb) (hF : ∀ x ∈ F, x.1 < rb) (o : Int) : p ≠ .obj rb o := by
+  obtain ⟨b, o', rfl, h1⟩ := h.place
+  intro e
+  cases e
+  rcases h1 with h1 | ⟨blk, h1⟩
+  · omega
+  · exact Nat.lt_irrefl _ (hF _ h1)
+
+/-- A string a callee left in a new block under the context, to keep. -/
+theorem St.kids_made (hS : St (Kids m e ctx T (fun _ => False) mb) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = 4) (hc : TallocParent m ctx) {p : Ptr} {bs : List Aeneas.Std.U8}
+    (hr : Region M p bs) (hnew : ∀ b o, p = .obj b o → T < b) :
+    ∃ F, Stays m mb T F p bs ∧ (∀ x ∈ F, x.1 < M.blocks.size) ∧
+      St (KidsF m e ctx T (fun _ => False) mb F) k fr M := by
+  obtain ⟨pb, po, blk, rfl, hb, hl, hrest⟩ := hr
+  have hT := hnew _ _ rfl
+  refine ⟨[(pb, blk)], ⟨fun M' _ h2 => ⟨_, _, blk, rfl, h2 _ (.head _), hl, hrest⟩,
+    fun x hx q hq => ?_, _, _, rfl, .inr ⟨blk, .head _⟩⟩, fun x hx => ?_,
+    hS.facts_in hk hn fun x hx => ?_⟩
+  · cases List.mem_singleton.mp hx
+    obtain ⟨-, h1⟩ := hS.world.past pb blk hT hb hl
+    rcases h1 with ⟨-, h1 | h1⟩ | ⟨-, h1⟩ | ⟨h1, -⟩
+    · rw [h1] at hq; cases hq; exact Nat.le_refl _
+    · rw [h1] at hq
+      have := parentOf_lt hc q hq
+      have := hS.world.after
+      omega
+    · rw [h1] at hq; cases hq
+    · exact h1.elim
+  · cases List.mem_singleton.mp hx
+    exact (Array.getElem?_eq_some_iff.mp hb).1
+  · cases List.mem_singleton.mp hx
+    exact ⟨Nat.le_of_lt hT, hb⟩
 
 /-- The caller's parent, inside the function. -/
 theorem Kids.caller (h : Kids m e ctx T X mb M) (hc : TallocParent m ctx) : TallocParent M ctx := by
@@ -723,124 +734,17 @@ theorem Kids.caller (h : Kids m e ctx T X mb M) (hc : TallocParent m ctx) : Tall
     exact .inr ⟨b, y, rfl, (h.old b hlt).trans hy, (block_same he).1.trans hl,
       (block_same he).2.2.2.1.trans hk⟩
 
-/-- An uninitialised declaration of a local with no value. -/
-theorem St.undefine_blank {W : Mem → Prop} {j : Nat} (hS : St W k fr M)
-    (hj : fr[j]? = some (blankS 8 8)) :
-    ∃ M', (Mem.undefine (.obj (k + j) 0) 8).run M = .ok ((), M') ∧
-      St W k (fr.set j (blankS 8 8)) M' := by
-  refine hS.store hj (le_refl _) (by simp) (Or.inl (le_refl _)) fun d hd _ i x hx => ?_
-  rw [Int.toNat_zero, Loop.write_all d _ (by rw [hd]; rfl), Array.getElem?_replicate] at hx
-  split at hx
-  · exact (Option.some.inj hx).symm
-  · cases hx
-
-/-- No byte of a stored pointer to an object is a byte of a string. -/
-theorem decode_obj {d : Array MByte} {b : Nat} {o : Int} (h : Ptr.decode d = .ok (.obj b o))
-    {i : Nat} (hi : i < 8) : ∃ p, d[i]? = some (.frag p i) := by
-  unfold Ptr.decode at h
-  split at h
-  · split at h
-    · rename_i ha
-      have := List.all_eq_true.mp ha i (List.mem_range.mpr hi)
-      exact ⟨_, eq_of_beq this⟩
-    · cases h
-  · cases h
-  · cases hl : leNat d with
-    | error e => rw [hl] at h; cases h
-    | ok n =>
-      rw [hl] at h
-      cases n <;> cases h
-
-/-- The bytes of a string are in none of the locals before the string's
-pointer is stored. -/
-theorem St.not_local {W : Mem → Prop} (hS : St W k [valS Ptr (some (.obj T 0)), blankS 8 8,
-    blankS 8 8, blankS 8 8] M) {b : Nat} {o : Int} {c : Aeneas.Std.U8} {l : List Aeneas.Std.U8}
-    (hr : Region M (.obj b o) (c :: l)) : b < k ∨ k + 4 ≤ b := by
-  by_contra hn
-  obtain ⟨j, rfl⟩ : ∃ j, b = k + j := ⟨b - k, by omega⟩
-  obtain ⟨b1, o1, blk, e1, hb, -, h0, hsz, hd⟩ := hr
-  cases e1
-  have h1 := hd 0 (by simp)
-  have hlt := (Array.getElem?_eq_some_iff.mp h1).1
-  have hc : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
-  have key : ∀ blk', M.blocks[k + j]? = some blk' → blk' = blk := fun _ h => by
-    rw [hb] at h; exact (Option.some.inj h).symm
-  have hbl : ∀ i, [valS Ptr (some (.obj T 0)), blankS 8 8, blankS 8 8, blankS 8 8][i]? =
-      some (blankS 8 8) → M.blocks[k + i]? = some blk → False := fun i hi hb => by
-    obtain ⟨blk', hb', -, -, -, -, h5⟩ := hS.slots i _ hi
-    rw [hb] at hb'
-    cases hb'
-    have := h5 _ _ h1
-    cases this
-  rcases hc with rfl | rfl | rfl | rfl
-  · obtain ⟨blk', hb', -, -, -, h4, h5⟩ := hS.slots 0 _ rfl
-    cases key _ hb'
-    obtain ⟨p, hp⟩ := decode_obj (h5 _ rfl) (i := o.toNat + 0) (by rw [h4] at hlt; exact hlt)
-    rw [hp] at h1
-    cases h1
-  · exact hbl 1 rfl hb
-  · exact hbl 2 rfl hb
-  · exact hbl 3 rfl hb
-
-/-- A string a callee left in a new block under the context, or one the
-caller holds, to keep. -/
-theorem St.kids_held (hS : St (Kids m e ctx T (fun _ => False) mb) k [valS Ptr (some (.obj T 0)),
-    blankS 8 8, blankS 8 8, blankS 8 8] M) (hk : k = m.blocks.size) (hc : TallocParent m ctx) {p : Ptr}
-    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hr : IsCStr M p y) :
-    ∃ F pb po, p = .obj pb po ∧ Held m mb F (.obj pb po) (y.val ++ [⟨0⟩]) ∧
-      (∀ x ∈ F, ∀ q, x.2.parent = some q → q ≤ T) ∧ St (KidsF m e ctx T (fun _ => False) mb F) k
-        [valS Ptr (some (.obj T 0)), rawS 8 8, rawS 8 8, rawS 8 8] M := by
-  have hS' : St (Kids m e ctx T (fun _ => False) mb) k
-      [valS Ptr (some (.obj T 0)), rawS 8 8, rawS 8 8, rawS 8 8] M :=
-    ((hS.forget (j := 1) rfl).forget (j := 2) rfl).forget (j := 3) rfl
-  obtain ⟨pb, po, rfl⟩ := region_obj hr
-  have hW := hS.world
-  have hz := hW.after
-  have hr' : Region M (.obj pb po) (y.val ++ [⟨0⟩]) := hr
-  have hnl : pb < k ∨ k + 4 ≤ pb := by
-    cases hv : y.val with
-    | nil => rw [hv] at hr'; exact hS.not_local hr'
-    | cons c l => rw [hv] at hr'; exact hS.not_local hr'
-  obtain ⟨b1, o1, blk, e1, hb, hl, hrest⟩ := id hr'
-  cases e1
-  rcases hnl with h | h
-  · refine ⟨[], pb, po, rfl, fun M' h1 _ => ?_, by simp, hS'.facts_in hk rfl (by simp)⟩
-    exact ⟨_, _, blk, rfl, by rw [h1 pb (by omega), ← hW.old pb (by omega)]; exact hb, hl, hrest⟩
-  · have hT : T ≤ pb := by
-      by_contra hlt
-      have := hW.mid pb blk (by omega) (by omega) hb
-      rw [hl] at this
-      cases this
-    refine ⟨[(pb, blk)], pb, po, rfl, .of_block hr' hb, fun x hx q hq => ?_,
-      hS'.facts_in hk rfl fun x hx => ?_⟩
-    · cases List.mem_singleton.mp hx
-      rcases Nat.eq_or_lt_of_le hT with rfl | hT
-      · obtain ⟨blk', hb', -, -, hp, -⟩ := hW.tmp
-        rw [hb] at hb'
-        cases hb'
-        rw [hp] at hq
-        cases hq
-      · obtain ⟨-, h1⟩ := hW.past pb blk hT hb hl
-        rcases h1 with ⟨-, h1 | h1⟩ | ⟨-, h1⟩ | ⟨h1, -⟩
-        · rw [h1] at hq; cases hq; exact Nat.le_refl _
-        · rw [h1] at hq
-          have := parentOf_lt hc q hq
-          omega
-        · rw [h1] at hq; cases hq
-        · exact h1.elim
-    · cases List.mem_singleton.mp hx
-      exact ⟨hT, hb⟩
-
 /-- `talloc_strdup (q, p)`, where `q` is the context or the caller's
 parent. -/
 theorem St.kids_copy (hS : St (KidsF m e ctx T X mb F) k fr M) (hk : k = m.blocks.size)
     (hn : fr.length = 4) {q : Ptr} (hq : TallocParent M q)
-    (hq' : parentOf q = some T ∨ parentOf q = parentOf ctx) {b : Nat} {o : Int}
-    {c : List Aeneas.Std.U8} (hr : Region M (.obj b o) (c ++ [⟨0⟩])) (hz : ∀ x ∈ c, x ≠ ⟨0⟩)
+    (hq' : parentOf q = some T ∨ parentOf q = parentOf ctx) {p : Ptr}
+    {c : List Aeneas.Std.U8} (hr : Region M p (c ++ [⟨0⟩])) (hz : ∀ x ∈ c, x ≠ ⟨0⟩)
     (hl : c.length < 4 * allocBound) :
-    ∃ rb M', (Talloc.ta_xstrdup q (.obj b o)).run M = .ok (.obj rb 0, M') ∧ T < rb ∧
+    ∃ rb M', (Talloc.ta_xstrdup q p).run M = .ok (.obj rb 0, M') ∧ T < rb ∧
       (∀ x ∈ F, x.1 < rb) ∧
       St (KidsF m e ctx T X mb ((rb, strBlock c (parentOf q)) :: F)) k fr M' := by
+  obtain ⟨b, o, rfl⟩ := region_obj hr
   refine ⟨M.blocks.size, _, run_strdup hq hr hz hl, hS.world.1.size,
     fun x hx => (Array.getElem?_eq_some_iff.mp (hS.world.2 x hx).2).1, ?_⟩
   have h1 := (hS.facts_out hk hn).kids_push (blk := strBlock c (parentOf q)) hk hn (fun _ h => h)
