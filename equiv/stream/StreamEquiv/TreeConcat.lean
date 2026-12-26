@@ -47,37 +47,90 @@ theorem port_stream_at {t : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {i : Aenea
   rw [show t[i.val]? = some t.val[i.val] from List.getElem?_eq_getElem h]
   simp
 
-/-- The `priv` of `stream_concat.c`. -/
+/-- A read of nothing wrote nothing. -/
+theorem Span.zero (p : Ptr) {n : Nat} (hn : n = 0) : ∀ i j, ¬ Span p n i j := by
+  subst hn
+  intro i j h
+  cases p with
+  | obj b o => obtain ⟨-, h1, h2⟩ := h; omega
+  | null => exact h
+  | fn s => exact h
+  | addr n => exact h
+
+/-- The port's buffer after a read of nothing. -/
+theorem Got.none {p : Ptr} {len : Int} {x : Achates.I32} {t t' : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : Got p len t.val x m 0#i32 t'.val) : t' = t := by
+  obtain ⟨hx, -, hF⟩ := h
+  have h0 : SInt.toInt x = 0 := by rw [show x = imI32 0#i32 by rw [hx, imI32_i32]]; decide
+  have := hF.rest
+  rw [h0] at this
+  exact Aeneas.Std.Slice.ext _ _ (by simpa using this)
+
+theorem withPriv_self {p : backend.Priv} (h : v.priv_ = p) : withPriv v p = v := by
+  cases v; cases h; rfl
+
+/-- The port's `&streams[i]`. -/
+theorem port_stream_in {t : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {i : Aeneas.Std.Usize}
+    (h : i.val < t.val.length) :
+    Aeneas.Std.alloc.vec.Vec.index (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice stream_h.Stream) t i =
+      .ok t.val[i.val] := by
+  rw [Aeneas.Std.alloc.vec.Vec.index_slice_index]
+  unfold Aeneas.Std.alloc.vec.Vec.index_usize
+  rw [show t[i.val]? = some t.val[i.val] from List.getElem?_eq_getElem h]
+
+/-- The `priv` of `stream_concat.c`: a block of its own, and the port's `Concat`. -/
 theorem Loose.concat (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     (hf : v.fill_buffer = .ConcatFillBuffer ∨ v.seek = .ConcatSeek ∨ v.get_size = .ConcatGetSize) :
-    ∃ (c ab : Nat) (w : stream_concat.Priv) (num : Aeneas.Std.I32),
-      v.priv_ = .Concat w ∧ pp = .obj c 0 ∧ StructAt m c 32 ∧
-      FieldIs m (.obj c 0) 0 Ptr (.obj ab 0) ∧ FieldIs m (.obj c 0) 8 Achates.I32 (imI32 num) ∧
-      num.val = w.streams.val.length ∧ w.streams.val.length < 2 ^ 20 ∧
-      FieldIs m (.obj c 0) 24 Achates.I32 (imI32 w.cur) ∧ 0 ≤ w.cur.val ∧ w.cur.val < w.streams.val.length ∧
-      (∀ j : Aeneas.Std.Usize, (hj : j.val < w.streams.val.length) → ∃ ip A N B,
-        FieldIs m (.obj ab 0) (8 * j.val : Nat) Ptr ip ∧
-        Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size ip w.streams.val[j.val] A N B
-          (fun i => .Concat ⟨w.streams.set j i, w.size, w.cur⟩)) ∧
-      ∀ x : Aeneas.Std.I32, 0 ≤ x.val → x.val < w.streams.val.length →
-        ∃ m', (Mem.store (.obj c 24) (imI32 x)).run m = .ok ((), m') ∧
-          Loose init wd K (d + 1) m0 N0 W b q pp P (withPriv v (.Concat ⟨w.streams, w.size, x⟩)) n m' := by
-  have hb := h.back
-  have hnd := h.nodup
-  have hap := h.apart
-  rcases hb with hb | ⟨c, w, ip, iv, N, rfl, rfl, h1, h2, h3, h4, -⟩ |
-    ⟨c, w, ip, a, iv, N, rfl, rfl, h1, h2, h3, h4, -⟩ |
-    ⟨c, w, ab, ps, Ns, rfl, rfl, h1, h2, h3, h4, h5, ⟨g1, g2⟩, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
+    ∃ (c : Nat) (st : Aeneas.Std.alloc.vec.Vec stream_h.Stream) (sz : Aeneas.Std.I64) (cur : Aeneas.Std.I32),
+      pp = .obj c 0 ∧ v.priv_ = .Concat ⟨st, sz, cur⟩ := by
+  rcases h.back with hb | ⟨c, w, ip, iv, N, rfl, rfl, h1, h2, h3, h4, -⟩ |
+    ⟨c, w, ip, a, iv, N, rfl, rfl, h1, h2, h3, h4, -⟩ | ⟨c, ⟨st, sz, cur⟩, ab, ps, Ns, rfl, rfl, h1, -⟩
   · exfalso
     rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
       ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
       (rcases hf with hf | hf | hf <;> simp [hf] at h1 h2 h3)
   · exfalso; rcases hf with hf | hf | hf <;> simp [hf] at h2 h3 h4
   · exfalso; rcases hf with hf | hf | hf <;> simp [hf] at h2 h3 h4
-  have hnum : (⟨BitVec.ofInt 32 w.streams.val.length⟩ : Aeneas.Std.I32).val = w.streams.val.length := by
+  · exact ⟨c, st, sz, cur, rfl, h1⟩
+
+/-- What a function finds in the `priv` of `stream_concat.c`: its members, the
+stream at each place, and that it may store another number. -/
+theorem Loose.strung {c : Nat} {st : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {sz : Aeneas.Std.I64}
+    {cur : Aeneas.Std.I32}
+    (h : Loose init wd K (d + 1) m0 N0 W b q (.obj c 0) P (withPriv v (.Concat ⟨st, sz, cur⟩)) n m)
+    (hf : v.fill_buffer = .ConcatFillBuffer ∨ v.seek = .ConcatSeek ∨ v.get_size = .ConcatGetSize) :
+    ∃ (ab : Nat) (num : Aeneas.Std.I32), StructAt m c 32 ∧
+      FieldIs m (.obj c 0) 0 Ptr (.obj ab 0) ∧ FieldIs m (.obj c 0) 8 Achates.I32 (imI32 num) ∧
+      num.val = st.val.length ∧ st.val.length < 2 ^ 20 ∧
+      FieldIs m (.obj c 0) 24 Achates.I32 (imI32 cur) ∧ 0 ≤ cur.val ∧ cur.val < st.val.length ∧
+      (∀ j : Aeneas.Std.Usize, (hj : j.val < st.val.length) → ∃ ip A N B,
+        FieldIs m (.obj ab 0) (8 * j.val : Nat) Ptr ip ∧
+        Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size ip st.val[j.val] A N B
+          (fun i => .Concat ⟨st.set j i, sz, cur⟩)) ∧
+      ∀ x : Aeneas.Std.I32, 0 ≤ x.val → x.val < st.val.length →
+        ∃ m', (Mem.store (.obj c 24) (imI32 x)).run m = .ok ((), m') ∧
+          Loose init wd K (d + 1) m0 N0 W b q (.obj c 0) P (withPriv v (.Concat ⟨st, sz, x⟩)) n m' := by
+  have hnd := h.nodup
+  have hap := h.apart
+  rcases h.back with hb | ⟨_, w, ip, iv, N, -, -, h1, -⟩ | ⟨_, w, ip, a, iv, N, -, -, h1, -⟩ |
+    ⟨c', w, ab, ps, Ns, hc', hP, h1, h2, h3, h4, h5, ⟨g1, g2⟩, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
+  · exfalso
+    rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
+      ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
+      (rcases hf with hf | hf | hf <;> simp [withPriv, hf] at h1 h2 h3)
+  · exact absurd h1 (by simp [withPriv])
+  · exact absurd h1 (by simp [withPriv])
+  cases hc'
+  cases hP
+  obtain rfl : _ = w := by injection h1
+  replace h10 : cur.val < st.val.length := h10
+  replace h12 : st.val.length < 2 ^ 20 := h12
+  replace h13 : ps.length = st.val.length := h13
+  replace h14 : Ns.length = st.val.length := h14
+  have hnum : (⟨BitVec.ofInt 32 st.val.length⟩ : Aeneas.Std.I32).val = st.val.length := by
     change (BitVec.ofInt 32 _).toInt = _
     rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
-  refine ⟨c, ab, w, _, h1, rfl, h5, h7, h11, hnum, h12, g2, h9, h10, fun j hj => ?_, fun x hx hx' => ?_⟩
+  refine ⟨ab, _, h5, h7, h11, hnum, h12, g2, h9, h10, fun j hj => ?_, fun x hx hx' => ?_⟩
   · have hp : j.val < ps.length := by omega
     have hN : j.val < Ns.length := by omega
     obtain ⟨k1, k2⟩ := h15 j.val hj hp hN
@@ -102,15 +155,15 @@ theorem Loose.concat (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
         (List.mem_flatten.mpr ⟨_, List.getElem_mem hN, hc⟩)
       have hs := hm.same h5.lt hc (hW c (by simp))
       have hab := hm.same (hoff ab h8).1 (hoff ab h8).2.1 (hoff ab h8).2.2
-      have hl : (w.streams.set j iv').val.length = w.streams.val.length := by simp
-      refine .inr (.inr (.inr ⟨c, ⟨w.streams.set j iv', w.size, w.cur⟩, ab, ps, Ns.set j.val N', rfl, ?_, rfl,
+      have hl : (st.set j iv').val.length = st.val.length := by simp
+      refine .inr (.inr (.inr ⟨c, ⟨st.set j iv', sz, cur⟩, ab, ps, Ns.set j.val N', rfl, ?_, rfl,
         h2, h3, h4, h5.same hs, ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2⟩, fieldIs_of_block hs h7, h8,
-        h9, by change w.cur.val < ((w.streams.set j iv').val.length : Int); rw [hl]; exact h10, ?_, by change (w.streams.set j iv').val.length < 2 ^ 20; rw [hl]; exact h12, h13.trans hl.symm, by rw [List.length_set]; exact h14.trans hl.symm, ?_⟩))
+        h9, by change cur.val < ((st.set j iv').val.length : Int); rw [hl]; exact h10, ?_, by change (st.set j iv').val.length < 2 ^ 20; rw [hl]; exact h12, h13.trans hl.symm, by rw [List.length_set]; exact h14.trans hl.symm, ?_⟩))
       · rw [flatten_set Ns hN]; simp
-      · change FieldIs m' (.obj c 0) 8 Achates.I32 (SInt.ofInt 32 (w.streams.set j iv').val.length)
+      · change FieldIs m' (.obj c 0) 8 Achates.I32 (SInt.ofInt 32 (st.set j iv').val.length)
         rw [hl]; exact fieldIs_of_block hs h11
       · intro k hv hp' hN'
-        change k < (w.streams.set j iv').val.length at hv
+        change k < (st.set j iv').val.length at hv
         rw [hl] at hv
         have hk : k < Ns.length := by omega
         obtain ⟨e1, e2⟩ := h15 k hv hp' hk
@@ -137,12 +190,38 @@ theorem Loose.concat (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
       fun i hi => ⟨h1c.lt (hap i hi).1, (hap i hi).2⟩,
       h.kept.moved h1c (by simpa using hc.2) (fun _ _ h => h.elim), h.moved.trans (hm _ _ (by simp))⟩
     have hab := h1c.same (hoff ab h8).1 (hoff ab h8).2.1 (hoff ab h8).2.2
-    refine .inr (.inr (.inr ⟨c, ⟨w.streams, w.size, x⟩, ab, ps, Ns, rfl, rfl, rfl, h2, h3, h4, h5.wr _ _,
+    refine .inr (.inr (.inr ⟨c, ⟨st, sz, x⟩, ab, ps, Ns, rfl, rfl, rfl, h2, h3, h4, h5.wr _ _,
       ⟨g1.wr_apart (by rw [hsz]; decide), e2⟩, h7.wr_apart (by rw [hsz]; decide), h8, hx, hx',
       h11.wr_apart (by rw [hsz]; decide), h12, h13, h14, fun k hv hp hN => ?_⟩))
     obtain ⟨k1, k2⟩ := h15 k hv hp hN
     refine ⟨fieldIs_of_block hab k1, k2.moved h1c hoff (fun hB => Backing.moved h1c hoff hB) fun i hi =>
       ⟨by simpa using hcN i (List.mem_flatten.mpr ⟨_, List.getElem_mem hN, hi⟩), fun _ h => h⟩⟩
+
+/-- The number of a stream as an index into the port's vector. -/
+theorem at_usize {x : Aeneas.Std.I32} {l : Nat} (h0 : 0 ≤ x.val) (h : x.val < l) :
+    (Aeneas.Std.IScalar.hcast .Usize x : Aeneas.Std.Usize).val < l := by
+  have := ImageOmega.usize_i32 x h0
+  omega
+
+/-- `&p->streams[x]`. -/
+theorem _root_.Equiv.FieldIs.at_num {m : Mem} {b : Nat} {p : Ptr} {x : Aeneas.Std.I32} (h0 : 0 ≤ x.val)
+    (h : FieldIs m (.obj b 0) (8 * (Aeneas.Std.IScalar.hcast .Usize x : Aeneas.Std.Usize).val : Nat) Ptr p) :
+    (Ptr.add (.obj b 0) 8 (SInt.toInt (imI32 x))).run m =
+      .ok (.obj b (8 * (Aeneas.Std.IScalar.hcast .Usize x : Aeneas.Std.Usize).val : Nat), m) := by
+  have := h.index
+  rwa [ImageOmega.usize_i32 x h0] at this
+
+/-- `n < p->num_streams` as the port counts its vector. -/
+theorem len_i32 {t : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {num : Aeneas.Std.I32}
+    (h : num.val = t.val.length) (hl : t.val.length < 2 ^ 20) :
+    Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.alloc.vec.Vec.len t) = num := by
+  apply Aeneas.Std.IScalar.eq_of_val_eq
+  rw [h]
+  change (BitVec.setWidth 32 (Aeneas.Std.alloc.vec.Vec.len t).bv).toInt = _
+  have h1 : (Aeneas.Std.alloc.vec.Vec.len t).bv.toNat = t.val.length := by
+    exact Aeneas.Std.alloc.vec.Vec.len_val t
+  rw [BitVec.toInt_eq_toNat_bmod, BitVec.toNat_setWidth, h1, Nat.mod_eq_of_lt (by omega),
+    Int.bmod_eq_of_le (by omega) (by omega)]
 
 end StreamGen
 end Equiv
