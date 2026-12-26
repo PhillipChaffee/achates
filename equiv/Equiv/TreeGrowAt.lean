@@ -226,7 +226,7 @@ block `bl` that holds `n` elements, whose array was at `q`: the array is
 now the block `b1`, with room for one more element of `E` bytes; the
 list's other members and every block but the list's and the old array's
 are kept; the array is where it was and nothing changed, or it is a new
-block that starts with the old one's bytes. -/
+block that starts with the old one's bytes. The old array's block, where it is still live, is talloc's. -/
 structure Grew (m m1 : Mem) (bl : Nat) (off : Int) (E n : Nat) (q : Ptr) (b1 : Nat) : Prop where
   size_le : m.blocks.size ≤ m1.blocks.size
   kept : KeptOut (fun i => i = bl ∨ parentOf q = some i) (fun i => parentOf q = some i) m m1
@@ -244,6 +244,7 @@ structure Grew (m m1 : Mem) (bl : Nat) (off : Int) (E n : Nat) (q : Ptr) (b1 : N
   how : (q = .obj b1 0 ∧ m1 = m) ∨
     (b1 = m.blocks.size ∧ ∀ bv old, q = .obj bv 0 → m.blocks[bv]? = some old →
       ∀ k, k < old.data.size → k < E * n → (blockOf m1 b1).data[k]? = old.data[k]?)
+  was : ∀ i blk, q = .obj i 0 → m1.blocks[i]? = some blk → blk.live = true → blk.kind = .talloc
 
 /-- The array moved to a block `nb` pushed on a memory `M` that keeps the
 caller's blocks, and the list's pointer to it was stored: what `M` must
@@ -256,7 +257,9 @@ theorem grew_store {m M : Mem} {bl : Nat} {q : Ptr} {off : Int} {E n : Nat} {nb 
     (hnb : M.blocks[m.blocks.size]? = some nb) (hl : nb.live = true) (hk : nb.kind = .talloc)
     (hro : nb.readonly = false) (hal : nb.align % 8 = 0) (hroom : E * (n + 1) ≤ nb.data.size)
     (hbytes : ∀ bv old, q = .obj bv 0 → m.blocks[bv]? = some old →
-      ∀ k, k < old.data.size → k < E * n → nb.data[k]? = old.data[k]?) :
+      ∀ k, k < old.data.size → k < E * n → nb.data[k]? = old.data[k]?)
+    (hold : ∀ i blk, q = .obj i 0 → M.blocks[i]? = some blk → blk.live = true →
+      blk.kind = .talloc) :
     Grew m (wr M bl off (CVal.encode (Ptr.obj m.blocks.size 0))) bl off E n q m.blocks.size := by
   obtain ⟨lblk, hlb, hll, hlk, hlro, hlal⟩ := hbl
   rw [blockOf_eq hlb] at hsz
@@ -297,7 +300,10 @@ theorem grew_store {m M : Mem} {bl : Nat} {q : Ptr} {off : Int} {E n : Nat} {nb 
       room := by rw [blockOf_eq (by rw [hget _ (by omega)]; exact hnb)]; exact hroom
       how := .inr ⟨rfl, fun bv old hq hob k hk hk2 => by
         rw [blockOf_eq (by rw [hget _ (by omega)]; exact hnb)]
-        exact hbytes bv old hq hob k hk hk2⟩ }
+        exact hbytes bv old hq hob k hk hk2⟩
+      was := fun i blk hq hb hlive => by
+        rw [hget i (fun e => hqbl (by rw [hq, e]; rfl))] at hb
+        exact hold i blk hq hb hlive }
   · rw [hget i (fun e => hi (.inl e))]
     exact hkept i blk (fun e => hi (.inr e)) hb
   · rw [hget i (by omega)] at hb
@@ -393,7 +399,7 @@ theorem growAt_run {m : Mem} {bl : Nat} {q : Ptr} {off : Int} {es : U64} {E n : 
     refine grew_store hoff hbl hsz (by rw [hM]; simp) (fun i blk _ hb => ?_) (by simp [parentOf])
         hMnew (by rw [hnbk]) (by rw [hnbk]) (by rw [hnbk]) (by simp [hnbk])
         (by rw [hnbk]; simp only [Array.size_replicate]; exact hSlim.2.2)
-        (fun bv old hq => by cases hq)
+        (fun bv old hq => by cases hq) (fun i blk hq => by cases hq)
     exact ⟨blk, by rw [hMold i (Array.getElem?_eq_some_iff.mp hb).1]; exact hb, rfl, fun _ => rfl⟩
   · obtain ⟨old, hob, hol, hok, horo, hoal⟩ := id hvb
     have hbv_lt : bv < m.blocks.size := (Array.getElem?_eq_some_iff.mp hob).1
@@ -450,6 +456,11 @@ theorem growAt_run {m : Mem} {bl : Nat} {q : Ptr} {off : Int} {es : U64} {E n : 
             rw [reparent_data, moved_size]
             exact hSlim.2.2)
           (fun bv' old' hq hob' k hk hk2 => ?_)
+          (fun i blk hq hb hlive => by
+            cases hq
+            rw [hMget, if_neg (by omega), if_pos rfl, hob] at hb
+            cases hb
+            cases hlive)
       · have hi : i < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
         have hib : bv ≠ i := fun e => hq (by rw [e]; rfl)
         refine ⟨reparent bv m.blocks.size blk, ?_, reparent_but_parent _ _ _, fun hj => ?_⟩
@@ -482,6 +493,11 @@ theorem growAt_run {m : Mem} {bl : Nat} {q : Ptr} {off : Int} {es : U64} {E n : 
           nebl := hvl
           blk := hvb
           room := by rw [blockOf_eq hob]; exact hroomK
-          how := .inl ⟨rfl, rfl⟩ }
+          how := .inl ⟨rfl, rfl⟩
+          was := fun i blk hq hb hlive => by
+            cases hq
+            rw [hob] at hb
+            cases hb
+            exact hok }
 
 end Equiv.Tree
