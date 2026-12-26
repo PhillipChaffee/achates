@@ -240,14 +240,14 @@
       "axioms": "'Equiv.StreamGen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "dce32e10cc9638a63b97f4086aa82142258bb61cba3bc63666d0cd9ec6cb970f",
+      "key": "9b78d366214529015ea1b3f2a7d6cd7141a2702729af5a1c1a7bcfb0f1963cd7",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2156534,
-          "seconds": 190.6,
+          "heartbeats": 2103925,
+          "seconds": 134.1,
           "result": "proved"
         }
       ],
@@ -537,14 +537,14 @@
       "axioms": "'Equiv.StreamGen.interrupt_cb' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "match_proto": {
-      "key": "4a9454aa684336299de779c95cb6a6f8216d7c0c3c8900f821742bd35b227248",
+      "key": "b375db5f066cbd4fbe1c8ba1417f54a9f4f20e32807f2a4b694bc25b54d5baa8",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1366078,
-          "seconds": 144.1,
+          "heartbeats": 1366081,
+          "seconds": 192.0,
           "result": "proved"
         }
       ],
@@ -565,14 +565,14 @@
       "axioms": "'Equiv.StreamGen.mf_stream_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "f3de01124413d11360723527e4198d14ac6451195fc32d1f5a64c7e91cac6efe",
+      "key": "880981c011309ae048a2c79f28acd8e71e958cd9c634e77d6a71fd2ea51dcb67",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2019029,
-          "seconds": 148.7,
+          "seconds": 166.9,
           "result": "proved"
         }
       ],
@@ -764,14 +764,14 @@
       "axioms": "'Equiv.StreamGen.mp_isupper' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_split_proto": {
-      "key": "8ac957cd71146daeb823813bf08fc157d505bb76539861af6bddea1e72816f56",
+      "key": "831702d1909fbcd94e0ebf4b2e8d0fdc03045fd141f6f47a9790fc89602e3be9",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2608672,
-          "seconds": 233.3,
+          "heartbeats": 2596120,
+          "seconds": 176.1,
           "result": "proved"
         }
       ],
@@ -894,16 +894,16 @@
       "axioms": "'Equiv.StreamGen.resize_append' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "ring_copy": {
-      "key": "9d7bac67ac091faa83cffcc377e4ad3a1e06ffe151c1c188b48f17463e127735",
+      "key": "aaf4ddaf3cb0c4207c043236bf6c0a81149607ee32a50921e7b451550a4ddce7",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3036716 kB\n/root/.local/lean/bin/lean: line 33: 25237 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3043376 kB\n/root/.local/lean/bin/lean: line 33:  1107 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 228.4,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3036716 kB\n/root/.local/lean/bin/lean: line 33: 25237 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 197.8,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3043376 kB\n/root/.local/lean/bin/lean: line 33:  1107 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -922,14 +922,14 @@
       "axioms": "'Equiv.StreamGen.s_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_get_size": {
-      "key": "ebd4ca60325d66cc69f869ea39633b80dc47cb2434ea8a9ddafa9a05cc73f719",
+      "key": "272d7af4bb5962c68488a4aeb985fe85f8f130b5727043dca423812f42e46902",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 1784041,
-          "seconds": 199.2,
+          "seconds": 173.0,
           "result": "proved"
         }
       ],
@@ -1108,14 +1108,14 @@
       ]
     },
     "stream_drop_buffers": {
-      "key": "74db34c289cae77d560aeaafb1d6f23c215d9d4982382bd90f432406823bfddf",
+      "key": "6985545d8eaf307a777bba81f6ea7cef60cb80ed5669d6f62ca7d4f2ab494182",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2607147,
-          "seconds": 241.1,
+          "heartbeats": 2607148,
+          "seconds": 201.9,
           "result": "proved"
         }
       ],
@@ -1137,7 +1137,7 @@
       ]
     },
     "stream_file_fill_buffer": {
-      "key": "98afe4b13d0889159905edb2a4d0bbdf2b61217bc3346938c16ebc212ed4b631",
+      "key": "aeeb77b20a6bb69e5e3e387c0eda595d58e1a6118642cb69c9afbeaba992af7d",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1145,7 +1145,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4005605,
-          "seconds": 238.6,
+          "seconds": 191.5,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1223,14 +1223,14 @@
       ]
     },
     "stream_get_size": {
-      "key": "04430a5410701387eb31bbb30bd4f93f20875c2639b972e4332ca1dd01609db2",
+      "key": "6e126efe8a4d9c36c9106e8d983b770464081c4ae8d81b70ccb7e1945b44674c",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 1624420,
-          "seconds": 181.5,
+          "heartbeats": 1624421,
+          "seconds": 155.3,
           "result": "proved"
         }
       ],
@@ -1370,7 +1370,7 @@
       ]
     },
     "stream_read_more": {
-      "key": "3e8bfd75a035b1d9b03fa64bb1c51b0ef91cb37b1316cd1c7d087643042f5e41",
+      "key": "c89a729ce642bce356a919192097df0a5ea47b37398a5c6cc8b1e815519e0a09",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
@@ -1378,7 +1378,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 2851396,
-          "seconds": 162.7,
+          "seconds": 145.0,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isFalse.isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_forward_ask : ↑(i32 forward) ≤ ringBound\n"
         }
@@ -1430,14 +1430,14 @@
       ]
     },
     "stream_rebase_position": {
-      "key": "12c784b78fdd7d46d6a515d9319477944d3dd525b629ca917453e4cce52708ec",
+      "key": "22ac20b217d947fbfc7f271042cf957b6d7269b7136aa8bdfe91741c9396508c",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2672011,
-          "seconds": 224.7,
+          "heartbeats": 2672012,
+          "seconds": 204.0,
           "result": "proved"
         }
       ],
@@ -1489,16 +1489,16 @@
       ]
     },
     "stream_seek_unbuffered": {
-      "key": "97830a4e64acb603c83c32b07193bedd1d31bd8965c80dcb8ba5fcd2e1a6dacc",
+      "key": "f45a01579e4c85b14c631affaffb351707148e393df9d6ccfa8e51aa7eab518e",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3006900 kB\n/root/.local/lean/bin/lean: line 33:   685 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007584 kB\n/root/.local/lean/bin/lean: line 33: 27914 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 191.6,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3006900 kB\n/root/.local/lean/bin/lean: line 33:   685 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 177.5,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007584 kB\n/root/.local/lean/bin/lean: line 33: 27914 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1518,7 +1518,7 @@
       ]
     },
     "stream_skip_read": {
-      "key": "d5a6a5df84aa7a1dd3dcb8d4917ad6b653b060986e6c5832dafcc314df2f8c98",
+      "key": "86961e70ac3b891b99bfbb18e4da4296e029ba2b551ebe6884524c6c09c18a7f",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1526,7 +1526,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4004447,
-          "seconds": 215.9,
+          "seconds": 216.8,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
