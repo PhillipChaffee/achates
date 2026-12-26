@@ -6,7 +6,7 @@
 //! the hypothesis that says it fits. The C side's steps then each add the
 //! next piece of it (`Equiv/AppendCall.lean`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use super::super::tree_args::theorem;
@@ -17,6 +17,7 @@ use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
+use crate::equiv::sha256;
 use crate::equiv::shape::Passed;
 
 /// The module of the template that writes a C string as a string literal
@@ -29,6 +30,10 @@ pub(crate) const TREE: &str = "Equiv.WriteTreeTactic";
 /// The module of the templates of a function that appends to the string at
 /// its `char **` argument, and of one that hands its arguments on to it.
 pub(crate) const TALLOC_STRING: &str = "Equiv.SimTaStr";
+
+/// The theorems [`Sides::imported_steps`] gives, by the function's Lean
+/// name and whether its goal is made for its caller's script.
+pub(in crate::equiv::sides) type Imported = BTreeMap<(String, bool), Vec<Summary>>;
 
 /// A template: the functions it takes, and how its tactic is called with
 /// the static objects of the C side, in the order it names them.
@@ -173,7 +178,7 @@ fn write_tree(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
     let [whole, append, format, quoted, indent] = s.callees else {
         return None;
     };
-    let mut t = format!(
+    let mut call = format!(
         "sim_write_tree buf h_{b} h_{b}_fits tree h_{p} room h_{b}_room small h_{p}_small \
          heap h_{b}_heap statics h_statics append h_{} whole h_{} print h_{} by {} {} \
          quoted h_{} indent h_{} in {}",
@@ -187,9 +192,9 @@ fn write_tree(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
         c.name,
     );
     for (word, literal) in LITERALS.iter().zip(&literals) {
-        let _ = write!(t, " {word} {literal}");
+        let _ = write!(call, " {word} {literal}");
     }
-    Some(t)
+    Some(call)
 }
 
 /// The call of `sim_append_str`: the callees are the view of a C string
@@ -207,11 +212,14 @@ fn append_str(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
 }
 
 /// The call of `sim_handed_on`.
-fn handed_on(s: &Site<'_>, _: &CSide<'_>) -> Option<String> {
+fn handed_on(s: &Site<'_>, c: &CSide<'_>) -> Option<String> {
     let [callee] = s.callees else {
         return None;
     };
-    Some(format!("sim_handed_on h_{}", callee.name))
+    Some(format!(
+        "sim_handed_on h_{} of {} {}",
+        callee.name, c.name, s.rust
+    ))
 }
 
 impl Sides {
@@ -228,8 +236,20 @@ impl Sides {
     /// The theorems of the functions `c_def` calls ([`Sides::steps_of`]),
     /// each by its module where that states it as the caller takes it: the
     /// proof of a writer that calls another holds both in memory
-    /// otherwise.
-    fn imported_steps(&self, c_def: &Def) -> Vec<Summary> {
+    /// otherwise. Each is made once: a chain of such functions would make
+    /// the last one's goal many times over.
+    pub(in crate::equiv::sides) fn imported_steps(&self, c_def: &Def) -> Vec<Summary> {
+        let key = (c_def.name.clone(), self.in_callee.get());
+        if let Some(steps) = self.imported.borrow().get(&key) {
+            return steps.clone();
+        }
+        let steps = self.find_imported_steps(c_def);
+        self.imported.borrow_mut().insert(key, steps.clone());
+        steps
+    }
+
+    /// What [`Sides::imported_steps`] gives, made.
+    fn find_imported_steps(&self, c_def: &Def) -> Vec<Summary> {
         let ns = self.project.namespace();
         let mut steps = self.steps_of(c_def);
         for name in calls::callees(c_def, &self.c_defs) {
@@ -238,6 +258,11 @@ impl Sides {
                 continue;
             };
             let Some((_, modules, _)) = self.callee_have(&name, true) else {
+                // Its proof, made again here, may name its own callees'.
+                let goal = self.emitted.get(&name).and_then(|e| self.pair(e).1);
+                let imports = goal.into_iter().flat_map(|(g, _)| g.imports);
+                h.imports
+                    .extend(imports.filter(|m| self.proved_name(m).is_some()));
                 continue;
             };
             let stated = self.summary(&name, false).map(|s| s.statement);
@@ -247,6 +272,28 @@ impl Sides {
             }
         }
         steps
+    }
+
+    /// The texts of this selection's proved modules that a writer's script
+    /// imports, in the theorem's sources.
+    pub(super) fn add_imported_callees(&self, imports: &BTreeSet<String>, sources: &mut String) {
+        if WRITERS.iter().any(|t| imports.contains(t.module)) {
+            self.add_proved_texts(imports, sources);
+        }
+    }
+
+    /// The texts of this selection's proved modules among `imports`, in the
+    /// theorem's sources.
+    pub(in crate::equiv::sides) fn add_proved_texts(
+        &self,
+        imports: &BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        for name in imports.iter().filter_map(|m| self.proved_name(m)) {
+            let path = self.project.proved_dir().join(format!("{name}.lean"));
+            let text = crate::fsx::read_to_string(&path).unwrap_or_default();
+            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
     }
 
     /// The script of the first of these templates that takes `c_def`.

@@ -1,0 +1,203 @@
+//! The templates for functions that read one node of a tagged tree off a
+//! text (mpv's JSON reader, `misc/json.c`): the C side takes the node to
+//! write and a pointer to its cursor, both of which it writes, and may
+//! overwrite bytes of the text (it ends strings in place); the port takes
+//! the text as a slice and the position, and returns all three.
+//!
+//! The statement is the same for each of them (`Equiv.Read.Gives`,
+//! `Equiv/Read.lean`), so that a reader's theorem is the step of the
+//! reader that calls it. A tactic is chosen by the steps of the C side.
+
+use super::lean::Def;
+use super::tree::Tree;
+use super::tree_make;
+
+/// The library module of the statement, and its file.
+pub(crate) const MODULE: (&str, &str) = ("Equiv.Read", "Equiv/Read.lean");
+
+/// The library module of the readers' steps, and its file.
+pub(crate) const STEPS: (&str, &str) = ("Equiv.SimRead", "Equiv/SimRead.lean");
+
+/// The shape of the theorem, for the report.
+pub(crate) const SHAPE: &str =
+    "output node and cursor arguments, a node of a tagged tree read off a text";
+
+/// What the names of one pair are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Names {
+    /// The namespace of the generated relations: `Equiv.Gen`.
+    pub(crate) ns: String,
+    /// The C function and the port's, by full name.
+    pub(crate) c_fn: String,
+    pub(crate) r_fn: String,
+    /// The C parameters: the talloc parent, the node written and the
+    /// pointer to the cursor.
+    pub(crate) parent: String,
+    pub(crate) dst: String,
+    pub(crate) src: String,
+}
+
+/// Whether the port's function `r_def` reads a node of the type `rust_ty`
+/// off a text: it takes the node, the text and the position, and gives
+/// all three back after the truth of the read.
+pub(crate) fn reads(r_def: &Def, rust_ty: &str) -> bool {
+    let tys: Vec<&str> = r_def.params.iter().map(|(_, ty)| ty.as_str()).collect();
+    matches!(tys.as_slice(), [a, "Slice Std.U8", "Std.Usize"] if *a == rust_ty)
+        && r_def.ret == format!("Result (Std.I32 × {rust_ty} × (Slice Std.U8) × Std.Usize)")
+}
+
+/// The C parameters of a reader, the talloc parent, the node and the
+/// cursor; or why the template does not take `c_def` and `tree`.
+pub(crate) fn params(c_def: &Def, tree: &Tree) -> Result<(String, String, String), String> {
+    let params: Vec<(&str, &str)> = c_def
+        .params
+        .iter()
+        .filter(|(_, ty)| ty != "Nat")
+        .map(|(n, ty)| (n.as_str(), ty.as_str()))
+        .collect();
+    let [(parent, "Ptr"), (dst, "Ptr"), (src, "Ptr")] = params.as_slice() else {
+        return Err(
+            "a reader of a tagged tree's node whose C side does not take the talloc parent, \
+             the node and the cursor"
+                .to_owned(),
+        );
+    };
+    if c_def.ret != "M I32" {
+        return Err("a reader of a tagged tree's node whose C side returns no `int`".to_owned());
+    }
+    let laid = (tree.size, tree.align, tree.kind_at, tree.kind_ty.as_str());
+    if laid != (16, 8, 8, "U32") {
+        return Err(
+            "a reader of a tagged tree's node that is laid out other than the library's \
+             (`Equiv/SimRead.lean`)"
+                .to_owned(),
+        );
+    }
+    Ok(((*parent).to_owned(), (*dst).to_owned(), (*src).to_owned()))
+}
+
+/// What the theorem assumes, in words, for the report.
+pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
+    let (p, d, s) = (&n.parent, &n.dst, &n.src);
+    vec![
+        format!("`{p}` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)"),
+        format!(
+            "`{d}` points to room for a node: {} bytes of a live object of the memory at the \
+             call that may be written, aligned to {} (`Equiv.Host.Writable`)",
+            tree.size, tree.align
+        ),
+        format!(
+            "`{s}` points to a pointer that may be written, `pos_{s}` bytes into live memory \
+             that holds the bytes of `s_{s}` and then a NUL, at most at the NUL; the bytes of \
+             `s_{s}` may be written, and are fewer than `Equiv.allocBound` (2^20)"
+        ),
+        format!(
+            "the node at `{d}`, the pointer at `{s}` and the text with its NUL lie apart from \
+             each other (`Equiv.ApartAt`)"
+        ),
+    ]
+}
+
+/// The statement of the theorem `thm`, with `TACTIC` where the proof goes.
+pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> String {
+    let (p, d, s) = (&n.parent, &n.dst, &n.src);
+    let (size, align, rust) = (tree.size, tree.align, &tree.rust);
+    let text = format!("(.obj b_{s} o_{s})");
+    format!(
+        "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
+         theorem {thm} (m : Achates.Mem) ({p} : Achates.Ptr) \
+         (h_{p} : Equiv.TallocParent m {p}) ({d} : Achates.Ptr) \
+         (h_{d} : Equiv.Host.Writable m {d} {size} {align}) (v_{d} : {rust}) \
+         ({s} : Achates.Ptr) (b_{s} : Nat) (o_{s} : Int) \
+         (s_{s} : Aeneas.Std.Slice Aeneas.Std.U8) (pos_{s} : Aeneas.Std.Usize) \
+         (h_{s}_str : Equiv.IsCStr m {text} s_{s}) (h_{s}_pos : pos_{s}.val ≤ s_{s}.length) \
+         (h_{s}_small : s_{s}.length < Equiv.allocBound) \
+         (h_{s} : Equiv.FieldIs m {s} 0 Achates.Ptr (.obj b_{s} (o_{s} + (pos_{s}.val : Int)))) \
+         (h_{s}_slot : Equiv.Host.Writable m {s} 8 8) \
+         (h_{s}_text : Equiv.Host.Writable m {text} s_{s}.length 1) \
+         (h_{s}_apart : Equiv.ApartAt {s} 8 {text} (s_{s}.length + 1)) \
+         (h_{d}_{s} : Equiv.ApartAt {d} {size} {s} 8) \
+         (h_{d}_text : Equiv.ApartAt {d} {size} {text} (s_{s}.length + 1)) :\n    \
+         Equiv.Equal (Equiv.Read.Gives ({holds}) {size} {align} m {p} {d} {s} b_{s} o_{s} \
+         s_{s} pos_{s})\n      \
+         (fun fuel => {c} fuel {p} {d} {s}) m\n      \
+         ({r} v_{d} s_{s} pos_{s}) := by\n  TACTIC\n",
+        holds = tree_make::holds(tree, &n.ns),
+        c = n.c_fn,
+        r = n.r_fn,
+    )
+}
+
+/// A callee's theorem, as a tactic names it: its name, the port's
+/// function, and what a test of the port's function on a byte unfolds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Callee {
+    pub(crate) name: String,
+    pub(crate) rust: String,
+    pub(crate) unfold: Vec<String>,
+}
+
+/// A template: the steps of the C sides it takes, and its tactic's call.
+struct Reader {
+    ops: &'static str,
+    tactic: fn(&Tree, &Names, &[Callee]) -> Option<String>,
+}
+
+const READERS: [Reader; 1] = [Reader {
+    ops: READ_NAME,
+    tactic: read_name,
+}];
+
+/// What the reader of a name does: a test of its first byte and a second
+/// one; the loop over its bytes with two tests; a space ends it in place,
+/// and anything else has it copied; then the node's tag and its string.
+const READ_NAME: &str = "let let let Mem.load let Mem.load Mem.load call let if!= Mem.load \
+    Mem.load set!= if return loop Mem.load Mem.load call let if!= Mem.load Mem.load set== \
+    break-if Mem.load Ptr.add Mem.store Mem.load Mem.load if== Mem.load let Mem.store Mem.load \
+    Ptr.add Mem.store else Mem.load Ptr.diff Talloc.ta_xstrndup set Ptr.add let Mem.store \
+    Mem.store return";
+
+/// The call of `sim_read_name`: the callees are the test of the first
+/// byte and that of each next one; the port has the loop once for each of
+/// its two tests of the first byte.
+fn read_name(tree: &Tree, names: &Names, callees: &[Callee]) -> Option<String> {
+    let [first, next] = callees else {
+        return None;
+    };
+    let (p, d, s, port) = (&names.parent, &names.dst, &names.src, &names.r_fn);
+    Some(format!(
+        "sim_read_name {port} {port}_loop0 {port}_loop1 parent h_{p} slot h_{d} cursor h_{s}_slot h_{s} \
+         text h_{s}_text h_{s}_str at_ h_{s}_pos small h_{s}_small apart h_{s}_apart h_{d}_{s} \
+         h_{d}_text first h_{} next h_{} {} (by simp [{}]) node {}.{} names {p} s_{s} b_{s} \
+         o_{s} pos_{s}\n",
+        first.name,
+        next.name,
+        next.rust,
+        next.unfold.join(", "),
+        names.ns,
+        tree.rel(),
+    ))
+}
+
+/// The tactic of the first template that takes a C side of the steps
+/// `ops`, or why there is none.
+pub(crate) fn tactic(
+    ops: &[String],
+    tree: &Tree,
+    n: &Names,
+    callees: &[Callee],
+) -> Result<String, String> {
+    READERS
+        .iter()
+        .find(|t| t.ops.split_whitespace().eq(ops.iter()))
+        .and_then(|t| (t.tactic)(tree, n, callees))
+        .ok_or_else(|| {
+            "a reader of a tagged tree's node with other steps than the templates of \
+             `Equiv/SimRead.lean` take"
+                .to_owned()
+        })
+}
+
+#[cfg(test)]
+#[path = "tree_read_tests.rs"]
+mod tests;

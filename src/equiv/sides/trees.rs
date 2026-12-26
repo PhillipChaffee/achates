@@ -17,7 +17,7 @@ use crate::equiv::shape;
 use crate::equiv::tree::{self, CTree, Payload, Tree};
 use crate::equiv::tree_eq::{self, Names, Side};
 use crate::equiv::tree_get;
-use crate::equiv::{opened, tree_key_add, tree_make, tree_own};
+use crate::equiv::{opened, tree_key_add, tree_make, tree_own, tree_read};
 
 /// The library module the relations and proofs of trees use, and its file
 /// in the Lake directory.
@@ -284,6 +284,9 @@ impl Sides {
             }
             [a, "Slice Std.U8", _] if *a == rust_ty && r_def.ret == format!("Result {rust_ty}") => {
                 return self.set_goal(thm, c_def, r_def, t, reached, row);
+            }
+            _ if tree_read::reads(r_def, rust_ty) => {
+                return self.read_goal(thm, c_def, r_def, t, reached, row);
             }
             _ if why.contains(&format!("↔ `{rust_ty}`")) => {
                 return Err(format!(

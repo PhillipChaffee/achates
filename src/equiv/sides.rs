@@ -47,6 +47,7 @@ mod tokens;
 mod transport;
 mod tree_adds;
 mod tree_args;
+mod tree_reads;
 mod trees;
 mod utf8;
 
@@ -132,6 +133,8 @@ pub(super) struct Sides {
     contracts: RefCell<BTreeMap<String, Result<Stated, String>>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
+    /// The callees' theorems of each function that imports them, once made.
+    imported: RefCell<sims::writer::Imported>,
     /// The selection's emitted C as theorems link it, and the first
     /// selection's, whose functions this one's may call.
     own: Library,
@@ -219,6 +222,7 @@ impl Sides {
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
+            imported: RefCell::default(),
             c_objects,
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;

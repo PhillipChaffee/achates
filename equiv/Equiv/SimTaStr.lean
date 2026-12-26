@@ -270,15 +270,6 @@ theorem TaStr.append {f : Nat → M I32} {view : Nat → Ptr → M Agg} {g : Nat
 
 /-! ## A function that hands its arguments on -/
 
-/-- A function that returns what one call returns, on both sides: the
-callee's theorem. -/
-theorem Equal.handed {α β : Type} {R : α → Mem → β → Prop} {f g : Nat → M α}
-    {r r' : Aeneas.Std.Result β} (hf : ∀ n, f n = (g n >>= fun t => pure t)) (hr : r = r')
-    (h : Equal R g m r') : Equal R f m r := by
-  have e : f = g := funext fun n => (hf n).trans (bind_pure _)
-  rw [e, hr]
-  exact h
-
 /-! ## The port -/
 
 /-- The port cuts its vector at the first NUL. -/
@@ -335,8 +326,9 @@ macro "sim_append_str " &" string " h:ident hfit:ident v:ident &" room " hr:iden
 
 open Lean in
 /-- A function that hands its arguments to one callee, that of the theorem
-`h`, and returns what it returns; the port's does the same. -/
-macro "sim_handed_on " h:ident : tactic =>
+`h`, and returns what it returns; the port's does the same. `cf` and `rf`
+are the two functions. -/
+macro "sim_handed_on " h:ident &"of" cf:ident rf:ident : tactic =>
   `(tactic| (
-    refine Equiv.Equal.handed (fun _ => rfl) rfl ?_
-    apply $h <;> assumption))
+    simp only [$cf:ident, $rf:ident, bind_pure]
+    apply ($h) <;> assumption))

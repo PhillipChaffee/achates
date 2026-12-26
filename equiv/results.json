@@ -2433,9 +2433,14 @@
     "c": "read_id",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_id",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node and cursor arguments, a node of a tagged tree read off a text",
+    "preconditions": [
+      "`ta_parent` is NULL or the start of a live talloc allocation (`Equiv.TallocParent`)",
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
+      "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -2444,17 +2449,25 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 10694,
+        "seconds": 3.4,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "read_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_str",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
+    "status": "no template yet: no theorem to use as a step for `Misc.Common.Common_c.mp_append_escaped_string`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2550,11 +2563,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 338545,
-        "seconds": 113.9,
+        "seconds": 98.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2624,75 +2637,129 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2491508,
-        "seconds": 267.0,
+        "heartbeats": 2148857,
+        "seconds": 183.6,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_append_str",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and tagged tree and talloc string arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`dst` (`ptr<ptr<char:i8>>`) points to a pointer the C side may read and write, in another block than what it points to, `q_dst`, which is NULL and `v_dst` is empty, or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` and then a NUL",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of the string and one byte, whichever is more, and the string is shorter than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `dst`'s pointer or of the string, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 7860,
+        "seconds": 3.1,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "json_write",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_write",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and talloc string arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`dst` (`ptr<ptr<char:i8>>`) points to a pointer the C side may read and write, in another block than what it points to, `q_dst`, which is NULL and `v_dst` is empty, or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` and then a NUL",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of the string and one byte, whichever is more, and the string is shorter than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `dst`'s pointer or of the string, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 353,
+        "seconds": 2.6,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "json_write_pretty",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_write_pretty",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and talloc string arguments, scalar result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`dst` (`ptr<ptr<char:i8>>`) points to a pointer the C side may read and write, in another block than what it points to, `q_dst`, which is NULL and `v_dst` is empty, or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` and then a NUL",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of the string and one byte, whichever is more, and the string is shorter than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`src` (`ptr<struct mpv_node>`) points to the tree `v_src`, to some depth, as `Equiv.Gen.Rel_mpv_node` relates them, with no part of it in the block of `dst`'s pointer or of the string, and with no `double` that is a NaN with its sign bit set: C prints `-nan` for one, and the C model's `double` has one NaN, without a sign",
+      "the text the call appends for `v_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 354,
+        "seconds": 2.5,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_isalnum",

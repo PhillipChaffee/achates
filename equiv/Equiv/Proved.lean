@@ -55,9 +55,13 @@ import Equiv.Proved.bstr_eatstart0
 import Equiv.Proved.eat_c
 import Equiv.Proved.eat_ws
 import Equiv.Proved.json_skip_whitespace
+import Equiv.Proved.read_id
 import Equiv.Proved.write_json_str
 import Equiv.Proved.add_indent
 import Equiv.Proved.json_append
+import Equiv.Proved.json_append_str
+import Equiv.Proved.json_write
+import Equiv.Proved.json_write_pretty
 import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit

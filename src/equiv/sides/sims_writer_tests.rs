@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use super::{CSide, Linked, Passed, STRING, Site, TREE, WRITERS, Writer, objects, ops, script};
+use super::{
+    CSide, Linked, Passed, STRING, Site, TALLOC_STRING, TREE, WRITERS, Writer, objects, ops, script,
+};
 use crate::equiv::calls::Summary;
 use crate::equiv::lean::{self, Def};
 
@@ -151,4 +153,33 @@ fn a_literal_more_or_less_is_no_script() {
     let callees = ["bstr0", "bstr_xappend", "bstr_xappend_asprintf"];
     assert_eq!(scripted(t, &["b", "str"], &callees, &used[..5]), None);
     assert_eq!(scripted(t, &["b", "str"], &callees[..2], &used), None);
+}
+
+#[test]
+fn the_two_that_append_to_a_c_string_take_the_functions_they_were_written_for() {
+    let t = taker(JSON_C, "json_append_str").expect("a writer");
+    assert_eq!(t.module, TALLOC_STRING);
+    let s =
+        scripted(t, &["dst", "src", "indent"], &["bstr0", "json_append"], &[]).expect("a script");
+    let end = "sim_append_str string h_dst h_dst_fits v_dst room h_dst_room tree h_src small \
+               h_src_small statics h_statics append h_json_append view Misc.B_h.view port r.f";
+    assert!(s.ends_with(end), "{s}");
+    assert_eq!(
+        scripted(t, &["dst", "src", "indent"], &["bstr0"], &[]),
+        None
+    );
+}
+
+#[test]
+fn a_function_that_hands_on_to_one_callee_uses_that_callee_s_theorem() {
+    for name in ["json_write", "json_write_pretty"] {
+        let t = taker(JSON_C, name).expect("a writer");
+        assert_eq!(t.module, TALLOC_STRING);
+        let s = scripted(t, &["dst", "src"], &["json_append_str"], &[]).expect("a script");
+        assert!(
+            s.ends_with("sim_handed_on h_json_append_str of Misc.J_c.f r.f"),
+            "{s}"
+        );
+        assert_eq!(scripted(t, &["dst", "src"], &["a", "b"], &[]), None);
+    }
 }

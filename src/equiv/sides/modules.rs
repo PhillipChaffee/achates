@@ -568,7 +568,7 @@ fn write_parts(file: &Path, (main, parts): (String, Vec<(String, String)>)) -> R
             std::fs::remove_dir(&dir)?;
         }
         if file.exists() {
-            std::fs::remove_file(&file)?;
+            std::fs::remove_file(file)?;
         }
         return Ok(());
     }
@@ -576,6 +576,6 @@ fn write_parts(file: &Path, (main, parts): (String, Vec<(String, String)>)) -> R
     for (name, text) in &parts {
         std::fs::write(dir.join(format!("{name}.lean")), text)?;
     }
-    std::fs::write(&file, main)?;
+    std::fs::write(file, main)?;
     Ok(())
 }

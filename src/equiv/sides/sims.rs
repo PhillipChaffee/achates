@@ -510,6 +510,7 @@ impl Sides {
                 *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
             }
         }
+        self.add_imported_callees(imports, sources);
     }
 }
 
@@ -556,7 +557,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
 /// function, `let` and `set` for a variable made and set, `if` with the
 /// comparison it makes, and the loops and jumps by their own names. An
 /// `if` that only leaves the loop is `break-if`.
-fn ops(body: &str) -> Vec<String> {
+pub(super) fn ops(body: &str) -> Vec<String> {
     body.lines().map(str::trim).filter_map(op).collect()
 }
 
