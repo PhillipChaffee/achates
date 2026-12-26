@@ -1,7 +1,7 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 119 of 122 generated theorems proved (119 of
-the 127 C functions paired with a Rust function), three of them at the
+State: `misc/` 127 of 127 generated theorems proved, one for each of
+the 127 C functions paired with a Rust function, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -82,6 +82,10 @@ and its reader (the json round, "Status after the json round"): `write_json_str`
 a C string behind a `char **`; and `read_id`, `read_str`, and `read_sub`
 with `json_parse`, two functions that call each other, proved together
 by induction on the depth they are given.
+The last round proves the rest of `misc/`: `mp_rand_seed`,
+`mp_guess_lang_from_filename`, `term_disp_width`, `mp_mkostemps`,
+`mp_hash_to_bstr`, `mp_save_to_file`, `mp_normalize_path` and
+`mp_charset_guess` (report, "Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -741,6 +745,13 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `equiv_budget` and `with_budget` use, elaborates without them: that file
   now stays under 1.4 GB. Try again what an earlier round stopped at 3 GB
   (`ring_copy`, `stream_slice_open2`).
+- `goal_has C` and `goal_lacks C` in a macro of the library: `C` must be
+  a constant that the macro's own module imports. If it is not, the macro
+  compiles, and the step fails in every theorem without a word. The last
+  round lost `mp_path_strip_trailing_separator` that way for a time.
+- A guard on a step can cost a theorem elsewhere, so search a selection
+  whole after a change to a step, not only the theorems it was meant
+  for. The cache keeps what does not import the changed module.
 - A name that two library modules define builds in every proof module,
   as each imports one of them, and fails in `Equiv.Proved`, which
   imports them all ("environment already contains ..."). `LocalSlot`'s

@@ -146,16 +146,20 @@ translated again.
 | `strdupAppendBuffer`, `strndupAppendBuffer` | mpv's appends to a talloc string | `ta_append_check.c`: 400,000 cases, 0 differ | 398,672, 400,000 and 299,885 differ |
 | `vsnprintfBlocks`, `getcwdBlocks`, `statBlocks`, `getenvBlocks`, `taAsprintfBlocks` | what a callee leaves of the program's allocations. Only a function that frees a talloc context of its own needs it | `blocks_check.c`: 80,000 calls, 0 differ; `av_hash_check.rs` for `vsnprintf` | five bugs, 9,984 to 20,000 calls differ |
 
+The contract of `mp_msg` (`Equiv.Host.mpMsg`) says what it said, for the
+argument type of either translation: `misc/` and `stream/` each have their
+own `cprintf::CArg`, with the same constructors (`Equiv.Host.LogArg`).
+
 **Memory.** Lean keeps the info trees of a file until the file ends, and
 the file of `mp_normalize_path` passed 3 GB with them. A generated file
 is now elaborated without them (`equiv_quiet`, `Equiv/Tactic.lean`), and
-that one needs @@NORMMEM@@. Functions that earlier rounds stopped at 3 GB
+that one needs 1.33 GB. Functions that earlier rounds stopped at 3 GB
 are worth another try: `ring_copy` and `stream_slice_open2`.
 `bstr_case_startswith` was seen at 3,001,636 kB in this round: that number
 counts the pages of mapped `.olean` files. Its own memory peaked at
 632,280 kB, the same as in the three rounds before.
 
-**What is left open in `misc/`**: @@OPEN@@
+**What is left open in `misc/`**: nothing.
 
 **Checks.** @@CHECKS@@
 
