@@ -628,4 +628,22 @@ theorem u64_min {a : Nat} (ha : a < 2 ^ 64) (x : U64) :
       rwa [uofNat_toNat_lt ha]
     rw [if_neg (fun hd => h1 (of_decide_eq_true hd)), Nat.min_eq_left (Nat.le_of_not_lt h)]
 
+/-- `if (!c)` of a byte read as `char` and kept as `unsigned char`. -/
+theorem uchar_zero {x : Aeneas.Std.U8}
+    (h : (UInt.toS 32 (SInt.toU 8 (⟨x.bv⟩ : I8)) == (0 : I32)) = true) : x = 0#u8 := by
+  have h1 : ∀ b : BitVec 8, (UInt.toS 32 (SInt.toU 8 (⟨b⟩ : I8)) == (0 : I32)) = true → b = 0#8 := by
+    decide
+  have := h1 x.bv h
+  cases x
+  exact congrArg Aeneas.Std.UScalar.mk this
+
+/-- `c * 16` of such a byte. -/
+theorem uchar_mul16 (x : Aeneas.Std.U8) :
+    (UInt.toU 64 (SInt.toU 8 (⟨x.bv⟩ : I8)) * SInt.toU 64 (16 : I32) : U64) =
+      UInt.ofNat 64 (x.val * 16) := by
+  have h1 : ∀ b : BitVec 8, (UInt.toU 64 (SInt.toU 8 (⟨b⟩ : I8)) * SInt.toU 64 (16 : I32) : U64) =
+      UInt.ofNat 64 (b.toNat * 16) := by
+    decide
+  exact h1 x.bv
+
 end Equiv

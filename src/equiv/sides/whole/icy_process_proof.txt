@@ -1,1 +1,391 @@
 refine Equiv.Sim.equal ?_
+obtain ⟨b, o, rfl⟩ : ∃ b o, @P1@ = .obj b o := by
+  obtain ⟨b, o, _, h, _⟩ := id h_buf
+  exact ⟨b, o, h⟩
+have h_fmt : ∀ m, Equiv.StaticsReady @CR@.Statics.init m → Equiv.IsCStr m @T0@
+    (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [37#u8, 115#u8, 10#u8])) :=
+  fun m h_statics => by
+    clear * - h_statics
+    static_region h_statics
+have h_apart := Equiv.IcyApart.of_sink h_i h_statics h_i_heap h_qp_heap h_buf h_buf_i h_buf_qp h_fmt h_sink_apart
+have h_run := Equiv.IcyRun.start (rs := rs) h_i h_buf (h_fmt m h_statics) h_ctx
+clear h_buf h_statics h_i_heap h_qp_heap h_sink_apart h_ctx
+have h_bits : v_len.val < 2 ^ 64 := by
+  have := v_len.bv.isLt
+  rw [← h_usize]
+  exact this
+have h_act : ∀ b, (Achates.SInt.ofBool 32 b != (0 : Achates.I32)) = b := by decide
+sim_unfold
+unfold @CR@.Stream.Network_c.mp_icy_active @R@ @RR@.network.mp_icy_active
+simp only [Aeneas.Std.bind_ok, h_act]
+sim_step
+refine Equiv.Sim.step (h_run.icy.load h_run.icy.metaint (Int.le_refl _) (by decide)) ?_
+sim_step
+by_cases h_on : v_i.metaint > 0#u64
+rotate_left
+· have h1 : decide ((⟨v_i.metaint.bv⟩ : Achates.U64) > Achates.SInt.toU 64 (0 : Achates.I32)) = false := decide_eq_false h_on
+  refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (by rw [h1]; rfl) hc)
+  refine Equiv.Sim.port (ite_eq_right (by rw [decide_eq_false h_on]; decide)) ?_
+  by_cases h_0 : v_len = 0#usize
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by rw [h_0]; decide)) (fun _ => ?_)
+    refine Equiv.Sim.port (ite_eq_right (by rw [h_0]; decide)) ?_
+    exact Equiv.Sim.leaf ⟨_, rfl, h_run.held, h_run.rel, h_i_meta, qp, .inl rfl, h_run.icy⟩
+  have h_n : v_len.val ≠ 0 := fun h => h_0 (Aeneas.Std.UScalar.eq_of_val_eq h)
+  refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd ?_ hc)
+  rotate_left
+  · rw [bne_iff_ne]
+    intro h
+    have h3 := congrArg Achates.UInt.toNat h
+    rw [Equiv.uofNat_toNat_lt h_bits] at h3
+    exact h_n h3
+  refine Equiv.Sim.port (ite_eq_left (by simpa using h_0)) ?_
+  obtain ⟨s, hs, hv⟩ := Equiv.index_to_ok s_buf v_len h_len
+  obtain ⟨c', M', h_put, h_step, hR⟩ := h_run.sink h_apart h_sink (a := 0) (t := v_len.val) rfl (s := s) (by
+    rw [hv]
+    simp [List.slice]) (by rw [Nat.zero_add]; exact h_len) (Nat.le_refl _)
+  rw [Nat.cast_zero, Int.add_zero] at h_step
+  simp only [hs, h_put, Aeneas.Std.bind_ok]
+  by_cases h_cb : @P3@ = .null
+  · subst h_cb
+    exact Equiv.Sim.undef rfl trivial
+  refine Equiv.Sim.step (a := ()) (m' := M') ?_ ?_
+  · cases @P3@ with
+    | null => exact absurd rfl h_cb
+    | _ => exact h_step
+  exact Equiv.Sim.leaf ⟨_, rfl, hR.held, hR.rel, h_i_meta, qp, .inl rfl, hR.icy⟩
+refine Equiv.Sim.ite (fun hc => absurd hc (by
+  rw [show decide ((⟨v_i.metaint.bv⟩ : Achates.U64) > Achates.SInt.toU 64 (0 : Achates.I32)) = true from decide_eq_true h_on]
+  decide)) (fun _ => ?_)
+refine Equiv.Sim.port (ite_eq_left (decide_eq_true h_on)) ?_
+generalize h_sf : Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [37#u8, 115#u8, 10#u8]) = sf at h_run
+have h_sfv : sf.val = [37#u8, 115#u8, 10#u8] := by rw [← h_sf]; rfl
+refine Equiv.Sim.loop_end (β := Achates.U64)
+  (rf := fun (s : @RR@.network.MpIcy × C × Aeneas.Std.Usize) =>
+    @R@_loop inst s.1 s_buf v_len v_cb s.2.1 s.2.2)
+  (s := (v_i, v_ctx, 0#usize))
+  (fun b' M s => b' = Achates.UInt.ofNat 64 s.2.2.val ∧ s.2.2.val ≤ v_len.val ∧ s.1.metaint.bv ≠ 0#64 ∧
+    (s.1.state = .Meta → s.1.meta_pos.val + s.1.meta_pending.val ≤ 4080) ∧
+    ∃ q, Equiv.IcyRun rel rs m @P0@ qh qp (.obj b o) @T0@ s_buf.val (sf.val ++ [⟨0⟩]) q M
+      (Equiv.IcyPort.ofPort s.1) s.2.1)
+  (fun s => Equiv.IcyPort.rank s.1 v_len.val s.2.2.val)
+  (fun _ M r => ∃ y, r = .ok y ∧ (y.1.state = .Meta → y.1.meta_pos.val + y.1.meta_pending.val ≤ 4080) ∧
+    ∃ q, Equiv.IcyRun rel rs m @P0@ qh qp (.obj b o) @T0@ s_buf.val (sf.val ++ [⟨0⟩]) q M
+      (Equiv.IcyPort.ofPort y.1) y.2)
+  ⟨rfl, Nat.zero_le _, fun h => by
+    replace h_on : 0 < v_i.metaint.bv.toNat := h_on
+    rw [h] at h_on
+    exact absurd h_on (by decide), h_i_meta, qp, h_run⟩ ?_ ?_
+rotate_left
+· rintro _ M ⟨y, hy, h_meta, q, hR⟩
+  exact Equiv.Sim.leaf ⟨y, hy, hR.held, hR.rel, h_meta, q, hR.fresh, hR.icy⟩
+clear h_run h_i_meta h_on h_i
+rintro pos M ⟨v, c, at'⟩ ⟨h_pos, h_at, h_on, h_meta, q, hR⟩
+simp only at h_pos h_at h_on h_meta hR
+subst h_pos
+have h_at' : at'.val < 2 ^ 64 := by omega
+have h_len' : v_len.val ≤ s_buf.val.length := h_len
+simp only
+rw [@R@_loop]
+by_cases h_lt : at'.val < v_len.val
+rotate_left
+· refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd ?_ hc)
+  rotate_left
+  · rw [decide_eq_false (fun h => h_lt ((Equiv.u64_lt h_at' h_bits).mp h))]
+    rfl
+  refine Equiv.Sim.port (ite_eq_right h_lt) ?_
+  exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, h_meta, q, hR⟩)
+refine Equiv.Sim.ite (fun hc => absurd hc (by
+  rw [decide_eq_true ((Equiv.u64_lt h_at' h_bits).mpr h_lt)]
+  decide)) (fun _ => ?_)
+refine Equiv.Sim.port (ite_eq_left h_lt) ?_
+refine Equiv.Sim.step (hR.icy.add 16 (by decide) (by decide)) ?_
+cases h_st : v.state with
+| Data =>
+  have h_load : (Achates.Mem.load Achates.U32 (.obj @P0@ 16)).run M = .ok (Achates.UInt.ofNat 32 0, M) := by
+    have h := hR.icy.load hR.icy.state (by decide) (by decide)
+    simpa only [h_st] using h
+  refine Equiv.Sim.step h_load ?_
+  sim_step
+  sim_norm
+  simp only [bind_assoc, pure_bind]
+  obtain ⟨take, pos1, s, h_tv, h_pv, h_sv, h_data⟩ := Equiv.IcyPort.data_ok inst v s_buf v_len at' h_usize h_len h_lt v_cb c
+  refine Equiv.Sim.step (hR.icy.load hR.icy.metaint (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR.icy.add 8 (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR.icy.load hR.icy.dataRead (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR.add_data (by omega) h_at') ?_
+  have h_take : (if decide ((Achates.UInt.ofNat 64 v_len.val - Achates.UInt.ofNat 64 at'.val : Achates.U64) >
+      ⟨v.metaint.bv⟩ - ⟨v.data_read.bv⟩) = true then ⟨v.metaint.bv⟩ - ⟨v.data_read.bv⟩
+      else (Achates.UInt.ofNat 64 v_len.val - Achates.UInt.ofNat 64 at'.val : Achates.U64)) = Achates.UInt.ofNat 64 take.val := by
+    rw [Equiv.u64_sub h_at, Equiv.u64_min (by omega), h_tv]
+    rfl
+  dsimp only [Equiv.IcyPort.ofPort]
+  simp only [h_take]
+  obtain ⟨c', M1, h_put, h_step, hR1⟩ := hR.sink h_apart h_sink (a := at'.val) (t := take.val) rfl h_sv (by omega) (by omega)
+  simp only [h_data c' h_put, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+  by_cases h_cb : @P3@ = .null
+  · subst h_cb
+    exact Equiv.Sim.undef rfl trivial
+  refine Equiv.Sim.step (a := ()) (m' := M1) ?_ ?_
+  · cases @P3@ with
+    | null => exact absurd rfl h_cb
+    | _ => exact h_step
+  refine Equiv.Sim.step (hR1.icy.add 8 (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR1.icy.load hR1.icy.dataRead (by decide) (by decide)) ?_
+  refine Equiv.Sim.step_ex (hR1.icy.put_dataRead ⟨v.data_read.bv + BitVec.ofNat 64 take.val⟩ rfl) fun M2 h => ?_
+  have hR2 := hR1.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+  clear h
+  refine Equiv.Sim.step (hR2.icy.add 8 (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR2.icy.load hR2.icy.dataRead (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR2.icy.load hR2.icy.metaint (by decide) (by decide)) ?_
+  have h_next := Equiv.u64_add at'.val take.val
+  rw [← h_pv] at h_next
+  simp only [h_next]
+  by_cases h_eq : v.data_read.bv + BitVec.ofNat 64 take.val = v.metaint.bv
+  · refine Equiv.Sim.ite_bind (fun _ => ?_) (fun hc => absurd (beq_iff_eq.mpr (congrArg Achates.UInt.mk h_eq)) hc)
+    simp only [bind_assoc, pure_bind]
+    refine Equiv.Sim.step (hR2.icy.add 16 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR2.icy.put_state 1 rfl) fun M3 h => ?_
+    have hR3 := hR2.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.leaf (Equiv.Round.yield (_, c', pos1) rfl ⟨rfl, ?_, h_on, ?_, q, ?_⟩ ?_)
+    · simp only [h_pv]; omega
+    · simp only [if_pos h_eq]
+      intro h
+      cases h
+    · simp only [if_pos h_eq]
+      exact hR3
+    · simp only [h_pv]
+      exact Equiv.IcyPort.rank_data h_st h_lt h_tv rfl (by simp only [h_st])
+  · refine Equiv.Sim.ite_bind (fun hc => absurd (congrArg Achates.UInt.bv (beq_iff_eq.mp hc)) h_eq) (fun _ => ?_)
+    simp only [bind_assoc, pure_bind]
+    refine Equiv.Sim.leaf (Equiv.Round.yield (_, c', pos1) rfl ⟨rfl, ?_, h_on, ?_, q, ?_⟩ ?_)
+    · simp only [h_pv]; omega
+    · simp only [if_neg h_eq, h_st]
+      intro h
+      cases h
+    · simp only [if_neg h_eq]
+      exact hR2
+    · simp only [h_pv]
+      exact Equiv.IcyPort.rank_data h_st h_lt h_tv rfl (by simp only [h_st])
+| Len =>
+  have h_load : (Achates.Mem.load Achates.U32 (.obj @P0@ 16)).run M = .ok (Achates.UInt.ofNat 32 1, M) := by
+    have h := hR.icy.load hR.icy.state (by decide) (by decide)
+    simpa only [h_st] using h
+  refine Equiv.Sim.step h_load ?_
+  sim_step
+  sim_norm
+  simp only [bind_assoc, pure_bind]
+  have h_in : at'.val < s_buf.val.length := by omega
+  obtain ⟨pos1, h_pv, h_zero, h_more⟩ := Equiv.IcyPort.len_ok v s_buf at' h_in
+  refine Equiv.Sim.step (hR.add_data (by omega) h_at') ?_
+  refine Equiv.Sim.step (hR.load_data h_in) ?_
+  generalize s_buf.val[at'.val]'h_in = x at h_zero h_more
+  have h_next : (Achates.UInt.ofNat 64 at'.val + 1 : Achates.U64) = Achates.UInt.ofNat 64 pos1.val := by
+    rw [h_pv]
+    exact Equiv.u64_add at'.val 1
+  simp only [h_next]
+  by_cases h_x : x = 0#u8
+  · refine Equiv.Sim.ite_bind (fun _ => ?_) (fun hc => absurd (by rw [h_x]; decide) hc)
+    simp only [bind_assoc, pure_bind]
+    simp only [h_zero h_x, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+    refine Equiv.Sim.step (hR.icy.add 16 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR.icy.put_state 0 rfl) fun M1 h => ?_
+    have hR1 := hR.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR1.icy.add 8 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR1.icy.put_dataRead 0#u64 rfl) fun M2 h => ?_
+    have hR2 := hR1.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.leaf (Equiv.Round.yield (_, c, pos1) rfl ⟨rfl, ?_, h_on, ?_, q, hR2⟩ ?_)
+    · simp only [h_pv]; omega
+    · intro h
+      cases h
+    · simp only [h_pv]
+      have := Equiv.IcyPort.rank_ge v v_len.val at'.val
+      refine Nat.lt_of_le_of_lt (Equiv.IcyPort.rank_le _ _ _) ?_
+      omega
+  · have h_xv : x.val ≠ 0 := fun h => h_x (Aeneas.Std.UScalar.eq_of_val_eq h)
+    have h_xl : x.val < 256 := x.bv.isLt
+    obtain ⟨p, h_p, h_port⟩ := h_more h_x
+    refine Equiv.Sim.ite_bind (fun hc => absurd (Equiv.uchar_zero hc) h_x) (fun _ => ?_)
+    simp only [bind_assoc, pure_bind]
+    simp only [h_port, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+    refine Equiv.Sim.step (hR.icy.add 24 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR.icy.put_pending p (by rw [h_p]; exact Equiv.uchar_mul16 x)) fun M1 h => ?_
+    have hR1 := hR.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR1.icy.add 32 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR1.icy.put_pos 0#usize rfl) fun M2 h => ?_
+    have hR2 := hR1.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR2.icy.add 16 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR2.icy.put_state 2 rfl) fun M3 h => ?_
+    have hR3 := hR2.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.leaf (Equiv.Round.yield (_, c, pos1) rfl ⟨rfl, ?_, h_on, ?_, q, hR3⟩ ?_)
+    · simp only [h_pv]; omega
+    · intro _
+      show (0 : Nat) + p.val ≤ 4080
+      omega
+    · simp only [h_pv]
+      have := Equiv.IcyPort.rank_ge v v_len.val at'.val
+      refine Nat.lt_of_le_of_lt (Equiv.IcyPort.rank_le _ _ _) ?_
+      omega
+| Meta =>
+  have h_load : (Achates.Mem.load Achates.U32 (.obj @P0@ 16)).run M = .ok (Achates.UInt.ofNat 32 2, M) := by
+    have h := hR.icy.load hR.icy.state (by decide) (by decide)
+    simpa only [h_st] using h
+  refine Equiv.Sim.step h_load ?_
+  sim_step
+  sim_norm
+  simp only [bind_assoc, pure_bind]
+  obtain ⟨take, pos1, mpos, pend, a, h_tv, h_pv, h_mv, h_ev, h_av, h_go, h_end⟩ :=
+    Equiv.IcyPort.meta_ok v s_buf v_len at' h_len h_at (h_meta h_st)
+  have h_bound := h_meta h_st
+  have h_min := Equiv.u64_min (a := v_len.val - at'.val) (by omega) (Achates.UInt.ofNat 64 v.meta_pending.val)
+  rw [← Equiv.u64_sub h_at, Equiv.uofNat_toNat_lt (by omega), ← h_tv] at h_min
+  have h_next := Equiv.u64_add at'.val take.val
+  rw [← h_pv] at h_next
+  refine Equiv.Sim.step (hR.icy.add 24 (by decide) (by decide)) ?_
+  refine Equiv.Sim.step (hR.icy.load hR.icy.pending (by decide) (by decide)) ?_
+  dsimp only [Equiv.IcyPort.ofPort]
+  refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
+  · rw [ite_eq_left hc] at h_min
+    simp only [bind_assoc, pure_bind]
+    refine Equiv.Sim.step (hR.icy.add 24 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.load hR.icy.pending (by decide) (by decide)) ?_
+    dsimp only [Equiv.IcyPort.ofPort]
+    rw [h_min]
+    refine Equiv.Sim.step (hR.icy.add 40 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.add 32 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.load hR.icy.pos (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.add_buf (k := v.meta_pos.val) (by omega) rfl) ?_
+    refine Equiv.Sim.step (hR.add_data (by omega) h_at') ?_
+    refine Equiv.Sim.step_ex (hR.icy.copy hR.data ((h_apart.old _ (.inl rfl)).2.1 _ _ _ _ rfl rfl) (by omega) (by omega) rfl) fun M1 h => ?_
+    have hR1 := hR.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    simp only [Equiv.IcyPort.ofPort, ← h_av] at hR1
+    refine Equiv.Sim.step (hR1.icy.add 32 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR1.icy.load hR1.icy.pos (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR1.icy.put_pos mpos (by rw [h_mv]; exact Equiv.u64_add ..)) fun M2 h => ?_
+    have hR2 := hR1.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR2.icy.add 24 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR2.icy.load hR2.icy.pending (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR2.icy.put_pending pend (by rw [h_ev]; exact Equiv.u64_sub (a := v.meta_pending.val) (by omega))) fun M3 h => ?_
+    have hR3 := hR2.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR3.icy.add 24 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR3.icy.load hR3.icy.pending (by decide) (by decide)) ?_
+    clear hR hR1 hR2 h
+    rw [h_next]
+    by_cases h_0 : pend.val = 0
+    · refine Equiv.Sim.ite_bind (fun _ => ?_) (fun hc => absurd (by rw [h_0]; rfl) hc)
+      obtain ⟨a', w, h_av', h_wv, h_port⟩ := h_end h_0
+      have h_mle : mpos.val < 4081 := by omega
+      simp only [bind_assoc, pure_bind, h_port, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+      refine Equiv.Sim.step (hR3.icy.add 40 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR3.icy.add 32 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR3.icy.load hR3.icy.pos (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR3.icy.add_buf (k := mpos.val) (by omega) rfl) ?_
+      refine Equiv.Sim.step_ex (hR3.icy.end_buf h_mle rfl rfl) fun M4 h => ?_
+      have hR4 := hR3.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR4.icy.add 4152 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR4.icy.empty_packet rfl) fun M5 h => ?_
+      have hR5 := hR4.write h_apart h_sink h.1 h.2 (.inr ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR5.icy.add 4144 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR5.icy.add 40 (by decide) (by decide)) ?_
+      refine Equiv.Sim.call_ok (hR5.text _ _ _ _ (fun _ => rfl) @Equiv.Printf.Contract.vsnprintfText@ @Equiv.Printf.Contract.vsnprintfText@_va h_sfv
+        h_apart h_sink rfl h_mle rfl) (by sim_fuel_mono) rfl ?_
+      rintro _ M6 ⟨q', hR6⟩
+      refine Equiv.Sim.step (hR6.icy.add 4160 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR6.icy.put_dirty true) fun M7 h => ?_
+      have hR7 := hR6.write h_apart h_sink h.1 h.2 (.inr ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR7.icy.add 16 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR7.icy.put_state 0 rfl) fun M8 h => ?_
+      have hR8 := hR7.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR8.icy.add 8 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR8.icy.put_dataRead 0#u64 rfl) fun M9 h => ?_
+      have hR9 := hR8.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+      refine Equiv.Sim.leaf (Equiv.Round.yield (_, c, pos1) rfl ⟨rfl, ?_, h_on, ?_, q', ?_⟩ ?_)
+      · simp only [h_pv]; omega
+      · intro h
+        cases h
+      · simpa only [h_wv, h_av'] using hR9
+      · simp only [h_pv]
+        exact Equiv.IcyPort.rank_meta h_st h_lt h_tv h_on fun _ => ⟨rfl, rfl⟩
+    · refine Equiv.Sim.ite_bind (fun hc => absurd ?_ h_0) (fun _ => ?_)
+      · have h : (Achates.UInt.ofNat 64 pend.val : Achates.U64).toNat = 0 := congrArg Achates.UInt.toNat (beq_iff_eq.mp hc)
+        rw [Equiv.uofNat_toNat_lt (by omega)] at h
+        exact h
+      simp only [pure_bind, h_go h_0, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+      refine Equiv.Sim.leaf (Equiv.Round.yield (_, c, pos1) rfl ⟨rfl, ?_, h_on, ?_, q, hR3⟩ ?_)
+      · simp only [h_pv]; omega
+      · intro _
+        simp only
+        omega
+      · simp only [h_pv]
+        refine Equiv.IcyPort.rank_meta h_st h_lt h_tv h_on fun h => absurd ?_ h_0
+        omega
+  · rw [ite_eq_right hc] at h_min
+    simp only [bind_assoc, pure_bind]
+    rw [h_min]
+    refine Equiv.Sim.step (hR.icy.add 40 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.add 32 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.load hR.icy.pos (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR.icy.add_buf (k := v.meta_pos.val) (by omega) rfl) ?_
+    refine Equiv.Sim.step (hR.add_data (by omega) h_at') ?_
+    refine Equiv.Sim.step_ex (hR.icy.copy hR.data ((h_apart.old _ (.inl rfl)).2.1 _ _ _ _ rfl rfl) (by omega) (by omega) rfl) fun M1 h => ?_
+    have hR1 := hR.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    simp only [Equiv.IcyPort.ofPort, ← h_av] at hR1
+    refine Equiv.Sim.step (hR1.icy.add 32 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR1.icy.load hR1.icy.pos (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR1.icy.put_pos mpos (by rw [h_mv]; exact Equiv.u64_add ..)) fun M2 h => ?_
+    have hR2 := hR1.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR2.icy.add 24 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR2.icy.load hR2.icy.pending (by decide) (by decide)) ?_
+    refine Equiv.Sim.step_ex (hR2.icy.put_pending pend (by rw [h_ev]; exact Equiv.u64_sub (a := v.meta_pending.val) (by omega))) fun M3 h => ?_
+    have hR3 := hR2.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+    refine Equiv.Sim.step (hR3.icy.add 24 (by decide) (by decide)) ?_
+    refine Equiv.Sim.step (hR3.icy.load hR3.icy.pending (by decide) (by decide)) ?_
+    clear hR hR1 hR2 h
+    rw [h_next]
+    by_cases h_0 : pend.val = 0
+    · refine Equiv.Sim.ite_bind (fun _ => ?_) (fun hc => absurd (by rw [h_0]; rfl) hc)
+      obtain ⟨a', w, h_av', h_wv, h_port⟩ := h_end h_0
+      have h_mle : mpos.val < 4081 := by omega
+      simp only [bind_assoc, pure_bind, h_port, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+      refine Equiv.Sim.step (hR3.icy.add 40 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR3.icy.add 32 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR3.icy.load hR3.icy.pos (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR3.icy.add_buf (k := mpos.val) (by omega) rfl) ?_
+      refine Equiv.Sim.step_ex (hR3.icy.end_buf h_mle rfl rfl) fun M4 h => ?_
+      have hR4 := hR3.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR4.icy.add 4152 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR4.icy.empty_packet rfl) fun M5 h => ?_
+      have hR5 := hR4.write h_apart h_sink h.1 h.2 (.inr ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR5.icy.add 4144 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step (hR5.icy.add 40 (by decide) (by decide)) ?_
+      refine Equiv.Sim.call_ok (hR5.text _ _ _ _ (fun _ => rfl) @Equiv.Printf.Contract.vsnprintfText@ @Equiv.Printf.Contract.vsnprintfText@_va h_sfv
+        h_apart h_sink rfl h_mle rfl) (by sim_fuel_mono) rfl ?_
+      rintro _ M6 ⟨q', hR6⟩
+      refine Equiv.Sim.step (hR6.icy.add 4160 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR6.icy.put_dirty true) fun M7 h => ?_
+      have hR7 := hR6.write h_apart h_sink h.1 h.2 (.inr ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR7.icy.add 16 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR7.icy.put_state 0 rfl) fun M8 h => ?_
+      have hR8 := hR7.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+      refine Equiv.Sim.step (hR8.icy.add 8 (by decide) (by decide)) ?_
+      refine Equiv.Sim.step_ex (hR8.icy.put_dataRead 0#u64 rfl) fun M9 h => ?_
+      have hR9 := hR8.write h_apart h_sink h.1 h.2 (.inl ⟨by decide, by decide⟩)
+      refine Equiv.Sim.leaf (Equiv.Round.yield (_, c, pos1) rfl ⟨rfl, ?_, h_on, ?_, q', ?_⟩ ?_)
+      · simp only [h_pv]; omega
+      · intro h
+        cases h
+      · simpa only [h_wv, h_av'] using hR9
+      · simp only [h_pv]
+        exact Equiv.IcyPort.rank_meta h_st h_lt h_tv h_on fun _ => ⟨rfl, rfl⟩
+    · refine Equiv.Sim.ite_bind (fun hc => absurd ?_ h_0) (fun _ => ?_)
+      · have h : (Achates.UInt.ofNat 64 pend.val : Achates.U64).toNat = 0 := congrArg Achates.UInt.toNat (beq_iff_eq.mp hc)
+        rw [Equiv.uofNat_toNat_lt (by omega)] at h
+        exact h
+      simp only [pure_bind, h_go h_0, Aeneas.Std.bind_ok, Aeneas.Std.uncurry_apply_pair]
+      refine Equiv.Sim.leaf (Equiv.Round.yield (_, c, pos1) rfl ⟨rfl, ?_, h_on, ?_, q, hR3⟩ ?_)
+      · simp only [h_pv]; omega
+      · intro _
+        simp only
+        omega
+      · simp only [h_pv]
+        refine Equiv.IcyPort.rank_meta h_st h_lt h_tv h_on fun h => absurd ?_ h_0
+        omega
