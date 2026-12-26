@@ -435,7 +435,7 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
             (by dsimp only; omega))
   · rintro _ M3 ⟨e, esc⟩ - ⟨rfl, rfl, hle, hsc, hch⟩
     dsimp only at hle hsc hch ⊢
-    have hae := hsc.1
+    have h_ae := hsc.1
     refine Equiv.Sim.step (hA3.add0 hle) ?_
     sim_norm
     refine Equiv.Sim.step (hA3.char_at hle) ?_
@@ -455,7 +455,7 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
     obtain ⟨S', hS1, hS2, hS3⟩ := Equiv.Read.port_nul hlt
     obtain ⟨p2, hp2, hv2⟩ := Equiv.Read.port_next hlt
     have hS4 : S'.val.length = s.val.length := hS3
-    obtain ⟨t, ht1, ht2⟩ := Equiv.Read.port_sub (S := S') (a := p1) (e := e) hae (by omega)
+    obtain ⟨t, ht1, ht2⟩ := Equiv.Read.port_sub (S := S') (a := p1) (e := e) h_ae (by omega)
     obtain ⟨v, hv1, hv3⟩ := Equiv.Read.port_vec t
     simp only [hS1, hp2, ht1, hv1, Aeneas.Std.bind_ok]
     refine Equiv.Sim.step (hA3.add0 hle) ?_
@@ -472,7 +472,7 @@ macro "sim_read_quoted " f:ident l:ident &"parent" hp:ident &"slot" hd:ident
     have hreg : ∀ {M : Achates.Mem}, Equiv.Region M (.obj b o) (S'.val ++ [⟨0⟩]) →
         Equiv.Region M (.obj b (o + (p1.val : Int))) (t.val ++ [⟨0⟩]) := fun h => by
       rw [ht2, hS2]
-      exact Equiv.Read.region_cut (hS2 ▸ h) hae hlt rfl
+      exact Equiv.Read.region_cut (hS2 ▸ h) h_ae hlt rfl
     have hcat : ∀ k, k < e.val → Equiv.Loop.cat S'.val k = Equiv.Loop.cat s.val k := fun k hk => by
       rw [hS2]
       exact Equiv.Read.cat_set _ hk

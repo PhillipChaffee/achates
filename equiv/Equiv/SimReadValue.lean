@@ -112,9 +112,9 @@ macro "val_end " node:ident xi:term:max yf:term:max : tactic => `(tactic| (
   sim_norm
   refine Equiv.Sim.step (Equiv.Read.run_live_ge hN.two.at_.text _ _).1 ?_
   sim_norm
-  by_cases hge : $yf ≤ $xi
-  · have hge' : ($yf).val ≤ ($xi).val := hge
-    simp only [show $xi ≥ $yf from hge, show p.val + ($xi).val ≥ p.val + ($yf).val by omega,
+  by_cases h_ge : $yf ≤ $xi
+  · have h_ge' : ($yf).val ≤ ($xi).val := h_ge
+    simp only [show $xi ≥ $yf from h_ge, show p.val + ($xi).val ≥ p.val + ($yf).val by omega,
         decide_true,
       ite_true]
     refine Equiv.Sim.step (Equiv.fieldIs_zero.mp hN.int).2 ?_
@@ -131,9 +131,9 @@ macro "val_end " node:ident xi:term:max yf:term:max : tactic => `(tactic| (
     val_scalar $node (Achates.SInt.toU 32 (4 : Achates.I32)) ci (⟨yi.value.bv⟩ : Achates.I64) rfl
         (by rw [hRi])
       (fun m p h h0 => ⟨1, trivial, h, h0⟩) with (.Int64 yi.value)
-  have hgt : ($xi).val < ($yf).val := Nat.lt_of_not_le hge
+  have hgt : ($xi).val < ($yf).val := Nat.lt_of_not_le h_ge
   have hf0 : $yf > 0#usize := Nat.lt_of_le_of_lt (Nat.zero_le _) hgt
-  simp only [show ¬ $xi ≥ $yf from hge, show ¬ p.val + ($xi).val ≥ p.val + ($yf).val by omega,
+  simp only [show ¬ $xi ≥ $yf from h_ge, show ¬ p.val + ($xi).val ≥ p.val + ($yf).val by omega,
     decide_false, Bool.false_eq_true, ite_false, hf0, ite_true]
   refine Equiv.Sim.step (Equiv.fieldIs_zero.mp hN.flt).2 ?_
   sim_norm

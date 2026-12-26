@@ -460,9 +460,9 @@ set_option hygiene false in
 /-- `bstr_xappend_asprintf` of the byte at `j` by the format `h`, whose
 text `hu` gives. -/
 macro "write_text " h:ident hu:term:max : tactic => `(tactic| (
-  obtain ⟨sf, sargs, hsf, hsa, hu⟩ := $hu
+  obtain ⟨sf, sargs, hsf, h_sa, hu⟩ := $hu
   refine Equiv.Sim.append_text hp hF hL hH (fun q1 w hS => ⟨($h).cstr hS.world.statics hsf,
-    ($h).apart hS.world.statics hS.world.bstr, Equiv.int_args _ hsa, Equiv.int_apart _ _ _ _⟩) hu
+    ($h).apart hS.world.statics hS.world.bstr, Equiv.int_args _ h_sa, Equiv.int_apart _ _ _ _⟩) hu
     (by rw [hsf]; decide) (Equiv.room_left hroom hv) (by sim_fuel_mono) ?_
   intro M4 _ hH'
   write_next))

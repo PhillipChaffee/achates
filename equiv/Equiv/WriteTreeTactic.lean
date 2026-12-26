@@ -201,10 +201,10 @@ macro "write_tree_list " o:term:max c:term:max k:tactic : tactic => `(tactic| (
     sim_head
     $k
     have hkv := hHv.liveKept
-    obtain ⟨av, hav, hlv⟩ := hkv.field hqv
+    obtain ⟨av, h_av, hlv⟩ := hkv.field hqv
     obtain ⟨ev, hev, hrv⟩ := Equiv.idx_elem hva hn hn'
     sim_head
-    refine Equiv.Sim.step hav ?_
+    refine Equiv.Sim.step h_av ?_
     sim_head
     refine Equiv.Sim.step hlv ?_
     sim_head

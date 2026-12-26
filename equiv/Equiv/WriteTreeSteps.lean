@@ -186,12 +186,12 @@ theorem Sim.append_long {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec in
     Sim P (fun f => fp f .null p c [.sint (w := 64) ty ⟨x.bv⟩] >>= k f) M r := by
   obtain ⟨sf, hsf⟩ := slice_of [37#u8, 108#u8, 100#u8] (by decide)
   have hmax := usize_max_ge
-  obtain ⟨sa, hsa⟩ : ∃ s : Slice rmpv_misc.cprintf.PrintfArg, s.val = [.Long x] :=
+  obtain ⟨sa, h_sa⟩ : ∃ s : Slice rmpv_misc.cprintf.PrintfArg, s.val = [.Long x] :=
     ⟨.from [.Long x] (by simp; omega), Aeneas.Std.Slice.from_val _ _⟩
   refine Sim.append_text hp hF hL h (fun q1 w hS => ⟨hc.cstr hS.world.statics hsf,
-    hc.apart hS.world.statics hS.world.bstr, ?_, ?_⟩) (PrintfRun.text_ld hsf hsa)
+    hc.apart hS.world.statics hS.world.bstr, ?_, ?_⟩) (PrintfRun.text_ld hsf h_sa)
     (by rw [hsf]; decide) hroom hfm hk
-  · rw [hsa]
+  · rw [h_sa]
     exact ⟨.inr ⟨rfl, x, rfl, rfl⟩, trivial⟩
   · intro a ha ty' r' e
     simp only [List.mem_singleton] at ha
@@ -220,15 +220,15 @@ theorem Sim.append_double {k : Nat → I32 → Achates.M α} (hp : AsprintfSpec 
                                      omega)
   obtain ⟨y, hy, hyf⟩ := FloatBits.double_text hx
   have hmax := usize_max_ge
-  obtain ⟨sa, hsa⟩ : ∃ s : Slice rmpv_misc.cprintf.PrintfArg,
+  obtain ⟨sa, h_sa⟩ : ∃ s : Slice rmpv_misc.cprintf.PrintfArg,
       s.val = [.Str (some sl), .Double y, .Str (some sl)] :=
     ⟨.from [.Str (some sl), .Double y, .Str (some sl)] (by simp; omega),
       Aeneas.Std.Slice.from_val _ _⟩
   refine Sim.append_text hp hF hL h (fun q1 w hS => ⟨hc.cstr hS.world.statics hsf,
     hc.apart hS.world.statics hS.world.bstr, ?_, ?_⟩)
-    (PrintfRun.text_sfs hsf hsa (cnt_self fun z hz => hq.nonul z hz) (hyf.trans hf) (by omega))
+    (PrintfRun.text_sfs hsf h_sa (cnt_self fun z hz => hq.nonul z hz) (hyf.trans hf) (by omega))
     (by rw [hsf]; decide) hroom hfm hk
-  · rw [hsa]
+  · rw [h_sa]
     have h1 := hq.cstr hS.world.statics rfl
     exact ⟨.inr ⟨sl, rfl, h1⟩, ⟨y, rfl, hy⟩, .inr ⟨sl, rfl, h1⟩, trivial⟩
   · intro a ha ty' r' e

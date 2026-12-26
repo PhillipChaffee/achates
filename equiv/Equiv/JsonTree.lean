@@ -186,7 +186,7 @@ theorem write_loop_ok {s : Slice U8} : ∀ (n : Nat) (b : alloc.vec.Vec U8) (sta
       rw [restText_scan hE hs, restText_step hlt, charText, ite_eq_right hE.stop] at hb
       simp only [List.length_append] at hb
       rw [part_length (Nat.le_trans hce hcl)] at hb
-      have hel := escText_length (cat s.val cur.val)
+      have h_el := escText_length (cat s.val cur.val)
       rw [Equiv.index_range_ok s start cur hE.le (Nat.le_trans hce hcl), bind_ok]
       have hsv := Equiv.subslice_val s start cur
       have hsl : ∀ z : Slice U8, z.val = part s.val start.val cur.val →
