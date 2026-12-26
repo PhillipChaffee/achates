@@ -82,7 +82,11 @@ partial def treeFuel : TacticM Unit := withMainContext do
       if u then
         setGoals (← g.apply d.toExpr)
         return
-    throwError "tree_mono: no rest {l}"
+    -- A function of a backend, by what the theorem was given of all of them.
+    return ← evalTactic (← `(tactic| first
+      | exact ($(mkIdent `h_seek)).mono _ _ _ _
+      | exact ($(mkIdent `h_size)).mono _ _ _
+      | exact ($(mkIdent `h_write)).mono _ _ _ _ _))
   let some f := l.getAppFn.constName? | throwError "tree_mono: no step for {l}"
   -- The function in an instance.
   if let some i := (← getEnv).getProjectionFnInfo? f then
@@ -94,6 +98,12 @@ partial def treeFuel : TacticM Unit := withMainContext do
     -- A function known by what it does.
     let hf := mkIdent `h_fill
     return ← evalTactic (← `(tactic| exact Equiv.StreamGen.AllFill.mono_le $hf _ (by simp [Equiv.StreamGen.FillFns.all]) _ _ _ _))
+  if let .str `Equiv.StreamGen.PtrCall g := f then
+    let mono := mkIdent (.str `Equiv.StreamGen.PtrCall (g ++ "_mono"))
+    return ← evalTactic (← `(tactic| first
+      | exact $mono (by assumption) _ _ _
+      | exact $mono (by assumption) _ _ _ _
+      | exact $mono (by assumption) _ _ _ _ _))
   let some _ := ((← getEnv).find? f).bind (·.value?) | throwError "tree_mono: {f} has no body"
   again (← `(tactic| unfold $(mkIdent f):ident))
 

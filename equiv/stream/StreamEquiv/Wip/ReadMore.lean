@@ -268,5 +268,5 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   tree_steps
   tree_port
   subst hP
-  exact Sim.leaf ⟨_, rfl, ⟨(bool_int x').symm, fun h => hmore (by rw [bool_int] at h; simpa using h)⟩, hS.after rfl rfl rfl rfl⟩
+  exact Sim.leaf ⟨_, rfl, ⟨(by simp only [img]; by_cases h0 : x' = 0#i32 <;> simp [h0]), fun h => hmore (by simpa [img] using h)⟩, hS.after rfl rfl rfl rfl⟩
 end Equiv.StreamGen

@@ -87,6 +87,12 @@ theorem Held.unchanged (h : Held init wd K d m0 N0 W b r pp P v n buf e k m)
   h.wrote (fun A => moved_unchanged hu A Nowhere) (fun _ _ h => h.elim) W (fun _ _ h => h)
     (fun _ _ h => h.elim)
 
+/-- An `int64_t` cast to `long long` for a `%lld`. -/
+theorem arg_long (x : Achates.I64) : (Achates.SInt.toS 64 x).toInt = (i64 x).val := by
+  have h : Achates.SInt.toS 64 x = x := by
+    cases x; simp [Achates.SInt.toS, Achates.SInt.ofInt, Achates.SInt.toInt]
+  rw [h]; rfl
+
 /-- `mp_msg`: the world's call, and the state as it was. -/
 theorem Held.msg {α γ H L : Type} {Q : α → Mem → Aeneas.Std.Result γ → Prop}
     (h : Held init wd K d m0 N0 W b r pp P v n buf e k m)
@@ -105,6 +111,19 @@ theorem Held.msg {α γ H L : Type} {Q : α → Mem → Aeneas.Std.Result γ →
   subst hl
   exact Sim.call (hc m hh log lg lev fmt s args cs (ht m h.kept.ready) ha) (fun _ => FuelLe.refl _)
     fun _ M y _ hu => hk M y (h.unchanged hu)
+
+/-- `mp_cancel_test`: the world's answer, and the state as it was. -/
+theorem Held.cancel {α γ H : Type} {Q : α → Mem → Aeneas.Std.Result γ → Prop}
+    (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {names : Ptr → Aeneas.Std.U64 → Prop}
+    {f : Ptr → Achates.M Bool} {g : H → rmpv_stream.cancel.Cancel → Aeneas.Std.Result (Bool × H)}
+    (hc : Host.cancelTest names f g) {c : Ptr} {hh : H} {cl : rmpv_stream.cancel.Cancel}
+    (hn : Host.Named names c cl.ptr) {kc : Nat → Bool → Achates.M α} {rk : Bool × H → Aeneas.Std.Result γ}
+    (hk : ∀ M x h1, Held init wd K d m0 N0 W b r pp P v n buf e k M → Sim Q (fun fu => kc fu x) M (rk (x, h1))) :
+    Sim Q (fun fu => f c >>= kc fu) m (Aeneas.Std.bind (g hh cl) rk) := by
+  refine Sim.call (hc m hh c cl hn) (fun _ => FuelLe.refl _) fun x M y _ hu => ?_
+  obtain ⟨x', h1⟩ := y
+  obtain ⟨hu, rfl⟩ := hu
+  exact hk M x' h1 (h.unchanged hu)
 
 /-! ## A new ring -/
 
@@ -336,6 +355,16 @@ elab "tree_msg" : tactic => do
     evalTactic (← `(tactic| (
       case hl => with_unfolding_all rfl
       case ht => exact fun _ h => by static_region h
-      case ha => repeat' first | exact rfl | exact trivial | refine And.intro ?_ ?_)))
+      case ha => repeat' first | exact rfl | exact trivial | exact Equiv.StreamGen.arg_long _ | refine And.intro ?_ ?_)))
+
+/-- `mp_cancel_test` on both sides. -/
+elab "tree_cancel" : tactic => do
+  let hS := mkIdent `hS
+  let newM := mkIdent `M
+  let newS := mkIdent `hS
+  withNewHeld do
+    evalTactic (← `(tactic|
+      refine Equiv.StreamGen.Held.cancel $hS $(mkIdent `contract_mp_cancel_test) (by assumption)
+        (fun $newM _ _ $newS => ?_)))
 
 end Equiv.TreeTactic

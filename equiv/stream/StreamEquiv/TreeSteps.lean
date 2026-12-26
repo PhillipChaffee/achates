@@ -411,7 +411,8 @@ def imgHead : TacticM Unit := withMainContext do
 /-- The members of a `struct stream` by their offset: the lemma that loads
 one, and the one that stores one. -/
 def members : List (Nat × Name × Name) :=
-  [(8, ``StreamGen.At.load_fill, .anonymous), (24, ``StreamGen.At.load_seek, .anonymous),
+  [(8, ``StreamGen.At.load_fill, .anonymous), (16, ``StreamGen.At.load_write_buffer, .anonymous),
+   (24, ``StreamGen.At.load_seek, .anonymous),
    (32, ``StreamGen.At.load_get_size, .anonymous),
    (56, ``StreamGen.At.load_pos, `store_pos),
    (64, ``StreamGen.At.load_eof, `store_eof),
@@ -445,8 +446,11 @@ def treeStep : TacticM Unit := do
   | ``Achates.Mem.load =>
     let some off := offset (x.getArg! 2) | throwError "tree_step: a load{indentExpr x}"
     if off == 152 then
-      return ← evalTactic (← `(tactic|
-        refine Equiv.Sim.step_known (Equiv.StreamGen.At.load_log ($hS).struct) (fun _ _ => ?_)))
+      return ← evalTactic (← `(tactic| first
+        | refine Equiv.Sim.step (Equiv.FieldIs.load (by assumption)) ?_
+        | refine Equiv.Sim.step (Equiv.FieldIs.load
+            (Equiv.fieldIs_of_block (Equiv.StreamGen.SameBlock.same (by assumption)) (by assumption))) ?_
+        | refine Equiv.Sim.step_known (Equiv.StreamGen.At.load_log ($hS).struct) (fun _ _ => ?_)))
     if off == 168 then
       let hn := mkIdent `hcancel
       return ← evalTactic (← `(tactic|
@@ -456,7 +460,9 @@ def treeStep : TacticM Unit := do
   | ``Achates.Mem.loadBits =>
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.StreamGen.At.load_seekable ($hS).struct) ?_
-      | refine Equiv.Sim.step (Equiv.StreamGen.At.load_fast_skip ($hS).struct) ?_))
+      | refine Equiv.Sim.step (Equiv.StreamGen.At.load_fast_skip ($hS).struct) ?_
+      | refine Equiv.Sim.step (Equiv.StreamGen.At.load_is_directory ($hS).struct) ?_
+      | refine Equiv.Sim.step (Equiv.StreamGen.At.load_allow_partial_read ($hS).struct) ?_))
   | ``Achates.Mem.store =>
     let some off := offset (x.getArg! 2) | throwError "tree_step: a store{indentExpr x}"
     let some (_, _, l) := members.find? (·.1 == off) | throwError "tree_step: no member{indentExpr x}"
@@ -560,6 +566,13 @@ theorem bool_int (x : Aeneas.Std.I32) :
   have h : ∀ b : Bool, ((Achates.SInt.ofBool 32 (!(!b))) != imI32 0#i32) = b := by decide
   rw [h, img_sbne32]
   by_cases hx : x = 0#i32 <;> simp [hx]
+
+/-- A bit-field of one bit against the port's `bool`. -/
+@[img] theorem bit_ne (x : Bool) : (x.toNat != 0) = x := by cases x <;> rfl
+
+/-- C's `int` of a test against 0. -/
+@[img] theorem ofBool_ne (x : Bool) : (Achates.SInt.ofBool 32 x != imI32 0#i32) = x := by
+  cases x <;> decide
 
 /-- The members of the streams the port writes out, each read as it is:
 `stream_h.Stream` is one of several inductive types, so its members are

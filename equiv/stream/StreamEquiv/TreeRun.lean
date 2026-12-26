@@ -1,4 +1,5 @@
 import StreamEquiv.TreeReads
+import StreamEquiv.TreeSeek
 import StreamEquiv.TreeLocals
 
 /-! # A stream's function by the steps it takes
@@ -107,6 +108,45 @@ def callee (n : Name) : Name := match n with
   | .str _ s => .str `Equiv.StreamGen s
   | _ => .anonymous
 
+/-- Whether the environment has a theorem of the C function `n` that says
+which stream is there after it. -/
+def hasCallee (n : Name) : MetaM Bool := do
+  let some i := (← getEnv).find? (callee n) | return false
+  return (i.type.find? fun e => e.isConstOf ``Equiv.StreamGen.After || e.isConstOf ``Equiv.StreamGen.AfterBare).isSome
+
+/-- The calls through a stream's pointers: the member's image, the C side's
+call of it, the hypothesis about the functions it can be, and how many
+arguments it takes. -/
+def dispatches : List (Name × Name × Name × Nat) :=
+  [(``Equiv.StreamGen.fn_backend_SeekFn, ``Equiv.StreamGen.PtrCall.call_seek, `h_seek, 2),
+   (``Equiv.StreamGen.fn_backend_GetSizeFn, ``Equiv.StreamGen.PtrCall.call_get_size, `h_size, 1),
+   (``Equiv.StreamGen.fn_backend_WriteBufferFn, ``Equiv.StreamGen.PtrCall.call_write_buffer, `h_write, 3)]
+
+/-- The call through a pointer that `x` is: its row of `dispatches`, the
+port's value of the member, and the arguments. -/
+def dispatchOf (x : Expr) : MetaM (Option ((Name × Name × Name × Nat) × Expr × Array Expr)) := do
+  let some mi ← matchMatcherApp? x | return none
+  let some d := mi.discrs[0]? | return none
+  let d := d.consumeMData
+  let some row := dispatches.find? fun (n, _) => d.isAppOf n | return none
+  let some alt := mi.alts[0]? | return none
+  let args ← lambdaTelescope alt fun _ b => return b.getAppArgs
+  return some (row, d.appArg!, args.extract (args.size - row.2.2.2) args.size)
+
+/-- A call through a pointer as the call of one function. -/
+def dispatchStep : TacticM Unit := withMainContext do
+  let some x ← nextOp | throwError "tree_run: no operation"
+  let some ((_, f, h, _), v, args) ← dispatchOf x | throwError "tree_run: no call through a pointer"
+  let some hd := (← getLCtx).findFromUserName? h | throwError "tree_run: nothing about {h}"
+  let c := (← instantiateMVars hd.type).consumeMData.appArg!
+  let x' ← withLocalDeclD `fu (mkConst ``Nat) fun fu => do
+    mkLambdaFVars #[fu] (mkAppN (mkConst f) (#[c, v, fu] ++ args))
+  evalTactic (← `(tactic| refine Equiv.Sim.head_at (x' := $(← Term.exprToSyntax x')) (fun f => ?_) ?_))
+  let g :: rest ← getGoals | return
+  setGoals [g]
+  evalTactic (← `(tactic| (generalize $(← Term.exprToSyntax v) = w; cases w <;> rfl)))
+  setGoals rest
+
 /-- What a theorem of a callee asks: the stream as the state has it, the
 caller's buffer, and what the caller was given. -/
 macro "tree_side" : tactic => `(tactic| first
@@ -163,7 +203,7 @@ elab "tree_call" : tactic => do
   let some x ← withMainContext nextOp | throwError "tree_call: no operation"
   let some op := x.getAppFn.constName? | throwError "tree_call: no function{indentExpr x}"
   let thm := callee op
-  unless (← getEnv).contains thm do throwError "tree_call: no theorem of {op}"
+  unless ← hasCallee op do throwError "tree_call: no theorem of {op}"
   let δ ← withMainContext do
     let r := (← goalArgs)[5]!.consumeMData
     unless r.isAppOfArity ``Aeneas.Std.bind 4 do throwError "tree_call: no bind in the port{indentExpr r}"
@@ -193,6 +233,12 @@ elab "tree_call" : tactic => do
         | throwError "tree_call: {rule}"
       gh.withContext do
         let u := (← instantiateMVars (← gh.getType)).consumeMData
+        -- The port's arguments that have the theorem's form as they are: the
+        -- stream first of all, whose members the C side's may be.
+        let (a, b) := ((u.getArg! 5).consumeMData, (t.getArg! 5).consumeMData)
+        discard <| isDefEq (u.getArg! 4) (t.getArg! 4)
+        if a.getAppFn == b.getAppFn && a.getAppNumArgs == b.getAppNumArgs then
+          for (x, y) in a.getAppArgs.zip b.getAppArgs do discard <| isDefEq x y
         for i in [3, 4, 5, 2] do
           unless ← isDefEq (u.getArg! i) (t.getArg! i) do
             throwError "tree_call: {thm} has{indentExpr (t.getArg! i)}\nand the call{indentExpr (u.getArg! i)}"
@@ -247,6 +293,9 @@ def cTest : TacticM Unit := do
       | refine Equiv.Sim.ite_bind (fun _ => ?_) (fun _ => ?_)
       | refine Equiv.Sim.ite (fun _ => ?_) (fun _ => ?_))))
 
+/-- Functions that both sides have by their bodies. -/
+def inlined : List Name := [`Equiv.StreamGen.stream_tell]
+
 /-- The port's next step: a test, a checked operation the C side has done,
 an assert. -/
 def portStep : TacticM Unit := do
@@ -262,6 +311,9 @@ def portStep : TacticM Unit := do
           | (refine Equiv.Sim.port (ite_eq_left ?h_num) ?_; case h_num => tree_num)
           | (refine Equiv.Sim.port (ite_eq_right ?h_num) ?_; case h_num => tree_num)
           | refine Equiv.port_split (fun _ => ?_) (fun _ => ?_))))
+  if let some f := x.getAppFn.constName? then
+    if inlined.contains (callee f) then
+      return ← evalTactic (← `(tactic| unfold $(mkIdent f)))
   if x.isAppOf ``Aeneas.Std.massert then
     return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.massert_ok ?h_num) _) ?_; case h_num => tree_num))
   withMainContext do
@@ -283,6 +335,19 @@ def portStep : TacticM Unit := do
 
 /-- A constant of the port's that both sides return. -/
 macro "tree_const" : tactic => `(tactic| (simp only [global_simps, img, Equiv.i32_imI32]; done))
+
+/-- What a theorem says of the results, part by part. -/
+syntax "tree_said" : tactic
+macro_rules
+  | `(tactic| tree_said) => `(tactic| first
+    | exact trivial
+    | rfl
+    | assumption
+    | exact Equiv.StreamGen.OnlyPriv.refl _
+    | exact Equiv.StreamGen.SameBlock.refl _ _
+    | (refine And.intro ?_ ?_ <;> tree_said)
+    | tree_const
+    | tree_num)
 
 /-- What a loop keeps: the state, and what else its rounds share. -/
 macro "tree_runs" : tactic => `(tactic| first
@@ -332,10 +397,10 @@ def leafStep : TacticM Unit := do
          case h_a => held_after)
       | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_q, Equiv.StreamGen.Wrote.locals (by assumption) ?h_c ?h_a⟩
          case h_c => simp
-         case h_q => first | exact trivial | rfl | tree_const | tree_num
+         case h_q => tree_said
          case h_a => held_after)
       | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_q, ?h_a⟩
-         case h_q => first | exact trivial | rfl | tree_num
+         case h_q => tree_said
          case h_a => held_after))))
 
 /-- The value of a `?:` inside `e`. -/
@@ -367,7 +432,7 @@ def pickStep : TacticM Unit := do
 
 /-- What the C side does next. -/
 inductive Next where
-  | pick | step | test | math | half | call | tail | leaf
+  | pick | step | test | math | half | call | tail | leaf | dispatch | msg | cancel | inline
 
 def cNext : TacticM Next := do
   simNorm
@@ -382,11 +447,24 @@ def cNext : TacticM Next := do
       if (x.find? fun e => mathRules.any fun (n, _) => e.isAppOf n).isSome && x.isAppOf ``liftM then return .math
       if (x.find? (·.isAppOf ``Achates.UInt.div)).isSome && x.isAppOf ``liftM then return .half
       if let some n := x.getAppFn.constName? then
-        if (← getEnv).contains (callee n) then return .call
+        if ← hasCallee n then return .call
+        if n == `Stream.Ext.mp_msg.call then return .msg
+        if n == `Stream.Ext.mp_cancel_test.call then return .cancel
+        if inlined.contains (callee n) then return .inline
+      if (← dispatchOf x).isSome then return .dispatch
       return .step
     if b.isAppOf ``ite then return .test
     if b.isAppOf ``Pure.pure then return .leaf
     return .tail
+
+/-- Whether the port's next call is of a function named `n`. -/
+def portAt (n : Name) : TacticM Bool := do
+  portNorm
+  let r := (← goalArgs)[5]!.consumeMData
+  unless r.isAppOfArity ``Aeneas.Std.bind 4 do return false
+  return match (r.getArg! 2).consumeMData.getAppFn.constName? with
+    | some (.str _ g) => .mkSimple g == n
+    | _ => false
 
 /-- One step of either side: the C side's until it is at a call or its end,
 then the port's. -/
@@ -407,15 +485,24 @@ def runStep : TacticM Unit := Tactic.withoutRecover do
     imgHead
     evalTactic (← `(tactic| refine Equiv.Sim.uhalf (fun _ => ?_)))
   | .tail => evalTactic (← `(tactic| refine Equiv.Sim.tail ?_))
+  | .dispatch => dispatchStep
+  | .inline =>
+    withMainContext do
+      let args ← goalArgs
+      let c' ← lambdaBoundedTelescope args[3]! 1 fun xs b => do
+        let some x' ← delta? (b.getArg! 4) | throwError "tree_run: no body{indentExpr b}"
+        mkLambdaFVars xs (mkAppN b.getAppFn (b.getAppArgs.set! 4 x'.headBeta))
+      replaceMainGoal [← (← getMainGoal).replaceTargetDefEq (mkAppN (mkConst ``Equiv.Sim) (args.set! 3 c'))]
+  | .msg => if ← portAt `mp_msg then evalTactic (← `(tactic| tree_msg)) else portStep
+  | .cancel => if ← portAt `mp_cancel_test then evalTactic (← `(tactic| tree_cancel)) else portStep
   | .call =>
     portNorm
     let r := (← goalArgs)[5]!.consumeMData
     if r.isAppOfArity ``Aeneas.Std.bind 4 then
-      let x := (r.getArg! 2).consumeMData
       let f ← withMainContext do return (← nextOp).bind (·.getAppFn.constName?)
-      let same := match f, x.getAppFn.constName? with
-        | some (.str _ f), some (.str _ g) => f == g
-        | _, _ => false
+      let same ← match f with
+        | some (.str _ f) => portAt (.mkSimple f)
+        | _ => pure false
       if !same then portStep
       else evalTactic (← `(tactic| tree_call))
     else if r.isAppOf ``ite then portStep

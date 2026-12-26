@@ -583,14 +583,25 @@ theorem At.load_seek (h : At names K m b v n q pp) :
     (Mem.load Ptr (.obj b 24)).run m = .ok (fn_backend_SeekFn v.seek, m) :=
   h.fixed.2.2.1.load
 
+theorem At.load_write_buffer (h : At names K m b v n q pp) :
+    (Mem.load Ptr (.obj b 16)).run m = .ok (fn_backend_WriteBufferFn v.write_buffer, m) :=
+  h.fixed.2.1.load
+
 theorem At.load_get_size (h : At names K m b v n q pp) :
     (Mem.load Ptr (.obj b 32)).run m = .ok (fn_backend_GetSizeFn v.get_size, m) :=
   h.fixed.2.2.2.1.load
 
+/-- The struct a pointer points to is byte for byte as it was. -/
+def SameBlock (m m' : Mem) (s : Ptr) : Prop :=
+  ∀ b o, s = .obj b o → m'.blocks[b]? = m.blocks[b]?
+
+theorem SameBlock.same {m m' : Mem} {b : Nat} (h : SameBlock m m' (.obj b 0)) : m'.blocks[b]? = m.blocks[b]? :=
+  h b 0 rfl
+
 theorem At.load_log (h : At names K m b v n q pp) :
-    ∃ c, (Mem.load Ptr (.obj b 152)).run m = .ok (c, m) ∧ True := by
+    ∃ c, (Mem.load Ptr (.obj b 152)).run m = .ok (c, m) ∧ FieldIs m (.obj b 0) 152 Ptr c := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ⟨c, h⟩, -⟩ := h.fixed
-  exact ⟨c, h.load, trivial⟩
+  exact ⟨c, h.load, h⟩
 
 theorem At.load_cancel (h : At names K m b v n q pp) :
     ∃ c, (Mem.load Ptr (.obj b 168)).run m = .ok (c, m) ∧ Host.Named names c v.cancel.ptr := by
@@ -608,6 +619,16 @@ theorem BitsAre.load {b : Nat} {k : Int} {sh w x : Nat} (h : BitsAre m (.obj b 0
 theorem At.load_seekable (h : At names K m b v n q pp) :
     (Mem.loadBits (.obj b 144) 1 1).run m = .ok (v.seekable.toNat, m) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h, -⟩ := h.fixed
+  exact BitsAre.load h
+
+theorem At.load_is_directory (h : At names K m b v n q pp) :
+    (Mem.loadBits (.obj b 144) 5 1).run m = .ok (v.is_directory.toNat, m) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h, -⟩ := h.fixed
+  exact BitsAre.load h
+
+theorem At.load_allow_partial_read (h : At names K m b v n q pp) :
+    (Mem.loadBits (.obj b 145) 0 1).run m = .ok (v.allow_partial_read.toNat, m) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h, -⟩ := h.fixed
   exact BitsAre.load h
 
 theorem At.load_fast_skip (h : At names K m b v n q pp) :
