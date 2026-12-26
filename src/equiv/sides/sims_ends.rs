@@ -61,8 +61,8 @@ pub(super) const TEMPLATES: [Template; 3] = [
 ];
 
 /// What the C side does that cuts a prefix off.
-const EAT: &str = "Mem.alloca do let Mem.storeAgg Mem.loadAgg Mem.loadAgg call if return Mem.loadAgg Ptr.add \
-    Mem.load call Mem.storeAgg return Mem.popFrame pure";
+const EAT: &str = "Mem.alloca do let Mem.storeAgg Mem.loadAgg Mem.loadAgg call if return \
+    Mem.loadAgg Ptr.add Mem.load call Mem.storeAgg return Mem.popFrame pure";
 
 fn cut(s: &Site<'_>) -> Option<String> {
     let (p, n) = (s.param(0)?, s.param(1)?);

@@ -22,19 +22,19 @@ pub(crate) const MODULE: (&str, &str) = (ESCAPES, "Equiv/SimUnescape.lean");
 
 /// What the C side does: the work, and where it returned true and left the
 /// buffer a view, a copy of the view's bytes.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca do let let let call if Mem.load let if!= Mem.load Mem.load Ptr.eq \
-    set if Mem.loadAgg Mem.storeAgg Mem.undefine Mem.store Ptr.add Mem.zero Mem.loadAgg \
-    Mem.storeAgg Mem.loadAgg call return return Mem.popFrame pure";
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca do let let let call if Mem.load let if!= \
+    Mem.load Mem.load Ptr.eq set if Mem.loadAgg Mem.storeAgg Mem.undefine Mem.store Ptr.add \
+    Mem.zero Mem.loadAgg Mem.storeAgg Mem.loadAgg call return return Mem.popFrame pure";
 
 /// What the function that does the work does: a loop over the bytes of a
 /// local copy of the `struct bstr`, which ends at a quote or the end of the
 /// bytes, and takes an escape off the copy at a backslash.
-const WORK_OPS: &str = "Mem.alloca Mem.alloca do let let let once Mem.loadAgg Mem.storeAgg Mem.store let loop \
-    break-if!= Mem.load Ptr.add Mem.load let if≥ Mem.load Mem.load Ptr.add Mem.load set== if \
-    Mem.loadAgg Mem.load call Mem.storeAgg Mem.loadAgg Mem.load call Mem.storeAgg Mem.load \
-    Ptr.isNull if Mem.loadAgg Mem.storeAgg else Mem.loadAgg call return else Mem.load \
-    Mem.load Ptr.add Mem.load if== Mem.loadAgg Mem.load call call Mem.loadAgg Mem.load \
-    SInt.add call Mem.storeAgg let Mem.store call if set break else Mem.load SInt.add \
+const WORK_OPS: &str = "Mem.alloca Mem.alloca do let let let once Mem.loadAgg Mem.storeAgg \
+    Mem.store let loop break-if!= Mem.load Ptr.add Mem.load let if≥ Mem.load Mem.load Ptr.add \
+    Mem.load set== if Mem.loadAgg Mem.load call Mem.storeAgg Mem.loadAgg Mem.load call \
+    Mem.storeAgg Mem.load Ptr.isNull if Mem.loadAgg Mem.storeAgg else Mem.loadAgg call return \
+    else Mem.load Mem.load Ptr.add Mem.load if== Mem.loadAgg Mem.load call call Mem.loadAgg \
+    Mem.load SInt.add call Mem.storeAgg let Mem.store call if set break else Mem.load SInt.add \
     Mem.store break-if return Mem.popFrame pure";
 
 /// The template of the work.
@@ -96,9 +96,9 @@ fn work(s: &Site<'_>) -> Option<String> {
     let [held, apart] = buffer_and_code(buf, code);
     Some(format!(
         "refine Equiv.Equal.by_copied (fun hcopied => ?_) (fun hcopied => ?_)\n\
-         · sim_unescape h_{buf} buffer {buf} q_{buf} v_{buf} fits h_{buf}_fits {held} code h_{code} \
-         s_{code} {apart} parent h_{ctx} {ctx} statics h_statics {} mem m cut h_{} splice h_{} \
-         xappend h_{} {append_c} escape h_{} port {} loop {r_loop}\n\
+         · sim_unescape h_{buf} buffer {buf} q_{buf} v_{buf} fits h_{buf}_fits {held} code \
+         h_{code} s_{code} {apart} parent h_{ctx} {ctx} statics h_statics {} mem m cut h_{} \
+         splice h_{} xappend h_{} {append_c} escape h_{} port {} loop {r_loop}\n\
          · sim_unescape_view h_{buf} buffer {buf} q_{buf} v_{buf} room h_{buf}_room copied hcopied \
          code h_{code} {code} s_{code} apart h_{buf}_{code} mem m cut h_{} splice h_{} port {} \
          loop {r_loop}",
@@ -125,8 +125,8 @@ pub(super) fn around(s: &Site<'_>) -> Option<String> {
     let [held, apart] = buffer_and_code(buf, code);
     Some(format!(
         "refine Equiv.Equal.copied_or (fun hcopied => ?_) (fun hcopied => ?_)\n\
-         · sim_unescaped h_{buf} fits h_{buf}_fits short h_{buf}_short {held} code h_{code} {apart} \
-         parent h_{ctx} statics h_statics {} work h_{} xappend h_{}\n\
+         · sim_unescaped h_{buf} fits h_{buf}_fits short h_{buf}_short {held} code h_{code} \
+         {apart} parent h_{ctx} statics h_statics {} work h_{} xappend h_{}\n\
          · sim_unescaped_view h_{buf} buffer {buf} q_{buf} v_{buf} fits h_{buf}_fits short \
          h_{buf}_short {held} code h_{code} {code} s_{code} {apart} parent h_{ctx} statics \
          h_statics {} mem m work h_{} xappend h_{}",

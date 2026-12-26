@@ -20,9 +20,9 @@
 //! * `fdopen` on descriptors opened for reading, for writing and for both,
 //!   on one that was closed and on -1.
 //! * `fwrite` and `fclose` of 1 to 20000 bytes, one write of 11 sizes, two or
-//!   three of 6 sizes each, to a file, to `/dev/full`, to a pipe nobody reads, and to a file that may not grow
-//!   past 5000 bytes (`RLIMIT_FSIZE`): the small writes fail only at the
-//!   `fclose`.
+//!   three of 6 sizes each, to a file, to `/dev/full`, to a pipe nobody
+//!   reads, and to a file that may not grow past 5000 bytes
+//!   (`RLIMIT_FSIZE`): the small writes fail only at the `fclose`.
 //! * `close` on the descriptors of the first line.
 //! * `unlink` and `rename` on a file, a missing one, a directory, a full
 //!   directory, a link, a path through a file, the empty path, a name of 300

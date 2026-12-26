@@ -15,11 +15,11 @@ pub(crate) const MODULE: &str = "Equiv.SimLangScan";
 
 /// What the C side does: the first stores, the byte the name ends in, the
 /// loop over the parts, and what it returns.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do \
-    Mem.storeAgg let let Mem.loadAgg call call Mem.storeAgg if!= let Mem.store if!= let \
-    Mem.store Ptr.add Mem.load if< Mem.undefine Mem.store Ptr.add Mem.zero Mem.loadAgg return \
-    let Ptr.add Mem.load let let let Mem.load Ptr.add Mem.load if== let set let SInt.sub set \
-    Mem.load Ptr.add Mem.load if== let set let SInt.sub set let if!= set else Mem.undefine \
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca \
+    Mem.alloca do Mem.storeAgg let let Mem.loadAgg call call Mem.storeAgg if!= let Mem.store \
+    if!= let Mem.store Ptr.add Mem.load if< Mem.undefine Mem.store Ptr.add Mem.zero Mem.loadAgg \
+    return let Ptr.add Mem.load let let let Mem.load Ptr.add Mem.load if== let set let SInt.sub \
+    set Mem.load Ptr.add Mem.load if== let set let SInt.sub set let if!= set else Mem.undefine \
     Mem.store set let loop break-if!= loop let if≥ Mem.load Ptr.add Mem.load call set!= \
     break-if let SInt.add set let SInt.sub set let if≥ Mem.load Ptr.add Mem.load set== if let \
     Mem.load Ptr.add Ptr.add Mem.store Ptr.add Mem.store let loop UInt.div break-if< let once \

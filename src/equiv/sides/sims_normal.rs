@@ -16,15 +16,15 @@ pub(super) const CHECKED: &str = "ta_oom_p";
 /// working directory put before a relative one; then a loop over the parts,
 /// each appended after a `/`, or the whole path resolved at a `..`; and the
 /// result taken out of the context, which is freed.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let let once if!= return Ptr.add Mem.load let \
-    if!= call call set!= let if Libc.strcmp set!= if Talloc.ta_xstrdup return \
-    Talloc.ta_new_context call Mem.store Mem.undefine call call if Mem.load call let if!= \
-    Talloc.ta_xstrdup Mem.store break Mem.load call set Mem.load Talloc.ta_xstrdup Mem.store \
-    Mem.undefine Libc.strlen Ptr.add Mem.store let let loop Mem.load Ptr.lt break-if once \
-    Mem.load Ptr.diff Libc.memchr Mem.store Mem.load Ptr.isNull if Mem.load Mem.store Mem.load \
-    Ptr.diff let let let let once if≤ set break if≤ Ptr.add Mem.load if== set break break if≤ \
-    Ptr.add Mem.load let if== Ptr.add Mem.load set== if Ext.realpath.call let Talloc.ta_xstrdup \
-    Mem.store Libc.free set break break-if break-if break-if Mem.load \
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let let once if!= \
+    return Ptr.add Mem.load let if!= call call set!= let if Libc.strcmp set!= if \
+    Talloc.ta_xstrdup return Talloc.ta_new_context call Mem.store Mem.undefine call call if \
+    Mem.load call let if!= Talloc.ta_xstrdup Mem.store break Mem.load call set Mem.load \
+    Talloc.ta_xstrdup Mem.store Mem.undefine Libc.strlen Ptr.add Mem.store let let loop Mem.load \
+    Ptr.lt break-if once Mem.load Ptr.diff Libc.memchr Mem.store Mem.load Ptr.isNull if Mem.load \
+    Mem.store Mem.load Ptr.diff let let let let once if≤ set break if≤ Ptr.add Mem.load if== set \
+    break break if≤ Ptr.add Mem.load let if== Ptr.add Mem.load set== if Ext.realpath.call let \
+    Talloc.ta_xstrdup Mem.store Libc.free set break break-if break-if break-if Mem.load \
     Ext.ta_talloc_strdup_append_buffer.call Mem.store Mem.load Mem.load Ptr.diff \
     Ext.ta_talloc_strndup_append_buffer.call Mem.store break-if Mem.load Ptr.add set break-if \
     Mem.load Ptr.add Mem.load if!= Mem.load Ext.ta_talloc_strdup_append_buffer.call Mem.store \

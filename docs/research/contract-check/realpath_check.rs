@@ -151,7 +151,8 @@ fn main() {
     let mut seen = Count::default();
     let long = "n".repeat(300);
     let mut names: Vec<String> = [
-        "", ".", "..", "/", "//", "file", "file/", "file/.", "file/..", "dir", "dir/", "dir/.", "dir/..",
+        "", ".", "..", "/", "//", "file", "file/", "file/.", "file/..", "dir", "dir/", "dir/.",
+        "dir/..",
         "dir/in/../../file", "dir//in", "./dir/./in", "to-file", "to-file/", "to-dir", "to-dir/..",
         "to-dir/../in", "loop", "loop/x", "to-none", "no-such", "no-such/..", "dir/no-such",
         "dir/no-such/..", "/no/such", "/etc/..", "\u{e9}",

@@ -15,11 +15,12 @@ pub(super) const SEED: &str = "mp_rand_seed";
 
 /// What the C side does: the test of the string's end, the state made, the
 /// loop over the tries, and `errno` set where none is left.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca do let let let Libc.strlen let SInt.add let if≥ SInt.add Ptr.add set \
-    else set let let if!= Libc.strncmp set!= if Ext.«__errno_location».call let Mem.store \
-    return call Mem.storeAgg let loop break-if< once call let Mem.zero Ext.mp_tprintf_buf.call \
-    Libc.memcpy Ext.«open».call let let if≥ Ext.«__errno_location».call Mem.load set!= if \
-    return let let set Ext.«__errno_location».call let Mem.store return Mem.popFrame pure";
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca do let let let Libc.strlen let SInt.add let \
+    if≥ SInt.add Ptr.add set else set let let if!= Libc.strncmp set!= if \
+    Ext.«__errno_location».call let Mem.store return call Mem.storeAgg let loop break-if< once \
+    call let Mem.zero Ext.mp_tprintf_buf.call Libc.memcpy Ext.«open».call let let if≥ \
+    Ext.«__errno_location».call Mem.load set!= if return let let set Ext.«__errno_location».call \
+    let Mem.store return Mem.popFrame pure";
 
 /// The end of the script. The callee draws the next random number.
 pub(super) fn name(s: &Site<'_>) -> Option<String> {

@@ -12,11 +12,12 @@ pub(crate) const MODULE: &str = "Equiv.SimHash";
 /// What the C side does: the context made and its algorithm's size asked, the
 /// room for the digest cleared, the context started, given the bytes, asked
 /// for the digest and ended, and a loop that prints each byte.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca do let let let let Mem.store Ext.av_hash_alloc.call let \
-    if== set else Libc.«__assert_fail» set Mem.load Ext.av_hash_get_size.call let Mem.storeList \
-    Ptr.add Mem.zero Mem.load Ext.av_hash_init.call Mem.load Ext.av_hash_update.call Mem.load \
-    Ext.av_hash_final.call Ext.av_hash_freep.call Mem.store Ptr.add Mem.zero let loop break-if< \
-    once Ptr.add Mem.load call pure let SInt.add set Mem.loadAgg return Mem.popFrame pure";
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca do let let let let Mem.store \
+    Ext.av_hash_alloc.call let if== set else Libc.«__assert_fail» set Mem.load \
+    Ext.av_hash_get_size.call let Mem.storeList Ptr.add Mem.zero Mem.load Ext.av_hash_init.call \
+    Mem.load Ext.av_hash_update.call Mem.load Ext.av_hash_final.call Ext.av_hash_freep.call \
+    Mem.store Ptr.add Mem.zero let loop break-if< once Ptr.add Mem.load call pure let SInt.add \
+    set Mem.loadAgg return Mem.popFrame pure";
 
 /// The end of the script.
 pub(super) fn hash(s: &Site<'_>) -> Option<String> {

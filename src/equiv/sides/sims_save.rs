@@ -15,13 +15,14 @@ pub(super) const CHECKED: &str = "ta_oom_s";
 /// What the C side does: the name printed, the file made, the stream made
 /// from its descriptor, the bytes written where there are any, the stream
 /// ended, and the file renamed or removed; then the name freed.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let let let once let \
-    if!= set else Libc.«__assert_fail» set Mem.store Ext.ta_asprintf.call call Mem.store \
-    Mem.load call Mem.store Mem.load if< break Mem.load Ext.fdopen.call Mem.store Mem.load if!= \
-    Mem.load Ext.close.call Mem.load Ext.unlink.call break let if!= Mem.load Ext.fwrite.call set \
-    else set Mem.store Mem.load Ext.fclose.call Mem.store Mem.load let if> Mem.load set!= if \
-    Mem.load Ext.rename.call Mem.store Mem.load let Mem.store else Mem.load Ext.unlink.call pure \
-    Mem.load Talloc.ta_free Mem.load return Mem.popFrame pure";
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca \
+    do let let let once let if!= set else Libc.«__assert_fail» set Mem.store \
+    Ext.ta_asprintf.call call Mem.store Mem.load call Mem.store Mem.load if< break Mem.load \
+    Ext.fdopen.call Mem.store Mem.load if!= Mem.load Ext.close.call Mem.load Ext.unlink.call \
+    break let if!= Mem.load Ext.fwrite.call set else set Mem.store Mem.load Ext.fclose.call \
+    Mem.store Mem.load let if> Mem.load set!= if Mem.load Ext.rename.call Mem.store Mem.load let \
+    Mem.store else Mem.load Ext.unlink.call pure Mem.load Talloc.ta_free Mem.load return \
+    Mem.popFrame pure";
 
 /// The end of the script.
 pub(super) fn save(s: &Site<'_>) -> Option<String> {

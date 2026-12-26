@@ -119,7 +119,8 @@ def check(sources):
     for function, files in EXPECTED.items():
         seen = []
         for name, text in sorted(sources.items()):
-            text = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: "\n" * m[0].count("\n"), text, flags=re.S)
+            comment = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+            text = comment.sub(lambda m: "\n" * m[0].count("\n"), text)
             for c in re.finditer(rf"\b{function}\s*\(", text):
                 before = text[text.rfind("\n", 0, c.start()) + 1 : c.start()]
                 if re.fullmatch(r"(?:\w+ )+\**", before):

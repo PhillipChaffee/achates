@@ -142,8 +142,8 @@ pub(super) fn heap(p: &Param<'_>, init: &str) -> (String, String) {
     (
         format!("(h_{n}_heap : Equiv.NotStatic {init} {n})"),
         format!(
-            "`{n}` is NULL or points to a local or an allocation, not to a variable at file scope or \
-             a string literal"
+            "`{n}` is NULL or points to a local or an allocation, not to a variable at file \
+             scope or a string literal"
         ),
     )
 }

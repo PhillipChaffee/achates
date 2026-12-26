@@ -24,8 +24,9 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
 }
 
 /// What a statement assumes of `errno`'s word, where the C side `c`
-/// (with the port's root namespace) reaches it ([`errno::held`]): among others that it is apart from the
-/// bytes of every pointer argument, or why no predicate says so yet.
+/// (with the port's root namespace) reaches it
+/// ([`errno::held`]): among others that it is apart from the bytes of every
+/// pointer argument, or why no predicate says so yet.
 pub(super) fn errno_word(
     c: (&Def, &str),
     sig: &Signature<'_>,

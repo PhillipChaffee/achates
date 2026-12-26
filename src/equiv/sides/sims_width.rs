@@ -14,14 +14,14 @@ pub(crate) const MODULE: &str = "Equiv.SimWidthItems";
 /// takes one off in a `once`, the loop over an escape sequence's
 /// parameters and the one over a character's parts in it, and after it the
 /// sum, the assertion and the stores.
-pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do Mem.storeAgg let let \
-    let Mem.load let loop Ptr.add Mem.load break-if!= once Mem.store call if loop Ptr.add \
-    Mem.load let if!= Mem.load Mem.load let if≥ Mem.load Mem.load set≤ let if Mem.load \
-    Mem.load set== set break-if Mem.loadAgg call Mem.storeAgg Mem.loadAgg call Mem.storeAgg \
-    break Mem.load set call Mem.store Mem.load if< Mem.store Mem.load Ptr.diff Ptr.add \
-    Mem.store Mem.load let if== Mem.loadAgg call set!= if let Mem.store else Ptr.add Mem.load \
-    let Mem.store break Mem.load if== let set break Mem.load if== SInt.rem SInt.sub Mem.store \
-    break Mem.load if< break Mem.load if≤ let Mem.store break Mem.store loop break-if!= \
+pub(super) const OPS: &str = "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca \
+    do Mem.storeAgg let let let Mem.load let loop Ptr.add Mem.load break-if!= once Mem.store \
+    call if loop Ptr.add Mem.load let if!= Mem.load Mem.load let if≥ Mem.load Mem.load set≤ let \
+    if Mem.load Mem.load set== set break-if Mem.loadAgg call Mem.storeAgg Mem.loadAgg call \
+    Mem.storeAgg break Mem.load set call Mem.store Mem.load if< Mem.store Mem.load Ptr.diff \
+    Ptr.add Mem.store Mem.load let if== Mem.loadAgg call set!= if let Mem.store else Ptr.add \
+    Mem.load let Mem.store break Mem.load if== let set break Mem.load if== SInt.rem SInt.sub \
+    Mem.store break Mem.load if< break Mem.load if≤ let Mem.store break Mem.store loop break-if!= \
     Mem.load call let call let if== Mem.load set Mem.load if== let set Mem.load SInt.add \
     Mem.store Ptr.add Mem.load if!= break Mem.undefine Mem.loadAgg call Mem.store Mem.load if< \
     break Mem.load call let Mem.load call Mem.store Mem.load call if break Mem.loadAgg \

@@ -2,30 +2,36 @@
 """Check, on mpv's sources, what the theorem of `mp_append_escaped_string`
 assumes of the talloc buffer it appends to, at every caller mpv has.
 
-The theorem has two hypotheses beside those on the sizes and the static
-objects (`src/equiv/truthout.rs`):
+The theorem has a hypothesis beside those on the sizes and the static
+objects (`src/equiv/truthout.rs`), `h_dst_ctx`: the buffer is not the talloc
+parent of the call itself. And it says what `dst` is after the call in two
+cases:
 
-* `h_dst_held`: the buffer of `dst` holds an allocation already, or the
-  string has an escape (a backslash) before its closing quote;
-* `h_dst_ctx`: the buffer is not the talloc parent of the call itself.
+* the buffer of `dst` held an allocation already, or the string has an
+  escape (a backslash) before its closing quote: then it is an allocation
+  that holds the port's bytes;
+* neither: then the call returns true and `dst` is a view of the string's
+  own bytes up to the quote (`Equiv.FirstView`), or where there are none,
+  NULL with length 0.
 
 This program finds the callers, and fails unless they are the two mpv has:
 `read_str` of misc/json.c and `expand_escaped_string` of player/command.c.
-It then compiles both as they are, with a check of both hypotheses in front
-of each call (held_check.c), and runs them on 200,000 random strings each.
+It then compiles both as they are, with a check of each call around it
+(held_check.c), and runs them on 200,000 random strings each.
 
-`read_str` calls the function only for a string with an escape, so both
-hypotheses hold at each of its calls. `expand_escaped_string` starts with no
-buffer and takes any string, so its first call is outside `h_dst_held` where
-the string has no escape before its first quote or its end; the theorem says
-nothing of that call. The program prints how many such calls there were, and
-fails if a call of `read_str` is outside a hypothesis or if the buffer is
-the parent at either caller.
+`read_str` calls the function only for a string with an escape, and its
+theorem rests on the first case: no call of its may leave a view.
+`expand_escaped_string` starts with no buffer and takes any string, so its
+first call is of the second case where the string has no escape before its
+first quote or its end. The program prints how many such calls there were,
+of each kind, and fails if one leaves something else, if a call of
+`read_str` is of the second case, or if the buffer is the parent at either
+caller.
 
 Usage: held_check.py <mpv tree> <mpv build directory>
        held_check.py <mpv tree> <mpv build directory> --plant P
-         checks copies of the callers with a planted bug P (`held`:
-         `read_str` calls the function for every string; `parent`:
+         checks with a planted bug P (`held`: `read_str` calls the
+         function for every string; `copy`: the view is copied; `parent`:
          `expand_escaped_string` passes its buffer as the parent; `caller`:
          a third caller) and exits 0 only if the check fails.
        held_check.py <mpv tree> <mpv build directory> --view
@@ -35,9 +41,9 @@ Usage: held_check.py <mpv tree> <mpv build directory>
          the run is stopped there.
 
 With gcc 13.3 and glibc 2.39 on x86-64 it prints, for the two callers,
-75,736 calls with none outside a hypothesis, and 193,177 calls of which
-86,592 have no allocation and no escape ahead. `--view` stops at an assertion
-of ta/ta.c: `h->canary == CANARY`, in the append of the quote.
+75,736 calls, all of the first case, and 193,177 calls of which 86,592 are of
+the second: 68,227 leave a view and 18,365 no bytes. 0 differ. `--view` stops at an assertion of ta/ta.c: `h->canary ==
+CANARY`, in the append of the quote.
 """
 
 import pathlib
@@ -58,6 +64,7 @@ PLANTS = {
         "mp_append_escaped_string(tmp,",
         "mp_append_escaped_string(dst.start ? (void *)dst.start : tmp,",
     ),
+    "copy": None,
     "caller": (
         "json",
         None,
@@ -126,7 +133,7 @@ def main():
         str(p.relative_to(tree)): p.read_text(errors="replace") for p in sorted(tree.rglob("*.c"))
     }
     files = {"json": "misc/json.c", "expand": "player/command.c"}
-    if plant:
+    if plant and PLANTS[plant]:
         part, old, new = PLANTS[plant]
         text = sources[files[part]]
         changed = text + new if old is None else text.replace(old, new, 1)
@@ -143,7 +150,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = pathlib.Path(tmp)
         source = HERE / "held_check.c"
-        flags = ["-O2"]
+        flags = ["-O2"] + (["-DPLANT_COPY"] if plant == "copy" else [])
         if view:
             text = source.read_text().replace("#define mp_append_escaped_string checked\n", "")
             source = work / "view.c"
@@ -160,7 +167,7 @@ def main():
     if plant:
         print("the planted bug is caught" if not good else "the planted bug is NOT caught")
         sys.exit(1 if good else 0)
-    print("both hypotheses are as this program's text says" if good else "NOT as expected")
+    print("the calls are as this program's text says" if good else "NOT as expected")
     sys.exit(0 if good else 1)
 
 
