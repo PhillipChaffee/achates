@@ -194,7 +194,7 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
-        host: &[("contract_mkdir".to_owned(), "Equiv.Host.mkdir".to_owned())],
+        host: &["mkdir", "fstatfs"].map(|n| (format!("contract_{n}"), format!("Equiv.Host.{n}"))),
         contracts: &[],
         moved: false,
     };

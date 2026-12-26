@@ -122,6 +122,15 @@ const LISTED: Case = Case {
     statics: &["Stream.Statics.str_270"],
 };
 
+const KNOWN: Case = Case {
+    c_text: FILE_C,
+    c: "Stream.Stream.Stream_file_c.check_stream_network",
+    rust: "rmpv_stream.stream_file.check_stream_network",
+    passed: &[("fd", Passed::Scalar)],
+    callees: &[],
+    statics: &[],
+};
+
 #[test]
 fn each_template_takes_the_function_it_was_written_for() {
     let cases = [
@@ -181,6 +190,13 @@ fn each_template_takes_the_function_it_was_written_for() {
              rmpv_stream.stream_lavf.is_http_like_loop port \
              rmpv_stream.stream_lavf.normalize_url",
         ),
+        (
+            &KNOWN,
+            "sim_known call contract_fstatfs list rmpv_stream.stream_file.STYPES test \
+             rmpv_stream.stream_file.is_network_fs_type loop \
+             rmpv_stream.stream_file.is_network_fs_type_loop port \
+             rmpv_stream.stream_file.check_stream_network",
+        ),
     ];
     for (case, tactic) in cases {
         let s = of(case);
@@ -203,6 +219,8 @@ fn another_c_side_is_not_a_template_s() {
         (&PERCENT, "SInt.rem", "SInt.div"),
         // A NULL from the allocator does not stop the program.
         (&PERCENT, "    Libc.abort\n", ""),
+        // The numbers that differ.
+        (&KNOWN, "(UInt.toS 64 t5) == t6", "(UInt.toS 64 t5) != t6"),
         // The list read from its end.
         (&LISTED, "SInt.add t10", "SInt.sub t10"),
     ];
@@ -224,6 +242,7 @@ fn a_port_without_the_part_a_template_names_is_no_template_s() {
             "def stream.DEFAULT_OK",
         ),
         (&LISTED, "is_http_like_loop", "is_http_like_from"),
+        (&KNOWN, "Array Std.U32 24#usize", "Array Std.I32 24#usize"),
     ];
     for (case, from, to) in cases {
         let (now, then) = (of(case), edited(case, str::to_owned, with(from, to)));

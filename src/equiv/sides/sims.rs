@@ -39,6 +39,9 @@ pub(super) mod scan;
 #[path = "sims_percent.rs"]
 pub(super) mod percent;
 
+#[path = "sims_known.rs"]
+pub(super) mod known;
+
 #[path = "sims_null.rs"]
 pub(super) mod null;
 
@@ -87,7 +90,7 @@ struct Template {
 /// where that is NULL (`ta_oom_p`).
 const GUARD: &str = "let if!= Libc.abort return";
 
-const TEMPLATES: [Template; 16] = [
+const TEMPLATES: [Template; 17] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -247,6 +250,15 @@ const TEMPLATES: [Template; 16] = [
         tails: false,
         tactic: listed::listed,
     },
+    Template {
+        module: known::MODULE,
+        passed: &[Passed::Scalar],
+        ops: known::OPS,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: known::known,
+    },
 ];
 
 /// What a template's tactic is called with.
@@ -385,11 +397,17 @@ impl Site<'_> {
     /// The one constant that the definition `name` of the port names and
     /// that is an array of bytes.
     fn bytes_of(&self, name: &str) -> Option<String> {
+        self.constant(name, "Array Std.U8 ")
+    }
+
+    /// The one constant that the definition `name` of the port names and
+    /// whose type starts with `ty`.
+    fn constant(&self, name: &str, ty: &str) -> Option<String> {
         let names = self.names(name);
         let mut found = names.iter().filter(|n| {
             self.r_defs
                 .get(*n)
-                .is_some_and(|d| d.params.is_empty() && d.ret.starts_with("Array Std.U8 "))
+                .is_some_and(|d| d.params.is_empty() && d.ret.starts_with(ty))
         });
         match (found.next(), found.next()) {
             (Some(n), None) => Some(n.clone()),
@@ -634,6 +652,7 @@ impl Sides {
             percent::MODULE,
             listed::MODULE,
             null::MODULE,
+            known::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
