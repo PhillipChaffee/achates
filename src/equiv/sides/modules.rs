@@ -98,7 +98,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 23] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 24] = [
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
@@ -119,6 +119,11 @@ const NAMED_MODULES: [(&str, (&str, &str)); 23] = [
     (
         "Equiv.Contract.taAsprintf ",
         ("Equiv.Asprintf", "Equiv/Asprintf.lean"),
+    ),
+    // The contract of the one call of `mp_tprintf_buf`.
+    (
+        "Equiv.Contract.tprintfName ",
+        ("Equiv.HexName", "Equiv/HexName.lean"),
     ),
     // Integers the C side only writes, through pointers that may be NULL.
     (shape::intout::SLOT, shape::intout::MODULE),

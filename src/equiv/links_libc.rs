@@ -1,5 +1,5 @@
 //! The library functions a theorem may take with a contract
-//! (`Equiv/Contracts.lean`, `Equiv/Asprintf.lean`).
+//! (`Equiv/Contracts.lean`, `Equiv/Asprintf.lean`, `Equiv/HexName.lean`).
 
 /// A library function a theorem may take, with the contract that says what
 /// it does: for one the port models, what the model does.
@@ -96,6 +96,18 @@ pub(crate) const LIBC: &[Libc] = &[
                 at most and a NUL; where the port fails as glibc does, returns -1 and writes \
                 nothing past the `size` bytes; where the port refuses the call, nothing is \
                 claimed",
+    },
+    Libc {
+        c: "mp_tprintf_buf",
+        of: "mpv's `common/`",
+        contract: "Equiv.Contract.tprintfName",
+        args: "",
+        rust: Some("io_utils.mkostemps_name"),
+        words: "handed seven writable bytes, their number, the format `\"%06zx\"` in other bytes \
+                and a `size_t`, returns the pointer to the seven bytes, leaves there the six \
+                characters the port's `io_utils::mkostemps_name` gives for the number (its first \
+                six hexadecimal digits, or all of them after zeros), none of them a NUL, and then \
+                a NUL, and writes nothing else",
     },
     Libc {
         c: "ta_asprintf",

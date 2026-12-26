@@ -1,4 +1,5 @@
 import Equiv.SimLang
+import Equiv.SlotSame
 
 /-!
 # The template of the language that a file's name ends in
