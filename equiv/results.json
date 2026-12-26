@@ -2963,8 +2963,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2071394,
-        "seconds": 187.6,
+        "heartbeats": 2071391,
+        "seconds": 230.0,
         "result": "proved"
       }
     ],

@@ -1252,6 +1252,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     may return a view of a static object must not go through
     `with_block` (`parts::as_stated`). `Template.unfolded` names the
     callees without a theorem that the script unfolds.
+  - Two library files may not define the same name, though every search
+    passes if no attempt file imports both. Build the root
+    (`lake build Equiv StreamEquiv`) after a new library file.
   - A callee's proof depends on what its caller's file imports. Two
     traps met here: the steps of `Equiv/SlotLoop.lean` extend the loop
     tier's tactics and break a callee's loop of another shape (the
