@@ -1,8 +1,8 @@
 //! A hypothesis for a function that frees an allocation itself
 //! (`bstr_decode_hex`'s `talloc_free(arr)` where a byte is not a hex
 //! digit, `stream_env.c`'s `open2` freeing the name it looked up): every
-//! block of the memory, live or freed, of any kind, names as its parent,
-//! if it has one, a block the memory holds (`Equiv.ParentsIn`,
+//! live block of the memory, of any kind, names as its parent, if it has
+//! one, a block the memory holds (`Equiv.ParentsIn`,
 //! `equiv/Equiv/Parents.lean`).
 //!
 //! The C model's `ta_free` frees the allocation and every live allocation
@@ -11,11 +11,16 @@
 //! number past the end, freeing the call's allocation would free that one
 //! too, which the port never touches. That holds whether the allocation
 //! freed is under a parent the function takes or not. The model's
-//! `ta_realloc_size` gives every block whose parent is the allocation it
-//! moves the new block as its parent, live or not, so a block that names
-//! a number past the end would change too. No C program builds such a
+//! `ta_realloc_size` gives every live block whose parent is the allocation
+//! it moves the new block as its parent, so a block that names a number
+//! past the end would change too. No C program builds such a
 //! memory: talloc sets a parent only from a live allocation, a moved
-//! allocation's children follow it, and a freed block keeps its parent.
+//! allocation's children follow it, and an allocation's children are freed
+//! before it. The parent the model keeps of a freed block is read by
+//! nothing, and the hypothesis leaves those blocks out, so a call that
+//! leaves the memory as it is (`Equiv.Unchanged`) keeps it
+//! (`Equiv.ParentsIn.unchanged`): a function may log and then call one
+//! that takes it.
 //! `docs/research/parents-check` runs mpv's talloc to check this.
 //!
 //! A function that frees nothing itself takes the hypothesis too where it
@@ -32,7 +37,7 @@
 //! A statement whose relation is `Equiv.NewNames` (a call that makes a list of C
 //! strings, growing its array) takes the hypothesis too, whatever it
 //! frees: the model's `ta_realloc_size` gives the children of the array
-//! it moves the new block, live or freed, so only the hypothesis keeps
+//! it moves the new block, so only the hypothesis keeps
 //! every block of the caller's memory as it was.
 //!
 //! So does a statement whose frame is `Equiv.Grown` (a call that leaves

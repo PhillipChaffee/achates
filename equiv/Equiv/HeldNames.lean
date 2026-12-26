@@ -125,11 +125,12 @@ theorem Held.start (hm : ParentsIn m) : Held m .null [] 0 false [] m where
   nodup := List.nodup_nil
   apart _ h := by cases h
 
-/-- A block of the function's memory that names a parent names a block. -/
+/-- A live block of the function's memory that names a parent names a block. -/
 theorem Held.parent_lt (h : Held m p l n e qs M) {i j : Nat} {blk : Block}
-    (hb : M.blocks[i]? = some blk) (hp : blk.parent = some j) : j < M.blocks.size := by
+    (hb : M.blocks[i]? = some blk) (hl : blk.live = true) (hp : blk.parent = some j) :
+    j < M.blocks.size := by
   obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-  exact h.parents i hi j hp
+  exact h.parents i hi hl j hp
 
 /-- The caller's memory is there as it was. -/
 theorem Held.frame (h : Held m p l n e qs M) {q : Ptr} {l' : List NameVec} (hq : StrList m q l') :
@@ -377,11 +378,11 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
     refine ⟨by simp only [Array.size_push]; have := h.size; omega,
       fun i hi => (hold i (Nat.lt_of_lt_of_le hi h.size)).trans (h.same i hi), h.before, ?_, ?_, ?_,
       fun x hx => ?_, h.nodup, fun x hx he => ?_⟩
-    · intro i hi q hq
+    · intro i hi hil q hq
       simp only [Array.size_push] at hi ⊢
       rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
-      · rw [Array.getElem_push_lt hlt] at hq
-        have := h.parents i hlt q hq
+      · rw [Array.getElem_push_lt hlt] at hq hil
+        have := h.parents i hlt hil q hq
         omega
       · obtain rfl : i = M.blocks.size := by omega
         rw [Array.getElem_push_eq] at hq
@@ -443,10 +444,11 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
         rw [hget, if_pos rfl]
       -- A block that does not name the array as its parent, and is not it, stays.
       have hkeep : ∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → i ≠ b →
-          blk.parent ≠ some b → (regrown M.blocks b old s)[i]? = some blk := by
+          (blk.live = true → blk.parent ≠ some b) →
+          (regrown M.blocks b old s)[i]? = some blk := by
         intro i blk hi hib hp
         rw [hget, if_neg (by have := getElem?_lt hi; omega), if_neg (Ne.symm hib), hi]
-        exact congrArg some (reparent_other b _ blk hp)
+        exact congrArg some (reparent_ne hp)
       refine ⟨M.blocks.size, _, fun k => run_roomC_move r4 r5 (by rw [hnumU]; exact r6) r7 r8
         (run_ta_dbg_set_loc (.inr ⟨_, _, rfl, hnew, rfl, rfl⟩) loc), ?_⟩
       -- The block each live block of the new memory was.
@@ -477,35 +479,33 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
         fun i blk hi hb hbl => ?_, ?_, fun x hx => ?_, h.nodup, fun x hx he => ?_⟩
       · have hi' := Nat.lt_of_lt_of_le hi h.size
         have hM : M.blocks[i]? = some M.blocks[i] := Array.getElem?_eq_getElem hi'
-        refine (hkeep i _ hM (by omega) fun hp => ?_).trans (hM.symm.trans (h.same i hi))
+        refine (hkeep i _ hM (by omega) fun hl hp => ?_).trans (hM.symm.trans (h.same i hi))
         have hm := h.same i hi
         rw [hM, Array.getElem?_eq_getElem hi] at hm
-        have := h.before i hi b (by rw [← Option.some.inj hm]; exact hp)
+        rw [Option.some.inj hm] at hl hp
+        have := h.before i hi hl b hp
         omega
-      · intro i hi q hq
+      · intro i hi hil q hq
         have hi' : (regrown M.blocks b old s)[i]? = some ((regrown M.blocks b old s)[i]'hi) :=
           Array.getElem?_eq_getElem hi
         rw [show ({ M with blocks := regrown M.blocks b old s } : Mem).blocks.size =
           M.blocks.size + 1 from regrown_size _ _ _ _]
-        have key : ∀ (j : Nat) (blk : Block), M.blocks[j]? = some blk →
+        have key : ∀ (j : Nat) (blk : Block), M.blocks[j]? = some blk → blk.live = true →
             (reparent b M.blocks.size blk).parent = some q → q < M.blocks.size + 1 := by
-          intro j blk hj hp
+          intro j blk hj hl hp
           unfold reparent at hp
           split at hp
           · cases hp
             omega
-          · have := h.parent_lt hj hp
+          · have := h.parent_lt hj hl hp
             omega
-        rw [hget] at hi'
-        split at hi'
-        · rw [← Option.some.inj hi'] at hq
+        change ((regrown M.blocks b old s)[i]'hi).live = true at hil
+        change ((regrown M.blocks b old s)[i]'hi).parent = some q at hq
+        rcases hback i _ hi' hil with ⟨-, he⟩ | ⟨-, x, hx, he⟩
+        · rw [he] at hq
           simp [moved, hop] at hq
-        · split at hi' <;> cases hM : M.blocks[i]? with
-            | none => simp [hM] at hi'
-            | some x =>
-              rw [hM] at hi'
-              rw [← Option.some.inj hi'] at hq
-              exact key i x hM hq
+        · rw [he] at hq hil
+          exact key i x hx (by rwa [reparent_live] at hil) hq
       · rcases hback i blk hb hbl with ⟨rfl, rfl⟩ | ⟨hib, x, hx, rfl⟩
         · exact ⟨rfl, (h.tree b old hbm hob hol).2.1, .inl ⟨.inl rfl, hop⟩⟩
         · obtain ⟨g1, g2, g3⟩ := h.tree i x hi hx (by rwa [reparent_live] at hbl)
@@ -516,7 +516,7 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
             · subst hbb
               refine .inr ⟨_, .inl rfl, ?_⟩
               unfold reparent
-              rw [if_pos (by simp [g'])]
+              rw [if_pos (by simp [g', show x.live = true by rwa [reparent_live] at hbl])]
             · exact .inr ⟨b', g.move hbb, by
                 rw [reparent_other _ _ _ (by rw [g']; simpa using hbb)]; exact g'⟩
       · refine .inr ⟨_, rfl, h.size, ⟨_, hnew, rfl, hop, rfl, rfl, rfl,
@@ -543,7 +543,7 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
           rw [if_pos (by omega), Array.getElem?_extract, if_pos (by omega)]
           simp
         · unfold reparent
-          rw [if_pos (by simp [hcp])]
+          rw [if_pos (by simp [hcp, hcl])]
         · obtain ⟨b', o', blk0, he, hb0, hl0, h00, h1, h2⟩ := hcs
           cases he
           cases hc.symm.trans hb0
@@ -551,10 +551,10 @@ theorem Held.room (h : Held m p l n false qs M) {num : I32} (hn : SInt.toInt num
             by rwa [reparent_data]⟩
       · obtain ⟨g1, ⟨blk, g2, g3, g4⟩, g5, g6⟩ := h.others x hx
         have hxb : x.1 ≠ b := fun he => h.apart x hx (by rw [he])
-        have hb' := (hkeep x.1 blk g2 hxb (by rw [g4]; simp))
+        have hb' := (hkeep x.1 blk g2 hxb (fun _ => by rw [g4]; simp))
         refine ⟨g1, ⟨blk, hb', g3, g4⟩, g5.frame (hb'.trans g2.symm) fun c y hc hcl hcp => ?_,
           strList_fieldIs_on (hb'.trans g2.symm) g6⟩
-        refine hkeep c y hc (fun he => ?_) (by rw [hcp]; simpa using hxb)
+        refine hkeep c y hc (fun he => ?_) (fun _ => by rw [hcp]; simpa using hxb)
         subst he
         cases hob.symm.trans hc
         rw [hop] at hcp
@@ -596,11 +596,11 @@ theorem Held.dup (h : Held m (.obj b 0) l n e qs M) {q : Ptr} {v : NameVec}
   refine ⟨by simp only [Array.size_push]; have := h.size; omega, fun i hi => ?_, h.before, ?_,
     fun i blk hi hb hbl => ?_, ?_, fun x hx => ?_, h.nodup, h.apart⟩
   · exact (push_get_lt M _ (Nat.lt_of_lt_of_le hi h.size)).trans (h.same i hi)
-  · intro i hi q hq
+  · intro i hi hil q hq
     simp only [Array.size_push] at hi ⊢
     rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
-    · rw [Array.getElem_push_lt hlt] at hq
-      have := h.parents i hlt q hq
+    · rw [Array.getElem_push_lt hlt] at hq hil
+      have := h.parents i hlt hil q hq
       omega
     · obtain rfl : i = M.blocks.size := by omega
       rw [Array.getElem_push_eq] at hq
@@ -684,10 +684,10 @@ theorem Held.store (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤
     cases hcp
   refine ⟨M', hst, ⟨by rw [hsize]; exact h.size, fun i hi => (hne i (by omega)).trans (h.same i hi),
     h.before, ?_, fun i blk hi hb hbl => ?_, ?_, fun x hx => ?_, h.nodup, h.apart⟩, ?_, hne⟩
-  · intro i hi q' hq'
-    obtain ⟨blk0, h0, -, -, -, hp⟩ := hback i _ (Array.getElem?_eq_getElem hi)
+  · intro i hi hl q' hq'
+    obtain ⟨blk0, h0, g1, -, -, hp⟩ := hback i _ (Array.getElem?_eq_getElem hi)
     rw [hsize]
-    exact h.parent_lt h0 (hp.symm.trans hq')
+    exact h.parent_lt h0 (g1.symm.trans hl) (hp.symm.trans hq')
   · obtain ⟨blk0, h0, g1, g2, g3, g4⟩ := hback i blk hb
     rw [g2, g3, g4]
     exact h.tree i blk0 hi h0 (g1.symm.trans hbl)
@@ -756,6 +756,31 @@ theorem Held.close (h : Held m (.obj b 0) l n false qs M) (hn : l.length + 1 ≤
   obtain ⟨g1, g2, g3, -⟩ := h'.own_at
   exact .inr ⟨b, rfl, g1, g2, g3, fun _ => hF⟩
 
+/-! ## A call that leaves the memory as it is -/
+
+/-- A callee that logs, say: what the function holds is held still. -/
+theorem Held.still (h : Held m p l n e qs M) (hU : Unchanged M M') : Held m p l n e qs M' := by
+  have hold : ∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → M'.blocks[i]? = some blk :=
+    fun _ _ hb => Loop.unchanged_get hU hb
+  have hsame : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
+    rw [hU.2.1 i hi, Array.getElem?_eq_getElem hi]
+  refine ⟨Nat.le_trans h.size hU.1, fun i hi => (hsame i (Nat.lt_of_lt_of_le hi h.size)).trans
+    (h.same i hi), h.before, h.parents.unchanged hU, fun i blk hi hb hl => ?_, h.own.imp_right ?_,
+    fun x hx => ?_, h.nodup, h.apart⟩
+  · rcases Nat.lt_or_ge i M.blocks.size with hlt | hge
+    · exact h.tree i blk hi ((hsame i hlt).symm.trans hb) hl
+    · obtain ⟨hi', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+      rw [hU.2.2 i hi' hge] at hl
+      cases hl
+  · rintro ⟨b, rfl, g1, ⟨blk, g2, g3⟩, g4, g5⟩
+    have hb := (hold b blk g2).trans g2.symm
+    exact ⟨b, rfl, g1, ⟨blk, hold b blk g2, g3⟩, g4.frame hb fun c y hc _ _ => hold c y hc,
+      fun he => strList_fieldIs_on hb (g5 he)⟩
+  · obtain ⟨g1, ⟨blk, g2, g3⟩, g4, g5⟩ := h.others x hx
+    have hb := (hold x.1 blk g2).trans g2.symm
+    exact ⟨g1, ⟨blk, hold x.1 blk g2, g3⟩, g4.frame hb fun c y hc _ _ => hold c y hc,
+      strList_fieldIs_on hb g5⟩
+
 /-! ## A list freed -/
 
 theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
@@ -790,14 +815,16 @@ theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
             have hj' : j < m.blocks.size := by omega
             have hs := h.same j hj'
             rw [hb', Array.getElem?_eq_getElem hj'] at hs
-            have := h.before j hj' b (by rw [← Option.some.inj hs]; exact hp')
+            rw [Option.some.inj hs] at hl' hp'
+            have := h.before j hj' hl' b hp'
             omega
           have him : m.blocks.size ≤ i := by
             by_contra hn
             have hi' : i < m.blocks.size := by omega
             have hs := h.same i hi'
             rw [hb, Array.getElem?_eq_getElem hi'] at hs
-            have := h.before i hi' j (by rw [← Option.some.inj hs]; exact hp)
+            rw [Option.some.inj hs] at hl hp
+            have := h.before i hi' hl j hp
             omega
           obtain ⟨-, -, ⟨-, hr⟩ | ⟨b', hr, hr'⟩⟩ := h.tree i blk him hb hl
           · rw [hr] at hp
@@ -831,7 +858,8 @@ theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
       have hi' : i < m.blocks.size := by omega
       have hs := h.same i hi'
       rw [hb, Array.getElem?_eq_getElem hi'] at hs
-      have := h.before i hi' b (by rw [← Option.some.inj hs]; exact hp')
+      rw [Option.some.inj hs] at hl' hp'
+      have := h.before i hi' hl' b hp'
       omega
   refine ⟨_, hrun, ?_⟩
   obtain ⟨M', hM'⟩ : ∃ M', M' = killAll M (Talloc.descendants M b) := ⟨_, rfl⟩
@@ -839,14 +867,14 @@ theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
   have hget : ∀ i, M'.blocks[i]? = if i ∈ Talloc.descendants M b then (M.blocks[i]?).map kill
       else M.blocks[i]? := fun i => by rw [hM', killAll_get]
   have hkeep : ∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → i ≠ b →
-      blk.parent ≠ some b → M'.blocks[i]? = some blk := by
+      (blk.live = true → blk.parent ≠ some b) → M'.blocks[i]? = some blk := by
     intro i blk hb hib hp
     rw [hget, if_neg, hb]
     intro hi
-    rcases (hmem i).mp hi with rfl | ⟨blk', hb', -, -, hp'⟩
+    rcases (hmem i).mp hi with rfl | ⟨blk', hb', hl', -, hp'⟩
     · exact hib rfl
     · cases hb.symm.trans hb'
-      exact hp hp'
+      exact hp hl' hp'
   have hback : ∀ (i : Nat) (blk : Block), M'.blocks[i]? = some blk → ∃ blk0,
       M.blocks[i]? = some blk0 ∧ blk.parent = blk0.parent ∧
         (blk.live = true → blk = blk0 ∧ i ≠ b ∧ blk0.parent ≠ some b) := by
@@ -867,7 +895,8 @@ theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
       have hi' : i < m.blocks.size := by omega
       have hs := h.same i hi'
       rw [hi, Array.getElem?_eq_getElem hi'] at hs
-      have := h.before i hi' b (by rw [← Option.some.inj hs]; exact hp)
+      rw [Option.some.inj hs] at hl hp
+      have := h.before i hi' hl b hp
       omega
   have hsize : M'.blocks.size = M.blocks.size := by rw [hM', killAll_size]
   have hroot : ∀ i, i ≠ b → Rooted p (xs ++ (b, y) :: ys) i → Rooted p (xs ++ ys) i := by
@@ -884,25 +913,26 @@ theorem Held.free {xs ys : List (Nat × List NameVec)} {y : List NameVec}
       M'.blocks[b']? = M.blocks[b']? ∧ ∀ (c : Nat) (y : Block), M.blocks[c]? = some y →
         y.live = true → y.parent = some b' → M'.blocks[c]? = some y := by
     intro b' blk hb hp hne
-    refine ⟨(hkeep b' blk hb hne (by rw [hp]; simp)).trans hb.symm, fun c y hc _ hcp => ?_⟩
-    refine hkeep c y hc (fun he => ?_) (by rw [hcp]; simpa using hne)
+    refine ⟨(hkeep b' blk hb hne (fun _ => by rw [hp]; simp)).trans hb.symm, fun c y hc _ hcp => ?_⟩
+    refine hkeep c y hc (fun he => ?_) (fun _ => by rw [hcp]; simpa using hne)
     subst he
     cases hob.symm.trans hc
     rw [hop] at hcp
     cases hcp
-  refine ⟨by rw [hsize]; exact h.size, fun i hi => ?_, h.before, fun i hi q hq => ?_,
+  refine ⟨by rw [hsize]; exact h.size, fun i hi => ?_, h.before, fun i hi hl q hq => ?_,
     fun i blk hi hb hbl => ?_, h.own.imp_right ?_, fun x hx' => ?_, hnd.2,
     fun x hx' => h.apart x (hsub x hx')⟩
   · have hi' := Nat.lt_of_lt_of_le hi h.size
     have hM : M.blocks[i]? = some M.blocks[i] := Array.getElem?_eq_getElem hi'
-    refine (hkeep i _ hM (by omega) fun hp => ?_).trans (hM.symm.trans (h.same i hi))
+    refine (hkeep i _ hM (by omega) fun hl hp => ?_).trans (hM.symm.trans (h.same i hi))
     have hs := h.same i hi
     rw [hM, Array.getElem?_eq_getElem hi] at hs
-    have := h.before i hi b (by rw [← Option.some.inj hs]; exact hp)
+    rw [Option.some.inj hs] at hl hp
+    have := h.before i hi hl b hp
     omega
-  · obtain ⟨blk0, h0, hp, -⟩ := hback i _ (Array.getElem?_eq_getElem hi)
+  · obtain ⟨blk0, h0, hp, hs⟩ := hback i _ (Array.getElem?_eq_getElem hi)
     rw [hsize]
-    exact h.parent_lt h0 (hp.symm.trans hq)
+    exact h.parent_lt h0 ((hs hl).1 ▸ hl) (hp.symm.trans hq)
   · obtain ⟨blk0, h0, -, hs⟩ := hback i blk hb
     obtain ⟨rfl, hib, hpb⟩ := hs hbl
     obtain ⟨g1, g2, g3⟩ := h.tree i blk hi h0 hbl

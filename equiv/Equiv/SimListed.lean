@@ -416,7 +416,7 @@ macro "sim_listed " h:ident url:ident s:ident &" short " hl:ident &" parent " ct
         refine Equiv.Sim.call_end ($rewrite _ (hS.statics $hst) _ (hS.tallocParent $hp) _ _ (hS.cstr h_c) _ (some _) (hS.cstr (by assumption)) (Nat.lt_of_le_of_lt hcl $hl)) (by sim_fuel_mono) rfl ?_
         rintro p M5 y - ⟨hG, hp, b, o, rfl, hb⟩
         have hsize := hS.world.size
-        replace hS := hS.grown rfl rfl hG
+        replace hS := hS.grown rfl hG
         sim_norm
         exact Equiv.Sim.leaf (Equiv.Round.done ⟨hS, y, rfl, .inr ⟨_, rfl, hp, _, _, rfl, by omega⟩⟩)
       · sim_flat [hn1]

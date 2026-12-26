@@ -60,7 +60,8 @@ theorem St.call_filled {m : Mem} [Quiet W m] {n al : Nat} {Q : Array MByte → P
   obtain ⟨hlt, hblk⟩ := Array.getElem?_eq_some_iff.mp hb
   obtain ⟨blk', -, he, hsz', hU'⟩ := unchanged_of_in hlt (by rw [hblk]; exact hsz) hU
   rw [hblk] at he
-  exact St.call (m := m) (hS.update hj (f := fun _ => blk') fun _ _ =>
+  exact St.call (m := m) (hS.update hj (f := fun _ => blk')
+    (fun b0 h0 => by cases hb.symm.trans h0; exact he) fun _ _ =>
     ⟨(congrArg Block.live he).trans hl, (congrArg Block.readonly he).trans hro,
       (congrArg Block.align he).trans hal, hsz', trivial⟩) hU'
 

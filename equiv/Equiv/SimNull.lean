@@ -51,7 +51,8 @@ theorem St.call_out_pair {Q Q' : Array MByte → Prop} {a : Agg} {s y : Aeneas.S
   obtain ⟨hlt, hblk⟩ := Array.getElem?_eq_some_iff.mp hb
   obtain ⟨blk', he, hsz', hU'⟩ := unchangedIn_of_pair hlt (by rw [hblk]; exact hsz) hU
   rw [hblk] at he
-  have hS1 := hS.update hi (s' := rawS 16 8) (f := fun _ => blk') fun _ _ =>
+  have hS1 := hS.update hi (s' := rawS 16 8) (f := fun _ => blk')
+    (fun b0 h0 => by cases hb.symm.trans h0; exact he) fun _ _ =>
     ⟨(congrArg Block.live he).trans hl, (congrArg Block.readonly he).trans hro,
       (congrArg Block.align he).trans hal, hsz', trivial⟩
   exact hS1.call_out (by rw [List.getElem?_set_ne hij]; exact hj) hU' hB hV ha

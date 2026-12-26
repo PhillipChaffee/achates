@@ -50,8 +50,8 @@ def TaGrownIn (m m' : Mem) (p q : Ptr) (rs : List (Ptr × Nat)) : Prop :=
     (∀ j : Nat, ApartAt (.obj i j) 1 p 16 → (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) →
       blk'.data[j]? = m.blocks[i].data[j]?) ∧
     (blk'.parent = m.blocks[i].parent ∨
-      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q) ∨
-      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j)) ∧
+      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q ∧ m.blocks[i].live = true) ∨
+      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j ∧ m.blocks[i].live = true)) ∧
   (∀ i (h : i < m'.blocks.size), (m.blocks.size ≤ i ∨ parentOf q = some i) →
     m'.blocks[i].live = true → m'.blocks[i].kind = .talloc)
 

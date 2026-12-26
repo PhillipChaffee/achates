@@ -76,15 +76,15 @@ theorem Begin.pristine (h : Begin m fr M) (hn : fr.length = n) :
 /-- Every block's parent is a block, as long as the function has called
 nothing. -/
 theorem St.parents (hS : St (Pristine m n) k fr M) (hm : ParentsIn m) : ParentsIn M := by
-  intro i hi q hq
+  intro i hi hl q hq
   have hW := hS.world
   by_cases h : i < m.blocks.size
   · have he : M.blocks[i] = m.blocks[i] := by
       have := hW.old i h
       rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem h] at this
       exact Option.some.inj this
-    rw [he] at hq
-    have := hm i h q hq
+    rw [he] at hq hl
+    have := hm i h hl q hq
     have := hW.size
     omega
   · rw [hW.bare i _ (by omega) (Array.getElem?_eq_getElem hi)] at hq

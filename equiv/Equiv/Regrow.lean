@@ -148,11 +148,6 @@ theorem grownWorld_kill (h : GrownWorld m M ctx rs) {b : Nat} (hb : m.blocks.siz
       exact absurd hl Bool.false_ne_true
     · exact h.2.2 i blk hi hbk hl
 
-theorem reparent_ne {b n : Nat} {blk : Block} (h : blk.parent ≠ some b) :
-    reparent b n blk = blk := by
-  unfold reparent
-  rw [if_neg (by simpa using h)]
-
 /-- `talloc_realloc_size` of an allocation the run made, which moves it: no
 block the memory held is its child (`ParentsIn`), and none the run made
 is. -/
@@ -170,9 +165,10 @@ theorem grownWorld_regrow (h : GrownWorld m M ctx rs) (hpar : ParentsIn m)
     show (regrown M.blocks b old n)[i]? = _
     rw [regrown_getElem?, if_neg (by omega), if_neg (by omega), hb1, Option.map_some,
       reparent_ne]
-    intro hc
+    intro hlc hc
+    rw [(block_same he1).1] at hlc
     rw [(block_same he1).2.2.2.2.1] at hc
-    have := hpar i hi b hc
+    have := hpar i hi hlc b hc
     omega
   · change (regrown M.blocks b old n)[i]? = _ at hbk
     rw [regrown_getElem?] at hbk
@@ -181,7 +177,7 @@ theorem grownWorld_regrow (h : GrownWorld m M ctx rs) (hpar : ParentsIn m)
       have hne : (moved old n).parent ≠ some b := by
         show old.parent ≠ some b
         rw [hold]; exact hbc
-      rw [reparent_ne hne]
+      rw [reparent_ne fun _ => hne]
       exact Or.inl ⟨rfl, hold⟩
     · split at hbk
       · obtain ⟨b1, -, rfl⟩ := Option.map_eq_some_iff.mp hbk
@@ -193,7 +189,7 @@ theorem grownWorld_regrow (h : GrownWorld m M ctx rs) (hpar : ParentsIn m)
           rcases hc with ⟨-, hp⟩ | ⟨-, hp⟩
           · rw [hp]; exact hbc
           · rw [hp]; exact nofun
-        rw [reparent_ne hne]
+        rw [reparent_ne fun _ => hne]
         exact hc
 
 /-- The end of a call with two locals: its frame, from one over the memory
@@ -314,7 +310,8 @@ theorem grownWorld_leaf (h : GrownWorld m M ctx rs) (hpar : ParentsIn m)
     rw [Array.getElem?_eq_getElem hi] at hb1
     obtain rfl := Option.some.inj hb1
     rw [(block_same he).2.2.2.2.1] at hq
-    have := hpar i hi' q hq
+    rw [(block_same he).1] at hl
+    have := hpar i hi' hl q hq
     exact ⟨by omega, by omega⟩
   · rcases h.2.2 i _ (by omega) (Array.getElem?_eq_getElem hi) hl with ⟨-, hp⟩ | ⟨⟨hst, -, -⟩, -⟩
     · rw [hp] at hq
@@ -328,8 +325,9 @@ end
 /-- A new block with no parent leaves every parent in the memory. -/
 theorem parentsIn_push {m : Mem} (h : ParentsIn m) (blk : Block) (hp : blk.parent = none) :
     ParentsIn { m with blocks := m.blocks.push blk } := by
-  intro i hi q hq
+  intro i hi hl q hq
   have hi' : i < (m.blocks.push blk).size := hi
+  have hl' : ((m.blocks.push blk)[i]'hi').live = true := hl
   have hq' : ((m.blocks.push blk)[i]'hi').parent = some q := hq
   have hb : (m.blocks.push blk)[i]? = some ((m.blocks.push blk)[i]'hi') :=
     Array.getElem?_eq_getElem hi'
@@ -340,8 +338,8 @@ theorem parentsIn_push {m : Mem} (h : ParentsIn m) (blk : Block) (hp : blk.paren
   · rw [← Option.some.inj hb, hp] at hq'
     cases hq'
   · obtain ⟨hlt, he⟩ := Array.getElem?_eq_some_iff.mp hb
-    rw [← he] at hq'
-    have := h i hlt q hq'
+    rw [← he] at hq' hl'
+    have := h i hlt hl' q hq'
     omega
 
 end Equiv
@@ -587,7 +585,7 @@ theorem loop_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
         exact hbig
       · rw [reparent_dtor]
         exact hd1
-      · rw [reparent_ne hne]
+      · rw [reparent_ne fun _ => hne]
         exact hp1
       · rw [reparent_data, moved_size]
     · -- Any other error: the C side frees the buffer and returns NULL.

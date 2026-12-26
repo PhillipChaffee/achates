@@ -184,7 +184,7 @@ theorem Parts.tree (h : Parts m n c q d M) (hm : ParentsIn m) {i : Nat} (hi : In
           exact ha
     by_cases h3 : i < m.blocks.size
     · rw [h.old i h3, Array.getElem?_eq_getElem h3] at hb
-      have := hm i h3 j ((congrArg Block.parent (Option.some.inj hb)).trans hp)
+      have := hm i h3 ((congrArg Block.live (Option.some.inj hb)).trans hl) j ((congrArg Block.parent (Option.some.inj hb)).trans hp)
       omega
     by_cases h4 : i < m.blocks.size + n
     · have := h.bare (i - m.blocks.size) blk (by omega)
@@ -304,11 +304,11 @@ theorem St.parts_grow (hS : St (Parts m n c q d) m.blocks.size fr M) (hn : fr.le
       rw [hpar]
       simp only [ne_eq, Option.some.injEq]
       omega
-    have hsame : ∀ i b1, i ≠ a → M.blocks[i]? = some b1 → b1.parent ≠ some a →
+    have hsame : ∀ i b1, i ≠ a → M.blocks[i]? = some b1 → (b1.live = true → b1.parent ≠ some a) →
         (regrown M.blocks a blk size.toNat)[i]? = some b1 := fun i b1 hi hb1 hp => by
       have := (Array.getElem?_eq_some_iff.mp hb1).1
       rw [regrown_getElem?, ite_eq_right (by omega), ite_eq_right (Ne.symm hi), hb1, Option.map_some,
-        Tree.reparent_other _ _ _ hp]
+        reparent_ne hp]
     refine ⟨_, _, run_ta_realloc_obj hb hl hk size (by omega) h2 (by omega), fun loc =>
       run_ta_dbg_set_loc (.inr ⟨_, _, rfl, hnew, rfl, rfl⟩) loc, (moved blk size.toNat).data, ?_,
       moved_size _ _, fun j hj => ?_⟩
@@ -317,17 +317,17 @@ theorem St.parts_grow (hS : St (Parts m n c q d) m.blocks.size fr M) (hn : fr.le
         have hjb : M.blocks[m.blocks.size + j]? = some M.blocks[m.blocks.size + j] :=
           Array.getElem?_eq_getElem (by omega)
         rw [hjb]
-        exact hsame _ _ (by omega) hjb (by rw [hW.bare j _ hj hjb]; exact nofun)
+        exact hsame _ _ (by omega) hjb (fun _ => by rw [hW.bare j _ hj hjb]; exact nofun)
       refine hS.parts_to hn ?_ hloc
       refine ⟨by simp only [regrown_size]; omega, fun i hi => ?_,
         fun j blk hj hb => hW.bare j blk hj ((hloc j hj).symm.trans hb), hW.later,
-        ⟨cb, hsame c cb (Ne.symm hac) hcb (by rw [hcp]; exact nofun), hcl, hck, hcp, hcd⟩,
+        ⟨cb, hsame c cb (Ne.symm hac) hcb (fun _ => by rw [hcp]; exact nofun), hcl, hck, hcp, hcd⟩,
         .inr ⟨_, _, rfl, hsz, by omega, hnew, rfl, rfl, rfl, rfl, hpar, hdt, rfl⟩,
         fun i b1 hi hb1 h3 h4 => ?_⟩
       · have ho := hW.old i hi
         rw [Array.getElem?_eq_getElem hi]
-        refine hsame i _ (by omega) (ho.trans (Array.getElem?_eq_getElem hi)) fun hp => ?_
-        have := hm i hi a hp
+        refine hsame i _ (by omega) (ho.trans (Array.getElem?_eq_getElem hi)) fun hl' hp => ?_
+        have := hm i hi hl' a hp
         omega
       · have hi' := (Array.getElem?_eq_some_iff.mp hb1).1
         simp only [regrown_size] at hi'

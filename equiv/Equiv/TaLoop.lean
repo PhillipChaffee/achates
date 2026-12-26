@@ -166,7 +166,7 @@ theorem staticsReady_taGrown {init : M Unit} {m m' : Mem} {p q : Ptr} {v : List 
   congr 1
   rw [e0] at l r a k d x par
   have hpar : blk'.parent = m0.blocks[i].parent := by
-    rcases par with h | ⟨hsm, h⟩ | ⟨j, h, -⟩
+    rcases par with h | ⟨hsm, h, -⟩ | ⟨j, h, -⟩
     · exact h
     · rw [hp0] at h; rw [← h] at hsm; cases hsm
     · rw [hp0] at h; cases h

@@ -32,7 +32,7 @@ theorem St.store_old (hS : St (Still C n) k fr M) (hk : k = C.blocks.size)
   have hz := hw.size
   have e : C.blocks[b]? = some C.blocks[b] := Array.getElem?_eq_getElem hb
   refine ⟨⟨by simpa using hz, fun i hi => ?_, fun i blk hi hg => ?_, hw.dead⟩, fun j s hj => ?_,
-    fun M' j f hj h => ?_⟩
+    fun M' j f hj _ h => ?_⟩
   · rw [wr_size] at hi
     rw [wr_getElem?, wr_getElem?, hw.old i hi]
   · rw [wr_size] at hi

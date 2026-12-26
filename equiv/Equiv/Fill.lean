@@ -306,7 +306,7 @@ theorem fill_taLeaf (hU : Unchanged (fillMem m a v cap par) m') (hP : ParentsIn 
       have h' := Loop.unchanged_get hU (by rw [fillMem_old h1, hm])
       rw [Array.getElem?_eq_getElem hi] at h'
       rw [Option.some.inj h'] at hl hk hq
-      have := hP i h1 q hq
+      have := hP i h1 hl q hq
       omega
     · by_cases h2 : i < m.blocks.size + 3
       · by_cases h3 : i = m.blocks.size + 1 + 1
@@ -333,7 +333,7 @@ theorem fill_taLeaf (hU : Unchanged (fillMem m a v cap par) m') (hP : ParentsIn 
       have h' := Loop.unchanged_get hU (by rw [fillMem_old h1, hm])
       rw [Array.getElem?_eq_getElem hi] at h'
       rw [Option.some.inj h'] at hl hk hq
-      have := hP i h1 _ hq
+      have := hP i h1 hl _ hq
       omega
     · by_cases h2 : i < m.blocks.size + 3
       · by_cases h3 : i = m.blocks.size + 1 + 1

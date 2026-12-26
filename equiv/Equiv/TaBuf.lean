@@ -109,8 +109,8 @@ def TaGrown (m m' : Mem) (p q : Ptr) : Prop :=
     blk'.dtor = m.blocks[i].dtor ∧ blk'.data.size = m.blocks[i].data.size ∧
     (∀ j : Nat, ApartAt (.obj i j) 1 p 16 → blk'.data[j]? = m.blocks[i].data[j]?) ∧
     (blk'.parent = m.blocks[i].parent ∨
-      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q) ∨
-      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j)) ∧
+      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q ∧ m.blocks[i].live = true) ∨
+      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j ∧ m.blocks[i].live = true)) ∧
   (∀ i (h : i < m'.blocks.size), (m.blocks.size ≤ i ∨ parentOf q = some i) →
     m'.blocks[i].live = true → m'.blocks[i].kind = .talloc)
 
@@ -129,10 +129,10 @@ theorem run_ta_get_size_obj {m : Mem} {b : Nat} {blk : Block} (hb : m.blocks[b]?
 
 /-! ## `talloc_realloc_size` -/
 
-/-- What `talloc_realloc_size` does to a block whose parent was the block
-`b` that moved to `n`: its parent is now `n`. -/
+/-- What `talloc_realloc_size` does to a live block whose parent was the
+block `b` that moved to `n`: its parent is now `n`. -/
 def reparent (b n : Nat) (blk : Block) : Block :=
-  if blk.parent == some b then { blk with parent := some n } else blk
+  if blk.live && blk.parent == some b then { blk with parent := some n } else blk
 
 theorem run_ta_realloc_null {m : Mem} {ctx : Ptr} (h : TallocParent m ctx) (size : U64)
     (h0 : size.toNat ≠ 0) (hs : size.toNat < Mem.allocLimit) :
@@ -208,6 +208,14 @@ theorem run_ta_realloc_obj {m : Mem} {ctx : Ptr} {b : Nat} {old : Block}
   unfold reparent; split <;> rfl
 @[equiv_mem] theorem reparent_dtor (b n : Nat) (blk : Block) : (reparent b n blk).dtor = blk.dtor := by
   unfold reparent; split <;> rfl
+
+/-- The move leaves a block that is no child of `b`, and a dead one. -/
+theorem reparent_ne {b n : Nat} {blk : Block} (h : blk.live = true → blk.parent ≠ some b) :
+    reparent b n blk = blk := by
+  unfold reparent
+  rw [if_neg]
+  rw [Bool.and_eq_true, beq_iff_eq]
+  exact fun hc => h hc.1 hc.2
 
 @[equiv_mem] theorem moved_live (old : Block) (size : Nat) : (moved old size).live = true := rfl
 @[equiv_mem] theorem moved_kind (old : Block) (size : Nat) : (moved old size).kind = .talloc := rfl
@@ -318,7 +326,8 @@ def TaKeeps (p q : Ptr) (i : Nat) (blk blk' : Block) : Prop :=
   blk'.live = blk.live ∧ blk'.readonly = blk.readonly ∧ blk'.align = blk.align ∧
     blk'.kind = blk.kind ∧ blk'.dtor = blk.dtor ∧ blk'.data.size = blk.data.size ∧
     (∀ j : Nat, ApartAt (.obj i j) 1 p 16 → blk'.data[j]? = blk.data[j]?) ∧
-    (blk'.parent = blk.parent ∨ ((parentOf q).isSome ∧ blk.parent = parentOf q))
+    (blk'.parent = blk.parent ∨
+      ((parentOf q).isSome ∧ blk.parent = parentOf q ∧ blk.live = true))
 
 theorem taKeeps_refl (p q : Ptr) (i : Nat) (blk : Block) : TaKeeps p q i blk blk :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl, .inl rfl⟩
@@ -524,10 +533,11 @@ theorem tafr_regrown {p q : Ptr} {bs0 bs : Array Block} {k : Nat} {L : List Nat}
       unfold reparent
       split
       · rename_i hp
-        have hp' : blk'.parent = some b := by simpa using hp
+        rw [Bool.and_eq_true, beq_iff_eq] at hp
+        obtain ⟨hlv, hp'⟩ := hp
         right
         rcases e8 with e8 | e8
-        · exact ⟨by rw [hq]; rfl, by rw [← e8, hp', hq]⟩
+        · exact ⟨by rw [hq]; rfl, by rw [← e8, hp', hq], e1 ▸ hlv⟩
         · exact e8
       · exact e8
   · have hlt := lt_of_liveAt h
@@ -623,16 +633,16 @@ theorem taGrown_trans {m m1 m2 : Mem} {p q q1 : Ptr} (h1 : TaGrown m m1 p q)
     refine ⟨b2, hb2, l2.trans l1, r2.trans r1, a2.trans a1, k2.trans k1, d2.trans d1,
       s2.trans s1, fun j hj => (x2 j hj).trans (x1 j hj), ?_⟩
     rcases p1 with p1 | p1 | p1
-    · rcases p2 with p2 | ⟨hsm, p2⟩ | ⟨j, p2, hj⟩
+    · rcases p2 with p2 | ⟨hsm, p2, hlv⟩ | ⟨j, p2, hj, hlv⟩
       · exact .inl (p2.trans p1)
       · cases hq1' : parentOf q1 with
         | none => rw [hq1'] at hsm; cases hsm
         | some j =>
           rw [hq1'] at p2
           rcases hfr j hq1' with h | h
-          · exact .inr (.inl ⟨by rw [h]; rfl, by rw [← p1, p2, h]⟩)
-          · exact .inr (.inr ⟨j, by rw [← p1, p2], h⟩)
-      · exact .inr (.inr ⟨j, by rw [← p1, p2], by omega⟩)
+          · exact .inr (.inl ⟨by rw [h]; rfl, by rw [← p1, p2, h], l1 ▸ hlv⟩)
+          · exact .inr (.inr ⟨j, by rw [← p1, p2], h, l1 ▸ hlv⟩)
+      · exact .inr (.inr ⟨j, by rw [← p1, p2], by omega, l1 ▸ hlv⟩)
     · exact .inr (.inl p1)
     · exact .inr (.inr p1)
   · by_cases hi1 : m1.blocks.size ≤ i

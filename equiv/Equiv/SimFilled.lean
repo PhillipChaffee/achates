@@ -45,7 +45,7 @@ theorem St.new_block {ctx : Ptr} (hS : St (World (Kin par) m n) m.blocks.size fr
       TallocParent M' (.obj b 0) ∧ m.blocks.size + n ≤ b ∧
       St (Filled par m n b size.toNat []) m.blocks.size fr M' := by
   refine ⟨_, _, run_ta_alloc_size (hS.tallocParent hp) size hs, ?_, ?_, ⟨⟨⟨?_, ?_, ?_, ?_⟩,
-    hS.world.size, ?_⟩, ?_, fun M' j f hj hW => hW.modify (hn ▸ hj) f⟩⟩
+    hS.world.size, ?_⟩, ?_, fun M' j f hj _ hW => hW.modify (hn ▸ hj) f⟩⟩
   · exact tallocParent_obj (by simp) (by simp) (by simp)
   · have := hS.world.size
     omega
@@ -84,7 +84,7 @@ theorem St.put (hS : St (Filled par m n b cap w) m.blocks.size fr M) (hn : fr.le
       show (w.length : Int) + 1 ≤ _
       omega) hro (.inl (Nat.le_refl _))
   refine ⟨_, hrun, ⟨⟨⟨?_, ?_, ?_, hS.world.world.dead⟩, hp, ?_⟩, ?_,
-    fun M' j f hj hW => hW.modify (hn ▸ hj) f⟩⟩
+    fun M' j f hj _ hW => hW.modify (hn ▸ hj) f⟩⟩
   · simpa only [Array.size_modify] using hS.world.world.size
   · intro i hi
     simp only [Array.getElem?_modify, ite_eq_right (show ¬ b = i by omega)]
@@ -129,7 +129,7 @@ returns. -/
 theorem St.filled_str {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     (hS : St (Filled par m n b cap (v.val ++ [⟨0⟩])) m.blocks.size fr M) (hn : fr.length = n) :
     St (World (Kin par) m n) m.blocks.size fr M ∧ IsCStr M (.obj b 0) v.slice := by
-  refine ⟨⟨hS.world.world, hS.slots, fun M' j f hj hW => hW.modify (hn ▸ hj) f⟩, ?_⟩
+  refine ⟨⟨hS.world.world, hS.slots, fun M' j f hj _ hW => hW.modify (hn ▸ hj) f⟩, ?_⟩
   obtain ⟨blk, hb, hl, -, -, hd⟩ := hS.world.buf
   refine ⟨b, 0, blk, rfl, hb, hl, Int.le_refl _, ?_, fun i hi => ?_⟩
   · have h1 := hd v.val.length (by simp)

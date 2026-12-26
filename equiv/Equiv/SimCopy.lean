@@ -35,23 +35,6 @@ def strS (bs : List Aeneas.Std.U8) : Slot := fun blk =>
 abbrev Copied (m : Mem) (bs : List Aeneas.Std.U8) (M : Mem) : Prop :=
   St (Still m 1) m.blocks.size [strS bs] M
 
-/-- Every live block's parent, if it has one, is a block the memory
-holds. -/
-def LiveParents (m : Mem) : Prop :=
-  ∀ i (h : i < m.blocks.size), m.blocks[i].live = true →
-    ∀ q, m.blocks[i].parent = some q → q < m.blocks.size
-
-theorem ParentsIn.live {m M : Mem} (h : ParentsIn m) (hU : Unchanged m M) : LiveParents M := by
-  obtain ⟨h1, h2, h3⟩ := hU
-  intro i hi hl q hq
-  by_cases hm : i < m.blocks.size
-  · have h4 := h2 i hm
-    rw [Array.getElem?_eq_getElem hi] at h4
-    rw [Option.some.inj h4] at hq
-    exact Nat.lt_of_lt_of_le (h i hm q hq) h1
-  · rw [h3 i hi (by omega)] at hl
-    cases hl
-
 /-- A block pushed onto the caller's memory, as the function's own. -/
 theorem copied_push {m : Mem} {blk : Block} {bs : List Aeneas.Std.U8} (h : strS bs blk) :
     Copied m bs { m with blocks := m.blocks.push blk } := by
@@ -158,7 +141,7 @@ theorem Copied.store (hS : Copied m bs M) {i : Nat} (hi : i < bs.length) (v : I8
   · rw [ite_eq_right (by omega), ite_eq_right h]
 
 /-- `ta_free (p)` for the copy `p`. -/
-theorem Copied.free (hS : Copied m bs M) (hp : LiveParents m) :
+theorem Copied.free (hS : Copied m bs M) (hp : ParentsIn m) :
     ∃ M', (Talloc.ta_free (.obj m.blocks.size 0)).run M = .ok ((), M') ∧ Unchanged m M' := by
   obtain ⟨blk, hb, hl, -, hk, hdt, hpar, -⟩ := hS.slots 0 _ rfl
   rw [Nat.add_zero] at hb
@@ -446,7 +429,7 @@ macro "sim_mkdirs " h:ident s:ident &" short " hl:ident &" parents " hp:ident
       exact ⟨_, rfl, hU⟩
     clear hc hq
     replace hcs := Equiv.Region.still hU hcs
-    have hlive := ($hp).live hU
+    have hlive := ($hp).unchanged hU
     unfold Equiv.allocBound at hlen
     refine Equiv.Sim.step_ex (Equiv.run_ta_xstrdup hcs hcc
       (by unfold Achates.Mem.allocLimit; omega)) (fun M hS => ?_)

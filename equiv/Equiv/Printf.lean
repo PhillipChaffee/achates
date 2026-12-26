@@ -86,7 +86,7 @@ theorem taGrown_frame_get {m mc : Mem} {fr : List Block} {p q : Ptr}
       omega
     | _ => simp [ApartAt]
   have hparent : blk'.parent = blk.parent := by
-    rcases par with h | ⟨hs, h⟩ | ⟨i, h, -⟩
+    rcases par with h | ⟨hs, h, -⟩ | ⟨i, h, -⟩
     · exact h
     · rw [hpar] at h; rw [← h] at hs; cases hs
     · rw [hpar] at h; cases h
@@ -1226,7 +1226,7 @@ theorem taGrown_get_same {B mc : Mem} {p q : Ptr} (hg : TaGrown B mc p q) {i : N
       exact hp po (by rw [h])
     | _ => simp [ApartAt]
   have hparent : blk'.parent = blk.parent := by
-    rcases par with h | ⟨hs, h⟩ | ⟨j, h, -⟩
+    rcases par with h | ⟨hs, h, -⟩ | ⟨j, h, -⟩
     · exact h
     · rw [hpar] at h; rw [← h] at hs; cases hs
     · rw [hpar] at h; cases h

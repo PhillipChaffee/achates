@@ -1162,7 +1162,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     `bstr_decode_hex`, `bstrdup`, `bstrdup0`, `bstrto0`, `col_dup`,
     `mp_icy_new` must prove again; every module imports `Alloc.lean`,
     so every key changes); (2) a `ParentsIn` for live blocks only,
-    because no frame speaks of a dead block's parent; (3) the results
+    because no frame speaks of a dead block's parent (done in the urls
+    round); (3) the results
     of `bstrdup`, `bstrdup0` and `bstrto0` stated as new blocks at
     offset 0 in the caller's file (`blocks::with_block`), and
     `bstr_decode_hex`'s in its own statement (its proof is near 3 GB
@@ -1960,8 +1961,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `docs/research/contract-check/lavf_list_check.c` checks) and
   `src/equiv/strlist.rs` (a list the C side reads against the port's
   `&[Vec<u8>]`; a NULL list is not covered). `ParentsIn`
-  (`Equiv/Parents.lean`, `src/equiv/parents.rs`) speaks of every block,
-  live or freed, and a theorem assumes it where its function frees,
+  (`Equiv/Parents.lean`, `src/equiv/parents.rs`) speaks of every live
+  block, and a theorem assumes it where its function frees,
   calls by name one that frees a local it made, or has the frame
   `Made`. The rules miss a caller that makes a block and frees it
   through a callee that reads it from memory (a ring replaced twice in

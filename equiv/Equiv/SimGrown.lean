@@ -1,5 +1,5 @@
 import Equiv.LoopFrame
-import Equiv.SimGrow
+import Equiv.SimHandOn
 import Equiv.SimTextCopy
 import Equiv.NullView
 import Equiv.LocalSlot
@@ -10,9 +10,9 @@ import Equiv.LocalSlot
 `mp_file_url_to_filename` takes the scheme off a URL, compares it, and
 returns a new string that a callee made of the rest. The function's own
 memory is its locals; every other block past its caller's is one that a
-callee made under the caller's talloc context. So its world is
-`World (Kin par)` (`Equiv/SimGrow.lean`) with no buffer: `St.grown` is a
-callee that allocates, `St.pop_grown` the function's end.
+callee made under the caller's talloc context. So its world is `Making par`
+(`Equiv/SimHandOn.lean`): `St.grown` is a callee that allocates,
+`St.pop_grown` the function's end.
 
 Two facts the callees' theorems do not say:
 
@@ -65,7 +65,8 @@ theorem Begin.blank (h : Begin m fr M) {j : Nat} (hj : fr.length = j) {n al : Na
     ∃ M', (Mem.alloca n al).run M = .ok (.obj (m.blocks.size + j) 0, M') ∧
       Begin m (fr ++ [slotS n al Blank]) M' := by
   subst hj
-  refine ⟨_, by rw [s_alloca n al M hn, h.size], ?_, fun i hi => ?_, fun i s hs => ?_⟩
+  refine ⟨_, by rw [s_alloca n al M hn, h.size], ?_, fun i hi => ?_, fun i s hs => ?_,
+    fun i blk hi hb => ?_⟩
   · simp only [Array.size_push, List.length_append, List.length_singleton, h.size]
     omega
   · simp only [Array.getElem?_push, h.size,
@@ -85,6 +86,11 @@ theorem Begin.blank (h : Begin m fr M) {j : Nat} (hj : fr.length = j) {n al : Na
       cases hs
       rw [ite_eq_left rfl]
       exact ⟨_, rfl, rfl, rfl, rfl, by simp, blank_undef n⟩
+  · simp only [Array.getElem?_push] at hb
+    split at hb
+    · cases hb
+      rfl
+    · exact h.bare i blk hi hb
 
 /-- A `struct` stored in a local that holds nothing: every view of the
 memory is one still. -/
@@ -93,7 +99,7 @@ theorem St.fill {v : Agg} (hS : St W k fr M) (hj : fr[j]? = some (slotS 16 8 Bla
     ∃ M', (Mem.storeAgg (.obj (k + j) 0) v 8).run M = .ok ((), M') ∧
       St W k (fr.set j (aggS v)) M' ∧ ∀ p bs, Region M p bs → Region M' p bs := by
   refine ⟨_, s_storeBytes (hS.access hj (le_refl _) (by rw [hv]; decide) (Or.inr ⟨rfl, rfl⟩)),
-    hS.update hj fun blk hs => ?_, fun p bs h => ?_⟩
+    hS.update hj (fun _ _ => rfl) fun blk hs => ?_, fun p bs h => ?_⟩
   · obtain ⟨hl, hro, hal, hsz, h⟩ := hs
     exact ⟨hl, hro, hal, (size_write _ _ _).trans hsz,
       Loop.write_all _ v.bytes (by rw [hv, hsz])⟩
@@ -134,7 +140,8 @@ theorem St.call_left {m : Mem} [Quiet W m] {Q : Array MByte → Prop}
     rw [← hby]
     simp only [bytesAt, blockOf, hb', Option.getD_some]
     exact (extract_all _ _ hsz').symm
-  refine ⟨v, St.call (m := m) (hS.update hj (f := fun _ => blk') fun blk0 hs0 => ?_) hU', hv⟩
+  refine ⟨v, St.call (m := m) (hS.update hj (f := fun _ => blk')
+    (fun b0 h0 => by cases hb.symm.trans h0; exact he) fun blk0 hs0 => ?_) hU', hv⟩
   refine ⟨?_, ?_, ?_, hsz', hdata⟩
   · exact (congrArg Block.live he).trans hl
   · exact (congrArg Block.readonly he).trans hro
@@ -144,36 +151,15 @@ theorem St.call_left {m : Mem} [Quiet W m] {Q : Array MByte → Prop}
 
 /-- The state of a function whose callees may allocate under `par`. -/
 theorem St.kin (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
-    (par : Option Nat) : St (World (Kin par) m n) m.blocks.size fr M := by
+    (par : Option Nat) : St (Making par m n) m.blocks.size fr M := by
   have hd : ∀ blk : Block, blk.live = false → Kin par blk := fun _ h h' => by
     rw [h] at h'
     cases h'
   exact ⟨⟨hS.world.size, hS.world.old, fun i blk hi hb => hd _ (hS.world.past i blk hi hb), hd⟩,
-    hS.slots, fun _ _ f hj hW => hW.modify (hn ▸ hj) f⟩
-
-/-- A callee that allocated under the caller's context. -/
-theorem St.grown {ctx : Ptr} (hS : St (World (Kin par) m n) m.blocks.size fr M)
-    (hn : fr.length = n) (hc : parentOf ctx = par) (hG : Grown M M' ctx) :
-    St (World (Kin par) m n) m.blocks.size fr M' := by
-  obtain ⟨h1, h2, h3⟩ := hG
-  have hold : ∀ i blk, M.blocks[i]? = some blk → M'.blocks[i]? = some blk := fun i blk hb => by
-    obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-    exact h2 i hlt
-  have hsz := hS.world.size
-  refine ⟨⟨by omega, fun i hi => ?_, fun i blk hi hb => ?_, hS.world.dead⟩, fun j s hj => ?_,
-    hS.keep⟩
-  · have hlt : i < M.blocks.size := by omega
-    rw [h2 i hlt, ← hS.world.old i hi, Array.getElem?_eq_getElem hlt]
-  · by_cases hlt : i < M.blocks.size
-    · refine hS.world.past i blk hi ?_
-      rw [Array.getElem?_eq_getElem hlt, ← h2 i hlt, hb]
-    · obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-      exact fun hl => hc ▸ h3 i hlt' (by omega) hl
-  · obtain ⟨blk, hb, hs⟩ := hS.slots j s hj
-    exact ⟨blk, hold _ _ hb, hs⟩
+    hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
 
 /-- The function's locals end: what is left is what its callees made. -/
-theorem St.pop_grown {ctx : Ptr} (hS : St (World (Kin par) m n) m.blocks.size fr M)
+theorem St.pop_grown {ctx : Ptr} (hS : St (Making par m n) m.blocks.size fr M)
     (hc : parentOf ctx = par) :
     ∃ M', (Mem.popFrame (localsOf m.blocks.size n)).run M = .ok ((), M') ∧ Grown m M' ctx ∧
       ∀ b o bs, m.blocks.size + n ≤ b → Region M (.obj b o) bs → Region M' (.obj b o) bs := by
@@ -206,7 +192,7 @@ theorem St.left_grown {ps : List Ptr} {p ctx : Ptr} {M0 : Mem}
     {r : Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8))}
     {y : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
     {R : Ptr → Mem → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) → Prop}
-    (hS : St (World (Kin par) m n) m.blocks.size fr M)
+    (hS : St (Making par m n) m.blocks.size fr M)
     (hps : ps = localsOf m.blocks.size n) (hr : r = .ok y) (hc : parentOf ctx = par)
     (h0 : m.blocks.size + n ≤ M0.blocks.size) (hp : NewOrNull M0 p)
     (hy : OptCStr M p (y.map (·.val)))
@@ -232,7 +218,8 @@ theorem St.call_raw {m : Mem} [Quiet W m] {Q : Array MByte → Prop}
   obtain ⟨hlt, hblk⟩ := Array.getElem?_eq_some_iff.mp hb
   obtain ⟨blk', -, he, hsz', hU'⟩ := unchanged_of_in hlt (by rw [hblk]; exact hsz) hU
   rw [hblk] at he
-  exact St.call (m := m) (hS.update hj (f := fun _ => blk') fun _ _ =>
+  exact St.call (m := m) (hS.update hj (f := fun _ => blk')
+    (fun b0 h0 => by cases hb.symm.trans h0; exact he) fun _ _ =>
     ⟨(congrArg Block.live he).trans hl, (congrArg Block.readonly he).trans hro,
       (congrArg Block.align he).trans hal, hsz', trivial⟩) hU'
 
@@ -508,7 +495,7 @@ macro "sim_text_rest " h:ident s:ident &" short " hl:ident &" parent " ctx:ident
       (show $len s = rmpv_misc.clib.strlen_loop s 0#usize by with_unfolding_all rfl).trans (Equiv.Loop.strlen_loop_cnt s)
     sim_port [hlen, $cut:ident, Equiv.vec_deref_mk, hcut, Equiv.to_vec_u8]
     sim_norm
-    exact Equiv.Sim.leaf ((hS.grown rfl rfl (hG.rewritten hU6 hb)).left_grown rfl rfl rfl hsize (.inr hn) (hw.content hc2)
+    exact Equiv.Sim.leaf ((hS.grown rfl (hG.rewritten hU6 hb)).left_grown rfl rfl rfl hsize (.inr hn) (hw.content hc2)
       (fun _ hG hy hn => by first | exact ⟨hG, hy⟩ | exact ⟨hG, hy, hn⟩))))
 
 open Lean in
@@ -541,13 +528,13 @@ macro "sim_text_either " h:ident v:ident s:ident &" short " hl:ident &" parent "
     · sim_steps
       refine Equiv.Sim.call_end ($rest _ (hS.statics $hst) _ (hS.tallocParent $hp) _ _ (hS.bstr $h) $hl _ (by assumption)) (by sim_fuel_mono) rfl ?_
       rintro p M3 y - ⟨hG, hy, hn⟩
-      exact Equiv.Sim.leaf ((hS.grown rfl rfl hG).left_grown rfl rfl rfl hsize hn hy
+      exact Equiv.Sim.leaf ((hS.grown rfl hG).left_grown rfl rfl rfl hsize hn hy
         (fun _ hG hy hn => by first | exact ⟨hG, hy⟩ | exact ⟨hG, hy, hn⟩))
     · sim_steps
       sim_port []
       refine Equiv.Sim.call ($copy _ (hS.statics $hst) _ (hS.tallocParent $hp) _ _ (hS.bstr $h) $hl) (by sim_fuel_mono) ?_
       rintro p M3 y - ⟨hG, hy, hn⟩
-      exact Equiv.Sim.leaf ((hS.grown rfl rfl hG).left_grown (y := some y) rfl rfl rfl hsize (.inr hn) hy
+      exact Equiv.Sim.leaf ((hS.grown rfl hG).left_grown (y := some y) rfl rfl rfl hsize (.inr hn) hy
         (fun _ hG hy hn => by first | exact ⟨hG, hy⟩ | exact ⟨hG, hy, hn⟩))))
 
 end Equiv
