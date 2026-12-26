@@ -2,14 +2,14 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "add_indent": {
-      "key": "3f2ac6a0885b070c844a619fc12d356f1ab3235c81cdf719e3c90580c370a562",
+      "key": "667e1b0b44d01ecf4fa01eb8174220d3c82f4b68c717e583cccc02decd9bee92",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2215346,
-          "seconds": 170.4,
+          "seconds": 171.6,
           "result": "proved"
         }
       ],
@@ -86,28 +86,28 @@
       "axioms": "'Equiv.Gen.bstr_decode_hex' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_partial_utf8": {
-      "key": "d4c8b1ebf7d32af912d562b86a1994b36e73ddc7a181a071e9ac46d4540e1088",
+      "key": "cfac682fdbbf0da967f037bca30267a4100a4981558e53d66b797b85bb365415",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2122075,
-          "seconds": 154.7,
+          "heartbeats": 2122077,
+          "seconds": 162.1,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.bstr_decode_partial_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_utf8": {
-      "key": "6de28b94c38d2c1281e45a2d3f24b68b716a9ad08abee630ea1939452b340033",
+      "key": "02aa2d4b6688c6d783bef4b6d5e2023b9c4fd66a65a5f4829989f13d9b75c00c",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2207311,
-          "seconds": 173.0,
+          "heartbeats": 2207313,
+          "seconds": 145.3,
           "result": "proved"
         }
       ],
@@ -240,14 +240,14 @@
       "axioms": "'Equiv.Gen.bstr_find0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_find_in_list0": {
-      "key": "02fae6cf7e00d0e41cb0f6894820bca9b94aab0df4c6bba8ad3f9a6bd70738a2",
+      "key": "9a368930ae7c22df442fedf395da1bb6758804c6b5024d5a2086d9a878f083dd",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1393552,
-          "seconds": 121.5,
+          "heartbeats": 1393553,
+          "seconds": 101.4,
           "result": "proved"
         }
       ],
@@ -366,14 +366,14 @@
       "axioms": "'Equiv.Gen.bstr_split_tok' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_split_utf8": {
-      "key": "92e4e1aefb2941508081f5cf69957da167ba2182f2ed2af20c9e911acd096dda",
+      "key": "90cc8e0f9307dd26812cd130e0e275f9f2cb1c7f3dd3c381afc8f7457946bcf1",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2585165,
-          "seconds": 182.7,
+          "heartbeats": 2585159,
+          "seconds": 170.8,
           "result": "proved"
         }
       ],
@@ -450,28 +450,28 @@
       "axioms": "'Equiv.Gen.bstr_strip_linebreaks' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_validate_utf8": {
-      "key": "cd43b3c1adf6c7a5e20a7077af22ccc728f1e60c19fddc40ac13ac99d44f3b7b",
+      "key": "b599ae84640900b40cd0fa7d9d00f0fe91956a25c3034aa988dcca3a6e0e114b",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2279559,
-          "seconds": 179.3,
+          "heartbeats": 2279558,
+          "seconds": 156.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.bstr_validate_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_xappend": {
-      "key": "912abec7c10268cda97ba404f1d56f7077c751c16902a5a84a58e5412547384d",
+      "key": "b6dbefe84b9e589602ed309f328f59290ed04159f2eeb3962283cc2e86c9652a",
       "proved": 10,
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 1894225,
-          "seconds": 135.0,
+          "heartbeats": 1894224,
+          "seconds": 139.9,
           "result": "proved"
         }
       ],
@@ -800,14 +800,14 @@
       "axioms": "'Equiv.Gen.mp_append_escaped_string' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "0d3acd9119e0e5f4bcc7ba1104f58588c92dc074adccf5a15c0dba0ce56906c3",
+      "key": "d8c9ba3f0473de6e6f34e3576deee2239d98440f10c0880857e55982601103ca",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2011365,
-          "seconds": 131.0,
+          "seconds": 135.4,
           "result": "proved"
         }
       ],
@@ -842,14 +842,14 @@
       "axioms": "'Equiv.Gen.mp_basename_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_charset_is_utf16": {
-      "key": "3bee4c388799f639520977d944df787c8aea97c25d4026db4a78761c96614087",
+      "key": "7f11cfc4b3d21db4fed6ac4be4c42f1eac8179c40284bd0fda7727f8beca50be",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1384407,
-          "seconds": 140.7,
+          "heartbeats": 1384409,
+          "seconds": 161.7,
           "result": "proved"
         }
       ],
@@ -941,14 +941,14 @@
       "axioms": "'Equiv.Gen.mp_iconv_to_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_is_url": {
-      "key": "161bec743187381d6986666ff15c32c429eb2df9441615548d6b7b18da2a84db",
+      "key": "2844ea138b5b686d510ed0c92af7876f21136b5cdd3339cd35f746b18a5248bd",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1832041,
-          "seconds": 178.2,
+          "heartbeats": 783597,
+          "seconds": 76.8,
           "result": "proved"
         }
       ],
@@ -1081,14 +1081,14 @@
       "axioms": "'Equiv.Gen.mp_mkdirp' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_natural_sort_cmp": {
-      "key": "96aae18b1071d7a0534eb62621ebb58e4d1d643d6d72f76c18deb7b72df21869",
+      "key": "af43fdccc43e7a2b9d4a0ff079da4b494f43887d5d3b76c5abaddd30024c1ac2",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1683093,
-          "seconds": 128.3,
+          "heartbeats": 1683092,
+          "seconds": 108.3,
           "result": "proved"
         }
       ],
@@ -1221,7 +1221,7 @@
       "axioms": "'Equiv.Gen.mp_rand_next' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_rand_seed": {
-      "key": "384a9d4d573e062c172098b361bdf622b2c3f5af128f5241968fc89508989c98",
+      "key": "f13b351690c75db4cf116a6bcec52741a7d470f7ec8b3dc1501828a6a4244f78",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1229,7 +1229,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 3000700,
-          "seconds": 186.7,
+          "seconds": 151.0,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1264,14 +1264,14 @@
       "axioms": "'Equiv.Gen.mp_split_proto' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_strip_ext": {
-      "key": "fe04a3d1e7859318de79031ae64e2391fa1a470db5b1ce9dbd6cefe90a206a74",
+      "key": "31985e097a7228022e050909ceaaddcdf0a863a87614f307b3c9e7e3751608d9",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1423721,
-          "seconds": 165.3,
+          "heartbeats": 1423715,
+          "seconds": 137.9,
           "result": "proved"
         }
       ],
@@ -1306,28 +1306,28 @@
       "axioms": "'Equiv.Gen.ms_bom_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_array_add": {
-      "key": "39c132dcb0f7bf59f1720f0c5684f9c3f245e34073a6069b1094b310dd6db29f",
+      "key": "592c0783e2c28524a4e00c8bada8265b380318c6a8c47d3379634900391ff61a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2452133,
-          "seconds": 176.8,
+          "heartbeats": 2452135,
+          "seconds": 168.5,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_array_add' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_init": {
-      "key": "84a921b9feca45f057a961d2ab8213b41d3a78406c8b14e7bdd9be2be7eaee6d",
+      "key": "fc3c12b8cd6f0c2eb3809db8ea8d93e7c1a2b7a3581318f602c18591b23676f6",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2260696,
-          "seconds": 165.7,
+          "seconds": 163.1,
           "result": "proved"
         }
       ],
@@ -1488,14 +1488,14 @@
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "split_ext": {
-      "key": "495a20aa938aed3d67493d93e42def4bf4a4f1eb55d23b081ec27aea6beb80c6",
+      "key": "44ecac3ec7e2f526ffbfb0ab36e062ada61750e8bab9f2cde457004eaed3bbb1",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1322371,
-          "seconds": 126.2,
+          "heartbeats": 1322374,
+          "seconds": 130.6,
           "result": "proved"
         }
       ],
