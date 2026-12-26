@@ -205,6 +205,11 @@ theorem Named.of {q : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} {v : NameVec} (h
     rw [show v.slice.val = s.val from hv]
     exact h, by rw [hv]; exact hl, by rw [hv]; exact hz⟩
 
+/-- A string literal of the C side against the vector the port pushes. -/
+theorem Named.lit {q : Ptr} {v : NameVec} (h : IsCStr M q v.slice)
+    (hl : v.slice.val.length < 2 ^ 12 ∧ ∀ x ∈ v.slice.val, x ≠ ⟨0⟩) : Named M q v :=
+  .of h rfl hl.1 hl.2
+
 theorem Filled.start {qs : List (Nat × List NameVec)} {v : Aeneas.Std.alloc.vec.Vec NameVec}
     (h : Held m .null [] 0 false qs M) (hv : v.val = []) : Filled m qs (0 : I32) .null M v :=
   ⟨⟨0, by rw [hv]; exact h⟩, by rw [hv]; rfl, by rw [hv]; simp, by rw [hv]; intro s hs; cases hs⟩
@@ -241,6 +246,17 @@ theorem Sim.dup {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
     Sim P (fun f => Talloc.ta_xstrdup (.obj b 0) q >>= k f) M r := by
   obtain ⟨q', M', hr, hH, hU⟩ := h.dup hx.at_ hx.noNul hx.short
   exact Sim.step hr (hk _ _ ⟨hH, hU, hx.short, hx.noNul⟩)
+
+/-- `Sim.dup` where the port's push of the copy is next, which says what
+the string is. -/
+theorem Sim.dup_push {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
+    {v : Aeneas.Std.alloc.vec.Vec NameVec} {x : NameVec} {k : Nat → Ptr → Achates.M α}
+    {rk : Aeneas.Std.alloc.vec.Vec NameVec → Aeneas.Std.Result γ}
+    (h : Held m (.obj b 0) v.val (v.val.length + 1) false qs M) (hx : Named M q x)
+    (hk : ∀ q' M', Dupped m qs b q' M' v x →
+      Sim P (fun f => k f q') M' (Aeneas.Std.alloc.vec.Vec.push v x >>= rk)) :
+    Sim P (fun f => Talloc.ta_xstrdup (.obj b 0) q >>= k f) M
+      (Aeneas.Std.alloc.vec.Vec.push v x >>= rk) := Sim.dup h hx hk
 
 /-- The pointer to the copy goes into the array, the port's push. -/
 theorem Sim.put {qs : List (Nat × List NameVec)} {b : Nat} {q : Ptr}
@@ -459,6 +475,21 @@ macro "names_room " hF:ident hl:term:max : tactic => `(tactic| (
 
 open Lean in
 set_option hygiene false in
+/-- The rest of `MP_TARRAY_APPEND` after the copy of the string, which `hD`
+is about. -/
+macro "names_put " hF:ident hl:term:max : tactic => `(tactic| (
+  names_norm
+  refine Equiv.Sim.put hD ($hF).short ($hF).noNul $hl (fun w M hF' hw => ?_)
+  names_norm
+  refine Equiv.Sim.next ($hF).count (by omega) (fun num' hn' => ?_)
+  replace $hF := hF' num' hn'
+  clear hF' hD hH
+  names_norm
+  refine Equiv.Sim.leaf ⟨_, rfl, ?_⟩
+  names_norm))
+
+open Lean in
+set_option hygiene false in
 /-- `MP_TARRAY_APPEND(.., p, num, talloc_strdup(p, x))` against the port's
 `push`: `hF` and `hl` as in `names_room`, `x` that the string is a C string
 of the memory `M` in which it is copied. `facts` are what the goal's reads
@@ -469,15 +500,17 @@ macro "names_append " hF:ident hl:term:max &" string " x:term:max &" facts " t:t
   ($t)
   names_reads
   refine Equiv.Sim.dup hH $x (fun q M hD => ?_)
-  names_norm
-  refine Equiv.Sim.put hD ($hF).short ($hF).noNul $hl (fun w M hF' hw => ?_)
-  names_norm
-  refine Equiv.Sim.next ($hF).count (by omega) (fun num' hn' => ?_)
-  replace $hF := hF' num' hn'
-  clear hF' hD hH
-  names_norm
-  refine Equiv.Sim.leaf ⟨_, rfl, ?_⟩
-  names_norm))
+  names_put $hF $hl))
+
+open Lean in
+set_option hygiene false in
+/-- `names_append` for a string literal: the port pushes the bytes of a
+constant array, and `t` proves what the C string is (`static_text`). -/
+macro "names_literal " hF:ident hl:term:max &" text " t:tacticSeq : tactic => `(tactic| (
+  names_room $hF $hl
+  refine Equiv.Sim.dup_push hH (Equiv.Named.lit (hH.cstr (by ($t))) (by decide +kernel))
+    (fun q M hD => ?_)
+  names_put $hF $hl))
 
 open Lean in
 set_option hygiene false in
@@ -491,3 +524,15 @@ macro "names_close " hF:ident hl:term:max : tactic => `(tactic| (
   names_norm
   refine Equiv.Sim.leaf ⟨_, rfl, ?_⟩
   names_norm))
+
+open Lean in
+set_option hygiene false in
+/-- The theorem of a callee that returns a new list, one of `hs`, in a
+memory that `hH` describes. -/
+macro "names_theorem " "[" hs:ident,* "]" : tactic => do
+  let ts ← hs.getElems.mapM fun h => `(tacticSeq| (
+    apply $h <;> first
+      | assumption
+      | exact hH.statics h_statics
+      | exact hH.parents))
+  `(tactic| first $[| $ts]*)
