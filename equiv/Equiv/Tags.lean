@@ -68,7 +68,7 @@ structure TagsAt (ρ : Nat → Option Role) (M : Mem) (t : Nat) (q : I32)
   room : 24 ≤ (blockOf M t).data.size
   num : FieldIs M (.obj t 0) 16 I32 q
   arr : ∀ s, ArrAt ρ M t s (xs s)
-  up : ∀ (i : Nat) (blk : Block) (r : Role), ρ i = some r → r ≠ .root → M.blocks[i]? = some blk →
+  up : ∀ (i : Nat) (blk : Block) (r : Role), ρ i = some r → i ≠ t → M.blocks[i]? = some blk →
     blk.parent = some t
 
 /-- `M` is `m` after a function with `n` locals changed no block but the
@@ -713,7 +713,7 @@ theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allo
       refine fin hf hrun hown rfl ?_
       refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 h8 (Nat.le_refl _) (fun j _ _ => rfl)
         (fun j blk hj hj' _ => ?_) hown (.inl hb0) (fun blk p hb hp => ?_)
-        (fun blk hb => h7.up b0 blk _ hb0 (by simp) hb) ?_ hall
+        (fun blk hb => h7.up b0 blk _ hb0 (fun e => by rw [e, h7.root] at hb0; cases hb0) hb) ?_ hall
       · exact absurd (hb1 j hj') hj
       · rw [hob] at hb
         cases hb
@@ -750,7 +750,7 @@ theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allo
         (fun blk hb => by
           simp only [hself, Option.some.injEq] at hb
           subst hb
-          exact h7.up b0 old _ hb0 (by simp) hob) ?_ fun i x hi => ?_
+          exact h7.up b0 old _ hb0 (fun e => by rw [e, h7.root] at hb0; cases hb0) hob) ?_ fun i x hi => ?_
       · have e := hb1 j hj'
         subst e
         simp only [hrg, if_neg hj, if_true, hob, Option.map_some, Option.some.injEq] at hb'

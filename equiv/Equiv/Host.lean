@@ -515,7 +515,7 @@ def configAccessReferences {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U
 /-- `mp_get_config_group (tp, global, &demux_conf)` against the world's
 `get_meta_cp`: as `configStream`, with `meta_cp` (a `char *` at byte 152
 of `struct demux_opts`) pointing to the world's bytes and a NUL, in an
-allocation that ends when the copy does (`NewTree`). -/
+allocation the call made, which ends when the copy does (`NewTree`). -/
 def configMetaCp {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
     (f : Ptr → Ptr → Ptr → M Ptr)
     (g : H → rmpv_stream.global.MpvGlobal →
@@ -523,7 +523,7 @@ def configMetaCp {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Pro
   ∀ (m : Mem) (h : H) (tp gp : Ptr) (gl : rmpv_stream.global.MpvGlobal),
     TallocParent m tp → names gp gl.id →
     Equal (fun r m' y => KeptBlocks m m' ∧ NewTree m m' tp r ∧
-        ∃ q, FieldIs m' r 152 Ptr q ∧ Region m' q (y.1.val ++ [⟨0⟩]))
+        ∃ q, (∃ c o, q = .obj c o ∧ m.blocks.size ≤ c) ∧ FieldIs m' r 152 Ptr q ∧ Region m' q (y.1.val ++ [⟨0⟩]))
       (fun _ => f tp gp conf) m (g h gl)
 
 /-- `mp_log_new (tp, parent, name)` against the world's: given the C
