@@ -34,6 +34,7 @@ mod handles;
 mod in_range;
 mod inplace;
 mod linked;
+mod made;
 mod modules;
 mod passes;
 mod pointers;
@@ -134,8 +135,8 @@ pub(super) struct Sides {
     contracts: RefCell<BTreeMap<String, Result<Stated, String>>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
-    /// The callees' theorems of each function that imports them, once made.
-    imported: RefCell<sims::writer::Imported>,
+    /// The goals and the callees' theorems made so far.
+    made: RefCell<made::Made>,
     /// The selection's emitted C as theorems link it, and the first
     /// selection's, whose functions this one's may call.
     own: Library,
@@ -223,7 +224,7 @@ impl Sides {
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
-            imported: RefCell::default(),
+            made: RefCell::default(),
             c_objects,
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;
@@ -833,8 +834,8 @@ impl Sides {
         }
     }
 
-    /// The row of one `status.json` entry, and its goal if a template applies.
-    pub(super) fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
+    /// [`Sides::pair`], made anew.
+    fn new_pair(&self, e: &Value) -> made::Pair {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
         let (c_name, file, lean_name) = (get("function"), get("file"), get("lean"));
         let rust = self.rust_of(e, &file, &c_name);

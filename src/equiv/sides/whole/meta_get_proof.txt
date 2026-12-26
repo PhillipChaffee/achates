@@ -14,10 +14,22 @@ sim_by h_i.add 4160 (by decide) (by decide)
 obtain ⟨m1, hrun, hU, hI⟩ := h_i.put_dirty false
 sim_by hrun
 sim_by hI.add 4128 (by decide) (by decide)
-obtain ⟨hd', hrun, hh⟩ := Equiv.TaBstr.value (s := Aeneas.Std.alloc.vec.Vec.deref v_i.headers) hI.headers.1
+obtain ⟨hd', hrun, hh⟩ := Equiv.TaBstr.value (s := Aeneas.Std.alloc.vec.Vec.deref v_i.headers) (by
+  rw [Equiv.PrintPort.deref_val]
+  exact hI.headers.1)
 sim_by hrun
 sim_by hI.add 4144 (by decide) (by decide)
-obtain ⟨pk, hrun, hp⟩ := Equiv.TaBstr.value (s := Aeneas.Std.alloc.vec.Vec.deref v_i.packet) hI.packet.1
+obtain ⟨pk, hrun, hp⟩ := Equiv.TaBstr.value (s := Aeneas.Std.alloc.vec.Vec.deref v_i.packet) (by
+  rw [Equiv.PrintPort.deref_val]
+  exact hI.packet.1)
 sim_by hrun
-trace_state
-sorry
+refine Equiv.Sim.tail ?_
+refine Equiv.Sim.call (@S0@ h _ names m1 (Equiv.wrote_statics hU h_statics h_i_heap) (Equiv.wrote_parents hU h_parents) @P1@ v_s log gp (Equiv.wrote_field hU h_apart h_s_log) (Equiv.wrote_field hU h_apart h_s_global) h_s_names hd' _ hh (by
+  show (Aeneas.Std.alloc.vec.Vec.deref v_i.headers).val.length < _
+  rw [Equiv.PrintPort.deref_val]
+  exact h_headers_small) pk _ hp (by
+  show 2 * (Aeneas.Std.alloc.vec.Vec.deref v_i.packet).val.length < _
+  rw [Equiv.PrintPort.deref_val]
+  exact h_packet_small) _ @Equiv.Contract.avLog2@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_
+rintro r M ⟨res, h2⟩ - hN
+exact Equiv.Sim.leaf ⟨_, rfl, ⟨m1, hU, hN⟩, hI.new_tags hN⟩

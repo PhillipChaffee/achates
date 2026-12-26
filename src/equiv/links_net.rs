@@ -38,6 +38,18 @@ pub(crate) const CALLS: &[HostCall] = &[
         named: true,
     },
     HostCall {
+        c: "avio_seek_time",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avioSeekTime",
+            method: "avio_seek_time",
+            args: "",
+            words: "returns what the world's `avio_seek_time` returns for the context the pointer \
+                    and the port's handle name (`names`), and writes no byte of the model's \
+                    memory but the context's own 208",
+        }],
+        named: true,
+    },
+    HostCall {
         c: "av_opt_get",
         contracts: &[HostContract {
             def: "Equiv.Host.avOptGet",

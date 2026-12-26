@@ -3,7 +3,9 @@
 //! Rust. Only the shapes those two generators write are recognised; this
 //! is not a Lean parser.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 /// One `def` or `axiom`.
 #[derive(Debug, Clone)]
@@ -321,6 +323,23 @@ pub(crate) fn named_in_order(defs: &BTreeMap<String, Def>, name: &str, body: &st
     out
 }
 
+/// The identifiers of a body, each once: a body names each of its variables
+/// many times, and every goal walks the same bodies again, so they are read
+/// once a run.
+fn body_names(body: &str) -> Rc<BTreeSet<String>> {
+    thread_local! {
+        static READ: RefCell<HashMap<String, Rc<BTreeSet<String>>>> = RefCell::default();
+    }
+    READ.with_borrow_mut(|read| {
+        if let Some(names) = read.get(body) {
+            return Rc::clone(names);
+        }
+        let names: Rc<BTreeSet<String>> = Rc::new(tokens(body).map(str::to_owned).collect());
+        read.insert(body.to_owned(), Rc::clone(&names));
+        names
+    })
+}
+
 /// [`reach`], but through no definition `stop` holds of other than `name`
 /// itself: those are reached, and what only they reach is not.
 pub(crate) fn reach_until(
@@ -337,12 +356,9 @@ pub(crate) fn reach_until(
         }
         let Some(d) = defs.get(&n) else { continue };
         let scopes = scopes(&n, prefixes);
-        // A body names each of its variables many times.
-        let mut names = BTreeSet::new();
-        names.extend(tokens(&d.body));
-        for t in names {
+        for t in body_names(&d.body).iter() {
             let candidates =
-                std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
+                std::iter::once(t.clone()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
             todo.extend(candidates.filter(|c| defs.contains_key(c) && !seen.contains(c)));
         }
     }

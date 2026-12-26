@@ -1,0 +1,5 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+unfold @R@
+trace_state
+sorry

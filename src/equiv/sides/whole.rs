@@ -50,12 +50,13 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 9] = [
+const WHOLES: [Whole; 10] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
     icy::ADD_HEADER,
     icy::PROCESS,
+    lavf::CONTROL,
     lavf::READ_ICY,
     meta::GET,
     meta::PARSE,

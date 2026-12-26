@@ -118,7 +118,7 @@ pub(crate) struct Options {
 }
 
 /// What became of one C function.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 struct Row {
     c: String,
     /// The theorem's name, when one is generated: the function's name
