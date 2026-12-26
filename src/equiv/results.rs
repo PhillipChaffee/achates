@@ -178,7 +178,9 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
     let mut backs = Vec::new();
     for (j, &k) in sig.back.iter().enumerate() {
         let Some(p) = sig.params.get(k) else { continue };
-        let (region, held, kind) = given_back(sig, p, k, (&y, &back_part(sig, j)));
+        let yk = back_part(sig, j);
+        let (region, held, kind) = given_back(sig, p, k, (&y, &yk));
+        let held = truthout::or_view(&sig.params, sig.carried, p, (&yk, held));
         regions.extend(region);
         after.push(held);
         backs.push(kind);

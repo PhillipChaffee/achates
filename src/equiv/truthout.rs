@@ -30,6 +30,9 @@ const NAMES: [&str; 3] = ["Equiv.GrownIn ", "Equiv.TaGrownIn ", "Equiv.TaApartRe
 /// says it.
 pub(crate) const ESCAPE: &str = "Equiv.EscapeFirst ";
 
+/// That a `struct bstr` views the first bytes of another after the call.
+const VIEW: &str = "Equiv.FirstView m m' ";
+
 /// Whether the statement `text` uses a name `MODULE` defines.
 pub(crate) fn uses(text: &str) -> bool {
     NAMES.iter().any(|n| text.contains(n))
@@ -107,56 +110,112 @@ pub(super) fn check_on_true(body: &str, name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The parameter that the C side moves where it returns true, a `struct
+/// bstr` the port carries in an `Option` (`carried`), as mpv's
+/// `mp_append_escaped_string` has it.
+fn moved<'a, 'b>(
+    params: &'a [Param<'b>],
+    carried: Option<(usize, Carry)>,
+) -> Option<&'a Param<'b>> {
+    carried
+        .filter(|(_, c)| *c == Carry::Option)
+        .and_then(|(k, _)| params.get(k))
+        .filter(|p| p.arg == Arg::BstrRef)
+}
+
 /// The hypotheses of a talloc buffer given back (`back`, indices into
-/// `params`) beside a `struct bstr` the C side reads and writes and the
-/// port carries in an `Option` (`carried`), as mpv's
-/// `mp_append_escaped_string` has them:
-///
-/// * the buffer holds an allocation, or the `struct bstr` has an escape
-///   before its closing quote. Where neither is so, the C side leaves the
-///   buffer's `struct bstr` a view into the other's bytes, not a copy
-///   (`docs/research/outs-check/outs_check.c`), which no talloc buffer
-///   relates to the port's vector;
-/// * the buffer is not the talloc parent the C side allocates under, which
-///   a growth of the buffer may free.
-pub(super) fn held(
+/// `params`) beside a `struct bstr` the C side moves ([`moved`]): the
+/// buffer is not the talloc parent the C side allocates under, which a
+/// growth of the buffer may free.
+pub(super) fn beside(
     params: &[Param<'_>],
     back: &[usize],
     carried: Option<(usize, Carry)>,
 ) -> Vec<(String, String)> {
-    let other = carried
-        .filter(|(_, c)| *c == Carry::Option)
-        .and_then(|(k, _)| params.get(k))
-        .filter(|p| p.arg == Arg::BstrRef);
-    let Some(other) = other else {
+    let parent = params.iter().find(|p| p.arg == Arg::Parent);
+    let (Some(_), Some(Param { name: ctx, .. })) = (moved(params, carried), parent) else {
         return Vec::new();
     };
-    let parent = params.iter().find(|p| p.arg == Arg::Parent);
-    let mut out = Vec::new();
-    for p in back.iter().filter_map(|&k| params.get(k)) {
-        if p.arg != Arg::TaBstr {
-            continue;
-        }
-        let (buf, o) = (p.name, other.name);
-        if let Some(Param { name: ctx, .. }) = parent {
-            out.push((
+    let buffers = back.iter().filter_map(|&k| params.get(k));
+    buffers
+        .filter(|p| p.arg == Arg::TaBstr)
+        .map(|Param { name: buf, .. }| {
+            (
                 format!("(h_{buf}_ctx : Equiv.OtherBlock {ctx} q_{buf})"),
                 format!(
                     "the talloc buffer of `{buf}` is not `{ctx}`, the talloc parent, itself: the C \
                      side allocates under the parent after a growth of the buffer may have freed it"
                 ),
-            ));
-        }
-        out.push((
-            format!("(h_{buf}_held : q_{buf} ≠ Achates.Ptr.null ∨ {ESCAPE}s_{o}.val)"),
+            )
+        })
+        .collect()
+}
+
+/// What the talloc buffer `buf`, given back as `yk`, holds after the call,
+/// beside a `struct bstr` the C side moves ([`moved`]): what `held` says,
+/// or, where the buffer held no allocation and the other has no escape
+/// before its closing quote, a view of the other's first bytes. The C side
+/// copies them in no such case but that of no byte
+/// (`docs/research/outs-check/outs_check.c`).
+pub(super) fn or_view(
+    params: &[Param<'_>],
+    carried: Option<(usize, Carry)>,
+    buf: &Param<'_>,
+    (yk, held): (&str, String),
+) -> String {
+    match moved(params, carried) {
+        Some(Param { name: o, .. }) if buf.arg == Arg::TaBstr => {
+            let n = buf.name;
             format!(
-                "`{buf}` holds a talloc allocation already, or `{o}` has an escape before its \
-                 closing quote: where neither is so, the C side leaves `{buf}` a view into the \
-                 bytes of `{o}`, not a copy"
-            ),
-        ));
+                "(({held}) ∨ q_{n} = Achates.Ptr.null ∧ ¬ {ESCAPE}s_{o}.val ∧ {VIEW}{n} {o} \
+                 {yk}.slice)"
+            )
+        }
+        _ => held,
     }
-    out
+}
+
+/// A statement that says what [`or_view`] says, in its parts.
+pub(crate) struct OrView<'a> {
+    /// The text before.
+    pub(crate) before: &'a str,
+    /// What holds of a buffer that is copied to.
+    pub(crate) held: &'a str,
+    /// The buffer's name.
+    pub(crate) buf: &'a str,
+    /// That the string has an escape before its closing quote.
+    pub(crate) escape: &'a str,
+    /// The view, of the two parameters and the bytes.
+    pub(crate) view: &'a str,
+    /// The text after.
+    pub(crate) after: &'a str,
+}
+
+impl<'a> OrView<'a> {
+    /// The parts of `text`; none where it does not say it.
+    pub(crate) fn of(text: &'a str) -> Option<Self> {
+        let (head, rest) = text.split_once(") ∨ q_")?;
+        let (before, held) = head.rsplit_once("((∃ ")?;
+        let held = text.get(before.len() + 2..before.len() + 2 + "∃ ".len() + held.len())?;
+        let (buf, rest) = rest.split_once(" = Achates.Ptr.null ∧ ¬ ")?;
+        let (escape, rest) = rest.split_once(" ∧ ")?;
+        let (view, _) = rest.split_once(')')?;
+        let after = rest.get(view.len() + 1..)?;
+        (escape.starts_with(ESCAPE) && view.starts_with(VIEW)).then_some(Self {
+            before,
+            held,
+            buf,
+            escape,
+            view,
+            after,
+        })
+    }
+
+    /// That the buffer holds an allocation, or gets one: then the C side
+    /// copies to it.
+    pub(crate) fn copied(&self) -> String {
+        format!("q_{} ≠ Achates.Ptr.null ∨ {}", self.buf, self.escape)
+    }
 }
 
 /// The region of the 16 bytes at `p`, a `struct bstr`.

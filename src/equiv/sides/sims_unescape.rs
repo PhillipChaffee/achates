@@ -13,6 +13,7 @@ use crate::equiv::calls::{self, Summary};
 use crate::equiv::ended::{ESCAPES, with_nul};
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
+use crate::equiv::shape::truthout::OrView;
 use crate::equiv::shape::{Passed, Statement};
 use crate::equiv::sides::{Sides, short_name};
 
@@ -72,14 +73,15 @@ pub(super) fn with_moved(h: Summary) -> Summary {
 /// static objects.
 fn buffer_and_code(buf: &str, code: &str) -> [String; 2] {
     [
-        format!("room h_{buf}_room heap h_{buf}_heap beside h_{buf}_ctx held h_{buf}_held"),
+        format!("room h_{buf}_room heap h_{buf}_heap beside h_{buf}_ctx copied hcopied"),
         format!("apart h_{buf}_{code} moved h_{code}_heap"),
     ]
 }
 
-/// The end of the work's script. The callees are, in the order of their
-/// first call: the cut, the splice, the append of a `bstr`, and the escape
-/// taken off a `bstr`.
+/// The end of the work's script: that of a buffer the C side copies to, and
+/// that of a view. The callees are, in the order of their first call: the
+/// cut, the splice, the append of a `bstr`, and the escape taken off a
+/// `bstr`.
 fn work(s: &Site<'_>) -> Option<String> {
     let (ctx, buf, code) = (s.param(0)?, s.param(1)?, s.param(2)?);
     let r_loop = format!("{}_loop", s.rust);
@@ -93,15 +95,28 @@ fn work(s: &Site<'_>) -> Option<String> {
     let append_c = append_c.split_whitespace().next()?;
     let [held, apart] = buffer_and_code(buf, code);
     Some(format!(
-        "sim_unescape h_{buf} buffer {buf} q_{buf} v_{buf} fits h_{buf}_fits {held} code h_{code} \
+        "refine Equiv.Equal.by_copied (fun hcopied => ?_) (fun hcopied => ?_)\n\
+         · sim_unescape h_{buf} buffer {buf} q_{buf} v_{buf} fits h_{buf}_fits {held} code h_{code} \
          s_{code} {apart} parent h_{ctx} {ctx} statics h_statics {} mem m cut h_{} splice h_{} \
-         xappend h_{} {append_c} escape h_{} port {} loop {r_loop}",
-        s.init, cut.name, splice.name, append.name, escape.name, s.rust
+         xappend h_{} {append_c} escape h_{} port {} loop {r_loop}\n\
+         · sim_unescape_view h_{buf} buffer {buf} q_{buf} v_{buf} room h_{buf}_room copied hcopied \
+         code h_{code} {code} s_{code} apart h_{buf}_{code} mem m cut h_{} splice h_{} port {} \
+         loop {r_loop}",
+        s.init,
+        cut.name,
+        splice.name,
+        append.name,
+        escape.name,
+        s.rust,
+        cut.name,
+        splice.name,
+        s.rust
     ))
 }
 
-/// The end of the script of the function around the work. The callees are
-/// the work and the append of a `bstr`.
+/// The end of the script of the function around the work, for a buffer the
+/// C side copies to and for a view. The callees are the work and the append
+/// of a `bstr`.
 pub(super) fn around(s: &Site<'_>) -> Option<String> {
     let (ctx, buf, code) = (s.param(0)?, s.param(1)?, s.param(2)?);
     let [work, append] = s.callees else {
@@ -109,35 +124,70 @@ pub(super) fn around(s: &Site<'_>) -> Option<String> {
     };
     let [held, apart] = buffer_and_code(buf, code);
     Some(format!(
-        "sim_unescaped h_{buf} fits h_{buf}_fits short h_{buf}_short {held} code h_{code} {apart} \
-         parent h_{ctx} statics h_statics {} work h_{} xappend h_{}",
-        s.init, work.name, append.name
+        "refine Equiv.Equal.copied_or (fun hcopied => ?_) (fun hcopied => ?_)\n\
+         · sim_unescaped h_{buf} fits h_{buf}_fits short h_{buf}_short {held} code h_{code} {apart} \
+         parent h_{ctx} statics h_statics {} work h_{} xappend h_{}\n\
+         · sim_unescaped_view h_{buf} buffer {buf} q_{buf} v_{buf} fits h_{buf}_fits short \
+         h_{buf}_short {held} code h_{code} {code} s_{code} {apart} parent h_{ctx} statics \
+         h_statics {} mem m work h_{} xappend h_{}",
+        s.init, work.name, append.name, s.init, work.name, append.name
     ))
 }
 
 /// The statement `text` of the C function `c`, as `links` leaves it, about
 /// the function `work` that does its work, with the facts `c`'s script
-/// needs of it: the `struct bstr` moved is still in its block, and the
-/// buffer is no NULL where the work returned true. `work` compares no
-/// pointers.
+/// needs of it: the `struct bstr` moved is still in its block, and where
+/// the C side copies to the buffer, it is no NULL if the work returned
+/// true. Where it does not, the work writes nothing but the two `struct
+/// bstr`s, and leaves the buffer's a view. `work` compares no pointers.
 pub(super) fn restated(text: &str, c: &str, work: &str) -> Option<String> {
     let (call, frame, buffer) = (
         format!("(fun fuel => {c} fuel "),
         " [(",
         "∃ q', Equiv.TaBstr ",
     );
-    let (head, after) = text.split_once(frame)?;
+    let v = OrView::of(text)?;
+    let (head, after) = v.before.split_once(frame)?;
     let (moved, rest) = after.split_once(", 16)] ∧ ")?;
-    let out = format!("{head}{frame}{moved}, 16)] ∧ Equiv.SlotSame m m' {moved} ∧ {rest}");
-    (out.contains(&call) && out.contains(buffer)).then(|| {
+    let held = v.held.strip_prefix(buffer)?;
+    let copied = v.copied();
+    let out = format!(
+        "{head}{frame}{moved}, 16)] ∧ Equiv.SlotSame m m' {moved} ∧ {rest}\
+         ({copied} → ∃ q', (r = true → q' ≠ Achates.Ptr.null) ∧ Equiv.TaBstr {held}) ∧ \
+         (¬ ({copied}) → r = true ∧ Equiv.UnchangedIn m m' [({}, 16), ({moved}, 16)] ∧ {}){}",
+        v.buf, v.view, v.after
+    );
+    out.contains(&call).then(|| {
         out.replacen(&call, &format!("(fun fuel => {work} fuel "), 1)
-            .replacen(
-                buffer,
-                "∃ q', (r = true → q' ≠ Achates.Ptr.null) ∧ Equiv.TaBstr ",
-                1,
-            )
             .replacen("[Achates.Adjacency] ", "", 1)
     })
+}
+
+/// The theorem `h` of the function around the work, for a caller whose
+/// buffer the C side copies to: it says so in a hypothesis more, and leaves
+/// the view out.
+pub(in crate::equiv::sides) fn copied_to(mut h: Summary) -> Summary {
+    let made = OrView::of(&h.statement).and_then(|v| {
+        let ctx = format!("(h_{}_ctx : ", v.buf);
+        let (before, after) = h.binders.split_once(&ctx)?;
+        let (beside, rest) = after.split_once(')')?;
+        Some((
+            format!(
+                "{before}{ctx}{beside}) (h_{}_copied : {}){rest}",
+                v.buf,
+                v.copied()
+            ),
+            format!(
+                "refine Equiv.Equal.of_copied (V := fun _ m' y => {}) h_{}_copied ?_\n{}",
+                v.view, v.buf, h.tactic
+            ),
+            format!("{}{}{}", v.before, v.held, v.after),
+        ))
+    });
+    if let Some((binders, tactic, statement)) = made {
+        (h.binders, h.tactic, h.statement) = (binders, tactic, statement);
+    }
+    h
 }
 
 impl Sides {

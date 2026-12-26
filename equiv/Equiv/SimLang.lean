@@ -217,12 +217,6 @@ structure OutsApart (init : Achates.M Unit) (lang flags : Ptr) (v : Agg) : Prop 
   langStatic : NotStatic init lang
   flagStatic : NotStatic init flags
 
-theorem OtherView.same_one {p : Ptr} {a r : Agg} (h : OtherView p a) (hr : SameBlock [a] r) :
-    OtherView p r :=
-  OtherView.same (fun x hx => by
-    obtain rfl : x = a := by simpa using hx
-    exact h) hr
-
 theorem NotStatic.ready {init : Achates.M Unit} {mb mb' : Mem} {p : Ptr} {c : Nat}
     (hn : NotStatic init p) (hP : Past mb mb' p c) (ho : ∃ b o, p = .obj b o)
     (h : StaticsReady init mb) : StaticsReady init mb' := by

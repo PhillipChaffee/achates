@@ -160,18 +160,15 @@ theorem Past.access {mb' : Mem} {q : Ptr} {sz b n' al : Nat} {o : Int} {w : Bool
   rw [hl, hr, ha, hs]
   exact h
 
-/-- A `CellIs` of another pointer, past a store. -/
-theorem CellIs.past {α : Type} [CVal α] {mb' : Mem} {p q : Ptr} {x : α} {sz : Nat}
-    (h : CellIs mb p x) (hP : Past mb mb' q sz) (ha : ApartAt p (CVal.size α) q sz) :
-    CellIs mb' p x := by
-  obtain ⟨b, o, rfl, hacc, hby⟩ := h
-  refine ⟨b, o, rfl, hP.access hacc, ?_⟩
-  have hlt := accessOk_lt hacc
-  unfold AccessOk at hacc
-  rw [Array.getElem?_eq_getElem hlt] at hacc
-  obtain ⟨-, h0, hsz, -⟩ := hacc
+/-- Bytes apart from the ones a store wrote. -/
+theorem Past.bytes {mb' : Mem} {q : Ptr} {sz b len al : Nat} {o : Int} {w : Bool}
+    (hP : Past mb mb' q sz) (h : AccessOk mb b o len al w) (ha : ApartAt (.obj b o) len q sz) :
+    bytesAt mb' b o len = bytesAt mb b o len := by
+  have hlt := accessOk_lt h
+  unfold AccessOk at h
+  rw [Array.getElem?_eq_getElem hlt] at h
+  obtain ⟨-, h0, hsz, -⟩ := h
   obtain ⟨blk, he, -, hs, hd⟩ := hP.frame.2.1 b hlt
-  rw [← hby]
   simp only [bytesAt, blockOf_eq he, blockOf_eq (Array.getElem?_eq_getElem hlt)]
   apply Array.ext_getElem?
   intro i
@@ -184,6 +181,13 @@ theorem CellIs.past {α : Type} [CVal α] {mb' : Mem} {p q : Ptr} {x : α} {sz :
     | _ => trivial
   · rfl
 
+/-- A `CellIs` of another pointer, past a store. -/
+theorem CellIs.past {α : Type} [CVal α] {mb' : Mem} {p q : Ptr} {x : α} {sz : Nat}
+    (h : CellIs mb p x) (hP : Past mb mb' q sz) (ha : ApartAt p (CVal.size α) q sz) :
+    CellIs mb' p x := by
+  obtain ⟨b, o, rfl, hacc, hby⟩ := h
+  exact ⟨b, o, rfl, hP.access hacc, (hP.bytes hacc ha).trans hby⟩
+
 /-- Bytes an integer may be stored into, past a store. -/
 theorem IntSlot.past {mb' : Mem} {p q : Ptr} {c sz : Nat} (h : IntSlot mb p c)
     (hP : Past mb mb' q sz) : IntSlot mb' p c := by
@@ -191,8 +195,16 @@ theorem IntSlot.past {mb' : Mem} {p q : Ptr} {c sz : Nat} (h : IntSlot mb p c)
   · exact .inl rfl
   · exact .inr ⟨b, o, rfl, hP.access hacc⟩
 
+/-- A view in the block of another. -/
+theorem OtherView.same_one {p : Ptr} {a r : Agg} (h : OtherView p a) (hr : SameBlock [a] r) :
+    OtherView p r :=
+  OtherView.same (fun x hx => by
+    obtain rfl : x = a := by simpa using hx
+    exact h) hr
+
 /-- A view in another block, past a store. -/
-theorem IsBstr.past_store {mb' : Mem} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {q : Ptr} {sz : Nat}
+theorem IsBstr.past_store {mb' : Mem} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {q : Ptr}
+    {sz : Nat}
     (h : IsBstr mb v s) (hP : Past mb mb' q sz) (hv : OtherView q v) (hq : ∃ b o, q = .obj b o) :
     IsBstr mb' v s := by
   obtain ⟨hsz, p, hp, hl, hr⟩ := h

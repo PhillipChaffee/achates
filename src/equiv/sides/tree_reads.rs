@@ -171,7 +171,7 @@ impl Sides {
             let goal = self.emitted.get(&c.name).and_then(|e| self.pair(e).1);
             h.imports.extend(goal.ok_or_else(none)?.0.imports);
         }
-        Ok(h)
+        Ok(sims::unescape::copied_to(h))
     }
 
     /// The row and goal of a pair whose C side has a callee without a value

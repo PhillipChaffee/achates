@@ -1,6 +1,7 @@
 import Equiv.EscapePort
 import Equiv.SimEscape
 import Equiv.SimFill
+import Equiv.SimFirstView
 
 /-!
 # The escapes of a string, taken off a `bstr` into a talloc buffer
@@ -12,18 +13,14 @@ that has no port of its own (`mp_append_escaped_string_noalloc`): a loop
 over a local copy of the `bstr`, which calls `mp_parse_escape` at each
 backslash. That call grows the caller's buffer and moves the local copy.
 
-The world is `Regrow` (`Equiv/SimRegrow.lean`) in both functions.
+The world is `Regrow` (`Equiv/SimRegrow.lean`) in both functions. A call that
+leaves the buffer's `struct bstr` a view is in `Equiv/SimFirstView.lean`.
 -/
 
 namespace Equiv
 open Achates
 
-
 /-! ## Escapes ahead -/
-
-/-- The string `t` has an escape (a backslash) before its first quote. -/
-def EscapeFirst (t : List Aeneas.Std.U8) : Prop :=
-  ∃ k, ∃ h : k < t.length, t[k] = 92#u8 ∧ ∀ j (hj : j < k), t[j] ≠ 34#u8
 
 /-- What the loop knows of the buffer `q` at byte `n` of the string `t`: it
 is no NULL, or an escape, which appends to it, is still ahead. -/
@@ -226,11 +223,6 @@ end
 
 /-! ## The scripts -/
 
-/-- `h`, a callee's theorem applied to all but the contracts of the
-functions of libc it reaches, applied to the caller's. -/
-macro "sim_contracts " h:ident : tactic => `(tactic|
-  repeat replace $h := $h (by first | infer_instance | assumption))
-
 set_option hygiene false in
 /-- The end of the string, from the state `hS` at the C side's test: the C
 side moves the caller's `struct bstr` to it, and appends the bytes before
@@ -302,7 +294,7 @@ append of a `bstr`, which is the C function `cxa`, and the escape taken off
 a `bstr`. -/
 macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:ident
     &" room " hr:ident &" heap " hh:ident &" beside " ho:ident
-    &" held " hq:ident &" code " hc:ident s:ident &" apart " ha:ident &" moved " hch:ident
+    &" copied " hq:ident &" code " hc:ident s:ident &" apart " ha:ident &" moved " hch:ident
     &" parent " hpar:ident ctx:ident &" statics " hst:ident init:ident &" mem " m:ident
     &" cut " h1:ident &" splice " h2:ident &" xappend " h3:ident cxa:ident &" escape " h4:ident
     &" port " rf:ident &" loop " rl:ident : tactic => `(tactic| (
@@ -530,7 +522,7 @@ its bytes, and the copy is then one of the buffer. The names are
 `sim_unescape`'s, and `hsh` says that the buffer's bytes are few; the
 callees are the loop's function and the append of a `bstr`. -/
 macro "sim_unescaped " hd:ident &" fits " hf:ident &" short " hsh:ident &" room " hr:ident
-    &" heap " hh:ident &" beside " ho:ident &" held " hq:ident &" code " hc:ident
+    &" heap " hh:ident &" beside " ho:ident &" copied " hq:ident &" code " hc:ident
     &" apart " ha:ident &" moved " hch:ident &" parent " hpar:ident
     &" statics " hst:ident init:ident &" work " h1:ident &" xappend " h2:ident : tactic =>
   `(tactic| (
@@ -547,10 +539,11 @@ macro "sim_unescaped " hd:ident &" fits " hf:ident &" short " hsh:ident &" room 
   sim_norm
   have hna := hna _ (hS.statics $hst) _ (hS.tallocParent $hpar) _ _ _
     hS.world.taBstr _ _ hS.world.code_in.1 hS.world.code_in.2 hS.world.fits $hsh $hr $hh
-    $hch $ho $hq
+    $hch $ho
   sim_contracts hna
   refine Equiv.Sim.call_ok hna (by sim_fuel_mono) hy0 ?_
-  rintro r M1 ⟨hG, hV, hr, q', hne, hB, hF, hQ⟩
+  rintro r M1 ⟨hG, hV, hr, hC, -⟩
+  obtain ⟨q', hne, hB, hF, hQ⟩ := hC $hq
   have hstat := hS.regrow_statics hG $hst h_keeps $hh
     (fun _ h => .inl (by cases List.mem_singleton.mp h; exact $hch))
   have hctx := hS.regrow_parent hG $hpar $ho

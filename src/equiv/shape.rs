@@ -1062,7 +1062,7 @@ pub(crate) fn statement_of(
         .chain(sized::named(c, params))
         .chain(printf::modelled(params)?)
         .chain(tabuf::heaps(params, statics))
-        .chain(truthout::held(params, &sig.back, sig.carried))
+        .chain(truthout::beside(params, &sig.back, sig.carried))
         .chain(apart::errno_word((c, root), &sig, statics)?)
     {
         let _ = write!(binders, " {binder}");
