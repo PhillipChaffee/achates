@@ -1,0 +1,575 @@
+//! Theorems by block ownership, for the functions over a struct that owns a
+//! ring buffer ([`ring`](super::ring)) and a backend: `struct stream`'s
+//! reads and seeks.
+//!
+//! The other templates relate a struct at one address and frame what the C
+//! side writes by byte ranges. A read through the ring may replace the ring,
+//! and its backend may read streams it wraps, each with a ring of its own.
+//! Here the relation (`Tree`, hand-written in the selection's proofs
+//! library) lists the blocks a stream and all it wraps own, the memory
+//! after is framed by those blocks (`After`), a caller's buffer is outside
+//! them, and the contracts of the backends' functions (`AllFill` and its
+//! like) have the form of these theorems themselves.
+//!
+//! [`Shape::of`] says which functions take this form and by which script,
+//! from the two definitions; [`Form::statement`] writes the statement and
+//! [`Form::script`] the proof. The proof engine (`tree_run`) runs both
+//! sides at once.
+
+use std::fmt::Write as _;
+
+use super::lean::Def;
+use super::ring::Ring;
+
+/// The hand-written modules of the relation and of the proof engine, in the
+/// selection's proofs library, each importing those before it.
+pub(crate) const MODULES: [&str; 11] = [
+    "Tree",
+    "TreeSteps",
+    "TreeCalls",
+    "TreeFill",
+    "TreeFuel",
+    "TreeRead",
+    "TreeCallee",
+    "TreeSeek",
+    "TreeReads",
+    "TreeLocals",
+    "TreeRun",
+];
+
+/// The files of `equiv/Equiv/` those modules use and no other template does.
+pub(crate) const FILES: [&str; 4] = [
+    "Equiv/Image.lean",
+    "Equiv/ImageOmega.lean",
+    "Equiv/Owned.lean",
+    "Equiv/ReadBuf.lean",
+];
+
+/// The module of the proof engine, which imports the others.
+pub(crate) const ENGINE: &str = "TreeRun";
+
+/// What the theorem's file opens before the theorem.
+pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
+
+/// The members of the struct that point to a backend's functions, by the
+/// name the contracts use: the type of its functions, the hypothesis, its
+/// predicate, and how a function of the variant `V` is written.
+const CONTRACTS: [(&str, &str, &str, &str); 4] = [
+    ("fill_buffer", "FillFns", "h_fill", "AllFill"),
+    ("seek", "SeekFns", "h_seek", "AllSeek"),
+    ("get_size", "SizeFns", "h_size", "AllSize"),
+    ("write_buffer", "WriteFns", "h_write", "AllWrite"),
+];
+
+/// The bound a theorem puts on the size a caller asks the ring for, so that
+/// the C model can allocate it (`Equiv.RingAsk`).
+const ASK: &str = "2 ^ 24";
+
+/// How the proof goes, by what the C function does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Shape {
+    /// Copies out of the ring into a caller's buffer, and calls nothing.
+    Copy,
+    /// Frees the ring and allocates another.
+    Replace,
+    /// Calls the backend's `fill_buffer` on a caller's buffer. The port
+    /// hands it the stream without its ring.
+    Fill,
+    /// Replaces the ring if need be and fills it.
+    Grow,
+    /// No loop: any number of tests, member accesses and calls.
+    Steps,
+    /// One loop whose rounds keep the stream and count something down.
+    Rounds,
+    /// One loop that reads into a caller's buffer, piece by piece.
+    Reads,
+    /// One loop that writes a caller's bytes, piece by piece.
+    Writes,
+}
+
+/// One C function as this form takes it.
+pub(crate) struct Form<'a> {
+    pub(crate) thm: &'a str,
+    pub(crate) c: &'a Def,
+    pub(crate) r: &'a Def,
+    pub(crate) shape: Shape,
+    /// The Lean namespace of the port, and the full name of the port's struct.
+    pub(crate) root: &'a str,
+    /// The initial memory of the C side's statics.
+    pub(crate) init: String,
+    /// The values of the C definition's instance binders, in order.
+    pub(crate) values: Vec<Value>,
+    /// The parameter whose value the ring is asked for, if a caller's is.
+    pub(crate) ask: Option<String>,
+}
+
+/// The value of one instance binder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Value {
+    /// The function a backend's member of that name points to for the
+    /// variant.
+    Backend(String, String),
+    /// An emitted definition, as the statement writes it.
+    Given(String),
+    /// Left to the theorem's own binder: the class, and its contract.
+    Taken(String, Option<String>),
+}
+
+/// What the choice of a [`Shape`] looks at besides the C definition.
+pub(crate) struct Around<'a> {
+    pub(crate) ring: &'a Ring,
+    /// The struct's members of backends' functions the C function calls
+    /// through itself.
+    pub(crate) members: &'a [&'a str],
+    /// It calls a function of the shape [`Shape::Fill`].
+    pub(crate) fills: bool,
+}
+
+impl Shape {
+    pub(crate) fn of(c: &Def, around: &Around<'_>) -> Self {
+        let replacer = around.ring.replacer;
+        let loops = c.body.contains("Fuel.mk fuel");
+        let pointers = c.params.iter().filter(|(_, t)| t == "Ptr").count();
+        let through = |m: &str| around.members.contains(&m);
+        if c.name.ends_with(&format!(".{replacer}")) {
+            Self::Replace
+        } else if c.body.contains("Libc.memcpy") {
+            Self::Copy
+        } else if through("write_buffer") && loops {
+            Self::Writes
+        } else if through("fill_buffer") {
+            Self::Fill
+        } else if around.fills && calls(c, replacer) {
+            Self::Grow
+        } else if !loops {
+            Self::Steps
+        } else if pointers < 2 {
+            Self::Rounds
+        } else {
+            Self::Reads
+        }
+    }
+
+    /// In words, for the report.
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Copy => "stream by its blocks, bytes out of the ring",
+            Self::Replace => "stream by its blocks, a new ring",
+            Self::Fill => "stream by its blocks without the ring, a backend's read",
+            Self::Grow => "stream by its blocks, the ring filled",
+            Self::Steps => "stream by its blocks",
+            Self::Rounds => "stream by its blocks, a loop",
+            Self::Reads => "stream by its blocks, a loop into a caller's buffer",
+            Self::Writes => "stream by its blocks, a loop over a caller's bytes",
+        }
+    }
+}
+
+/// Whether the C definition `c` calls the emitted function whose own name is
+/// `f`.
+pub(crate) fn calls(c: &Def, f: &str) -> bool {
+    c.body.contains(&format!(".{f} fuel "))
+}
+
+/// The parameter of `c` that it hands on, as it is, as the first number of
+/// the call of `f`.
+pub(crate) fn handed<'a>(c: &'a Def, f: &str) -> Option<&'a str> {
+    let (_, after) = c.body.split_once(&format!(".{f} fuel "))?;
+    let arg = after.lines().next()?.split(' ').nth(1)?;
+    let name = arg.strip_suffix("_v")?;
+    c.params
+        .iter()
+        .find(|(n, t)| n == name && t == "I32")
+        .map(|(n, _)| n.as_str())
+}
+
+/// The image of a C number of type `t` in the port, and the lemmas that
+/// write it as the image of a number and take the image back.
+fn image(t: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    match t {
+        "I32" => Some(("Equiv.i32", "ex_i32", "i32_imI32")),
+        "I64" => Some(("Equiv.i64", "ex_i64", "i64_imI64")),
+        _ => None,
+    }
+}
+
+/// The parts of the tuple a Rust function returns, each with the projection
+/// that takes it from the result `y`.
+fn parts(ret: &str) -> Vec<(String, String)> {
+    let inner = ret
+        .trim()
+        .strip_prefix("Result ")
+        .unwrap_or(ret)
+        .trim()
+        .trim_start_matches('(')
+        .trim_end_matches(')');
+    let all: Vec<&str> = inner.split(" × ").collect();
+    let last = all.len().saturating_sub(1);
+    all.iter()
+        .enumerate()
+        .map(|(i, t)| {
+            let mut y = "y".to_owned();
+            y.push_str(&".2".repeat(i));
+            if i < last {
+                y.push_str(".1");
+            }
+            (t.trim_matches(|c| c == '(' || c == ')').to_owned(), y)
+        })
+        .collect()
+}
+
+/// A caller's buffer: its parameter, the length's, and whether the port
+/// gives its bytes back.
+struct Buffer<'a> {
+    ptr: &'a str,
+    len: &'a str,
+    written: bool,
+}
+
+impl Form<'_> {
+    fn numbers(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.c
+            .params
+            .iter()
+            .filter(|(n, t)| n != "fuel" && image(t).is_some())
+            .map(|(n, t)| (n.as_str(), t.as_str()))
+    }
+
+    /// The struct's parameter: the first.
+    fn owner(&self) -> &str {
+        self.c
+            .params
+            .iter()
+            .find(|(n, _)| n != "fuel")
+            .map_or("s", |(n, _)| n)
+    }
+
+    fn buffer(&self) -> Option<Buffer<'_>> {
+        let at = self
+            .c
+            .params
+            .iter()
+            .skip_while(|(n, _)| n == "fuel")
+            .skip(1);
+        let mut at = at.skip_while(|(_, t)| t != "Ptr");
+        let ptr = &at.next()?.0;
+        let len = &at.next().filter(|(_, t)| t == "I32")?.0;
+        let written = parts(&self.r.ret).iter().any(|(t, _)| t == "Slice Std.U8");
+        Some(Buffer { ptr, len, written })
+    }
+
+    /// The hypotheses of the parameters past the struct.
+    fn parameters(&self) -> String {
+        let mut out = String::new();
+        let own = self.owner().to_owned();
+        for (n, t) in self
+            .c
+            .params
+            .iter()
+            .filter(|(n, _)| n != "fuel" && *n != own)
+        {
+            let ty = if t == "Ptr" {
+                "Achates.Ptr".to_owned()
+            } else {
+                format!("Achates.{t}")
+            };
+            let _ = write!(out, " ({n} : {ty})");
+        }
+        if let Some(b) = self.buffer() {
+            let (p, l) = (b.ptr, b.len);
+            let _ = write!(out, " (s_{p} : Aeneas.Std.Slice Aeneas.Std.U8)");
+            if b.written {
+                let _ = write!(
+                    out,
+                    " (h_{p} : Host.Writable m {p} (SInt.toInt {l}).toNat 1) (h_{p}_off : Outside K N {p})"
+                );
+            } else {
+                let _ = write!(
+                    out,
+                    " (h_{p} : Region m {p} (s_{p}.val.take (SInt.toInt {l}).toNat)) \
+                     (h_{p}_off : ∀ b o, {p} = .obj b o → b ∉ N) (h_{l} : 0 ≤ SInt.toInt {l})"
+                );
+            }
+            let _ = write!(out, " (h_{p}_room : SInt.toInt {l} ≤ s_{p}.length)");
+        }
+        if let Some(a) = &self.ask {
+            let _ = write!(out, " (h_{a}_ask : SInt.toInt {a} ≤ {ASK})");
+        }
+        if self.shape == Shape::Replace
+            && let Some((new, _)) = self.numbers().last()
+        {
+            let _ = write!(
+                out,
+                " (h_{new}_ask : SInt.toInt {new} ≤ 2 ^ 25 ∨ SInt.toInt {new} = v_{own}.buffer_mask.val + 1)"
+            );
+        }
+        out
+    }
+
+    /// The binders of the callees left variables, with their contracts, and
+    /// of the backends' functions.
+    fn callees(&self) -> String {
+        let mut out = String::new();
+        for v in &self.values {
+            if let Value::Taken(class, contract) = v {
+                let _ = write!(out, " [{class}]");
+                if let Some(c) = contract {
+                    let _ = write!(out, " {c}");
+                }
+            }
+        }
+        for (member, ty, h, pred) in CONTRACTS {
+            if self.takes(member) {
+                let _ = write!(
+                    out,
+                    " (c_{member} : {ty}) ({h} : {pred} {} wd K d inst c_{member})",
+                    self.init
+                );
+            }
+        }
+        out
+    }
+
+    fn takes(&self, member: &str) -> bool {
+        self.values
+            .iter()
+            .any(|v| matches!(v, Value::Backend(m, _) if m == member))
+    }
+
+    /// The C function applied to its values and `fuel`.
+    fn head(&self) -> String {
+        let mut out = format!("@{}", self.c.name);
+        for v in &self.values {
+            match v {
+                Value::Backend(m, variant) if m == "fill_buffer" => {
+                    let _ = write!(out, " ⟨c_fill_buffer.{} fuel⟩", field(variant));
+                }
+                Value::Backend(member, variant) => {
+                    let _ = write!(out, " ⟨c_{member} .{variant} fuel⟩");
+                }
+                Value::Given(v) => {
+                    let _ = write!(out, " {v}");
+                }
+                Value::Taken(..) => out.push_str(" _"),
+            }
+        }
+        out.push_str(" fuel");
+        for (n, _) in self.c.params.iter().filter(|(n, _)| n != "fuel") {
+            let _ = write!(out, " {n}");
+        }
+        out
+    }
+
+    /// The Rust function applied to the values its parameters stand for; or
+    /// the type of one that stands for nothing of the C side's.
+    fn port(&self) -> Result<String, String> {
+        let mut out = self.r.name.clone();
+        let mut numbers = self.numbers();
+        for (n, t) in &self.r.params {
+            let arg = if t.contains("host.Host H") {
+                "inst".to_owned()
+            } else if t == "H" {
+                "h".to_owned()
+            } else if t == "stream_h.Stream" {
+                format!("v_{}", self.owner())
+            } else if t == "Slice Std.U8"
+                && let Some(b) = self.buffer()
+            {
+                format!("s_{}", b.ptr)
+            } else if matches!(t.as_str(), "Std.I32" | "Std.I64")
+                && let Some((c, ct)) = numbers.next()
+                && let Some((f, ..)) = image(ct)
+            {
+                format!("({f} {c})")
+            } else {
+                return Err(format!(
+                    "the port's `{n} : {t}` stands for nothing of the C side's"
+                ));
+            };
+            out.push(' ');
+            out.push_str(&arg);
+        }
+        Ok(out)
+    }
+
+    /// What both sides return, and what the theorem says of the memory and
+    /// the stream after.
+    fn result(&self) -> Result<String, String> {
+        let own = self.owner();
+        let rets = parts(&self.r.ret);
+        let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
+        let conv = match self.c.ret.trim() {
+            "M Unit" => None,
+            "M Bool" => Some("r".to_owned()),
+            "M I32" => Some("Equiv.i32 r".to_owned()),
+            "M I64" => Some("Equiv.i64 r".to_owned()),
+            t => return Err(format!("the C side returns `{t}`")),
+        };
+        let after = at("stream_h.Stream").unwrap_or_else(|| format!("v_{own}"));
+        let mut span = "Nowhere".to_owned();
+        let mut said = conv.map_or_else(|| "True".to_owned(), |c| format!("y.1 = {c}"));
+        if let Some(b) = self.buffer().filter(|b| b.written) {
+            let (p, l) = (b.ptr, b.len);
+            // A C function that asserts nothing of the length may be handed
+            // one below 0, for which it reads nothing.
+            let len = if self.shape == Shape::Reads {
+                format!("(max (SInt.toInt {l}) 0)")
+            } else {
+                format!("(SInt.toInt {l})")
+            };
+            let bytes = at("Slice Std.U8").ok_or("no bytes of the buffer's")?;
+            said = format!("Got {p} {len} s_{p}.val r m' y.1 {bytes}.val");
+            span = format!("(Span {p} (SInt.toInt r).toNat)");
+        }
+        let number = |i: usize| {
+            self.numbers()
+                .nth(i)
+                .map(|(n, _)| n.to_owned())
+                .ok_or("no size")
+        };
+        let (said, end) = match self.shape {
+            Shape::Fill => (
+                format!("({said} ∧ SameRing v_{own} {after})"),
+                format!("AfterBare wd K d m {own} q N {span} m' {after}"),
+            ),
+            Shape::Replace => (
+                format!(
+                    "({said} ∧ SInt.toInt {} ≤ {after}.buffer_mask.val + 1 ∧ avail {after} = avail v_{own})",
+                    number(1)?
+                ),
+                format!("After wd K d m {own} N {span} m' {after}"),
+            ),
+            Shape::Grow => (
+                format!("({said} ∧ (r = true → (avail v_{own}).val < (avail {after}).val))"),
+                format!("After wd K d m {own} N {span} m' {after}"),
+            ),
+            _ => (said, format!("After wd K d m {own} N {span} m' {after}")),
+        };
+        Ok(format!("{said} ∧ {end}"))
+    }
+
+    /// The statement, with `TACTIC` where the proof goes.
+    pub(crate) fn statement(&self) -> Result<String, String> {
+        let own = self.owner();
+        let root = self.root;
+        let hosted = self.r.params.iter().any(|(_, t)| t.contains("host.Host H"));
+        let world = if hosted {
+            format!(" (H : Type) (inst : {root}.host.Host H) (h : H)")
+        } else {
+            String::new()
+        };
+        let (more, rel) = if self.shape == Shape::Fill {
+            (
+                " (q : Achates.Ptr)",
+                format!("Bare wd K d m {own} q v_{own} N"),
+            )
+        } else {
+            ("", format!("Tree wd K d m {own} v_{own} N"))
+        };
+        Ok(format!(
+            "theorem {}{world} (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) \
+             (h_statics : KeptIn {} K m) ({own} : Achates.Ptr){more} (v_{own} : {root}.stream_h.Stream) \
+             (N : List Nat) (h_{own} : {rel}){}{} :\n    \
+             Equiv.Equal (fun r m' y => {})\n      (fun fuel => {}) m\n      ({}) := by\n  TACTIC\n",
+            self.thm,
+            self.init,
+            self.parameters(),
+            self.callees(),
+            self.result()?,
+            self.head(),
+            self.port()?,
+        ))
+    }
+
+    /// What the statement asks, in words.
+    pub(crate) fn preconditions(&self) -> Vec<String> {
+        let own = self.owner();
+        let mut out = vec![
+            format!(
+                "`{own}` points to a stream that `Tree` relates to `v_{own}`, with its ring, its \
+                 backend's `priv` and every stream that keeps, at most `d` deep: each is a talloc \
+                 allocation of its own, `N` lists them, each once, and none is a block of `K`"
+            ),
+            "`K` holds the C side's statics, as its initializers leave them, and the strings the \
+             streams point to"
+                .to_owned(),
+            format!(
+                "`v_{own}.requested_buffer_size` is one the C model can allocate a ring for \
+                 (`Equiv.RingAsk`)"
+            ),
+        ];
+        if let Some(b) = self.buffer() {
+            let (p, l) = (b.ptr, b.len);
+            out.push(if b.written {
+                format!("the caller may write `{l}` bytes at `{p}`, in none of those blocks, and the port's slice has as many")
+            } else {
+                format!("`{p}` holds the `{l}` bytes the port's slice has, in none of those blocks, and `{l}` is not negative")
+            });
+        }
+        if let Some(a) = &self.ask {
+            out.push(format!(
+                "`{a}` is at most 2^24: the C model refuses an allocation of 2^26 bytes"
+            ));
+        }
+        out
+    }
+
+    /// The contracts it assumes, in words.
+    pub(crate) fn contracts(&self) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .values
+            .iter()
+            .filter_map(|v| match v {
+                Value::Taken(class, Some(_)) => {
+                    Some(format!("`{class}` does what the port's outside world does"))
+                }
+                _ => None,
+            })
+            .collect();
+        for (member, _, _, pred) in CONTRACTS {
+            if self.takes(member) {
+                out.push(format!(
+                    "each backend's `{member}` and the port's do the same to a stream of that \
+                     backend that wraps others at most `d` deep (`{pred}`)"
+                ));
+            }
+        }
+        out
+    }
+
+    /// The proof.
+    pub(crate) fn script(&self) -> String {
+        let own = self.owner();
+        let port = &self.r.name;
+        let mut out = String::new();
+        for (n, t) in self.numbers() {
+            if let Some((_, ex, _)) = image(t) {
+                let _ = writeln!(out, "obtain ⟨{n}, rfl⟩ := {ex} {n}");
+            }
+        }
+        let _ = writeln!(
+            out,
+            "obtain ⟨b0, r, pp, P, rfl, rfl, hS⟩ := h_{own}.held h_statics Nowhere\n\
+             refine Sim.equal ?_\n\
+             generalize hP : Ret _ = P0\n\
+             tree_unfold\n\
+             unfold {port}"
+        );
+        for (_, t) in self.numbers() {
+            if let Some((.., back)) = image(t) {
+                let _ = writeln!(out, "rw [{back}]");
+            }
+        }
+        out.push_str("tree_run");
+        out
+    }
+}
+
+/// The field of `FillFns` for the variant `V` (`BsFillBuffer` is `bs`).
+fn field(variant: &str) -> String {
+    let stem = variant.strip_suffix("FillBuffer").unwrap_or(variant);
+    let mut c = stem.chars();
+    c.next()
+        .map(|f| f.to_lowercase().chain(c).collect())
+        .unwrap_or_default()
+}

@@ -570,9 +570,19 @@ theorem bool_int (x : Aeneas.Std.I32) :
 /-- A bit-field of one bit against the port's `bool`. -/
 @[img] theorem bit_ne (x : Bool) : (x.toNat != 0) = x := by cases x <;> rfl
 
+/-- A test against 0 that both sides return. -/
+theorem is_none (x : Aeneas.Std.I32) : (x != 0#i32) = (imI32 x != imI32 0#i32) := by
+  rw [img_sbne32]
+  by_cases h : x = 0#i32 <;> simp [h]
+
+@[img] theorem bit_zero (x : Bool) : (x.toNat = 0) = (x = false) := by cases x <;> simp
+
 /-- C's `int` of a test against 0. -/
 @[img] theorem ofBool_ne (x : Bool) : (Achates.SInt.ofBool 32 x != imI32 0#i32) = x := by
   cases x <;> decide
+
+/-- `0` cast to an `int64_t`. -/
+@[img] theorem cast_none : Aeneas.Std.IScalar.cast .I64 (0#i32 : Aeneas.Std.I32) = 0#i64 := rfl
 
 /-- The members of the streams the port writes out, each read as it is:
 `stream_h.Stream` is one of several inductive types, so its members are
@@ -626,12 +636,31 @@ def literal (p : Expr) : TacticM Term := do
   let .str q s := n | throwError "tree_assert: {n}"
   return mkIdent (.str q ("c" ++ s))
 
+/-- What the numbers known so far decide. -/
+macro "tree_num" : tactic => `(tactic| first
+  | assumption
+  | (simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at *; img_omega)
+  | img_omega
+  | (simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, *]; done)
+  | (simp [*]; done)
+  | (simp only [Classical.not_not, Bool.not_eq_true, Bool.not_eq_false] at *; first | assumption | simp [*]; done))
+
+/-- `STREAM_WRITE`, which the port computes. -/
+theorem write_port : rmpv_stream.stream_h.STREAM_WRITE = .ok 1#i32 := by
+  unfold rmpv_stream.stream_h.STREAM_WRITE
+  with_unfolding_all rfl
+
+/-- `1 << 0`. -/
+theorem run_shl_none (m : Achates.Mem) :
+    (liftM (Achates.SInt.shl (imI32 1#i32) ((0#i32 : Aeneas.Std.I32).val)) : Achates.M Achates.I32).run m =
+      .ok (imI32 1#i32, m) := rfl
+
 /-- C's assert against the port's `massert` at its head. -/
 elab "tree_assert" : tactic => do
   portNorm
   evalTactic (← `(tactic| tree_cond))
   let hp := mkIdent `hp
-  evalTactic (← `(tactic| refine Equiv.Sim.assert (by img_iff) ?_ (fun $hp => ?_)))
+  evalTactic (← `(tactic| refine Equiv.Sim.assert (by first | img_iff | (constructor <;> intro _ <;> tree_num)) ?_ (fun $hp => ?_)))
   let gs ← getGoals
   match gs with
   | g :: rest =>

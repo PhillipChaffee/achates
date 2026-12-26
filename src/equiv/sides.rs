@@ -35,6 +35,7 @@ mod in_range;
 mod inplace;
 mod linked;
 mod modules;
+mod owned;
 mod passes;
 mod pointers;
 mod printf;
@@ -124,6 +125,9 @@ pub(super) struct Sides {
     /// keeps ([`super::closing`]).
     closings: Vec<super::closing::Closing>,
     chains: RefCell<BTreeMap<String, chain::Chain>>,
+    /// The shape of each function related by block ownership
+    /// ([`owned`](super::owned)), or none, once asked for.
+    shapes: RefCell<BTreeMap<String, Option<super::owned::Shape>>>,
     /// The module of each theorem's stated contracts ([`stated`](super::stated)), by the
     /// theorem's name, once its goal made it.
     stated_modules: RefCell<BTreeMap<String, String>>,
@@ -215,6 +219,7 @@ impl Sides {
             cycles: Vec::new(),
             closings: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
+            shapes: RefCell::new(BTreeMap::new()),
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
@@ -870,6 +875,10 @@ impl Sides {
             .map_or_else(|| short_name(&lean_name).to_owned(), Clone::clone);
         if self.closes(&lean_name) {
             let goal = self.closing_pair(&thm, c_def, &reached, &linked, &mut row);
+            return (row, goal);
+        }
+        if let Some(shape) = self.owned_shape(&lean_name) {
+            let goal = self.owned_pair(&thm, (c_def, r_def), shape, &reached, &linked, &mut row);
             return (row, goal);
         }
         let init = self.project.statics_init();

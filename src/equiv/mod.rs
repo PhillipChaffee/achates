@@ -32,6 +32,7 @@ mod loops;
 mod nullbstr;
 mod opened;
 mod outputs;
+mod owned;
 mod pattern;
 mod privout;
 mod project;

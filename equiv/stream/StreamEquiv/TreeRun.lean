@@ -88,14 +88,6 @@ namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
 open Equiv.SimTactic (goalArgs fuelFun nextOp stateHyp)
 
-/-- What the numbers known so far decide. -/
-macro "tree_num" : tactic => `(tactic| first
-  | assumption
-  | (simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at *; img_omega)
-  | img_omega
-  | (simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, *]; done)
-  | (simp [*]; done))
-
 /-- The proof of `After` from the state. -/
 macro "held_after" : tactic => `(tactic| first
   | exact ($(mkIdent `hS)).after_self
@@ -159,6 +151,7 @@ macro "tree_side" : tactic => `(tactic| first
   | exact ($(mkIdent `h_buf_off)).moved ($(mkIdent `hS)).moved $(mkIdent `h_buf)
   | (rintro _ _ he; exact (($(mkIdent `h_buf_off)).moved ($(mkIdent `hS)).moved $(mkIdent `h_buf) _ _ he).imp
       (fun h hc => h (by simp only [List.mem_cons] at hc ⊢; tauto)) id)
+  | exact Equiv.StreamGen.region_part (by assumption) (by assumption)
   | decide
   | (left; decide)
   | (simp only [img]; img_omega))
@@ -266,7 +259,14 @@ elab "tree_call" : tactic => do
       let hs := mkIdent `hS
       evalTactic (← `(tactic| (clear $hs; rintro $(mkIdent `M):ident $pat:rcasesPat r' pp' P')))
       if bytes then evalTactic (← `(tactic| (intro hw $hs; dsimp only at hw $hs:ident)))
-      else evalTactic (← `(tactic| (intro x hq $hs; dsimp only at hq $hs:ident; tree_results hq)))
+      else
+        evalTactic (← `(tactic| (intro x hq $hs; dsimp only at hq $hs:ident)))
+        -- The result as the image of the port's value.
+        evalTactic (← `(tactic| first
+          | (obtain ⟨x', hx'⟩ := Equiv.ex_i32 x; subst hx'; simp only [Equiv.i32_imI32] at hq)
+          | (obtain ⟨x', hx'⟩ := Equiv.ex_i64 x; subst hx'; simp only [Equiv.i64_imI64] at hq)
+          | skip))
+        evalTactic (← `(tactic| tree_results hq))
       rest := rest ++ (← getGoals)
     else if ← isProp u then evalTactic (← `(tactic| tree_side))
   setGoals rest
@@ -275,23 +275,6 @@ def testOf (e : Expr) (bind : Name) (at_ : Nat) : Option Expr :=
   let e := e.consumeMData
   let e := if e.isAppOfArity bind (at_ + 2) then (e.getArg! at_).consumeMData else e
   if e.isAppOfArity ``ite 5 then some e else none
-
-/-- The C side's next test: decided by what is known, or both cases. -/
-def cTest : TacticM Unit := do
-  simNorm true
-  let some t ← withMainContext do
-      let .lam _ _ b _ := (← goalArgs)[3]! | return none
-      return testOf b ``Bind.bind 4
-    | throwError "tree_run: no test"
-  if (t.getArg! 4).find? (·.isConstOf ``Achates.Libc.«__assert_fail») |>.isSome then
-    try return ← evalTactic (← `(tactic| tree_assert)) catch _ => pure ()
-  evalTactic (← `(tactic| (
-    tree_cond
-    first
-      | (refine Equiv.Sim.if_true ?h_num ?_; case h_num => tree_num)
-      | (refine Equiv.Sim.if_false ?h_num ?_; case h_num => tree_num)
-      | refine Equiv.Sim.ite_bind (fun _ => ?_) (fun _ => ?_)
-      | refine Equiv.Sim.ite (fun _ => ?_) (fun _ => ?_))))
 
 /-- Functions that both sides have by their bodies. -/
 def inlined : List Name := [`Equiv.StreamGen.stream_tell]
@@ -313,7 +296,7 @@ def portStep : TacticM Unit := do
           | refine Equiv.port_split (fun _ => ?_) (fun _ => ?_))))
   if let some f := x.getAppFn.constName? then
     if inlined.contains (callee f) then
-      return ← evalTactic (← `(tactic| unfold $(mkIdent f)))
+      return ← evalTactic (← `(tactic| (unfold $(mkIdent f); tree_proj)))
   if x.isAppOf ``Aeneas.Std.massert then
     return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.massert_ok ?h_num) _) ?_; case h_num => tree_num))
   withMainContext do
@@ -326,12 +309,45 @@ def portStep : TacticM Unit := do
         return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of $h _) ?_))
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.udiv_two _) _) ?_
+      | refine Equiv.Sim.port (Equiv.bind_ok_of Equiv.TreeTactic.write_port _) ?_
+      | refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.StreamGen.port_has_write _) _) ?_
+      | (refine Equiv.port_known (Equiv.StreamGen.port_slice_at ?h_num) (fun part _ h_part => ?_)
+         case h_num => tree_num)
       | (refine Equiv.port_known (Equiv.StreamGen.port_place ?h_num) (fun z hz hzv => ?_)
          case h_num => tree_num)
       | (refine Equiv.port_part (Equiv.StreamGen.port_slice_from ?h_num) (fun part back h_part h_back => ?_)
          case h_num => tree_num)
       | (refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.StreamGen.port_array_back ?h_n (by assumption)) _) ?_
          case h_n => exact (Equiv.StreamGen.Wrote.filled (by assumption)).length)))
+
+/-- The C side's next test: decided by what is known, or both cases. -/
+def cTest : TacticM Unit := do
+  let before ← goalArgs
+  simNorm true
+  let some t ← withMainContext do
+      let .lam _ _ b _ := (← goalArgs)[3]! | return none
+      return testOf b ``Bind.bind 4
+    | -- The bindings before it decide it.
+      if (← goalArgs)[3]! == before[3]! then throwError "tree_run: no test"
+      return
+  if (t.getArg! 4).find? (·.isConstOf ``Achates.Libc.«__assert_fail») |>.isSome then
+    let s ← saveState
+    try
+      -- The port's side may have steps before its assert.
+      repeat
+        portNorm
+        if (← goalArgs)[5]!.getAppArgs[2]?.any (·.consumeMData.isAppOf ``Aeneas.Std.massert) then break
+        portStep
+        unless (← getGoals).length == 1 do throwError "tree_run: no assert in the port"
+      return ← evalTactic (← `(tactic| tree_assert))
+    catch _ => s.restore
+  evalTactic (← `(tactic| (
+    tree_cond
+    first
+      | (refine Equiv.Sim.if_true ?h_num ?_; case h_num => tree_num)
+      | (refine Equiv.Sim.if_false ?h_num ?_; case h_num => tree_num)
+      | refine Equiv.Sim.ite_bind (fun _ => ?_) (fun _ => ?_)
+      | refine Equiv.Sim.ite (fun _ => ?_) (fun _ => ?_))))
 
 /-- A constant of the port's that both sides return. -/
 macro "tree_const" : tactic => `(tactic| (simp only [global_simps, img, Equiv.i32_imI32]; done))
@@ -343,6 +359,7 @@ macro_rules
     | exact trivial
     | rfl
     | assumption
+    | exact Equiv.TreeTactic.is_none _
     | exact Equiv.StreamGen.OnlyPriv.refl _
     | exact Equiv.StreamGen.SameBlock.refl _ _
     | (refine And.intro ?_ ?_ <;> tree_said)
@@ -466,6 +483,20 @@ def portAt (n : Name) : TacticM Bool := do
     | some (.str _ g) => .mkSimple g == n
     | _ => false
 
+/-- A checked operation that the C side has done before: its value is the one
+it had then. -/
+def sameAgain : TacticM Unit := do
+  let same ← withMainContext do
+    let eqs ← (← getLCtx).decls.toList.reduceOption.filterMapM fun h => do
+      if h.isImplementationDetail then return none
+      return (← instantiateMVars h.type).eq?.map fun (_, l, r) => (h, l, r)
+    let math := eqs.filter fun (_, _, r) => r.isAppOfArity ``Aeneas.Std.Result.ok 2 && r.appArg!.isFVar
+    let some (h, l, _) := math.getLast? | return none
+    let some (h', _) := math.find? fun (h', l', _) => h'.fvarId != h.fvarId && l' == l | return none
+    return some (← Term.exprToSyntax (← mkAppM ``ok_again #[h'.toExpr, h.toExpr]))
+  if let some e := same then
+    evalTactic (← `(tactic| (have he' := $e; subst he')))
+
 /-- One step of either side: the C side's until it is at a call or its end,
 then the port's. -/
 def runStep : TacticM Unit := Tactic.withoutRecover do
@@ -473,6 +504,7 @@ def runStep : TacticM Unit := Tactic.withoutRecover do
   | .step =>
     evalTactic (← `(tactic| first
       | tree_step
+      | refine Equiv.Sim.step (Equiv.TreeTactic.run_shl_none _) ?_
       | (refine Equiv.Sim.step_or (Equiv.add_or _ _ _ _ _) ?_; rintro _ _ ⟨ha, hm, -, -⟩; subst ha hm)
       | (refine Equiv.Sim.step_read (Equiv.StreamGen.Wrote.first (by assumption) ?h_x ?h_l) ?_
          case h_x => tree_num
@@ -480,7 +512,9 @@ def runStep : TacticM Unit := Tactic.withoutRecover do
          rintro _ ⟨z, ha, hz⟩; subst ha)))
   | .pick => pickStep
   | .test => cTest
-  | .math => evalTactic (← `(tactic| tree_math z hz hzv))
+  | .math =>
+    evalTactic (← `(tactic| tree_math z hz hzv))
+    sameAgain
   | .half =>
     imgHead
     evalTactic (← `(tactic| refine Equiv.Sim.uhalf (fun _ => ?_)))

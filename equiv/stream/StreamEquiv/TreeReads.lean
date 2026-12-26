@@ -71,6 +71,31 @@ theorem port_slice_from {t : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Usi
     exact Nat.sub_add_cancel h
   · rw [Aeneas.Std.Slice.from_val]
 
+/-- The rest of a buffer that the port only reads. -/
+theorem port_slice_at {t : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Usize} (h : i.val ≤ t.length) :
+    ∃ s1 : Aeneas.Std.Slice Aeneas.Std.U8,
+      Aeneas.Std.core.slice.index.Slice.index
+        (Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice Aeneas.Std.U8) t { start := i } =
+        .ok s1 ∧ s1.val = t.val.drop i.val ∧ s1.length + i.val = t.length := by
+  refine ⟨t.drop i, ?_, by simp, ?_⟩
+  · simp only [Aeneas.Std.core.slice.index.Slice.index,
+      Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice.index]
+    rw [if_pos (show i.val ≤ t.length from h)]
+  · have : (t.drop i).val = t.val.drop i.val := by simp
+    change (t.drop i).val.length + i.val = t.val.length
+    rw [this, List.length_drop]
+    exact Nat.sub_add_cancel h
+
+/-- What a callee is given of the caller's bytes, by the port's rest of them. -/
+theorem region_part {m : Mem} {p : Ptr} {n : Nat} {t s1 : List Aeneas.Std.U8} {q : Prop} (h : s1 = t ∧ q)
+    (hr : Region m p (t.take n)) : Region m p (s1.take n) := h.1 ▸ hr
+
+/-- Whether a stream's `write_buffer` is null, as the port asks it. -/
+theorem port_has_write (v : rmpv_stream.stream_h.Stream) :
+    rmpv_stream.backend.has_write_buffer v = .ok (decide (fn_backend_WriteBufferFn v.write_buffer ≠ .null)) := by
+  unfold rmpv_stream.backend.has_write_buffer
+  cases v.write_buffer <;> rfl
+
 /-- A place in a buffer moved on. -/
 theorem port_place {i j : Aeneas.Std.Usize} (h : i.val + j.val < 2 ^ 32) :
     ∃ z : Aeneas.Std.Usize, (i + j : Aeneas.Std.Result Aeneas.Std.Usize) = .ok z ∧ z.val = i.val + j.val := by
