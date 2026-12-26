@@ -436,4 +436,35 @@ macro "sim_run " h:term : tactic => `(tactic| (
   | refine Equiv.Sim.assoc (Equiv.Sim.step $h ?_)
   try sim_norm))
 
+/-- `result[0]`, for a result that has no NUL in it. -/
+theorem first_char {M : Mem} {rb : Nat} {l : List Aeneas.Std.U8}
+    (hr : Region M (.obj rb 0) (l ++ [⟨0⟩])) (h : ∀ x ∈ l, x ≠ ⟨0⟩) :
+    ∃ v : I8, (Ptr.add (.obj rb 0) 1 0).run M = .ok (.obj rb 0, M) ∧
+      (Mem.load I8 (.obj rb 0)).run M = .ok (v, M) ∧ (v != 0) = decide (l ≠ []) := by
+  have hp : 0 < (l ++ [(⟨0⟩ : Aeneas.Std.U8)]).length := by simp
+  obtain ⟨h1, h2⟩ := char_at hr (i := 0) (z := 0) hp rfl
+  refine ⟨_, h1, h2, ?_⟩
+  rw [Bool.eq_iff_iff, char_zero]
+  exact ((not_congr (first_of_empty h hp)).trans not_not).symm.trans decide_eq_true_iff.symm
+
+set_option hygiene false in
+/-- `return talloc_steal (talloc_ctx, result)`, after the context is freed. -/
+macro "normal_give " hp:ident hcx:ident : tactic => `(tactic| (
+  sim_run (hS.load_val (j := 1) rfl)
+  obtain ⟨M4, hrun, hS1⟩ := hS.kids_give rfl rfl (by assumption) $hcx
+  sim_run hrun
+  clear hS hrun
+  obtain ⟨M5, hrun, hS⟩ := hS1.store_val (j := 1) (x := Achates.Ptr.obj _ 0) rfl rfl
+    (Equiv.CStr.size_encode_ptr _) (Equiv.CStr.decode_encode_obj _ _)
+  sim_run hrun
+  clear hS1 hrun
+  simp only [List.set_cons_succ, List.set_cons_zero] at hS
+  refine Equiv.Sim.val ?_
+  sim_norm
+  normal_finish $hp $hcx (by assumption) (Equiv.strBlock_region (hS.world.2 _ (.head _)).2)
+    (fun _ h => by
+      rw [(hS.world.2 _ (.head _)).2] at h
+      cases h
+      rfl)))
+
 end Equiv
