@@ -11,7 +11,7 @@
 ../.mpv/stream/network.c:172 mp_icy_get_metadata: emitted
 ../.mpv/stream/network.c:180 mp_parse_icy_metadata: emitted
 ../.mpv/stream/network.c:221 header_to_utf8: emitted
-../.mpv/stream/network.c:230 mp_parse_content_disposition: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/network.c:230 mp_parse_content_disposition: emitted
 ../.mpv/misc/bstr.h:61 bstr0: emitted
 ../.mpv/misc/bstr.h:226 bstr_cut: emitted
 ../.mpv/misc/bstr.h:290 bstr_eatstart0: emitted
@@ -132,6 +132,7 @@
 ../.mpv/misc/ctype.h:12 mp_isdigit: emitted
 ../.mpv/misc/ctype.h:11 mp_islower: emitted
 ../.mpv/misc/ctype.h:10 mp_isupper: emitted
+../.mpv/misc/bstr.c:72 bstrrchr: emitted
 ../.mpv/misc/bstr.c:105 bstr_find: emitted
 ../.mpv/misc/bstr.c:158 bstr_splice: emitted
 ../.mpv/misc/bstr.c:213 bstr_strip_linebreaks: emitted
@@ -155,11 +156,11 @@
 
 Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/common/common.c
-    13 / 13   ../.mpv/misc/bstr.c
+    14 / 14   ../.mpv/misc/bstr.c
      4 / 4    ../.mpv/misc/charset_conv.c
      2 / 2    ../.mpv/misc/path_utils.c
      4 / 4    ../.mpv/stream/cookies.c
-     8 / 9    ../.mpv/stream/network.c
+     9 / 9    ../.mpv/stream/network.c
     36 / 36   ../.mpv/stream/stream.c
      8 / 8    ../.mpv/stream/stream_aes_ctr.c
      1 / 1    ../.mpv/stream/stream_avdevice.c
@@ -175,7 +176,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/stream/stream_mpv.c
      1 / 1    ../.mpv/stream/stream_null.c
      6 / 6    ../.mpv/stream/stream_slice.c
-   128 / 129  total
+   130 / 130  total
 
 Header functions, emitted of total, per file:
     15 / 15   ../.mpv/misc/bstr.h
@@ -185,48 +186,48 @@ Header functions, emitted of total, per file:
      2 / 2    /usr/include/x86_64-linux-gnu/libavutil/bswap.h
     25 / 25   total
 
-Emitted without taking any selection function as a parameter: 107
+Emitted without taking any selection function as a parameter: 109
 
 Reasons a function was not emitted, by number of functions:
-     1  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
 
 Assumptions, by number of emitted functions that rest on them:
-    73  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
-    72  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
-    41  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
+    74  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+    73  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    42  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
     18  talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported
      2  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
      1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
+     1  external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this
 
 Modelled functions, by number of emitted functions that depend on them:
-    65  ta_dbg_set_loc
-    52  ta_free
-    51  __assert_fail
-    46  strlen
+    66  ta_dbg_set_loc
+    53  ta_free
+    52  __assert_fail
+    47  strlen
+    43  abort
     43  ta_alloc_size
-    42  abort
     40  memcpy
-    38  memcmp
-    26  ta_xrealloc_size
-    26  ta_xstrdup
-    23  ta_get_size
+    39  memcmp
+    27  ta_xrealloc_size
+    27  ta_xstrdup
+    24  ta_get_size
     23  ta_zalloc_size
+    17  ta_xstrndup
     16  strncmp
-    16  ta_xstrndup
-    13  memmove
-    12  strcmp
+    14  memmove
+    13  strcmp
      9  ta_calc_array_size
      7  memset
      5  ta_calc_prealloc_elems
+     4  ta_new_context
      3  strchr
-     3  ta_new_context
      3  ta_set_parent
      3  ta_xmemdup
+     2  ta_steal_
      1  ta_set_destructor
-     1  ta_steal_
 
 Functions taken as parameters, by number of emitted functions that depend on them:
-    50  mp_msg
+    51  mp_msg
     36  mp_round_next_power_of_2
     33  mp_cancel_test
     26  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
@@ -247,6 +248,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     20  Stream.Stream_lavf_c.get_size (in the selection: not emitted, or in a call cycle across files)
     20  Stream.Stream_slice_c.get_size (in the selection: not emitted, or in a call cycle across files)
     20  long(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
+    19  mp_get_config_group
     18  Stream.Stream_aes_ctr_c.priv_destructor (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_aes_ctr_c.s_close (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_cb_c.s_close (in the selection: not emitted, or in a call cycle across files)
@@ -254,12 +256,11 @@ Functions taken as parameters, by number of emitted functions that depend on the
     18  Stream.Stream_file_c.s_close (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_lavf_c.close_f (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_slice_c.s_close (in the selection: not emitted, or in a call cycle across files)
-    18  mp_get_config_group
     18  void(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
     17  Stream.Stream_lavf_c.get_safe_protocols (in the selection: not emitted, or in a call cycle across files)
     17  Stream.Stream_lavf_c.get_unsafe_protocols (in the selection: not emitted, or in a call cycle across files)
+    17  bstr_split_tok
     17  char**(*)(void) (calls through a pointer of this type to a function the selection does not define)
-    16  bstr_split_tok
     15  strncasecmp
     14  Stream.Stream_aes_ctr_c.open2 (in the selection: not emitted, or in a call cycle across files)
     14  Stream.Stream_avdevice_c.open_f (in the selection: not emitted, or in a call cycle across files)
@@ -278,7 +279,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     14  int(*)(struct_stream*,const_struct_stream_open_args*) (calls through a pointer of this type to a function the selection does not define)
     14  mp_log_new
     14  mp_msg_set_max_level
-    10  mp_log2
+    11  mp_log2
      9  Stream.Stream_aes_ctr_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_bstr_c.bs_seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_cb_c.seek (in the selection: not emitted, or in a call cycle across files)
@@ -286,15 +287,15 @@ Functions taken as parameters, by number of emitted functions that depend on the
      9  Stream.Stream_file_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_lavf_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_slice_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  av_log2
      9  int(*)(struct_stream*,long) (calls through a pointer of this type to a function the selection does not define)
-     8  av_log2
-     7  strcasecmp
-     6  bstr_validate_utf8
+     8  strcasecmp
+     7  bstr_validate_utf8
+     6  bstrcasecmp
      6  bstrcmp
      5  av_free
+     5  bstr_eatstart
      5  bstr_splitchar
-     5  bstrcasecmp
-     4  bstr_eatstart
      4  mp_tags_set_bstr
      4  vsnprintf
      3  av_opt_get
@@ -305,10 +306,12 @@ Functions taken as parameters, by number of emitted functions that depend on the
      2  av_aes_init
      2  av_dict_set
      2  av_opt_set
+     2  bstr_strip
      2  fstatfs
      2  long(*)(void*,long) (calls through a pointer of this type to a function the selection does not define)
      2  lseek
      2  m_option_parse
+     2  memrchr
      2  mp_cancel_new
      2  mp_cancel_set_parent
      2  mp_get_lavf_demuxers
@@ -329,7 +332,8 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  avio_size
      1  avio_write
      1  bstr_case_startswith
-     1  bstr_strip
+     1  bstr_lstrip
+     1  bstrchr
      1  bstrtoll
      1  close
      1  const_char*(*)(void*) (calls through a pointer of this type to a function the selection does not define)
@@ -356,12 +360,13 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  void*(*)(void*,void*) (calls through a pointer of this type to a function the selection does not define)
      1  write
 
-Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 26
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 27
   ../.mpv/stream/cookies.c:78 load_cookies_from
   ../.mpv/stream/cookies.c:117 cookies_lavf
   ../.mpv/stream/network.c:172 mp_icy_get_metadata
   ../.mpv/stream/network.c:180 mp_parse_icy_metadata
   ../.mpv/stream/network.c:221 header_to_utf8
+  ../.mpv/stream/network.c:230 mp_parse_content_disposition
   ../.mpv/stream/stream.c:334 stream_create_instance
   ../.mpv/stream/stream.c:443 stream_create_with_args
   ../.mpv/stream/stream.c:487 stream_create

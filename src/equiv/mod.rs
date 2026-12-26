@@ -28,6 +28,7 @@ mod handles;
 mod inner;
 mod lean;
 mod links;
+mod logged;
 mod loops;
 mod nullbstr;
 mod opened;

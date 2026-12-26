@@ -17,6 +17,8 @@ mod apart;
 pub(crate) mod bstrref;
 #[path = "byref.rs"]
 mod byref;
+#[path = "columns.rs"]
+pub(crate) mod columns;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
 #[path = "draws.rs"]
@@ -31,6 +33,8 @@ mod inplace;
 pub(crate) mod intout;
 #[path = "lengths.rs"]
 mod lengths;
+#[path = "optstr.rs"]
+mod optstr;
 #[path = "parents.rs"]
 pub(crate) mod parents;
 #[path = "printf.rs"]
@@ -41,8 +45,10 @@ mod products;
 mod results;
 #[path = "short.rs"]
 mod short;
+#[path = "stolen.rs"]
+pub(crate) mod stolen;
 #[path = "strlist.rs"]
-mod strlist;
+pub(crate) mod strlist;
 #[path = "tabuf.rs"]
 mod tabuf;
 #[path = "taroom.rs"]
@@ -122,6 +128,12 @@ enum Arg<'a> {
     /// A logger the C side never reads; Rust takes nothing for it
     /// (`dropped`).
     Dropped,
+    /// A talloc parent the C side never reads; Rust takes nothing for it
+    /// (`dropped`).
+    NoParent,
+    /// A logger; Rust takes its own, which nothing relates to it, of the
+    /// crate it names (`dropped`).
+    Logger(&'a str),
     /// A pointer, or NULL, to an integer of this Achates type the C side
     /// only writes; Rust takes nothing for it and returns the integer
     /// (`intout`).
@@ -134,6 +146,11 @@ enum Arg<'a> {
     /// `bstr` argument's bytes through; Rust takes a position, and gives
     /// back the stored pointer's or the same (`viewpos`).
     ViewPos,
+    /// An array of pointers into a cursor's string that the C side writes;
+    /// Rust takes offsets into it, and gives them back (`columns`).
+    Columns,
+    /// A C string that may be NULL; Rust takes an `Option` (`optstr`).
+    OptStr,
     /// A NULL-terminated array of C strings the C side reads; Rust takes
     /// the strings' bytes as a slice of vectors (`strlist`).
     StrList,
@@ -240,6 +257,8 @@ pub(crate) enum Passed {
     Cursor,
     /// A NULL-terminated array of C strings (`Equiv.StrList`).
     StrList,
+    /// A C string that may be NULL (`Equiv.OptCStr`).
+    OptStr,
     /// A `va_list` (`Equiv.Contract.VaHolds`).
     VaList,
     /// The variadic arguments (`Equiv.Contract.ArgsAre`).
@@ -256,6 +275,8 @@ pub(crate) enum Passed {
     ViewPos,
     /// A tagged tree (`Equiv.Tree.Holds`).
     Tree,
+    /// An array of pointers into a cursor's string (`Equiv.PtrSlots`).
+    Columns,
 }
 
 /// How the result corresponds.
@@ -277,6 +298,9 @@ enum Res<'a> {
     /// A `char *` into the one C string argument and the port's slice of
     /// the rest of that string (`Equiv.CTail`).
     CTail,
+    /// A `char *` to a C string, an argument's or a literal, and the
+    /// port's slice of the bytes before its NUL.
+    CBytes,
     /// A `struct bstr` and the port's vector of its bytes, which the C
     /// side allocated.
     BstrOwned,
@@ -300,7 +324,7 @@ enum Res<'a> {
     /// the C side writes through a pointer (`truthout`).
     Carried,
     /// A NULL-terminated array of C strings the C side allocates, and the
-    /// port's vector of the strings' bytes (`Equiv.NewStrList`).
+    /// port's vector of the strings' bytes (`Equiv.NewNames`).
     StrList,
     /// A printf-style count of bytes, and the port's `Result` of it
     /// (`Equiv.PrintfRes`, `printf`).
@@ -431,6 +455,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         .or_else(|| taroom::arg(c_lean, ir, rust))
         .or_else(|| viewpos::arg(c_lean, ir, rust))
         .or_else(|| treearg::arg(ir, rust, structs))
+        .or_else(|| columns::arg(c_lean, ir, rust))
     {
         return Ok(a);
     }
@@ -448,6 +473,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
     match (c_lean, rust) {
         ("Agg", "Slice Std.U8" | "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),
         ("Ptr", "Slice Std.U8") if is_char_ptr(ir) => Ok(Arg::CStr),
+        _ if optstr::is(c_lean, ir, rust) => Ok(Arg::OptStr),
         ("Ptr", "Slice Std.U8") if matches!(ir, "ptr<void>" | "ptr<const void>") => Ok(Arg::Buffer),
         _ => Err(format!("argument `{ir}` ↔ `{rust}`")),
     }
@@ -518,7 +544,7 @@ fn apply(conv: Conv, x: &str) -> String {
 
 /// The C parameters that name the talloc parent of what the function
 /// allocates, which the port drops: it returns what it allocates.
-pub(crate) const PARENTS: [&str; 2] = ["talloc_ctx", "ta_parent"];
+pub(crate) const PARENTS: [&str; 3] = ["talloc_ctx", "ta_parent", "tmp"];
 
 /// The words of a shape whose theorem takes the outside world.
 const WORLD: &str = " and the outside world";
@@ -564,8 +590,33 @@ struct Signature<'a> {
     /// The C side reaches `errno`, which the port keeps in its outside
     /// world (`errno.rs`).
     errno: bool,
-    /// The C side is given strings in the world's memory (`getenv`).
-    given_strings: bool,
+    leaves: Leaves,
+}
+
+/// What a function with a talloc parent leaves its caller, beside what it
+/// allocates under that parent.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Leaves {
+    /// Nothing.
+    Own,
+    /// Strings in the world's memory, which it is given (`getenv`).
+    GivenStrings,
+    /// What it did not move under the parent of what a callee allocated
+    /// without one (`stolen.rs`).
+    Unmoved,
+}
+
+impl Leaves {
+    /// What the C definition `c` leaves.
+    fn of(c: &Def) -> Self {
+        if errno::given_strings(c) {
+            Self::GivenStrings
+        } else if stolen::steals(c) {
+            Self::Unmoved
+        } else {
+            Self::Own
+        }
+    }
 }
 
 /// The kind of the C parameter `(n, ir)` the Rust side takes nothing for
@@ -573,7 +624,8 @@ struct Signature<'a> {
 /// never reads.
 fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
     if PARENTS.contains(&n) {
-        return Some(Arg::Parent);
+        let unread = dropped::copied_only(c, n);
+        return Some(if unread { Arg::NoParent } else { Arg::Parent });
     }
     dropped::unread(c, n, ir).then_some(Arg::Dropped)
 }
@@ -612,10 +664,10 @@ fn signature<'a>(
         .iter()
         .map(|((n, _), ir)| (n.as_str(), *ir))
         .collect();
-    dropped::check(c, &named)?;
     let parents = named.iter().filter(|(n, _)| PARENTS.contains(n)).count();
     let missing = named.iter().filter(|p| untaken(c, **p).is_some()).count();
     let (host, r_params) = host_params(rust);
+    dropped::check(c, &named, r_params)?;
     let cursors = cursor::count(&c_params, r_params);
     let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + missing);
     let outs = outputs(c, &named, extra);
@@ -677,11 +729,15 @@ fn signature<'a>(
     let parts = results((c_ret, &proto.ret), r_ret, host.is_some(), &params, structs)?;
     let back = given_back(&params, &parts.backs)?;
     let result = match parts.result {
-        Res::OptBstr(_) => Res::OptBstr(returned_argument(c, &params)),
+        Res::OptBstr(_) => {
+            Res::OptBstr(returned_argument(c, &params).or_else(|| stolen::compared(c, &params)))
+        }
         Res::OptMoved(_) => Res::OptMoved(Some(cstr_views::moved_from(
             c,
             params.iter().filter(|p| p.arg == Arg::CStr).map(|p| p.name),
         )?)),
+        // A string of the C side's own, too: no position in an argument.
+        Res::CTail if cstr_views::returns_literal(c) => Res::CBytes,
         r => r,
     };
     if result == Res::CTail {
@@ -697,7 +753,7 @@ fn signature<'a>(
         leading_result: parts.leading,
         back,
         errno: false,
-        given_strings: errno::given_strings(c),
+        leaves: Leaves::of(c),
         host,
         world: parts.world,
         sometimes,
@@ -820,6 +876,9 @@ fn rust_arg<'a>(
     if let Some(a) = printf::arg(ct, ir, rt, root) {
         return Ok((rt, a));
     }
+    if let Some(a) = dropped::logger(ct, ir, rt, root) {
+        return Ok((rt, a));
+    }
     match cursor::position(ct, ir, rt, rest) {
         Some(pos) => Ok((pos?, Arg::Cursor)),
         None => Ok((rt, arg(ct, ir, rt, structs)?)),
@@ -843,6 +902,7 @@ fn check_back(
     inplace::check_given_back(params, back)?;
     intout::check_given_back(params, back)?;
     viewpos::check_given_back(params, back)?;
+    columns::check_given_back(params, back)?;
     if let Some(out) = carried
         .and_then(|k| params.get(k))
         .filter(|p| p.arg == Arg::BstrOut)
@@ -867,6 +927,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             || tabuf::back_type(p) == Some(ty)
             || inplace::back_type(p) == Some(ty)
             || viewpos::back_type(p) == Some(ty)
+            || columns::back_type(p) == Some(ty)
             || intout::comes_back_as(p, ty)
             || (read_only(p) && p.rust == ty)
     };
@@ -1058,12 +1119,14 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::TaStr => Passed::TaStr,
         Arg::Size => Passed::Size,
         Arg::StrList => Passed::StrList,
+        Arg::OptStr => Passed::OptStr,
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
-        Arg::Dropped => Passed::Dropped,
+        Arg::Dropped | Arg::NoParent | Arg::Logger(_) => Passed::Dropped,
         Arg::IntOut(_) => Passed::IntOut,
         Arg::ViewPos => Passed::ViewPos,
         Arg::Tree(_) => Passed::Tree,
+        Arg::Columns => Passed::Columns,
     };
     (p.name.to_owned(), how)
 }
@@ -1167,11 +1230,13 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::TaBstr | Arg::TaStr => tabuf::param_text(p),
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
-        Arg::Dropped => dropped::param_text(p),
+        Arg::Dropped | Arg::NoParent | Arg::Logger(_) => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
         Arg::Tree(t) => treearg::param_text(p, t),
+        Arg::Columns => columns::param_text(p),
         Arg::StrList => strlist::param_text(p),
+        Arg::OptStr => optstr::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }
 }

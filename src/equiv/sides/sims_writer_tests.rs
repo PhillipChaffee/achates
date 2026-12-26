@@ -41,7 +41,9 @@ fn scripted(t: &Writer, params: &[&str], callees: &[&str], objects: &[&str]) -> 
         .collect();
     let callees: Vec<Summary> = callees.iter().map(|n| summary(n)).collect();
     let linked = Linked::default();
+    let c_def = lean::parse("def f : M Unit := do\n  pure ()\n");
     let site = Site {
+        c_def: &c_def[0],
         passed: &passed,
         callees: &callees,
         unfolded: &[],
@@ -52,6 +54,8 @@ fn scripted(t: &Writer, params: &[&str], callees: &[&str], objects: &[&str]) -> 
         host: &linked.host,
         contracts: &linked.rust,
         moved: false,
+        texts: &[],
+        guess: None,
     };
     let c = CSide {
         name: "Misc.J_c.f",

@@ -106,8 +106,9 @@ buffer grew: as it was, but for its parent. -/
 theorem TaGrown.other {b : Nat} (h : TaGrown M M' (.obj b 0) q) {i : Nat}
     (hi : i < M.blocks.size) (hq : parentOf q ≠ some i) (hb : i ≠ b) :
     ∃ p, M'.blocks[i]? = some { M.blocks[i] with parent := p } ∧
-      (p = M.blocks[i].parent ∨ ((parentOf q).isSome ∧ M.blocks[i].parent = parentOf q) ∨
-        ∃ c, M.blocks[i].parent = some c ∧ M.blocks.size ≤ c) := by
+      (p = M.blocks[i].parent ∨
+        ((parentOf q).isSome ∧ M.blocks[i].parent = parentOf q ∧ M.blocks[i].live = true) ∨
+        ∃ c, M.blocks[i].parent = some c ∧ M.blocks.size ≤ c ∧ M.blocks[i].live = true) := by
   obtain ⟨blk', hb', l, r, a, kd, d, -, x, hp⟩ := h.2.1 i hi hq
   refine ⟨blk'.parent, ?_, hp⟩
   rw [hb']
@@ -117,17 +118,17 @@ theorem TaGrown.other {b : Nat} (h : TaGrown M M' (.obj b 0) q) {i : Nat}
 /-- The same block where its parent is older than the buffer: as it was. -/
 theorem TaGrown.same {b : Nat} (h : TaGrown M M' (.obj b 0) q) {i l : Nat}
     (hi : i < M.blocks.size) (hq : parentOf q ≠ some i) (hb : i ≠ b)
-    (hp : ∀ c, M.blocks[i].parent = some c → c < l) (hql : ∀ c, parentOf q = some c → l ≤ c)
-    (hl : l ≤ M.blocks.size) : M'.blocks[i]? = some M.blocks[i] := by
+    (hp : M.blocks[i].live = true → ∀ c, M.blocks[i].parent = some c → c < l)
+    (hql : ∀ c, parentOf q = some c → l ≤ c) (hl : l ≤ M.blocks.size) : M'.blocks[i]? = some M.blocks[i] := by
   obtain ⟨p, hb', h1⟩ := h.other hi hq hb
   have : p = M.blocks[i].parent := by
-    rcases h1 with h1 | ⟨hs, h1⟩ | ⟨c, h1, hc⟩
+    rcases h1 with h1 | ⟨hs, h1, hv⟩ | ⟨c, h1, hc, hv⟩
     · exact h1
     · obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hs
-      have := hp c (h1.trans hc)
+      have := hp hv c (h1.trans hc)
       have := hql c hc
       omega
-    · have := hp c h1
+    · have := hp hv c h1
       omega
   subst this
   exact hb'
@@ -149,9 +150,9 @@ theorem Filling.grow (h : Filling par m n q v M) (hj : j < n) (hm : ParentsIn m)
       exact Option.some.inj this
     rw [← h.world.old i hi, hM]
     refine hG.same (l := m.blocks.size + n) hi'
-      (fun hq => by have := h.past i hq; omega) (by omega) (fun c hc => ?_) h.past hsz
-    rw [he] at hc
-    have := hm i hi c hc
+      (fun hq => by have := h.past i hq; omega) (by omega) (fun hl c hc => ?_) h.past hsz
+    rw [he] at hc hl
+    have := hm i hi hl c hc
     omega
   · have hkind : blk.kind = .talloc := by
       by_cases hc : i < M.blocks.size ∧ parentOf q ≠ some i
@@ -332,10 +333,15 @@ theorem TaBuf.isBstr (h : TaBuf M q v) (hv : v ≠ []) {a : Agg} (hs : a.bytes.s
   · exact absurd h hv
   · exact ⟨hs, q, hp, hn, h⟩
 
-/-- The `struct bstr` value `r` points into a block that `m` does not have:
-one made after it. -/
+/-- The `struct bstr` value `r` points to the start of a block that `m` does
+not have: one made after it. -/
 def FreshBstr (m : Mem) (r : Agg) : Prop :=
-  ∃ (b : Nat) (o : Int), Agg.get Ptr r 0 = .ok (.obj b o) ∧ m.blocks.size ≤ b
+  ∃ b : Nat, Agg.get Ptr r 0 = .ok (.obj b 0) ∧ m.blocks.size ≤ b
+
+theorem FreshBstr.mono {m M : Mem} {r : Agg} (h : FreshBstr M r)
+    (hs : m.blocks.size ≤ M.blocks.size) : FreshBstr m r := by
+  obtain ⟨b, h1, h2⟩ := h
+  exact ⟨b, h1, Nat.le_trans hs h2⟩
 
 /-- A buffer that holds something is not NULL. -/
 theorem TaBuf.obj (h : TaBuf M q v) (hv : v ≠ []) : ∃ b, q = .obj b 0 := by
@@ -348,7 +354,7 @@ block its caller's memory did not have. -/
 theorem St.fresh_buf {k : Nat} (hS : St (Filling par m n q v) k fr M) (hv : v ≠ []) {a : Agg}
     (hp : Agg.get Ptr a 0 = .ok q) : FreshBstr m a := by
   obtain ⟨b, rfl⟩ := TaBuf.obj hS.world.buf hv
-  exact ⟨b, 0, hp, Nat.le_trans (Nat.le_add_right _ _) (hS.world.past b rfl)⟩
+  exact ⟨b, hp, Nat.le_trans (Nat.le_add_right _ _) (hS.world.past b rfl)⟩
 
 end
 

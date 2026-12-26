@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use super::{Row, Scripted, Sides, cache, loops, sha256};
+use super::{Row, Scripted, Sides, asprintf, cache, loops, sha256};
 use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
@@ -23,6 +23,7 @@ use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::entry::RowTable;
+use crate::equiv::shape::strlist;
 use crate::equiv::shape::{Passed, Statement};
 
 #[path = "sims_match.rs"]
@@ -37,8 +38,37 @@ pub(super) mod escape;
 #[path = "sims_writer.rs"]
 pub(super) mod writer;
 
+#[path = "sims_text.rs"]
+pub(super) mod text;
+
+#[path = "sims_scan.rs"]
+pub(super) mod scan;
+
+#[path = "sims_percent.rs"]
+pub(super) mod percent;
+
+#[path = "sims_columns.rs"]
+pub(super) mod columns;
+
+#[path = "sims_known.rs"]
+pub(super) mod known;
+
+#[path = "sims_null.rs"]
+pub(super) mod null;
+
+#[path = "sims_listed.rs"]
+pub(super) mod listed;
+
+#[path = "sims_lists.rs"]
+pub(super) mod lists;
+
+#[path = "sims_guess.rs"]
+pub(super) mod guess;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
+
+#[path = "sims_stolen.rs"]
+pub(super) mod stolen;
 
 #[path = "sims_split.rs"]
 pub(super) mod split;
@@ -99,6 +129,9 @@ struct Template {
     /// the view it returns lies ([`with_block`]), and in some templates
     /// more, as where that view ends ([`with_end`]).
     facts: fn(&Summary) -> Summary,
+    /// The script names each string literal of the C side
+    /// ([`Site::text_facts`]), so it does not match them with the port's.
+    texts: bool,
     /// The functions the C side calls that have no port of their own, by
     /// their names in C, whose definitions the script unfolds.
     unfolded: &'static [&'static str],
@@ -118,7 +151,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 13] = [
+const TEMPLATES: [Template; 29] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -130,6 +163,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: after_last,
     },
@@ -139,6 +173,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: start_of,
     },
@@ -152,6 +187,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: measured,
     },
@@ -168,6 +204,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: validated,
     },
@@ -182,6 +219,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: directories,
     },
@@ -200,6 +238,7 @@ const TEMPLATES: [Template; 13] = [
         layout: true,
         tails: true,
         facts: with_end,
+        texts: false,
         unfolded: &[],
         tactic: filled,
     },
@@ -209,6 +248,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: rows::compare,
     },
@@ -218,6 +258,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: true,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: rows::lookup,
     },
@@ -230,8 +271,171 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: false,
         facts: |h| with_nul(with_block(h)),
+        texts: false,
         unfolded: &[],
         tactic: escape::escape,
+    },
+    Template {
+        module: text::MODULE,
+        takes: Takes::Exact(&[Passed::CStr], text::DECODE),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: text::decode,
+    },
+    Template {
+        module: text::COPIES,
+        takes: Takes::Exact(&[Passed::Parent, Passed::CStr], text::COPIED),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: text::copied,
+    },
+    Template {
+        module: text::GROWN,
+        takes: Takes::Exact(&[Passed::Parent, Passed::Bstr], text::REST),
+        layout: false,
+        tails: false,
+        facts: text::made,
+        texts: false,
+        unfolded: &[],
+        tactic: text::rest,
+    },
+    Template {
+        module: text::GROWN,
+        takes: Takes::Exact(&[Passed::Parent, Passed::Bstr], text::EITHER),
+        layout: false,
+        tails: false,
+        facts: text::made,
+        texts: false,
+        unfolded: &[],
+        tactic: text::either,
+    },
+    Template {
+        module: scan::MODULE,
+        takes: Takes::Exact(&[Passed::Bstr], scan::OPS),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: scan::scan,
+    },
+    Template {
+        module: percent::MODULE,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::CStr, Passed::OptStr],
+            percent::OPS,
+        ),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &["ta_oom_p"],
+        tactic: percent::percent,
+    },
+    Template {
+        module: listed::MODULE,
+        takes: Takes::Exact(&[Passed::Parent, Passed::CStr], listed::OPS),
+        layout: true,
+        tails: false,
+        facts: text::made,
+        texts: false,
+        unfolded: &[],
+        tactic: listed::listed,
+    },
+    Template {
+        module: known::MODULE,
+        takes: Takes::Exact(&[Passed::Scalar], known::OPS),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: known::known,
+    },
+    Template {
+        module: columns::MODULE,
+        takes: Takes::Exact(&[Passed::Cursor, Passed::Columns], columns::OPS),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: columns::columns,
+    },
+    Template {
+        module: lists::WORLD,
+        takes: Takes::Exact(&[], lists::KNOWN),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: lists::known,
+    },
+    Template {
+        module: lists::WORLD,
+        takes: Takes::Exact(&[], lists::OTHER),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: lists::other,
+    },
+    Template {
+        module: lists::TABLES,
+        takes: Takes::Exact(&[Passed::Scalar], lists::COLLECT),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: lists::collect,
+    },
+    Template {
+        module: lists::TABLES,
+        takes: Takes::Exact(&[Passed::CStr], lists::FIND),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: lists::find,
+    },
+    Template {
+        module: lists::SHOWN,
+        takes: Takes::Exact(&[Passed::Dropped], lists::SHOW),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: true,
+        unfolded: &[],
+        tactic: lists::show,
+    },
+    Template {
+        module: guess::MODULE,
+        takes: Takes::Exact(
+            &[
+                Passed::Dropped,
+                Passed::Dropped,
+                Passed::Bstr,
+                Passed::CStr,
+                Passed::Scalar,
+            ],
+            guess::OPS,
+        ),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: true,
+        unfolded: &[],
+        tactic: guess::guess,
     },
     Template {
         module: split::MODULE,
@@ -239,6 +443,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: false,
         facts: with_block,
+        texts: false,
         unfolded: &[],
         tactic: split::split,
     },
@@ -248,8 +453,22 @@ const TEMPLATES: [Template; 13] = [
         layout: true,
         tails: false,
         facts: |h| hand_on::with_fresh(with_block(h)),
+        texts: false,
         unfolded: &[],
         tactic: hand_on::hand_on,
+    },
+    Template {
+        module: stolen::MODULE,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::Struct, Passed::Bstr, Passed::CStr],
+            stolen::OPS,
+        ),
+        layout: true,
+        tails: false,
+        facts: |h| hand_on::with_fresh(with_block(h)),
+        texts: false,
+        unfolded: &[],
+        tactic: stolen::steal,
     },
     Template {
         module: unescape::MODULE.0,
@@ -260,6 +479,7 @@ const TEMPLATES: [Template; 13] = [
         layout: true,
         tails: false,
         facts: |h| unescape::with_moved(with_block(h)),
+        texts: false,
         unfolded: &[],
         tactic: unescape::around,
     },
@@ -269,6 +489,7 @@ const TEMPLATES: [Template; 13] = [
         layout: false,
         tails: false,
         facts: parts::as_stated,
+        texts: false,
         unfolded: &["ta_oom_p"],
         tactic: parts::matched,
     },
@@ -282,6 +503,8 @@ fn with_end(h: &Summary) -> Summary {
 
 /// What a template's tactic is called with.
 struct Site<'a> {
+    /// The C side.
+    c_def: &'a Def,
     /// The function's parameters, and how each passes.
     passed: &'a [(String, Passed)],
     /// The theorems of the functions it calls, in the order of their
@@ -305,12 +528,64 @@ struct Site<'a> {
     /// The first selection has a theorem of its copy of the port's
     /// function: the lemmas of the template's module are about that copy.
     moved: bool,
+    /// The string literals the C side names, each with its bytes, in the
+    /// order it makes them.
+    texts: &'a [asprintf::Literal],
+    /// What the template [`guess`] needs besides.
+    guess: Option<guess::Guess>,
 }
 
 impl Site<'_> {
     /// The hypothesis of the `i`th callee's theorem.
     fn callee(&self, i: usize) -> Option<String> {
         self.callees.get(i).map(|h| format!("h_{}", h.name))
+    }
+
+    /// The static objects the C side names, in the order it does.
+    fn statics(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let words = self
+            .c_def
+            .body
+            .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'));
+        for w in words.filter(|w| w.contains("Statics.g_")) {
+            let full = format!("{}.{w}", self.c_def.name.split('.').next().unwrap_or(""));
+            if !out.contains(&full) {
+                out.push(full);
+            }
+        }
+        out
+    }
+
+    /// That each string literal of the C side is at its static object, for
+    /// every memory that holds the static objects, so that each proof
+    /// becomes a theorem of its own (`prove::hoist`): two of them in one
+    /// theorem take a gigabyte.
+    fn text_facts(&self) -> String {
+        let mut out = String::new();
+        for (name, bytes) in self.texts {
+            let short = super::short_name(name);
+            let list: Vec<String> = bytes.iter().map(|b| format!("{b}#u8")).collect();
+            let _ = write!(
+                out,
+                "have h_{short} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {} m) : \
+                 Equiv.IsCStr m {name} (Aeneas.Std.Array.make {}#usize [{}]).to_slice := by\n  \
+                 static_region h_statics\nspecialize h_{short} m h_statics\n",
+                self.init,
+                bytes.len(),
+                list.join(", ")
+            );
+        }
+        out
+    }
+
+    /// The hypotheses of [`Site::text_facts`].
+    fn text_names(&self) -> String {
+        let names = self.texts.iter();
+        let names: Vec<String> = names
+            .map(|(n, _)| format!("h_{}", super::short_name(n)))
+            .collect();
+        names.join(" ")
     }
 
     fn param(&self, i: usize) -> Option<&str> {
@@ -413,6 +688,38 @@ impl Site<'_> {
             .filter(|n| self.r_defs.contains_key(n))
             .collect()
     }
+
+    /// The one constant that the definition `name` of the port names and
+    /// that is an array of bytes.
+    fn bytes_of(&self, name: &str) -> Option<String> {
+        self.constant(name, "Array Std.U8 ")
+    }
+
+    /// The one constant that the definition `name` of the port names and
+    /// whose type starts with `ty`.
+    fn constant(&self, name: &str, ty: &str) -> Option<String> {
+        let names = self.names(name);
+        let mut found = names.iter().filter(|n| {
+            self.r_defs
+                .get(*n)
+                .is_some_and(|d| d.params.is_empty() && d.ret.starts_with(ty))
+        });
+        match (found.next(), found.next()) {
+            (Some(n), None) => Some(n.clone()),
+            _ => None,
+        }
+    }
+
+    /// The one function or constant that the definition `name` of the port
+    /// names and whose own name ends in `last`.
+    fn named(&self, name: &str, last: &str) -> Option<String> {
+        let names = self.names(name);
+        let mut found = names.iter().filter(|n| n.rsplit('.').next() == Some(last));
+        match (found.next(), found.next()) {
+            (Some(n), None) => Some(n.clone()),
+            _ => None,
+        }
+    }
 }
 
 /// The end of a `bstr` after the last of a byte: the first callee finds
@@ -444,15 +751,7 @@ fn start_of(s: &Site<'_>) -> Option<String> {
 /// own.
 fn measured(s: &Site<'_>) -> Option<String> {
     let p = s.param(0)?;
-    let names = s.names(s.rust);
-    let mut literals = names.iter().filter(|n| {
-        s.r_defs
-            .get(*n)
-            .is_some_and(|d| d.params.is_empty() && d.ret.starts_with("Array Std.U8 "))
-    });
-    let (Some(literal), None) = (literals.next(), literals.next()) else {
-        return None;
-    };
+    let literal = s.bytes_of(s.rust)?;
     Some(format!(
         "sim_measured h_{p} s_{p} h_{p}_short tail {} view {} port {} literal {literal}",
         s.callee(0)?,
@@ -548,11 +847,20 @@ impl Sides {
         let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
         summaries.splice(..0, self.work(c_def, rust, st, linked));
         summaries.extend(self.search(c_def, rust, linked));
+        // The functions a static table points to are values of `c_def`'s
+        // instance arguments.
+        let pointed = strlist::through(c_def);
+        let pointed = pointed.iter().filter(|n| linked.emitted.contains(n));
+        summaries.extend(pointed.filter_map(|n| self.callee(n, t.layout, &linked.emitted)));
         let unfolded = t.unfolded(calls::missing(c_def, &summaries, &self.c_defs))?;
+        let guess = (t.module == guess::MODULE)
+            .then(|| self.guess(c_def, &linked.emitted))
+            .flatten();
         let tables = &self.structs.tables;
         let mut statics = self.statics(c_def);
         statics.retain(|n| !tables.values().any(|t| t.c == *n));
         let site = Site {
+            c_def,
             passed,
             callees: &summaries,
             unfolded: &unfolded,
@@ -563,8 +871,13 @@ impl Sides {
             host: &linked.host,
             contracts: &linked.rust,
             moved: self.moved(rust),
+            texts: &asprintf::literals(&self.c_defs, c_def),
+            guess,
         };
         let script = script(t, &site, &statics)?;
+        let more = site.guess.iter().flat_map(guess::Guess::steps);
+        let more: Vec<Summary> = more.collect();
+        summaries.extend(more);
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
@@ -588,7 +901,8 @@ impl Sides {
             .iter()
             .filter_map(|n| {
                 let h = self.callee(n, adjacency, given)?;
-                crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
+                let h = crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)?;
+                Some(null::at_null(h, self.c_defs.get(n)?))
             })
             .collect()
     }
@@ -646,7 +960,21 @@ impl Sides {
             writer::STRING,
             writer::TREE,
             writer::TALLOC_STRING,
+            text::MODULE,
+            text::COPIES,
+            text::GROWN,
+            scan::MODULE,
+            percent::MODULE,
+            listed::MODULE,
+            null::MODULE,
+            known::MODULE,
+            columns::MODULE,
+            lists::WORLD,
+            lists::TABLES,
+            lists::SHOWN,
+            guess::MODULE,
             hand_on::MODULE,
+            stolen::MODULE,
             split::MODULE,
             unescape::MODULE.0,
             parts::MODULE,
@@ -674,8 +1002,11 @@ fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
 fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
-    for h in site.callees {
-        let have = (t.facts)(h).have(site.passed);
+    // The template states what the first callee does itself.
+    let own = usize::from(site.guess.is_some());
+    let more = site.guess.iter().flat_map(guess::Guess::steps);
+    for h in site.callees.iter().skip(own).cloned().chain(more) {
+        let have = (t.facts)(&h).have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
             let line = (i == 0 && t.tails)
@@ -685,7 +1016,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             out.push('\n');
         }
     }
-    if !statics.is_empty() {
+    if !statics.is_empty() && !t.texts {
         let _ = writeln!(
             out,
             "static_strings [{}, {}]",

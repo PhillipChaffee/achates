@@ -497,7 +497,7 @@ theorem reparent_but_parent (b n : Nat) (blk : Block) :
 theorem reparent_other (b n : Nat) (blk : Block) (h : blk.parent ≠ some b) :
     reparent b n blk = blk := by
   unfold reparent
-  rw [if_neg (by simpa using h)]
+  rw [if_neg (by simp [h])]
 
 /-- `growC` on the list of an owned array with fewer than `addBound`
 elements returns, and leaves the list with room for one more (`Mid`). -/

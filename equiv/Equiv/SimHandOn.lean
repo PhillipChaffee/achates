@@ -76,15 +76,15 @@ theorem Begin.pristine (h : Begin m fr M) (hn : fr.length = n) :
 /-- Every block's parent is a block, as long as the function has called
 nothing. -/
 theorem St.parents (hS : St (Pristine m n) k fr M) (hm : ParentsIn m) : ParentsIn M := by
-  intro i hi q hq
+  intro i hi hl q hq
   have hW := hS.world
   by_cases h : i < m.blocks.size
   · have he : M.blocks[i] = m.blocks[i] := by
       have := hW.old i h
       rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem h] at this
       exact Option.some.inj this
-    rw [he] at hq
-    have := hm i h q hq
+    rw [he] at hq hl
+    have := hm i h hl q hq
     have := hW.size
     omega
   · rw [hW.bare i _ (by omega) (Array.getElem?_eq_getElem hi)] at hq
@@ -176,11 +176,9 @@ theorem IsBstr.past {M0 : Mem} {r : Agg} {y : Aeneas.Std.Slice Aeneas.Std.U8} {l
     (h : IsBstr M r y) (hf : FreshBstr M0 r) (h0 : l ≤ M0.blocks.size)
     (hsame : ∀ i, i < k ∨ l ≤ i → M'.blocks[i]? = M.blocks[i]?) : IsBstr M' r y := by
   obtain ⟨hsz, p, hp, hl, b, o, blk, rfl, hb, rest⟩ := h
-  obtain ⟨b', o', hp', hb'⟩ := hf
-  obtain ⟨rfl, rfl⟩ : b = b' ∧ o = o' := by
-    have := hp.symm.trans hp'
-    simpa using this
-  exact ⟨hsz, _, hp, hl, b, o, blk, rfl, (hsame b (Or.inr (by omega))).trans hb, rest⟩
+  obtain ⟨b', hp', hb'⟩ := hf
+  cases Except.ok.inj (hp.symm.trans hp')
+  exact ⟨hsz, _, hp, hl, b, 0, blk, rfl, (hsame b (Or.inr (by omega))).trans hb, rest⟩
 
 end
 
@@ -232,7 +230,10 @@ macro "sim_hand_on " h:ident &" parents " hp:ident &" mem " m:ident &" parent " 
       cases y with
       | none => exact Equiv.St.left_making hS rfl rfl rfl (fun M' hG' _ => ⟨hG', hO⟩)
       | some v =>
-        exact Equiv.St.left_making hS rfl rfl rfl
-          (fun M' hG' hsame => ⟨hG', Equiv.IsBstr.past hO.1 hO.2 hsz hsame⟩)))
+        refine Equiv.St.left_making hS rfl rfl rfl (fun M' hG' hsame => ?_)
+        first
+          | exact ⟨hG', Equiv.IsBstr.past hO.1 hO.2 hsz hsame⟩
+          | exact ⟨hG', Equiv.IsBstr.past hO.1 hO.2 hsz hsame,
+              hO.2.mono (Nat.le_trans (Nat.le_add_right _ _) hsz)⟩))
 
 end Equiv

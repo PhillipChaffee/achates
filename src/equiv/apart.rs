@@ -3,7 +3,8 @@
 //! or carries in its result, and every other pointer parameter.
 
 use super::{
-    Arg, Param, Signature, StructArg, bstrref, byref, intout, printf, read_only, tabuf, viewpos,
+    Arg, Param, Signature, StructArg, bstrref, byref, columns, intout, printf, read_only, tabuf,
+    viewpos,
 };
 use crate::equiv::errno;
 use crate::equiv::lean::Def;
@@ -17,6 +18,7 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
         Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
         Arg::Cursor => Some("8".to_owned()),
+        Arg::Columns => columns::bytes(p),
         _ => None,
     }
 }
@@ -48,6 +50,22 @@ pub(super) fn errno_word(
     Ok(errno::held(c, statics, &regions))
 }
 
+/// That the bytes of the parameter `gp` are apart from those that what it
+/// points to points to.
+fn from_own(params: &[Param<'_>], gp: &Param<'_>) -> Vec<(String, String)> {
+    match gp.arg {
+        Arg::Struct(StructArg { own: Some(own), .. }) => {
+            let a = gp.name;
+            vec![(
+                format!("(h_{a}_own : {own} m {a} v_{a})"),
+                format!("what the members of `{a}` point to lies outside its bytes"),
+            )]
+        }
+        Arg::Columns => columns::away(params, gp).into_iter().collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// For each parameter given back, or carried in the port's result
 /// (`carried`), and each other pointer parameter, that their bytes are
 /// apart, as Rust's borrow rules make a `&mut` and any other borrow; or
@@ -66,13 +84,7 @@ pub(super) fn apartness(
         let Some(gp) = params.get(g).filter(|p| !read_only(p)) else {
             continue;
         };
-        if let Arg::Struct(StructArg { own: Some(own), .. }) = gp.arg {
-            let a = gp.name;
-            out.push((
-                format!("(h_{a}_own : {own} m {a} v_{a})"),
-                format!("what the members of `{a}` point to lies outside its bytes"),
-            ));
-        }
+        out.extend(from_own(params, gp));
         for (k, o) in params.iter().enumerate() {
             if k == g
                 || matches!(o.arg, Arg::Scalar(_) | Arg::Parent | Arg::Tree(_))

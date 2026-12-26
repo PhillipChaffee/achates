@@ -43,6 +43,7 @@ pub(super) const WORK: Template = Template {
     layout: false,
     tails: false,
     facts: with_block,
+    texts: false,
     unfolded: &[],
     tactic: work,
 };
@@ -165,6 +166,7 @@ impl Sides {
             .collect();
         calls::all_have_theorems(d, &steps, &self.c_defs, None).ok()?;
         let site = Site {
+            c_def: d,
             passed: &st.passed,
             callees: &steps,
             unfolded: &[],
@@ -175,6 +177,8 @@ impl Sides {
             host: &linked.host,
             contracts: &linked.rust,
             moved: self.moved(rust),
+            texts: &[],
+            guess: None,
         };
         let tactic = script(&WORK, &site, &[])?;
         let text = crate::equiv::links::apply(&st.text, &c_def.name, linked);

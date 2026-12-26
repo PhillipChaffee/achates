@@ -335,6 +335,7 @@ impl Sides {
         calls::all_have_theorems(c_def, &callees, &self.c_defs, None).ok()?;
         let statics = self.statics(c_def);
         let site = Site {
+            c_def,
             passed,
             callees: &callees,
             unfolded: &[],
@@ -345,6 +346,8 @@ impl Sides {
             host: &linked.host,
             contracts: &linked.rust,
             moved: false,
+            texts: &[],
+            guess: None,
         };
         let (h, h_va) = printf::contract(linked).ok()?;
         let c = CSide {

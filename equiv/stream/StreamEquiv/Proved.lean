@@ -1,7 +1,9 @@
 import StreamEquiv.Proved.col_dup
+import StreamEquiv.Proved.parse_line
 import StreamEquiv.Proved.mp_icy_new
 import StreamEquiv.Proved.mp_icy_reset
 import StreamEquiv.Proved.mp_icy_active
+import StreamEquiv.Proved.header_to_utf8
 import StreamEquiv.Proved.bstr0
 import StreamEquiv.Proved.bstr_cut
 import StreamEquiv.Proved.bstr_eatstart0
@@ -10,12 +12,18 @@ import StreamEquiv.Proved.bstrcasecmp0
 import StreamEquiv.Proved.bstrto0
 import StreamEquiv.Proved.bstrdup0
 import StreamEquiv.Proved.hex2dec
+import StreamEquiv.Proved.mp_url_unescape_inplace
+import StreamEquiv.Proved.mp_url_unescape
+import StreamEquiv.Proved.mp_url_escape
 import StreamEquiv.Proved.match_proto
 import StreamEquiv.Proved.check_origin
 import StreamEquiv.Proved.stream_drop_buffers
 import StreamEquiv.Proved.stream_rebase_position
 import StreamEquiv.Proved.stream_get_size
 import StreamEquiv.Proved.free_stream
+import StreamEquiv.Proved.stream_get_proto_list
+import StreamEquiv.Proved.stream_print_proto_list
+import StreamEquiv.Proved.stream_has_proto
 import StreamEquiv.Proved.bstr_startswith0
 import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
@@ -33,10 +41,16 @@ import StreamEquiv.Proved.stream_file_get_size
 import StreamEquiv.Proved.stream_file_write_buffer
 import StreamEquiv.Proved.stream_file_seek
 import StreamEquiv.Proved.stream_file_s_close
+import StreamEquiv.Proved.mp_file_url_to_filename
+import StreamEquiv.Proved.mp_file_get_path
+import StreamEquiv.Proved.check_stream_network
 import StreamEquiv.Proved.stream_lavf_seek
 import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.close_f
 import StreamEquiv.Proved.interrupt_cb
+import StreamEquiv.Proved.get_safe_protocols
+import StreamEquiv.Proved.get_unsafe_protocols
+import StreamEquiv.Proved.normalize_url
 import StreamEquiv.Proved.bstr_equals0
 import StreamEquiv.Proved.bstr_equals
 import StreamEquiv.Proved.bstrdup
@@ -57,6 +71,7 @@ import StreamEquiv.Proved.mp_isalpha
 import StreamEquiv.Proved.mp_isdigit
 import StreamEquiv.Proved.mp_islower
 import StreamEquiv.Proved.mp_isupper
+import StreamEquiv.Proved.bstrrchr
 import StreamEquiv.Proved.bstr_find
 import StreamEquiv.Proved.bstr_splice
 import StreamEquiv.Proved.bstr_strip_linebreaks
@@ -72,6 +87,7 @@ import StreamEquiv.Proved.bstr_endswith0
 import StreamEquiv.Proved.bstr_endswith
 import StreamEquiv.Proved.mp_charset_is_utf8
 import StreamEquiv.Proved.ms_bom_guess
+import StreamEquiv.Proved.mp_charset_guess
 import StreamEquiv.Proved.mp_iconv_to_utf8
 import StreamEquiv.Proved.mp_append_utf8_bstr
 

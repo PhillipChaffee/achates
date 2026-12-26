@@ -6,8 +6,19 @@ use crate::equiv::lean;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_guess_tests.rs"]
+mod guess_tests;
+
+#[path = "sims_stolen_tests.rs"]
+mod stolen_tests;
+
+#[path = "sims_lists_tests.rs"]
+mod lists;
+
 #[path = "sims_match_tests.rs"]
 mod parts;
+#[path = "sims_text_tests.rs"]
+mod text;
 
 #[path = "sims_split_tests.rs"]
 mod split;
@@ -24,6 +35,7 @@ const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.le
 const BSTR_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part2.lean");
 const BSTR3_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part3.lean");
 const RUST: &str = include_str!("../testdata/MiscRec/RmpvMisc.lean");
+const STREAM_RUST: &str = include_str!("../testdata/StreamRec/RmpvStream.lean");
 
 fn defs(text: &str) -> BTreeMap<String, Def> {
     lean::parse(text)
@@ -44,6 +56,8 @@ struct Case {
     /// and the end of the relation of its theorem.
     callees: &'static [(&'static str, &'static str, &'static str)],
     statics: &'static [&'static str],
+    /// How many string literals the C side names.
+    texts: usize,
 }
 
 const FIND: (&str, &str, &str) = (
@@ -70,6 +84,7 @@ const AFTER_LAST: Case = Case {
     passed: &[("path", Passed::Bstr)],
     callees: &[FIND, SPLICE],
     statics: &[],
+    texts: 0,
 };
 const START_OF: Case = Case {
     c_text: PATH_C,
@@ -85,6 +100,7 @@ const START_OF: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 0,
 };
 const MEASURED: Case = Case {
     c_text: PATH_C,
@@ -100,6 +116,7 @@ const MEASURED: Case = Case {
         BSTR0,
     ],
     statics: &["Misc.Statics.str_136"],
+    texts: 0,
 };
 const DIRECTORIES: Case = Case {
     c_text: PATH_C,
@@ -112,6 +129,7 @@ const DIRECTORIES: Case = Case {
         "y.1 = r",
     )],
     statics: &[],
+    texts: 0,
 };
 const DECODE: (&str, &str, &str) = (
     "bstr_decode_utf8",
@@ -133,6 +151,7 @@ const VALIDATED: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 0,
 };
 
 const FILLED: Case = Case {
@@ -157,22 +176,39 @@ const FILLED: Case = Case {
         ),
     ],
     statics: &[],
+    texts: 0,
 };
 
+/// [`summary_of`] for a callee whose port the script does not name.
+fn summary(h: &(&str, &str, &str)) -> Summary {
+    summary_of(h, &BTreeMap::new())
+}
+
 /// The theorem `name`, cut short: the templates pass its arguments by
-/// place.
-fn summary(&(name, binders, relation): &(&str, &str, &str)) -> Summary {
+/// place. The port's function is the one of `r_defs` with that name.
+fn summary_of(
+    &(name, binders, relation): &(&str, &str, &str),
+    r_defs: &BTreeMap<String, Def>,
+) -> Summary {
+    let own = format!(".{name}");
+    let rust = r_defs.keys().find(|n| n.ends_with(&own));
+    let rust = rust.map_or(name, String::as_str);
     let text = format!(
         "/-- doc -/\ntheorem {name} (m : Achates.Mem) {binders} :\n    Equiv.Equal (fun r m' y => \
          Equiv.Unchanged m m' ∧ {relation})\n      (fun fuel => C.{name} fuel) m\n      \
          (R.{name}) := by\n  TACTIC\n"
     );
-    Summary::of(name, &text, "its_proof".to_owned(), vec![], name).expect("a summary")
+    Summary::of(name, &text, "its_proof".to_owned(), vec![], rust).expect("a summary")
 }
 
 /// The script of the case with its C and port edited.
 fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String> {
-    let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(RUST)));
+    let port = if case.rust.starts_with("rmpv_stream.") {
+        STREAM_RUST
+    } else {
+        RUST
+    };
+    let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(port)));
     let passed: Vec<(String, Passed)> = case
         .passed
         .iter()
@@ -180,10 +216,15 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         .collect();
     let c_def = c_defs.get(case.c)?;
     let t = template(c_def, &passed)?;
-    let callees: Vec<Summary> = case.callees.iter().map(summary).collect();
+    let callees: Vec<Summary> = case
+        .callees
+        .iter()
+        .map(|h| summary_of(h, &r_defs))
+        .collect();
     let unfolded = t.unfolded(calls::missing(c_def, &callees, &c_defs))?;
     let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
     let site = Site {
+        c_def,
         passed: &passed,
         callees: &callees,
         unfolded: &unfolded,
@@ -191,9 +232,30 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
-        host: &[("contract_mkdir".to_owned(), "Equiv.Host.mkdir".to_owned())],
-        contracts: &[],
+        host: &[
+            ("mkdir", "mkdir"),
+            ("fstatfs", "fstatfs"),
+            ("protocols", "strList"),
+            ("mp_msg", "mpMsg"),
+        ]
+        .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
+        contracts: &[(
+            "contract_strcasecmp".to_owned(),
+            "rmpv_stream.rmpv_misc.clib.strcasecmp".to_owned(),
+        )],
         moved: false,
+        texts: &(0..case.texts)
+            .map(|i| (format!("Stream.Statics.str_{i}"), b"hi".to_vec()))
+            .collect::<Vec<_>>(),
+        guess: (t.module == guess::MODULE).then(|| {
+            let step = |name| summary_of(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);
+            guess::Guess {
+                test: step("bstr_startswith0"),
+                tables: String::new(),
+                first: "LOOKUP".to_owned(),
+                valid: step("bstr_validate_utf8"),
+            }
+        }),
     };
     script(t, &site, &statics)
 }
@@ -380,7 +442,9 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         copied("rmpv_stream.stream", "read", "its.own"),
     ];
     let contracts = [("contract_log".to_owned(), log.to_owned())];
+    let c_defs = defs(PATH_C);
     let mut site = Site {
+        c_def: &c_defs["Misc.Misc.Path_utils_c.mp_basename"],
         passed: &[],
         callees: &callees,
         unfolded: &[],
@@ -391,6 +455,8 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         host: &[],
         contracts: &contracts,
         moved: true,
+        texts: &[],
+        guess: None,
     };
     let tactic = "sim_fill h_put port rmpv_stream.rmpv_misc.fill";
     let same = |f: &str| {

@@ -1,8 +1,8 @@
 //! A hypothesis for a function that frees an allocation itself
 //! (`bstr_decode_hex`'s `talloc_free(arr)` where a byte is not a hex
 //! digit, `stream_env.c`'s `open2` freeing the name it looked up): every
-//! block of the memory, live or freed, of any kind, names as its parent,
-//! if it has one, a block the memory holds (`Equiv.ParentsIn`,
+//! live block of the memory, of any kind, names as its parent, if it has
+//! one, a block the memory holds (`Equiv.ParentsIn`,
 //! `equiv/Equiv/Parents.lean`).
 //!
 //! The C model's `ta_free` frees the allocation and every live allocation
@@ -11,11 +11,16 @@
 //! number past the end, freeing the call's allocation would free that one
 //! too, which the port never touches. That holds whether the allocation
 //! freed is under a parent the function takes or not. The model's
-//! `ta_realloc_size` gives every block whose parent is the allocation it
-//! moves the new block as its parent, live or not, so a block that names
-//! a number past the end would change too. No C program builds such a
+//! `ta_realloc_size` gives every live block whose parent is the allocation
+//! it moves the new block as its parent, so a block that names a number
+//! past the end would change too. No C program builds such a
 //! memory: talloc sets a parent only from a live allocation, a moved
-//! allocation's children follow it, and a freed block keeps its parent.
+//! allocation's children follow it, and an allocation's children are freed
+//! before it. The parent the model keeps of a freed block is read by
+//! nothing, and the hypothesis leaves those blocks out, so a call that
+//! leaves the memory as it is (`Equiv.Unchanged`) keeps it
+//! (`Equiv.ParentsIn.unchanged`): a function may log and then call one
+//! that takes it.
 //! `docs/research/parents-check` runs mpv's talloc to check this.
 //!
 //! A function that frees nothing itself takes the hypothesis too where it
@@ -29,10 +34,10 @@
 //! end reaches. A caller that makes a block and then frees it through
 //! such a callee (a second ring in one call) is not found by this rule.
 //!
-//! A statement whose frame is `Equiv.Made` (a call that makes a list of C
+//! A statement whose relation is `Equiv.NewNames` (a call that makes a list of C
 //! strings, growing its array) takes the hypothesis too, whatever it
 //! frees: the model's `ta_realloc_size` gives the children of the array
-//! it moves the new block, live or freed, so only the hypothesis keeps
+//! it moves the new block, so only the hypothesis keeps
 //! every block of the caller's memory as it was.
 //!
 //! So does a statement whose frame is `Equiv.Grown` (a call that leaves
@@ -43,7 +48,7 @@
 use std::collections::BTreeMap;
 
 use crate::equiv::lean::{self, Def};
-use crate::equiv::shape::Statement;
+use crate::equiv::shape::{Statement, stolen, strlist};
 
 /// A call of the C model's `talloc_free`.
 const FREE: &str = "Talloc.ta_free ";
@@ -52,15 +57,13 @@ const FREE: &str = "Talloc.ta_free ";
 const BINDER: &str = "(h_parents : Equiv.ParentsIn m)";
 
 /// The hypothesis in words.
-const WHY: &str = "every block, live or freed, names as its parent, if it has one, a block the \
-                   memory holds: talloc sets a parent only from a live allocation, a moved \
-                   allocation's children follow it, and a freed block keeps its parent";
+const WHY: &str = "every live block names as its parent, if it has one, a block the memory \
+                   holds: talloc sets a parent only from a live allocation, a moved \
+                   allocation's children follow it, and an allocation's children are freed \
+                   before it";
 
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
-
-/// The frame of a call that grows a list (`src/equiv/shape.rs`).
-const MADE: &str = "Equiv.Made m m' ";
 
 /// The frame of a call that leaves its caller an allocation.
 const GROWN: &str = "Equiv.Grown m m' ";
@@ -81,7 +84,7 @@ pub(super) fn held(c: &Def) -> Vec<(String, String)> {
 /// `st`, the statement of `c`, with the hypothesis where `c` does not
 /// call `ta_free` itself but a function of `c_defs` it reaches by name
 /// frees one of its own locals (an allocation that function made),
-/// where the frame of `st` is `Made`, or where it is `Grown` and a
+/// where `st` returns a new list of names, or where it is `Grown` and a
 /// function `c` reaches moves an allocation: the buffer `c` leaves its
 /// caller was grown on the way, and a block of the caller's that named a
 /// block the memory does not hold as its parent could be taken for a
@@ -94,8 +97,9 @@ pub(crate) fn reached(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def
         .iter()
         .filter_map(|n| c_defs.get(n))
         .collect();
-    let frees = st.text.contains(MADE) || callees.iter().any(|d| frees_local(d));
-    let moves = st.text.contains(GROWN) && callees.iter().any(|d| d.body.contains(REALLOC));
+    let frees = st.text.contains(strlist::NEW) || callees.iter().any(|d| frees_local(d));
+    let grown = [GROWN, stolen::FRAME].iter().any(|f| st.text.contains(f));
+    let moves = grown && callees.iter().any(|d| d.body.contains(REALLOC));
     if !frees && !moves {
         return;
     }
@@ -153,8 +157,8 @@ mod tests {
         );
         assert!(
             out.iter()
-                .all(|(_, w)| w.starts_with("every block, live or freed")
-                    && w.contains("a freed block keeps its parent"))
+                .all(|(_, w)| w.starts_with("every live block names")
+                    && w.contains("children are freed before it"))
         );
         // No `ta_free`: nothing to assume.
         assert!(held(&def("  pure true\n")).is_empty());
@@ -277,7 +281,7 @@ mod tests {
         let mut st = statement();
         st.text = st
             .text
-            .replace(" R)", &format!(" {MADE}Achates.Ptr.null ∧ R)"));
+            .replace(" R)", &format!(" {}12 m m' r y.1.val)", strlist::NEW));
         reached(&mut st, &defs["M.B.fill_buffer"], &defs);
         assert!(
             st.text

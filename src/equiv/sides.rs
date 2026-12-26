@@ -240,7 +240,7 @@ impl Sides {
         Some((
             file.to_owned(),
             function.to_owned(),
-            self.project.rust(file, function),
+            self.rust_of(e, file, function),
         ))
     }
 
@@ -836,7 +836,7 @@ impl Sides {
     pub(super) fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
         let (c_name, file, lean_name) = (get("function"), get("file"), get("lean"));
-        let rust = self.project.rust(&file, &c_name);
+        let rust = self.rust_of(e, &file, &c_name);
         let mut row = Row::new(&c_name, &file, e);
         if let Some(why) = self.unmatched(&rust, &c_name) {
             row.status = why;
@@ -952,6 +952,7 @@ impl Sides {
         let scripted = if with_struct {
             self.cursor_loop_script(st, rust, (&c_reach, &r_reach), &mut reach)
                 .or_else(|| self.in_range_script(c_def, rust, st, &mut reach))
+                .or_else(|| self.sim_script(c_def, rust, (st, linked), row, &mut reach))
         } else {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };

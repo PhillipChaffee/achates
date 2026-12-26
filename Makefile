@@ -22,9 +22,12 @@ MISC_SELECT = --select misc/ --select common/common.c:mp_round_next_power_of_2 \
 # is the block that holds stream/'s "Icy-MetaInt". bstr_find reads none,
 # but mp_is_url calls it: beside, it is a callee of mp_is_url's own
 # selection, as in misc/, and the loop templates take such a callee and
-# not one linked from another selection.
+# not one linked from another selection. bstrrchr reads none either:
+# mp_parse_content_disposition calls it twice in one MPMAX, in an order C
+# leaves open, and is emitted only where the order analysis reads its
+# definition.
 STREAM_WITH = --with misc/path_utils.c:mp_is_url,mp_split_proto \
-	--with misc/bstr.c:bstr_find,bstr_xappend,bstr_xappend_asprintf,bstr_strip_linebreaks,bstr_decode_hex,bstr_sanitize_utf8_latin1 \
+	--with misc/bstr.c:bstr_find,bstrrchr,bstr_xappend,bstr_xappend_asprintf,bstr_strip_linebreaks,bstr_decode_hex,bstr_sanitize_utf8_latin1 \
 	--with misc/charset_conv.c:mp_charset_guess,mp_iconv_to_utf8 \
 	--with common/common.c:mp_append_utf8_bstr
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
