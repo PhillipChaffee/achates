@@ -896,7 +896,7 @@ impl Sides {
     /// The theorems of the functions `c_def` calls, in the order of their
     /// first call ([`Sides::callee`]), each as `c_def` uses it
     /// (`blocks::at_calls`).
-    fn steps_of(&self, c_def: &Def, adjacency: bool, given: &[String]) -> Vec<Summary> {
+    pub(super) fn steps_of(&self, c_def: &Def, adjacency: bool, given: &[String]) -> Vec<Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| {

@@ -207,6 +207,49 @@ theorem _root_.Equiv.St.made (hS : St (Made m E n t v) m.blocks.size fr M) (hn :
     rw [hl _ (by have := (List.getElem?_eq_some_iff.mp hj).1; omega) (Nat.le_add_right _ _)]
     exact hS.slots j s hj, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) hd⟩
 
+/-- A function that called nothing left the memory as it was. -/
+theorem _root_.Equiv.St.still (hS : St (Pristine m n) m.blocks.size fr M) (hn : fr.length = n) :
+    St (Still m n) m.blocks.size fr M :=
+  ⟨⟨by have := hS.world.size; omega, hS.world.old, fun i blk hi hb => by
+    have := (Array.getElem?_eq_some_iff.mp hb).1
+    have := hS.world.size
+    omega, fun _ h => h⟩, hS.slots, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) f⟩
+
+/-! ## Two ways to one place -/
+
+/-- C's `if (a && b) return ..`: the ways past it meet in `J`, with the test
+`b` that the state gives. -/
+theorem _root_.Equiv.Sim.join {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
+    {r : Aeneas.Std.Result γ} {J : Nat → Unit → β → Achates.M α}
+    {B : Nat → (Unit → β → Achates.M α) → Achates.M α} (b : β)
+    (hJ : Sim P (fun f => J f () b) M r)
+    (hB : ∀ J' : Nat → Unit → β → Achates.M α, Sim P (fun f => J' f () b) M r →
+      Sim P (fun f => B f (J' f)) M r) :
+    Sim P (fun f => have jp := J f; B f jp) M r := hB J hJ
+
+open Lean Elab Tactic Meta in
+/-- `fun x => (the jump, fun jump => what comes before it)` of a `do` block's
+expression. -/
+partial def joinParts (xs : Array Expr) : Expr → MetaM (Option (Expr × Expr))
+  | .letE n t v c _ => do
+    if t.isForall then
+      return some (← mkLambdaFVars xs v, ← mkLambdaFVars xs (.lam n t c .default))
+    else joinParts xs (c.instantiate1 v)
+  | .mdata _ c => joinParts xs c
+  | _ => return none
+
+open Lean Elab Tactic Meta Equiv.SimTactic in
+/-- `sim_join b`: the goal's next `do` block is an `if (a && b) return`, with
+`b` the test that the state gives: `Sim.join`, the ways to it first. -/
+elab "sim_join " b:term : tactic => withMainContext do
+  let args ← goalArgs
+  let some (jF, bF) ← lambdaBoundedTelescope args[3]! 1 fun xs c => joinParts xs c.headBeta
+    | throwError "sim_join: no place where two ways meet"
+  let bJ ← Term.exprToSyntax jF
+  let bB ← Term.exprToSyntax bF
+  evalTactic (← `(tactic| refine Equiv.Sim.join (J := $bJ) (B := $bB) $b ?_ ?_))
+  evalTactic (← `(tactic| rotate_left))
+
 /-! ## The struct made -/
 
 /-- The block of a new `struct mp_tags`. -/

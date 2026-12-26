@@ -21,6 +21,7 @@ use crate::equiv::tree_map_add;
 mod avio;
 mod ctr;
 mod icy;
+mod meta;
 mod tags;
 
 /// One such goal.
@@ -48,12 +49,13 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 6] = [
+const WHOLES: [Whole; 7] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
     icy::ADD_HEADER,
     icy::PROCESS,
+    meta::PARSE,
     tags::SET,
 ];
 
@@ -64,7 +66,8 @@ const WHOLES: [Whole; 6] = [
 /// `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
 /// the order of their first call, `@U0@`, `@U1@` .. the definitions those
 /// theorems' own proofs unfold, `@B0@`, `@B1@` .. the same with the block
-/// of the view each returns ([`blocks::with_block`]), and `@E0@`, `@E1@` .. those of the
+/// of the view each returns ([`blocks::with_block`],
+/// [`sims::hand_on::with_fresh`]), and `@E0@`, `@E1@` .. those of the
 /// functions of the first selection it calls, in that order too, and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
 /// first use.
@@ -198,6 +201,13 @@ impl Sides {
         row: &mut Row,
     ) -> Result<(Goal, Reach), String> {
         let mut summaries = self.imported_steps(c_def, w.adjacency);
+        // A callee with instance arguments of its own, where the function's
+        // are given the same definitions.
+        for h in self.steps_of(c_def, w.adjacency, &linked.emitted) {
+            if !summaries.iter().any(|s| s.name == h.name) {
+                summaries.push(h);
+            }
+        }
         let mut marks = vec![
             ("C".to_owned(), c_def.name.clone()),
             ("R".to_owned(), r_def.name.clone()),
@@ -242,7 +252,7 @@ impl Sides {
         for (i, n) in callees.iter().enumerate() {
             if let Some(h) = summaries.iter_mut().find(|h| h.is_of(n)) {
                 if w.tactic.contains(&format!("@B{i}@")) {
-                    *h = blocks::with_block(h);
+                    *h = sims::hand_on::with_fresh(blocks::with_block(h));
                 }
                 marks.push((format!("S{i}"), format!("h_{}", h.name)));
                 marks.push((format!("U{i}"), h.unfold.join(", ")));
