@@ -9,26 +9,33 @@
    whose parent is ta_parent, with no child the caller sees; it holds, at
    the offsets the emitted C reads, the values of the options the world
    holds (the ones the user set, or the defaults); a string member points
-   to the option's bytes and a NUL; no byte of the caller's objects is
+   to the option's bytes and a NUL, in an allocation that talloc_free of
+   the copy ends (mpv frees it in the destructor of the option cache, by
+   m_option_free; its own talloc parent is NULL, and the contract, which
+   does not hold the cache, says that the copy is); no byte of the caller's objects is
    written. mp_log_new and mp_msg_set_max_level write no byte of the
    caller's objects.
 
    The check makes two mpv handles, one with the options set and one with
    the defaults, and on each: prints the offsets the contracts name,
-   compares each member with the value set, and checks the talloc parent
-   and that a canary allocation under the same parent is unchanged.
+   compares each member with the value set, checks the talloc parent and
+   that a canary allocation under the same parent is unchanged, and that
+   talloc_free of the copy frees the block of `meta_cp` once and none but
+   it frees that block (`free` is wrapped at link time).
 
    Build and run (the include and library flags of the mpv build):
      B=/home/user/rmpv/formal/.mpv-build
      cc -std=gnu11 -O1 @$B/harness.rsp -o config_check config_check.c \
-        $B/libmpv.a @$B/harness-link.rsp
+        $B/libmpv.a @$B/harness-link.rsp \
+        -Wl,--wrap=free
      ./config_check
    It prints, with mpv's build of formal/.mpv (libavutil 58.29.100,
    glibc 2.39) on x86-64:
      layout: stream_opts 16 (buffer_size 0, load_unsafe_playlists 8), demux_opts access_references 72, meta_cp 152
-     config: 14 checks, 0 differ
+     config: 18 checks, 0 differ
    Built with -DPLANT, the check reads `load_unsafe_playlists` at byte 9
-   and `access_references` at byte 73, two planted bugs: 2 of the 14
+   and `access_references` at byte 73, two planted bugs, and frees a copy
+   other than the one it reads `meta_cp` of, a third: 4 of the 18
    differ. */
 #include <stdbool.h>
 #include <stddef.h>
@@ -64,6 +71,17 @@ extern const struct m_sub_options stream_conf;
 #define OFF_META_CP 152
 
 static int checks, differ;
+
+/* How often the block that holds the byte at `watched` was freed: ta puts
+   its header, less than 128 bytes, before the bytes it hands out. */
+static char *watched;
+static int freed;
+void __real_free(void *p);
+void __wrap_free(void *p) {
+    if (watched && (char *)p <= watched && watched - (char *)p < 128)
+        freed++;
+    __real_free(p);
+}
 
 static void expect(bool ok, const char *what) {
     checks++;
@@ -112,7 +130,19 @@ static void check_one(mpv_handle *h, int64_t buffer_size, bool unsafe, bool refs
     mp_msg_set_max_level(log, MSGL_WARN);
     expect(intact(c), "canary after the calls");
 
-    talloc_free(d);
+#ifdef PLANT
+    char *other = mp_get_config_group(NULL, global, &demux_conf);
+#else
+    char *other = d;
+#endif
+    watched = cp;
+    expect(freed == 0, "demux_conf: meta_cp not freed yet");
+    talloc_free(other);
+    expect(freed == 1, "demux_conf: meta_cp freed with the copy");
+    watched = NULL;
+    freed = 0;
+    if (other != d)
+        talloc_free(d);
     talloc_free(tp);
 }
 

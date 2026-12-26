@@ -473,6 +473,18 @@ def NewCopy (m m' : Mem) (ctx r : Ptr) : Prop :=
     blk.kind = .talloc ∧ blk.parent = parentOf ctx ∧ blk.dtor = none ∧
     ∀ i (hi : i < m'.blocks.size), m'.blocks[i].live = true → m'.blocks[i].parent ≠ some b
 
+/-- `r` is the start of a talloc allocation the call made under `ctx`, as
+`NewCopy` says, whose members may point to allocations that end with it: the
+blocks the call left live are the copy and allocations under it, none with a
+destructor. What ends with the copy are the strings of its members, which
+mpv frees in the destructors of the option cache, blocks the model does not
+hold; it holds the strings, as the copy's children. -/
+def NewTree (m m' : Mem) (ctx r : Ptr) : Prop :=
+  ∃ b blk, r = .obj b 0 ∧ m.blocks.size ≤ b ∧ m'.blocks[b]? = some blk ∧ blk.live = true ∧
+    blk.parent = parentOf ctx ∧
+    ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
+      blk.kind = .talloc ∧ blk.dtor = none ∧ (i = b ∨ blk.parent = some b)
+
 /-- `mp_get_config_group (tp, global, &stream_conf)` against the world's
 `get_stream_opts`, for a parent talloc accepts (`TallocParent`) and the
 global both name: the C callee keeps every
@@ -502,15 +514,15 @@ def configAccessReferences {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U
 
 /-- `mp_get_config_group (tp, global, &demux_conf)` against the world's
 `get_meta_cp`: as `configStream`, with `meta_cp` (a `char *` at byte 152
-of `struct demux_opts`) pointing to the world's bytes and a NUL, in a
-block the copy may have made. -/
+of `struct demux_opts`) pointing to the world's bytes and a NUL, in an
+allocation that ends when the copy does (`NewTree`). -/
 def configMetaCp {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
     (f : Ptr → Ptr → Ptr → M Ptr)
     (g : H → rmpv_stream.global.MpvGlobal →
       Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (tp gp : Ptr) (gl : rmpv_stream.global.MpvGlobal),
     TallocParent m tp → names gp gl.id →
-    Equal (fun r m' y => KeptBlocks m m' ∧ NewCopy m m' tp r ∧
+    Equal (fun r m' y => KeptBlocks m m' ∧ NewTree m m' tp r ∧
         ∃ q, FieldIs m' r 152 Ptr q ∧ Region m' q (y.1.val ++ [⟨0⟩]))
       (fun _ => f tp gp conf) m (g h gl)
 

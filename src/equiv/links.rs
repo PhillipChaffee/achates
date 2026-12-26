@@ -442,7 +442,8 @@ pub(crate) const HOST: &[HostCall] = &[
                 words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
                         name (`names`), keeps every block of the model's memory and returns a new \
                         talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte \
-                        152) points to the world's bytes and a NUL",
+                        152) points to the world's bytes and a NUL, in an allocation that ends \
+                        with it",
             },
         ],
         named: true,

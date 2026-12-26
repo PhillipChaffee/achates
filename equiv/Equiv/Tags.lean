@@ -57,7 +57,8 @@ def ArrAt (ρ : Nat → Option Role) (M : Mem) (t : Nat) (s : Bool) (xs : List (
 
 /-- The struct in block `t`, with the count `q` and the arrays `xs false`
 of names and `xs true` of values. Every part is a live talloc allocation,
-and none but the struct has another live allocation under it. -/
+the others are under the struct, and none but the struct has another live
+allocation under it. -/
 structure TagsAt (ρ : Nat → Option Role) (M : Mem) (t : Nat) (q : I32)
     (xs : Bool → List (Option Str)) : Prop where
   own : ∀ i r, ρ i = some r → Own M i
@@ -67,11 +68,13 @@ structure TagsAt (ρ : Nat → Option Role) (M : Mem) (t : Nat) (q : I32)
   room : 24 ≤ (blockOf M t).data.size
   num : FieldIs M (.obj t 0) 16 I32 q
   arr : ∀ s, ArrAt ρ M t s (xs s)
+  up : ∀ (i : Nat) (blk : Block) (r : Role), ρ i = some r → r ≠ .root → M.blocks[i]? = some blk →
+    blk.parent = some t
 
 /-- `M` is `m` after a function with `n` locals changed no block but the
 parts that a map had (`ρ₀`), the map is `xs` now, and every live block made
 since, but the locals and those of `E`, is a part of it, as is every block
-that was one and is still live. -/
+that was one and is still live. The struct's own parent is as it was. -/
 def Owns (m : Mem) (ρ₀ : Nat → Option Role) (E : List Nat) (n t : Nat) (q : I32) (xs : Bool → List (Option Str))
     (M : Mem) : Prop :=
   ∃ ρ, m.blocks.size + n ≤ M.blocks.size ∧
@@ -80,7 +83,8 @@ def Owns (m : Mem) (ρ₀ : Nat → Option Role) (E : List Nat) (n t : Nat) (q :
     (∀ j, j < n → ρ (m.blocks.size + j) = none) ∧
     (∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i ∨ ρ₀ i ≠ none → M.blocks[i]? = some blk →
       blk.live = true → ρ i ≠ none ∨ i ∈ E) ∧
-    ParentsIn M ∧ TagsAt ρ M t q xs
+    ParentsIn M ∧ TagsAt ρ M t q xs ∧
+    ∀ blk blk0 : Block, M.blocks[t]? = some blk → m.blocks[t]? = some blk0 → blk.parent = blk0.parent
 
 /-! ## Blocks -/
 
@@ -147,7 +151,8 @@ theorem TagsAt.keep (h : TagsAt ρ M t q xs)
   have ht := hb t (by rw [h.root]; simp)
   refine ⟨fun i r hi => (h.own i r hi).same (hb i (by rw [hi]; simp)), fun i blk p r h1 h2 h3 h4 => ?_,
     h.root, by rw [blockOf_local ht]; exact h.room, Tree.fieldIs_local ht h.num, fun s =>
-    (h.arr s).keep (fun p hp => Tree.fieldIs_local ht hp) (fun i r hi _ => ⟨hb i (by rw [hi]; simp), hi⟩) fun _ hi => hi⟩
+    (h.arr s).keep (fun p hp => Tree.fieldIs_local ht hp) (fun i r hi _ => ⟨hb i (by rw [hi]; simp), hi⟩) fun _ hi => hi,
+    fun i blk r hi hr hb' => h.up i blk r hi hr ((hb i (by rw [hi]; simp)).symm.trans hb')⟩
   rcases hk i blk p h1 h2 h3 with e | e
   · rw [e] at h4; cases h4
   · rw [e] at h4; cases h4; rfl
@@ -190,7 +195,7 @@ theorem Owns.free (h : Owns m ρ₀ E n t q xs M) (hx : (xs s)[i]? = some (some 
       (Talloc.ta_free (.obj c 0)).run M = .ok ((), M') ∧
       Owns m ρ₀ E n t q (put xs s ((xs s).set i none)) M' ∧
       ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
-  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
+  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   rcases h7.arr s with ⟨h0, -⟩ | ⟨b, ⟨hb, hb1⟩, hbf, hbs, hall⟩
   · rw [h0] at hx; cases hx
   obtain ⟨c, hc, hcf, hcs⟩ := hall i x hx
@@ -223,7 +228,9 @@ theorem Owns.free (h : Owns m ρ₀ E n t q xs M) (hx : (xs s)[i]? = some (some 
     rw [e, hc] at this; cases this
   refine ⟨b, c, _, hbf, hcf, hrun, ⟨fun j => if j = c then none else ρ j,
     by simpa only [Array.size_modify] using h1, fun j hj h0 => ?_, fun j hj hne => ?_, fun j hj => ?_,
-    fun j blk' hj hb' hl' => ?_, parentsIn_iff.mpr fun j blk' p hj hl' hp => ?_, ?_⟩, fun j hj => hget _ (hcn j hj)⟩
+    fun j blk' hj hb' hl' => ?_, parentsIn_iff.mpr fun j blk' p hj hl' hp => ?_, ?_,
+    fun blk' blk0 g1 g2 => h8 blk' blk0 ((hget t fun e => by
+      have := h7.root; rw [e, hc] at this; cases this).symm.trans g1) g2⟩, fun j hj => hget _ (hcn j hj)⟩
   · refine (hget j fun e => ?_).trans (h2 j hj h0)
     subst e
     exact h3 j hj (by rw [hc]; simp) h0
@@ -245,7 +252,12 @@ theorem Owns.free (h : Owns m ρ₀ E n t q xs M) (hx : (xs s)[i]? = some (some 
     have hbc : b ≠ c := fun e => by rw [e, hc] at hb; cases hb
     refine ⟨fun j r hj => ?_, fun j blk' p r g1 g2 g3 g4 => ?_, by simp only [ht, if_false]; exact h7.root,
       by rw [blockOf_local (hget t ht)]; exact h7.room, Tree.fieldIs_local (hget t ht) h7.num,
-      fun s' => ?_⟩
+      fun s' => ?_, fun j blk' r g1 g2 g3 => ?_⟩
+    rotate_right
+    · by_cases e : j = c
+      · simp [e] at g1
+      · simp only [e, if_false] at g1
+        exact h7.up j blk' r g1 g2 ((hget j e).symm.trans g3)
     · by_cases e : j = c
       · simp [e] at hj
       · simp only [e, if_false] at hj
@@ -407,13 +419,16 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
     (h4 : ∀ j, j < n → ρ (m.blocks.size + j) = none)
     (h5 : ∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i ∨ ρ₀ i ≠ none → M.blocks[i]? = some blk →
       blk.live = true → ρ i ≠ none ∨ i ∈ E)
-    (h6 : ParentsIn M) (h7 : TagsAt ρ M t q xs) (hsz : M.blocks.size ≤ M1.blocks.size)
+    (h6 : ParentsIn M) (h7 : TagsAt ρ M t q xs)
+    (h8 : ∀ blk blk0 : Block, M.blocks[t]? = some blk → m.blocks[t]? = some blk0 →
+      blk.parent = blk0.parent) (hsz : M.blocks.size ≤ M1.blocks.size)
     (hsame : ∀ j, j ≠ b → ρ j ≠ some (.arr s) → M1.blocks[j]? = M.blocks[j]?)
     (hdead : ∀ (j : Nat) (blk : Block), j ≠ b → ρ j = some (.arr s) → M1.blocks[j]? = some blk →
       blk.live = false)
     (hb : Own M1 b) (hbn : ρ b = some (.arr s) ∨ M.blocks.size ≤ b)
     (hbp : ∀ (blk : Block) (p : Nat), M1.blocks[b]? = some blk → blk.parent = some p →
       (ρ p = none ∨ ρ p = some .root) ∧ p < M.blocks.size)
+    (hbt : ∀ blk : Block, M1.blocks[b]? = some blk → blk.parent = some t)
     (hroom : 8 * ((xs s).length + 1) ≤ (blockOf M1 b).data.size)
     (hel : ∀ i x, (xs s)[i]? = some (some x) → ∃ c, ρ c = some (.str s i) ∧
       FieldIs M1 (.obj b 0) ((8 * i : Nat) : Int) Ptr (.obj c 0) ∧ IsCStr M (.obj c 0) x.slice) :
@@ -449,7 +464,11 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
   refine ⟨_, run_store_ptr hto (by omega) o2 b, ⟨fun j => if j = b then some (.arr s) else
       if ρ j = some (.arr s) then none else ρ j, by rw [wr_size]; omega, fun j hj h0 => ?_,
       fun j hj hne => ?_, fun j hj => ?_, fun j blk hj hb' hl => ?_,
-      parentsIn_iff.mpr fun j blk p hj hl hp => ?_, ?_⟩, fun j hj => ?_⟩
+      parentsIn_iff.mpr fun j blk p hj hl hp => ?_, ?_, fun blk blk0 g1 g2 => ?_⟩, fun j hj => ?_⟩
+  rotate_right 2
+  · obtain ⟨blk1, k1, -, k3⟩ := wr_inv g1
+    exact k3.trans (h8 blk1 blk0 (hts.symm.trans k1) g2)
+  rotate_left
   · have hj0 : ρ j = none := by
       by_contra hc
       exact h3 j hj hc h0
@@ -498,7 +517,17 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
       · rw [hsame j e e'] at g1
         have := parentsIn_iff.mp h6 j blk0 p g1 (g2 ▸ hl) (g3 ▸ hp)
         omega
-  · refine ⟨fun j r hj => ?_, fun j blk p r g1 g2 g3 g4 => ?_, ?_, ?_, ?_, fun s' => ?_⟩
+  · refine ⟨fun j r hj => ?_, fun j blk p r g1 g2 g3 g4 => ?_, ?_, ?_, ?_, fun s' => ?_,
+      fun j blk r g1 g2 g3 => ?_⟩
+    rotate_right
+    · obtain ⟨blk0, k1, -, k3⟩ := wr_inv g3
+      by_cases e : j = b
+      · exact k3.trans (hbt blk0 (e ▸ k1))
+      · simp only [e, if_false] at g1
+        split at g1
+        · cases g1
+        · rename_i e'
+          exact k3.trans (h7.up j blk0 r g1 g2 ((hsame j e e').symm.trans k1))
     · split at hj
       · rename_i e
         rw [e]
@@ -621,7 +650,7 @@ theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allo
       (Mem.store (.obj t (off s)) (Ptr.obj b 0)).run M1 = .ok ((), M') ∧
       Owns m ρ₀ E n t q (put xs s (xs s ++ [none])) M' ∧
       ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
-  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
+  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   have hto := h7.own t _ h7.root
   have hlim : size.toNat < Mem.allocLimit := by
     unfold allocBound at hlen
@@ -653,9 +682,9 @@ theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allo
         some blk := fun blk => by simp
     refine fin hf (run_ta_realloc_null hto.parent size h0 hlim) ⟨_, hnew _, rfl, rfl, rfl, rfl, rfl⟩
       (hpush t (by have := hto.lt; omega) _) ?_
-    refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 (by simp) (fun j hj _ => hpush j hj _)
+    refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 h8 (by simp) (fun j hj _ => hpush j hj _)
       (fun j blk hj hj' _ => ?_) ⟨_, hnew _, rfl, rfl, rfl, rfl, rfl⟩ (.inr (Nat.le_refl _))
-      (fun blk p hb hp => ?_) ?_ fun i x hi => ?_
+      (fun blk p hb hp => ?_) (fun blk hb => by rw [hnew] at hb; cases hb; rfl) ?_ fun i x hi => ?_
     · exact absurd hj' (hno j)
     · rw [hnew] at hb
       cases hb
@@ -682,8 +711,9 @@ theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allo
         rw [if_pos he]
         rfl
       refine fin hf hrun hown rfl ?_
-      refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 (Nat.le_refl _) (fun j _ _ => rfl)
-        (fun j blk hj hj' _ => ?_) hown (.inl hb0) (fun blk p hb hp => ?_) ?_ hall
+      refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 h8 (Nat.le_refl _) (fun j _ _ => rfl)
+        (fun j blk hj hj' _ => ?_) hown (.inl hb0) (fun blk p hb hp => ?_)
+        (fun blk hb => h7.up b0 blk _ hb0 (by simp) hb) ?_ hall
       · exact absurd (hb1 j hj') hj
       · rw [hob] at hb
         cases hb
@@ -714,9 +744,13 @@ theorem Owns.resize (h : Owns m ρ₀ E n t q xs M) (hlen : (xs s).length < allo
         rw [e, hb0] at this
         cases this
       refine fin hf hrun hown1 (hkeep t (by have := hto.lt; omega) htb) ?_
-      refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 (by simp only [regrown_size]; omega)
+      refine Owns.rearr h1 h2 h3 h4 h5 h6 h7 h8 (by simp only [regrown_size]; omega)
         (fun j hj hj' => hkeep j hj fun e => hj' (e ▸ hb0)) (fun j blk hj hj' hb' => ?_) hown1
-        (.inr (Nat.le_refl _)) (fun blk p hb hp => ?_) ?_ fun i x hi => ?_
+        (.inr (Nat.le_refl _)) (fun blk p hb hp => ?_)
+        (fun blk hb => by
+          simp only [hself, Option.some.injEq] at hb
+          subst hb
+          exact h7.up b0 old _ hb0 (by simp) hob) ?_ fun i x hi => ?_
       · have e := hb1 j hj'
         subst e
         simp only [hrg, if_neg hj, if_true, hob, Option.map_some, Option.some.injEq] at hb'
@@ -758,7 +792,7 @@ theorem Owns.slot (h : Owns m ρ₀ E n t q xs M) (hi : i < (xs s).length) :
         (Mem.store (.obj b ((8 * i : Nat) : Int)) r).run M1 = .ok ((), M') ∧
         Owns m ρ₀ E n t q (put xs s ((xs s).set i (some x))) M' ∧
         ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
-  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
+  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   rcases h7.arr s with ⟨e0, -⟩ | ⟨b, ⟨hb, hb1⟩, hf, hr, hall⟩
   · rw [e0] at hi; simp at hi
   have hown := h7.own b _ hb
@@ -805,7 +839,8 @@ theorem Owns.slot (h : Owns m ρ₀ E n t q xs M) (hi : i < (xs s).length) :
         cases hl
   refine ⟨_, run_store_ptr hown1 (by omega) (by omega) c, ⟨fun j => if j = c then some (.str s i)
     else ρ j, by rw [wr_size]; omega, fun j hj h0 => ?_, fun j hj hne => ?_, fun j hj => ?_,
-    fun j blk' hj hb' hl => ?_, parentsIn_iff.mpr fun j blk' p hj hl hp => ?_, ?_⟩, fun j hj => ?_⟩
+    fun j blk' hj hb' hl => ?_, parentsIn_iff.mpr fun j blk' p hj hl hp => ?_, ?_, fun blk' blk0 g1 g2 =>
+      h8 blk' blk0 ((hget' t (Ne.symm hbt) (by rw [h7.root]; simp)).symm.trans g1) g2⟩, fun j hj => ?_⟩
   · have e : j ≠ b := fun e => h3 j hj (by rw [e, hb]; simp) h0
     exact (hget j e).trans ((hold j (by omega)).trans (h2 j hj h0))
   · have e : j ≠ c := by omega
@@ -833,7 +868,17 @@ theorem Owns.slot (h : Owns m ρ₀ E n t q xs M) (hi : i < (xs s).length) :
       omega
   · refine ⟨fun j r hj => ?_, fun j blk' p r g1 g2 g3 g4 => ?_, by simp only [htc, if_false]; exact h7.root,
       by rw [blockOf_local (hget' t (Ne.symm hbt) (by rw [h7.root]; simp))]; exact h7.room,
-      Tree.fieldIs_local (hget' t (Ne.symm hbt) (by rw [h7.root]; simp)) h7.num, fun s' => ?_⟩
+      Tree.fieldIs_local (hget' t (Ne.symm hbt) (by rw [h7.root]; simp)) h7.num, fun s' => ?_,
+      fun j blk' r g1 g2 g3 => ?_⟩
+    rotate_right
+    · obtain ⟨blk0, k1, -, k3⟩ := wr_inv g3
+      beta_reduce at g1
+      split at g1
+      · rename_i e
+        rw [e, hcb] at k1
+        cases k1
+        exact k3.trans hcp
+      · exact k3.trans (h7.up j blk0 r g1 g2 ((hold j (h7.own j r g1).lt).symm.trans k1))
     · beta_reduce at hj
       split at hj
       · rename_i e
@@ -908,7 +953,7 @@ theorem Owns.elem (h : Owns m ρ₀ E n t q xs M) (hi : (xs s)[i]? = some (some 
       (Mem.load Ptr (.obj b ((8 * i : Nat) : Int))).run M = .ok (.obj c 0, M) ∧
       IsCStr M (.obj c 0) x.slice := by
   obtain ⟨b, h1, h2, -⟩ := h.slot (List.getElem?_eq_some_iff.mp hi).1
-  obtain ⟨ρ, -, -, -, -, -, -, h7⟩ := h
+  obtain ⟨ρ, -, -, -, -, -, -, h7, -⟩ := h
   rcases h7.arr s with ⟨e0, -⟩ | ⟨b', -, hf, -, hall⟩
   · rw [e0] at hi; cases hi
   cases (Except.ok.inj ((Tree.FieldIs.runs h1).2.symm.trans (Tree.FieldIs.runs hf).2) : _ = _)
@@ -921,14 +966,16 @@ theorem Owns.elem (h : Owns m ρ₀ E n t q xs M) (hi : (xs s)[i]? = some (some 
 theorem Owns.count (h : Owns m ρ₀ E n t q xs M) (q' : I32) : ∃ M',
     (Mem.store (.obj t (16 : Nat)) q').run M = .ok ((), M') ∧ Owns m ρ₀ E n t q' xs M' ∧
     ∀ j, j < n → M'.blocks[m.blocks.size + j]? = M.blocks[m.blocks.size + j]? := by
-  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
+  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   have hto := h7.own t _ h7.root
   have htr := h7.room
   have hget : ∀ j, j ≠ t → (wr M t (16 : Nat) (CVal.encode q')).blocks[j]? = M.blocks[j]? :=
     fun j hj => Tree.wr_other M _ _ hj
   refine ⟨_, run_store_i32 hto (by omega) (by decide) q', ⟨ρ, by rw [wr_size]; exact h1,
     fun j hj h0 => ?_, h3, h4, fun j blk' hj hb' hl => ?_,
-    parentsIn_iff.mpr fun j blk' p hj hl hp => ?_, ?_⟩, fun j hj => ?_⟩
+    parentsIn_iff.mpr fun j blk' p hj hl hp => ?_, ?_, fun blk' blk0 g1 g2 => by
+      obtain ⟨blk1, k1, -, k3⟩ := wr_inv g1
+      exact k3.trans (h8 blk1 blk0 k1 g2)⟩, fun j hj => ?_⟩
   · exact (hget j fun e => h3 j hj (by rw [e, h7.root]; simp) h0).trans (h2 j hj h0)
   · obtain ⟨blk0, g1, g2, -⟩ := wr_inv hb'
     exact h5 j blk0 hj g1 (g2 ▸ hl)
@@ -937,7 +984,9 @@ theorem Owns.count (h : Owns m ρ₀ E n t q xs M) (q' : I32) : ∃ M',
     exact parentsIn_iff.mp h6 j blk0 p g1 (g2 ▸ hl) (g3 ▸ hp)
   · refine ⟨fun j r hj => (h7.own j r hj).wr _ _ _, fun j blk' p r g1 g2 g3 g4 => ?_, h7.root, ?_,
       fieldIs_wr_i32 hto (by omega) (by decide) q', fun s => (h7.arr s).keep (fun p hp => ?_)
-      (fun j r hj hr => ⟨hget j fun e => ?_, hj⟩) fun _ h => h⟩
+      (fun j r hj hr => ⟨hget j fun e => ?_, hj⟩) fun _ h => h, fun j blk' r g1 g2 g3 => by
+        obtain ⟨blk0, k1, -, k3⟩ := wr_inv g3
+        exact k3.trans (h7.up j blk0 r g1 g2 k1)⟩
     · obtain ⟨blk0, k1, k2, k3⟩ := wr_inv g1
       exact h7.kids j blk0 p r k1 (k2 ▸ g2) (k3 ▸ g3) g4
     · obtain ⟨blk', k1, -, k2, -⟩ := Tree.wr_block M t (CVal.encode q')
@@ -961,7 +1010,7 @@ theorem Owns.locals (h : Owns m ρ₀ E n t q xs M) (hsz : M'.blocks.size = M.bl
       M'.blocks[i]? = some blk' → blk'.live = true → n' = n ∧
         ∃ blk, M.blocks[i]? = some blk ∧ blk.live = true ∧ blk.parent = blk'.parent)
     (hn : n' ≤ n) : Owns m ρ₀ E n' t q xs M' := by
-  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7⟩ := h
+  obtain ⟨ρ, h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   have hinv : ∀ (i : Nat) (blk' : Block), M'.blocks[i]? = some blk' → blk'.live = true →
       ∃ blk, M.blocks[i]? = some blk ∧ blk.live = true ∧ blk.parent = blk'.parent := by
     intro i blk' hb hl
@@ -971,7 +1020,8 @@ theorem Owns.locals (h : Owns m ρ₀ E n t q xs M) (hsz : M'.blocks.size = M.bl
   refine ⟨ρ, by omega, fun i hi h0 => (hsame i (.inl hi)).trans (h2 i hi h0), h3,
     fun j hj => h4 j (by omega), fun i blk' hi hb hl => ?_,
     parentsIn_iff.mpr fun i blk' p hb hl hp => ?_, h7.keep (fun i hi => hsame i ?_)
-      fun i blk' p hb hl hp => ?_⟩
+      (fun i blk' p hb hl hp => ?_), fun blk' blk0 g1 g2 => h8 blk' blk0 ((hsame t (.inl
+        (Array.getElem?_eq_some_iff.mp g2).1)).symm.trans g1) g2⟩
   · by_cases e : m.blocks.size + n ≤ i ∨ i < m.blocks.size
     · exact h5 i blk' (by rcases hi with h | h <;> [omega; exact .inr h])
         ((hsame i (by omega)).symm.trans hb) hl
@@ -997,14 +1047,23 @@ theorem Owns.trans {ρ : Nat → Option Role} (h1 : m.blocks.size + n ≤ M.bloc
     (h4 : ∀ j, j < n → ρ (m.blocks.size + j) = none)
     (h5 : ∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i ∨ ρ₀ i ≠ none → M.blocks[i]? = some blk →
       blk.live = true → ρ i ≠ none ∨ i ∈ E)
+    (h8 : ∀ blk blk0 : Block, M.blocks[t]? = some blk → m.blocks[t]? = some blk0 →
+      blk.parent = blk0.parent)
     (h : Owns M ρ [] 0 t q xs M') : Owns m ρ₀ E n t q xs M' ∧
       ∀ i, i < M.blocks.size → ρ i = none → M'.blocks[i]? = M.blocks[i]? := by
-  obtain ⟨ρ', g1, g2, g3, -, g5, g6, g7⟩ := h
+  obtain ⟨ρ', g1, g2, g3, -, g5, g6, g7, g8⟩ := h
   have g2' : ∀ i, i < M.blocks.size → ρ i = none → ρ' i = none := fun i hi h0 => by
     by_contra e
     exact g3 i hi e h0
   refine ⟨⟨ρ', by omega, fun i hi h0 => ?_, fun i hi hne => h3 i hi (g3 i (by omega) hne),
-    fun j hj => g2' _ (by omega) (h4 j hj), fun i blk hi hb hl => ?_, g6, g7⟩, g2⟩
+    fun j hj => g2' _ (by omega) (h4 j hj), fun i blk hi hb hl => ?_, g6, g7,
+    fun blk blk0 k1 k2 => ?_⟩, g2⟩
+  rotate_right
+  · have ht : t < M.blocks.size := by
+      have := (Array.getElem?_eq_some_iff.mp k2).1
+      omega
+    have k3 := Array.getElem?_eq_getElem ht
+    exact (g8 blk _ k1 k3).trans (h8 _ blk0 k3 k2)
   · have : ρ i = none := by
       by_contra e
       exact h3 i hi e h0

@@ -81,7 +81,10 @@ theorem _root_.Equiv.St.owning (hS : St (Pristine m n) m.blocks.size fr M) (hn :
     | some r => exact (hT.own i r e).lt
   refine ⟨⟨ρ, by rw [hW.size], fun i hi _ => hW.old i hi, fun _ _ h => h, fun j hj => ?_,
     fun i blk hi hb _ => ?_, hS.parents hm, hT.keep (fun i hi => hW.old i (hρ i hi))
-      fun i blk p hb hl hp => ?_⟩, hS.slots, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) hd⟩
+      (fun i blk p hb hl hp => ?_), fun blk blk0 h1 h2 => by
+        rw [hW.old t (Array.getElem?_eq_some_iff.mp h2).1, h2] at h1
+        cases h1
+        rfl⟩, hS.slots, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) hd⟩
   · by_contra e
     have := hρ _ e
     omega
@@ -107,7 +110,7 @@ theorem _root_.Equiv.St.owned (hS : St (Owns m ρ E n t q xs) m.blocks.size fr M
 /-- The state after a callee that left the memory as it was. -/
 theorem _root_.Equiv.St.owned_same (hS : St (Owns m ρ E n t q xs) m.blocks.size fr M)
     (hn : fr.length = n) (hU : Unchanged M M') : St (Owns m ρ E n t q xs) m.blocks.size fr M' := by
-  obtain ⟨ρ', h1, h2, h3, h4, h5, h6, h7⟩ := hS.world
+  obtain ⟨ρ', h1, h2, h3, h4, h5, h6, h7, h8⟩ := hS.world
   have hold : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [hU.2.1 i hi, Array.getElem?_eq_getElem hi]
   have hinv : ∀ (i : Nat) (blk : Block), M'.blocks[i]? = some blk → blk.live = true →
@@ -120,7 +123,8 @@ theorem _root_.Equiv.St.owned_same (hS : St (Owns m ρ E n t q xs) m.blocks.size
       cases this
   refine hS.owned hn ⟨ρ', Nat.le_trans h1 hU.1, fun i hi h0 => (hold i (by omega)).trans (h2 i hi h0),
     h3, h4, fun i blk hi hb hl => h5 i blk hi (hinv i blk hb hl) hl, h6.unchanged hU,
-    h7.keep (fun i hi => hold i ?_) fun i blk p hb hl hp => h7.kids' i blk p (hinv i blk hb hl) hl hp⟩
+    h7.keep (fun i hi => hold i ?_) (fun i blk p hb hl hp => h7.kids' i blk p (hinv i blk hb hl) hl hp),
+    fun blk blk0 g1 g2 => h8 blk blk0 ((hold t (h7.own t _ h7.root).lt).symm.trans g1) g2⟩
     fun j hj => hold _ (by omega)
   cases e : ρ' i with
   | none => exact absurd e hi
@@ -137,7 +141,7 @@ theorem _root_.Equiv.St.outside (hS : St (Owns m ρ E n t q xs) m.blocks.size fr
 theorem _root_.Equiv.St.tag_count (hS : St (Owns m ρ E n t q xs) m.blocks.size fr M) :
     (Ptr.add (.obj t 0) 1 16).run M = .ok (.obj t (16 : Nat), M) ∧
       (Mem.load I32 (.obj t (16 : Nat))).run M = .ok (q, M) := by
-  obtain ⟨ρ', -, -, -, -, -, -, h7⟩ := hS.world
+  obtain ⟨ρ', -, -, -, -, -, -, h7, -⟩ := hS.world
   have := Tree.FieldIs.runs h7.num
   rw [Int.zero_add] at this
   exact this
@@ -207,7 +211,7 @@ theorem _root_.Equiv.St.tag_put_count (hS : St (Owns m ρ E n t q xs) m.blocks.s
 /-- The struct, for a string made under it. -/
 theorem _root_.Equiv.St.tag_parent (hS : St (Owns m ρ E n t q xs) m.blocks.size fr M) :
     TallocParent M (.obj t 0) := by
-  obtain ⟨ρ', -, -, -, -, -, -, h7⟩ := hS.world
+  obtain ⟨ρ', -, -, -, -, -, -, h7, -⟩ := hS.world
   exact (h7.own t _ h7.root).parent
 
 /-- The static objects are as they were. -/
@@ -227,7 +231,7 @@ theorem _root_.Equiv.St.tag_statics (hS : St (Owns m ρ E n t q xs) m.blocks.siz
 /-- The address of the values' array in the struct. -/
 theorem _root_.Equiv.St.tag_values (hS : St (Owns m ρ E n t q xs) m.blocks.size fr M) :
     (Ptr.add (.obj t 0) 1 8).run M = .ok (.obj t (8 : Nat), M) := by
-  obtain ⟨ρ', -, -, -, -, -, -, h7⟩ := hS.world
+  obtain ⟨ρ', -, -, -, -, -, -, h7, -⟩ := hS.world
   have : ∃ p, FieldIs M (.obj t 0) (off true) Ptr p := by
     rcases h7.arr true with ⟨-, h, -⟩ | ⟨b, -, h, -⟩ <;> exact ⟨_, h⟩
   obtain ⟨p, h⟩ := this
