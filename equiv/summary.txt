@@ -83,8 +83,8 @@ proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 111
-tries this run: 3 (3 theorems with one, 0 with two)
+outcomes from the cache, not run again: 114
+tries this run: 0 (0 theorems with one, 0 with two)
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
@@ -196,7 +196,7 @@ mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum
 mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum), cached
 lang_compare -> rmpv_misc.language.lang_compare: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 canonicalize -> rmpv_misc.language.canonicalize: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
-mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
+mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: generated, open after 1 try (tier 2m), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr, contract_strncasecmp
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
@@ -230,8 +230,8 @@ mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: generated, proved at loop, 1 try (l
 mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: not generated: callees with neither a definition nor a contract (realpath)
 mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
-mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop)
-mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop)
+mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
+mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop), cached
 mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, proved at loop, 1 try (loop), cached; assumes contract_mkdir, contract_stat
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
