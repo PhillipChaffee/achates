@@ -33,8 +33,9 @@ pub(crate) const TREE: &str = "Equiv.WriteTreeTactic";
 pub(crate) const TALLOC_STRING: &str = "Equiv.SimTaStr";
 
 /// The theorems [`Sides::imported_steps`] gives, by the function's Lean
-/// name and whether its goal is made for its caller's script.
-pub(in crate::equiv::sides) type Imported = BTreeMap<(String, bool), Vec<Summary>>;
+/// name, whether the caller takes the layout's answers, and whether its goal
+/// is made for its caller's script.
+pub(in crate::equiv::sides) type Imported = BTreeMap<(String, bool, bool), Vec<Summary>>;
 
 /// A template: the functions it takes, and how its tactic is called with
 /// the static objects of the C side, in the order it names them.
@@ -255,20 +256,24 @@ impl Sides {
     /// proof of a writer that calls another holds both in memory
     /// otherwise. Each is made once: a chain of such functions would make
     /// the last one's goal many times over.
-    pub(in crate::equiv::sides) fn imported_steps(&self, c_def: &Def) -> Vec<Summary> {
-        let key = (c_def.name.clone(), self.in_callee.get());
+    pub(in crate::equiv::sides) fn imported_steps(
+        &self,
+        c_def: &Def,
+        adjacency: bool,
+    ) -> Vec<Summary> {
+        let key = (c_def.name.clone(), adjacency, self.in_callee.get());
         if let Some(steps) = self.imported.borrow().get(&key) {
             return steps.clone();
         }
-        let steps = self.find_imported_steps(c_def);
+        let steps = self.find_imported_steps(c_def, adjacency);
         self.imported.borrow_mut().insert(key, steps.clone());
         steps
     }
 
     /// What [`Sides::imported_steps`] gives, made.
-    fn find_imported_steps(&self, c_def: &Def) -> Vec<Summary> {
+    fn find_imported_steps(&self, c_def: &Def, adjacency: bool) -> Vec<Summary> {
         let ns = self.project.namespace();
-        let mut steps = self.steps_of(c_def);
+        let mut steps = self.steps_of(c_def, adjacency, &[]);
         for name in calls::callees(c_def, &self.c_defs) {
             let of = |h: &&mut Summary| h.name == short_name(&name);
             let Some(h) = steps.iter_mut().find(of) else {
@@ -282,7 +287,7 @@ impl Sides {
                     .extend(imports.filter(|m| self.proved_name(m).is_some()));
                 continue;
             };
-            let stated = self.summary(&name, false).map(|s| s.statement);
+            let stated = self.summary(&name, adjacency).map(|s| s.statement);
             if stated.as_ref() == Some(&with_block(h).statement) {
                 h.tactic = format!("apply {ns}.{} <;> assumption", h.name);
                 h.imports.extend(modules);
@@ -326,12 +331,13 @@ impl Sides {
         let t = WRITERS
             .iter()
             .find(|t| t.passed == kinds.as_slice() && t.ops.split_whitespace().eq(done.iter()))?;
-        let callees = self.imported_steps(c_def);
+        let callees = self.imported_steps(c_def, false);
         calls::all_have_theorems(c_def, &callees, &self.c_defs, None).ok()?;
         let statics = self.statics(c_def);
         let site = Site {
             passed,
             callees: &callees,
+            unfolded: &[],
             rust,
             r_defs: &self.r_defs,
             tables: &self.structs.tables,

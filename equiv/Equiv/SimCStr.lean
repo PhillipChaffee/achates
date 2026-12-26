@@ -105,8 +105,8 @@ theorem SameBlock.self {m : Mem} {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8}
 
 /-- A view a callee returned that points into the block of a C string of
 the caller's, as a view of the caller's memory. -/
-theorem St.view_ptr {m M : Mem} {n : Nat} {fr : List Slot}
-    (hS : St (Still m n) m.blocks.size fr M) {p : Ptr} {r : Agg} {bs : List Aeneas.Std.U8}
+theorem St.view_ptr {W : Mem → Prop} {m M : Mem} {k : Nat} {fr : List Slot} [Quiet W m]
+    (hS : St W k fr M) {p : Ptr} {r : Agg} {bs : List Aeneas.Std.U8}
     {y : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr M r y) (hb : PtrBlock [p] r)
     (hp : Region m p bs) : IsBstr m r y := by
   obtain ⟨hsz, q, hq, hl, hr⟩ := h

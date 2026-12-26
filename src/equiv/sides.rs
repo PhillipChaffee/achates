@@ -349,8 +349,9 @@ impl Sides {
     /// objects, the layout's answers unless `adjacency`, axioms of the
     /// Rust side), or whose loop no template takes. With `adjacency`, the
     /// caller takes the layout's answers (`[Achates.Adjacency]`) too, and
-    /// gives them on.
-    fn summary(&self, lean_name: &str, adjacency: bool) -> Option<calls::Summary> {
+    /// gives them on; with `linked`, the callee may give instance binders
+    /// values, which its theorem then names ([`Sides::given_summary`]).
+    fn step_of(&self, lean_name: &str, adjacency: bool, linked: bool) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
         // A callee that reads the static objects is a step too: its
@@ -359,7 +360,7 @@ impl Sides {
         let plain = reach.axioms.is_empty()
             && (adjacency || !row.adjacency)
             && !row.stated
-            && row.linked.is_empty();
+            && (linked || row.linked.is_empty());
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_) | CLoop::Untried) {
             return None;
         }
@@ -745,7 +746,7 @@ impl Sides {
         {
             return Some(s);
         }
-        if let Some(s) = self.sim_script(c_def, rust, (&st.passed, linked), row, reach) {
+        if let Some(s) = self.sim_script(c_def, rust, (st, linked), row, reach) {
             return Some(s);
         }
         if linked.binders.is_empty() && linked.emitted.is_empty() {

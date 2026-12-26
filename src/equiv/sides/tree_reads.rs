@@ -62,7 +62,7 @@ impl Sides {
             dst,
             src,
         };
-        let summaries = self.imported_steps(c_def);
+        let summaries = self.imported_steps(c_def, false);
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None)?;
         let r_root = &self.project.r_root;
         let callees: Vec<tree_read::Callee> = summaries
@@ -279,7 +279,7 @@ impl Sides {
         let (value, list) = (readers.value.0, readers.list.0);
         let cut = [without(list, &value.name), without(value, &list.name)];
         let mut steps: Vec<Summary> = Vec::new();
-        for h in cut.iter().flat_map(|c| self.imported_steps(c)) {
+        for h in cut.iter().flat_map(|c| self.imported_steps(c, true)) {
             if steps.iter().all(|s| s.name != h.name) {
                 steps.push(h);
             }

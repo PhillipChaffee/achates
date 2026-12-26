@@ -358,7 +358,9 @@ hypothesis, `hp` that the parents of the caller's blocks are blocks
 (`ParentsIn`), `hst` the statics', `m` the memory. `hd` is the theorem of
 the callee that decodes a character, `hx` of the one that appends bytes,
 `hu` of the one that appends a character. `r` is the port's function and
-`rl` its loop.
+`rl` its loop. Where the statement also says that the buffer returned is a
+block the caller's memory did not have (`FreshBstr`), the ends prove that
+too.
 
 The loop keeps: the buffer holds the port's vector, the local view is what
 the port has left, the C side's `first_ok` points as many bytes into the
@@ -544,8 +546,11 @@ macro "sim_fill " h:ident s:ident &" short " hl:ident &" parent " c:ident hc:ide
         sim_port [he, bne_self_eq_false, Bool.false_eq_true, ite_false]
         refine Equiv.Sim.ite (fun hc => absurd hev ((Equiv.off_ne_test o _ _).mp hc)) (fun _ => ?_)
         sim_lines
-        exact Equiv.St.left_filling hS rfl rfl rfl
-          (fun M' hG hB => ⟨hG, Equiv.TaBuf.isBstr hB hne hv_size hv_ptr hv_len rfl⟩)
+        refine Equiv.St.left_filling hS rfl rfl rfl (fun M' hG hB => ?_)
+        first
+          | exact ⟨hG, Equiv.TaBuf.isBstr hB hne hv_size hv_ptr hv_len rfl⟩
+          | exact ⟨hG, Equiv.TaBuf.isBstr hB hne hv_size hv_ptr hv_len rfl,
+              Equiv.St.fresh_buf hS hne hv_ptr⟩
       · have hev : first_ok.val ≠ ($s).val.length := fun h =>
           he (Aeneas.Std.UScalar.eq_of_val_eq (h.trans hlen_s.symm))
         sim_port [bne_iff_ne, ne_eq, he, not_false_eq_true, ite_true]
@@ -588,7 +593,10 @@ macro "sim_fill " h:ident s:ident &" short " hl:ident &" parent " c:ident hc:ide
           exact (List.append_eq_nil_iff.mp hnew1_val.symm).1)
         sim_port []
         sim_lines
-        exact Equiv.St.left_filling hS rfl rfl rfl
-          (fun M' hG hB => ⟨hG, Equiv.TaBuf.isBstr hB hne1 hv_size hv_ptr hv_len rfl⟩)))
+        refine Equiv.St.left_filling hS rfl rfl rfl (fun M' hG hB => ?_)
+        first
+          | exact ⟨hG, Equiv.TaBuf.isBstr hB hne1 hv_size hv_ptr hv_len rfl⟩
+          | exact ⟨hG, Equiv.TaBuf.isBstr hB hne1 hv_size hv_ptr hv_len rfl,
+              Equiv.St.fresh_buf hS hne1 hv_ptr⟩))
 
 end Equiv

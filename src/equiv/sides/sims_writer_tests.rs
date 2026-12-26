@@ -44,6 +44,7 @@ fn scripted(t: &Writer, params: &[&str], callees: &[&str], objects: &[&str]) -> 
     let site = Site {
         passed: &passed,
         callees: &callees,
+        unfolded: &[],
         rust: "r.f",
         r_defs: &BTreeMap::new(),
         tables: &BTreeMap::new(),

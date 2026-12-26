@@ -209,7 +209,10 @@ fn a_bstr_moved_where_true_against_an_option_beside_a_talloc_buffer() {
          (fun r => r = false ∧ Equiv.BstrIn m' other s_other) (fun r v => r = true ∧ \
          Equiv.BstrIn m' other v) r y.1 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val"
     ));
-    assert!(st.text.contains("(h_dst_held : q_dst ≠ Achates.Ptr.null)"));
+    assert!(st.text.contains(
+        "(h_dst_ctx : Equiv.OtherBlock talloc_ctx q_dst) \
+         (h_dst_held : q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_other.val)"
+    ));
     assert!(
         st.preconditions
             .iter()
