@@ -17,7 +17,7 @@ set_option maxRecDepth 8192
 
 namespace Equiv.LavfOpen
 open Achates Equiv Equiv.StreamGen
-open rmpv_stream (avio.AvioContext stream_h.Stream)
+open rmpv_stream
 
 /-- A store through one block leaves the others. -/
 theorem store_other {α : Type} [CVal α] {M M' : Mem} {i : Nat} {o : Int} {x : α} {u : Unit}
@@ -238,6 +238,232 @@ theorem text_out {x : Nat} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {f : Ptr
   · have := (List.getElem?_eq_some_iff.mp hj).1
     obtain ⟨blk, hb, h⟩ := hS.slots j s hj
     exact ⟨blk, (hsame _ (by omega)).trans hb, h⟩
+
+end
+
+/-! ### The stream -/
+
+section
+variable {m M M' : Mem} {n b t : Nat} {F G : Nat → Prop} {T : List (Nat × Slot)} {fr : List Slot}
+  {c c' : CStream} {ip gp : Ptr} {j' : Nat}
+
+/-- A pointer member of the stream written, beside blocks of other trees. -/
+theorem g_ptr {R : Rim} (hS : St (Heap m n b R ((b, streamS c (headCells ip gp)) :: T)) m.blocks.size fr M)
+    (hn : fr.length = n) (o : Nat) {q y : Ptr} (hx : CVal.decode (CVal.encode q) = .ok q)
+    (hc : (streamCells c ++ headCells ip gp)[j']? = some (valC o y))
+    (hc' : (streamCells c ++ headCells ip gp).set j' (valC o q) = streamCells c' ++ headCells ip gp)
+    (ha : apartBut (places (streamCells c ++ headCells ip gp)) j' o 8 = true)
+    (h1 : o + 8 ≤ 224 ∧ o % 8 = 0) :
+    ∃ M', (Mem.store (.obj b o) q).run M = .ok ((), M') ∧
+      St (Heap m n b R ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M' ∧
+      ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨M', hrun, h⟩ := hS.stream_ptr hn (j := 0) rfl o hx hc hc' ha h1
+  exact ⟨M', hrun, h, store_other hrun⟩
+
+/-- A pointer member of the stream written. -/
+theorem t_ptr (hS : St (HeapT m n b t F ((b, streamS c (headCells ip gp)) :: T)) m.blocks.size fr M)
+    (hn : fr.length = n) (o : Nat) {q y : Ptr} (hx : CVal.decode (CVal.encode q) = .ok q)
+    (hc : (streamCells c ++ headCells ip gp)[j']? = some (valC o y))
+    (hc' : (streamCells c ++ headCells ip gp).set j' (valC o q) = streamCells c' ++ headCells ip gp)
+    (ha : apartBut (places (streamCells c ++ headCells ip gp)) j' o 8 = true)
+    (h1 : o + 8 ≤ 224 ∧ o % 8 = 0) :
+    ∃ M', (Mem.store (.obj b o) q).run M = .ok ((), M') ∧
+      St (HeapT m n b t F ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M' ∧
+      ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨M', hrun, h, hs⟩ := g_ptr (hS.heap_of hn) hn o hx hc hc' ha h1
+  exact ⟨M', hrun, hS.with_temp hn h fun i hi => hs i fun e => hS.world.heap.root.2.2 (e ▸ hi), hs⟩
+
+/-- A flag of the stream written. -/
+theorem t_bit (hS : St (HeapT m n b t F ((b, streamS c (headCells ip gp)) :: T)) m.blocks.size fr M)
+    (hn : fr.length = n) (o : Nat) {y : UInt8}
+    (hc : (streamCells c ++ headCells ip gp)[j']? = some (bitsC o y)) {s v : Nat} (hs : s < 8)
+    (hc' : (streamCells c ++ headCells ip gp).set j'
+      (bitsC o (UInt8.ofNat (setBitsNat y.toNat s 1 v))) = streamCells c' ++ headCells ip gp)
+    (ha : apartBut (places (streamCells c ++ headCells ip gp)) j' o 1 = true) (h1 : o + 1 ≤ 224) :
+    ∃ M', (Mem.storeBits (.obj b o) s 1 v).run M = .ok (v % 2 ^ 1, M') ∧
+      St (HeapT m n b t F ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M' ∧
+      ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨M', hrun, h⟩ := (hS.heap_of hn).stream_bit hn (j := 0) rfl o hc hs hc' ha h1
+  have hsame : ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
+    obtain ⟨blk, hbk, h⟩ := hS.world.heap.ent (j := 0) rfl
+    have hy : bytesAt M b o 1 = #[.byte y] := by
+      have := h.2.2.2.2.2.2.2.get hc
+      unfold bytesAt blockOf
+      rw [hbk]
+      simpa [bitsC] using this
+    have hk : Mem.bitBytes s 1 = 1 := by unfold Mem.bitBytes; omega
+    have hmask : ((2 ^ 1 - 1) <<< s >>> (8 * 0)) % 256 ≠ 255 :=
+      (by decide : ∀ s < 8, ((2 ^ 1 - 1) <<< s >>> (8 * 0)) % 256 ≠ 255) s hs
+    rw [run_storeBits_byte M b o s 1 v hk hmask ⟨y, hy⟩] at hrun
+    split at hrun
+    · cases hrun
+      intro i hi
+      rw [wr, ite_eq_left (by omega), Array.getElem?_modify, ite_eq_right (Ne.symm hi)]
+    · cases hrun
+  exact ⟨M', hrun, hS.with_temp hn h fun i hi => hsame i fun e => hS.world.heap.root.2.2 (e ▸ hi), hsame⟩
+
+/-- A copy of a text under the stream, and a pointer member that holds it. -/
+theorem g_copy {R : Rim} {x : Nat} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {cf : Ptr → CStream}
+    (hS : St (Heap m n b R ((b, streamS c (headCells ip gp)) :: T)) m.blocks.size fr M)
+    (hn : fr.length = n) (hT : TextAt M x w) (hz : ∀ a ∈ w.val, a ≠ 0#u8) (hl : w.val.length < allocBound)
+    (o : Nat) {y : Ptr}
+    (hc : (streamCells c ++ headCells ip gp)[j']? = some (valC o y))
+    (hc' : ∀ q, (streamCells c ++ headCells ip gp).set j' (valC o q) = streamCells (cf q) ++ headCells ip gp)
+    (ha : apartBut (places (streamCells c ++ headCells ip gp)) j' o 8 = true)
+    (h1 : o + 8 ≤ 224 ∧ o % 8 = 0) :
+    ∃ y M1 M', (Talloc.ta_xstrdup (.obj b 0) (.obj x 0)).run M = .ok (.obj y 0, M1) ∧
+      (Mem.store (.obj b o) (.obj y 0 : Ptr)).run M1 = .ok ((), M') ∧
+      St (Heap m n b R ((b, streamS (cf (.obj y 0)) (headCells ip gp)) :: (T ++
+        [(y, txtS (some b) (w.val ++ [⟨0⟩]))]))) m.blocks.size fr M' ∧
+      ∀ i, i < M.blocks.size → i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
+  have hp := hS.stream_parent (j := 0) rfl
+  have hrun := Regrow.run_ta_xstrdup hp hT.2 hz hl
+  have hS1 := hS.heap_push hn (p := b) .root (txtS_new (p := b) (bs := w.val ++ [⟨0⟩]) (al := 16)) rfl rfl rfl
+  obtain ⟨M', hrun', hS2, hs⟩ := g_ptr hS1 hn o (CStr.decode_encode_obj _ _) hc (hc' _) ha h1
+  refine ⟨_, _, M', hrun, hrun', hS2, fun i hi hne => (hs i hne).trans ?_⟩
+  rw [Array.getElem?_push, ite_eq_right (by omega)]
+
+end
+
+/-! ### The end -/
+
+section
+variable {init : Achates.M Unit} {wd : StreamGen.World} {K : Nat → Prop} {m M : Mem} {b : Nat} {c c' : CStream}
+  {ip gp : Ptr} {v v' : stream_h.Stream} {R : Rim} {T : List (Nat × Slot)}
+
+/-- `p` is the text the port has, or NULL where it has none: a text that was
+there at the call, or one of the copies `T` that the function made. -/
+def Held (K : Nat → Prop) (m : Mem) (b : Nat) (T : List (Nat × Slot)) (p : Ptr) :
+    Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) → Prop
+  | none => p = .null
+  | some w => StrAt K m p w.val ∨ ∃ y, p = .obj y 0 ∧ (y, txtS (some b) (w.val ++ [⟨0⟩])) ∈ T
+
+theorem Held.of_opt {p : Ptr} {o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
+    (h : OptStrAt K m p (o.map (·.val))) : Held K m b T p o := by
+  cases o with
+  | none => exact h
+  | some w => exact .inl h
+
+theorem Held.more {p : Ptr} {o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {e : Nat × Slot}
+    (h : Held K m b T p o) : Held K m b (T ++ [e]) p o := by
+  cases o with
+  | none => exact h
+  | some w => exact h.imp_right fun ⟨y, h1, h2⟩ => ⟨y, h1, List.mem_append_left _ h2⟩
+
+/-- A literal of the program's, as a text of the stream's. -/
+theorem lit_at (h : Newborn init wd K m b c ip gp v) {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (hp : ∀ M, StaticsReady init M → IsCStr M p s) : StrAt K m p s.val := by
+  obtain ⟨-, m0, h0, h1, h2⟩ := h.kept
+  obtain ⟨i, o, blk, rfl, hb, -⟩ := hp m0 ⟨m0, h0, Nat.le_refl _, fun i hi => Array.getElem?_eq_getElem hi⟩
+  exact ⟨i, o, rfl, hp m ⟨m0, h0, h1⟩, h2 i (Array.getElem?_eq_some_iff.mp hb).1⟩
+
+/-- The stream with its members set and the texts `T` under it, where the
+function returns `STREAM_OK`: a stream whose backend has no block of the
+model's. -/
+theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
+    (hW : Heap m 0 b R ((b, streamS c' (headCells ip gp)) :: T) M)
+    (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i)
+    (hfits : ∀ (K' : Nat → Prop) (M' : Mem), (∀ i, K i → K' i) →
+      (∀ i, K i → M'.blocks[i]? = m.blocks[i]?) →
+      OptStrAt K' M' c'.effective (v'.effective_url.map (·.val)) →
+      OptStrAt K' M' c'.mime (v'.mime_type.map (·.val)) → StreamFits wd.names K' M' c' v')
+    (he : Held K m b T c'.effective v'.effective_url) (hm : Held K m b T c'.mime v'.mime_type)
+    (hbuf : c'.buffer = .null) (hn : numsOf v' = numsOf v) (hvb : v'.buffer = v.buffer)
+    (hL : ∀ (K' : Nat → Prop) (M' : Mem),
+      Leaf wd K' M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ []) :
+    OpenLeft init wd K m b c ip gp v 1 M v' := by
+  have hsame : ∀ i, K i → M.blocks[i]? = m.blocks[i]? := fun i hi => h.same hW hR hi
+  have hsz : m.blocks.size ≤ M.blocks.size := by have := hW.size; omega
+  have hT : ∀ e ∈ T, m.blocks.size ≤ e.1 ∧ e.1 < M.blocks.size := by
+    intro e he
+    obtain ⟨⟨h1, -⟩, blk, hb, -⟩ := hW.ents e (List.mem_cons_of_mem _ he)
+    refine ⟨?_, (Array.getElem?_eq_some_iff.mp hb).1⟩
+    rcases h1 with h1 | h1
+    · have hnd := hW.apart
+      simp only [List.map_cons, List.nodup_cons] at hnd
+      rw [hR, List.mem_singleton] at h1
+      exact absurd (h1 ▸ List.mem_map_of_mem he) hnd.1
+    · omega
+  have hstr : ∀ {p : Ptr} {o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}, Held K m b T p o →
+      OptStrAt (fun i => K i ∨ i ∈ T.map Prod.fst) M p (o.map (·.val)) := by
+    intro p o ho
+    cases o with
+    | none => exact ho
+    | some w =>
+      rcases ho with ho | ⟨y, rfl, hy⟩
+      · exact StrAt.mono (fun i hi => .inl hi) hsame ho
+      · obtain ⟨-, blk, hb, ht⟩ := hW.ents _ (List.mem_cons_of_mem _ hy)
+        exact ⟨y, 0, rfl, ht.region hb, .inr (List.mem_map_of_mem (f := Prod.fst) hy)⟩
+  refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
+    fun _ => hf, fun _ => ⟨hbuf, hn, hvb, fun i => K i ∨ i ∈ T.map Prod.fst, 0, [], ?_,
+      fun i hi => .inl hi, fun i hi => hi.imp_right fun hi => ?_,
+      hfits _ _ (fun i hi => .inl hi) hsame (hstr he) (hstr hm), hL _ _, List.nodup_nil,
+      fun i hi => absurd hi List.not_mem_nil⟩⟩
+  · exact { hW with
+      ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
+      apart := by simp }
+  · obtain ⟨-, m0, h0, h3, h4⟩ := h.kept
+    refine ⟨fun i hi => ?_, m0, h0, ?_, fun i hi => .inl (h4 i hi)⟩
+    · rcases hi with hi | hi
+      · have := h.kept.1 i hi
+        omega
+      · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hi
+        exact (hT e he).2
+    · obtain ⟨m1, h0', h5⟩ := h.statics hW hR
+      obtain rfl : m1 = m0 := by
+        rw [h0] at h0'
+        cases h0'
+        rfl
+      exact h5
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hi
+    exact (hT e he).1
+
+/-- The C struct before the open of the URL. -/
+def midC (c : CStream) (y : UInt8) (e t d l : Ptr) : CStream :=
+  { c with seek := .null, bits0 := y, effective := e, mime := t, demuxer := d, lavf := l }
+
+/-- The C struct after it. -/
+def doneC (c : CStream) (y : UInt8) (e t d l q s : Ptr) : CStream :=
+  { c with
+    fill := fn_backend_FillBufferFn .LavfFillBuffer, write := fn_backend_WriteBufferFn .LavfWriteBuffer
+    seek := s, size := fn_backend_GetSizeFn .LavfGetSize, control := fn_backend_ControlFn .LavfControl
+    close := fn_backend_CloseFn .LavfCloseF, priv := q, bits0 := y, effective := e, mime := t
+    demuxer := d, lavf := l }
+
+theorem early_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl : Ptr}
+    {d l : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {net : Bool}
+    (hW : Heap m 0 b R ((b, streamS (midC c y c.effective c.mime pd pl) (headCells ip gp)) :: T) M)
+    (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hdt : ∀ i, ¬ R.dt i)
+    (hy : FlagsAre y (flags0 (earlyV v d l net)))
+    (hd : OptStrAt K m pd (d.map (·.val))) (hl : OptStrAt K m pl (l.map (·.val))) :
+    OpenLeft init wd K m b c ip gp v 1 M (earlyV v d l net) := by
+  have hF := h.fits
+  obtain ⟨u1, u2, u3, u4, u5, u6, u7⟩ := h.plain
+  refine opened_leaf h hW hR hf hdt (fun K' M' hK hm he ht => ?_) (Held.of_opt hF.effective)
+    (Held.of_opt hF.mime) h.no_ring rfl rfl (fun K' M' => .inl ⟨u1, rfl, u4, rfl⟩)
+  exact { (hF.mono hK hm) with
+    seek := rfl, bits0 := hy, effective := he, mime := ht
+    demuxer := hd.mono hK hm, lavf := hl.mono hK hm }
+
+theorem done_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pe pt pd pl q : Ptr}
+    {e t d l : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {net seek : Bool} {pb : avio.AvioContext}
+    (hW : Heap m 0 b R ((b, streamS (doneC c y pe pt pd pl q
+      (fn_backend_SeekFn (if seek then .LavfSeek else .Null))) (headCells ip gp)) :: T) M)
+    (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hdt : ∀ i, ¬ R.dt i)
+    (hy : FlagsAre y (flags0 (openedV v e t d l pb seek net)))
+    (he : Held K m b T pe e) (ht : Held K m b T pt t)
+    (hd : OptStrAt K m pd (d.map (·.val))) (hl : OptStrAt K m pl (l.map (·.val)))
+    (hq : q ≠ .null) (hn : wd.names q pb.id) :
+    OpenLeft init wd K m b c ip gp v 1 M (openedV v e t d l pb seek net) := by
+  have hF := h.fits
+  refine opened_leaf h hW hR hf hdt (fun K' M' hK hm he ht => ?_) he ht h.no_ring rfl rfl
+    (fun K' M' => .inr (.inr (.inr (.inl ⟨pb, rfl, rfl, .inr rfl, ?_, .inr rfl, hq, hn⟩))))
+  · exact { (hF.mono hK hm) with
+      fill := rfl, write := rfl, seek := rfl, size := rfl, control := rfl, close := rfl
+      bits0 := hy, effective := he, mime := ht, demuxer := hd.mono hK hm, lavf := hl.mono hK hm }
+  · cases seek
+    · exact .inl rfl
+    · exact .inr rfl
 
 end
 
