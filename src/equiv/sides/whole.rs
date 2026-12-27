@@ -11,15 +11,17 @@
 
 use std::collections::BTreeSet;
 
-use super::{Def, Linked, Reached, Row, Sides, cache, calls, fill, links, sha256, sims};
+use super::{Def, Library, Linked, Reached, Row, Sides, cache, calls, fill, links, sha256, sims};
 use crate::equiv::blocks;
 use crate::equiv::calls::Summary;
+use crate::equiv::lean;
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree_map_add;
 
 mod av;
 mod avio;
+mod cookies;
 mod ctr;
 mod icy;
 mod lavf;
@@ -52,9 +54,10 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 12] = [
+const WHOLES: [Whole; 13] = [
     av::SET_AVDICT,
     avio::WRITE,
+    cookies::LOAD,
     ctr::APPLY,
     ctr::PARSE_URL,
     icy::ADD_HEADER,
@@ -77,7 +80,8 @@ const WHOLES: [Whole; 12] = [
 /// of the view each returns ([`blocks::with_block`]), and `@E0@`, `@E1@` .. those of the
 /// functions of the first selection it calls, in that order too, and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
-/// first use.
+/// first use, and `@I@` the C side's instance binders, for a hypothesis about
+/// a function that takes them ([`left_free`]).
 struct Marks(Vec<(String, String)>);
 
 impl Marks {
@@ -146,9 +150,37 @@ impl Whole {
     }
 }
 
-/// Whether one of these goals may take the C side `c_def`.
-pub(super) fn may_take(c_def: &Def) -> bool {
-    WHOLES.iter().any(|w| w.takes(c_def))
+/// The binders of `c_def`, a definition of `lib`, that one of these goals
+/// leaves free, where one may take it: those only the functions need that
+/// its statement names, which has a hypothesis about each.
+pub(super) fn left_free(c_def: &Def, lib: &Library) -> Option<BTreeSet<String>> {
+    let w = WHOLES.iter().find(|w| w.takes(c_def))?;
+    let given: Vec<&str> = lib
+        .defs
+        .keys()
+        .filter_map(|n| n.strip_prefix(&lib.root))
+        .filter(|n| w.statement.contains(&format!("@CR@{n} ")))
+        .collect();
+    if given.is_empty() {
+        return Some(BTreeSet::new());
+    }
+    let mut free: BTreeSet<String> = links::binders(c_def).into_iter().collect();
+    free.remove("Adjacency");
+    let mut seen = BTreeSet::new();
+    let mut todo = vec![c_def.name.clone()];
+    while let Some(n) = todo.pop() {
+        let is_given = n
+            .strip_prefix(&lib.root)
+            .is_some_and(|n| given.contains(&n));
+        let Some(d) = lib.defs.get(&n).filter(|_| !is_given) else {
+            continue;
+        };
+        if seen.insert(n) {
+            free.retain(|b| !d.body.contains(&format!("{b}.call")));
+            todo.extend(lean::named_in(&lib.defs, &d.name, &d.body));
+        }
+    }
+    Some(free)
 }
 
 /// The goal that takes the two functions, if one does.
@@ -272,6 +304,11 @@ impl Sides {
                 .enumerate()
                 .map(|(i, (n, _))| (format!("P{i}"), n.clone())),
         );
+        let mut classes = links::binders(c_def);
+        classes.retain(|b| b != "Adjacency");
+        let binder = |b: &String| format!("[{}.{b}]", self.own.root);
+        let classes: Vec<String> = classes.iter().map(binder).collect();
+        marks.push(("I".to_owned(), classes.join(" ")));
         for (i, n) in literals(&c_def.body).iter().enumerate() {
             marks.push((format!("T{i}"), format!("{}.{n}", self.own.root)));
         }

@@ -622,6 +622,9 @@ enum Leaf {
     },
     /// The class of calls through a pointer of the C type `key`.
     Pointer { class: String, key: String },
+    /// A callee only a function reaches that the statement has a contract
+    /// for: the theorem holds for every one.
+    Free { class: String },
     /// A callee only the arms of a call through a pointer for functions of
     /// the selection reach, which has no value (`why`).
     Unreached { class: String, why: String },
@@ -698,6 +701,8 @@ pub(crate) struct Linker<'a> {
     /// The contracts of [`net::CALLS`] are offered: the theorem's frame
     /// says what they may change.
     net: bool,
+    /// The binders the theorem holds for every value of.
+    free: BTreeSet<String>,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -720,6 +725,7 @@ impl<'a> Linker<'a> {
             port: None,
             errno: false,
             net: false,
+            free: BTreeSet::new(),
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -739,9 +745,11 @@ impl<'a> Linker<'a> {
     }
 
     /// The linker for a theorem that takes the contracts of calls that
-    /// change an object of the world's in the model's memory, or not.
-    pub(crate) const fn with_net(mut self, net: bool) -> Self {
-        self.net = net;
+    /// change an object of the world's in the model's memory, or not (none),
+    /// and holds for every value of the binders `free`.
+    pub(crate) fn with_net(mut self, free: Option<BTreeSet<String>>) -> Self {
+        self.net = free.is_some();
+        self.free = free.unwrap_or_default();
         self
     }
 
@@ -767,6 +775,12 @@ impl<'a> Linker<'a> {
         let mut args = Vec::new();
         let mut arm_only = None;
         for b in binders(def) {
+            if self.free.contains(&b) {
+                let class = format!("{}.{b}", self.own.root);
+                all.leaves.push(Leaf::Free { class });
+                args.push("_".to_owned());
+                continue;
+            }
             let v = match (self.value(&b, self.own), &b) {
                 (Ok(v), _) if !v.is_callee() => v,
                 (got, b) => {
@@ -1108,6 +1122,7 @@ impl<'a> Linker<'a> {
                     None => out.free.push(callbacks::free_label(class, key)),
                 }
             }
+            Leaf::Free { class } => out.binders.push(format!("[{class}]")),
             Leaf::Unreached { class, why } => {
                 out.binders.push(format!("[{class}]"));
                 out.unreached.push(why.clone());
