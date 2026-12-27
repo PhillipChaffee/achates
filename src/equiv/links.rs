@@ -415,37 +415,20 @@ pub(crate) const HOST: &[HostCall] = &[
     },
     HostCall {
         c: "mp_get_config_group",
-        contracts: &[
-            HostContract {
-                def: "Equiv.Host.configStream",
-                method: "get_stream_opts",
-                args: "{c_root}.Statics.g_stream_conf",
-                words: "for `stream_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and returns a new \
-                        talloc allocation under `ta_parent` that holds the world's \
-                        `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` \
-                        at byte 8)",
-            },
-            HostContract {
-                def: "Equiv.Host.configAccessReferences",
-                method: "get_access_references",
-                args: "{c_root}.Statics.x_demux_conf",
-                words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and returns a new \
-                        talloc allocation under `ta_parent` that holds the world's \
-                        `access_references` (a `bool` at byte 72)",
-            },
-            HostContract {
-                def: "Equiv.Host.configMetaCp",
-                method: "get_meta_cp",
-                args: "{c_root}.Statics.x_demux_conf",
-                words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and returns a new \
-                        talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte \
-                        152) points to the world's bytes and a NUL, in an allocation that ends \
-                        with it",
-            },
-        ],
+        contracts: config::CONTRACTS,
+        named: true,
+    },
+    HostCall {
+        c: "mp_get_user_path",
+        contracts: &[HostContract {
+            def: "Equiv.Host.userPath",
+            method: "mp_get_user_path",
+            args: "",
+            words: "for a path that is a C string and the global the pointer and the port's \
+                    `MpvGlobal` name (`names`), keeps every block of the model's memory and \
+                    returns a new talloc allocation under `ta_parent` that holds the world's path \
+                    and a NUL",
+        }],
         named: true,
     },
     HostCall {
@@ -1162,6 +1145,10 @@ pub(crate) use apply::apply;
 #[path = "links_clause.rs"]
 mod clause;
 pub(crate) use clause::clause_name;
+
+#[path = "links_config.rs"]
+mod config;
+pub(crate) use config::NET_MODULE;
 
 #[path = "links_net.rs"]
 mod net;

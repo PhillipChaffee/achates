@@ -161,4 +161,13 @@ pub(crate) const LIBC: &[Libc] = &[
                 the entries: an entry whose key is the same but for the case of `A` to `Z` goes, \
                 and the new one is the last",
     },
+    Libc {
+        c: "snprintf",
+        of: "libc",
+        contract: "Equiv.Contract.snprintfLld",
+        args: "",
+        rust: None,
+        words: "given `%lld`, a `long long` and at least 21 writable bytes, writes no other byte, \
+                and leaves there the digits the port's `conv_lld` makes of the number, and a NUL",
+    },
 ];

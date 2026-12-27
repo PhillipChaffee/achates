@@ -90,6 +90,14 @@ theorem Setup.other (h : Setup dicts m p d M) {i : Nat} (hi : i < m.blocks.size)
     exact .inl fun e => hp o (by rw [e])
   rw [hb, Array.getElem?_eq_getElem hi, ← he, ← hdata]
 
+/-- `global`'s first member, in a block the dictionary's pointer is not in. -/
+theorem Setup.global_log {gp : Ptr} (h : Setup dicts m p d M)
+    (hg : ∃ b lg, gp = .obj b 0 ∧ (∀ o, p ≠ .obj b o) ∧ FieldIs m gp 0 Ptr lg) :
+    ∃ b lg, gp = .obj b 0 ∧ FieldIs M gp 0 Ptr lg := by
+  obtain ⟨b, lg, rfl, hp, hf⟩ := hg
+  obtain ⟨blk, hb, hrest⟩ := Tree.fieldIs_blk.mp hf
+  exact ⟨b, lg, rfl, Tree.fieldIs_blk.mpr ⟨blk, (h.other (Array.getElem?_eq_some_iff.mp hb).1 hp).trans hb, hrest⟩⟩
+
 theorem Setup.kept (h : Setup dicts m p d M) (hU : Host.KeptBlocks M M') {i : Nat} (hi : i < M.blocks.size) :
     M'.blocks[i]? = M.blocks[i]? := (hU.2 i hi).trans (Array.getElem?_eq_getElem hi).symm
 

@@ -5,9 +5,9 @@ sim_head
 sim_by Equiv.Cookies.run_tmp m
 refine Equiv.Sim.step_all (a := .obj m.blocks.size 0) (fun _ => rfl) ?_
 have h_old : ∀ i, i < m.blocks.size → (Equiv.Cookies.withTmp m).blocks[i]? = m.blocks[i]? := fun i hi => Equiv.Cookies.withTmp_old m hi
-sim_join (Equiv.Loop.cat s_file.val 0 != 0#u8)
+sim_join (Equiv.Loop.cat s_@P3@.val 0 != 0#u8)
 · intro J hJ
-  rcases h_file with h | ⟨rfl, h⟩
+  rcases h_@P3@ with h | ⟨rfl, h⟩
   · obtain ⟨h1, h2, h3, h4⟩ := Equiv.Cookies.first_char (Equiv.region_frame h h_old)
     refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd h1 hc)
     sim_head
@@ -24,12 +24,20 @@ sim_meet fun p M r => ∃ y, r = Equiv.Cookies.rest y ∧ Equiv.TwoDeep (Equiv.C
   refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
   · have hc' := bne_iff_ne.mp hc
     rw [Equiv.Cookies.lavf_some inst h v_global v_log hc']
-    have h_f : Equiv.IsCStr (Equiv.Cookies.withTmp m) file s_file := by
-      rcases h_file with h | ⟨-, h⟩
-      · exact Equiv.region_frame h h_old
+    have h_f : ∃ b o, @P3@ = .obj b o ∧ Equiv.parentOf (.obj m.blocks.size 0) ≠ some b ∧ Equiv.IsCStr (Equiv.Cookies.withTmp m) @P3@ s_@P3@ := by
+      rcases h_@P3@ with h | ⟨-, h⟩
+      · obtain ⟨b, o, blk, hb, hget, -⟩ := id h
+        have := (Array.getElem?_eq_some_iff.mp hget).1
+        exact ⟨b, o, hb, fun hc => by cases hc; omega, Equiv.region_frame h h_old⟩
       · rw [Equiv.Cookies.cat_none h] at hc
         cases hc
-    refine Equiv.Sim.call (@S1@ _ (h_statics.frame h_old) (Equiv.Cookies.withTmp_parents h_parents) _ (Equiv.Cookies.withTmp_parent m) _ _ h_global _ v_log _ _ h_f) (by fuel_shared) ?_
+    have h_g : ∃ b lg, @P1@ = .obj b 0 ∧ Equiv.parentOf (.obj m.blocks.size 0) ≠ some b ∧ Equiv.FieldIs (Equiv.Cookies.withTmp m) @P1@ 0 Achates.Ptr lg := by
+      obtain ⟨b, lg, hb, hg⟩ := h_@P1@_log
+      refine ⟨b, lg, hb, fun hc => ?_, hg.frame h_old⟩
+      have := Equiv.Cookies.field_block hb hg
+      cases hc
+      omega
+    refine Equiv.Sim.call (@S1@ h _ names _ (h_statics.frame h_old) (Equiv.Cookies.withTmp_parents h_parents) _ _ _ _ (Equiv.Cookies.withTmp_parent m) (Equiv.notStatic_local h_statics 0) _ h_@P1@ h_g v_log _ h_f _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h_read @Equiv.Host.mpMsg@) (by fuel_shared) ?_
     rintro p M y - ⟨hU, hL, hs⟩
     exact hJ _ _ _ ⟨y, rfl, hU, hL, hs⟩
   · rw [Equiv.Cookies.lavf_none inst h v_global v_log (bne_eq_false_iff_eq.mp (Bool.eq_false_iff.mpr hc))]
@@ -97,6 +105,6 @@ refine Equiv.Sim.loop_both (σ := Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aene
       omega⟩ hn3)
 rintro ⟨p, q⟩ M y - ⟨r, rfl, hS⟩
 sim_head
-obtain ⟨M2, h2, hG, hR⟩ := hS.free h_parents h_@P0@
+obtain ⟨M2, h2, hG, hB, hR⟩ := hS.free h_parents h_@P0@
 sim_by h2
-exact Equiv.Sim.leaf ⟨_, rfl, hG, hR, hS.nz⟩
+exact Equiv.Sim.leaf ⟨_, rfl, hG, hB, hR, hS.nz⟩

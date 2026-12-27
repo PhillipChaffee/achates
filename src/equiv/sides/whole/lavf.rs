@@ -2,7 +2,7 @@
 //! (`Equiv/SimTexts.lean`).
 
 use super::Whole;
-use crate::equiv::links::AVIO;
+use crate::equiv::links::{AVIO, NET_MODULE};
 
 /// The world of a function that holds texts of the C library's.
 const TEXTS: (&str, &str) = ("Equiv.SimTexts", "Equiv/SimTexts.lean");
@@ -83,4 +83,58 @@ pub(super) const CONTROL: Whole = Whole {
       (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@ @P2@) m
       (@R@ inst h v_s (Equiv.i32 @P1@) v_arg)",
     tactic: include_str!("lavf_control_proof.txt"),
+};
+
+/// The function's own allocations and the dictionary, step by step.
+const SETUP: (&str, &str) = ("Equiv.NetHeads", "Equiv/NetHeads.lean");
+/// A dictionary set from a list.
+const DICT: (&str, &str) = ("Equiv.SimDict", "Equiv/SimDict.lean");
+/// More fuel changes nothing, for a callee with many callees.
+const FUEL: (&str, &str) = ("Equiv.FuelShared", "Equiv/FuelShared.lean");
+
+/// The entries mpv's network options put in the dictionary a connection is
+/// opened with, read under a talloc context of the function's own that it
+/// frees.
+pub(super) const NETWORK_OPTIONS: Whole = Whole {
+    ops: "Mem.alloca do let let let let Talloc.ta_new_context call let \
+          Ext.mp_get_config_group.call let Ptr.add Mem.load if!= Ptr.add Mem.load \
+          Ext.av_dict_set.call pure Mem.load if Ptr.add Mem.load let let if!= Ptr.add Mem.load \
+          set!= if Ext.mp_get_user_path.call set call let let if!= Ptr.add Mem.load set!= if \
+          Ext.av_dict_set.call pure Ptr.add Mem.load Ext.av_dict_set.call Ptr.add Mem.load if!= \
+          Ptr.add Mem.load Ext.mp_get_user_path.call let Ext.av_dict_set.call pure Ptr.add \
+          Mem.load if!= Ptr.add Mem.load Ext.mp_get_user_path.call let Ext.av_dict_set.call pure \
+          Ptr.add Mem.load if!= Ptr.add Mem.load Ext.mp_get_user_path.call let \
+          Ext.av_dict_set.call pure Talloc.ta_xstrdup let Ptr.add Mem.load if!= Ptr.add Mem.load \
+          Ext.ta_talloc_asprintf_append.call set Ptr.add Mem.load if!= let loop Ptr.add Mem.load \
+          Ptr.add Mem.load break-if!= once Ptr.add Mem.load Ptr.add Mem.load \
+          Ext.ta_talloc_asprintf_append.call set let SInt.add set Libc.strlen if!= \
+          Ext.av_dict_set.call pure Ext.av_dict_set.call Ptr.add Mem.load F64.ofS if> let if!= \
+          Libc.strcmp set== if Ext.mp_msg.call else Mem.undefine Ptr.add Mem.load F64.toS \
+          Ext.snprintf.call Ext.av_dict_set.call pure Ptr.add Mem.load let if!= Ptr.add Mem.load \
+          Ptr.add Mem.load set!= if Ptr.add Mem.load Ext.av_dict_set.call pure \
+          Ext.mp_get_config_group.call let Mem.load call Talloc.ta_free pure Mem.popFrame pure",
+    c: &["Ptr", "Ptr", "Ptr", "Ptr"],
+    rust: &["host.Host H", "H", "av_common.AvDictionary", "Option (Slice Std.U8)", "global.MpvGlobal", "msg.MpLog"],
+    modules: &[SETUP, NET_MODULE, DICT, LITERALS, FUEL],
+    structs: false,
+    adjacency: true,
+    shape: "pointer to a dictionary, a C string or NULL and two pointers the outside world keeps, \
+            no result, dictionary given back",
+    preconditions: &[
+        "the pointer to the dictionary is 8 writable bytes that hold what stands for the port's \
+         entries (`DictAt`), in no static object",
+        "the target's format is NULL where the port has none, or a C string in another block than \
+         the pointer to the dictionary",
+        "`global` is what the port's handle names, in another block, and starts with a pointer",
+        "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
+        "the header lines and the referrer are less than 64 MiB in all",
+        "every block's talloc parent is a block (`ParentsIn`)",
+        "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's \
+         own and has no theorem yet",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (dicts : Achates.Ptr → Equiv.Dict → Prop) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ @P1@ @P2@ @P3@ : Achates.Ptr) (v_dict : @RR@.av_common.AvDictionary) (h_@P0@ : Equiv.DictAt dicts m @P0@ v_dict) (h_@P0@_heap : Equiv.NotStatic @CR@.Statics.init @P0@) (s_@P1@ : Option (Aeneas.Std.Slice Aeneas.Std.U8)) (h_@P1@ : Equiv.OptTextIn (fun i => ∀ o, @P0@ ≠ .obj i o) m @P1@ s_@P1@) (v_global : @RR@.global.MpvGlobal) (h_@P2@ : names @P2@ v_global.id) (h_@P2@_log : ∃ b lg, @P2@ = .obj b 0 ∧ (∀ o, @P0@ ≠ .obj b o) ∧ Equiv.FieldIs m @P2@ 0 Achates.Ptr lg) (v_log : @RR@.msg.MpLog) (h_doubles : Equiv.Doubles inst) (h_lines : ∀ (h h' : H) (o : @RR@.network.MpNetworkOpts), inst.get_network_opts h v_global = .ok (o, h') → (Equiv.NetPort.refLine o.referrer).length + Equiv.NetPort.linesLen o.http_header_fields.val + 1 < Achates.Mem.allocLimit) @I@ (h_read : Equiv.Contract.readFile @CR@.Statics.init names @CR@.Stream.Stream_c.stream_read_file2 (@RR@.stream.stream_read_file2 inst)) :
+    Equiv.Equal (fun _ m' y => Equiv.DictPut dicts m m' @P0@ y.2)
+      (fun fuel => @C@ fuel @P0@ @P1@ @P2@ @P3@) m
+      (@R@ inst h v_dict s_@P1@ v_global v_log)",
+    tactic: include_str!("lavf_net_proof.txt"),
 };

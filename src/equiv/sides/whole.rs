@@ -54,15 +54,17 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 13] = [
+const WHOLES: [Whole; 15] = [
     av::SET_AVDICT,
     avio::WRITE,
     cookies::LOAD,
+    cookies::LAVF,
     ctr::APPLY,
     ctr::PARSE_URL,
     icy::ADD_HEADER,
     icy::PROCESS,
     lavf::CONTROL,
+    lavf::NETWORK_OPTIONS,
     lavf::READ_ICY,
     meta::GET,
     meta::PARSE,

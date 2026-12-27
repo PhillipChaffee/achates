@@ -309,6 +309,13 @@ structure Strung (m : Mem) (ctx : Ptr) (hi r : Nat) (p : Ptr) (l : List Cookie) 
   dead : ∀ i blk, hi ≤ i → i ≠ r → M.blocks[i]? = some blk → blk.live = false
   nz : ∀ x ∈ s, x ≠ 0#u8
 
+/-- A member's block is one of the memory's. -/
+theorem field_block {m : Mem} {p : Ptr} {b : Nat} {k : Int} {lg : Ptr} (hp : p = .obj b 0)
+    (h : FieldIs m p k Ptr lg) : b < m.blocks.size := by
+  subst hp
+  obtain ⟨blk, hb, -⟩ := Tree.fieldIs_blk.mp h
+  exact (Array.getElem?_eq_some_iff.mp hb).1
+
 /-- The name of the cookies' file: a C string, or NULL where the port's is
 empty. -/
 def FileAt (m : Mem) (p : Ptr) (s : Slice U8) : Prop := IsCStr m p s ∨ p = .null ∧ s.val = []
@@ -557,6 +564,7 @@ theorem Strung.append {c : Cookie} (h : Strung m ctx hi r p (c :: l) s M) (hm : 
 /-- `talloc_free` of the empty allocation: the list goes, the string stays. -/
 theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : TallocParent m ctx) :
     ∃ M', (Talloc.ta_free (.obj m.blocks.size 0)).run M = .ok ((), M') ∧ Grown m M' ctx ∧
+      (∀ i blk, m.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true → blk.dtor = none) ∧
       Region M' (.obj r 0) (s ++ [⟨0⟩]) := by
   obtain ⟨tb, htb, hl, hk, hd, hp⟩ := h.tmp
   have hlo := h.lo
@@ -604,10 +612,9 @@ theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : Tal
   have hget : ∀ i, ¬ InTree M m.blocks.size i →
       (killAll M (Talloc.descendants M m.blocks.size)).blocks[i]? = M.blocks[i]? :=
     fun i hi => by rw [killAll_get, if_neg fun h => hi ((mem_descendants hlt).mp h)]
-  refine ⟨_, hrun, ⟨by rw [killAll_size]; omega, fun i hi => ?_, fun i hlt' h1 hbl => ?_⟩, ?_⟩
-  · rw [hget i fun h => by have := hT i h; omega, h.old i hi, Array.getElem?_eq_getElem hi]
-  · have hb := Array.getElem?_eq_getElem hlt'
-    generalize (killAll M (Talloc.descendants M m.blocks.size)).blocks[i] = x at hb hbl ⊢
+  have hnew : ∀ i x, m.blocks.size ≤ i →
+      (killAll M (Talloc.descendants M m.blocks.size)).blocks[i]? = some x → x.live = true →
+        x.kind = .talloc ∧ x.parent = parentOf ctx ∧ x.dtor = none := fun i x h1 hb hbl => by
     by_cases e : InTree M m.blocks.size i
     · rw [killAll_get, if_pos ((mem_descendants hlt).mpr e)] at hb
       cases hM : M.blocks[i]? with
@@ -619,9 +626,14 @@ theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : Tal
       by_cases e2 : i = r
       · subst e2
         cases h.text.symm.trans hb
-        exact ⟨rfl, rfl⟩
+        exact ⟨rfl, rfl, rfl⟩
       · rw [h.dead i x (by omega) e2 hb] at hbl
         cases hbl
+  refine ⟨_, hrun, ⟨by rw [killAll_size]; omega, fun i hi => ?_, fun i hlt' h1 hbl => ?_⟩,
+    fun i x h1 hb hbl => (hnew i x h1 hb hbl).2.2, ?_⟩
+  · rw [hget i fun h => by have := hT i h; omega, h.old i hi, Array.getElem?_eq_getElem hi]
+  · have := hnew i _ h1 (Array.getElem?_eq_getElem hlt') hbl
+    exact ⟨this.1, this.2.1⟩
   · refine ⟨r, 0, _, rfl, (hget r fun h => by have := hT r h; omega).trans h.text, rfl, by omega, ?_, ?_⟩
     · simp
     · intro i hi

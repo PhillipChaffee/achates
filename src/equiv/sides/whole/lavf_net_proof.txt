@@ -1,0 +1,597 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+rw [Equiv.NetPort.eq_stages]
+have h_lits : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent ∧ Equiv.IsCStr M @T1@ Equiv.NetPort.kCookies ∧ Equiv.IsCStr M @T2@ Equiv.NetPort.kVerify ∧ Equiv.IsCStr M @T3@ Equiv.NetPort.kOne ∧ Equiv.IsCStr M @T4@ Equiv.NetPort.kZero ∧ Equiv.IsCStr M @T5@ Equiv.NetPort.kCa ∧ Equiv.IsCStr M @T6@ Equiv.NetPort.kCert ∧ Equiv.IsCStr M @T7@ Equiv.NetPort.kKey ∧ Equiv.IsCStr M @T8@ Equiv.Cookies.empty ∧ Equiv.IsCStr M @T9@ Equiv.NetPort.fReferer ∧ Equiv.IsCStr M @T10@ Equiv.NetPort.fLine ∧ Equiv.IsCStr M @T11@ Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M @T12@ Equiv.NetPort.kIcy ∧ Equiv.IsCStr M @T13@ Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M @T14@ Equiv.NetPort.kBroken ∧ Equiv.IsCStr M @T15@ Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M @T16@ Equiv.NetPort.kProxy ∧ Equiv.IsCStr M @T17@ Equiv.NetPort.fLld := by
+  intro M h_statics
+  have h_static_0 : Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T0@, Equiv.NetPort.kAgent]
+      exact h_static_0
+  have h_static_1 : Equiv.IsCStr M @T1@ Equiv.NetPort.kCookies := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T1@, Equiv.NetPort.kCookies]
+      exact h_static_0
+  have h_static_2 : Equiv.IsCStr M @T2@ Equiv.NetPort.kVerify := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T2@, Equiv.NetPort.kVerify]
+      exact h_static_0
+  have h_static_3 : Equiv.IsCStr M @T3@ Equiv.NetPort.kOne := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T3@, Equiv.NetPort.kOne]
+      exact h_static_0
+  have h_static_4 : Equiv.IsCStr M @T4@ Equiv.NetPort.kZero := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T4@, Equiv.NetPort.kZero]
+      exact h_static_0
+  have h_static_5 : Equiv.IsCStr M @T5@ Equiv.NetPort.kCa := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T5@, Equiv.NetPort.kCa]
+      exact h_static_0
+  have h_static_6 : Equiv.IsCStr M @T6@ Equiv.NetPort.kCert := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T6@, Equiv.NetPort.kCert]
+      exact h_static_0
+  have h_static_7 : Equiv.IsCStr M @T7@ Equiv.NetPort.kKey := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T7@, Equiv.NetPort.kKey]
+      exact h_static_0
+  have h_static_8 : Equiv.IsCStr M @T8@ Equiv.Cookies.empty := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T8@, Equiv.Cookies.empty]
+      exact h_static_0
+  have h_static_9 : Equiv.IsCStr M @T9@ Equiv.NetPort.fReferer := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T9@, Equiv.NetPort.fReferer]
+      exact h_static_0
+  have h_static_10 : Equiv.IsCStr M @T10@ Equiv.NetPort.fLine := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T10@, Equiv.NetPort.fLine]
+      exact h_static_0
+  have h_static_11 : Equiv.IsCStr M @T11@ Equiv.NetPort.kHeaders := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T11@, Equiv.NetPort.kHeaders]
+      exact h_static_0
+  have h_static_12 : Equiv.IsCStr M @T12@ Equiv.NetPort.kIcy := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T12@, Equiv.NetPort.kIcy]
+      exact h_static_0
+  have h_static_13 : Equiv.IsCStr M @T13@ Equiv.NetPort.kRtsp := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T13@, Equiv.NetPort.kRtsp]
+      exact h_static_0
+  have h_static_14 : Equiv.IsCStr M @T14@ Equiv.NetPort.kBroken := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T14@, Equiv.NetPort.kBroken]
+      exact h_static_0
+  have h_static_15 : Equiv.IsCStr M @T15@ Equiv.NetPort.kTimeout := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T15@, Equiv.NetPort.kTimeout]
+      exact h_static_0
+  have h_static_16 : Equiv.IsCStr M @T16@ Equiv.NetPort.kProxy := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T16@, Equiv.NetPort.kProxy]
+      exact h_static_0
+  have h_static_17 : Equiv.IsCStr M @T17@ Equiv.NetPort.fLld := by
+    clear * - h_statics
+    as_aux_lemma =>
+      static_strings_once [@T17@, Equiv.NetPort.fLld]
+      exact h_static_0
+  exact ⟨h_static_0, h_static_1, h_static_2, h_static_3, h_static_4, h_static_5, h_static_6, h_static_7, h_static_8, h_static_9, h_static_10, h_static_11, h_static_12, h_static_13, h_static_14, h_static_15, h_static_16, h_static_17⟩
+obtain ⟨M1, a1, a2, hS⟩ := Equiv.Setup.start h_@P0@
+refine Equiv.Sim.step a1 ?_
+refine Equiv.Sim.both_end (R := fun _ M y => ∃ M', (Achates.Mem.popFrame [.obj m.blocks.size 0]).run M = .ok ((), M') ∧
+  Equiv.DictPut dicts m M' @P0@ y.2) ?_ ?_
+rotate_left
+· rintro - M y - ⟨M', a3, hD⟩
+  refine Equiv.Sim.step a3 ?_
+  exact Equiv.Sim.leaf ⟨_, rfl, hD⟩
+sim_head
+sim_by a2
+refine Equiv.Sim.step_all (a := Equiv.tmpOf m) (fun _ => rfl) ?_
+sim_head
+generalize Equiv.Cookies.withTmp M1 = M2 at hS ⊢
+refine Equiv.Sim.call (@Equiv.Host.configNetwork@ _ h _ _ v_global hS.parent h_@P2@) (by sim_fuel_mono) ?_
+rintro q M ⟨o, h1⟩ hy ⟨hU, hT, ho⟩
+replace h_lines := h_lines _ _ _ hy
+have hN := Equiv.Net.start hS hU hT ho
+have hh : m.blocks.size + 2 ≤ M.blocks.size := (hS.tree hU hT).size
+generalize M.blocks.size = hi at hN hh
+clear hU hT ho a1 a2 hS M1 M2
+obtain ⟨c, rfl, hc, hO⟩ := hN.opts
+have hr : ∀ {d M}, Equiv.Net dicts m @P0@ hi (.obj c 0) o d M → Equiv.NetOptsAt (Equiv.Mid (m.blocks.size + 2) hi) M (.obj c 0) o := fun h => by
+  obtain ⟨_, e, -, h⟩ := h.opts
+  exact e ▸ h
+have hl : ∀ {d M}, Equiv.Net dicts m @P0@ hi (.obj c 0) o d M → _ := fun h => h_lits _ (h.setup.statics h_statics h_@P0@_heap)
+clear hO
+beta_reduce
+sim_head
+-- the user agent
+obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).useragent
+sim_by a1
+refine Equiv.Sim.step a2 ?_
+sim_meet fun M r => ∃ d, r = Equiv.NetPort.stage1 inst v_global v_log s_@P1@ o h1 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    rw [Equiv.NetPort.s0_none e]
+    exact hJ _ _ ⟨_, rfl, hN⟩
+  · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr hq) hc)
+    rw [Equiv.NetPort.s0_some e]
+    sim_head
+    sim_by a1
+    sim_by a2
+    refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).1 Equiv.NetPort.kAgent_nz hs hz) (by sim_fuel_mono) ?_
+    rintro r M' d - hD
+    exact hJ _ _ ⟨_, rfl, hN.put hD⟩
+rintro M r ⟨d, rfl, hN⟩
+sim_head
+-- the cookies
+refine Equiv.Sim.step (Equiv.field_read (hr hN).cookies).2 ?_
+sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1@ o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  cases hce : o.cookies_enabled with
+  | false =>
+    refine Equiv.Sim.ite (fun hc => absurd hc Bool.false_ne_true) (fun _ => ?_)
+    rw [Equiv.NetPort.s1_off hce]
+    exact hJ _ _ ⟨_, _, rfl, hN⟩
+  | true =>
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+    obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).cookies_file
+    sim_by a1
+    refine Equiv.Sim.step a2 ?_
+    sim_join (match o.cookies_file with | none => false | some s => Equiv.Loop.cat s.val 0 != 0#u8)
+    · intro J1 hJ1
+      rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
+      · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+        rw [e] at hJ1
+        exact hJ1
+      · obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
+        refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd b1 hc)
+        sim_head
+        sim_by b2
+        sim_by b3
+        rw [e] at hJ1
+        rw [b4]
+        exact hJ1
+    sim_meet fun f M r => ∃ (h2 : H) (v : Equiv.NetPort.Text), r = Equiv.NetPort.filed inst v_global v_log s_@P1@ o d (v, h2) ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M ∧ Equiv.Cookies.FileAt M f v.slice
+    · intro J1 hJ1
+      rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, bs, os, hqs, hbs, hs, hz⟩
+      · rw [e]
+        refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+        rw [Equiv.NetPort.s1_none hce e]
+        exact hJ1 _ _ _ ⟨_, _, rfl, hN, .inr ⟨rfl, Equiv.NetPort.new_val⟩⟩
+      · rw [e]
+        dsimp only
+        by_cases e2 : Equiv.Loop.cat s.val 0 = 0#u8
+        · refine Equiv.Sim.ite (fun hc => absurd e2 (bne_iff_ne.mp hc)) (fun _ => ?_)
+          rw [Equiv.NetPort.s1_empty hce e e2]
+          refine hJ1 _ _ _ ⟨_, _, rfl, hN, .inl ?_⟩
+          have h0 : s.val = [] := Equiv.NetPort.empty_of_cat hz e2
+          have h3 : (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).slice = s.slice :=
+            Aeneas.Std.Slice.ext _ _ (Equiv.NetPort.new_val.trans h0.symm)
+          rw [h3]
+          exact hs
+        · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr e2) hc)
+          rw [Equiv.NetPort.s1_some hce e e2]
+          sim_head
+          refine Equiv.Sim.call (@Equiv.Host.userPath@ _ _ _ _ _ v_global _ hN.setup.parent h_@P2@ hs hz) (by sim_fuel_mono) ?_
+          rintro f M' ⟨v, h2⟩ - ⟨hU, hT, _, _, -, -, hv, -⟩
+          exact hJ1 _ _ _ ⟨_, _, rfl, hN.tree hU hT, .inl hv⟩
+    rintro f M r ⟨h2, v, rfl, hN, hF⟩
+    sim_head
+    refine Equiv.Sim.call (@S0@ h2 _ names _ (hN.setup.statics h_statics h_@P0@_heap) (hN.setup.parents h_parents) _ _ _ _ hN.setup.parent v_global h_@P2@ (hN.setup.global_log h_@P2@_log) v_log _ hF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h_read @Equiv.Host.mpMsg@ contract_ta_talloc_asprintf_append_buffer) (by fuel_shared) ?_
+    rintro p M' ⟨y, h3⟩ - ⟨hG, hd, hs, hz⟩
+    replace hN := hN.grown hG hd
+    obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
+    beta_reduce
+    sim_join (Equiv.Loop.cat y.val 0 != 0#u8)
+    · intro J1 hJ1
+      refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd b1 hc)
+      sim_head
+      sim_by b2
+      sim_by b3
+      rw [b4]
+      exact hJ1
+    unfold Equiv.NetPort.baked
+    dsimp only
+    refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+    · rw [if_pos hc]
+      sim_head
+      refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.1 Equiv.NetPort.kCookies_nz hs hz) (by sim_fuel_mono) ?_
+      rintro r M' d - hD
+      exact hJ _ _ ⟨_, _, rfl, hN.put hD⟩
+    · rw [if_neg hc]
+      exact hJ _ _ ⟨_, _, rfl, hN⟩
+rintro M r ⟨h2, d, rfl, hN⟩
+sim_head
+-- the certificate checks
+sim_by (Equiv.field_read (hr hN).verify).1
+sim_by (Equiv.field_read (hr hN).verify).2
+have h_yes : Equiv.IsCStr M (if (Achates.SInt.ofBool 32 o.tls_verify != 0) = true then @T3@ else @T4@)
+    (if o.tls_verify = true then Equiv.NetPort.kOne else Equiv.NetPort.kZero) := by
+  cases o.tls_verify
+  · exact (hl hN).2.2.2.2.1
+  · exact (hl hN).2.2.2.1
+have h_yes_nz : Equiv.NulFree (if o.tls_verify = true then Equiv.NetPort.kOne else Equiv.NetPort.kZero).val := by
+  cases o.tls_verify
+  · exact Equiv.NetPort.kZero_nz
+  · exact Equiv.NetPort.kOne_nz
+rw [Equiv.NetPort.stage2]
+refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.1 Equiv.NetPort.kVerify_nz h_yes h_yes_nz) (by sim_fuel_mono) ?_
+rintro - M' d' - hD
+replace hN := hN.put hD
+clear hD h_yes h_yes_nz
+sim_norm
+-- ca_file
+sim_head
+obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).ca_file
+sim_by a1
+refine Equiv.Sim.step a2 ?_
+sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage4 inst v_global v_log s_@P1@ o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  rw [Equiv.NetPort.stage3]
+  rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    rw [e, Equiv.NetPort.file_none]
+    exact hJ _ _ ⟨_, _, rfl, hN⟩
+  · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr hq) hc)
+    rw [e, Equiv.NetPort.file_some]
+    sim_head
+    sim_by a1
+    sim_by a2
+    refine Equiv.Sim.call (@Equiv.Host.userPath@ _ _ _ _ _ v_global _ hN.setup.parent h_@P2@ hs hz) (by sim_fuel_mono) ?_
+    rintro p M' ⟨v, h2⟩ - ⟨hU, hT, _, _, -, -, hv, hvz⟩
+    replace hN := hN.tree hU hT
+    sim_head
+    refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.1 Equiv.NetPort.kCa_nz hv hvz) (by sim_fuel_mono) ?_
+    rintro r M' d - hD
+    exact hJ _ _ ⟨_, _, rfl, hN.put hD⟩
+rintro M r ⟨h2, d, rfl, hN⟩
+-- cert_file
+sim_head
+obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).cert_file
+sim_by a1
+refine Equiv.Sim.step a2 ?_
+sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage5 inst v_global v_log s_@P1@ o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  rw [Equiv.NetPort.stage4]
+  rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    rw [e, Equiv.NetPort.file_none]
+    exact hJ _ _ ⟨_, _, rfl, hN⟩
+  · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr hq) hc)
+    rw [e, Equiv.NetPort.file_some]
+    sim_head
+    sim_by a1
+    sim_by a2
+    refine Equiv.Sim.call (@Equiv.Host.userPath@ _ _ _ _ _ v_global _ hN.setup.parent h_@P2@ hs hz) (by sim_fuel_mono) ?_
+    rintro p M' ⟨v, h2⟩ - ⟨hU, hT, _, _, -, -, hv, hvz⟩
+    replace hN := hN.tree hU hT
+    sim_head
+    refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.2.1 Equiv.NetPort.kCert_nz hv hvz) (by sim_fuel_mono) ?_
+    rintro r M' d - hD
+    exact hJ _ _ ⟨_, _, rfl, hN.put hD⟩
+rintro M r ⟨h2, d, rfl, hN⟩
+-- key_file
+sim_head
+obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).key_file
+sim_by a1
+refine Equiv.Sim.step a2 ?_
+sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage6 inst v_global v_log s_@P1@ o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  rw [Equiv.NetPort.stage5]
+  rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    rw [e, Equiv.NetPort.file_none]
+    exact hJ _ _ ⟨_, _, rfl, hN⟩
+  · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr hq) hc)
+    rw [e, Equiv.NetPort.file_some]
+    sim_head
+    sim_by a1
+    sim_by a2
+    refine Equiv.Sim.call (@Equiv.Host.userPath@ _ _ _ _ _ v_global _ hN.setup.parent h_@P2@ hs hz) (by sim_fuel_mono) ?_
+    rintro p M' ⟨v, h2⟩ - ⟨hU, hT, _, _, -, -, hv, hvz⟩
+    replace hN := hN.tree hU hT
+    sim_head
+    refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.2.2.1 Equiv.NetPort.kKey_nz hv hvz) (by sim_fuel_mono) ?_
+    rintro r M' d - hD
+    exact hJ _ _ ⟨_, _, rfl, hN.put hD⟩
+rintro M r ⟨h2, d, rfl, hN⟩
+-- the headers
+sim_head
+obtain ⟨M', a0, hL⟩ := hN.lines h_parents (show Equiv.Cookies.empty.val = [] by unfold Equiv.Cookies.empty; simp) (hl hN).2.2.2.2.2.2.2.2.1
+replace hN := hL.net
+sim_by a0
+obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).referrer
+sim_by a1
+refine Equiv.Sim.step a2 ?_
+sim_meet fun p M r => ∃ (b : Nat) (w : Equiv.NetPort.Text), p = .obj b 0 ∧ w.val = Equiv.NetPort.refLine o.referrer ∧
+  r = Equiv.NetPort.lined inst v_global v_log s_@P1@ o h2 d w ∧ Equiv.Lines dicts m @P0@ hi (.obj c 0) o d b w.val M
+· intro J hJ
+  rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, bs, os, hqs, hbs, hs, hz⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    rw [Equiv.NetPort.s6_none e]
+    refine hJ _ _ _ ⟨_, _, rfl, by rw [e]; exact Equiv.NetPort.new_val, rfl, ?_⟩
+    rw [Equiv.NetPort.new_val]
+    exact hL
+  · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr hq) hc)
+    obtain ⟨w, hw, hp⟩ := Equiv.NetPort.s6_some (inst := inst) (g := v_global) (log := v_log) (fmt := s_@P1@) (h := h2) (d := d) e hz (by omega)
+    rw [hp]
+    sim_head
+    sim_by a1
+    sim_by a2
+    obtain ⟨M2, b1, hL2, -⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_lits _ (hL.head.drop h_statics h_@P0@_heap)).2.2.2.2.2.2.2.2.2.1
+      ⟨bs, os, hqs, hbs, hs, hz⟩ (fun M hM => Equiv.spelled_ref hM hz) (by rw [Equiv.refLine_some]; simp) (Equiv.refLine_nz hz) (by
+        rw [List.nil_append, ← e]
+        omega)
+    sim_by b1
+    refine hJ _ _ _ ⟨_, w, rfl, hw, rfl, ?_⟩
+    rw [hw, e]
+    exact hL2
+clear hN hL
+rintro p M r ⟨b, w, rfl, hw, rfl, hL⟩
+have hN := hL.net
+obtain ⟨q, a1, a2⟩ := (hr hN).headers
+sim_head
+sim_by (Equiv.field_read a1).1
+refine Equiv.Sim.step (Equiv.field_read a1).2 ?_
+sim_meet fun p M r => ∃ (b : Nat) (w : Equiv.NetPort.Text), p = .obj b 0 ∧
+  r = Equiv.NetPort.headed inst v_global v_log s_@P1@ o h2 d w ∧ Equiv.Lines dicts m @P0@ hi (.obj c 0) o d b w.val M
+· intro J hJ
+  unfold Equiv.NetPort.lined
+  by_cases hq : q = .null
+  · subst hq
+    refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    have h0 : o.http_header_fields.val = [] := by
+      rcases a2 with h | ⟨_, h, -⟩
+      · exact h.2
+      · cases h
+    rw [Equiv.NetPort.lines_end (by rw [h0]; exact Nat.zero_le _), Aeneas.Std.bind_ok, Equiv.NetPort.headed_eq hL.head.nz]
+    exact hJ _ _ _ ⟨_, _, rfl, rfl, hL⟩
+  · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (bne_iff_ne.mpr hq) hc)
+    obtain ⟨bq, rfl⟩ : ∃ b, q = .obj b 0 := by
+      rcases a2 with h | ⟨b, h, -⟩
+      · exact absurd h.1 hq
+      · exact ⟨b, h⟩
+    sim_head
+    refine Equiv.Sim.loop_both (σ := Equiv.NetPort.Text × Aeneas.Std.Usize)
+      (rf := fun s => @RR@.stream_lavf.setup_headers_loop o.http_header_fields s.1 s.2)
+      (fun x M s => ∃ b, x.1 = .obj b 0 ∧ Achates.SInt.toInt x.2 = ((s.2.val : Nat) : Int) ∧ s.2.val ≤ o.http_header_fields.val.length ∧
+        s.1.val.length + Equiv.NetPort.linesLen (o.http_header_fields.val.drop s.2.val) + 1 < Achates.Mem.allocLimit ∧
+        Equiv.Lines dicts m @P0@ hi (.obj c 0) o d b s.1.val M ∧ Equiv.FieldIs M (.obj c 0) 32 Achates.Ptr (.obj bq 0) ∧
+        Equiv.StrsIn (Equiv.Mid (m.blocks.size + 2) hi) M (.obj bq 0) o.http_header_fields.val)
+      (fun s => o.http_header_fields.val.length - s.2.val)
+      (fun x M y => ∃ b, x.1 = .obj b 0 ∧ Equiv.Lines dicts m @P0@ hi (.obj c 0) o d b y.val M)
+      (s := (w, 0#usize))
+      ⟨b, rfl, rfl, Nat.zero_le _, by rw [hw]; exact h_lines, hL, a1, a2⟩ ?_ ?_
+    · rintro ⟨x, n⟩ M ⟨w, k⟩ ⟨b, rfl, hn, hk, hsz, hL, hf, hq⟩
+      dsimp only at hn hk hsz hL ⊢
+      sim_norm
+      sim_head
+      sim_by (Equiv.field_read hf).1
+      sim_by (Equiv.field_read hf).2
+      rw [hn]
+      obtain ⟨q, c1, c2, c3, c4⟩ := Equiv.strs_at hq hk
+      sim_by c1
+      sim_by c2
+      rcases Nat.lt_or_ge k.val o.http_header_fields.val.length with hlt | hge
+      · obtain ⟨hs, hq0⟩ := c3 hlt
+        have hs' := hs
+        obtain ⟨_, _, -, -, -, hz⟩ := hs'
+        rw [Equiv.NetPort.linesLen_drop hlt] at hsz
+        refine Equiv.Sim.ite (fun hc => absurd hc (by simp [hq0])) (fun _ => ?_)
+        obtain ⟨w', n1, hn1, hw', heq⟩ := Equiv.NetPort.lines_round (w := w) hlt hz (by omega)
+        refine Equiv.Sim.port heq ?_
+        refine Equiv.Sim.once ?_
+        sim_head
+        sim_by (Equiv.field_read hf).1
+        sim_by (Equiv.field_read hf).2
+        sim_by c1
+        sim_by c2
+        obtain ⟨M2, b1, hL2, hkeep⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_lits _ (hL.head.drop h_statics h_@P0@_heap)).2.2.2.2.2.2.2.2.2.2.1
+          hs (fun M hM => Equiv.spelled_text hM hz) (by simp) (Equiv.line_nz hz) (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
+        sim_by b1
+        refine Equiv.Sim.lift Equiv.sadd_undef fun t60 h60 => ?_
+        replace h60 := (Equiv.checked_int h60).1
+        refine Equiv.Sim.leaf (Equiv.Round.yield (w', n1) rfl ⟨_, rfl, by rw [h60, hn, hn1]; rfl, by rw [hn1]; exact hlt, ?_, by rw [hw']; exact hL2,
+          Equiv.fieldIs_unmoved hf (hkeep c hc.2), hq.keep (fun _ h _ => h) fun i h _ => hkeep i h.2⟩ (by rw [hn1]; show _ - (k.val + 1) < _ - k.val; omega))
+        rw [hw', hn1]
+        simp only [List.length_append, List.length_cons, List.length_nil]
+        omega
+      · rw [c4 (by omega)]
+        refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+        exact Equiv.Sim.leaf (Equiv.Round.done ⟨w, Equiv.NetPort.lines_end hge, b, rfl, hL⟩)
+    · rintro ⟨x, n⟩ M y - ⟨b, rfl, hL⟩
+      rw [Equiv.NetPort.headed_eq hL.head.nz]
+      exact hJ _ _ _ ⟨_, _, rfl, rfl, hL⟩
+clear hN hL hw a1 a2
+rintro p M r ⟨b, w, rfl, rfl, hL⟩
+have hN := hL.net
+sim_head
+refine Equiv.Sim.step hL.head.strlen ?_
+sim_meet fun M r => ∃ d, r = Equiv.NetPort.stage7 inst v_global v_log s_@P1@ o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  unfold Equiv.NetPort.headed
+  by_cases hw : w.val = []
+  · rw [if_neg (fun h => h hw), hw]
+    refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    exact hJ _ _ ⟨_, rfl, hN⟩
+  · rw [if_pos hw]
+    have hlen : w.val.length < 2 ^ 64 := Equiv.length_lt w.slice
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd ((Equiv.len_zero_test hlen).mp (by simpa using hc)) (by simpa using hw))
+    sim_head
+    refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.2.2.2.2.2.2.1 Equiv.NetPort.kHeaders_nz hL.head.cstr hL.head.nz) (by sim_fuel_mono) ?_
+    rintro r M' d - hD
+    exact hJ _ _ ⟨_, rfl, hN.put hD⟩
+clear hN hL
+rintro M r ⟨d, rfl, hN⟩
+sim_head
+rw [Equiv.NetPort.stage7]
+refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.2.2.2.2.2.2.2.1 Equiv.NetPort.kIcy_nz (hl hN).2.2.2.1 Equiv.NetPort.kOne_nz) (by sim_fuel_mono) ?_
+rintro - M' d' - hD
+replace hN := hN.put hD
+clear hD
+beta_reduce
+sim_head
+-- the timeout
+have ht := Equiv.field_read (hr hN).timeout
+sim_by ht.1
+sim_by ht.2
+obtain ⟨z, hz⟩ := Equiv.ofS32 (0 : Achates.I32)
+refine Equiv.Sim.lift_ok hz ?_
+obtain ⟨h3, hgt⟩ := h_doubles.1 h2 o.timeout z hz
+sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage9 inst v_global o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  by_cases hc : Float.ofBits ⟨o.timeout.bv⟩ > z
+  · rw [decide_eq_true hc] at hgt ⊢
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+    rw [Equiv.NetPort.s8_on hgt]
+    sim_meet fun b M1 r => r = Equiv.NetPort.timed inst v_global v_log o h3 d' b ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d' M1
+    · intro J1 hJ1
+      cases s_@P1@ with
+      | none =>
+        have h0 : @P1@ = .null := h_@P1@
+        rw [h0]
+        refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+        exact hJ1 _ _ _ ⟨Aeneas.Std.bind_ok _ _, hN⟩
+      | some f =>
+        obtain ⟨bf, of, hp, hK, hs⟩ := h_@P1@
+        have hs' : Equiv.IsCStr M' @P1@ f := by
+          rw [hp] at hs ⊢
+          exact Equiv.region_frame_at hs fun h => hN.setup.other h hK
+        obtain ⟨y, e1, e2⟩ := Equiv.Tree.strcmp_eq hs' (hl hN).2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd (by rw [hp]; rfl) hc)
+        sim_head
+        sim_by e2
+        rw [Equiv.Tree.cI32_beq_zero]
+        refine hJ1 _ _ _ ⟨?_, hN⟩
+        dsimp only
+        rw [e1, Aeneas.Std.bind_ok, Aeneas.Std.bind_ok]
+    clear hN ht
+    rintro b M r ⟨rfl, hN⟩
+    cases b with
+    | true =>
+      refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+      sim_head
+      unfold Equiv.NetPort.timed
+      rw [if_pos rfl, Equiv.NetPort.verbose_eq]
+      refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h3 log v_log 5 _ _ [] (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.empty @RR@.rmpv_misc.cprintf.CArg)) (hl hN).2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (by simp only [Aeneas.Std.Array.to_slice, Aeneas.Std.Array.empty]; trivial)) (by sim_fuel_mono) ?_
+      rintro - M' h4 - hU
+      exact hJ _ _ ⟨_, _, rfl, hN.quiet hU⟩
+    | false =>
+      refine Equiv.Sim.ite (fun hc => absurd hc Bool.false_ne_true) (fun _ => ?_)
+      sim_head
+      obtain ⟨M2, c1, hN, hb⟩ := hN.undefine
+      sim_by c1
+      have ht := Equiv.field_read (hr hN).timeout
+      sim_by ht.1
+      sim_by ht.2
+      refine Equiv.Sim.lift (Equiv.toS64_undef _) fun v hv => ?_
+      obtain ⟨h4, hm⟩ := h_doubles.2 h3 o.timeout v hv
+      unfold Equiv.NetPort.timed
+      rw [if_neg Bool.false_ne_true, hm, Aeneas.Std.bind_ok]
+      have hfmt := (hl hN).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+      unfold Equiv.IsCStr at hfmt
+      rw [show Equiv.NetPort.fLld.val = _ from Equiv.Cookies.lit_val _ _] at hfmt
+      sim_head
+      refine Equiv.Sim.call (@Equiv.Contract.snprintfLld@ _ _ _ 80 _ "long long" v (by decide) hb hfmt) (by sim_fuel_mono) ?_
+      rintro r M3 y - ⟨hU, hy, hyz⟩
+      replace hN := hN.filled hU
+      sim_head
+      refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 Equiv.NetPort.kTimeout_nz hy hyz) (by sim_fuel_mono) ?_
+      rintro r M' d - hD
+      exact hJ _ _ ⟨_, _, rfl, hN.put hD⟩
+  · rw [decide_eq_false hc] at hgt ⊢
+    refine Equiv.Sim.ite (fun hc => absurd hc Bool.false_ne_true) (fun _ => ?_)
+    rw [Equiv.NetPort.s8_off hgt]
+    exact hJ _ _ ⟨_, _, rfl, hN⟩
+clear hgt
+rintro M r ⟨h2, d, rfl, hN⟩
+sim_head
+-- the proxy
+obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).proxy
+sim_by a1
+refine Equiv.Sim.step a2 ?_
+sim_meet fun b M r => (b = match o.http_proxy with | none => false | some s => Equiv.Loop.cat s.val 0 != 0#u8) ∧
+  r = Equiv.NetPort.stage9 inst v_global o h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M ∧ (Achates.Mem.load Achates.Ptr (.obj c 80)).run M = .ok (q, M) ∧
+  (Achates.Ptr.add (.obj c 0) 1 80).run M = .ok (.obj c 80, M) ∧ ∀ s, o.http_proxy = some s → Equiv.IsCStr M q s.slice ∧ Equiv.NulFree s.val
+· intro J1 hJ1
+  rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    exact hJ1 _ _ _ ⟨by rw [e], rfl, hN, a2, a1, fun s h => by rw [e] at h; cases h⟩
+  · obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd b1 hc)
+    sim_head
+    sim_by a1
+    sim_by a2
+    sim_by b2
+    sim_by b3
+    exact hJ1 _ _ _ ⟨by rw [e]; exact b4, rfl, hN, a2, a1, fun s h => by rw [e] at h; cases h; exact ⟨hs, hz⟩⟩
+clear a1 a2 a3 hN
+rintro b M r ⟨hb, rfl, hN, a2, a1, a3⟩
+sim_meet fun M r => ∃ d, r = Equiv.NetPort.stage10 inst v_global h2 d ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M
+· intro J hJ
+  cases e : o.http_proxy with
+  | none =>
+    rw [e] at hb
+    subst hb
+    refine Equiv.Sim.ite (fun hc => absurd hc Bool.false_ne_true) (fun _ => ?_)
+    rw [Equiv.NetPort.s9_none e]
+    exact hJ _ _ ⟨_, rfl, hN⟩
+  | some s =>
+    rw [e] at hb
+    obtain ⟨hs, hz⟩ := a3 s e
+    subst hb
+    refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+    · rw [Equiv.NetPort.s9_some e hc]
+      sim_head
+      sim_by a1
+      sim_by a2
+      refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ _ _ _ _ _ _ _ hN.setup.dict (hl hN).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 Equiv.NetPort.kProxy_nz hs hz) (by sim_fuel_mono) ?_
+      rintro r M' d - hD
+      exact hJ _ _ ⟨_, rfl, hN.put hD⟩
+    · rw [Equiv.NetPort.s9_empty e (Bool.eq_false_iff.mpr hc)]
+      exact hJ _ _ ⟨_, rfl, hN⟩
+clear hN a1 a2 a3 hb
+rintro M r ⟨d, rfl, hN⟩
+-- the options of libavformat, and the end
+sim_head
+rw [Equiv.NetPort.stage10]
+refine Equiv.Sim.call (@Equiv.Host.configAvopts@ _ h2 _ _ v_global hN.setup.parent h_@P2@) (by sim_fuel_mono) ?_
+rintro q M' ⟨v, h3⟩ - ⟨hU, hT, h_even, kv, hf, hkv⟩
+have hsz := hN.setup.size
+obtain ⟨bd, od, hpd, hbd⟩ := hN.setup.here
+replace hN := hN.tree hU hT
+obtain ⟨bq, _, rfl, -⟩ := hT
+beta_reduce
+sim_head
+sim_by (Equiv.field_read hf).2
+refine Equiv.Sim.call (@S1@ dicts _ _ _ _ (Aeneas.Std.alloc.vec.Vec.deref v) hN.setup.dict (by
+  rw [Equiv.Tree.deref_val]
+  refine hkv.keep (fun i hi _ o e => ?_) fun _ _ _ => rfl
+  rw [hpd] at e
+  cases e
+  unfold Equiv.From at hi
+  omega) (by rw [Equiv.Tree.deref_val]; exact h_even)) (by fuel_shared) ?_
+rintro - M2 d' - hD
+obtain ⟨M3, M4, c1, c2, c3⟩ := (hN.put hD).setup.finish h_parents
+sim_head
+sim_by c1
+exact Equiv.Sim.leaf ⟨_, rfl, M4, c2, c3⟩

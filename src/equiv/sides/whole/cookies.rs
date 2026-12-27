@@ -48,3 +48,31 @@ pub(super) const LOAD: Whole = Whole {
       (@R@ inst h v_global v_log s_@P3@)",
     tactic: include_str!("cookies_load_proof.txt"),
 };
+
+/// The list written into one text, a line for each cookie, under a talloc
+/// context of the function's own that it frees.
+pub(super) const LAVF: Whole = Whole {
+    ops: "let let let let Talloc.ta_new_context call let let let if!= Ptr.add Mem.load set!= if \
+          call set Talloc.ta_xstrdup let loop break-if!= Mem.load Ptr.add Mem.load Ptr.add \
+          Mem.load Ptr.add Mem.load Ptr.add Mem.load Ext.ta_talloc_asprintf_append_buffer.call \
+          set Ptr.add Mem.load set Talloc.ta_free return",
+    c: &["Ptr", "Ptr", "Ptr", "Ptr"],
+    rust: &["host.Host H", "H", "global.MpvGlobal", "msg.MpLog", "Slice Std.U8"],
+    modules: &[FILE, TEXT, LITERALS, FUEL],
+    structs: false,
+    adjacency: true,
+    shape: "talloc parent, two pointers the outside world keeps and a C string or NULL, allocated \
+            string returned",
+    preconditions: &[
+        "every block's talloc parent is a block (`ParentsIn`)",
+        "the file name is a C string, or NULL where the port's is empty",
+        "`global` is what the port's handle names, and starts with a pointer",
+        "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's \
+         own and has no theorem yet",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ @P1@ @P2@ @P3@ : Achates.Ptr) (h_@P0@ : Equiv.TallocParent m @P0@) (v_global : @RR@.global.MpvGlobal) (h_@P1@ : names @P1@ v_global.id) (h_@P1@_log : ∃ b lg, @P1@ = .obj b 0 ∧ Equiv.FieldIs m @P1@ 0 Achates.Ptr lg) (v_log : @RR@.msg.MpLog) (s_@P3@ : Aeneas.Std.Slice Aeneas.Std.U8) (h_@P3@ : Equiv.Cookies.FileAt m @P3@ s_@P3@) @I@ (h_read : Equiv.Contract.readFile @CR@.Statics.init names @CR@.Stream.Stream_c.stream_read_file2 (@RR@.stream.stream_read_file2 inst)) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' @P0@ ∧ (∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true → blk.dtor = none) ∧ Equiv.IsCStr m' r y.1.slice ∧ ∀ x ∈ y.1.val, x ≠ 0#u8)
+      (fun fuel => @C@ fuel @P0@ @P1@ @P2@ @P3@) m
+      (@R@ inst h v_global v_log s_@P3@)",
+    tactic: include_str!("cookies_lavf_proof.txt"),
+};
