@@ -76,6 +76,14 @@ abbrev fdText : Slice Aeneas.Std.U8 :=
   Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 5#usize [
     102#u8, 100#u8, 58#u8, 47#u8, 47#u8])
 
+/-- `"://"` -/
+abbrev sepText : Slice Aeneas.Std.U8 :=
+  Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [58#u8, 47#u8, 47#u8])
+
+/-- `""` -/
+abbrev emptyText : Slice Aeneas.Std.U8 :=
+  Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 0#usize [])
+
 /-- `"-"` -/
 abbrev lineText : Slice Aeneas.Std.U8 :=
   Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize [
@@ -130,11 +138,28 @@ def fileTexts (v : stream_h.Stream) (s : Bool) : Aeneas.Std.Result (FText × FTe
 section
 variable {H : Type} (inst : host.Host H)
 
-/-- What the parse of the number in the URL says: whether it is none. -/
-def fdBad (s : Slice Aeneas.Std.U8) (r : rmpv_stream.rmpv_misc.clib.Strtoll) : Aeneas.Std.Result Bool :=
-  if r.consumed = 0#usize then .ok true else
-  Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.cstr_at s r.consumed) fun x =>
-    .ok (decide (x ≠ 0#u8 ∨ Aeneas.Std.IScalar.cast .I32 r.value < 0#i32))
+/-- What the parse of the number `fd` in the URL, `n` bytes of `s`, says:
+whether it is none. -/
+def fdBad (s : Slice Aeneas.Std.U8) (n : Aeneas.Std.Usize) (fd : Aeneas.Std.I32) : Aeneas.Std.Result Bool :=
+  if n = 0#usize then .ok true else
+  Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.cstr_at s n) fun x => .ok (decide (x ≠ 0#u8 ∨ fd < 0#i32))
+
+/-- What follows the parse of the number `x`: `bad` where it is none. -/
+def fdNamed (h : H) (v : stream_h.Stream) (w : FText) (c : Bool) (x : Aeneas.Std.I32) (bad : Bool) :
+    Aeneas.Std.Result (Aeneas.Std.I32 × H × stream_h.Stream × stream_file.Priv) :=
+  if bad = true then
+    Aeneas.Std.bind (inst.mp_msg h v.log msg.MSGL_ERR fdNoNumber
+      (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize
+        [rmpv_stream.rmpv_misc.cprintf.CArg.Str (some (Aeneas.Std.alloc.vec.Vec.deref v.url))]))) fun h1 =>
+      .ok (stream_h.STREAM_ERROR, h1, fileA v w false, { filePriv with fd := x })
+  else
+    Aeneas.Std.bind (inst.fcntl_getfd h x) fun z =>
+    if z.1 = (-1)#i32 then
+      Aeneas.Std.bind (inst.mp_msg z.2 v.log msg.MSGL_ERR fdInvalid
+        (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize
+          [rmpv_stream.rmpv_misc.cprintf.CArg.Int x]))) fun h1 =>
+        .ok (stream_h.STREAM_ERROR, h1, fileA v w false, { filePriv with fd := x })
+    else .ok (stream_h.STREAM_OK, z.2, fileA v w false, { filePriv with fd := x, close := c })
 
 /-- The descriptor an `fd://` or, with `c`, an `fdclose://` URL names, whose
 number starts at `n`. -/
@@ -143,21 +168,7 @@ def fileFd (h : H) (v : stream_h.Stream) (w : FText) (c : Bool) (n : Aeneas.Std.
   Aeneas.Std.bind (Aeneas.Std.alloc.vec.Vec.index
     (Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice Aeneas.Std.U8) v.url { start := n }) fun s =>
   Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.strtoll s 0#i32) fun r =>
-  Aeneas.Std.bind (fdBad s r) fun bad =>
-  if bad = true then
-    Aeneas.Std.bind (inst.mp_msg h v.log msg.MSGL_ERR fdNoNumber
-      (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize
-        [rmpv_stream.rmpv_misc.cprintf.CArg.Str (some (Aeneas.Std.alloc.vec.Vec.deref v.url))]))) fun h1 =>
-      .ok (stream_h.STREAM_ERROR, h1, fileA v w false, { filePriv with fd := Aeneas.Std.IScalar.cast .I32 r.value })
-  else
-    Aeneas.Std.bind (inst.fcntl_getfd h (Aeneas.Std.IScalar.cast .I32 r.value)) fun z =>
-    if z.1 = (-1)#i32 then
-      Aeneas.Std.bind (inst.mp_msg z.2 v.log msg.MSGL_ERR fdInvalid
-        (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize
-          [rmpv_stream.rmpv_misc.cprintf.CArg.Int (Aeneas.Std.IScalar.cast .I32 r.value)]))) fun h1 =>
-        .ok (stream_h.STREAM_ERROR, h1, fileA v w false, { filePriv with fd := Aeneas.Std.IScalar.cast .I32 r.value })
-    else .ok (stream_h.STREAM_OK, z.2, fileA v w false,
-      { filePriv with fd := Aeneas.Std.IScalar.cast .I32 r.value, close := c })
+  Aeneas.Std.bind (fdBad s r.consumed (Aeneas.Std.IScalar.cast .I32 r.value)) (fdNamed inst h v w c (Aeneas.Std.IScalar.cast .I32 r.value))
 
 /-- `stdin`, or `stdout` for a stream that writes. -/
 def fileStd (h : H) (v : stream_h.Stream) (w : FText) (o : Bool) :
@@ -473,6 +484,36 @@ theorem open_file_port (h : H) (v : stream_h.Stream) (a : stream_h.StreamOpenArg
         rw [size_port inst _ _ _ rfl, Aeneas.Std.bind_assoc]
         exact step_congr _ fun z => returned rfl
   · rw [if_pos (by simpa using hr), if_pos hr]
+
+theorem fdNamed_bad {β : Type} (h : H) (v : stream_h.Stream) (w : FText) (c : Bool) (x : Aeneas.Std.I32)
+    (k : Aeneas.Std.I32 × H × stream_h.Stream × stream_file.Priv → Aeneas.Std.Result β) :
+    Aeneas.Std.bind (fdNamed inst h v w c x true) k =
+      Aeneas.Std.bind (inst.mp_msg h v.log msg.MSGL_ERR fdNoNumber
+        (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize
+          [rmpv_stream.rmpv_misc.cprintf.CArg.Str (some (Aeneas.Std.alloc.vec.Vec.deref v.url))]))) fun h1 =>
+      k (stream_h.STREAM_ERROR, h1, fileA v w false, { filePriv with fd := x }) := by
+  unfold fdNamed
+  rw [if_pos rfl, Aeneas.Std.bind_assoc]
+  exact step_congr _ fun _ => Aeneas.Std.bind_ok _ _
+
+theorem fdNamed_ok {β : Type} (h : H) (v : stream_h.Stream) (w : FText) (c : Bool) (x : Aeneas.Std.I32)
+    (k : Aeneas.Std.I32 × H × stream_h.Stream × stream_file.Priv → Aeneas.Std.Result β) :
+    Aeneas.Std.bind (fdNamed inst h v w c x false) k =
+      Aeneas.Std.bind (inst.fcntl_getfd h x) fun z =>
+      if z.1 = (-1)#i32 then
+        Aeneas.Std.bind (inst.mp_msg z.2 v.log msg.MSGL_ERR fdInvalid
+          (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize
+            [rmpv_stream.rmpv_misc.cprintf.CArg.Int x]))) fun h1 =>
+        k (stream_h.STREAM_ERROR, h1, fileA v w false, { filePriv with fd := x })
+      else k (stream_h.STREAM_OK, z.2, fileA v w false, { filePriv with fd := x, close := c }) := by
+  unfold fdNamed
+  rw [if_neg Bool.false_ne_true, Aeneas.Std.bind_assoc]
+  refine step_congr _ fun z => ?_
+  by_cases hz : z.1 = (-1)#i32
+  · rw [if_pos hz, if_pos hz, Aeneas.Std.bind_assoc]
+    exact step_congr _ fun _ => Aeneas.Std.bind_ok _ _
+  · rw [if_neg hz, if_neg hz]
+    exact Aeneas.Std.bind_ok _ _
 
 end
 
