@@ -1,4 +1,5 @@
 import Equiv.SimStolen
+import Equiv.SimMade
 import Equiv.Tags
 import Equiv.Freed
 import Equiv.Host
@@ -461,37 +462,70 @@ theorem Reads.cstr (p : Ptr) : Reads (Libc.cstr p) := by
     exact hgo _ _ _
   · exact Reads.never fun _ _ h => by cases h
 
-/-- A function that copies a string and goes on to rewrite the copy in place
-returns NULL or a new block. -/
-theorem copy_fresh {ctx p r : Ptr} {g : Ptr → Achates.M Unit}
-    (h : (do let t ← Talloc.ta_xstrdup ctx p; g t; Pure.pure t : Achates.M Ptr).run M = .ok (r, M')) :
-    r = .null ∨ r = .obj M.blocks.size 0 := by
-  simp only [StateT.run_bind] at h
-  cases h1 : (Talloc.ta_xstrdup ctx p).run M with
-  | error e => rw [h1] at h; cases h
-  | ok x =>
-    obtain ⟨t, M1⟩ := x
-    rw [h1] at h
-    simp only [except_bind_ok] at h
-    cases h2 : (g t).run M1 with
-    | error e => rw [h2] at h; cases h
-    | ok y =>
-      rw [h2] at h
-      cases h
-      have hd : Dups (Talloc.ta_xstrdup ctx p) := by
-        unfold Talloc.ta_xstrdup
-        split
-        · intro M a M' h
-          cases h
-          exact .inl rfl
-        · exact Dups.bind (Reads.cstr _) fun _ => Dups.ta_xstrndup _ _ _
-      rcases hd M _ _ h1 with h | ⟨h, -⟩
-      · exact .inl h
-      · exact .inr h
+/-! ## Views of what the function made -/
 
-/-- A C string at the start of a block made since `m`. -/
-def FreshCStr (m M : Mem) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
-  IsCStr M p s ∧ ∃ b, p = .obj b 0 ∧ m.blocks.size ≤ b
+/-- `a` views the bytes of `s`, which are in none of the `n` locals of the
+function called at `m`. -/
+def Held (m : Mem) (n : Nat) (M : Mem) (a : Agg) (s : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
+  IsBstr M a s ∧ ∃ b o, Agg.get Ptr a 0 = .ok (.obj b o) ∧ (b < m.blocks.size ∨ m.blocks.size + n ≤ b)
+
+variable {a r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
+
+theorem Held.of_caller (h : IsBstr m a s) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
+    Held m n M a s := by
+  obtain ⟨hsz, p, hp, hl, b, o, blk, rfl, hb, h1⟩ := h
+  exact ⟨⟨hsz, _, hp, hl, region_frame ⟨b, o, blk, rfl, hb, h1⟩ hf⟩, b, o, hp,
+    .inl (Array.getElem?_eq_some_iff.mp hb).1⟩
+
+/-- A step that changes no block but the locals keeps the view. -/
+theorem Held.same (h : Held m n M a s) (hs : ∀ i, i < M.blocks.size →
+    (i < m.blocks.size ∨ m.blocks.size + n ≤ i) → M'.blocks[i]? = M.blocks[i]?) : Held m n M' a s := by
+  obtain ⟨hv, b, o, hp, hb⟩ := h
+  obtain ⟨-, p, hp', -, b', o', blk, rfl, hb', -⟩ := id hv
+  cases Except.ok.inj (hp.symm.trans hp')
+  exact ⟨hv.at_block hp (hs b (Array.getElem?_eq_some_iff.mp hb').1 hb), b, o, hp, hb⟩
+
+theorem Held.kept (h : Held m n M a s) (hs : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i]) :
+    Held m n M' a s := h.same fun _ hi _ => same_of_kept hs hi
+
+theorem Held.stored (h : Held m n M a s) {j : Nat} (hj : j < n)
+    (hs : ∀ i, i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]?) : Held m n M' a s :=
+  h.same fun i _ hi => hs i (by omega)
+
+/-- A view in the block of another. -/
+theorem Held.within (h : Held m n M a s) (hr : IsBstr M' r y) (hs : SameBlock [a] r) : Held m n M' r y := by
+  obtain ⟨-, b, o, hp, hb⟩ := h
+  obtain ⟨x, hx, b', o1, o2, h1, h2⟩ := hs
+  obtain rfl : x = a := by simpa using hx
+  cases Except.ok.inj (hp.symm.trans h1)
+  exact ⟨hr, b, o2, h2, hb⟩
+
+theorem storeAgg_same {b : Nat} {o : Int} {v : Agg} {al : Nat} {u : Unit}
+    (h : (Mem.storeAgg (.obj b o) v al).run M = .ok (u, M')) : ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? :=
+  fun i hi => by rw [storeBytes_ok h, Array.getElem?_modify, ite_eq_right (Ne.symm hi)]
+
+/-- A string of the caller's or of a callee's, in the memory after. -/
+theorem IsCStr.kept {p : Ptr} (h : IsCStr M p s) (hs : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i]) :
+    IsCStr M' p s := region_frame h fun _ hi => same_of_kept hs hi
+
+theorem IsBstrOrNull.view {p : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstrOrNull m a p) (hp : ¬ p.length = 0) :
+    IsBstr m a p := by
+  rcases h with h | ⟨-, -, -, h⟩
+  · exact h
+  · exact absurd (congrArg List.length h) hp
+
+/-- A pointer that `f` returned at `M` to a string it put under the caller's
+context: its block is not one of the function's own. -/
+theorem Scratch.kept_string (hW : Scratch par m n M) {M0 : Mem} {ctx p : Ptr} (hc : parentOf ctx = par)
+    (h0 : m.blocks.size + n < M0.blocks.size) (hG : Grown M0 M ctx)
+    (hp : p = .null ∨ ∃ b, p = .obj b 0 ∧ M0.blocks.size ≤ b) (h : IsCStr M p s) :
+    ∃ b, p = .obj b 0 ∧ m.blocks.size + n < b ∧ ¬ InTree M (m.blocks.size + n) b := by
+  obtain ⟨b, o, blk, rfl, hb, hl, -⟩ := h
+  rcases hp with hp | ⟨b', hp, hle⟩
+  · cases hp
+  cases hp
+  obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+  exact ⟨b, rfl, by omega, hW.given (by omega) hb ((hG.2.2 b hlt hle hl).2.trans hc)⟩
 
 end
 
@@ -500,8 +534,9 @@ relation at the call, `hW` the world, and `hp` says that the caller's
 context is not the ring. -/
 macro "rel_scratch " h:ident hW:term:max hp:ident : tactic => `(tactic| (
   revert $h:ident
-  repeat' refine And.imp ?_ ?_
-  all_goals first
+  refine And.imp ?_ ?_
+  all_goals repeat' with_reducible refine And.imp ?_ ?_
+  all_goals with_reducible first
     | exact fun h => Equiv.FieldIs.frame h (Equiv.Scratch.old $hW)
     | exact fun h => Equiv.CStrField.kept h (Equiv.Scratch.old $hW)
     | exact fun h => Equiv.OptCStrField.kept h (Equiv.Scratch.old $hW)

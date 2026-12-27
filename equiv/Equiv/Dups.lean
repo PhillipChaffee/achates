@@ -122,16 +122,25 @@ theorem Dups.bind {f : M α} {g : α → M Ptr} (hf : Reads f) (hg : ∀ a, Dups
     cases hf M a M1 hfm
     exact hg a M b M2 h
 
-theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx s n) := by
+/-- What a run of `ta_xstrndup` does. -/
+theorem ta_xstrndup_ok (ctx s : Ptr) (n : U64) : ∀ M a M', (Talloc.ta_xstrndup ctx s n).run M = .ok (a, M') →
+    (a = .null ∧ M' = M) ∨ (a = .obj M.blocks.size 0 ∧ ∃ blk, M'.blocks = M.blocks.push blk ∧
+      blk.dtor = none ∧ blk.parent = parentOf ctx) := by
   unfold Talloc.ta_xstrndup
   split
   · intro M a M' h
     cases h
-    exact .inl rfl
-  refine Dups.bind (Reads.strnBytes _ _ _ _) fun bs => ?_
+    exact .inl ⟨rfl, rfl⟩
   intro M a M' h
   right
   simp only [StateT.run_bind] at h
+  cases hb : (Talloc.strnBytes s n.toNat 0 []).run M with
+  | error e => rw [hb] at h; cases h
+  | ok p =>
+  obtain ⟨bs, M0⟩ := p
+  rw [hb] at h
+  cases Reads.strnBytes _ _ _ _ M _ _ hb
+  simp only [except_bind_ok] at h
   by_cases hs : (UInt.ofNat 64 (bs.length + 1)).toNat < Mem.allocLimit
   · rw [run_ta_alloc_size (tallocParent_null M) _ hs] at h
     simp only [except_bind_ok] at h
@@ -157,7 +166,7 @@ theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx 
         cases h
         exact ⟨rfl, { y with parent := parentOf ctx }, by
           simp only [h2, push_modify_size]
-          rfl, hyd.1⟩
+          rfl, hyd.1, rfl⟩
       · obtain ⟨e, he⟩ := run_block_ub hc "ta_set_parent"
         simp only [parentOf, StateT.run_bind, he] at h
         cases h
@@ -166,6 +175,16 @@ theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx 
     unfold Mem.alloc at h
     rw [ite_eq_left (Nat.le_of_not_lt hs)] at h
     cases h
+
+theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx s n) := fun M a M' h =>
+  (ta_xstrndup_ok ctx s n M a M' h).imp (·.1) fun ⟨h1, blk, h2, h3, _⟩ => ⟨h1, blk, h2, h3⟩
+
+theorem KeepsKin.ta_xstrndup {par : Option Nat} {k : Nat} {ctx : Ptr} (hc : parentOf ctx = par) (s : Ptr)
+    (n : U64) : KeepsKin par k (Talloc.ta_xstrndup ctx s n) :=
+  ⟨fun _ M a M' _ h => by
+    rcases ta_xstrndup_ok ctx s n M a M' h with ⟨-, rfl⟩ | ⟨-, blk, h2, h3, h4⟩
+    · exact KinStep.refl _ _ _
+    · exact KinStep.push h2 (fun _ => h4.trans hc) h3⟩
 
 theorem Dups.done {f : M Ptr} (h : Dups f) : Dups (f >>= Pure.pure) := by
   rw [bind_pure]

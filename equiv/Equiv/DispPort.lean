@@ -3,6 +3,9 @@ import Equiv.NullRest
 import Equiv.CtrPort
 import Equiv.SimTextCopy
 import Equiv.CStrBack
+import Equiv.SanitizeLen
+import Equiv.SimScratch
+import Stream
 
 /-!
 # The port of `mp_parse_content_disposition`
@@ -399,6 +402,19 @@ def named (p : Bytes) (nm : Slice U8) (h : H) : Result (Option Bytes × H) :=
         last (converted p.deref x.1) x.2
   else last nm h
 
+theorem named_neg {p : Bytes} {nm : Slice U8} {h : H} (hc : ¬ (nm.length = 0 ∧ ¬ p.slice.length = 0)) :
+    named inst s p nm h = last nm h := by
+  unfold named
+  rw [vec_deref, ite_eq_right hc]
+
+theorem named_pos {p : Bytes} {nm : Slice U8} {h : H} (hc : nm.length = 0 ∧ ¬ p.slice.length = 0) :
+    named inst s p nm h = Std.bind (inst.get_meta_cp h s.global) fun m =>
+      Std.bind (network.header_to_utf8 inst m.2 s p.slice m.1.slice) fun x =>
+        last (converted p.slice x.1) x.2 := by
+  unfold named
+  simp only [vec_deref]
+  rw [ite_eq_left hc]
+
 /-- The function once `filename*`'s value is split. -/
 def decoded (h : H) (p : Bytes) (charset text : Slice U8) : Result (Option Bytes × H) :=
   Std.bind (rmpv_stream.rmpv_misc.bstr.bstrto0 text) fun v =>
@@ -502,6 +518,146 @@ theorem port_eq (h : H) (v : Slice U8) : network.mp_parse_content_disposition in
   refine congrArg (Std.bind _) (funext fun y => ?_)
   obtain ⟨o, h4⟩ := y
   cases o <;> simp only [Std.uncurry_apply_pair, to_vec_u8, Std.bind_ok, Equiv.result_bind_ok] <;> rfl
+
+end
+
+/-! ## Lengths of the text -/
+
+theorem converted_len {H : Type} {inst : host.Host H} {h : H} {s : stream_h.Stream} {text cp : Slice U8}
+    {y : Option (alloc.vec.Vec U8) × H} (ht : text.length < 2 ^ 20)
+    (hy : network.header_to_utf8 inst h s text cp = .ok y) :
+    (converted text y.1).length ≤ 2 * text.length := by
+  unfold network.header_to_utf8 at hy
+  obtain ⟨⟨c, h1⟩, -, hy⟩ := bind_eq_ok hy
+  simp only [Std.uncurry_apply_pair] at hy
+  obtain ⟨o, ho, hy⟩ := bind_eq_ok hy
+  cases Std.Result.ok_injective hy
+  cases o with
+  | none => show text.length ≤ _; omega
+  | some v =>
+    have := SanitizeLen.iconv_len ht ((show @rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 =
+      @rmpv_misc.charset_conv.mp_iconv_to_utf8 by with_unfolding_all rfl) ▸ ho)
+    show (alloc.vec.Vec.deref v).val.length ≤ _
+    rw [vec_deref]
+    exact this.1
+
+/-! ## Where the C side's copies are -/
+
+/-- Every run of `f` that returns gives NULL or the start of a new block. -/
+def News (f : Achates.M Achates.Ptr) : Prop := ∀ M a M', f.run M = .ok (a, M') →
+  a = .null ∨ ∃ b, a = .obj b 0 ∧ M.blocks.size ≤ b
+
+theorem News.of_dups {f : Achates.M Achates.Ptr} (h : Dups f) : News f := fun M a M' hr =>
+  (h M a M' hr).imp_right fun h => ⟨_, h.1, Nat.le_refl _⟩
+
+theorem News.bind {β : Type} {f : Achates.M β} {g : β → Achates.M Achates.Ptr}
+    (hf : KeepsKin none 0 f) (hg : ∀ a, News (g a)) : News (f >>= g) := by
+  intro M b M2 h
+  simp only [StateT.run_bind] at h
+  cases hfm : f.run M with
+  | error e => rw [hfm] at h; cases h
+  | ok p =>
+    obtain ⟨a, M1⟩ := p
+    rw [hfm] at h
+    have hs := (hf.out nofun M a M1 (Nat.zero_le _) hfm).size
+    exact (hg a M1 b M2 h).imp_right fun ⟨b, h1, h2⟩ => ⟨b, h1, Nat.le_trans hs h2⟩
+
+/-- What comes after the copy and returns it. -/
+theorem News.then {β : Type} {f : Achates.M Achates.Ptr} {g : Achates.Ptr → Achates.M β} (hf : News f) :
+    News (f >>= fun a => g a >>= fun _ => Pure.pure a) := by
+  intro M b M2 h
+  simp only [StateT.run_bind] at h
+  cases hfm : f.run M with
+  | error e => rw [hfm] at h; cases h
+  | ok p =>
+    obtain ⟨a, M1⟩ := p
+    rw [hfm] at h
+    simp only [except_bind_ok] at h
+    cases hg : (g a).run M1 with
+    | error e => rw [hg] at h; cases h
+    | ok q =>
+      rw [hg] at h
+      cases h
+      exact hf M _ M1 hfm
+
+theorem News.done {f : Achates.M Achates.Ptr} (h : News f) : News (f >>= Pure.pure) := by
+  rw [bind_pure]
+  exact h
+
+theorem News.ite {p : Prop} [Decidable p] {f g : Achates.M Achates.Ptr} (hf : News f) (hg : News g) :
+    News (if p then f else g) := by
+  split
+  · exact hf
+  · exact hg
+
+theorem News.xstrdup (ctx p : Achates.Ptr) : News (Achates.Talloc.ta_xstrdup ctx p) := by
+  refine .of_dups ?_
+  unfold Achates.Talloc.ta_xstrdup
+  split
+  · intro M a M' h
+    cases h
+    exact .inl rfl
+  · exact Dups.bind (Reads.cstr _) fun _ => Dups.ta_xstrndup _ _ _
+
+theorem News.bstrdup0 (f : Nat) (ctx : Achates.Ptr) (str : Achates.Agg) :
+    News (Stream.Misc.Bstr_h.bstrdup0 f ctx str) := by
+  unfold Stream.Misc.Bstr_h.bstrdup0
+  refine News.bind (by kin_run) fun p => News.then ?_
+  refine News.bind (by kin_run) fun _ => ?_
+  refine News.bind (by kin_run) fun _ => ?_
+  refine News.bind (by kin_run) fun _ => ?_
+  refine News.bind (by kin_run) fun _ => ?_
+  exact .of_dups (Dups.ta_xstrndup _ _ _)
+
+theorem News.bstrto0 (f : Nat) (ctx : Achates.Ptr) (str : Achates.Agg) :
+    News (Stream.Misc.Bstr_h.bstrto0 f ctx str) := by
+  unfold Stream.Misc.Bstr_h.bstrto0
+  refine News.bind (by kin_run) fun p => News.then ?_
+  refine News.bind (by kin_run) fun _ => ?_
+  refine News.bind (by kin_run) fun _ => ?_
+  refine News.ite ?_ ?_
+  · refine News.bind (by kin_run) fun _ => ?_
+    exact News.done (News.bstrdup0 _ _ _)
+  · exact News.done (News.xstrdup _ _)
+
+theorem News.mp_url_unescape (f : Nat) (ctx url : Achates.Ptr) :
+    News (Stream.Stream.Stream_c.mp_url_unescape f ctx url) := by
+  unfold Stream.Stream.Stream_c.mp_url_unescape
+  exact News.then (News.xstrdup _ _)
+
+/-! ## The parent of the C side's copies -/
+
+section
+variable {par : Option Nat} {k : Nat} {ctx : Achates.Ptr}
+
+theorem kin_xstrdup (hc : parentOf ctx = par) (p : Achates.Ptr) :
+    KeepsKin par k (Achates.Talloc.ta_xstrdup ctx p) := by
+  unfold Achates.Talloc.ta_xstrdup
+  split
+  · exact .pure _
+  · exact .bind (Reads.cstr _).keeps fun _ => .ta_xstrndup hc _ _
+
+theorem kin_bstrdup0 (f : Nat) (hc : parentOf ctx = par) (str : Achates.Agg) :
+    KeepsKin par k (Stream.Misc.Bstr_h.bstrdup0 f ctx str) := by
+  unfold Stream.Misc.Bstr_h.bstrdup0
+  refine .bind (by kin_run) fun p => .bind ?_ fun _ => .bind (by kin_run) fun _ => .pure _
+  refine .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => ?_
+  exact .ta_xstrndup hc _ _
+
+theorem kin_bstrto0 (f : Nat) (hc : parentOf ctx = par) (str : Achates.Agg) :
+    KeepsKin par k (Stream.Misc.Bstr_h.bstrto0 f ctx str) := by
+  unfold Stream.Misc.Bstr_h.bstrto0
+  refine .bind (by kin_run) fun p => .bind ?_ fun _ => .bind (by kin_run) fun _ => .pure _
+  refine .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => .ite ?_ ?_
+  · exact .bind (by kin_run) fun _ => .bind (kin_bstrdup0 f hc _) fun _ => .pure _
+  · exact .bind (kin_xstrdup hc _) fun _ => .pure _
+
+theorem kin_url_unescape (f : Nat) (hc : parentOf ctx = par) (url : Achates.Ptr) :
+    KeepsKin par k (Stream.Stream.Stream_c.mp_url_unescape f ctx url) := by
+  unfold Stream.Stream.Stream_c.mp_url_unescape
+  refine .bind (kin_xstrdup hc _) fun _ => .bind ?_ fun _ => .pure _
+  unfold Stream.Stream.Stream_c.mp_url_unescape_inplace Achates.Libc.strlen
+  exact .bind (.bind (Reads.cstr _).keeps fun _ => .pure _) fun _ => by kin_run
 
 end
 
