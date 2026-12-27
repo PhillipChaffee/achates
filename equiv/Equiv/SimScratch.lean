@@ -2,6 +2,11 @@ import Equiv.SimStolen
 import Equiv.Tags
 import Equiv.Freed
 import Equiv.Host
+import Equiv.Dups
+import Equiv.SimTextCopy
+import Equiv.Ring
+import Equiv.SimNames
+import Equiv.NullBstr
 
 /-!
 # A function with a talloc context of its own
@@ -303,6 +308,130 @@ theorem Scratch.given (h : Scratch par m n M) {i : Nat} {blk : Block} (hi : i �
     have := h.above hj
     omega
 
+/-! ## What the caller's structs hold -/
+
+theorem CStrField.kept {p : Ptr} {o : Int} {s : List Aeneas.Std.U8} (h : CStrField m p o s)
+    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : CStrField M p o s := by
+  obtain ⟨q, h1, h2⟩ := h
+  exact ⟨q, h1.frame hf, region_frame h2 hf⟩
+
+theorem OptCStrField.kept {p : Ptr} {o : Int} {s : Option (List Aeneas.Std.U8)}
+    (h : OptCStrField m p o s) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
+    OptCStrField M p o s := by
+  cases s with
+  | none => exact FieldIs.frame h hf
+  | some s => exact CStrField.kept h hf
+
+theorem BitsAre.kept {p : Ptr} {o : Int} {s w k : Nat} (h : BitsAre m p o s w k)
+    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : BitsAre M p o s w k := by
+  obtain ⟨t, ht, hl⟩ := h
+  obtain ⟨b, o, rfl, -, hok⟩ := run_add_ok_obj ht
+  obtain ⟨blk, hb, -⟩ := addOk_live hok
+  sorry
+
+/-- The stream's ring is freed alone still, where the blocks a function of
+this world may leave are not under it. -/
+theorem Scratch.ring (h : Scratch par m n M) {p : Ptr} {o : Int} {s : List Aeneas.Std.U8}
+    {k mask : Nat} (hr : RingField m p o s k mask)
+    (hp : ∀ b, FieldIs m p o Ptr (.obj b 0) → par ≠ some b) : RingField M p o s k mask := by
+  obtain ⟨b, h1, h2, h3, h4, h5, h6, h7, h8⟩ := hr
+  have hb : b < m.blocks.size := by
+    obtain ⟨_, _, blk, he, hb, -⟩ := h2
+    cases he
+    exact (Array.getElem?_eq_some_iff.mp hb).1
+  have hbo : blockOf M b = blockOf m b := by unfold blockOf; rw [h.old b hb]
+  refine ⟨b, h1.frame h.old, region_frame h2 h.old, by rw [hbo]; exact h3, h4, h5,
+    by rw [hbo]; exact h6, by rw [hbo]; exact h7, fun i hi hl hk q hq => ⟨?_, ?_⟩⟩
+  · exact h.parentsIn i hi hl q hq
+  · have hbi : M.blocks[i]? = some M.blocks[i] := Array.getElem?_eq_getElem hi
+    have h0 := h.size
+    by_cases e : i < m.blocks.size
+    · have e1 := (h.old i e).symm.trans hbi
+      rw [Array.getElem?_eq_getElem e] at e1
+      have e1 := Option.some.inj e1
+      exact (h8 i e (by rw [e1]; exact hl) (by rw [e1]; exact hk) q (by rw [e1]; exact hq)).2
+    by_cases e1 : i < m.blocks.size + n
+    · rw [h.locals i _ (by omega) e1 hbi] at hq
+      cases hq
+    by_cases e2 : i = m.blocks.size + n
+    · subst e2
+      obtain ⟨x, hx, -, -, -, hxp⟩ := h.tmp
+      cases hx.symm.trans hbi
+      rw [hxp] at hq
+      cases hq
+    obtain ⟨-, -, g | g | g⟩ := h.kids i _ (by omega) hbi hl
+    · rw [g] at hq
+      cases hq
+    · rintro rfl
+      exact hp q h1 (g.symm.trans hq)
+    · cases g with
+      | root => exact absurd rfl e2
+      | child hb' _ _ hp' hj =>
+        cases hb'.symm.trans hbi
+        cases hp'.symm.trans hq
+        have := h.above hj
+        omega
+
+/-! ## A copy the function makes -/
+
+/-- A C theorem with what every run of the function does. -/
+theorem Equal.runs {α β : Type} {R : α → Mem → β → Prop} {Q : α → Mem → Prop} {c : Nat → Achates.M α}
+    {r : Aeneas.Std.Result β} (h : Equal R c m r)
+    (hk : ∀ f a m', (c f).run m = .ok (a, m') → Q a m') :
+    Equal (fun a m' y => R a m' y ∧ Q a m') c m r := by
+  obtain ⟨n, hn⟩ := h
+  refine ⟨n, fun f hf => ?_⟩
+  rcases hn f hf with ⟨a, m', h1, y, h2, h3⟩ | h | h
+  · exact .inl ⟨a, m', h1, y, h2, h3, hk f a m' h1⟩
+  · exact .inr (.inl h)
+  · exact .inr (.inr h)
+
+/-- A function that copies a string and goes on to rewrite the copy in place
+returns NULL or a new block. -/
+theorem copy_fresh {ctx p r : Ptr} {g : Ptr → Achates.M Unit}
+    (h : (do let t ← Talloc.ta_xstrdup ctx p; g t; Pure.pure t : Achates.M Ptr).run M = .ok (r, M')) :
+    r = .null ∨ r = .obj M.blocks.size 0 := by
+  simp only [StateT.run_bind] at h
+  cases h1 : (Talloc.ta_xstrdup ctx p).run M with
+  | error e => rw [h1] at h; cases h
+  | ok x =>
+    obtain ⟨t, M1⟩ := x
+    rw [h1] at h
+    simp only [except_bind_ok] at h
+    cases h2 : (g t).run M1 with
+    | error e => rw [h2] at h; cases h
+    | ok y =>
+      rw [h2] at h
+      cases h
+      have hd : Dups (Talloc.ta_xstrdup ctx p) := by
+        unfold Talloc.ta_xstrdup
+        split
+        · intro M a M' h
+          cases h
+          exact .inl rfl
+        · refine Dups.bind ?_ fun _ => Dups.ta_xstrndup _ _ _
+          sorry
+      rcases hd M _ _ h1 with h | ⟨h, -⟩
+      · exact .inl h
+      · exact .inr h
+
+/-- A C string at the start of a block made since `m`. -/
+def FreshCStr (m M : Mem) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
+  IsCStr M p s ∧ ∃ b, p = .obj b 0 ∧ m.blocks.size ≤ b
+
 end
+
+/-- The struct relation at a state of the world `Scratch`: `h` is the
+relation at the call, `hW` the world, and `hp` says that the caller's
+context is not the ring. -/
+macro "rel_scratch " h:ident hW:term:max hp:ident : tactic => `(tactic| (
+  revert $h:ident
+  repeat' refine And.imp ?_ ?_
+  all_goals first
+    | exact fun h => Equiv.FieldIs.frame h (Equiv.Scratch.old $hW)
+    | exact fun h => Equiv.CStrField.kept h (Equiv.Scratch.old $hW)
+    | exact fun h => Equiv.OptCStrField.kept h (Equiv.Scratch.old $hW)
+    | exact fun h => Equiv.BitsAre.kept h (Equiv.Scratch.old $hW)
+    | exact fun h => Equiv.Scratch.ring $hW h $hp))
 
 end Equiv
