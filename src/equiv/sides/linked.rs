@@ -69,14 +69,26 @@ fn over_here(p: &Proof, misc: &str) -> Option<(String, String)> {
     let root = p.rust.split('.').next()?;
     let here = |s: &str| {
         s.replace(&format!("{root}."), "\u{0}")
-            .replace(&format!("{}\u{0}", misc.strip_suffix(root).unwrap_or_default()), "\u{0}")
+            .replace(
+                &format!("{}\u{0}", misc.strip_suffix(root).unwrap_or_default()),
+                "\u{0}",
+            )
             .replace('\u{0}', &format!("{misc}."))
     };
     let name = short_name(&p.theorem);
     let hoisted = |l: &str| {
         let (h, of) = l.split_once(" := @")?;
-        let (_, after) = p.text.split_once(&format!("\ntheorem {} ", of.strip_prefix(&format!("{}.", p.theorem.strip_suffix(name)?.trim_end_matches('.')))?))?;
-        let (binders, statement) = after.split_once(" := by\n")?.0.split_once(" : Equiv.Equal ")?;
+        let (_, after) = p.text.split_once(&format!(
+            "\ntheorem {} ",
+            of.strip_prefix(&format!(
+                "{}.",
+                p.theorem.strip_suffix(name)?.trim_end_matches('.')
+            ))?
+        ))?;
+        let (binders, statement) = after
+            .split_once(" := by\n")?
+            .0
+            .split_once(" : Equiv.Equal ")?;
         Some(format!(
             "{h} : ∀ {}, Equiv.Equal {} := by\n  with_unfolding_all exact @{of}",
             here(binders),

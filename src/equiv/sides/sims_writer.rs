@@ -299,11 +299,17 @@ impl Sides {
             };
             let goal = self.emitted.get(name).and_then(|e| self.pair(e).1);
             let Some((g, _)) = goal else { continue };
-            let module = self.proved.get(&g.name).and_then(|_| self.proved_module(&g));
+            let module = self
+                .proved
+                .get(&g.name)
+                .and_then(|_| self.proved_module(&g));
             let Some(module) = module else {
                 // Its proof, made again here, may name its own callees'.
-                h.imports
-                    .extend(g.imports.into_iter().filter(|m| self.proved_name(m).is_some()));
+                h.imports.extend(
+                    g.imports
+                        .into_iter()
+                        .filter(|m| self.proved_name(m).is_some()),
+                );
                 continue;
             };
             // One that takes contracts or linked functions of its own has no

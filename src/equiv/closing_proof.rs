@@ -388,12 +388,7 @@ impl Steps {
         } else {
             ["inst", "h_free"]
         };
-        let mut out = format!(
-            "H {}{} {}",
-            world[0],
-            self.closing.takes_args(),
-            world[1]
-        );
+        let mut out = format!("H {}{} {}", world[0], self.closing.takes_args(), world[1]);
         for n in self.world.iter().filter_map(|g| chain::bound(g)) {
             out.push(' ');
             out.push_str(n);

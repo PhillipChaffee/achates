@@ -28,6 +28,7 @@ pub(super) const APPLY: Whole = Whole {
     modules: &[CIPHER, STEPS],
     structs: false,
     adjacency: false,
+    named_only: false,
     shape: "struct pointer, writable bytes and scalar arguments, no result, bytes given back",
     preconditions: &[
         "the struct's `aes` is the state that `av_aes_init` made of the port's key (`ciphers`), and \
@@ -74,6 +75,7 @@ pub(super) const PARSE_URL: Whole = Whole {
     modules: &[CIPHER, KEPT, PORT, LITERALS, NEW_BLOCK, OR_NULL, FILLED],
     structs: false,
     adjacency: false,
+    named_only: false,
     shape: "struct pointer and the outside world, scalar result, struct given back",
     preconditions: &[
         "the `struct stream` is a talloc allocation on `stream_aes_ctr.c`'s backend, with its \

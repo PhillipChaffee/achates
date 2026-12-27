@@ -24,6 +24,7 @@ pub(super) const READ_ICY: Whole = Whole {
     modules: &[TEXTS, PORT, LITERALS],
     structs: false,
     adjacency: true,
+    named_only: false,
     shape: "struct pointer and the outside world, a new struct or NULL returned, struct given back",
     preconditions: &[
         "the stream's `priv` is the `AVIOContext` that the port's handle names, `global` is what \
@@ -60,6 +61,7 @@ pub(super) const CONTROL: Whole = Whole {
     modules: &[AVIO, ASKED, TEXTS, COMMANDS],
     structs: true,
     adjacency: true,
+    named_only: false,
     shape: "struct pointer, a command and what its argument points to, and the outside world, \
             scalar result, struct and argument given back",
     preconditions: &[

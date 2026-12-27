@@ -1441,19 +1441,18 @@
       "axioms": "'Equiv.StreamGen.stream_lavf_seek' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_memory_open2": {
-      "key": "10a90484d25da1312e9c777f4781c1b3fea69591c5fabaf58cdad47d48f7a72c",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "cc46630bad2d63b856df7199371f125cd67957d0794f1993a5602fe74c8bfa54",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 998531,
-          "seconds": 64.8,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\nh_args_not_concat :\n  ∀ (x : Aeneas.Std.alloc.vec.Vec rmpv_stream.stream_h.Stream),\n    v_args.special_arg ≠ rmpv_stream.backend.SpecialArg.Concat x\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 561122,
+          "seconds": 40.9,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.StreamGen.stream_memory_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_peek": {
       "key": "8508553d3b8b328a9270e2b900862cc10c1813f5490611d8cfa3a2fdb976df10",

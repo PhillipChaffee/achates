@@ -424,7 +424,7 @@ fn port(rust: &str, r_defs: &BTreeMap<String, Def>) -> Result<String, String> {
 /// A callee's theorem as a `have`, with where its view lies in the `bstr`
 /// it was given (`Equiv.TailAt`, [`views::tail_have`]): a pass measures
 /// the bytes left by it.
-fn with_tail(have: &str) -> String {
+pub(super) fn with_tail(have: &str) -> String {
     let mut lines = have.lines();
     let first = lines.next().unwrap_or_default();
     let mut out = views::tail_have(first).unwrap_or_else(|| first.to_owned());

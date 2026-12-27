@@ -17,6 +17,7 @@ pub(super) const WRITE: Whole = Whole {
     modules: &[AVIO, STEPS],
     structs: true,
     adjacency: false,
+    named_only: false,
     shape: "struct pointer, read-only bytes and scalar arguments and the outside world, scalar \
             result, struct given back",
     preconditions: &[

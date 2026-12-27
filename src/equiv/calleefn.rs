@@ -71,11 +71,7 @@ pub(crate) const CALLEE_FNS: &[CalleeFn] = &[
 /// The index in [`CALLEE_FNS`] of the C callee `c`, if it is one that a
 /// theorem takes, which with `net` is written out whole.
 pub(crate) fn find(c: &str, net: bool) -> Option<usize> {
-    let with = |whole: bool| {
-        CALLEE_FNS
-            .iter()
-            .position(|w| w.c == c && w.whole == whole)
-    };
+    let with = |whole: bool| CALLEE_FNS.iter().position(|w| w.c == c && w.whole == whole);
     with(net).or_else(|| with(false))
 }
 

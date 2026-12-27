@@ -926,7 +926,7 @@ impl Sides {
     /// theorem gives its binders the same values, `given`. With
     /// `adjacency`, the caller takes the layout's answers, and so may the
     /// callee.
-    fn callee(&self, n: &str, adjacency: bool, given: &[String]) -> Option<Summary> {
+    pub(super) fn callee(&self, n: &str, adjacency: bool, given: &[String]) -> Option<Summary> {
         self.summary(n, adjacency)
             .or_else(|| self.linked_summary_of(n, adjacency))
             .or_else(|| self.given_summary(n, adjacency, given))

@@ -24,6 +24,7 @@ pub(super) const GET: Whole = Whole {
     modules: &[MEMBERS],
     structs: false,
     adjacency: true,
+    named_only: false,
     shape: "two struct pointers and the outside world, a new struct or NULL returned, struct given \
             back",
     preconditions: &[
@@ -60,6 +61,7 @@ pub(super) const PARSE: Whole = Whole {
     modules: &[STEPS, PORT, PAIR, CONVERTED, LITERALS],
     structs: false,
     adjacency: true,
+    named_only: false,
     shape: "struct pointer and two bstr arguments and the outside world, a new struct or NULL \
             returned",
     preconditions: &[

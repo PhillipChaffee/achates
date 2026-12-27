@@ -27,6 +27,7 @@ pub(super) const SET: Whole = Whole {
     modules: &[MAP, STEPS],
     structs: false,
     adjacency: false,
+    named_only: false,
     shape: "struct pointer and two bstr arguments, no result, struct given back",
     preconditions: &[
         "the struct is a talloc allocation of its own whose `keys` and `values` are NULL or \

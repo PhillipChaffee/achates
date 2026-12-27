@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Def, Linked, Reached, Row, Sides, cache, calls, links, sha256, sims, fill};
+use super::{Def, Linked, Reached, Row, Sides, cache, calls, fill, links, sha256, sims};
 use crate::equiv::blocks;
 use crate::equiv::calls::Summary;
 use crate::equiv::prove::Goal;
@@ -23,6 +23,7 @@ mod ctr;
 mod icy;
 mod lavf;
 mod meta;
+mod open;
 mod tags;
 
 /// One such goal.
@@ -40,6 +41,9 @@ pub(super) struct Whole {
     structs: bool,
     /// The C side may compare two pointers, which the layout may answer.
     adjacency: bool,
+    /// The library has its own theorems of functions the C side calls: only
+    /// the callees' theorems the text names are made.
+    named_only: bool,
     /// What the row says of the arguments and the result.
     shape: &'static str,
     /// What the theorem asks of its arguments, in words.
@@ -50,7 +54,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 10] = [
+const WHOLES: [Whole; 11] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
@@ -60,6 +64,7 @@ const WHOLES: [Whole; 10] = [
     lavf::READ_ICY,
     meta::GET,
     meta::PARSE,
+    open::MEMORY,
     tags::SET,
 ];
 
@@ -70,7 +75,9 @@ const WHOLES: [Whole; 10] = [
 /// `@S0@`, `@S1@` .. the theorems of the functions the C side calls, in
 /// the order of their first call, `@U0@`, `@U1@` .. the definitions those
 /// theorems' own proofs unfold, `@B0@`, `@B1@` .. the same with the block
-/// of the view each returns ([`blocks::with_block`]), and `@E0@`, `@E1@` .. those of the
+/// of the view each returns ([`blocks::with_block`]), `@S0.0@` .. those of
+/// the functions the first of them calls, `@V0.0@` .. the same with where the
+/// view each returns lies in the one it is given ([`fill::with_tail`]), and `@E0@`, `@E1@` .. those of the
 /// functions of the first selection it calls, in that order too, and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
 /// first use.
@@ -124,11 +131,7 @@ const RULES_MODULE: (&str, &str) = ("Equiv.OwnRules", "Equiv/OwnRules.lean");
 fn own_rules(mut h: Summary, modules: &[(&str, &str)]) -> Summary {
     let names: Vec<&str> = modules.iter().map(|(m, _)| *m).collect();
     let script: Vec<String> = h.tactic.lines().map(|l| format!("  {l}")).collect();
-    h.tactic = format!(
-        "own_rules [{}] =>\n{}",
-        names.join(", "),
-        script.join("\n")
-    );
+    h.tactic = format!("own_rules [{}] =>\n{}", names.join(", "), script.join("\n"));
     h.imports.push(RULES_MODULE.0.to_owned());
     h
 }
@@ -181,7 +184,12 @@ impl Sides {
         let mut called: Vec<(usize, &String)> = Vec::new();
         for n in &linked.emitted {
             let short = n.rsplit('.').next().unwrap_or(n);
-            called.extend(c_def.body.find(&format!("Ext.{short}.call ")).map(|i| (i, n)));
+            called.extend(
+                c_def
+                    .body
+                    .find(&format!("Ext.{short}.call "))
+                    .map(|i| (i, n)),
+            );
         }
         called.sort_unstable();
         let summary = |n: &String| {
@@ -194,15 +202,27 @@ impl Sides {
             .collect()
     }
 
-    fn write_whole(
-        &self,
-        w: &Whole,
-        thm: &str,
-        (c_def, r_def): (&Def, &Def),
-        reached: &Reached,
-        linked: &Linked,
-        row: &mut Row,
-    ) -> Result<(Goal, Reach), String> {
+    /// The files of the library's modules `named` and of all they import,
+    /// those of the selection's own library too.
+    fn library_files(&self, named: &[String]) -> Vec<std::path::PathBuf> {
+        let ((dir, lib), own) = (self.project.library(), self.project.proved_lib());
+        let mut files = Vec::new();
+        let mut roots = named.to_vec();
+        if own != lib {
+            files = cache::imported(&self.project.out.join(&own), &own, named).unwrap_or_default();
+            for file in &files {
+                let text = crate::fsx::read_to_string(file).unwrap_or_default();
+                let imports = text.lines().filter_map(|l| l.strip_prefix("import "));
+                roots.extend(imports.map(|m| m.trim().to_owned()));
+            }
+        }
+        files.extend(cache::imported(&dir, lib, &roots).unwrap_or_default());
+        files
+    }
+
+    /// The theorems of all the functions `c_def` calls, and of those their
+    /// proofs rest on.
+    fn all_steps(&self, w: &Whole, c_def: &Def, linked: &Linked) -> Vec<Summary> {
         let mut summaries = self.imported_steps(c_def, w.adjacency);
         // A callee with instance arguments of its own, where the function's
         // are given the same definitions.
@@ -218,6 +238,54 @@ impl Sides {
             .flat_map(|h| self.emitted.keys().filter(|n| h.is_of(n)).cloned())
             .collect();
         self.named_by_module(&deeper, w.adjacency, &mut summaries);
+        summaries
+    }
+
+    /// The theorems of the functions `c_def` calls, and of those they call,
+    /// that the text of `w` names ([`Marks`]): of the first, as their own
+    /// theorems state them.
+    fn named_steps(&self, w: &Whole, c_def: &Def, linked: &Linked) -> Vec<Summary> {
+        let named = |marks: &[String]| marks.iter().any(|m| w.tactic.contains(m));
+        let mut summaries = Vec::new();
+        for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
+            if named(&[format!("@S{i}@"), format!("@B{i}@")]) {
+                summaries.extend(self.callee(n, w.adjacency, &linked.emitted));
+            }
+            if !named(&[format!("@S{i}."), format!("@V{i}.")]) {
+                continue;
+            }
+            let Some(d) = self.c_defs.get(n) else {
+                continue;
+            };
+            let steps = self.imported_steps(d, w.adjacency);
+            for (j, n) in calls::callees(d, &self.c_defs).iter().enumerate() {
+                let h = steps.iter().find(|h| h.is_of(n));
+                if named(&[format!("@V{i}.{j}@")]) {
+                    summaries.extend(h.map(blocks::with_block));
+                } else if named(&[format!("@S{i}.{j}@")]) {
+                    summaries.extend(h.cloned());
+                }
+            }
+        }
+        self.by_module(c_def, w.adjacency, &mut summaries);
+        summaries
+    }
+
+    fn write_whole(
+        &self,
+        w: &Whole,
+        thm: &str,
+        (c_def, r_def): (&Def, &Def),
+        reached: &Reached,
+        linked: &Linked,
+        row: &mut Row,
+    ) -> Result<(Goal, Reach), String> {
+        let callees = calls::callees(c_def, &self.c_defs);
+        let mut summaries = if w.named_only {
+            self.named_steps(w, c_def, linked)
+        } else {
+            self.all_steps(w, c_def, linked)
+        };
         let mut marks = vec![
             ("C".to_owned(), c_def.name.clone()),
             ("R".to_owned(), r_def.name.clone()),
@@ -225,20 +293,26 @@ impl Sides {
             ("RR".to_owned(), self.project.r_root.clone()),
             ("NS".to_owned(), self.project.namespace()),
         ];
-        let callees = calls::callees(c_def, &self.c_defs);
         // The theorem of a copied string says which block the copy is in.
         if w.modules.iter().any(|(m, _)| *m == NEW_BLOCK_MODULE) {
             for n in &callees {
                 let own = self.summary(n, false);
                 if let Some(new) = own.and_then(|h| tree_map_add::with_new_block(&h)) {
-                    summaries.iter_mut().filter(|h| h.is_of(n)).for_each(|h| *h = new.clone());
+                    summaries
+                        .iter_mut()
+                        .filter(|h| h.is_of(n))
+                        .for_each(|h| *h = new.clone());
                 }
             }
         }
         // The script of a loop that fills an allocation, or of a callee that
         // writes a view through a pointer, stands here with the steps it was
         // made with.
-        let own = |h: &Summary| ["\nfill_start", "\nslot_run"].iter().any(|s| h.tactic.contains(s));
+        let own = |h: &Summary| {
+            ["\nfill_start", "\nslot_run"]
+                .iter()
+                .any(|s| h.tactic.contains(s))
+        };
         let others: Vec<(&str, &str)> = w
             .modules
             .iter()
@@ -260,6 +334,8 @@ impl Sides {
         }
         let contracts = linked.host.iter().chain(&linked.libc);
         marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));
+        let under = |d: &Def| calls::callees(d, &self.c_defs);
+        let mut tails = Vec::new();
         for (i, n) in callees.iter().enumerate() {
             if let Some(h) = summaries.iter_mut().find(|h| h.is_of(n)) {
                 if w.tactic.contains(&format!("@B{i}@")) {
@@ -269,16 +345,33 @@ impl Sides {
                 marks.push((format!("U{i}"), h.unfold.join(", ")));
                 marks.push((format!("B{i}"), format!("h_{}", h.name)));
             }
+            for (j, n) in self.c_defs.get(n).into_iter().flat_map(&under).enumerate() {
+                if let Some(h) = summaries.iter().find(|h| h.is_of(&n)) {
+                    marks.push((format!("S{i}.{j}"), format!("h_{}", h.name)));
+                    marks.push((format!("V{i}.{j}"), format!("h_{}", h.name)));
+                    if w.tactic.contains(&format!("@V{i}.{j}@")) {
+                        tails.push(h.name.clone());
+                    }
+                }
+            }
         }
         if w.tactic.contains("@E0@") {
-            for (i, h) in self.first_selections(c_def, linked)?.into_iter().enumerate() {
+            for (i, h) in self
+                .first_selections(c_def, linked)?
+                .into_iter()
+                .enumerate()
+            {
                 marks.push((format!("E{i}"), format!("h_{}", h.name)));
                 summaries.push(own_rules(h, w.modules));
             }
         }
         let marks = Marks(marks);
         let tactic = marks.fill(w.tactic)?;
-        let haves: String = summaries.iter().map(|h| h.have(&[])).collect();
+        let have = |h: &Summary| match h.have(&[]) {
+            text if tails.contains(&h.name) => fill::with_tail(&text),
+            text => text,
+        };
+        let haves: String = summaries.iter().map(have).collect();
         let text = format!(
             "/-- `{}` and `{}`. Shape: {}. -/\ntheorem {thm} {} := by\n  TACTIC\n",
             c_def.name,
@@ -291,8 +384,7 @@ impl Sides {
             self.add_host(&reached.c, linked, &mut imports, &mut sources);
         }
         let named: Vec<String> = w.modules.iter().map(|(m, _)| (*m).to_owned()).collect();
-        let (dir, lib) = self.project.library();
-        for file in cache::imported(&dir, lib, &named).unwrap_or_default() {
+        for file in self.library_files(&named) {
             let text = crate::fsx::read_to_string(&file).unwrap_or_default();
             sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
         }
