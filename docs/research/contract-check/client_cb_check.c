@@ -34,10 +34,10 @@
      ./client_cb_check
    It prints, with mpv's build of formal/.mpv on x86-64:
      layout: mpv_stream_cb_info 48 (cookie 0, read_fn 8, seek_fn 16, size_fn 24, close_fn 32, cancel_fn 40), struct priv info 0, struct stream priv 80
-     client: 24 checks, 0 differ
+     client: 25 checks, 0 differ
    and exits 0. Built with -DPLANT, the contracts' claims change in two
    places, read_fn at byte 16 and the cookie of close_fn the pointer at
-   byte 8: two planted bugs, 2 of the 24 differ, and it exits 1. */
+   byte 8: two planted bugs, 2 of the 25 differ, and it exits 1. */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -202,6 +202,9 @@ int main(void) {
             around = false;
     expect(around, "no byte around the buffer written");
 
+    cl.read_ret = -1;
+    expect(s->fill_buffer(s, buf + 8, 16) == -1, "an error of read_fn is fill_buffer's");
+
     /* seekFn: the client's seek_fn with the cookie and the offset. */
     cl.seek_ret = 77;
     int ok = s->seek(s, 77);
@@ -228,7 +231,7 @@ int main(void) {
     free_stream(s);
     expect(cl.closes == 1, "free_stream calls close_fn once");
     expect(cl.close_cookie == close_cookie, "close_fn gets the cookie");
-    expect(cl.reads == 1 && cl.seeks == 3 && cl.sizes == 2, "no other call of the client");
+    expect(cl.reads == 2 && cl.seeks == 3 && cl.sizes == 2, "no other call of the client");
 
     mpv_terminate_destroy(h);
     printf("client: %d checks, %d differ\n", checks, differ);

@@ -76,7 +76,7 @@ through a pointer of its caller's, `mp_append_escaped_string`, whose
 loop is in a C function without a port, and `mp_match_lang`, which keeps
 the parts of a string in a talloc array of its own and has a loop in a
 loop ("Status after the escape2 round"), and `json.c`'s five writers
-and its reader (the json round, "Status now"): `write_json_str`,
+and its reader ("Status after the json round"): `write_json_str`,
 `json_append`, a function that calls itself on a tree, and
 `json_append_str`, `json_write` and `json_write_pretty`, which append to
 a C string behind a `char **`; and `read_id`, `read_str`, and `read_sub`
@@ -119,7 +119,9 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 92 of 121 (report, "Status after the urls round": the
+`equiv/stream/`) 116 of 121 (report, "Status now": the ring round proves
+the ring buffer and the reads and seeks built on it, 24 functions, by the
+blocks a stream owns; "Status after the urls round": the
 urls round proves the functions about strings, URLs and lists of names
 but `mp_parse_content_disposition`, by templates of the step logic;
 "Status after the escape2 round": the escape2 round
@@ -169,20 +171,8 @@ round"). A statement whose C side logs through a stream takes that
 the stream's `log` holds a pointer (`Handle_stream_log`; report,
 "Status after the reads round"); without it the statements of
 `stream_resize_buffer`, `stream_drop_buffers` and
-`stream_rebase_position` were false. The last two are proved at the
-struct tier, which reads after a call of the world and steps a ring's
-replacement (report, "Status after the second ring round");
-`stream_resize_buffer` is not (where it stops, the same section).
-18 of the 38 open ones are still false as stated: the backends'
-`fill_buffer` take a buffer of defined bytes (the world's `read` and
-`avio_read_partial` no longer do), the port takes the ring out of
-the stream while a backend fills it, the wrapping backends' inner
-streams have no relation, and their `s_close` frees a stream.
-Most of the others need a step no tier has yet: a loop at the
-struct or the allocation tier, or facts carried across a call of the
-outside world that writes the caller's memory (`stream_cb.c`'s
-`fill_buffer`, across the client's `read_fn`), and `ring_copy` passes the simplifier's step
-cap (`docs/equiv-report.md`, "Why each open theorem is open"). Callees a C function
+`stream_rebase_position` were false. All three are proved by the ring
+round's templates. Callees a C function
 takes as parameters get their emitted definitions or a contract
 ("Callees taken as parameters" there). The port reaches the world outside
 `stream/` through the trait `Host` (rmpv 20f5e7b); a theorem that takes
@@ -1358,7 +1348,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - A search prints the sum of the heartbeats of a theorem's file. The
     setters' files prove four callees first, and print a sum past
     3,000,000 with each proof under its own budget.
-- `json.c` is proved (report, "Status now"). What to use again:
+- `json.c` is proved (report, "Status after the json round"). What to use again:
   - For a function that writes a tree: `Equiv.memWithout`
     (`Equiv/TreeOutside.lean`), the tree is in no block that the call
     writes, and `Equiv/SimWriteTree.lean`, the induction over its depth
@@ -1636,9 +1626,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     (`Equiv/AllocStruct.lean`): `mp_icy_new` is proved.
   - Other shapes (`stream/`): a C string that may be NULL against
     `Option<&[u8]>` has a relation (`src/equiv/optstr.rs`,
-    `Equiv.OptCStr`; `mp_url_escape`, proved). `stream_read_complete` is stated since the outputs
-    round, and open: a loop that grows the buffer and calls
-    `stream_read`.
+    `Equiv.OptCStr`; `mp_url_escape`, proved). `stream_read_complete` is proved since the ring
+    round (`StreamEquiv/TreeGather.lean`).
 - Writes through a pointer: the struct tier has steps for stores
   (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`,
   `bs_fill_buffer` is proved); the two in-place C string functions need
@@ -1649,23 +1638,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   the writes.
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
-- `ring_copy` is open, and its try passes 3 GB (report, "Status after
-  the reads round").
-  Its statement does not take `Rebuffered`, so it does not import
-  `Equiv/RingSteps.lean`, and its closer at a split is the struct
-  tier's, on every fact. A scratch run alone with 4M and the ring
-  theorems' closer in its place (the facts near the condition) passes
-  3 GB too, after 244 s, at about 3.12M heartbeats. Its splits tried 58
-  refutations, and 46 refuted nothing (2.26M heartbeats in all, up to
-  160,454 each): most of those branches can hold, so no refutation
-  closes them. The memory passes 3 GB inside one `bv_close`, on the
-  false branch where the lengths the second `copy_from_slice` compares
-  differ. A heartbeat counts allocations, so `hb_guard`'s budget does
-  not bound the memory. Next: try only a branch where a side fails,
-  and refute the lengths of a `List.slice` in `Nat` before `bv_close`.
-  The third ring round did that in scratch runs: the memory stays under
-  1.9 GB, but the heartbeats pass the tier's 4M (report, "Status after the third ring round",
-  and the ring list in "Open" below).
+- The struct tier's tries at `ring_copy`, for whoever tunes that tier
+  again; the function is proved without it (report, "Status now").
   The read and seek round
   measured the rest of this item. With `simp`'s cache kept, its try
   passed 3 GB after 143 s and the watchdog stopped it ("Traps met");
@@ -1731,50 +1705,36 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     parts of at most 8 (`Strings/Part<k>.lean`): each proof keeps its run
     of `init` in memory until its module is written, and one module of
     `misc/`'s 79 passes 3 GB.
-  - `ring_copy`: the branch that passes 3 GB is cheap at the level of
-    numbers, and with a `split_refute` that keeps `bv_close` out of the
-    loop the loop ends at about 3.16M heartbeats and 1.9 GB at most. The
-    21 `False` goals it leaves need `RingAt.access_facts` (the ring's
-    numbers from each defined access to it) and then `bv_close`: 13 of
-    them cost about 0.76M, and the 8 checks of the second copy are not
-    refuted. That is over the struct tier's 4M before the `Region`
-    goals (report, "Status after the third ring round"). Next: a step that takes one copy
-    within a ring as one `memcpy` against one `copy_from_slice`, so that
-    the loop does not split on each of the port's checks. The split
-    policy is not in the library, so the search's try still passes 3 GB.
-  - `stream_resize_buffer`: the asserts have their step; `ring_copy`'s
-    body inline with any keep is left. The search's try runs out of
-    heartbeats at `whnf` (297 s). A scratch run passed 3 GB after 705 s.
-  - `stream_seek_unbuffered` and `stream_read_unbuffered`: their files
-    import the 9 backends' modules now, and neither try passes 3 GB.
-    Both run out of the struct tier's 4M heartbeats at `whnf` (204 s and
-    252 s). With `stream_drop_buffers` as a step (the second search),
-    `stream_seek_unbuffered`'s try passes 3 GB after 162 s. Next: a
-    profile of one try, to see where the loop's heartbeats go, before
-    another step.
-  - The read family (`stream_read_more` and the 9 that reach it) is
-    false for reasons 3 and 8 of the read and seek round. Reason 3: the
-    world's `read` and `avio_read_partial` now take writable bytes and
-    give `ReadInto`, which
-    `docs/research/contract-check/read_prefix_check.c` checks. But
-    `host_call` has no premise for `Writable` (`premiseAt?` proves only
-    a literal's bytes and the variadic arguments), and each backend's
-    `fill_buffer` statement still takes `Region m buf s`. Reason 8:
-    `stream_read_more` hands `stream_read_unbuffered` a pointer into the
-    stream's own ring, and the port takes the ring out of the stream
-    (`core::mem::replace`) to lend a slice of it. The callee's
-    `Rel_stream` is false at the port's call (its stream has an empty
-    `buffer`), and a port that kept the ring would make `Apart_stream`
-    false instead (the buffer is in the ring). So no change of the port
-    alone makes the statements true. What does: a relation of a stream
-    without its ring, which `stream_read_unbuffered` and each backend's
-    `fill_buffer` take, with `UnchangedIn` giving the ring's other
-    bytes back to `stream_read_more` (report, "Status after the third ring round").
-  - The wrapping backends' `seek`, `fill_buffer` and `s_close`: a
-    relation of the inner streams beyond the chain's `get_size`, a frame
-    that names an inner stream's ring as one the call may replace, and,
-    for `s_close`, a frame in which a stream and the blocks under it
-    die.
+  - The ring, the reads and the seeks are proved by the blocks a stream
+    owns (`src/equiv/owned.rs`, `src/equiv/sides/owned.rs`,
+    `StreamEquiv/Tree*.lean`; report, "Status now"). What is left there,
+    in the order it pays:
+    - One theorem that closes the contracts of the backends' functions
+      (`AllFill`, `AllSeek`, `AllSize`, `AllWrite`) by induction over the
+      depth of a stream. The wrapping backends' theorems have the form
+      it needs. The backends that wrap none need theirs by blocks:
+      `stream_bstr.c`'s three functions, the `seek` and `get_size` of
+      `stream_file.c`, `stream_lavf.c` and `stream_cb.c`, `get_size` of
+      the three wrappers, and `write_buffer` of `stream_file.c` and
+      `stream_lavf.c`. `Shape::Steps` and `Shape::Leaf` should take most
+      of them once `find_shape` lets them.
+    - `stream_aes_ctr.c`'s `fill_buffer`: a contract for libavutil's AES.
+    - The calls the theorems leave out: `stream_peek` for more than 2^24
+      bytes (`demux_lavf.c`'s read ahead), and `stream_read_complete` of
+      64 MiB or more. Both are the C model's limit on one allocation
+      (`Mem.allocLimit`).
+  - Two library modules that no proof imports together may declare the
+    same name, and each theorem still checks. Only `lake build Equiv
+    StreamEquiv` finds it, at the module that imports every proof
+    (`StreamEquiv/Proved.lean`). This round had four such names. Build
+    the roots after each merge, before the full search.
+  - For a function that takes a `struct stream` and is no read or seek:
+    take `Tree` (or `Bare`) and `KeptIn`. The members `open` and
+    `control` write are in `FixedAt`, for which there is no step yet. A
+    backend's `priv` is opened by `Loose.file`, `Loose.cb`,
+    `Loose.lavf`, `Loose.slice` and `Loose.aes`.
+  - The closing functions of the wrapping backends (`s_close`) are proved
+    since the handles round.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
   - 22 new `stream/` theorems stop at the struct tier
@@ -1841,34 +1801,14 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - Callees in a cycle through a function pointer: the cycle of
     `get_size` is closed by one induction over the chain of streams
     (`src/equiv/chain.rs`; report, "A stream that wraps another"). The
-    cycles of `fill_buffer`, `seek` and `close` keep their contracts.
-    Their wrapping functions are false as stated: nothing relates the
-    inner stream but the chain's `get_size`, and `s_close` frees it
-    (`free_stream`). A call of the inner stream may replace its ring
-    (`stream_resize_buffer`, `docs/research/struct-check/resize_check.c`),
-    and `Rebuffered` names only the ring of the stream the theorem takes
-    (the ring, above). The chain then closes each cycle the same way,
-    once a dispatcher of that member (`stream_read_unbuffered`,
-    `stream_seek_unbuffered`) is proved.
+    cycle of `close` is closed too (the handles round). The cycles of
+    `fill_buffer` and `seek` keep their contracts: their functions are
+    proved by blocks, and one induction over the depth would close them
+    (above).
 - The outside world (report, "The outside world"). What is left:
   - `stream_file.c`'s `get_size` is proved with the steps of
     `Equiv/Locals.lean` (report, "Locals handed to the world").
-    `stream_lavf.c`'s `fill_buffer` stops at its call of
-    `avio_read_partial` since the reads round: the contract takes the
-    bytes at the pointer writable, and the statement gives them only as
-    a `Region`, which does not say so (report, "Status after the reads
-    round", reason 3).
-    Past the call it needs another carry: `avio_read_partial`
-    writes into the caller's buffer, a region of the caller's own memory,
-    so a fact about the stream crosses the call only where its bytes are
-    apart from the buffer (`Apart_stream`). `local_carry` takes only a call
-    that writes in blocks made after the caller's (`Kept`). This one needs,
-    for each form the tier keeps (`FieldIs`, `BitsAre`, a region, ...), a
-    lemma that carries it across `UnchangedIn m m' rs` given its bytes
-    apart from each region of `rs`, and the apartness of each member's
-    bytes from `Apart_stream` (`ApartAt s 224 buffer len` covers the
-    struct's own members). The C side reads nothing after the call, so
-    only the relation at the end needs it.
+    `stream_lavf.c`'s `fill_buffer` is proved since the ring round.
   - The dispatchers take `Backends_stream_<member>` and are proved
     through their callees' theorems (`Equiv/Dispatch.lean`, report "Calls
     through a function pointer"). `stream_get_size` is proved that way:
@@ -1877,23 +1817,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     that wraps none, and goes through the `get_size` of
     `stream_aes_ctr.c` and `stream_slice.c` by induction over the chain
     (`Chain_stream_get_size`), which proves those two as well.
-    `stream_write_buffer` calls `s->write_buffer` in a loop until the
-    backend has taken all of `len`, and the struct tier has no loop rule:
-    it ends with goals left on the path into the loop. A rule for it needs
-    an invariant over the stream's `pos` and the bytes left, with the
-    callee's theorem as the step of each turn.
-    `stream_read_unbuffered`'s `mp_cancel_test` call needs `names` for
-    `stream->cancel`, which it takes since the read and seek round
-    (`h_s_cancel`). Since the reads round its try passes 3 GB, as
-    `stream_seek_unbuffered`'s does: the 9 callee theorems its file
-    proves again leave 1.6 GB, and its own branches the rest (report,
-    "Status after the reads round"). The port holds `global` the same way, as a
-    number (`MpvGlobal.id : U64`, against `Cancel.ptr : Option U64`), so
-    one clause of `Rel_stream` that relates a member's pointer to such a
-    number by `names` would cover both (not tried).
-    `stream_seek_unbuffered` calls the same `mp_cancel_test` when the
-    backend's seek fails and ends with goals left; `stream_seek` stops at
-    `simp`'s step cap.
+    The callers of the other three members are proved by blocks (the ring,
+    above).
   - Only a function that calls through the member in its own body takes
     the backends and the callees' theorems (`require_backends`,
     `src/equiv/sides/pointers.rs`). Given them, the functions that reach
@@ -2095,7 +2020,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `src/equiv/sides/printf.rs`. The hypothesis is checked at every call
   of the pair by `docs/research/contract-check/vsnprintf_modelled_check.rs`,
   which lists the calls: a new call fails it until it is listed and
-  passes. `json.c`'s writers are proved on it (report, "Status now").
+  passes. `json.c`'s writers are proved on it (report, "Status after the json
+  round").
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.

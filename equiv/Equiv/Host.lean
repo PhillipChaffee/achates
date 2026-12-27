@@ -245,7 +245,8 @@ def ReadInto (m m' : Mem) (buf : Ptr) (len n : Int) (s s' : List Aeneas.Std.U8) 
 /-- `read (fd, buf, len)` against the world's: from a memory where the
 `len` bytes at `buf` are writable and `len` is at least 0 and at most the
 length of the port's buffer `s`, the C callee returns what the world's
-returns (the C `ssize_t` as the `int` the C side keeps), and the two read
+returns (the C `ssize_t` as the `int` the C side keeps), -1 at least
+(POSIX: the number of bytes read, or -1), and the two read
 the same bytes (`ReadInto`): the C callee writes the first bytes at `buf`
 up to the count, there the world's buffer's first bytes, and no other
 byte of the model's memory, and the world's buffer past them is `s`. A
@@ -258,7 +259,7 @@ def read {H : Type} (f : I32 → Ptr → U64 → M I64)
   ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
     Writable m buf (SInt.toInt len).toNat 1 → 0 ≤ SInt.toInt len →
     SInt.toInt len ≤ (s.length : Int) →
-    Equal (fun r m' y => y.1 = i32 (SInt.toS 32 r) ∧
+    Equal (fun r m' y => y.1 = i32 (SInt.toS 32 r) ∧ -1 ≤ SInt.toInt r ∧
         ReadInto m m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val)
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
@@ -397,18 +398,19 @@ def CbInfoAt (cbs : Aeneas.Std.U64 → Callbacks) (m : Mem) (q : Ptr)
 
 /-- `read_fn (cookie, buf, nbytes)` through the pointer and with the cookie
 of the registration `info.id`, against the world's `read_fn` for it: from
-a memory where `buf` holds the bytes of the port's slice `s` and `nbytes`
-is their number, the C call returns what the world's returns, writes no
-byte of the model's memory but the `nbytes` bytes at `buf` (what
-`stream_cb.h` lets `read_fn` write), and leaves at `buf` the slice the
-world gives back. -/
+a memory where the `nbytes` bytes at `buf` are writable and the port's
+slice `s` has that many, the C call returns what the world's returns, at
+most `nbytes` and at least -1 (`stream_cb.h`: the number of bytes read, 0
+at the end, -1 on an error), and the two read the same bytes (`ReadInto`):
+the client writes the first bytes at `buf` up to the count and no other
+byte of the model's memory. -/
 def readFn {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → Ptr → U64 → M I64)
     (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Slice Aeneas.Std.U8 →
       Aeneas.Std.Result (Aeneas.Std.I64 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
   ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo) (buf : Ptr)
-    (s : Aeneas.Std.Slice Aeneas.Std.U8) (n : U64), Region m buf s.val → n.toNat = s.length →
-    Equal (fun r m' y => UnchangedIn m m' [(buf, s.length)] ∧ y.1 = i64 r ∧
-        Region m' buf y.2.2.val)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (n : U64), Writable m buf n.toNat 1 → n.toNat = s.length →
+    Equal (fun r m' y => y.1 = i64 r ∧ -1 ≤ SInt.toInt r ∧
+        ReadInto m m' buf n.toNat (SInt.toInt r) s.val y.2.2.val)
       (fun _ => f (cbs info.id).read (cbs info.id).cookie buf n) m (g h info s)
 
 /-- `seek_fn (cookie, offset)` through the pointer and with the cookie of

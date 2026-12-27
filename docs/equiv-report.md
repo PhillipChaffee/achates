@@ -24,7 +24,193 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
+## Status now: 119 of 122 proved in `misc/`, 116 of 121 in `stream/`
+
+This round, ring (`equiv-ring`, from main at the urls round, merged with
+main at the json round, c816b37, before its last searches), took the ring
+buffer of `stream/stream.c` and the reads and seeks built on it: 24
+functions, all stated before and none proved. All 24 are proved. Their
+statements are new, as the old ones were false. `stream/` is at 116 of
+121 generated theorems (116 of the 148 functions paired with a Rust
+function); `misc/` is as the json round left it, 119 of 122 (119 of 127).
+The port is not changed (rmpv 6d234bf). No theorem proved before is lost,
+and no proof depends on an axiom other than `propext`,
+`Classical.choice` and `Quot.sound`.
+
+| Selection | Urls round | Json round (main) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: | ---: |
+| `misc/` | 110 of 114 | 119 of 122 | 119 of 122 | 119 of 127 |
+| `stream/` | 92 of 121 | 92 of 121 | 116 of 121 | 116 of 148 |
+
+**Calls that mpv makes and the theorems leave out.** Read these first;
+they stay on the list of open work:
+
+| Theorem | Left out | Calls of mpv's |
+| --- | --- | --- |
+| `stream_peek`, `stream_read_more` | a request for more than 2^24 bytes (`h_ask`) | `stream_peek` has 3 callers. `demux_lavf.c` reads ahead of a format it cannot seek in with requests of 2^16 to 2^28 bytes: the last 4 of its 13 are left out. `demux_sbr.c` asks for the value of an option, 128 by default. The third is `stream_read_peek` |
+| `stream_read_peek` | the same | none: each of its 19 callers asks for 10 MiB at most |
+| `stream_read_complete` | a run that asks for an allocation of 64 MiB or more (`AsksRoom`) | 5 of its 8 callers allow a file that long (`encode_lavc.c`, `demux_lavf.c`, `demux_mf.c`, `demux_sbr.c` and `stream_read_file2`). They are left out for such a file only. The other 3 ask for 1,000,000 bytes at most |
+| the same | a partial read of a stream with a multiple of 2^32 bytes left, or one byte less (`LeftOver`) | 1: `player/javascript.c`'s `read_file`, on a file of that length. mpv then never returns (below) |
+| all 24 | a stream whose `requested_buffer_size` is above 2^24 (`RingAsk`, from the ring round) | none by default (128 KiB). The option `stream-buffer-size` allows 512 MiB |
+| all 24 | a stream of a backend that the port does not have: DVD, Blu-ray, CD, DVB, archives and curl | the build of mpv the C comes from has none of them |
+
+The first three are limits of the C model: it refuses an allocation of
+64 MiB or more.
+
+**A fault of mpv's, found on the way.** `stream_read_complete` takes the
+bytes left and one more as an `int`, the size of its first buffer. In a
+partial read of a file of 2^32 bytes that is 1, and of 2^32 - 1 bytes it
+is 0. The buffer grows by half of itself, which is 0, so the function never
+returns. Of 2^31 - 1 to 2^32 - 2 bytes it is negative, and mpv aborts on the
+allocation. A
+script reaches both with `mp.utils.read_file` on such a file.
+`docs/research/stream-check/left_over_check.c` shows both on mpv's own
+code. The port has the same loop, so nothing was changed in it.
+
+**Why the old statements were false.** They related a `struct stream` at
+one address and framed what the C side writes by byte ranges.
+
+* A caller's buffer was a region of defined bytes; mpv hands buffers it
+  has never written.
+* `stream_read_more` hands `stream_read_unbuffered` a pointer into the
+  stream's own ring. The port takes the ring out of the stream to lend a
+  slice of it, so the callee's stream had no ring and the relation failed.
+* Nothing related the stream that a slice, a concatenation or an AES
+  stream wraps, and the frame said that it does not change.
+
+**The design: a stream by the blocks it owns.** Every object that these
+functions write is a whole allocation. So what is apart from what is a
+fact about block numbers, not about byte ranges.
+
+* `Tree wd K d m p v N` (`StreamEquiv/Tree.lean`): the stream at `p` is
+  the port's `v` and wraps others at most `d` deep. `N` lists the blocks
+  its reads and seeks may write: its struct, its ring, its backend's
+  `priv`, and the same of each stream it wraps. Each block is listed once.
+  `K` holds the blocks that stay as they are: static objects and strings.
+* `Bare` is `Tree` without the ring. `stream_read_unbuffered` and each
+  backend's `fill_buffer` take it, so the ring is a caller's buffer like
+  any other.
+* `Moved m m' A A' W` (`Equiv/Owned.lean`) is the frame: only the blocks
+  of `A` and the bytes of `W` changed, and each new live block is in `A'`.
+  It composes, so each callee is a step.
+* `AllFill`, `AllSeek`, `AllSize` and `AllWrite` are the contracts of the
+  backends' functions, reached through the struct's pointers. They have
+  the form of these theorems themselves.
+* A C number is written as the image of the port's (`Equiv/Image.lean`),
+  and conditions and bounds are `omega` over whole numbers. `bv_decide` is
+  in none of these proofs.
+* `tree_run` (`StreamEquiv/TreeRun.lean`) runs both sides one step at a
+  time and takes the theorems of callees as steps.
+
+**The templates.** `Shape::of` (`src/equiv/owned.rs`) picks one by what the
+C function does (its loops, its calls, its parameters), never by name. The
+texts are in `src/equiv/owned/`. **14 of the 17 take exactly one
+function**:
+
+| Template | Takes |
+| --- | --- |
+| no loop (`RUN`) | 7: `stream_read_partial`, `stream_read_peek`, `stream_seek_unbuffered`, `stream_seek`, `stream_seek_skip`, and the helpers `stream_drop_buffers` and `stream_rebase_position`, proved before by the struct tier |
+| `pass.lean`: a call handed on to the stream it wraps | 3: `stream_slice.c`'s `fill_buffer` and `seek`, `stream_aes_ctr.c`'s `seek` |
+| `leaf.lean`: a read from outside | 2: `fill_buffer` of `stream_cb.c` and `stream_lavf.c` |
+| `copy.lean`, `replace.lean`, `fill.lean`, `grow.lean` | 1 each: `ring_copy`, `stream_resize_buffer`, `stream_read_unbuffered`, `stream_read_more` |
+| `fuller.lean`, `skip.lean`, `read.lean`, `write.lean`, `byte.lean` | 1 each: `stream_peek`, `stream_skip_read`, `stream_read`, `stream_write_buffer`, `stream_read_char_fallback` |
+| `retry.lean`, `strung.lean`, `find.lean` | 1 each: `stream_file.c`'s `fill_buffer`, `stream_concat.c`'s `fill_buffer` and `seek` |
+| `look.lean`, `gather.lean` | 1 each: `stream_skip_bom`, `stream_read_complete` |
+
+A few library lemmas also speak of one function: `stream_get_size_owned`,
+`stream_file_get_size_owned`, `Tree.tell` and `Tree.tell_alone` (of
+`stream_tell`), `port_copy_le` and `port_peek_le`, and the definitions that
+name `stream_read_complete`'s loop on the port's side
+(`StreamEquiv/TreeGather.lean`).
+
+**What closed** (this round's full search, `--prove`, `--jobs 1`):
+
+| Theorem | Heartbeats of 8,000,000 | Seconds |
+| --- | ---: | ---: |
+| `ring_copy` | 51,848 | 5.4 |
+| `stream_resize_buffer` | 388,185 | 24.0 |
+| `stream_read_unbuffered` | 11,041 | 3.0 |
+| `stream_read_more` | 322,237 | 22.8 |
+| `stream_read_partial` | 42,954 | 5.1 |
+| `stream_read_char_fallback` | 29,458 | 4.2 |
+| `stream_read` | 48,243 | 6.0 |
+| `stream_peek` | 12,975 | 3.7 |
+| `stream_read_peek` | 9,431 | 3.9 |
+| `stream_write_buffer` | 43,972 | 5.2 |
+| `stream_skip_read` | 51,375 | 5.8 |
+| `stream_seek_unbuffered` | 231,754 | 21.5 |
+| `stream_seek` | 800,258 | 55.0 |
+| `stream_seek_skip` | 60,172 | 7.3 |
+| `stream_skip_bom` | 129,949 | 23.4 |
+| `stream_read_complete` | 189,703 | 15.5 |
+| `stream_aes_ctr.c`'s `seek` | 14,128 | 4.3 |
+| `stream_cb.c`'s `fill_buffer` | 20,881 | 4.2 |
+| `stream_concat.c`'s `fill_buffer` | 83,043 | 8.8 |
+| `stream_concat.c`'s `seek` | 68,767 | 9.3 |
+| `stream_file.c`'s `fill_buffer` | 451,308 | 31.7 |
+| `stream_lavf.c`'s `fill_buffer` | 10,272 | 2.8 |
+| `stream_slice.c`'s `fill_buffer` | 69,104 | 7.9 |
+| `stream_slice.c`'s `seek` | 21,093 | 5.4 |
+
+**The hypotheses, and their checks.** In plain words:
+
+| Hypothesis | In plain words | Checker, and its planted bugs |
+| --- | --- | --- |
+| `h_s` (`Tree`, `Bare`), `h_statics` (`KeptIn`) | the struct, the ring, the `priv` and the same of each stream it wraps are allocations of their own, no two of them one; the strings and static objects are in none | `docs/research/stream-check/stream_tree_check.c`, claims T1 and T2: streams of a file, a client's callbacks, memory and libavformat, slices, AES streams and a concatenation of five, on mpv's own code: 149,802 checks, 0 differ |
+| `h_fill` (`AllFill`), `h_seek`, `h_size`, `h_write` | each backend's function and the port's do the same to a stream of that backend: it writes only the stream's own blocks (a read, not even the struct or the ring; `get_size`, not the struct) and the bytes it says it read, at most the number asked for | the same program, claims F1 to W1: a hook before every backend's function, with a copy of all of mpv's memory before each call: 17,869 checks, 0 differ. Planted: a slice's read that writes one byte more, 673 differ; a `get_size` that counts in the struct, 829; a `seek` that writes the URL, 496. That the port does the same is what rmpv's difftests of `stream/` compare |
+| `h_buf`, `h_buf_off`, `h_buf_room`, `h_len` | the caller may write `len` bytes at its buffer, in none of the stream's blocks; bytes to write are not fewer than 0 | `docs/research/stream-check/stream_calls_check.c`: it plays 14 files with libmpv and checks each call of `stream.c` from another file, some 2,000: 0 broken. Planted: 3 bad calls, 3 found |
+| `h_buf_pos` | a backend's `fill_buffer` is asked for more than 0 bytes | `stream_tree_check.c`, F1 |
+| `h_ask`, `h_alloc` (`AsksRoom`), `RingAsk` | the sizes above | `stream_calls_check.c`, R1 and C2 |
+| `h_parents` (`ParentsIn`) | from an earlier round | `docs/research/parents-check` |
+| `h_ctx`, `h_ctx_off` | the parent of the result is NULL or a talloc allocation, none of the stream's | `stream_calls_check.c`, C1 |
+| `h_left` (`LeftOver`) | the partial reads above | `docs/research/stream-check/left_over_check.c`: 12 file sizes around 2^31, 2^32 and 2^33, 0 differ. Planted: 2 differ |
+| `h_fn` | the stream's member points to this very function | it is the function's own call |
+
+**Two contracts with the world are stronger.** `Equiv.Host.read` and
+`Equiv.Host.readFn` now say that an error is -1, never less. The first is
+POSIX. The second is `mpv/stream_cb.h`'s word to a client, and
+`readFn` also takes that a client writes no byte past the count it
+returns, which the header does not say. A client that breaks either is
+outside the theorems. The checkers are `read_prefix_check.c` and
+`client_cb_check.c` in `docs/research/contract-check/`, both extended.
+
+**What the contracts of the backends still assume.** They are hypotheses,
+and no Lean theorem joins them to the proofs yet:
+
+* The theorems of the wrapping backends are at depth `d + 1` with the
+  contracts at depth `d`, so induction over the depth would close the
+  cycle. That induction is not written.
+* `stream_bstr.c`'s `fill_buffer`, the `seek` of the backends that wrap
+  none, each `get_size` and `stream_file.c`'s `write_buffer` are proved,
+  but by the older statements, which relate a stream by byte ranges. They
+  would have to be stated by blocks too.
+* `stream_aes_ctr.c`'s `fill_buffer` has no proof: it needs a contract for
+  libavutil's AES.
+* `AllFill` and its like also take that more fuel changes no run. That is
+  a fact about the emitted C and no run can check it.
+
+**What is left open in `stream/`** (five of the 121 generated theorems):
+`mp_parse_content_disposition`, `stream_slice.c`'s `parse_slice_range`,
+and the `open2` of `stream_memory.c`, `stream_env.c` and
+`stream_slice.c`, each where it stopped before. None was a target. The
+last still takes the backends' `fill_buffer` and `seek` by their older
+statements, which are false, so it must be stated by blocks before it is
+tried again. No proved theorem takes those contracts. The
+other 27 paired functions have no statement; `equiv/stream/summary.txt`
+gives the reason for each.
+
+**Checks.** A full search of `stream/` and one of `misc/` on the merge
+with the json round, then a second of both that took every result from
+the cache and changed nothing. `lake build Equiv StreamEquiv` checks
+every module, and Lake then finds all of them up to date. It first found
+four names that two library modules declared, one of them this round's
+each time. This round's have other names now. The axioms of each of the
+235 proofs are the three above, and no generated file has a `sorry`. The
+code gates pass. So do the hygiene gates, but for the link check, which
+GitHub answers with 403 here. The checkers in the table ran with 0
+differences, and each of their planted bugs was found.
+
+## Status after the json round: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
 
 This round, json (`equiv-json`, from the tree3 round, 3e3f087, merged
 with main at the escape2 round, 74909a7, and after the urls round,

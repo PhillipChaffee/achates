@@ -313,7 +313,7 @@ pub(crate) const HOST: &[HostCall] = &[
             args: "",
             words: "for a `len` from 0 to the length of the port's buffer, with the `len` bytes \
                     at the pointer writable, returns what the world's `read` returns (the C \
-                    `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of \
+                    `ssize_t` as the `int` the C side keeps), from -1 to `len`; writes no byte of \
                     the model's memory but that many bytes at the pointer, and leaves there the \
                     first that many of the buffer the world gives back, which past them is the \
                     port's buffer as handed (the two read the same bytes from the same world; \
