@@ -598,7 +598,7 @@ theorem St.heap_free (hS : St (Heap m n b R E) m.blocks.size fr M) (hn : fr.leng
     (hkids : ∀ (k : Nat) (blk : Block), M.blocks[k]? = some blk → blk.live = true →
       blk.parent ≠ some i) :
     ∃ M', (Talloc.ta_free (.obj i 0)).run M = .ok ((), M') ∧
-      M'.blocks.size = M.blocks.size ∧
+      M'.blocks.size = M.blocks.size ∧ (∀ k, k ≠ i → M'.blocks[k]? = M.blocks[k]?) ∧
       St (Heap m n b R (E.take j)) m.blocks.size fr M' := by
   have h := hS.world
   obtain ⟨blk, hb, hs0⟩ := h.ent hj
@@ -608,10 +608,10 @@ theorem St.heap_free (hS : St (Heap m n b R E) m.blocks.size fr M) (hn : fr.leng
     refine ⟨by rw [hbo]; exact (hsk _ hs0).2.1, by rw [hbo]; exact (hsk _ hs0).2.2,
       fun k hk hl _ q hq => ⟨h.parents k hk hl q hq, fun he => ?_⟩⟩
     exact hkids k _ (Array.getElem?_eq_getElem hk) hl (by rw [hq, he])
-  refine ⟨_, run_ta_free_leaf hleaf hlt (by
-    rw [(Array.getElem?_eq_some_iff.mp hb).2]; exact (hsk _ hs0).1), by simp, ?_⟩
   have hget : ∀ k, k ≠ i → (M.blocks.modify i kill)[k]? = M.blocks[k]? := fun k hk => by
     rw [Array.getElem?_modify, if_neg (Ne.symm hk)]
+  refine ⟨_, run_ta_free_leaf hleaf hlt (by
+    rw [(Array.getElem?_eq_some_iff.mp hb).2]; exact (hsk _ hs0).1), by simp, hget, ?_⟩
   have hget' : (M.blocks.modify i kill)[i]? = some (kill blk) := by
     simp [Array.getElem?_modify, hb]
   have hi := (h.ent_at hj).1.resolve_left hio

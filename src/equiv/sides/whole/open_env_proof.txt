@@ -1,0 +1,116 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as h_new.begin
+rw [env_port inst h v_s v_a]
+have h_lits : ∀ M, Equiv.StaticsReady @CR@.Statics.init M →
+    Equiv.IsCStr M @T0@ envScheme ∧ Equiv.IsCStr M @T2@ envFail := by
+  intro M h_statics
+  static_strings_once [@T0@, @T2@, @R@]
+  exact ⟨by assumption, by assumption⟩
+sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+sim_by hS.obj_load (j := 0) (j' := 11) (o := 88) (x := c.url) rfl rfl (by decide) (by decide)
+refine Equiv.Sim.call (bstr0_text _ _ _ (h_new.url hS.world rfl)) (by sim_fuel_mono) ?_
+rintro u1 M1 x1 hx1 ⟨hU, hu1, hp1, -⟩
+replace hS := hS.heap_grew rfl (.unchanged hU)
+clear hU
+have hlen1 : x1.length < 2 ^ 20 := by
+  have h1 := port_bstr0_len hx1
+  have h2 := h_new.url_len
+  rw [Tree.deref_val] at h1
+  exact Nat.lt_of_le_of_lt h1 h2
+have ho1 : OtherView (.obj (m.blocks.size + 0) 0) u1 := other_start h_new.url0 hp1 0
+sim_head
+refine Equiv.Sim.step_ex (hS.storeAgg_at (j := 0) rfl hu1.1) fun M2 ⟨hS2, hsame⟩ => ?_
+have hu2 : IsBstr M2 u1 x1 := view_same hu1 fun i o hg => hsame i fun he => ho1 _ _ _ _ rfl hg he.symm
+clear hS hsame
+rename' hS2 => hS
+sim_head
+have hat := hS.agg_at (j := 0) rfl
+refine Equiv.Sim.call (eatstart0_end _ _ _ _ hat.1 hat.2 hu2 ho1 (by omega) _ _ (h_lits _ (h_new.statics hS.world rfl)).1 (by decide)) (by sim_fuel_mono) ?_
+rintro _ M3 ⟨hex, x3⟩ hx3 ⟨hU, rfl, a3, -, hby3, hu3, -, hend⟩
+replace hS : St (Heap m 1 @P0@ (openRim @P0@) [(@P0@, streamS c (headCells ip gp))]) m.blocks.size [aggS a3] M3 := hS.heap_wrote_at rfl (j := 0) rfl hU hby3
+have hlen3 : x3.length < 2 ^ 20 := Nat.lt_of_le_of_lt (port_eatstart0_len hx3) hlen1
+clear hat hU hby3 hu2 hu1 ho1 hx3
+dsimp only at hu3 hend ⊢
+sim_head
+sim_by hS.loadAgg (j := 0) rfl
+refine Equiv.Sim.call (bstrdup0_made _ @P0@ (hS.stream_parent (j := 0) rfl) a3 x3 hu3 hlen3) (by sim_fuel_mono) ?_
+rintro _ M4 n - ⟨hn, nb, rfl, hmade⟩
+have hP := hS.world.parents
+replace hS := hS.one_made rfl hmade .root fun _ h => ⟨h.2.1, h.2.2.1, h.2.2.2.1⟩
+replace hS : St (Heap m 1 @P0@ (openRim @P0@) [(@P0@, streamS c (headCells ip gp)), (nb, txtS (some @P0@) (n.val ++ [⟨0⟩]))]) m.blocks.size [aggS a3] M4 := hS
+sim_head
+have hname : IsCStr M4 (.obj nb 0) (Aeneas.Std.alloc.vec.Vec.deref n) := by
+  obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 1) rfl
+  rw [IsCStr, Tree.deref_val]
+  exact h1.region hb
+refine Equiv.Sim.call (@Equiv.Host.getenvWorld@ _ h _ _ hname (by rw [Tree.deref_val, hn]; exact cut_no_nul)) (by sim_fuel_mono) ?_
+rintro r M5 ⟨val, h1⟩ hval ⟨⟨hsz, hsame, hnew⟩, hans⟩
+have hne : nb ≠ @P0@ := hS.world.ent_ne (j := 0) (j' := 1) rfl rfl (by decide)
+have hkids := no_kids hP hmade (fun blk h he => hne (Option.some.inj (he.symm.trans h.2.2.2.1))) hsame hnew
+replace hS := hS.heap_grew rfl (.world hsz hsame hnew)
+sim_head
+obtain ⟨M6, hrun, -, hsame6, hS6⟩ := hS.heap_free rfl (j := 1) rfl hne (by simpa using hne) (fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩) hkids
+sim_by hrun
+have hans6 : (val = none ∧ r = Achates.Ptr.null) ∨
+    ∃ w, val = some w ∧ IsCStr M6 r (Aeneas.Std.alloc.vec.Vec.deref w) := by
+  cases val with
+  | none => exact .inl ⟨rfl, hans⟩
+  | some w =>
+    obtain ⟨hr, i, o, blk, rfl, hb, hw⟩ := hans
+    have h3 : Region M6 (.obj i o) (w.val ++ [⟨0⟩]) := region_eq (hsame6 i fun he => by
+      obtain ⟨blk', hb', h'⟩ := hS.world.ent (j := 1) rfl
+      rw [he] at hb
+      obtain rfl := Option.some.inj (hb'.symm.trans hb)
+      exact absurd (h'.2.1.symm.trans hw.1) (by decide)) hr
+    exact .inr ⟨w, rfl, by rw [IsCStr, Tree.deref_val]; exact h3⟩
+clear hans hsame6 hrun hsame hnew hname hP hmade hS
+rename' hS6 => hS
+replace hS : St (Heap m 1 @P0@ (openRim @P0@) [(@P0@, streamS c (headCells ip gp))]) m.blocks.size [aggS a3] M6 := hS
+rcases hans6 with ⟨rfl, rfl⟩ | ⟨w, rfl, hans6⟩
+· refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
+  sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
+  obtain ⟨-, q0, hq0, hlen, -⟩ := id hu3
+  obtain ⟨q, hq, hqn, -⟩ := hend.text hp1 (text_of (h_new.url hS.world rfl) hx1)
+  have hq' := (hend.text hp1 (text_of (h_new.url hS.world rfl) hx1))
+  sim_by hS.add8 (j := 0) rfl
+  sim_by hS.load_len_agg (j := 0) rfl hlen
+  sim_by hS.load_ptr_agg (j := 0) rfl hq
+  refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (by simpa using hqn) h)
+  sim_by hS.load_ptr_agg (j := 0) rfl hq
+  have htext : IsCStr M6 q x3 := by
+    obtain ⟨q', hq2, -, h3⟩ := hq'
+    rw [hq] at hq2
+    cases hq2
+    exact h3
+  dsimp only [envRest]
+  rw [lev_fatal]
+  refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h1 c.log v_s.log 0 _ _ _ _ (h_lits _ (h_new.statics hS.world rfl)).2 (view_args htext (by omega))) (by sim_fuel_mono) ?_
+  rintro - M' h2 - hU
+  replace hS := hS.heap_grew rfl (.unchanged hU)
+  refine Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, rfl, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)
+· have hrn : r ≠ .null := by
+    obtain ⟨i, o, _, h, -⟩ := hans6
+    rw [h]
+    exact nofun
+  refine Equiv.Sim.ite (fun h => absurd h (by simpa using hrn)) (fun _ => ?_)
+  have hwl := h_getenv_small _ _ _ _ hval
+  dsimp only [envRest]
+  refine Equiv.Sim.call (bstr0_text _ _ _ hans6) (by sim_fuel_mono) ?_
+  rintro u7 M7 x7 hx7 ⟨hU, hu7, -, -⟩
+  replace hS := hS.heap_grew rfl (.unchanged hU)
+  have hl7 := port_bstr0_len hx7
+  rw [Tree.deref_val] at hl7
+  refine Equiv.Sim.call (bstrdup_made _ @P0@ (hS.stream_parent (j := 0) rfl) u7 x7 hu7 (Nat.lt_of_le_of_lt hl7 hwl)) (by sim_fuel_mono) ?_
+  rintro a8 M8 d - ⟨hdv, nb', hvw, hmade⟩
+  replace hS := hS.one_made rfl hmade .root fun _ h => ⟨h.2.1, h.2.2.1, h.2.2.2.1⟩
+  replace hS : St (Heap m 1 @P0@ (openRim @P0@) [(@P0@, streamS c (headCells ip gp)), (nb', txtS (some @P0@) x7.val)]) m.blocks.size [aggS a3] M8 := hS
+  refine Equiv.Sim.step_ex (hS.storeAgg (j := 0) rfl hvw.1) fun M9 hS9 => ?_
+  clear hS
+  replace hS : St (Heap m 1 @P0@ (openRim @P0@) [(@P0@, streamS c (headCells ip gp)), (nb', txtS (some @P0@) x7.val)]) m.blocks.size [aggS a8] M9 := hS9
+  clear hS9 hmade
+  rw [← hdv] at hS
+  replace hvw : ViewOf a8 nb' d.val.length := by rw [hdv]; exact hvw
+  sim_by hS.loadAgg (j := 0) rfl
+  exact open_bstr_end h_new hS rfl hvw

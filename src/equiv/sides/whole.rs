@@ -54,7 +54,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 11] = [
+const WHOLES: [Whole; 12] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
@@ -65,6 +65,7 @@ const WHOLES: [Whole; 11] = [
     meta::GET,
     meta::PARSE,
     open::MEMORY,
+    open::ENVIRON,
     tags::SET,
 ];
 

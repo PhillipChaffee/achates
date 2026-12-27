@@ -138,13 +138,4 @@ rintro t M r (⟨rfl, rfl, hS⟩ | ⟨rfl, w, q, a7, E, rfl, hvw7, hS⟩)
   refine Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, rfl, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)
 · refine Equiv.Sim.ite (fun h => absurd h (by decide)) (fun _ => ?_)
   sim_by hS.loadAgg (j := 0) rfl
-  obtain ⟨blk0, hb0, h0⟩ := hS.world.ent (j := 0) rfl
-  obtain ⟨blk1, hb1, h1⟩ := hS.world.ent (j := 1) rfl
-  refine Equiv.Sim.tail (Equiv.Sim.call (bstr_open_made M hS.world.parents @P0@ q c ip gp ⟨blk0, hb0, h0⟩ @P1@ a7 w.val ⟨blk1, hb1, h1⟩ hvw7 (Ne.symm (hS.world.ent_ne (j := 0) (j' := 1) rfl rfl (by decide))) v_s v_a w) (by sim_fuel_mono) ?_)
-  rintro _ M' _ - ⟨rfl, rfl, q', hW1⟩
-  have hq := (hS.world.ent_at (j := 1) rfl).1
-  replace hS := hS.heap_call (E' := []) rfl hW1 (fun i hi => ⟨?_, fun h => h⟩) (List.nil_sublist _) (by simp)
-  · refine Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨rfl, rfl, h_new.opened_bstr hW rfl (fun _ h => h.elim id id) (fun _ h => h.elim id id)⟩)
-  · rcases List.mem_cons.mp hi with rfl | hi
-    · exact .inl (List.mem_singleton.mpr rfl)
-    · exact (List.mem_singleton.mp hi) ▸ hq
+  exact open_bstr_end h_new hS rfl hvw7

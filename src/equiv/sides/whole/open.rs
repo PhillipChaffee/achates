@@ -38,5 +38,24 @@ pub(super) const MEMORY: Whole = Whole {
     tactic: include_str!("open_memory_proof.txt"),
 };
 
+const EAT: (&str, &str) = ("StreamEquiv.EatStart", "stream/StreamEquiv/EatStart.lean");
+const ERRNO: (&str, &str) = ("Equiv.Errno", "Equiv/Errno.lean");
+
+const ENV: &str = "a string of the environment is shorter than 1 MiB: the C model refuses to \
+                   allocate 64 MiB or more";
+
+/// `env://`: a copy of a variable of the environment.
+pub(super) const ENVIRON: Whole = Whole {
+    ops: "Mem.alloca do let let Ptr.add Mem.load call Mem.storeAgg call Mem.loadAgg call let Ext.getenv.call let Talloc.ta_free if!= Ptr.add Mem.load Ptr.add Mem.load Mem.load let if!= Mem.load set else set Ext.mp_msg.call return call call Mem.storeAgg Mem.loadAgg call return Mem.popFrame pure",
+    modules: &[EAT, PORT, LITERALS, TEXTS, ERRNO],
+    preconditions: &[STREAM, ARGS, ENV],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (wd : Equiv.StreamGen.World) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init wd K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.ArgsAt wd K m @P0@ @P1@ v_a) (h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init wd K m @P0@ c ip gp v_s r m' y.2.2.1)
+      (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@) m
+      (@R@ inst h v_s v_a)",
+    tactic: include_str!("open_env_proof.txt"),
+    ..MEMORY
+};
+
 const SHAPE: &str = "a new stream and the arguments of its open and the outside world, a status \
                      returned, stream and arguments given back";

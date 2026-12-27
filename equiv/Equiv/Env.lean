@@ -39,7 +39,8 @@ namespace Host
 with no NUL byte in it (a NUL would end C's name early, where the world
 is asked about all of `s`), the C callee returns NULL exactly where the
 world's `getenv` finds no variable, and otherwise a pointer to the
-world's bytes followed by a NUL. It changes no block of the model's
+world's bytes followed by a NUL, in the world's memory (`WorldBlock`: into
+no allocation of the program). It changes no block of the model's
 memory, and every block after them that is live after the call is the
 world's memory (`WorldBlock`) with no talloc parent: the string it
 points to may be in a block the model did not hold before (the
@@ -65,7 +66,8 @@ def getenvWorld {H : Type} (f : Ptr → M Ptr)
             WorldBlock blk ∧ blk.parent = none) ∧
         match y.1 with
         | none => r = .null
-        | some v => Region m' r (v.val ++ [⟨0⟩]))
+        | some v => Region m' r (v.val ++ [⟨0⟩]) ∧
+            ∃ b o blk, r = .obj b o ∧ m'.blocks[b]? = some blk ∧ WorldBlock blk)
       (fun _ => f p) m (g h s)
 
 end Host

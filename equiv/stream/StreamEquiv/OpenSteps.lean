@@ -3,6 +3,7 @@ import Equiv.SimOut
 import Equiv.SimUtf8
 import Equiv.InRange
 import Equiv.CallSteps
+import Equiv.SimTactic
 
 /-!
 # The steps of a backend's open
@@ -95,16 +96,13 @@ theorem _root_.Equiv.St.heap_bstrIn {j : Nat} (hS : St (Heap m n b R E) m.blocks
   rw [← hd]
   exact Array.extract_eq_self_of_le (by rw [hsz]; decide)
 
-/-- The state after a callee that wrote a `struct bstr` over a local. -/
-theorem _root_.Equiv.St.heap_wrote {j : Nat} (hS : St (Heap m n b R E) m.blocks.size fr M)
-    (hn : fr.length = n) {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (hj : fr[j]? = some (aggS a))
+/-- The state after a callee that wrote the `struct bstr` `a'` over a local. -/
+theorem _root_.Equiv.St.heap_wrote_at {j : Nat} (hS : St (Heap m n b R E) m.blocks.size fr M)
+    (hn : fr.length = n) {a a' : Agg} (hj : fr[j]? = some (aggS a))
     (hU : UnchangedIn M M' [(.obj (m.blocks.size + j) 0, 16)])
-    (hB : BstrIn M' (.obj (m.blocks.size + j) 0) s) :
-    ∃ a', IsBstr M' a' s ∧ OtherView (.obj (m.blocks.size + j) 0) a' ∧
-      St (Heap m n b R E) m.blocks.size (fr.set j (aggS a')) M' := by
-  obtain ⟨i, o, a', he, hacc, hby, hv, ho⟩ := hB
-  cases he
-  refine ⟨a', hv, ho, hS.heap_grew_in hn hj (HeapGrew.unchangedIn hU) fun blk hb => ?_⟩
+    (hby : bytesAt M' (m.blocks.size + j) 0 16 = a'.bytes) :
+    St (Heap m n b R E) m.blocks.size (fr.set j (aggS a')) M' := by
+  refine hS.heap_grew_in hn hj (HeapGrew.unchangedIn hU) fun blk hb => ?_
   obtain ⟨blk0, hb0, h1, h2, h3, h4, -⟩ := hS.slots _ _ hj
   obtain ⟨blk', hb', he, hsz, -⟩ := hU.2.1 _ (Array.getElem?_eq_some_iff.mp hb0).1
   obtain rfl := Option.some.inj (hb'.symm.trans hb)
@@ -116,6 +114,56 @@ theorem _root_.Equiv.St.heap_wrote {j : Nat} (hS : St (Heap m n b R E) m.blocks.
   · rw [← hby]
     simp only [bytesAt, blockOf_eq hb]
     exact (Array.extract_eq_self_of_le (by rw [hsz.trans h4]; decide)).symm
+
+/-- As `heap_wrote_at`, where the callee says what it wrote as a view. -/
+theorem _root_.Equiv.St.heap_wrote {j : Nat} (hS : St (Heap m n b R E) m.blocks.size fr M)
+    (hn : fr.length = n) {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (hj : fr[j]? = some (aggS a))
+    (hU : UnchangedIn M M' [(.obj (m.blocks.size + j) 0, 16)])
+    (hB : BstrIn M' (.obj (m.blocks.size + j) 0) s) :
+    ∃ a', IsBstr M' a' s ∧ OtherView (.obj (m.blocks.size + j) 0) a' ∧
+      St (Heap m n b R E) m.blocks.size (fr.set j (aggS a')) M' := by
+  obtain ⟨i, o, a', he, hacc, hby, hv, ho⟩ := hB
+  cases he
+  exact ⟨a', hv, ho, hS.heap_wrote_at hn hj hU hby⟩
+
+/-- A local that holds a view, as `eatstart0_end` takes it. -/
+theorem _root_.Equiv.St.agg_at {W : Mem → Prop} {k j : Nat} (hS : St W k fr M) {a : Agg}
+    (hj : fr[j]? = some (aggS a)) :
+    AccessOk M (k + j) 0 16 8 true ∧ bytesAt M (k + j) 0 16 = a.bytes := by
+  obtain ⟨blk, hb, -, -, -, hsz, hd⟩ := hS.slots _ _ hj
+  refine ⟨hS.access hj (le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩), ?_⟩
+  simp only [bytesAt, blockOf_eq hb]
+  rw [← hd]
+  exact Array.extract_eq_self_of_le (by rw [hsz]; decide)
+
+/-- An allocation the open has just made is no block's parent, also after a
+callee that made none but the world's. -/
+theorem no_kids {M0 : Mem} {nb : Nat} {s : Slot} (hP : ParentsIn M0) (h1 : OneMade (fun _ => False) M0 M nb s)
+    (hs : ∀ blk, s blk → blk.parent ≠ some nb)
+    (hsame : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i])
+    (hnew : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true →
+      WorldBlock blk ∧ blk.parent = none) (k : Nat) (blk : Block) (hb : M'.blocks[k]? = some blk)
+    (hl : blk.live = true) : blk.parent ≠ some nb := by
+  by_cases hk : k < M.blocks.size
+  · have hb1 : M.blocks[k]? = some blk := by
+      rw [Array.getElem?_eq_getElem hk, ← hsame k hk, hb]
+    by_cases h0 : k < M0.blocks.size
+    · intro hp
+      rw [h1.same k h0 id] at hb1
+      obtain ⟨_, rfl⟩ := Array.getElem?_eq_some_iff.mp hb1
+      have := hP k h0 hl _ hp
+      have := h1.at_new
+      omega
+    · by_cases hn : k = nb
+      · subst hn
+        obtain ⟨blk', hb', h'⟩ := h1.holds
+        obtain rfl := Option.some.inj (hb'.symm.trans hb1)
+        exact hs _ h'
+      · have := h1.dead k blk (by omega) hn hb1
+        rw [this] at hl
+        cases hl
+  · rw [(hnew k blk (by omega) hb hl).2]
+    exact nofun
 
 /-- A view into a block that is not a local is no view of a local. -/
 theorem other_of {j : Nat} {a : Agg} (h : ∀ i o, Agg.get Ptr a 0 = .ok (.obj i o) → i < m.blocks.size) :
@@ -193,6 +241,29 @@ theorem Newborn.opened_failed (h : Newborn init wd K m b c ip gp v) {r : I32} (h
       apart := by simp },
     ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf,
     fun h => absurd h hr⟩
+
+/-- An open that ends with `stream_bstr_open2`, of the copy `d` it made. -/
+theorem open_bstr_end {H : Type} {h1 : H} (h : Newborn init wd K m b c ip gp v) {a : Agg} {d : Nat}
+    {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {args : Ptr} {v_a : stream_h.StreamOpenArgs}
+    (hS : St (Heap m 1 b (openRim b) ((b, streamS c (headCells ip gp)) :: (d, txtS (some b) w.val) :: E))
+      m.blocks.size fr M) (hn : fr.length = 1) (hv : ViewOf a d w.val.length) :
+    Sim (Left [Ptr.obj (m.blocks.size + 0) 0] fun r m' (y : Aeneas.Std.I32 × H × stream_h.Stream × _) =>
+        y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft init wd K m b c ip gp v r m' y.2.2.1)
+      (fun f => Stream.Stream.Stream_bstr_c.stream_bstr_open2 f (.obj b 0) args a) M
+      (Aeneas.Std.bind (stream_bstr.stream_bstr_open2 v v_a w) fun y => .ok (y.1, h1, y.2, v_a)) := by
+  obtain ⟨blk0, hb0, h0⟩ := hS.world.ent (j := 0) rfl
+  obtain ⟨blk1, hb1, h2⟩ := hS.world.ent (j := 1) rfl
+  refine Sim.tail (Sim.call (bstr_open_made M hS.world.parents b d c ip gp ⟨blk0, hb0, h0⟩ args a
+    w.val ⟨blk1, hb1, h2⟩ hv (Ne.symm (hS.world.ent_ne (j := 0) (j' := 1) rfl rfl (by decide)))
+    v v_a w) (by sim_fuel_mono) ?_)
+  rintro _ M' _ - ⟨rfl, rfl, q', hW1⟩
+  have hq := (hS.world.ent_at (j := 1) rfl).1
+  replace hS := hS.heap_call (E' := []) hn hW1 (fun i hi => ⟨?_, fun h => h⟩) (List.nil_sublist _) (by simp)
+  · exact Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨rfl, rfl,
+      h.opened_bstr hW rfl (fun _ h => h.elim id id) (fun _ h => h.elim id id)⟩)
+  · rcases List.mem_cons.mp hi with rfl | hi
+    · exact .inl (List.mem_singleton.mpr rfl)
+    · exact (List.mem_singleton.mp hi) ▸ hq
 
 end
 

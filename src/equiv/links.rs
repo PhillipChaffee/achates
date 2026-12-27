@@ -261,7 +261,7 @@ pub(crate) const HOST: &[HostCall] = &[
             args: "",
             words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
                     finds no variable, and otherwise a pointer to the world's bytes followed by a \
-                    NUL; it changes no block of the model's memory, and the string may be in a \
+                    NUL, into no allocation of the program; it changes no block of the model's memory, and the string may be in a \
                     block the model did not hold (the environment), which is then the world's: \
                     no allocation of the program, read-only, with no destructor and no parent",
         }],
