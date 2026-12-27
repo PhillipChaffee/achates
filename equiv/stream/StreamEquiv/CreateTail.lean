@@ -193,6 +193,80 @@ theorem ask_cast {n : Aeneas.Std.I64} (h : 2 ^ 12 ≤ n.val ∧ n.val ≤ 2 ^ 24
   rw [h1]
   exact h
 
+/-! ### The port's choice of an open -/
+
+theorem instance_open2 {H : Type} (inst : host.Host H) (h : H) (s : stream_h.Stream) (a : stream_h.StreamOpenArgs)
+    {I : backend.StreamInfo} {f : backend.Open2Fn} (h2 : I.open2 = f) (hf : f ≠ .Null) :
+    stream.instance_open inst h s I a = backend.call_open2 inst h f s a := by
+  unfold stream.instance_open
+  rw [h2]
+  cases f <;> first | exact absurd rfl hf | rfl
+
+theorem instance_open1 {H : Type} (inst : host.Host H) (h : H) (s : stream_h.Stream) (a : stream_h.StreamOpenArgs)
+    {I : backend.StreamInfo} (h2 : I.open2 = .Null) (ha : a.special_arg = .Null) :
+    stream.instance_open inst h s I a =
+      Aeneas.Std.bind (backend.call_open inst h I.«open» s) fun y => .ok (y.1, y.2.1, y.2.2, a) := by
+  unfold stream.instance_open
+  rw [h2, ha]
+  rfl
+
+theorem instance_open0 {H : Type} (inst : host.Host H) (h : H) (s : stream_h.Stream) (a : stream_h.StreamOpenArgs)
+    {I : backend.StreamInfo} (h2 : I.open2 = .Null) (ha : a.special_arg ≠ .Null) :
+    stream.instance_open inst h s I a = .ok (stream_h.STREAM_UNSUPPORTED, h, s, a) := by
+  unfold stream.instance_open
+  rw [h2]
+  cases hs : a.special_arg with
+  | Null => exact absurd hs ha
+  | _ => rfl
+
+/-- A pointer to a `special_arg` that is one. -/
+theorem special_set {wd : World} {K : Nat → Prop} {G : List Nat} {q : Ptr} {x : backend.SpecialArg} (hx : x ≠ .Null)
+    (h : SpecialAt wd K G M b q x) : ¬ (!(q != Ptr.null)) = true := by
+  cases x with
+  | Null => exact absurd rfl hx
+  | Bstr w => obtain ⟨-, i, o, _, rfl, -⟩ := h; exact fun h => by simp at h
+  | Concat w => obtain ⟨-, i, rfl, -⟩ := h; exact fun h => by simp at h
+
+/-- No backend was asked. -/
+theorem Newborn.unopened {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {G : List Nat} {v : stream_h.Stream}
+    (h : Newborn init wd K m b c ip gp v) {r : I32} (hr : r ≠ 1) : OpenLeft init wd K G m b c ip gp v r m v :=
+  h.opened_failed hr (h.begin (Begin.nil m) rfl).world rfl (fun _ h => h) (fun _ h => h)
+
+theorem ne_ok {r : I32} (h : r ≠ 1) : (i32 r != stream_h.STREAM_OK) = true := by
+  rw [open_ok, bne_iff_ne]
+  exact fun he => h (by cases r; cases (show _ = _ from congrArg Aeneas.Std.IScalar.bv he); rfl)
+
+/-- The memory of the caller once a backend has had the stream. -/
+theorem NewSt.opened (h : NewSt m b c ip gp E M) {R : Rim} {c' : CStream} (hR : R.own = [b])
+    (hW : Heap M 0 b R [(b, streamS c' (headCells ip gp))] M') :
+    Heap m 0 b ((⟨[], fun _ => False, fun _ => False⟩ : Rim).and R) ((b, streamS c' (headCells ip gp)) :: E) M' := by
+  have hn := h.world.apart
+  simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at hn
+  refine (h.heap_call rfl hW (fun i hi => ⟨.inr ?_, fun h => h⟩) (List.sublist_cons_self _ _) fun e he hx => ?_).world
+  · rw [hR] at hi
+    obtain rfl := List.mem_singleton.mp hi
+    simpa using h.world.root.1
+  · rw [hR] at hx
+    exact hn.1 e he (List.mem_singleton.mp hx)
+
+/-- `talloc_free` of a stream that no backend opened. -/
+theorem NewSt.freed_open {P : α → Mem → Aeneas.Std.Result γ → Prop} {x : Aeneas.Std.Result γ} {init : Achates.M Unit}
+    {wd : World} {K : Nat → Prop} {G : List Nat} {v v' : stream_h.Stream} {r : I32}
+    (h : NewSt m b c ip gp E M) (hp : ParentsIn m) (ho : OpenLeft init wd K G M b c ip gp v r M' v') (hr : r ≠ 1)
+    {run : Nat → Ptr → Ptr → Achates.M Unit}
+    (h0 : ∀ f, run f = run 0) (hrun : ∀ M i, AesHeld M i → QuietRun M ((run 0 aesPrivDtor (.obj i 0)).run M))
+    {k : Nat → Unit → Achates.M α}
+    (hk : ∀ M', Host.WorldGrown m M' → ParentsIn M' → Sim P (fun f => k f ()) M' x) :
+    Sim P (fun f => Talloc.ta_free_run (run f) (.obj b 0) >>= k f) M' x := by
+  obtain ⟨R, c', hR, hW, ⟨d1, d2, d3⟩, hf, -⟩ := ho
+  have hH := h.opened hR hW
+  obtain ⟨blk, hb, hs⟩ := hH.ent (j := 0) rfl
+  simp only [h0]
+  refine Sim.step_or (Q := fun _ M' => Host.WorldGrown m M' ∧ ParentsIn M') ?_ fun _ M' hq => hk M' hq.1 hq.2
+  refine (hH.free_all rfl hp (fun i h => h.elim id (hf hr i)) ⟨blk, hb, hs.1, hs.2.2.2.2.1⟩
+    (fun i j hi hj => d1 i j (hi.resolve_left id) (hj.resolve_left id)) (fun h => h.elim id d2)
+    (fun i blk d hi => d3 i blk d (hi.resolve_left id)) hrun).imp_left fun ⟨M', h1, h2⟩ => ⟨(), M', h1, h2⟩
+
 end
 
 end Equiv.StreamGen
