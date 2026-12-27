@@ -61,6 +61,12 @@ pub(crate) const CANCEL_CHILD: &str = "Equiv.Host.cancelNewChild";
 /// (`Equiv/FileHost.lean`), which a theorem that takes them imports.
 pub(crate) const OPEN_PATH: &str = "Equiv.Host.openPath";
 
+/// The contracts of the world's objects that end with a stream
+/// (`Equiv/MadeHost.lean`), which a theorem that takes them imports.
+pub(crate) const CONFIG_MADE: &str = "Equiv.Host.configMade";
+pub(crate) const REFERENCES_MADE: &str = "Equiv.Host.referencesMade";
+pub(crate) const LOG_MADE: &str = "Equiv.Host.logMade";
+
 /// The binder of the world's names for its objects, which a theorem
 /// takes for every naming.
 pub(crate) const NAMES_BINDER: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
@@ -312,23 +318,23 @@ pub(crate) const HOST: &[HostCall] = &[
         c: "mp_get_config_group",
         contracts: &[
             HostContract {
-                def: "Equiv.Host.configStream",
+                def: CONFIG_MADE,
                 method: "get_stream_opts",
                 args: "{c_root}.Statics.g_stream_conf",
                 words: "for `stream_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and returns a new \
-                        talloc allocation under `ta_parent` that holds the world's \
-                        `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` \
-                        at byte 8)",
+                        name (`names`), keeps every block of the model's memory and makes one \
+                        talloc allocation, under `ta_parent`, which it returns and which holds \
+                        the world's `buffer_size` (64 bits at byte 0) and \
+                        `load_unsafe_playlists` (a `bool` at byte 8)",
             },
             HostContract {
-                def: "Equiv.Host.configAccessReferences",
+                def: REFERENCES_MADE,
                 method: "get_access_references",
                 args: "{c_root}.Statics.x_demux_conf",
                 words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and returns a new \
-                        talloc allocation under `ta_parent` that holds the world's \
-                        `access_references` (a `bool` at byte 72)",
+                        name (`names`), keeps every block of the model's memory and makes one \
+                        talloc allocation, under `ta_parent`, which it returns and which holds \
+                        the world's `access_references` (a `bool` at byte 72)",
             },
             HostContract {
                 def: "Equiv.Host.configMetaCp",
@@ -346,12 +352,13 @@ pub(crate) const HOST: &[HostCall] = &[
     HostCall {
         c: "mp_log_new",
         contracts: &[HostContract {
-            def: "Equiv.Host.logNew",
+            def: LOG_MADE,
             method: "mp_log_new",
             args: "",
             words: "returns whenever the world's `mp_log_new` returns, given the bytes of the \
-                    name, and writes no byte of the model's memory; the C logger and the port's \
-                    are not related",
+                    name, writes to no block of the model's memory and makes one talloc \
+                    allocation, under `ta_parent`: the log it returns; the C logger and the \
+                    port's are not related",
         }],
         named: false,
     },

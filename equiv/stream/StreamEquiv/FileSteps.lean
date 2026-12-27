@@ -481,7 +481,7 @@ def PathAt (b : Nat) (c : CStream) (v : stream_h.Stream) (E : List (Nat × Slot)
     ∃ nb, E = [(nb, txtS (some b) (w.val ++ [⟨0⟩]))] ∧ pp = .obj nb 0
 
 section
-variable {init : M Unit} {wd : World} {K : Nat → Prop} {m M M' : Mem} {n b q : Nat} {c c' : CStream}
+variable {init : M Unit} {wd : World} {K : Nat → Prop} {G : List Nat} {m M M' : Mem} {n b q : Nat} {c c' : CStream}
   {ip gp pp k : Ptr} {v : stream_h.Stream} {fr : List Slot} {R : Rim} {E0 : List (Nat × Slot)} {w : FText}
   {y : UInt8} {s0 s1 : Slot}
 
@@ -503,7 +503,7 @@ theorem Newborn.opened_file (h : Newborn init wd K m b c ip gp v) (hp : PathAt b
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i)
     (hy : FlagsAre y (flags0 (fileV (fileKind (fileA v w l) dir reg) s g p)))
     (hk : Host.Named wd.names k p.cancel.ptr) :
-    OpenLeft init wd K m b c ip gp v 1 M' (fileV (fileKind (fileA v w l) dir reg) s g p) := by
+    OpenLeft init wd K G m b c ip gp v 1 M' (fileV (fileKind (fileA v w l) dir reg) s g p) := by
   have hall := hW.ents
   simp only [List.forall_mem_cons] at hall
   obtain ⟨-, ⟨⟨h1, -⟩, blk1, hb1, hs1⟩, -⟩ := hall
@@ -552,7 +552,8 @@ theorem Newborn.opened_file (h : Newborn init wd K m b c ip gp v) (hp : PathAt b
   refine ⟨R, fileD c q pp y s, hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b,
     fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf, fun _ => ⟨h.no_ring, rfl, rfl,
     K', 0, [q], ?_, hK1, hK2, hfits, ?_, by simp, fun i hi => ?_,
-    ⟨trivial, fun i o he => by cases he; exact kid_of_objS ⟨blk1, hb1, hs1⟩, fun i hi => absurd hi (hd i)⟩⟩⟩
+    ⟨trivial, fun i o he => by cases he; exact kid_of_objS ⟨blk1, hb1, hs1⟩, fun i hi => absurd hi (hd i)⟩,
+    fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }
@@ -577,7 +578,7 @@ theorem Newborn.opened_file (h : Newborn init wd K m b c ip gp v) (hp : PathAt b
     · exact hs1.field hb1 (j := 5) rfl (by decide) (by decide)
     · exact hs1.field hb1 (j := 6) rfl (by decide) (by decide)
   · obtain rfl := List.mem_singleton.mp hi
-    exact ⟨by omega, hl1, hK4⟩
+    exact ⟨.inl (by omega), hl1, hK4⟩
 
 /-! ### The steps -/
 

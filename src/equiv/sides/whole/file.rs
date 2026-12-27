@@ -14,8 +14,8 @@ pub(super) const FILE: Whole = Whole {
     )],
     adjacency: true,
     preconditions: &[STREAM, ARGS, NO_NULL],
-    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K m @P0@ @P1@ v_a) :
-    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s r m' y.2.2.1)
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (G : List Nat) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m @P0@ @P1@ v_a) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K G m @P0@ c ip gp v_s r m' y.2.2.1)
       (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@) m
       (@R@ inst h v_s v_a)",
     tactic: include_str!("open_file_proof.txt"),

@@ -152,7 +152,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 29] = [
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 8] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 11] = [
     (links::GETENV, ENV_MODULE),
     (links::RANDOM_BYTES, ENTROPY_MODULE),
     (links::RAW_TIME, ENTROPY_MODULE),
@@ -161,11 +161,18 @@ pub(super) const HOST_MODULES: [(&str, (&str, &str)); 8] = [
     (links::CB_LOOKUP, OPEN_HOST_MODULE),
     (links::CANCEL_CHILD, OPEN_HOST_MODULE),
     (links::OPEN_PATH, FILE_HOST_MODULE),
+    (links::CONFIG_MADE, MADE_HOST_MODULE),
+    (links::REFERENCES_MADE, MADE_HOST_MODULE),
+    (links::LOG_MADE, MADE_HOST_MODULE),
 ];
 
 /// The module of the contracts of what an open asks of the world, and its
 /// file.
 const OPEN_HOST_MODULE: (&str, &str) = ("Equiv.OpenHost", "Equiv/OpenHost.lean");
+
+/// The module of the contracts of the world's objects that end with a
+/// stream, and its file.
+const MADE_HOST_MODULE: (&str, &str) = ("Equiv.MadeHost", "Equiv/MadeHost.lean");
 
 /// The module of the contracts of what the open of a file asks of the
 /// system, and its file.

@@ -262,7 +262,7 @@ theorem split_same {m M M' : Mem} {p : Ptr} {s x : Aeneas.Std.Slice Aeneas.Std.U
 /-! ## What such an open leaves -/
 
 section
-variable {init : M Unit} {wd : World} {K : Nat → Prop} {m M M' : Mem} {n b : Nat} {c c' : CStream}
+variable {init : M Unit} {wd : World} {K : Nat → Prop} {G : List Nat} {m M M' : Mem} {n b : Nat} {c c' : CStream}
   {ip gp : Ptr} {v v' : stream_h.Stream} {fr : List Slot} {R : Rim} {E : List (Nat × Slot)}
 
 /-- The stream opened by a backend that keeps its `priv` in one block of its
@@ -273,7 +273,7 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
     (h2 : numsOf v' = numsOf v) (h3 : v'.buffer = v.buffer) (h4 : StreamFits wd.names K m b c' v')
     (h5 : Leaf wd K M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ [p])
     (h6 : c'.priv = .obj p 0) (h7 : Kid M' b p) (h8 : CloseFits v'.close v'.priv_) :
-    OpenLeft init wd K m b c ip gp v 1 M' v' := by
+    OpenLeft init wd K G m b c ip gp v 1 M' v' := by
   have hall := hW.ents
   simp only [List.forall_mem_cons] at hall
   obtain ⟨-, ⟨⟨hp, -⟩, blk, hb, -⟩, -⟩ := hall
@@ -286,7 +286,8 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
   refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
     fun _ => hf, fun _ => ⟨h1, h2, h3, K, 0, [p], ?_, fun i hi => hi, fun i hi => .inl hi,
     h4.mono (fun i hi => hi) hsame, h5, by simp, fun i hi => ?_,
-    ⟨h8, fun i o he => by rw [h6] at he; cases he; exact h7, fun i hi => absurd hi (hd i)⟩⟩⟩
+    ⟨h8, fun i o he => by rw [h6] at he; cases he; exact h7, fun i hi => absurd hi (hd i)⟩,
+    fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }
@@ -302,7 +303,7 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
         rfl
       exact h8
   · obtain rfl := List.mem_singleton.mp hi
-    refine ⟨by omega, hl, fun hk => ?_⟩
+    refine ⟨.inl (by omega), hl, fun hk => ?_⟩
     have := h.kept.1 _ hk
     omega
 
@@ -353,7 +354,7 @@ theorem Newborn.opened_cb (h : Newborn init wd K m b c ip gp v) {q : Nat} {s : B
     (hW : Heap m 0 b R ((b, streamS (cbC c (.obj q 0) s) (headCells ip gp)) ::
       (q, objS (some b) 56 (infoCells (wd.cbs info.id) ++ [x])) :: E) M')
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) :
-    OpenLeft init wd K m b c ip gp v 1 M' (cbV v s info k) := by
+    OpenLeft init wd K G m b c ip gp v 1 M' (cbV v s info k) := by
   have he := hW.ents (q, objS (some b) 56 (infoCells (wd.cbs info.id) ++ [x])) (by simp)
   refine h.opened_own hW hR hf hd h.no_ring rfl rfl (fits_cb h.fits) (.inr (.inr (.inr (.inr
     ⟨q, { info, cancel := k }, rfl, rfl, rfl, .inr rfl, ?_, .inr rfl, StructAt.of_objS he.2,

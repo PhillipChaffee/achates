@@ -70,14 +70,14 @@ generalize ho : decide (v_s.mode = 1#i32) = o
 have hy1 : FlagsAre y0 (flags0 (fileA v_s v_s.path true)) := hy0
 clear hy0
 have hfail : ∀ {E pp y s p k fr M} (h1 : H) (v1 : @RR@.stream_h.Stream), FileSt m @P0@ c ip gp q E pp y s p k fr M → fr.length = 4 →
-    Sim (Left [Achates.Ptr.obj (m.blocks.size + 0) 0, Achates.Ptr.obj (m.blocks.size + 1) 0, Achates.Ptr.obj (m.blocks.size + 2) 0, Achates.Ptr.obj (m.blocks.size + 3) 0] fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) => y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft @CR@.Statics.init { names := names, cbs := cbs, keys := keys } K m @P0@ c ip gp v_s r m' y.2.2.1)
+    Sim (Left [Achates.Ptr.obj (m.blocks.size + 0) 0, Achates.Ptr.obj (m.blocks.size + 1) 0, Achates.Ptr.obj (m.blocks.size + 2) 0, Achates.Ptr.obj (m.blocks.size + 3) 0] fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) => y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft @CR@.Statics.init { names := names, cbs := cbs, keys := keys } K G m @P0@ c ip gp v_s r m' y.2.2.1)
       (fun _ => (pure (0 : Achates.I32) : Achates.M Achates.I32)) M (.ok (@RR@.stream_h.STREAM_ERROR, h1, v1, v_a)) :=
   fun h1 v1 hS _ => Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, rfl, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)
 have hdone : ∀ {E pp y s w l dir reg g p k fr M} (h1 : H), PathAt @P0@ c v_s E pp w →
     St (Heap m 4 @P0@ (openRim @P0@) ((@P0@, streamS (fileD c q pp y s) (headCells ip gp)) ::
       (q, objS (some @P0@) 24 (privCells p k)) :: E)) m.blocks.size fr M → fr.length = 4 →
     FlagsAre y (flags0 (fileV (fileKind (fileA v_s w l) dir reg) s g p)) → Host.Named names k p.cancel.ptr →
-    Sim (Left [Achates.Ptr.obj (m.blocks.size + 0) 0, Achates.Ptr.obj (m.blocks.size + 1) 0, Achates.Ptr.obj (m.blocks.size + 2) 0, Achates.Ptr.obj (m.blocks.size + 3) 0] fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) => y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft @CR@.Statics.init { names := names, cbs := cbs, keys := keys } K m @P0@ c ip gp v_s r m' y.2.2.1)
+    Sim (Left [Achates.Ptr.obj (m.blocks.size + 0) 0, Achates.Ptr.obj (m.blocks.size + 1) 0, Achates.Ptr.obj (m.blocks.size + 2) 0, Achates.Ptr.obj (m.blocks.size + 3) 0] fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) => y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft @CR@.Statics.init { names := names, cbs := cbs, keys := keys } K G m @P0@ c ip gp v_s r m' y.2.2.1)
       (fun _ => (pure (1 : Achates.I32) : Achates.M Achates.I32)) M (.ok (@RR@.stream_h.STREAM_OK, h1, fileV (fileKind (fileA v_s w l) dir reg) s g p, v_a)) :=
   fun h1 hp hS _ hy hk => Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_ok, rfl, h_new.opened_file hp hW rfl (fun _ h => h) (fun _ h => h) hy hk⟩)
 generalize hP : (Left _ _ : Achates.I32 → Achates.Mem → Aeneas.Std.Result (Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) → Prop) = P at hfail hdone ⊢

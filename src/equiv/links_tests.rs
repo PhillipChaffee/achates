@@ -372,7 +372,7 @@ fn a_contract_takes_the_objects_of_the_emitted_c_it_names() {
         [
             "[S.Ext.mp_get_config_group]",
             NAMES_BINDER,
-            "(contract_mp_get_config_group_get_stream_opts : Equiv.Host.configStream \
+            "(contract_mp_get_config_group_get_stream_opts : Equiv.Host.configMade \
              S.Statics.g_stream_conf names S.Ext.mp_get_config_group.call inst.get_stream_opts)"
         ]
     );

@@ -22,7 +22,7 @@ open Achates Equiv rmpv_stream
 abbrev openRim (b : Nat) : Rim := ⟨[b], fun _ => False, fun _ => False⟩
 
 section
-variable {init : M Unit} {wd : World} {K : Nat → Prop} {m M M' : Mem} {n b : Nat} {c c' : CStream}
+variable {init : M Unit} {wd : World} {K : Nat → Prop} {G : List Nat} {m M M' : Mem} {n b : Nat} {c c' : CStream}
   {ip gp : Ptr} {v v' : stream_h.Stream} {fr : List Slot} {R : Rim} {E : List (Nat × Slot)}
 
 theorem Newborn.begin (h : Newborn init wd K m b c ip gp v) (hB : Begin m fr M)
@@ -190,7 +190,7 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     (hW : Heap m 0 b R ((b, streamS (bstrC c (.obj q 0)) (headCells ip gp)) :: (d, txtS par w.val) ::
       (q, objS (some b) 16 [valC 0 (Ptr.obj d 0), valC 8 (UInt.ofNat 64 w.val.length)]) :: E) M')
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) :
-    OpenLeft init wd K m b c ip gp v 1 M' (bstrV v w) := by
+    OpenLeft init wd K G m b c ip gp v 1 M' (bstrV v w) := by
   have hall := hW.ents
   simp only [List.forall_mem_cons] at hall
   obtain ⟨-, ⟨⟨h1, -⟩, blk1, hb1, hs1⟩, ⟨⟨h2, -⟩, blk2, hb2, hs2⟩, -⟩ := hall
@@ -206,7 +206,7 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf, fun _ => ⟨h.no_ring, rfl, rfl,
     fun i => K i ∨ i = d, 0, [q], ?_, fun i hi => .inl hi, fun i hi => hi.imp_right (by omega),
     (fits_bstr h.fits).mono (fun i hi => .inl hi) hsame, ?_, by simp, fun i hi => ?_,
-    ⟨?_, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩⟩⟩
+    ⟨?_, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩, fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }
@@ -228,7 +228,7 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     · exact hs2.field hb2 (j := 0) rfl (by decide) (by decide)
     · exact hs2.field hb2 (j := 1) rfl (by decide) (by decide)
   · obtain rfl := List.mem_singleton.mp hi
-    refine ⟨by omega, hl2, fun hk => hk.elim (fun hk => ?_) fun hk => hnd.2.1.1 hk.symm⟩
+    refine ⟨.inl (by omega), hl2, fun hk => hk.elim (fun hk => ?_) fun hk => hnd.2.1.1 hk.symm⟩
     have := h.kept.1 _ hk
     omega
   · change CloseFits v.close _
@@ -241,7 +241,7 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
 theorem Newborn.opened_failed (h : Newborn init wd K m b c ip gp v) {r : I32} (hr : r ≠ 1)
     (hW : Heap m 0 b R ((b, streamS c' (headCells ip gp)) :: E) M')
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) :
-    OpenLeft init wd K m b c ip gp v r M' v' :=
+    OpenLeft init wd K G m b c ip gp v r M' v' :=
   ⟨R, c', hR, { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp },
@@ -254,7 +254,7 @@ theorem open_bstr_end {H : Type} {h1 : H} (h : Newborn init wd K m b c ip gp v) 
     (hS : St (Heap m 1 b (openRim b) ((b, streamS c (headCells ip gp)) :: (d, txtS (some b) w.val) :: E))
       m.blocks.size fr M) (hn : fr.length = 1) (hv : ViewOf a d w.val.length) :
     Sim (Left [Ptr.obj (m.blocks.size + 0) 0] fun r m' (y : Aeneas.Std.I32 × H × stream_h.Stream × _) =>
-        y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft init wd K m b c ip gp v r m' y.2.2.1)
+        y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft init wd K G m b c ip gp v r m' y.2.2.1)
       (fun f => Stream.Stream.Stream_bstr_c.stream_bstr_open2 f (.obj b 0) args a) M
       (Aeneas.Std.bind (stream_bstr.stream_bstr_open2 v v_a w) fun y => .ok (y.1, h1, y.2, v_a)) := by
   obtain ⟨blk0, hb0, h0⟩ := hS.world.ent (j := 0) rfl
@@ -276,7 +276,7 @@ end
 /-! ## What the caller handed over -/
 
 section
-variable {wd : World} {K : Nat → Prop} {m M : Mem} {n b : Nat} {R : Rim} {E : List (Nat × Slot)}
+variable {wd : World} {K : Nat → Prop} {G : List Nat} {m M : Mem} {n b : Nat} {R : Rim} {E : List (Nat × Slot)}
 
 /-- A text that was there at the call is in no local. -/
 theorem other_text {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) (j : Nat) :
@@ -315,7 +315,7 @@ theorem view_same {M' : Mem} {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h :
   exact ⟨h1, _, h2, h3, region_eq (hs i o h2) h4⟩
 
 /-- A member of the arguments, read in an open. -/
-theorem ArgsAt.read {p : Ptr} {a : stream_h.StreamOpenArgs} (h : ArgsAt wd K m b p a)
+theorem ArgsAt.read {p : Ptr} {a : stream_h.StreamOpenArgs} (h : ArgsAt wd K G m b p a)
     (hW : Heap m n b R E M) (hR : R.own = [b]) {α : Type} [CVal α] {o : Int} {x : α}
     (hx : FieldIs m p o α x) : ∃ t, (Ptr.add p 1 o).run M = .ok (t, M) ∧ (Mem.load α t).run M = .ok (x, M) := by
   obtain ⟨ab, _, _, _, _, _, rfl, hne, -⟩ := h
@@ -324,7 +324,7 @@ theorem ArgsAt.read {p : Ptr} {a : stream_h.StreamOpenArgs} (h : ArgsAt wd K m b
   exact fieldIs_of_block (hW.old ab (addOk_lt hok) (by rw [hR]; simpa using hne)) hx
 
 /-- `special_arg` as it is in an open: the pointer, and what it points to. -/
-theorem ArgsAt.special {p : Ptr} {a : stream_h.StreamOpenArgs} (h : ArgsAt wd K m b p a)
+theorem ArgsAt.special {p : Ptr} {a : stream_h.StreamOpenArgs} (h : ArgsAt wd K G m b p a)
     (hW : Heap m n b R E M) (hR : R.own = [b]) :
     ∃ sp t, (Ptr.add p 1 40).run M = .ok (t, M) ∧ (Mem.load Ptr t).run M = .ok (sp, M) ∧
       match a.special_arg with
@@ -339,10 +339,10 @@ theorem ArgsAt.special {p : Ptr} {a : stream_h.StreamOpenArgs} (h : ArgsAt wd K 
   refine ⟨sp, t, h1, h2, ?_⟩
   revert hsp
   cases a.special_arg with
-  | Null => exact id
+  | Null => exact fun h => h.1
   | Concat _ => exact fun _ => trivial
   | Bstr v =>
-    rintro ⟨i, o, w, rfl, hi, hacc, hby, hv, hne', hl⟩
+    rintro ⟨-, i, o, w, rfl, hi, hacc, hby, hv, hne', hl⟩
     have hsame := hW.old i (accessOk_lt hacc) (by rw [hR]; simpa using hi)
     refine ⟨⟨i, o, rfl⟩, hl, w, ?_, view_same hv fun i' o' hg => ?_, fun i' o' hg => ?_⟩
     · rw [run_loadAgg_if, if_pos ((accessOk_local hsame _ _ _ _).mpr hacc), bytesAt_local hsame, hby]

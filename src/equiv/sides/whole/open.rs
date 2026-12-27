@@ -31,8 +31,8 @@ pub(super) const MEMORY: Whole = Whole {
     named_only: true,
     shape: SHAPE,
     preconditions: &[STREAM, ARGS, NO_LIST],
-    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (wd : Equiv.StreamGen.World) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init wd K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.ArgsAt wd K m @P0@ @P1@ v_a) (h_special : ∀ ss, v_a.special_arg ≠ .Concat ss) :
-    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init wd K m @P0@ c ip gp v_s r m' y.2.2.1)
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (wd : Equiv.StreamGen.World) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init wd K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (G : List Nat) (h_args : Equiv.StreamGen.ArgsAt wd K G m @P0@ @P1@ v_a) (h_special : ∀ ss, v_a.special_arg ≠ .Concat ss) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init wd K G m @P0@ c ip gp v_s r m' y.2.2.1)
       (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@) m
       (@R@ inst h v_s v_a)",
     tactic: include_str!("open_memory_proof.txt"),
@@ -49,8 +49,8 @@ pub(super) const ENVIRON: Whole = Whole {
     ops: "Mem.alloca do let let Ptr.add Mem.load call Mem.storeAgg call Mem.loadAgg call let Ext.getenv.call let Talloc.ta_free if!= Ptr.add Mem.load Ptr.add Mem.load Mem.load let if!= Mem.load set else set Ext.mp_msg.call return call call Mem.storeAgg Mem.loadAgg call return Mem.popFrame pure",
     modules: &[EAT, PORT, LITERALS, TEXTS, ERRNO],
     preconditions: &[STREAM, ARGS, ENV],
-    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (wd : Equiv.StreamGen.World) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init wd K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.ArgsAt wd K m @P0@ @P1@ v_a) (h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init wd K m @P0@ c ip gp v_s r m' y.2.2.1)
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (wd : Equiv.StreamGen.World) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init wd K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (G : List Nat) (h_args : Equiv.StreamGen.ArgsAt wd K G m @P0@ @P1@ v_a) (h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init wd K G m @P0@ c ip gp v_s r m' y.2.2.1)
       (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@) m
       (@R@ inst h v_s v_a)",
     tactic: include_str!("open_env_proof.txt"),
@@ -77,7 +77,7 @@ pub(super) const CLIENT: Whole = Whole {
             stream given back",
     preconditions: &[STREAM, NO_NULL],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) :
-    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s r m' y.2.2)
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K [] m @P0@ c ip gp v_s r m' y.2.2)
       (fun fuel => @C@ fuel (.obj @P0@ 0)) m
       (@R@ inst h v_s)",
     tactic: include_str!("open_cb_proof.txt"),

@@ -24,22 +24,69 @@ def ringV (v : stream_h.Stream) (k : Aeneas.Std.U32) (buf : Aeneas.Std.alloc.vec
 def ringC (c : CStream) (k : Aeneas.Std.U32) (p : Ptr) : CStream :=
   { c with start := imU32 0#u32, cur := imU32 0#u32, stop := imU32 0#u32, mask := imU32 k, buffer := p }
 
+/-- A call that wrote the struct `b` and made one allocation under it, as the
+functions of a stream state what they did. -/
+theorem moved_of_leaf {m M : Mem} {b nb k : Nat} {c c' : CStream} {x x' : List Cell}
+    (hh : ∃ blk, m.blocks[b]? = some blk ∧ streamS c x blk)
+    (hW : Heap m 0 b (openRim b) [(b, streamS c' x'), (nb, objS (some b) k [])] M)
+    (hn : ∀ i blk, M.blocks[i]? = some blk → blk.live = true → m.blocks.size ≤ i → i = nb) :
+    Moved m M [b] [b, nb] Nowhere := by
+  obtain ⟨blk0, hb0, h0⟩ := hh
+  obtain ⟨blk1, hb1, h1⟩ := hW.ent (j := 0) rfl
+  obtain ⟨blk2, hb2, h2⟩ := hW.ent (j := 1) rfl
+  have hnb := (hW.ent_at (j := 1) rfl).1
+  have hne := hW.ent_ne (j := 0) (j' := 1) rfl rfl (by decide)
+  have hnew : m.blocks.size ≤ nb := hnb.resolve_left fun h => hne (List.mem_singleton.mp h)
+  have hsame : ∀ i, i < m.blocks.size → i ≠ b → M.blocks[i]? = m.blocks[i]? := fun i hi hib =>
+    hW.old i hi fun h => hib (List.mem_singleton.mp h)
+  obtain ⟨hl0, rfl⟩ := Array.getElem?_eq_some_iff.mp hb0
+  refine ⟨hW.size, fun i hi hA => ?_, ?_, ?_, fun i hi hge hA => ?_, fun i hi hl => ?_⟩
+  · rw [hsame i hi (by simpa using hA)]
+    exact ⟨_, Array.getElem?_eq_getElem hi, rfl, rfl, fun _ _ => rfl⟩
+  · rintro i hi
+    rcases List.mem_cons.mp hi with rfl | hi
+    · exact .inl (by simp)
+    · exact .inr (List.mem_singleton.mp hi ▸ hnew)
+  · rintro i hi hn'
+    exact absurd (List.mem_singleton.mp hi ▸ List.mem_cons_self) hn'
+  · by_contra hc
+    exact hA (hn i _ (Array.getElem?_eq_getElem hi) (by simpa using hc) hge ▸ by simp)
+  · by_cases hlt : i < m.blocks.size
+    · left
+      by_cases hib : i = b
+      · subst hib
+        obtain ⟨hi1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb1
+        exact ⟨hlt, h0.1, h1.2.2.2.2.1.trans h0.2.2.2.2.1.symm, h1.2.2.2.2.2.2.1.trans h0.2.2.2.2.2.2.1.symm,
+          h1.2.2.2.2.2.1.trans h0.2.2.2.2.2.1.symm⟩
+      · have := (Array.getElem?_eq_getElem hi).symm.trans ((hsame i hlt hib).trans (Array.getElem?_eq_getElem hlt))
+        have := Option.some.inj this
+        rw [this] at hl ⊢
+        exact ⟨hlt, hl, rfl, rfl, rfl⟩
+    · obtain rfl := hn i _ (Array.getElem?_eq_getElem hi) hl (by omega)
+      obtain ⟨hi1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb2
+      refine .inr ⟨by omega, h2.2.2.2.2.2.1, fun q hq => ?_⟩
+      rw [h2.2.2.2.2.2.2.1] at hq
+      cases hq
+      exact ⟨by have := hW.size; omega, .inl (by simp)⟩
+
 theorem massert_yes {p : Prop} [Decidable p] (h : p) : Aeneas.Std.massert p = .ok () := by
   simp [Aeneas.Std.massert, h]
 
 /-- What both sides ask of whole numbers. -/
 macro "num" : tactic => `(tactic| first | decide | img_omega | (simp only [img, decide_eq_true_eq]; img_omega))
 
-/-- No live block has `nb` for a parent. -/
-def NoKid (M : Mem) (nb : Nat) : Prop :=
-  ∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → blk.live = true → blk.parent ≠ some nb
+/-- What holds of the parent of each live block, by the block's number. -/
+def Meta (Q : Nat → Option Nat → Prop) (M : Mem) : Prop :=
+  ∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → blk.live = true → Q i blk.parent
 
-theorem NoKid.store {α : Type} [CVal α] {M M' : Mem} {nb b : Nat} {o : Int} {x : α} (h : NoKid M nb)
-    (hx : CVal.noBytes x = none) (hr : (Mem.store (.obj b o) x).run M = .ok ((), M')) : NoKid M' nb := by
+/-- A store changes bytes alone. -/
+theorem Meta.store {α : Type} [CVal α] {Q : Nat → Option Nat → Prop} {M M' : Mem} {b : Nat} {o : Int} {x : α}
+    (h : Meta Q M) (hx : CVal.noBytes x = none) (hr : (Mem.store (.obj b o) x).run M = .ok ((), M')) :
+    Meta Q M' := by
   rw [run_store_if _ _ _ _ hx] at hr
   split at hr
   · cases hr
-    unfold NoKid
+    unfold Meta
     intro i blk hb hl
     unfold wr at hb
     split at hb
@@ -51,28 +98,35 @@ theorem NoKid.store {α : Type} [CVal α] {M M' : Mem} {nb b : Nat} {o : Int} {x
     · exact h i blk hb hl
   · cases hr
 
-/-- `ta_alloc_size` under a block of the struct's: one more allocation, which has no children. -/
+/-- `ta_alloc_size` under a block of the struct's: one more allocation, which
+has no children, where the calls so far left no other. -/
 theorem _root_.Equiv.St.alloc_leaf {m M : Mem} {n b : Nat} {R : Rim} {E : List (Nat × Slot)} {fr : List Slot}
     (hS : St (Heap m n b R E) m.blocks.size fr M) (hn : fr.length = n) {p : Nat} (hp : InTree M b p)
-    (hpl : TallocParent M (.obj p 0)) {sz : U64} (hsz : sz.toNat < Mem.allocLimit) :
+    (hpl : TallocParent M (.obj p 0)) {sz : U64} (hsz : sz.toNat < Mem.allocLimit)
+    {k : Nat} (hd : ∀ i blk, k ≤ i → M.blocks[i]? = some blk → blk.live = false) :
     ∃ M' nb, (Talloc.ta_alloc_size (.obj p 0) sz).run M = .ok (.obj nb 0, M') ∧
-      St (Heap m n b R (E ++ [(nb, objS (some p) sz.toNat [])])) m.blocks.size fr M' ∧ NoKid M' nb := by
+      St (Heap m n b R (E ++ [(nb, objS (some p) sz.toNat [])])) m.blocks.size fr M' ∧
+      Meta (fun i q => q ≠ some nb ∧ (k ≤ i → i = nb)) M' := by
   refine ⟨_, _, run_ta_alloc_size hpl sz hsz, hS.heap_push hn hp (p := p) (objS_new (by simp)) rfl rfl rfl, ?_⟩
-  unfold NoKid
-  intro i blk hbk hl hpar
+  unfold Meta
+  intro i blk hbk hl
   by_cases hi : i < M.blocks.size
   · have hbk' : M.blocks[i]? = some blk := by
       rw [← hbk]
       change _ = (M.blocks.push _)[i]?
       rw [Array.getElem?_push, if_neg (by omega)]
     obtain ⟨h1, rfl⟩ := Array.getElem?_eq_some_iff.mp hbk'
-    have := hS.world.parents i h1 hl _ hpar
-    omega
+    refine ⟨fun hpar => ?_, fun hk => ?_⟩
+    · have := hS.world.parents i h1 hl _ hpar
+      omega
+    · rw [hd i _ hk hbk'] at hl
+      cases hl
   · have h1 := (Array.getElem?_eq_some_iff.mp hbk).1
     simp only [Array.size_push] at h1
     obtain rfl : i = M.blocks.size := by omega
     simp only [Array.getElem?_push_size, Option.some.injEq] at hbk
     subst hbk
+    refine ⟨fun hpar => ?_, fun _ => rfl⟩
     cases hpar
     obtain ⟨p', blk', he, hb', -⟩ := hpl.resolve_left nofun
     cases he
@@ -97,7 +151,7 @@ theorem ring_first {H : Type} (inst : host.Host H) [E1 : Stream.Ext.mp_msg] [E2 
     Equal (fun r m' y => r = true ∧ y.1 = true ∧ ∃ (k : Aeneas.Std.U32) (buf : _) (nb : Nat),
         y.2.2 = ringV v k buf ∧ buf.val.length = k.val + 1 ∧
         Heap m 0 b (openRim b) [(b, streamS (ringC c k (.obj nb 0)) (headCells ip gp)), (nb, objS (some b) buf.val.length [])] m' ∧
-        Ring m' nb buf.val 0 k.val)
+        Ring m' nb buf.val 0 k.val ∧ Moved m m' [b] [b, nb] Nowhere)
       (fun fuel => Stream.Stream.Stream_c.stream_resize_buffer fuel (.obj b 0) (imI32 0#i32) (imI32 0#i32)) m
       (stream.stream_resize_buffer inst h v 0#i32 0#i32) := by
   obtain ⟨hn1, hn2, hn3, hn4, hn5⟩ := hn
@@ -176,6 +230,9 @@ theorem ring_first {H : Type} (inst : host.Host H) [E1 : Stream.Ext.mp_msg] [E2 
   replace hS := hS.heap_grew rfl (.unchanged hU)
   obtain ⟨M2, nb, e, hS2, hkid⟩ := hS.alloc_leaf rfl .root (hS.stream_parent (j := 0) rfl)
     (sz := SInt.toU 64 (imI32 nw)) (by change (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val < 2 ^ 26; img_omega)
+    (k := m.blocks.size) (fun i blk hi hb => by
+      obtain ⟨h1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+      exact hU.2.2 i h1 hi)
   replace hS := hS2
   clear hS2
   refine Sim.step e ?_
@@ -255,13 +312,17 @@ theorem ring_first {H : Type} (inst : host.Host H) [E1 : Stream.Ext.mp_msg] [E2 
     rw [hvl]; change (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val = _; img_omega
   have hW := hS.world
   rw [hsz] at hS hW
+  replace hW : Heap m 0 b (openRim b) [(b, streamS (ringC c (Aeneas.Std.IScalar.hcast .U32 z) (.obj nb 0)) (headCells ip gp)),
+    (nb, objS (some b) buf.val.length [])] M7 := hW
   obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 1) rfl
-  refine Sim.leaf ⟨_, rfl, rfl, rfl, Aeneas.Std.IScalar.hcast .U32 z, buf, nb, rfl, by omega, hW, ?_⟩
+  refine Sim.leaf ⟨_, rfl, rfl, rfl, Aeneas.Std.IScalar.hcast .U32 z, buf, nb, rfl, by omega, hW, ?_, ?_⟩
   have hbo := blockOf_eq hb
+  rotate_left
+  · exact moved_of_leaf hh hW fun i blk h1 h2 => (hkid i blk h1 h2).2
   refine ⟨⟨?_, by rw [hbo]; exact h1.2.2.2.1, by omega, ⟨?_, ?_⟩, by rw [hbo]; exact h1.2.2.2.2.1, by rw [hbo]; exact h1.2.2.2.2.2.1, ?_⟩, by rw [hbo]; exact h1.2.1⟩
   · exact ⟨nb, 0, blk, rfl, hb, h1.1, le_refl _, by simp, fun i h => absurd h (by simp)⟩
   · rw [hvl, hn, Int.toNat_natCast]; exact w4
   · unfold ringMax; omega
   · intro i hi hl _ q hq
-    exact ⟨hW.parents i hi hl q hq, fun he => hkid i _ (Array.getElem?_eq_getElem hi) hl (he ▸ hq)⟩
+    exact ⟨hW.parents i hi hl q hq, fun he => (hkid i _ (Array.getElem?_eq_getElem hi) hl).1 (he ▸ hq)⟩
 end Equiv.StreamGen

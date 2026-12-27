@@ -119,7 +119,7 @@ pub(crate) fn binders(def: &Def) -> Vec<String> {
 mod host;
 
 pub(crate) use host::{
-    CANCEL_CHILD, CB_LOOKUP, GETENV, HOST, HostCall, HostContract, NAMES_BINDER, OPEN_PATH,
+    CANCEL_CHILD, CB_LOOKUP, CONFIG_MADE, GETENV, HOST, HostCall, HostContract, LOG_MADE, NAMES_BINDER, OPEN_PATH, REFERENCES_MADE,
     RANDOM_BYTES, RAW_TIME, STR_LIST,
 };
 
