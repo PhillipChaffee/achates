@@ -184,10 +184,16 @@ pub(super) fn left_free(c_def: &Def, lib: &Library) -> Option<BTreeSet<String>> 
         };
         if seen.insert(n) {
             free.retain(|b| !d.body.contains(&format!("{b}.call")));
-            todo.extend(lean::named_in(&lib.defs, &d.name, &d.body));
+            todo.extend(lean::named_in(&lib.defs, &d.name, &without_strings(&d.body)));
         }
     }
     Some(free)
+}
+
+/// `body` without what its string literals hold: the address of a function
+/// (`Ptr.fn "<name>"`) is no call of it.
+fn without_strings(body: &str) -> String {
+    body.split('"').step_by(2).collect::<Vec<_>>().join("\"\"")
 }
 
 /// The goal that takes the two functions, if one does.

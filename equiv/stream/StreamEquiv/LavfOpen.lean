@@ -8,6 +8,7 @@ import Equiv.Asprintf
 import Equiv.StaticOnce
 import Equiv.StaticRows
 import Equiv.NetSetup
+import Equiv.SimTexts
 
 /-!
 # The steps of `stream_lavf.c`'s `open_f`
@@ -602,6 +603,92 @@ theorem at_drop {K : Nat → Prop} {m : Mem} {p : Ptr} {s y : Aeneas.Std.Slice A
 
 end
 
+/-- `mp_url_escape` returns a new allocation. -/
+theorem escape_new [Achates.Adjacency] (f k : Nat) (ctx url ok : Ptr) :
+    Ends k (fun p => ∃ b o, p = .obj b o ∧ k ≤ b) (Stream.Stream.Stream_c.mp_url_escape f ctx url ok) := by
+  unfold Stream.Stream.Stream_c.mp_url_escape
+  refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun c4 _ => ?_
+  refine Ends.bind (Q := fun p => ∃ b o, p = .obj b o ∧ k ≤ b) ?_ fun r hr =>
+    Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => Ends.pure hr
+  refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun t1 _ => ?_
+  refine Ends.bind (Ends.alloc_size _ _) fun t2 h2 => ?_
+  refine Ends.bind (Ends.set_loc _ _) fun t3 h3 => ?_
+  subst h3
+  refine Ends.bind (Q := fun p => p = t3) ?_ fun t4 h4 => ?_
+  · unfold Stream.Ta.Ta_h.ta_oom_p
+    refine Ends.ite ?_ ?_
+    · exact Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => Ends.pure rfl
+    · exact Ends.pure rfl
+  subst h4
+  refine Ends.ite ?_ ?_
+  · refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    exact Ends.pure h2
+  · refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    exact Ends.pure h2
+/-- `normalize_url` returns the string it is given, or a new one. -/
+theorem normalize_own [Achates.Adjacency] (f k : Nat) (ctx fl : Ptr) :
+    Ends k (SameOrNew k fl) (@Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok f⟩ ⟨Misc.Misc.Bstr_c.bstrcmp f⟩ f ctx fl) := by
+  unfold Stream.Stream.Stream_lavf_c.normalize_url
+  refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun c4 _ => ?_
+  refine Ends.bind (Q := SameOrNew k fl) ?_ fun r hr =>
+    Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => Ends.pure hr
+  refine Ends.bind (Q := fun _ => True) ?_ fun t1 _ => ?_
+  · ends_quiet
+  refine Ends.bind (Q := fun _ => True) ?_ fun t2 _ => ?_
+  · ends_quiet
+  refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+  refine Ends.bind (Ends.forIn_fuel (I := fun s => ∀ r, s.1 = some r → SameOrNew k fl r) (by simp) fun s hs => ?_) fun s hs => ?_
+  · refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+    refine Ends.ite (Ends.pure (by simp [Rounds])) ?_
+    refine Ends.bind (Ends.forIn_once (I := fun s => ∀ r, s.1 = some r → SameOrNew k fl r) ?_) fun s hs => ?_
+    · refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+      refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+      refine Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => ?_
+      refine Ends.bind (Q := fun _ => True) ?_ fun _ _ => ?_
+      · ends_quiet
+      refine Ends.ite ?_ (Ends.pure (by simp [Rounds]))
+      refine Ends.bind (escape_new _ _ _ _ _) fun e he => Ends.pure ?_
+      intro r hr
+      cases hr
+      exact .inr he
+    · dsimp only
+      split
+      · rename_i r hr
+        exact Ends.pure fun r' hr' => by cases hr'; exact hs r hr
+      · exact Ends.bind (Q := fun _ => True) (by ends_quiet) fun _ _ => Ends.pure (by simp [Rounds])
+  · dsimp only
+    split
+    · rename_i r hr
+      exact Ends.pure (hs r hr)
+    · exact Ends.pure (.inl rfl)
+
+/-- The theorem of `normalize_url` with that, and what it makes in the tree
+of the stream. -/
+theorem normalize_in [Achates.Adjacency] {β : Type} {R : Ptr → Mem → β → Prop} {b : Nat} {fl : Ptr} {M : Mem}
+    {r : Aeneas.Std.Result β} (h : Equal R (fun f => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok f⟩ ⟨Misc.Misc.Bstr_c.bstrcmp f⟩ f (.obj b 0) fl) M r)
+    (hb : b < M.blocks.size) (hR : ∀ a m' y, R a m' y → Grown M m' (.obj b 0)) :
+    Equal (fun a m' y => (R a m' y ∧ AllBare M.blocks.size m') ∧ SameOrNew M.blocks.size fl a)
+      (fun f => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok f⟩ ⟨Misc.Misc.Bstr_c.bstrcmp f⟩ f (.obj b 0) fl) M r := by
+  refine Equal.ends (Equal.weaken (Equal.kin (par := some b) (k := M.blocks.size) h (fun f => ?_) ?_ (le_refl _)) fun a m' y h => ?_)
+    fun f => normalize_own f _ _ _
+  · unfold Stream.Stream.Stream_lavf_c.normalize_url
+    kin_run
+  · intro x hx
+    cases hx
+    exact hb
+  · have hG := hR _ _ _ h.1
+    refine ⟨h.1, h.2.bare (fun i hi ⟨blk, h1, h2⟩ => ⟨blk, ?_, h2⟩) fun i blk hi hb' => ?_⟩
+    · rw [hG.2.1 i hi, ← Array.getElem?_eq_getElem hi, h1]
+    have := (Array.getElem?_eq_some_iff.mp hb').1
+    omega
+
 section
 variable {M : Mem} {p q : Ptr} {s t : Aeneas.Std.Slice Aeneas.Std.U8}
 
@@ -633,12 +720,239 @@ theorem add_run {i : Nat} {o : Int} (hp : IsCStr M (.obj i o) s) {k : Nat} (hk :
 
 end
 
+/-- A local is no static object. -/
+theorem local_apart {init : Achates.M Unit} {m : Mem} (h : StaticsReady init m) (j : Nat) :
+    NotStatic init (.obj (m.blocks.size + j) 0) := by
+  obtain ⟨m0, h0, h1⟩ := h
+  intro m1 h2 b o e
+  cases e
+  rw [h0] at h2
+  cases h2
+  exact Nat.le_trans h1.1 (Nat.le_add_right _ _)
+
+/-! ### The `AVIOInterruptCB` -/
+
+/-- A local of two pointers. -/
+def pairS (p q : Ptr) : Slot := slotS 16 8 fun d =>
+  CVal.decode (d.extract 0 8) = .ok p ∧ CVal.decode (d.extract 8 16) = .ok q
+
+section
+variable {W : Mem → Prop} {k j : Nat} {M : Mem} {fr : List Slot} {p q : Ptr}
+
+/-- The two members set. -/
+theorem pair_put {Q : Array MByte → Prop} (hS : St W k fr M) (hj : fr[j]? = some (slotS 16 8 Q))
+    (hp : CVal.decode (CVal.encode p) = .ok p) (hq : CVal.decode (CVal.encode q) = .ok q) :
+    ∃ M1 M2, (Mem.store (.obj (k + j) 0) p).run M = .ok ((), M1) ∧
+      (Ptr.add (.obj (k + j) 0) 1 8).run M1 = .ok (.obj (k + j) 8, M1) ∧
+      (Mem.store (.obj (k + j) 8) q).run M1 = .ok ((), M2) ∧
+      St W k (fr.set j (pairS p q)) M2 ∧ ∀ i, i ≠ k + j → M2.blocks[i]? = M.blocks[i]? := by
+  have hjl := (List.getElem?_eq_some_iff.mp hj).1
+  obtain ⟨M1, h1, hS1⟩ := hS.store (Q' := fun d => CVal.decode (d.extract 0 8) = .ok p) (off := 0)
+    (bs := CVal.encode p) (a := 8) hj (le_refl _) (by rw [CStr.size_encode_ptr]; decide) (.inr ⟨rfl, rfl⟩)
+    fun d hd _ => by
+      have := get_ptr_store hd hp
+      rwa [agg_get] at this
+  have hj1 : (fr.set j (slotS 16 8 fun d => CVal.decode (d.extract 0 8) = .ok p))[j]? = some (slotS 16 8 _) :=
+    List.getElem?_set_self hjl
+  obtain ⟨M2, h2, hS2⟩ := hS1.store (Q' := fun d => CVal.decode (d.extract 0 8) = .ok p ∧
+      CVal.decode (d.extract 8 16) = .ok q) (off := 8)
+    (bs := CVal.encode q) (a := 8) hj1 (by decide) (by rw [CStr.size_encode_ptr]; decide) (.inr ⟨rfl, rfl⟩)
+    fun d hd h => by
+      have hz := CStr.size_encode_ptr q
+      refine ⟨?_, ?_⟩
+      · rw [show (8 : Int).toNat = 8 from rfl, Loop.extract_write_other _ _ _ _ _ (by omega)]
+        exact h
+      · rw [show (8 : Int).toNat = 8 from rfl, Loop.extract_write_same _ _ _ _ (by omega) (by omega)]
+        exact hq
+  rw [List.set_set] at hS2
+  refine ⟨M1, M2, by rw [store_ptr]; exact h1, hS1.add8 hj1, by rw [store_ptr]; exact h2, hS2, fun i hi => ?_⟩
+  exact (store_other (x := q) (by rw [store_ptr]; exact h2) i hi).trans
+    (store_other (x := p) (by rw [store_ptr]; exact h1) i hi)
+
+theorem pair_fields (hS : St W k fr M) (hj : fr[j]? = some (pairS p q)) :
+    FieldIs M (.obj (k + j) 0) 0 Ptr p ∧ FieldIs M (.obj (k + j) 0) 8 Ptr q := by
+  obtain ⟨blk, hb, h1, -, h3, h4, h5, h6⟩ := hS.slots _ _ hj
+  exact ⟨Tree.fieldIs_blk.mpr ⟨blk, hb, h1, by decide, by rw [h4]; decide, .inr ⟨rfl, by rw [h3]; rfl⟩, h5⟩,
+    Tree.fieldIs_blk.mpr ⟨blk, hb, h1, by decide, by rw [h4]; decide, .inr ⟨rfl, by rw [h3]; rfl⟩, h6⟩⟩
+
+end
+
 /-- A block that runs once, at the end of the C side. -/
 theorem once_end {α β γ : Type} {P : β → Mem → Aeneas.Std.Result γ → Prop} {M : Mem}
     {r : Aeneas.Std.Result γ} {init : β} {body : Nat → Unit → β → Achates.M (ForInStep β)} (_ : α)
     (h : Sim (fun x M r => P (roundVal x) M r) (fun f => body f () init) M r) :
     Sim P (fun f => forIn Once.mk init (body f)) M r :=
   Sim.tail (Sim.once (Sim.cut h fun _ _ ha => Sim.leaf ha))
+
+theorem deref_eq (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) : Aeneas.Std.alloc.vec.Vec.deref v = v.slice :=
+  (Aeneas.Std.Slice.eq_iff _ _).mpr (CtrPort.deref_slice v)
+
+theorem deref_vecOf (s : Aeneas.Std.Slice Aeneas.Std.U8) : Aeneas.Std.alloc.vec.Vec.deref (vecOf s) = s := by
+  refine (Aeneas.Std.Slice.eq_iff _ _).mpr ?_
+  rw [CtrPort.deref_slice]
+  rfl
+
+section
+variable {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m M : Mem} {n b t : Nat} {F : Nat → Prop}
+  {E : List (Nat × Slot)} {fr : List Slot} {j : Nat} {a : Agg} {f : Aeneas.Std.Slice Aeneas.Std.U8}
+
+/-- `rewrite_scheme`, then what follows it, one pair of schemes in a line. -/
+theorem schemes_bind {β : Type} (f : Aeneas.Std.Slice Aeneas.Std.U8)
+    (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Result β) :
+    Aeneas.Std.bind (stream_lavf.rewrite_scheme f) k =
+      Aeneas.Std.bind (stream_lavf.eatstart_either f sMms sMmshttp) fun x =>
+      if x.1 then Aeneas.Std.bind (stream_lavf.with_scheme sMmsh x.2) k else
+      Aeneas.Std.bind (stream_lavf.eatstart_either f sDav sWebdav) fun x =>
+      if x.1 then Aeneas.Std.bind (stream_lavf.with_scheme sHttp x.2) k else
+      Aeneas.Std.bind (stream_lavf.eatstart_either f sDavs sWebdavs) fun x =>
+      if x.1 then Aeneas.Std.bind (stream_lavf.with_scheme sHttps x.2) k else k (vecOf f) := by
+  rw [schemes_eq]
+  unfold schemes
+  refine (Aeneas.Std.bind_assoc _ _ _).trans (Equiv.LavfPort.step_congr _ fun ⟨b, r⟩ => ?_)
+  cases b
+  · refine (Aeneas.Std.bind_assoc _ _ _).trans (Equiv.LavfPort.step_congr _ fun ⟨b, r⟩ => ?_)
+    cases b
+    · refine (Aeneas.Std.bind_assoc _ _ _).trans (Equiv.LavfPort.step_congr _ fun ⟨b, r⟩ => ?_)
+      cases b
+      · exact Equiv.LavfPort.returned rfl
+      · rfl
+    · rfl
+  · rfl
+
+/-- What the function knows of its view of the URL. -/
+structure Viewed (m : Mem) (j : Nat) (M : Mem) (p : Ptr) (f : Aeneas.Std.Slice Aeneas.Std.U8) (a : Agg) : Prop where
+  view : IsBstr M a f
+  start : Agg.get Ptr a 0 = .ok p
+  text : IsCStr M p f
+  other : OtherView (.obj (m.blocks.size + j) 0) a
+  apart : ∀ i o, p = .obj i o → i < M.blocks.size ∧ i ≠ m.blocks.size + j
+
+/-- `if (bstr_eatstart0 (&b, p1) || bstr_eatstart0 (&b, p2))`: the ways to it
+meet, with what is after the scheme that was there. -/
+theorem either_meet {J : Nat → Unit → Bool → Achates.M α} {p p1 p2 : Ptr} {l1 l2 : Aeneas.Std.Slice Aeneas.Std.U8}
+    {rk : Bool × Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result γ}
+    (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : fr.length = n) (hj : fr[j]? = some (aggS a))
+    (hv : Viewed m j M p f a) (hf : f.length < 2 ^ 31)
+    (h1 : ∀ M', St (HeapT m n b t F E) m.blocks.size fr M' → IsCStr M' p1 l1)
+    (h2 : ∀ M' a', St (HeapT m n b t F E) m.blocks.size (fr.set j (aggS a')) M' → IsCStr M' p2 l2)
+    (hl1 : l1.length < 2 ^ 31) (hl2 : l2.length < 2 ^ 31)
+    (hk : ∀ (found : Bool) (M' : Mem) (a' : Agg) (y : Aeneas.Std.Slice Aeneas.Std.U8),
+      St (HeapT m n b t F E) m.blocks.size (fr.set j (aggS a')) M' →
+      (found = false → y = f ∧ Viewed m j M' p f a') →
+      (found = true → IsBstr M' a' y ∧ y.val.length ≤ f.val.length ∧ (∀ x ∈ y.val, x ∈ f.val) ∧ ∃ q, Agg.get Ptr a' 0 = .ok q ∧ q ≠ .null ∧ IsCStr M' q y) →
+      Sim P (fun fu => J fu () found) M' (rk (found, y))) :
+    Sim P (fun fu =>
+      @Stream.Misc.Bstr_h.bstr_eatstart0 ⟨Misc.Misc.Bstr_c.bstr_eatstart fu⟩ fu (.obj (m.blocks.size + j) 0) p1 >>= fun t58 =>
+        have t60 : Bool := true
+        have jp : Unit → Bool → Achates.M α := J fu
+        if (!(SInt.ofBool 32 t58 != 0)) = true then
+          @Stream.Misc.Bstr_h.bstr_eatstart0 ⟨Misc.Misc.Bstr_c.bstr_eatstart fu⟩ fu (.obj (m.blocks.size + j) 0) p2 >>= fun t59 =>
+            have t60 : Bool := SInt.ofBool 32 t59 != 0
+            jp () t60
+        else jp () t60) M (Aeneas.Std.bind (stream_lavf.eatstart_either f l1 l2) rk) := by
+  have hb : ∀ x : Bool, (SInt.ofBool 32 x != 0) = x := by decide
+  -- One of the two calls.
+  have go : ∀ {M : Mem} {a : Agg} {fr : List Slot} {p1 : Ptr} {l1 : Aeneas.Std.Slice Aeneas.Std.U8}
+      {k : Nat → Bool → Achates.M α} {rk : Bool × Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result γ},
+      St (HeapT m n b t F E) m.blocks.size fr M → fr.length = n → fr[j]? = some (aggS a) → Viewed m j M p f a →
+      IsCStr M p1 l1 → l1.length < 2 ^ 31 →
+      (∀ (found : Bool) (M' : Mem) (a' : Agg) (y : Aeneas.Std.Slice Aeneas.Std.U8),
+        St (HeapT m n b t F E) m.blocks.size (fr.set j (aggS a')) M' →
+        (found = false → y = f ∧ Viewed m j M' p f a') →
+        (found = true → IsBstr M' a' y ∧ y.val.length ≤ f.val.length ∧ (∀ x ∈ y.val, x ∈ f.val) ∧ ∃ q, Agg.get Ptr a' 0 = .ok q ∧ q ≠ .null ∧ IsCStr M' q y) →
+        Sim P (fun fu => k fu found) M' (rk (found, y))) →
+      Sim P (fun fu => @Stream.Misc.Bstr_h.bstr_eatstart0 ⟨Misc.Misc.Bstr_c.bstr_eatstart fu⟩ fu (.obj (m.blocks.size + j) 0) p1 >>= k fu) M
+        (Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_eatstart0 f l1) rk) := by
+    intro M a fr p1 l1 k rk hS hn hj hv h1 hl1 hk
+    obtain ⟨hacc, hby⟩ := hS.agg_at hj
+    refine Sim.call (eatstart0_end M _ a f hacc hby hv.view hv.other hf p1 l1 h1 hl1) (by sim_fuel_mono) ?_
+    rintro _ M' ⟨found, y⟩ hy ⟨hU, rfl, a', -, hby', hv', ho', hend⟩
+    obtain ⟨hS', hsame⟩ := t_wrote hS hn hj hU hby'
+    have htext : IsCStr M' p f := by
+      obtain ⟨i, o, h2, h3, -⟩ := id hend
+      obtain ⟨i, o, rfl⟩ := region_obj hv.text
+      have := hv.apart _ _ rfl
+      exact region_eq (hsame _ this.1 this.2) hv.text
+    refine hk found M' a' y hS' (fun e => ?_) (fun e => ⟨hv', ?_, ?_, hend.text hv.start htext⟩)
+    · subst e
+      obtain rfl := eat_none hy
+      exact ⟨rfl, hv', end_self hend hv.start, htext, ho', fun i o e =>
+        ⟨Nat.lt_of_lt_of_le (hv.apart i o e).1 hU.1, (hv.apart i o e).2⟩⟩
+    · obtain ⟨_, _, k, -, -, h4, -⟩ := hend
+      rw [h4, List.length_drop]
+      omega
+    · obtain ⟨_, _, k, -, -, h4, -⟩ := hend
+      rw [h4]
+      exact fun x hx => List.mem_of_mem_drop hx
+  rw [either_eq]
+  refine Sim.port (Aeneas.Std.bind_assoc _ _ _) ?_
+  refine go hS hn hj hv (h1 _ hS) hl1 fun found M1 a1 y1 hS1 hf1 ht1 => ?_
+  have hjl := (List.getElem?_eq_some_iff.mp hj).1
+  cases found with
+  | true =>
+    refine Sim.ite (fun h => absurd h (by decide)) fun _ => ?_
+    exact Sim.port (Equiv.LavfPort.returned rfl) (hk true M1 a1 y1 hS1 (fun h => nomatch h) ht1)
+  | false =>
+    obtain ⟨rfl, hv1⟩ := hf1 rfl
+    refine Sim.ite (fun _ => ?_) fun h => absurd (by decide) h
+    refine Sim.port (r' := Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_eatstart0 y1 l2) rk) rfl ?_
+    refine go hS1 (by rw [List.length_set]; exact hn) (by rw [List.getElem?_set_self hjl]) hv1 (h2 _ _ hS1) hl2
+      fun found M2 a2 y2 hS2 hf2 ht2 => ?_
+    rw [List.set_set] at hS2
+    show Sim P (fun fu => J fu () (SInt.ofBool 32 found != 0)) _ _
+    rw [hb]
+    exact hk found M2 a2 y2 hS2 hf2 ht2
+
+/-- `filename = ta_asprintf (t, "<scheme>%.*s", BSTR_P (b))`, in one of the
+ways to the open. -/
+theorem scheme_meet {J : Nat → Unit → Achates.M α} {f : Ptr → Ptr → List VArg → Achates.M Ptr}
+    (hc : Contract.taAsprintf f) {p nl : Ptr} {fm s y : Aeneas.Std.Slice Aeneas.Std.U8} {q : Ptr} {j3 j5 : Nat}
+    {pv : Option Ptr} {rk : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Result γ}
+    (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : fr.length = n) (hj : fr[j]? = some (aggS a))
+    (h3 : fr[j3]? = some (valS Ptr (some (.obj t 0)))) (h5 : fr[j5]? = some (valS Ptr pv))
+    (hp : IsCStr M p fm) (hf : fm.val = s.val ++ [37#u8, 46#u8, 42#u8, 115#u8])
+    (hs : ∀ x ∈ s.val, x ≠ 0#u8 ∧ x ≠ 37#u8) (hv : IsBstr M a y) (hq : Agg.get Ptr a 0 = .ok q)
+    (hqn : q ≠ .null) (hy : IsCStr M q y) (hz : NulFree y.val) (hl : s.val.length + y.val.length < allocBound)
+    (hk : ∀ (M' : Mem) (F' : Nat → Prop) (w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (i : Nat),
+      w.val = s.val ++ y.val → F' i →
+      St (HeapT m n b t F' E) m.blocks.size (fr.set j5 (valS Ptr (some (.obj i 0)))) M' →
+      IsCStr M' (.obj i 0) (Aeneas.Std.alloc.vec.Vec.deref w) → Sim P (fun fu => J fu ()) M' (rk w)) :
+    Sim P (fun fu =>
+      Mem.load Ptr (.obj (m.blocks.size + j3) 0) >>= fun t61 =>
+      Ptr.add (.obj (m.blocks.size + j) 0) 1 8 >>= fun t62 =>
+      Mem.load U64 t62 >>= fun t63 =>
+      Mem.load Ptr (.obj (m.blocks.size + j) 0) >>= fun t64 =>
+      have t66 : Ptr := default
+      have jp : Unit → Ptr → Achates.M α := fun _ t66 =>
+        f t61 p [VArg.sint "int" (UInt.toS 32 t63), VArg.ptr "char" t66] >>= fun t67 =>
+        Stream.Ta.Ta_h.ta_oom_s fu t67 >>= fun t68 =>
+        Mem.store (.obj (m.blocks.size + j5) 0) t68 >>= fun r => J fu r
+      if (t64 != Ptr.null) = true then
+        Mem.load Ptr (.obj (m.blocks.size + j) 0) >>= fun t65 =>
+        have t66 : Ptr := t65
+        jp () t66
+      else
+        have t66 := nl
+        jp () t66) M (Aeneas.Std.bind (stream_lavf.with_scheme s y) rk) := by
+  refine Sim.step (hS.load_val (j := j3) h3) ?_
+  refine Sim.step (hS.add8 (j := j) hj) ?_
+  refine Sim.step (hS.load_len_agg (j := j) hj hv.2.choose_spec.2.1) ?_
+  refine Sim.step (hS.load_ptr_agg (j := j) hj hq) ?_
+  refine Sim.ite (fun _ => ?_) fun h => absurd (by simpa using hqn) h
+  refine Sim.step (hS.load_ptr_agg (j := j) hj hq) ?_
+  obtain ⟨w, h1, h2, M', hrun, hS1, hw, -⟩ := t_scheme hc hS hn hp hf hs hy hz hl
+  refine Sim.step hrun ?_
+  refine Sim.step_all (a := Ptr.obj M.blocks.size 0) (fun _ => rfl) ?_
+  obtain ⟨M2, hrun2, hS2⟩ := hS1.store_val (x := Ptr.obj M.blocks.size 0) (j := j5) h5 rfl rfl
+    (CStr.decode_encode_obj _ _)
+  refine Sim.step hrun2 ?_
+  refine Sim.port ((show Aeneas.Std.bind _ rk = rk w by rw [h1, Aeneas.Std.bind_ok])) ?_
+  refine hk M2 _ w _ h2 (.inr rfl) hS2 (region_eq (store_other hrun2 _ ?_) hw)
+  have := hS.world.heap.size
+  have := (List.getElem?_eq_some_iff.mp h5).1
+  omega
+
+end
 
 set_option hygiene false in
 /-- A value stored in the local `j`. -/
@@ -730,5 +1044,17 @@ theorem early_leaf (h_new : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl 
     fun M' hW => early_end h_new hW rfl (fun _ h => h) (fun _ h => h) hy hd hl, rfl, hS⟩
 
 end
+
+open Lean Elab Tactic Meta Equiv.SimTactic in
+/-- `after_step f [args]`: `refine f (J := J) args ?_`, where `J` is the place
+where the ways after the next step meet. -/
+elab "after_step " f:ident " [" xs:term,* "]" : tactic => withMainContext do
+  let args ← goalArgs
+  let some (jF, _) ← lambdaBoundedTelescope args[3]! 1 fun xs c => do
+      let k := c.headBeta.appArg!
+      lambdaBoundedTelescope k 1 fun _ b => Equiv.Tags.joinParts xs b.headBeta
+    | throwError "after_step: no place where two ways meet"
+  let bJ ← Term.exprToSyntax jF
+  evalTactic (← `(tactic| refine $f (J := $bJ) $xs.getElems* ?_))
 
 end Equiv.LavfOpen
