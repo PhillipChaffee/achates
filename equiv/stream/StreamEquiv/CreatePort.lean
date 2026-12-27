@@ -139,6 +139,10 @@ theorem new_port {H : Type} (inst : host.Host H) (ref : backend.StreamInfoRef) (
   · simp only [f1, f2, ite_true, Bool.false_eq_true, ite_false, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, Aeneas.Std.uncurry]
     port_ends
 
+theorem lev_v : msg.MSGL_V = Equiv.i32 5 := by
+  unfold msg.MSGL_V
+  rfl
+
 /-- `"Opening %s\n"` -/
 abbrev newOpening : Slice Aeneas.Std.U8 :=
   Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 11#usize [

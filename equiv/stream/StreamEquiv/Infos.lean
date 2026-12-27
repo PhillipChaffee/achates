@@ -127,4 +127,14 @@ theorem info_is {m : Mem} (h_statics : StaticsReady Stream.Statics.init m) (si :
   · change ∃ I, stream_env.stream_info_env = .ok I ∧ InfoIs m (.obj 44 0) I
     info_static h_walk h0 hx
 
+theorem infoPtr_obj (si : backend.StreamInfoRef) : ∃ i, infoPtr si = .obj i 0 := by
+  cases si <;> exact ⟨_, rfl⟩
+
+/-- The static variable `mp_null_log`. -/
+theorem null_log_is {m : Mem} (h_statics : StaticsReady Stream.Statics.init m) :
+    FieldIs m Stream.Statics.g_mp_null_log 0 Ptr Stream.Statics.g_Common_Msg_c_null_log := by
+  obtain ⟨m0, h0, hx⟩ := id h_statics
+  snapshot h0 as h_walk
+  static_member h_walk h0 hx 0
+
 end Equiv.StreamGen
