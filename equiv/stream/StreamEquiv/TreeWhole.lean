@@ -630,8 +630,8 @@ def LeftOver {H : Type} (inst : host.Host H) (h : H) (v : stream_h.Stream) : Pro
 /-- The function returned the `bstr` `a` for the port's `o`: `(bstr){0}` for
 `None`; else a talloc allocation it made under `ctx`, of just the bytes of
 the port's vector and a NUL, and their number. The stream is `v'`; and once
-the caller frees that allocation, the memory is as a function that made
-none leaves it (`After`). -/
+the caller frees that allocation, of what the caller has only the bytes `W`
+may have changed, as after a function that made none (`After`). -/
 def Handed (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (s : Ptr) (N : List Nat)
     (W : Nat → Nat → Prop) (ctx : Ptr) (a : Agg) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8))
     (m' : Mem) (v' : stream_h.Stream) : Prop :=
@@ -641,7 +641,8 @@ def Handed (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (s : Ptr) (N : Li
   | some t => ∃ nb, (a.bytes.size = 16 ∧ Agg.get Ptr a 0 = .ok (.obj nb 0) ∧
         Agg.get U64 a 8 = .ok (UInt.ofNat 64 t.val.length)) ∧
       m.blocks.size ≤ nb ∧ Alloced m' ctx nb (t.val.length + 1) ∧ ParentsIn m' ∧
-      Region m' (.obj nb 0) (t.val ++ [0#u8]) ∧ After wd K d m s N W (without m' nb) v'
+      Region m' (.obj nb 0) (t.val ++ [0#u8]) ∧
+      ∃ N', Tree wd K d m' s v' N' ∧ nb ∉ N' ∧ Moved m (without m' nb) N N' W
 
 theorem Reading.handed (h : Reading init wd K d m0 N0 L s ctx (.obj nb 0) sz (t ++ [0#u8]) v N M)
     {a : Agg} {o : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (ho : o.val = t) (hsz : sz = t.length + 1)
@@ -649,10 +650,7 @@ theorem Reading.handed (h : Reading init wd K d m0 N0 L s ctx (.obj nb 0) sz (t 
     Handed wd K d m0 s N0 (InBlocks L) ctx a (some o) M v := by
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := h.own
   subst ho hsz
-  refine ⟨nb, ha, g1, g4, h.parents, g5, N, ?_, g6⟩
-  have hoff : Off K M [nb] Nowhere := h.kept.off (by simpa using g3) fun _ _ h => h.elim
-  exact h.tree.moved (moved_kill (A' := []) (by simp) (by simp) (by simp) Nowhere) hoff
-    fun i hi => ⟨by simp only [List.mem_singleton]; rintro rfl; exact g2 hi, fun _ h => h⟩
+  exact ⟨nb, ha, g1, g4, h.parents, g5, N, h.tree, g2, g6⟩
 
 /-- The function freed its allocation. -/
 theorem Reading.free (h : Reading init wd K d m0 N0 L s ctx (.obj nb 0) sz t v N M) :

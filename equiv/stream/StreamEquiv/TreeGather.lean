@@ -526,25 +526,30 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
     (hb : Sim (Ret fun x m' y => Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y)) body M g) :
     Sim (Ret fun x m' y => Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y))
       (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
-  have pop : ∀ {m' : Mem} {v'}, After wd K d M s N0 (InBlocks L) m' v' → After wd K d m0 s N0 Nowhere (killAll m' L) v' := by
-    rintro m' v' ⟨N', hT, hm⟩
-    have hN' : ∀ i ∈ N', i ∉ L := fun i hi hl => by
-      rcases hm.own i hi with h1 | h1
-      · exact (h.apart i hl).1 h1
-      · exact absurd (h.apart i hl).2.2 (by omega)
+  have hN : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → ∀ i ∈ N', i ∉ L := by
+    intro m' N' hm i hi hl
+    rcases hm.own i hi with h1 | h1
+    · exact (h.apart i hl).1 h1
+    · exact absurd (h.apart i hl).2.2 (by omega)
+  have pop : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → Moved m0 (killAll m' L) N0 N' Nowhere := by
+    intro m' N' hm
+    have hN' := hN hm
     have hx : Moved m' (killAll m' L) (L ++ N') N' Nowhere :=
       moved_killAll (by simp +contextual) (fun i hi => ⟨by simp [hi], hN' i hi⟩)
         (fun i hi hn => (List.mem_append.mp hi).resolve_right hn) _
-    have hx' : Moved m' (killAll m' L) L [] Nowhere :=
-      moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
-    have hkept : KeptIn init K m' := h.kept.moved hm (fun i hi => (h.tree.apart i hi).2)
-      (fun i j hi => (h.apart i hi).2.1)
-    refine ⟨N', hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
-      (fun i hi => ⟨hN' i hi, fun _ h => h⟩), ?_⟩
     refine h.moved.trans (Moved.trans (hm.widen (by simp +contextual) (by simp +contextual) (fun i hi => ?_)
       (fun i hi hn => ?_) (fun i j hi => .inl (by simp only [List.mem_append]; exact .inl hi))) hx)
     · simp only [List.mem_append] at hi ⊢; tauto
     · simp only [List.mem_append, not_or] at hi hn; tauto
+  have tree : ∀ {m' : Mem} {N'} {v'}, KeptIn init K m' → (∀ i ∈ N', i ∉ L) → Tree wd K d m' s v' N' →
+      Tree wd K d (killAll m' L) s v' N' := by
+    intro m' N' v' hkept hN' hT
+    have hx' : Moved m' (killAll m' L) L [] Nowhere :=
+      moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
+    exact hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
+      (fun i hi => ⟨hN' i hi, fun _ h => h⟩)
+  have kept : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → KeptIn init K m' := fun hm =>
+    h.kept.moved hm (fun i hi => (h.tree.apart i hi).2) (fun i j hi => (h.apart i hi).2.1)
   refine Sim.cut hb ?_
   rintro x m' ⟨y, hy, hq⟩
   refine Sim.step (run_popFrame_map m' L) (Sim.leaf ⟨y, hy, ?_⟩)
@@ -552,17 +557,24 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
   | none =>
     rw [he] at hq
     change Handed wd K d m0 s N0 Nowhere ctx x (o y) _ (f y)
-    rw [he]; exact ⟨hq.1, pop hq.2⟩
+    obtain ⟨h1, N', h2, h3⟩ := hq
+    rw [he]; exact ⟨h1, N', tree (kept h3) (hN h3) h2, pop h3⟩
   | some t =>
     rw [he] at hq
-    obtain ⟨nb, h1, h2, h3, h4, h5, h6⟩ := hq
+    obtain ⟨nb, h1, h2, h3, h4, h5, N', h6, h7, h8⟩ := hq
     have hnL : nb ∉ L := fun hc => absurd (h.apart nb hc).2.2 (by omega)
     have hx : Moved m' (killAll m' L) L [] Nowhere :=
       moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
     change Handed wd K d m0 s N0 Nowhere ctx x (o y) _ (f y)
     rw [he]
     refine ⟨nb, h1, Nat.le_trans h.moved.size h2, h3.moved hx hnL, h4.moved hx,
-      hx.region hnL (fun _ h => h) h5, ?_⟩
+      hx.region hnL (fun _ h => h) h5, N', tree ?_ (hN h8) h6, h7, ?_⟩
+    · obtain ⟨g1, m0, g2, g3, g4⟩ := kept h8
+      rw [without_size] at g1
+      refine ⟨g1, m0, g2, ⟨by simpa [without_size] using g3.1, fun i hi => ?_⟩, g4⟩
+      have := g3.2 i hi
+      rw [without_get, if_neg (by have := h.kept.1 i (g4 i hi); omega)] at this
+      exact this
     have hc : without (killAll m' L) nb = killAll (without m' nb) L := by
       have : (without (killAll m' L) nb).blocks = (killAll (without m' nb) L).blocks := by
         apply Array.ext_getElem?
@@ -576,7 +588,7 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
       simp only at this
       simp_all [without, killAll]
     rw [hc]
-    exact pop h6
+    exact pop h8
 
 end StreamGen
 end Equiv

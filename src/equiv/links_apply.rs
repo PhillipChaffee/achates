@@ -8,10 +8,18 @@ use super::{Linked, NAMES_BINDER, callbacks};
 /// the contracts, and the documentation lists them and the callees
 /// linked.
 pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
+    // A statement whose last binder speaks of the C side's own run
+    // (`AsksRoom`) names it twice, and takes the contracts before that.
+    let room = " (h_alloc : Equiv.AsksRoom (";
+    let (end, sides) = if text.contains(room) {
+        (room, 2)
+    } else {
+        (" :\n    Equiv.Equal", 1)
+    };
     let mut text = text.replacen(
         &format!("(fun fuel => {c} fuel"),
         &format!("(fun fuel => {} fuel", l.head),
-        1,
+        sides,
     );
     // The world's names and the client's callbacks, where the statement
     // takes them already (for a backend whose state is an object of the
@@ -27,11 +35,7 @@ pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
         .filter(|b| !bound(b))
         .collect();
     if !binders.is_empty() {
-        text = text.replacen(
-            " :\n    Equiv.Equal",
-            &format!(" {} :\n    Equiv.Equal", binders.join(" ")),
-            1,
-        );
+        text = text.replacen(end, &format!(" {}{end}", binders.join(" ")), 1);
     }
     let mut doc = String::new();
     if !l.emitted.is_empty() {

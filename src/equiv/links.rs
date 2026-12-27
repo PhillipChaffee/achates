@@ -449,6 +449,16 @@ impl<'a> Linker<'a> {
             .get(binder)
             .ok_or_else(|| format!("no class `{binder}` among the externals"))?;
         if let Some((_, term)) = self.given.iter().find(|(c, _)| c == c_name) {
+            // One the statement says nothing of: any function of its type.
+            if *term == "_" {
+                return Ok(Value {
+                    leaves: vec![Leaf::Pointer {
+                        class: format!("{}.{binder}", lib.root),
+                        key: c_name.clone(),
+                    }],
+                    ..Value::hole()
+                });
+            }
             // A term of the library's stands for the emitted definition, so
             // the statement takes what that one's own callees need.
             let own = self.find(c_name, lib).filter(|(d, l)| {
