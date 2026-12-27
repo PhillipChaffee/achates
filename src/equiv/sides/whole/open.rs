@@ -57,6 +57,9 @@ pub(super) const ENVIRON: Whole = Whole {
     ..MEMORY
 };
 
+/// The literals of a function with many messages.
+const WALKED: (&str, &str) = ("Equiv.StaticWalk", "Equiv/StaticWalk.lean");
+
 const NO_NULL: &str = "no object of the world's is named by NULL";
 
 /// A client's protocol (`mpv_stream_cb_add_ro`): the callbacks its open
@@ -78,6 +81,35 @@ pub(super) const CLIENT: Whole = Whole {
       (fun fuel => @C@ fuel (.obj @P0@ 0)) m
       (@R@ inst h v_s)",
     tactic: include_str!("open_cb_proof.txt"),
+    ..MEMORY
+};
+
+/// The range in a `slice://` URL (`parse_slice_range`), which the backend's
+/// open parses into the `priv` it has just made: the port returns the two
+/// ends with the status.
+pub(super) const RANGE: Whole = Whole {
+    ops: "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let Ptr.add Mem.load let Ptr.add Mem.load call Mem.storeAgg Mem.undefine Mem.undefine Mem.loadAgg Ext.bstr_split_tok.call let if Ptr.add Mem.load Ptr.add Mem.load Ext.mp_msg.call return Ptr.add Mem.load if!= Ptr.add Mem.load Ptr.add Mem.load Ext.mp_msg.call return Ptr.add Mem.loadAgg call Mem.store Mem.loadAgg call Mem.loadAgg Mem.storeAgg Mem.undefine Mem.undefine Mem.loadAgg Ext.bstr_split_tok.call let Ptr.add Mem.load if!= Ptr.add Mem.load Ptr.add Mem.load Ext.mp_msg.call return let if!= Ptr.add Mem.load set!= if Ptr.add Mem.load Ptr.add Mem.load Ext.mp_msg.call return Mem.zero Ptr.add Mem.store Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.load call Mem.loadAgg Ext.m_option_parse.call if< return Mem.loadAgg call let if Ptr.add Mem.load call Mem.loadAgg Ptr.add Ext.m_option_parse.call if< return if Ptr.add Mem.load Mem.load SInt.sub if> Ptr.add Mem.load Ptr.add Mem.load Ext.mp_msg.call return Ptr.add Mem.load Mem.load SInt.add Mem.store Ptr.add Mem.load let if!= Ptr.add Mem.load Mem.load set< if Ptr.add Mem.load Ptr.add Mem.load Mem.load Ptr.add Mem.load Ext.mp_msg.call return return Mem.popFrame pure",
+    c: &["Ptr"],
+    rust: &["host.Host H", "H", "stream_h.Stream"],
+    modules: &[
+        ("StreamEquiv.RangeSteps", "stream/StreamEquiv/RangeSteps.lean"),
+        WALKED,
+    ],
+    shape: "a stream with its backend's record and the outside world, a status returned, two \
+            numbers returned with it by the port and stored in the record by C",
+    preconditions: &[
+        "the stream is an allocation of its own that no backend has finished opening, and its \
+         `priv` is an allocation of 24 bytes under it, whose two numbers are 0 (`Backed`)",
+        "the stream's strings are in blocks the open only reads, and the URL is shorter than \
+         512 KiB",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (m : Achates.Mem) (@P0@ q : Nat) (inner : Achates.Ptr) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_s : Equiv.StreamGen.Backed @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ q 24 [Equiv.valC 0 (0 : Achates.I64), Equiv.valC 8 (0 : Achates.I64), Equiv.valC 16 inner] c ip gp v_s) :
+    Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ ∃ (s e : Achates.I64) (p : Achates.Ptr) (w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+        y.2.2 = Equiv.StreamGen.withPath v_s w ∧ (r = 1 → y.1.2 = (Equiv.i64 s, Equiv.i64 e)) ∧
+        Equiv.StreamGen.BackedLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ q 24 [Equiv.valC 0 s, Equiv.valC 8 e, Equiv.valC 16 inner] { c with path := p } ip gp m' y.2.2)
+      (fun fuel => @C@ fuel (.obj @P0@ 0)) m
+      (@R@ inst h v_s)",
+    tactic: include_str!("range_proof.txt"),
     ..MEMORY
 };
 
