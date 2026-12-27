@@ -42,6 +42,7 @@ import StreamEquiv.Proved.stream_concat_fill_buffer
 import StreamEquiv.Proved.stream_concat_get_size
 import StreamEquiv.Proved.stream_concat_s_close
 import StreamEquiv.Proved.stream_concat_seek
+import StreamEquiv.Proved.stream_create_with_args
 import StreamEquiv.Proved.stream_file_fill_buffer
 import StreamEquiv.Proved.stream_file_get_size
 import StreamEquiv.Proved.stream_file_s_close

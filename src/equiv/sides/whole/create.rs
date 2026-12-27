@@ -10,7 +10,7 @@ use super::Whole;
 /// What the C side calls through a `stream_info`, or names as a stream's
 /// `close`, and what the statement gives each: the `open` functions are the
 /// ones the contract speaks of, a `close` is any.
-const GIVEN: &[(&str, &str)] = &[
+pub(super) const GIVEN: &[(&str, &str)] = &[
     ("Stream.Stream_avdevice_c.open_f", "c1 .AvdeviceOpenF"),
     ("Stream.Stream_cb_c.open_cb", "c1 .CbOpenCb"),
     ("Stream.Stream_edl_c.s_open", "c1 .EdlSOpen"),

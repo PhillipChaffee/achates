@@ -210,6 +210,30 @@ theorem Created.pop (hF : OnlyLocals m n M) (hj : j < n) (hG : ∀ g ∈ G, g < 
       · omega
       · have := hG i h'; omega
 
+/-! ## What the callee is handed -/
+
+/-- A string as far as C reads it. -/
+theorem StrAt.cnt {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : StrAt K m p s.val) : StrAt K m p (Loop.cnt s.val) := by
+  obtain ⟨b, i, rfl, hr, hb⟩ := h
+  exact ⟨b, i, rfl, cnt_region hr, hb⟩
+
+theorem OnlyLocals.same (h : OnlyLocals m n M) (hK : KeptIn init K m) : ∀ i, K i → M.blocks[i]? = m.blocks[i]? :=
+  fun i hi => h.still.old i (hK.1 i hi)
+
+/-- The arguments, all stored. -/
+theorem args_ready {fr : List Slot} {ja jr : Nat} {gp cp up ip sp : Ptr} {fl : I32} {a : stream_h.StreamOpenArgs}
+    (hS : St (OnlyLocals m n) m.blocks.size fr M) (hj : fr[ja]? = some (structS 48 (argCells gp cp up fl ip sp))) (hne : ja ≠ jr)
+    (hK : KeptIn init K m) (hg : GlobalArg wd K m gp a.global) (hc : Host.Named wd.names cp a.cancel.ptr)
+    (hu : StrAt K m up a.url.val) (hf : fl = imI32 a.flags) (hi : ip = .null ↔ a.sinfo = none)
+    (hs : SpecialAt wd K G M (m.blocks.size + jr) sp a.special_arg) :
+    ArgsAt wd K G M (m.blocks.size + jr) (.obj (m.blocks.size + ja) 0) a := by
+  subst hf
+  have hs0 := hS.world.same hK
+  exact ⟨_, gp, cp, up, ip, sp, rfl, by omega, hS.local_field hj 0 rfl (by decide) (by decide), hg.moved (fun _ h => h) hs0,
+    hS.local_field hj 1 rfl (by decide) (by decide), hc, hS.local_field hj 2 rfl (by decide) (by decide), hu.mono (fun _ h => h) hs0,
+    hS.local_field hj 3 rfl (by decide) (by decide), hS.local_field hj 4 rfl (by decide) (by decide), hi,
+    hS.local_field hj 5 rfl (by decide) (by decide), hs⟩
+
 end
 
 end Equiv.StreamGen

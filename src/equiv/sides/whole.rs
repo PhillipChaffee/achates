@@ -25,6 +25,7 @@ mod ctr;
 mod file;
 mod icy;
 mod lavf;
+mod made;
 mod meta;
 mod open;
 mod tags;
@@ -60,7 +61,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 18] = [
+const WHOLES: [Whole; 19] = [
     avio::WRITE,
     create::INSTANCE,
     create::WITH_ARGS,
@@ -72,6 +73,7 @@ const WHOLES: [Whole; 18] = [
     lavf::CONTROL,
     lavf::READ_ICY,
     lavf::STREAM_CONTROL,
+    made::CREATE,
     meta::GET,
     meta::PARSE,
     open::CLIENT,
