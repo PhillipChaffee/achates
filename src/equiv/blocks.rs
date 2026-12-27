@@ -530,6 +530,33 @@ mod tests {
     }
 
     #[test]
+    fn a_callee_given_null_for_a_pointer_it_fills_leaves_the_memory_as_it_is() {
+        let text = "theorem f (m : Achates.Mem) (a : Achates.Agg) (s_a : S) \
+                    (h_a : Equiv.IsBstr m a s_a) (rest : Achates.Ptr) \
+                    (h_rest : Equiv.BstrSlot m rest) :\n    \
+                    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ \
+                    y.1 = i64 r ∧ Equiv.BstrIn m' rest y.2)\n      \
+                    (fun fuel => C fuel a rest) m\n      (R s_a) := by\n  TACTIC\n";
+        let tactic = "slot_cases h_rest\nall_goals first | slot_leaf | skip";
+        let h = Summary::of("f", text, tactic.to_owned(), Vec::new(), "R").expect("a theorem");
+        let null = at_null(&h, "rest").expect("rest is a pointer it fills");
+        assert!(!mentions(&null.binders, "rest"), "{}", null.binders);
+        assert!(
+            null.statement
+                .contains("(fun r m' y => Equiv.Unchanged m m' ∧ y.1 = i64 r)"),
+            "{}",
+            null.statement
+        );
+        assert!(null.statement.contains("C fuel a Achates.Ptr.null"));
+        assert_eq!(
+            null.tactic,
+            "all_goals first | null_rest_leaf | slot_leaf | skip"
+        );
+        assert_eq!(null.imports, [REST_MODULE.0]);
+        assert!(at_null(&h, "a").is_none());
+    }
+
+    #[test]
     fn a_loop_callee_stated_with_its_views_block_proves_it_at_its_leaves() {
         let text = "theorem f (m : Achates.Mem) (a : Achates.Agg) (s_a : S) \
                     (h_a : Equiv.IsBstr m a s_a) :\n    \

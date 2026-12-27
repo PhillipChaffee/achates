@@ -169,8 +169,14 @@ pub(super) fn left_free(c_def: &Def, lib: &Library) -> Option<BTreeSet<String>> 
         .filter_map(|n| n.strip_prefix(&lib.root))
         .filter(|n| w.statement.contains(&format!("@CR@{n} ")))
         .collect();
+    Some(needed_by(&given, c_def, lib))
+}
+
+/// The binders of `c_def`, a definition of `lib`, that only the functions
+/// `given` need, or the ones it reaches through them.
+fn needed_by(given: &[&str], c_def: &Def, lib: &Library) -> BTreeSet<String> {
     if given.is_empty() {
-        return Some(BTreeSet::new());
+        return BTreeSet::new();
     }
     let mut free: BTreeSet<String> = links::binders(c_def).into_iter().collect();
     free.remove("Adjacency");
@@ -192,7 +198,7 @@ pub(super) fn left_free(c_def: &Def, lib: &Library) -> Option<BTreeSet<String>> 
             ));
         }
     }
-    Some(free)
+    free
 }
 
 /// `body` without what its string literals hold: the address of a function
