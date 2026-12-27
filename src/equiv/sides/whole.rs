@@ -98,7 +98,8 @@ impl Marks {
         let word = |c: char| c.is_alphanumeric() || c == '.' || c == '_';
         let mut between = out.split('@').skip(1);
         let left = between.find(|m| !m.is_empty() && m.chars().all(word));
-        left.map_or(Ok(out.clone()), |m| Err(format!("nothing for `{m}`")))
+        let left = left.map(|m| format!("nothing for `{m}`"));
+        left.map_or(Ok(out), Err)
     }
 }
 
@@ -206,11 +207,33 @@ fn whole(c_def: &Def, r_def: &Def) -> Option<&'static Whole> {
     wholes.find(|w| w.rust.iter().copied().eq(types(r_def)) && w.takes(c_def))
 }
 
+/// A goal, or the name that is not there and the goal needs.
+type Made = Result<(Goal, Reach), String>;
+
+/// The row and the goal of a function that a [`Whole`] takes, where `row`
+/// says why there is none.
+pub(super) fn said(mut row: Row, made: Made) -> (Row, Option<(Goal, Reach)>) {
+    if let Err(why) = &made {
+        row.status = format!("no template yet: {why}");
+    }
+    (row, made.ok())
+}
+
+/// The theorems a proof calls, before its text names them.
+struct Steps {
+    /// Those of this selection's functions, and of the first one's that
+    /// stand under the same names.
+    own: Vec<Summary>,
+    /// Those of the functions of the first selection, where the text names
+    /// one (`@E0@`).
+    first: Vec<Summary>,
+}
+
 impl Sides {
     /// The goal of `c_def` and `r_def` where one is written out whole for
     /// them: `linked` is what the C side's instance arguments are. None
-    /// where none takes them, and no goal where one does and a name it needs
-    /// is not there, which `row` then says.
+    /// where none takes them, and the reason where one does and a name it
+    /// needs is not there.
     pub(super) fn whole_goal(
         &self,
         thm: &str,
@@ -218,13 +241,9 @@ impl Sides {
         reached: &Reached,
         linked: &Linked,
         row: &mut Row,
-    ) -> Option<Option<(Goal, Reach)>> {
+    ) -> Option<Made> {
         let w = whole(c_def, r_def)?;
-        let made = self.write_whole(w, thm, (c_def, r_def), reached, linked, row);
-        if let Err(why) = &made {
-            row.status = format!("no template yet: {why}");
-        }
-        Some(made.ok())
+        Some(self.write_whole(w, thm, (c_def, r_def), reached, linked, row))
     }
 
     /// The theorems of the first selection's functions that `c_def` calls by
@@ -253,45 +272,29 @@ impl Sides {
             .collect()
     }
 
-    fn write_whole(
-        &self,
-        w: &Whole,
-        thm: &str,
-        (c_def, r_def): (&Def, &Def),
-        reached: &Reached,
-        linked: &Linked,
-        row: &mut Row,
-    ) -> Result<(Goal, Reach), String> {
-        let mut summaries = self.imported_steps(c_def, w.adjacency);
+    /// The theorems of the functions that `c_def` calls, for the goal `w`.
+    fn whole_steps(&self, w: &Whole, c_def: &Def, linked: &Linked) -> Result<Steps, String> {
+        let mut own = self.imported_steps(c_def, w.adjacency);
         // A callee with instance arguments of its own, where the function's
         // are given the same definitions.
         let mut given = self.steps_of(c_def, w.adjacency, &linked.emitted);
-        given.retain(|h| !summaries.iter().any(|s| s.name == h.name));
+        given.retain(|h| !own.iter().any(|s| s.name == h.name));
         self.by_module(c_def, w.adjacency, &mut given);
-        summaries.extend(given);
+        own.extend(given);
         // The theorems those rest on too: made again here, they would all
         // be in memory at once.
-        let deeper: Vec<String> = summaries
+        let deeper: Vec<String> = own
             .iter()
             .filter(|h| !h.tactic.starts_with("apply "))
             .flat_map(|h| self.emitted.keys().filter(|n| h.is_of(n)).cloned())
             .collect();
-        self.named_by_module(&deeper, w.adjacency, &mut summaries);
-        let mut marks = vec![
-            ("C".to_owned(), c_def.name.clone()),
-            ("R".to_owned(), r_def.name.clone()),
-            ("CR".to_owned(), self.own.root.clone()),
-            ("RR".to_owned(), self.project.r_root.clone()),
-            ("NS".to_owned(), self.project.namespace()),
-        ];
-        let callees = calls::callees(c_def, &self.c_defs);
+        self.named_by_module(&deeper, w.adjacency, &mut own);
         // The theorem of a copied string says which block the copy is in.
         if w.modules.iter().any(|(m, _)| *m == NEW_BLOCK_MODULE) {
-            for n in &callees {
-                let own = self.summary(n, false);
-                if let Some(new) = own.and_then(|h| tree_map_add::with_new_block(&h)) {
-                    summaries
-                        .iter_mut()
+            for n in &calls::callees(c_def, &self.c_defs) {
+                let summary = self.summary(n, false);
+                if let Some(new) = summary.and_then(|h| tree_map_add::with_new_block(&h)) {
+                    own.iter_mut()
                         .filter(|h| h.is_of(n))
                         .for_each(|h| *h = new.clone());
                 }
@@ -300,21 +303,41 @@ impl Sides {
         // The script of a loop that fills an allocation, or of a callee that
         // writes a view through a pointer, stands here with the steps it was
         // made with.
-        let own = |h: &Summary| {
+        let brings = |h: &Summary| {
             ["\nfill_start", "\nslot_run"]
                 .iter()
                 .any(|s| h.tactic.contains(s))
         };
-        let others: Vec<(&str, &str)> = w
-            .modules
-            .iter()
-            .copied()
-            .filter(|m| *m != fill::MODULE)
-            .collect();
-        summaries = summaries
+        let mut others = w.modules.to_vec();
+        others.retain(|m| *m != fill::MODULE);
+        let own = own
             .into_iter()
-            .map(|h| if own(&h) { own_rules(h, &others) } else { h })
+            .map(|h| if brings(&h) { own_rules(h, &others) } else { h })
             .collect();
+        let first = if w.tactic.contains("@E0@") {
+            self.first_selections(c_def, linked)?
+        } else {
+            Vec::new()
+        };
+        Ok(Steps { own, first })
+    }
+
+    /// The names that the text of `w` takes from the two sides. A theorem of
+    /// `steps` whose block the text asks for (`@B0@`) says it after.
+    fn whole_marks(
+        &self,
+        w: &Whole,
+        (c_def, r_def): (&Def, &Def),
+        linked: &Linked,
+        steps: &mut Steps,
+    ) -> Marks {
+        let mut marks = vec![
+            ("C".to_owned(), c_def.name.clone()),
+            ("R".to_owned(), r_def.name.clone()),
+            ("CR".to_owned(), self.own.root.clone()),
+            ("RR".to_owned(), self.project.r_root.clone()),
+            ("NS".to_owned(), self.project.namespace()),
+        ];
         let params = c_def.params.iter().filter(|(_, ty)| ty != "Nat");
         marks.extend(
             params
@@ -331,8 +354,8 @@ impl Sides {
         }
         let contracts = linked.host.iter().chain(&linked.libc);
         marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));
-        for (i, n) in callees.iter().enumerate() {
-            if let Some(h) = summaries.iter_mut().find(|h| h.is_of(n)) {
+        for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
+            if let Some(h) = steps.own.iter_mut().find(|h| h.is_of(n)) {
                 if w.tactic.contains(&format!("@B{i}@")) {
                     *h = blocks::with_block(h);
                 }
@@ -341,22 +364,20 @@ impl Sides {
                 marks.push((format!("B{i}"), format!("h_{}", h.name)));
             }
         }
-        let mut first = Vec::new();
-        if w.tactic.contains("@E0@") {
-            first = self.first_selections(c_def, linked)?;
-        }
-        for (i, h) in first.iter().enumerate() {
+        for (i, h) in steps.first.iter().enumerate() {
             marks.push((format!("E{i}"), format!("h_{}", h.name)));
         }
-        let marks = Marks(marks);
-        let tactic = marks.fill(w.tactic)?;
-        let text = format!(
-            "/-- `{}` and `{}`. Shape: {}. -/\ntheorem {thm} {} := by\n  TACTIC\n",
-            c_def.name,
-            r_def.name,
-            w.shape,
-            marks.fill(w.statement)?,
-        );
+        Marks(marks)
+    }
+
+    /// The modules that the goal of `w` imports beside those of `steps`, and
+    /// the text the theorem stands on.
+    fn whole_modules(
+        &self,
+        w: &Whole,
+        reached: &Reached,
+        linked: &Linked,
+    ) -> (BTreeSet<String>, String) {
         let (mut imports, mut sources) = (BTreeSet::new(), reached.sources.clone());
         if !linked.host.is_empty() {
             self.add_host(&reached.c, linked, &mut imports, &mut sources);
@@ -373,28 +394,30 @@ impl Sides {
             sources = sha256::hex(format!("{sources}\n{module}").as_bytes());
             imports.insert(self.project.structs_module());
         }
-        for h in &mut first {
-            let mut uses = BTreeSet::new();
-            blocks::imports(&h.tactic, &mut uses);
-            h.imports.extend(uses);
-        }
-        for h in summaries.iter().chain(&first) {
-            imports.extend(h.imports.iter().cloned());
-        }
-        // The first selection proved these with none of the modules above.
-        for h in first {
-            let mut others: Vec<&str> = imports.iter().map(String::as_str).collect();
-            others.retain(|m| h.imports.iter().all(|own| own != m));
-            let h = rules_without(h, &others);
-            summaries.push(h);
-        }
-        if summaries
-            .iter()
-            .any(|h| h.imports.iter().any(|m| m == RULES_MODULE.0))
-        {
-            imports.insert(RULES_MODULE.0.to_owned());
-        }
-        let haves: String = summaries.iter().map(|h| h.have(&[])).collect();
+        (imports, sources)
+    }
+
+    fn write_whole(
+        &self,
+        w: &Whole,
+        thm: &str,
+        (c_def, r_def): (&Def, &Def),
+        reached: &Reached,
+        linked: &Linked,
+        row: &mut Row,
+    ) -> Made {
+        let mut steps = self.whole_steps(w, c_def, linked)?;
+        let marks = self.whole_marks(w, (c_def, r_def), linked, &mut steps);
+        let tactic = marks.fill(w.tactic)?;
+        let text = format!(
+            "/-- `{}` and `{}`. Shape: {}. -/\ntheorem {thm} {} := by\n  TACTIC\n",
+            c_def.name,
+            r_def.name,
+            w.shape,
+            marks.fill(w.statement)?,
+        );
+        let (mut imports, mut sources) = self.whole_modules(w, reached, linked);
+        let haves = steps.haves(&mut imports);
         if imports.contains(RULES_MODULE.0) {
             self.add_module(RULES_MODULE, &mut imports, &mut sources);
         }
@@ -421,6 +444,33 @@ impl Sides {
             aux: None,
         };
         Ok((goal, reach))
+    }
+}
+
+impl Steps {
+    /// The lines that state the theorems before the proof, with the modules
+    /// they need in `imports`.
+    fn haves(self, imports: &mut BTreeSet<String>) -> String {
+        let Self { mut own, mut first } = self;
+        for h in &mut first {
+            let mut uses = BTreeSet::new();
+            blocks::imports(&h.tactic, &mut uses);
+            h.imports.extend(uses);
+        }
+        for h in own.iter().chain(&first) {
+            imports.extend(h.imports.iter().cloned());
+        }
+        // The first selection proved these with none of the modules above.
+        for h in first {
+            let mut others: Vec<&str> = imports.iter().map(String::as_str).collect();
+            others.retain(|m| h.imports.iter().all(|own| own != m));
+            own.push(rules_without(h, &others));
+        }
+        let ruled = |h: &Summary| h.imports.iter().any(|m| m == RULES_MODULE.0);
+        if own.iter().any(ruled) {
+            imports.insert(RULES_MODULE.0.to_owned());
+        }
+        own.iter().map(|h| h.have(&[])).collect()
     }
 }
 

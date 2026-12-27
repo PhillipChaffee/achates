@@ -13,7 +13,7 @@
 //! the function folded and takes the contract as the step of the call.
 //!
 //! A function of the port's that does not take the world stands for a
-//! callee the same way (`av_aes_crypt`, FFmpeg's `libavutil/aes.c`, which
+//! callee the same way (`av_aes_crypt`, `FFmpeg`'s `libavutil/aes.c`, which
 //! the port has its own `aes.rs` for). The state such a callee keeps behind
 //! a pointer is its library's own memory, so only a theorem whose statement
 //! relates the two states takes the contract
@@ -43,7 +43,7 @@ pub(crate) struct WorldFn {
 /// `docs/research/contract-check/option_parse_check.rs` checks the
 /// contract of `m_option_parse` against mpv's compiled C, and
 /// `aes_check.rs` there those of `av_aes_init` and `av_aes_crypt` against
-/// FFmpeg's.
+/// `FFmpeg`'s.
 pub(crate) const WORLD_FNS: &[WorldFn] = &[OPTION_PARSE, AES_CRYPT, AES_INIT];
 
 const AES_CRYPT: WorldFn = WorldFn {

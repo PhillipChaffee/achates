@@ -880,8 +880,8 @@ impl Sides {
             let goal = self.closing_pair(&thm, c_def, &reached, &linked, &mut row);
             return (row, goal);
         }
-        if let Some(goal) = self.whole_goal(&thm, (c_def, r_def), &reached, &linked, &mut row) {
-            return (row, goal);
+        if let Some(made) = self.whole_goal(&thm, (c_def, r_def), &reached, &linked, &mut row) {
+            return whole::said(row, made);
         }
         if let Some(shape) = self.owned_shape(&lean_name) {
             let goal = self.owned_pair(&thm, (c_def, r_def), shape, &reached, &linked, &mut row);
