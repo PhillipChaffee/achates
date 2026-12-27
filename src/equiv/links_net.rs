@@ -21,7 +21,7 @@ pub(crate) const CALLS: &[HostCall] = &[
             def: "Equiv.Host.avioWrite",
             method: "avio_write",
             args: "",
-            words: "for a `size` from 0 to the length of the port's buffer, given its bytes, \
+            words: "for a `size` from 0 to the length of the port's buffer, given its first `size` bytes, \
                     returns whenever the world's `avio_write` returns for the context the pointer \
                     and the port's handle name (`names`), and writes no byte of the model's \
                     memory but the context's own 208",

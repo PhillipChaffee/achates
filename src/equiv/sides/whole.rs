@@ -184,7 +184,11 @@ pub(super) fn left_free(c_def: &Def, lib: &Library) -> Option<BTreeSet<String>> 
         };
         if seen.insert(n) {
             free.retain(|b| !d.body.contains(&format!("{b}.call")));
-            todo.extend(lean::named_in(&lib.defs, &d.name, &without_strings(&d.body)));
+            todo.extend(lean::named_in(
+                &lib.defs,
+                &d.name,
+                &without_strings(&d.body),
+            ));
         }
     }
     Some(free)
