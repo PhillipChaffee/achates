@@ -1,5 +1,8 @@
 import StreamEquiv.Backends
 import StreamEquiv.FileSteps
+import Equiv.CStrMoved
+import Equiv.MetaPort
+import Equiv.MadeHost
 
 /-!
 # The state of `stream_create_instance`
@@ -138,7 +141,11 @@ theorem GlobalArg.moved {g : global.MpvGlobal} (h : GlobalArg wd K m p g) (hK : 
 are the arguments of a stream it makes in the block `b'`. -/
 theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere)
     (hK : ∀ i, K i → i < m.blocks.size ∧ i ≠ b) (hK1 : ∀ i, K i → K' i)
-    (hK2 : ∀ i, K' i → K i ∨ m.blocks.size ≤ i) (hb : m.blocks.size ≤ b') : ArgsAt wd K' G m' b' p a := by
+    (hK2 : ∀ i, K' i → K i ∨ m.blocks.size ≤ i) (hb : b' = b ∨ m.blocks.size ≤ b') : ArgsAt wd K' G m' b' p a := by
+  have hbn : ∀ i, i < m.blocks.size → i ≠ b → i ≠ b' := fun i h1 h2 => by
+    rcases hb with rfl | hb
+    · exact h2
+    · omega
   have hs : ∀ i, i < m.blocks.size → i ≠ b → m'.blocks[i]? = m.blocks[i]? := fun i h1 h2 =>
     hm.same h1 (by simpa using h2) (fun _ h => h.elim)
   have hsK : ∀ i, K i → m'.blocks[i]? = m.blocks[i]? := fun i hi => hs i (hK i hi).1 (hK i hi).2
@@ -148,7 +155,7 @@ theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere
   obtain ⟨ab, gp, cp, up, ip, sp, rfl, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h
   have hab := hlt h2
   have hsa := hs ab hab h1
-  refine ⟨ab, gp, cp, up, ip, sp, rfl, by omega, fieldIs_of_block hsa h2, h3.moved hK1 hsK,
+  refine ⟨ab, gp, cp, up, ip, sp, rfl, hbn ab hab h1, fieldIs_of_block hsa h2, h3.moved hK1 hsK,
     fieldIs_of_block hsa h4, h5, fieldIs_of_block hsa h6, h7.mono hK1 hsK, fieldIs_of_block hsa h8,
     fieldIs_of_block hsa h9, h10, fieldIs_of_block hsa h11, ?_⟩
   cases hsp : a.special_arg with
@@ -158,7 +165,7 @@ theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere
     obtain ⟨h0, i, o, x, rfl, k1, k2, k3, k4, k5, k6⟩ := h12
     have hi : i < m.blocks.size := accessOk_lt k2
     have hsi := hs i hi k1
-    refine ⟨h0, i, o, x, rfl, by omega, ?_, ?_, ?_, fun j o' hj => ?_, k6⟩
+    refine ⟨h0, i, o, x, rfl, hbn i hi k1, ?_, ?_, ?_, fun j o' hj => ?_, k6⟩
     · unfold AccessOk at k2 ⊢; rw [hsi]; exact k2
     · unfold bytesAt blockOf at k3 ⊢; rw [hsi]; exact k3
     · obtain ⟨g1, q, g2, g3, g4⟩ := k4
@@ -167,19 +174,21 @@ theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere
     · obtain ⟨g1, q, g2, g3, g4⟩ := k4
       obtain ⟨j1, o1, rfl, h1, -⟩ := region_lt g4
       cases hj.symm.trans g2
-      omega
+      exact hbn j h1 (k5 j o' hj)
   | Concat ss =>
     rw [hsp] at h12
     obtain ⟨h0, i, rfl, c, ps, Ns, d, k1, k2, kc, k3, k4, k5, k6, k7, k8, k9, k10⟩ := h12
     have hsi := hs i (hlt k3) k1
-    refine ⟨fun hc => ?_, i, rfl, c, ps, Ns, d, ?_, by omega, hm.lt kc, fieldIs_of_block hsi k3, fieldIs_of_block hsi k4, k5, k6, k7,
+    refine ⟨fun hc => ?_, i, rfl, c, ps, Ns, d, ?_, hbn c kc k2, hm.lt kc, fieldIs_of_block hsi k3, fieldIs_of_block hsi k4, k5, k6, k7,
       k8, k9, fun j hv hp hN => ?_⟩
     · rw [← k8] at hc
       obtain ⟨N1, h3, h4⟩ := List.mem_flatten.mp hc
       obtain ⟨j, hN, rfl⟩ := List.getElem_of_mem h3
-      have := (k10 j (by omega) (by omega) hN).2.apart b' h4
-      omega
-    · have := hlt k3; omega
+      rcases hb with rfl | hb
+      · exact h0 (k8 ▸ List.mem_flatten.mpr ⟨_, h3, h4⟩)
+      · have := (k10 j (by omega) (by omega) hN).2.apart b' h4
+        omega
+    · exact hbn i (hlt k3) k1
     · obtain ⟨g1, g2⟩ := k10 j hv hp hN
       have hmem : ∀ i ∈ Ns[j], i ∈ G := fun i hi => by
         rw [← k8]; exact List.mem_flatten.mpr ⟨_, List.getElem_mem hN, hi⟩
@@ -188,6 +197,71 @@ theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere
         fun i hi => ⟨by simpa using fun he : i = b => h0 (he ▸ hmem i hi), fun _ h => h.elim⟩).mono hK1 fun i hi hc => ?_
       have := g2.apart i hi
       exact (hK2 i hc).elim this.2 (by omega)
+
+/-! ### The part of the URL that is the path -/
+
+theorem slice_from_val {s y : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Usize}
+    (h : Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice Aeneas.Std.U8) s
+      { start := i } = .ok y) : y.val = s.val.drop i.val := by
+  simp only [Aeneas.Std.core.slice.index.Slice.index, Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice.index] at h
+  split at h
+  · cases Aeneas.Std.Result.ok_injective h
+    simp
+  · simp at h
+
+theorem cstr_from_val {u y : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Usize}
+    (h : stream.cstr_from u i = .ok y) : y.val = u.val.drop i.val := by
+  unfold stream.cstr_from at h
+  simp only [] at h
+  split at h
+  · exact slice_from_val h
+  · rename_i hi
+    have hle : u.val.length ≤ i.val := by scalar_tac
+    rw [slice_from_val h, List.drop_of_length_le (by simp), List.drop_of_length_le hle]
+
+/-- Where `match_proto` says the path starts is in the URL. -/
+theorem match_proto_le {u p : Aeneas.Std.Slice Aeneas.Std.U8} {k : Aeneas.Std.Usize}
+    (h : stream.match_proto u p = .ok (some k)) : k.val ≤ (Loop.cnt u.val).length := by
+  unfold stream.match_proto at h
+  rw [show @rmpv_stream.rmpv_misc.clib.strlen = @rmpv_misc.clib.strlen by with_unfolding_all rfl,
+    show @rmpv_stream.rmpv_misc.clib.strncasecmp = @rmpv_misc.clib.strncasecmp by with_unfolding_all rfl,
+    show @rmpv_stream.rmpv_misc.clib.strncmp = @rmpv_misc.clib.strncmp by with_unfolding_all rfl, Moved.strlen_cnt] at h
+  simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok] at h
+  split at h
+  · rename_i hl
+    have hle := Moved.hcast_i32_le _ (Loop.cnt_lt p) hl
+    generalize Aeneas.Std.UScalar.hcast Aeneas.Std.IScalarTy.I32 (Aeneas.Std.UScalar.ofNatCore (Loop.cnt p.val).length _) = l at h hl hle
+    have hl' : 0 < l.val := hl
+    have hlv := Moved.hcast_val l hl'
+    obtain ⟨i2, h2, h⟩ := bind_eq_ok h
+    split at h
+    · rename_i hz
+      subst hz
+      have h3 := Moved.strncasecmp_zero h2 (by omega)
+      obtain ⟨s1, h4, h⟩ := bind_eq_ok h
+      have h5 := cstr_from_val h4
+      obtain ⟨i4, h6, h⟩ := bind_eq_ok h
+      split at h
+      · rename_i hz
+        subst hz
+        rw [rmpv_misc.clib.strncmp, Moved.strncmp_loop_val] at h6
+        have h7 := congrArg Aeneas.Std.IScalar.val (Aeneas.Std.Result.ok_injective h6)
+        rw [Moved.ncmpI_val, h5] at h7
+        have h8 := Moved.ncmp_zero_drop h7 (by decide) h3
+        obtain ⟨i5, h9, h⟩ := bind_eq_ok h
+        have h10 : i5.val = l.val + 3 := MetaPort.i32_add_ok h9
+        cases Aeneas.Std.Result.ok_injective h
+        have h11 := Moved.hcast_val i5 (by omega)
+        have : (3#usize : Aeneas.Std.Usize).val = 3 := rfl
+        omega
+      · cases Aeneas.Std.Result.ok_injective h
+    · cases Aeneas.Std.Result.ok_injective h
+  · obtain ⟨s, -, h⟩ := bind_eq_ok h
+    obtain ⟨b, -, h⟩ := bind_eq_ok h
+    split at h
+    · cases Aeneas.Std.Result.ok_injective h
+    · cases Aeneas.Std.Result.ok_injective h
+      exact Nat.zero_le _
 
 end
 
