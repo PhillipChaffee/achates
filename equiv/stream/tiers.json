@@ -486,14 +486,14 @@
       "axioms": "'Equiv.StreamGen.combine_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "control": {
-      "key": "73fd64c068f1c2777cb1280e6b01b0551c1ea684210a5e5f8d271a01bf36b72e",
+      "key": "f3f1f0e03a47490c8ec0e2f58b8210bd5c150b323901dd01eeb8747c620d4194",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 419044,
-          "seconds": 37.3,
+          "heartbeats": 406146,
+          "seconds": 43.2,
           "result": "proved"
         }
       ],
