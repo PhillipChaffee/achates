@@ -21,6 +21,7 @@ import Equiv.Dtor
 import Equiv.Env
 import Equiv.Host
 import Equiv.Locals
+import Equiv.NetHost
 import Equiv.Open2
 import Equiv.Parents
 import Equiv.PtrArray

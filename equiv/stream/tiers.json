@@ -905,6 +905,20 @@
       ],
       "axioms": "'Equiv.StreamGen.mp_set_avdict' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_setup_av_network_options": {
+      "key": "e45c0da4c53348dd7b69ec3d9ba059211a32c9c3669ad9b7bdbca77fea17ec53",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 329068,
+          "seconds": 55.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_setup_av_network_options' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_split_proto": {
       "key": "bdfc7c2997771374e30a7811d5b24ff6c1ee64fd04fb0f956ad3aafcce3b48d2",
       "proved": 5,

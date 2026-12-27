@@ -1,7 +1,7 @@
 refine Equiv.Sim.equal ?_
 sim_unfold
 rw [Equiv.NetPort.eq_stages]
-have h_lits : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent ∧ Equiv.IsCStr M @T1@ Equiv.NetPort.kCookies ∧ Equiv.IsCStr M @T2@ Equiv.NetPort.kVerify ∧ Equiv.IsCStr M @T3@ Equiv.NetPort.kOne ∧ Equiv.IsCStr M @T4@ Equiv.NetPort.kZero ∧ Equiv.IsCStr M @T5@ Equiv.NetPort.kCa ∧ Equiv.IsCStr M @T6@ Equiv.NetPort.kCert ∧ Equiv.IsCStr M @T7@ Equiv.NetPort.kKey ∧ Equiv.IsCStr M @T8@ Equiv.Cookies.empty ∧ Equiv.IsCStr M @T9@ Equiv.NetPort.fReferer ∧ Equiv.IsCStr M @T10@ Equiv.NetPort.fLine ∧ Equiv.IsCStr M @T11@ Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M @T12@ Equiv.NetPort.kIcy ∧ Equiv.IsCStr M @T13@ Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M @T14@ Equiv.NetPort.kBroken ∧ Equiv.IsCStr M @T15@ Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M @T16@ Equiv.NetPort.kProxy ∧ Equiv.IsCStr M @T17@ Equiv.NetPort.fLld := by
+have h_lits : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent ∧ Equiv.IsCStr M @T1@ Equiv.NetPort.kCookies ∧ Equiv.IsCStr M @T2@ Equiv.NetPort.kVerify ∧ Equiv.IsCStr M @T3@ Equiv.NetPort.kOne ∧ Equiv.IsCStr M @T4@ Equiv.NetPort.kZero ∧ Equiv.IsCStr M @T5@ Equiv.NetPort.kCa ∧ Equiv.IsCStr M @T6@ Equiv.NetPort.kCert ∧ Equiv.IsCStr M @T7@ Equiv.NetPort.kKey ∧ Equiv.IsCStr M @T8@ Equiv.Cookies.empty ∧ Equiv.IsCStr M @T9@ Equiv.NetPort.fReferer ∧ Equiv.IsCStr M @T10@ Equiv.NetPort.fLine ∧ Equiv.IsCStr M @T11@ Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M @T12@ Equiv.NetPort.kIcy ∧ Equiv.IsCStr M @T13@ Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M @T14@ Equiv.NetPort.kBroken ∧ Equiv.IsCStr M @T16@ Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M @T17@ Equiv.NetPort.kProxy ∧ Equiv.IsCStr M @T15@ Equiv.NetPort.fLld := by
   intro M h_statics
   have h_static_0 : Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent := by
     clear * - h_statics
@@ -78,20 +78,20 @@ have h_lits : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @
     as_aux_lemma =>
       static_strings_once [@T14@, Equiv.NetPort.kBroken]
       exact h_static_0
-  have h_static_15 : Equiv.IsCStr M @T15@ Equiv.NetPort.kTimeout := by
+  have h_static_15 : Equiv.IsCStr M @T16@ Equiv.NetPort.kTimeout := by
     clear * - h_statics
     as_aux_lemma =>
-      static_strings_once [@T15@, Equiv.NetPort.kTimeout]
+      static_strings_once [@T16@, Equiv.NetPort.kTimeout]
       exact h_static_0
-  have h_static_16 : Equiv.IsCStr M @T16@ Equiv.NetPort.kProxy := by
+  have h_static_16 : Equiv.IsCStr M @T17@ Equiv.NetPort.kProxy := by
     clear * - h_statics
     as_aux_lemma =>
-      static_strings_once [@T16@, Equiv.NetPort.kProxy]
+      static_strings_once [@T17@, Equiv.NetPort.kProxy]
       exact h_static_0
-  have h_static_17 : Equiv.IsCStr M @T17@ Equiv.NetPort.fLld := by
+  have h_static_17 : Equiv.IsCStr M @T15@ Equiv.NetPort.fLld := by
     clear * - h_statics
     as_aux_lemma =>
-      static_strings_once [@T17@, Equiv.NetPort.fLld]
+      static_strings_once [@T15@, Equiv.NetPort.fLld]
       exact h_static_0
   exact ⟨h_static_0, h_static_1, h_static_2, h_static_3, h_static_4, h_static_5, h_static_6, h_static_7, h_static_8, h_static_9, h_static_10, h_static_11, h_static_12, h_static_13, h_static_14, h_static_15, h_static_16, h_static_17⟩
 obtain ⟨M1, a1, a2, hS⟩ := Equiv.Setup.start h_@P0@
@@ -196,7 +196,7 @@ sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1
           exact hJ1 _ _ _ ⟨_, _, rfl, hN.tree hU hT, .inl hv⟩
     rintro f M r ⟨h2, v, rfl, hN, hF⟩
     sim_head
-    refine Equiv.Sim.call (@S0@ h2 _ names _ (hN.setup.statics h_statics h_@P0@_heap) (hN.setup.parents h_parents) _ _ _ _ hN.setup.parent v_global h_@P2@ (hN.setup.global_log h_@P2@_log) v_log _ hF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h_read @Equiv.Host.mpMsg@ contract_ta_talloc_asprintf_append_buffer) (by fuel_shared) ?_
+    refine Equiv.Sim.call (@S1@ h2 _ names _ (hN.setup.statics h_statics h_@P0@_heap) (hN.setup.parents h_parents) _ _ _ _ hN.setup.parent v_global h_@P2@ (hN.setup.global_log h_@P2@_log) v_log _ hF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h_read @Equiv.Host.mpMsg@ contract_ta_talloc_asprintf_append_buffer) (by fuel_shared) ?_
     rintro p M' ⟨y, h3⟩ - ⟨hG, hd, hs, hz⟩
     replace hN := hN.grown hG hd
     obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
@@ -583,13 +583,13 @@ obtain ⟨bq, _, rfl, -⟩ := hT
 beta_reduce
 sim_head
 sim_by (Equiv.field_read hf).2
-refine Equiv.Sim.call (@S1@ dicts _ _ _ _ (Aeneas.Std.alloc.vec.Vec.deref v) hN.setup.dict (by
+refine Equiv.Sim.call (@S2@ dicts _ _ _ _ (Aeneas.Std.alloc.vec.Vec.deref v) hN.setup.dict (by
   rw [Equiv.Tree.deref_val]
   refine hkv.keep (fun i hi _ o e => ?_) fun _ _ _ => rfl
   rw [hpd] at e
   cases e
   unfold Equiv.From at hi
-  omega) (by rw [Equiv.Tree.deref_val]; exact h_even)) (by fuel_shared) ?_
+  omega) (by rw [Equiv.Tree.deref_val]; exact h_even) _ @Equiv.Contract.avDictSet@) (by fuel_shared) ?_
 rintro - M2 d' - hD
 obtain ⟨M3, M4, c1, c2, c3⟩ := (hN.put hD).setup.finish h_parents
 sim_head
