@@ -44,7 +44,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -52,7 +52,7 @@ theorem normalize_url.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Ae
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find0`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
@@ -60,7 +60,7 @@ theorem normalize_url.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Ag
     show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_find0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalpha`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
@@ -68,7 +68,7 @@ theorem normalize_url.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equ
     show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalpha <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalnum`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
@@ -76,7 +76,7 @@ theorem normalize_url.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equ
     show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalnum <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_is_url`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
@@ -90,7 +90,7 @@ theorem normalize_url.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.Stat
   rw [show @rmpv_stream.rmpv_misc.path_utils.mp_is_url = @rmpv_misc.path_utils.mp_is_url by with_unfolding_all rfl]
   sim_scan h_path path s_path find h_bstr_find0 first h_mp_isalpha then h_mp_isalnum port rmpv_misc.path_utils.mp_is_url loop rmpv_misc.path_utils.mp_is_url_loop search rmpv_misc.bstr.bstr_find0 rmpv_misc.bstr.bstr_find rmpv_misc.bstr.bstr_find_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
@@ -108,7 +108,7 @@ theorem normalize_url.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_split_proto`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_mp_split_proto (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_path_short : s_path.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstrOrNull m' r y.1) (fun fuel => @Stream.Misc.Path_utils_c.mp_split_proto ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ fuel path Achates.Ptr.null) m (rmpv_stream.rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
@@ -117,7 +117,7 @@ theorem normalize_url.callee_mp_split_proto (m : Achates.Mem) (h_statics : Equiv
   static_strings [Stream.Statics.str_156, rmpv_stream.rmpv_misc.path_utils.mp_split_proto]
   sim_split_null h_path path s_path short h_path_short statics h_statics test h_mp_is_url cut h_bstr_split_tok port rmpv_stream.rmpv_misc.path_utils.mp_split_proto
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_equals0`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_bstr_equals0 (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => @Stream.Misc.Bstr_h.bstr_equals0 _ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ fuel str1 str2) m (rmpv_stream.rmpv_misc.bstr.bstr_equals0 s_str1 s_str2) := by
@@ -125,14 +125,14 @@ theorem normalize_url.callee_bstr_equals0 (inst_Adjacency : Achates.Adjacency) (
   refine Equiv.equal_c_congr (c' := fun fuel => Misc.Misc.Bstr_h.bstr_equals0 fuel str1 str2) (by with_unfolding_all rfl) ?_
   apply Equiv.Gen.bstr_equals0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_url_escape`, for the proof of `normalize_url`. -/
 theorem normalize_url.callee_mp_url_escape (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) (ok : Achates.Ptr) (s_ok : Option (Aeneas.Std.Slice Aeneas.Std.U8)) (h_ok : Equiv.OptCStr m ok (s_ok.map (·.val))) (h_url_small : s_url.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice ∧ Equiv.NewPtr m r) (fun fuel => Stream.Stream.Stream_c.mp_url_escape fuel talloc_ctx url ok) m (rmpv_stream.stream.mp_url_escape s_url s_ok) := by
   static_strings [Stream.Statics.g_Stream_Stream_c_hex_digits, Stream.Statics.g_Stream_Stream_c_url_default_ok, Stream.Statics.str_155, rmpv_stream.stream.mp_url_escape]
   sim_percent h_url s_url short h_url_small given ok s_ok h_ok parent talloc_ctx h_talloc_ctx statics h_statics mem m guard Stream.Ta.Ta_h.ta_oom_p port rmpv_stream.stream.mp_url_escape loop rmpv_stream.stream.mp_url_escape_loop test rmpv_stream.stream.url_escape_as_is set Stream.Statics.g_Stream_Stream_c_url_default_ok rmpv_stream.stream.URL_DEFAULT_OK digits Stream.Statics.g_Stream_Stream_c_hex_digits rmpv_stream.stream.HEX_DIGITS content rmpv_stream.rmpv_misc.clib.cstr find rmpv_stream.rmpv_misc.clib.strchr byte rmpv_stream.rmpv_misc.clib.cstr_at
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_lavf_c.normalize_url` and `rmpv_stream.stream_lavf.normalize_url`. Shape: C string and talloc parent arguments, C string result.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstrcmp`. -/

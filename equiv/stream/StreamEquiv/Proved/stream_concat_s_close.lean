@@ -46,7 +46,7 @@ def stream_concat_s_close.cyc [Stream.Ext.av_free] [Stream.Ext.«void(*)(void*)�
 abbrev stream_concat_s_close.at [Stream.Ext.av_free] [Stream.Ext.«void(*)(void*)»] [Stream.Ext.close] [Stream.Ext.avio_close] [Stream.Ext.«void(*)(struct_stream*)»] (fuel : Nat) (s : Achates.Ptr) : Achates.M Unit :=
   @Stream.Stream.Stream_c.free_stream ⟨Stream.Stream.Stream_aes_ctr_c.priv_destructor fuel⟩ ⟨(stream_concat_s_close.cyc fuel).2.2⟩ ⟨Stream.Stream.Stream_cb_c.s_close fuel⟩ ⟨(stream_concat_s_close.cyc fuel).1⟩ ⟨Stream.Stream.Stream_file_c.s_close fuel⟩ ⟨Stream.Stream.Stream_lavf_c.close_f fuel⟩ ⟨(stream_concat_s_close.cyc fuel).2.1⟩ _ fuel s
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The emitted code of `free_stream` at one call more: `Equiv.freeStruct`, the
 destructor it may run, and the function each variant of `close` stands for, whose
@@ -69,7 +69,7 @@ theorem stream_concat_s_close.code [Stream.Ext.av_free] [Stream.Ext.«void(*)(vo
       Stream.Stream.Stream_lavf_c.close_f (fuel + 1) s) :=
   ⟨_, _, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `Null` returns. -/
 theorem stream_concat_s_close.port_Null (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .Null) :
@@ -79,7 +79,7 @@ theorem stream_concat_s_close.port_Null (H : Type) (inst : rmpv_stream.host.Host
   rw [rmpv_stream.stream.stream_close]
   exact ⟨_, rfl⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `CbClose`. -/
 theorem stream_concat_s_close.port_CbClose (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .CbClose) :
@@ -91,7 +91,7 @@ theorem stream_concat_s_close.port_CbClose (H : Type) (inst : rmpv_stream.host.H
   rw [rmpv_stream.backend.call_close]
   rfl
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `ConcatClose`. -/
 theorem stream_concat_s_close.port_ConcatClose (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .ConcatClose) :
@@ -103,7 +103,7 @@ theorem stream_concat_s_close.port_ConcatClose (H : Type) (inst : rmpv_stream.ho
   rw [rmpv_stream.backend.call_close]
   rfl
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `SliceClose`. -/
 theorem stream_concat_s_close.port_SliceClose (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .SliceClose) :
@@ -115,7 +115,7 @@ theorem stream_concat_s_close.port_SliceClose (H : Type) (inst : rmpv_stream.hos
   rw [rmpv_stream.backend.call_close]
   rfl
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `FileClose`. -/
 theorem stream_concat_s_close.port_FileClose (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .FileClose) :
@@ -127,7 +127,7 @@ theorem stream_concat_s_close.port_FileClose (H : Type) (inst : rmpv_stream.host
   rw [rmpv_stream.backend.call_close]
   rfl
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `AesCtrClose`. -/
 theorem stream_concat_s_close.port_AesCtrClose (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .AesCtrClose) :
@@ -139,7 +139,7 @@ theorem stream_concat_s_close.port_AesCtrClose (H : Type) (inst : rmpv_stream.ho
   rw [rmpv_stream.backend.call_close]
   rfl
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `LavfCloseF`. -/
 theorem stream_concat_s_close.port_LavfCloseF (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .LavfCloseF) :
@@ -151,7 +151,7 @@ theorem stream_concat_s_close.port_LavfCloseF (H : Type) (inst : rmpv_stream.hos
   rw [rmpv_stream.backend.call_close]
   rfl
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's loop `rmpv_stream.stream_concat.s_close_loop` closes each struct of its state's vector in
 turn. -/
@@ -161,7 +161,7 @@ theorem stream_concat_s_close.kids_stream_concat (H : Type) (inst : rmpv_stream.
   Equiv.EachLoop.of_eq (vec := fun (p : rmpv_stream.stream_concat.Priv) => p.streams) (put := fun p l => rmpv_stream.stream_concat.Priv.mk l p.size p.cur) (out := fun h p => (h, p.size, p.cur))
     (fun h p n => rmpv_stream.stream_concat.s_close_loop.eq_1 inst h p n) (fun _ _ => rfl) (fun _ _ => trivial)
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- What the port's `rmpv_stream.stream_slice.s_close` returns, from what `rmpv_stream.stream.stream_close` gives for the
 struct its state keeps. -/
@@ -175,7 +175,7 @@ theorem stream_concat_s_close.kid_stream_slice (H : Type) (inst : rmpv_stream.ho
   · exact ⟨_, rfl, fun _ _ h => h⟩
   · exact ⟨_, rfl, fun _ => ⟨_, rfl, fun _ _ h => h⟩⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- What the port's `rmpv_stream.stream_aes_ctr.s_close` returns, from what `rmpv_stream.stream.stream_close` gives for the
 struct its state keeps. -/
@@ -193,7 +193,7 @@ theorem stream_concat_s_close.kid_stream_aes_ctr (H : Type) (inst : rmpv_stream.
 theorem stream_concat_s_close.tree (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) {m : Achates.Mem} {b : Nat} {v : rmpv_stream.stream_h.Stream} {own : Nat → Prop}
     (h : Equiv.StreamGen.Closes_stream names cbs m b v own) : ∀ i, Equiv.InTree m b i → own i := h.2.2.2.2.1
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- `free_stream` on one struct at one call more, from what the calls on those it keeps
 do (`calls`). -/
@@ -301,7 +301,7 @@ theorem stream_concat_s_close.all (H : Type) (inst : rmpv_stream.host.Host H) (n
         (rmpv_stream.stream.stream_close inst h v) :=
   Equiv.wraps_agree (stream_concat_s_close.tree names cbs) (stream_concat_s_close.member H inst names cbs contract_av_free contract_close contract_avio_close contract_close_fn) h
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- `Stream.Stream.Stream_concat_c.s_close` and `rmpv_stream.stream_concat.s_close`. Shape: a struct closed and each struct its backend keeps freed, the port's outside world.
 Callees given their emitted definitions: `Stream.Stream.Stream_aes_ctr_c.priv_destructor`, `Stream.Stream.Stream_cb_c.s_close`, `Stream.Stream.Stream_file_c.s_close`, `Stream.Stream.Stream_lavf_c.close_f`, `Stream.Stream.Stream_concat_c.s_close`, `Stream.Stream.Stream_slice_c.s_close`, `Stream.Stream.Stream_aes_ctr_c.s_close`.

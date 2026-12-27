@@ -45,7 +45,7 @@ def stream_get_size.cyc [Stream.Ext.«long(*)(void*)»] [Stream.Ext.fstat] [Stre
     (fun a1 => @Stream.Stream.Stream_slice_c.get_size ⟨(stream_get_size.cyc n).2⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size n⟩ ⟨Stream.Stream.Stream_cb_c.get_size n⟩ ⟨Stream.Stream.Stream_concat_c.get_size n⟩ ⟨Stream.Stream.Stream_file_c.get_size n⟩ ⟨Stream.Stream.Stream_lavf_c.get_size n⟩ ⟨(stream_get_size.cyc n).1⟩ _ n a1,
      fun a1 => @Stream.Stream.Stream_aes_ctr_c.get_size ⟨(stream_get_size.cyc n).2⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size n⟩ ⟨Stream.Stream.Stream_cb_c.get_size n⟩ ⟨Stream.Stream.Stream_concat_c.get_size n⟩ ⟨Stream.Stream.Stream_file_c.get_size n⟩ ⟨Stream.Stream.Stream_lavf_c.get_size n⟩ ⟨(stream_get_size.cyc n).1⟩ _ n a1)
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The step of `stream_get_size.chain` at a `struct stream` that wraps none: as `stream_get_size`'s own
 theorem was proved, with the wrapping backends ruled out. -/
@@ -62,7 +62,7 @@ theorem stream_get_size.chain_leaf (H : Type) (inst : rmpv_stream.host.Host H) (
   try unfold rmpv_stream.backend.call_get_size
   equiv_struct [Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_cb_c.get_size, rmpv_stream.client.has_size_fn, rmpv_stream.stream_cb.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The step of `stream_get_size.chain` at a `struct stream` whose `get_size` is `stream_slice.c`'s, which
 wraps the `struct stream` at `i`: `stream_get_size` on it at one call lower is `h_inner`. -/
@@ -82,7 +82,7 @@ theorem stream_get_size.chain_stream_slice (H : Type) (inst : rmpv_stream.host.H
   repeat proj_mk
   equiv_struct [stream_get_size.cyc, Stream.Stream.Stream_slice_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Apart_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The step of `stream_get_size.chain` at a `struct stream` whose `get_size` is `stream_aes_ctr.c`'s, which
 wraps the `struct stream` at `i`: `stream_get_size` on it at one call lower is `h_inner`. -/
@@ -102,7 +102,7 @@ theorem stream_get_size.chain_stream_aes_ctr (H : Type) (inst : rmpv_stream.host
   repeat proj_mk
   equiv_struct [stream_get_size.cyc, Stream.Stream.Stream_aes_ctr_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- `stream_get_size` on the `struct stream` at `s` and each one it wraps, at any fuel no
 less than their number: by induction over the chain. -/
@@ -129,7 +129,7 @@ theorem stream_get_size.chain (H : Type) (inst : rmpv_stream.host.Host H) (names
     exact stream_get_size.chain_stream_aes_ctr H inst names m contract_fstat contract_avio_size _ _ _ _ _ _ _ hg hpriv hinner hq hi h_i h_i_own ha h_s h_s_own fuel h
       (ih h_i h_i_own fuel (by omega))
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- `Stream.Stream.Stream_c.stream_get_size` and `rmpv_stream.stream.stream_get_size`. Shape: struct pointer arguments and the outside world, scalar result, struct given back.
 Callees given their emitted definitions: `Stream.Stream.Stream_bstr_c.bs_get_size`, `Stream.Stream.Stream_cb_c.get_size`, `Stream.Stream.Stream_concat_c.get_size`, `Stream.Stream.Stream_file_c.get_size`, `Stream.Stream.Stream_lavf_c.get_size`, `Stream.Stream.Stream_slice_c.get_size`, `Stream.Stream.Stream_aes_ctr_c.get_size`.
