@@ -102,7 +102,8 @@ string `url`, the `AVIOInterruptCB` at `cb` whose `callback` is `icb`
 (`interrupt_cb` of `stream_lavf.c`) and whose `opaque` is a `struct stream`
 whose `cancel` is the port's, and the dictionary at `dp`: the same result,
 and the options that are left are the port's. Where the world opened a
-context the result is 0 or more, and `*pp` is a pointer to it, whose members
+context the result is 0 or more, and `*pp` is a pointer to it, the start of a
+block the model did not hold before, whose members
 `av_class` (byte 0) and `seekable` (an `int` at byte 144) are what the world
 says (`Live`); where not the result is negative. The call writes no block of
 the model's memory but the 8 bytes at `pp` and those at `dp`; the context is
@@ -119,8 +120,9 @@ def avioOpen2 {H : Type} (dicts : Ptr → Dict → Prop) (icb : Ptr)
     Equal (fun r m' y => y.1.1 = i32 r ∧ WorldGrewIn m m' [(pp, 8), (dp, 8)] ∧ DictAt dicts m' dp y.2.2 ∧
         match y.1.2 with
         | none => SInt.toInt r < 0
-        | some k => 0 ≤ SInt.toInt r ∧ ∃ q cls sk, FieldIs m' pp 0 Ptr q ∧ q ≠ .null ∧ names q k.id ∧
-            FieldIs m' q 0 Ptr cls ∧ FieldIs m' q 144 I32 sk ∧ Live y.2.1 k (cls != .null) sk)
+        | some k => 0 ≤ SInt.toInt r ∧ ∃ i cls sk, m.blocks.size ≤ i ∧ FieldIs m' pp 0 Ptr (.obj i 0) ∧
+            names (.obj i 0) k.id ∧ FieldIs m' (.obj i 0) 0 Ptr cls ∧ FieldIs m' (.obj i 0) 144 I32 sk ∧
+            Live y.2.1 k (cls != .null) sk)
       (fun _ => f pp url flags cb dp) m (g h s (i32 flags) vc d)
 
 /-- The world's answers about a context `k` that is open (`Live h k c s`: in
