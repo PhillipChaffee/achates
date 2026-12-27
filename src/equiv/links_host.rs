@@ -57,6 +57,10 @@ pub(crate) const RAW_TIME: &str = "Equiv.Host.rawTime";
 pub(crate) const CB_LOOKUP: &str = "Equiv.Host.streamCbLookup";
 pub(crate) const CANCEL_CHILD: &str = "Equiv.Host.cancelNewChild";
 
+/// The contracts of what the open of a file asks of the system
+/// (`Equiv/FileHost.lean`), which a theorem that takes them imports.
+pub(crate) const OPEN_PATH: &str = "Equiv.Host.openPath";
+
 /// The binder of the world's names for its objects, which a theorem
 /// takes for every naming.
 pub(crate) const NAMES_BINDER: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
@@ -428,27 +432,114 @@ pub(crate) const HOST: &[HostCall] = &[
     },
     HostCall {
         c: "mp_cancel_new",
-        contracts: &[HostContract {
-            def: CANCEL_CHILD,
-            method: "mp_cancel_new_child",
-            args: "",
-            words: "for a parent talloc accepts, returns where the world's \
-                    `mp_cancel_new_child` returns, a pointer that names the world's new object, \
-                    and writes no byte of the model's memory: the object is the world's, and its \
-                    destructor with it",
-        }],
+        contracts: &[
+            HostContract {
+                def: CANCEL_CHILD,
+                method: "mp_cancel_new_child",
+                args: "",
+                words: "for a parent talloc accepts, returns where the world's \
+                        `mp_cancel_new_child` returns, a pointer that names the world's new \
+                        object, and writes no byte of the model's memory: the object is the \
+                        world's, and its destructor with it",
+            },
+            HostContract {
+                def: "Equiv.Host.cancelNew",
+                method: "mp_cancel_new",
+                args: "",
+                words: "for a parent talloc accepts, returns, as the world's `mp_cancel_new` \
+                        does in every state of the world, a pointer that names the world's new \
+                        object, and writes no byte of the model's memory: the object is the \
+                        world's, and its destructor with it",
+            },
+        ],
         named: true,
     },
     HostCall {
         c: "mp_cancel_set_parent",
-        contracts: &[HostContract {
-            def: "Equiv.Host.cancelChildParent",
-            method: "mp_cancel_new_child",
-            args: "",
-            words: "returns for two objects of the world's, and writes no byte of the model's \
-                    memory; what it does to them is a part of the world's `mp_cancel_new_child`",
-        }],
+        contracts: &[
+            HostContract {
+                def: "Equiv.Host.cancelChildParent",
+                method: "mp_cancel_new_child",
+                args: "",
+                words: "returns for two objects of the world's, and writes no byte of the \
+                        model's memory; what it does to them is a part of the world's \
+                        `mp_cancel_new_child`",
+            },
+            HostContract {
+                def: "Equiv.Host.cancelSetParent",
+                method: "mp_cancel_set_parent",
+                args: "",
+                words: "returns for two objects of the world's, as the world's \
+                        `mp_cancel_set_parent` does in every state of the world, and writes no \
+                        byte of the model's memory",
+            },
+        ],
         named: true,
+    },
+    HostCall {
+        c: "open",
+        contracts: &[HostContract {
+            def: OPEN_PATH,
+            method: "open",
+            args: "{c_root}.Ext.«__errno_location».call",
+            words: "for a C string, the same flags and the mode as an `unsigned int`, returns \
+                    the world's descriptor and writes no byte of the model's memory; where it \
+                    returns a negative number, `__errno_location ()` then returns a pointer to \
+                    the `errno` the world's `open` returns with it, in a block that is no \
+                    object of the program's",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "__errno_location",
+        contracts: &[HostContract {
+            def: "Equiv.Host.errnoReturns",
+            method: "open",
+            args: "",
+            words: "returns, and writes no byte of the model's memory; what is at the pointer \
+                    after a failed `open` is a part of the contract of `open`",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_strerror_buf",
+        contracts: &[HostContract {
+            def: "Equiv.Host.strerrorBuf",
+            method: "mp_strerror",
+            args: "",
+            words: "given 80 writable bytes and that size, returns their start, and leaves \
+                    there the bytes the world's `mp_strerror` returns for the number and a NUL; \
+                    writes no other byte of the model's memory",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "fcntl",
+        contracts: &[
+            HostContract {
+                def: "Equiv.Host.fcntlGetfd",
+                method: "fcntl_getfd",
+                args: "",
+                words: "with `F_GETFD` (1), returns what the world's `fcntl_getfd` returns, and \
+                        writes no byte of the model's memory",
+            },
+            HostContract {
+                def: "Equiv.Host.fcntlGetfl",
+                method: "fcntl_getfl",
+                args: "",
+                words: "with `F_GETFL` (3), returns what the world's `fcntl_getfl` returns, and \
+                        writes no byte of the model's memory",
+            },
+            HostContract {
+                def: "Equiv.Host.fcntlSetfl",
+                method: "fcntl_setfl",
+                args: "",
+                words: "with `F_SETFL` (4) and an `int`, returns where the world's `fcntl_setfl` \
+                        returns, and writes no byte of the model's memory; its result, which \
+                        the C side does not read, is not compared",
+            },
+        ],
+        named: false,
     },
     HostCall {
         c: "mp_cancel_set_cb",

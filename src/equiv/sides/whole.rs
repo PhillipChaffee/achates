@@ -21,6 +21,7 @@ use crate::equiv::tree_map_add;
 
 mod avio;
 mod ctr;
+mod file;
 mod icy;
 mod lavf;
 mod meta;
@@ -55,10 +56,11 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 15] = [
+const WHOLES: [Whole; 16] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
+    file::FILE,
     icy::ADD_HEADER,
     icy::PROCESS,
     lavf::CONTROL,
@@ -296,7 +298,13 @@ impl Sides {
             let Some(d) = self.c_defs.get(n) else {
                 continue;
             };
-            let steps = self.imported_steps(d, w.adjacency);
+            let mut steps = self.imported_steps(d, w.adjacency);
+            let given = self.steps_of(d, w.adjacency, &linked.emitted);
+            for h in given {
+                if !steps.iter().any(|s| s.name == h.name) {
+                    steps.push(h);
+                }
+            }
             for (j, n) in calls::callees(d, &self.c_defs).iter().enumerate() {
                 let h = steps.iter().find(|h| h.is_of(n));
                 if named(&[format!("@V{i}.{j}@")]) {

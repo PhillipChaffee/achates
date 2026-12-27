@@ -70,7 +70,9 @@ pub(crate) fn world_methods<'a>(defs: impl IntoIterator<Item = &'a Def>) -> BTre
             if before.is_some_and(|c| ident(c) || c == '.') {
                 continue;
             }
+            // A name that is a word of Lean's is quoted («open»).
             let rest = d.body.get(i + head.len()..).unwrap_or_default();
+            let rest = rest.trim_start_matches('«');
             let name: String = rest.chars().take_while(|c| ident(*c)).collect();
             if !name.is_empty() {
                 out.insert(name);

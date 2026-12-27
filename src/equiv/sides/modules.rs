@@ -99,7 +99,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 29] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -147,11 +147,12 @@ const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
     // The clause of `vsnprintf`'s contract on the `va_list`s, a binder
     // of every theorem that assumes the contract (`links_clause.rs`).
     ("Equiv.Contract.vaKept ", printf::MODULE),
+    (links::STRSTR, FILE_HOST_MODULE),
 ];
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 7] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 8] = [
     (links::GETENV, ENV_MODULE),
     (links::RANDOM_BYTES, ENTROPY_MODULE),
     (links::RAW_TIME, ENTROPY_MODULE),
@@ -159,11 +160,16 @@ pub(super) const HOST_MODULES: [(&str, (&str, &str)); 7] = [
     (calleefn::AV_FREE, inner::MODULE),
     (links::CB_LOOKUP, OPEN_HOST_MODULE),
     (links::CANCEL_CHILD, OPEN_HOST_MODULE),
+    (links::OPEN_PATH, FILE_HOST_MODULE),
 ];
 
 /// The module of the contracts of what an open asks of the world, and its
 /// file.
 const OPEN_HOST_MODULE: (&str, &str) = ("Equiv.OpenHost", "Equiv/OpenHost.lean");
+
+/// The module of the contracts of what the open of a file asks of the
+/// system, and its file.
+const FILE_HOST_MODULE: (&str, &str) = ("Equiv.FileHost", "Equiv/FileHost.lean");
 
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.

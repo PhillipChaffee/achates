@@ -11,10 +11,10 @@ const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
 const TEXTS: (&str, &str) = ("Equiv.SimTexts", "Equiv/SimTexts.lean");
 
 /// What every open takes.
-const STREAM: &str = "the stream is the block `stream_create_instance` made (`Newborn`): its \
+pub(super) const STREAM: &str = "the stream is the block `stream_create_instance` made (`Newborn`): its \
                       strings, flags and handles are the port's stream's, it has no backend and \
                       no ring yet, and its URL is shorter than 1 MiB";
-const ARGS: &str = "the arguments are a `struct stream_open_args` in another block, whose \
+pub(super) const ARGS: &str = "the arguments are a `struct stream_open_args` in another block, whose \
                     members are the port's (`ArgsAt`)";
 const NO_LIST: &str = "`special_arg` is not the list of `stream_concat.c`: only its own open is \
                        given one, and the port panics here";
@@ -60,7 +60,7 @@ pub(super) const ENVIRON: Whole = Whole {
 /// The literals of a function with many messages.
 const WALKED: (&str, &str) = ("Equiv.StaticWalk", "Equiv/StaticWalk.lean");
 
-const NO_NULL: &str = "no object of the world's is named by NULL";
+pub(super) const NO_NULL: &str = "no object of the world's is named by NULL";
 
 /// A client's protocol (`mpv_stream_cb_add_ro`): the callbacks its open
 /// function fills in, and a cancel object where it set a `cancel_fn`.

@@ -119,8 +119,8 @@ pub(crate) fn binders(def: &Def) -> Vec<String> {
 mod host;
 
 pub(crate) use host::{
-    CANCEL_CHILD, CB_LOOKUP, GETENV, HOST, HostCall, HostContract, NAMES_BINDER, RANDOM_BYTES,
-    RAW_TIME, STR_LIST,
+    CANCEL_CHILD, CB_LOOKUP, GETENV, HOST, HostCall, HostContract, NAMES_BINDER, OPEN_PATH,
+    RANDOM_BYTES, RAW_TIME, STR_LIST,
 };
 
 /// A callee's own theorem, as a contract states it.
@@ -769,7 +769,7 @@ pub(crate) use net::MODULE as AVIO;
 
 #[path = "links_libc.rs"]
 mod libc;
-pub(crate) use libc::LIBC;
+pub(crate) use libc::{LIBC, STRSTR};
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

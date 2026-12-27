@@ -20,11 +20,25 @@ pub(crate) struct Libc {
     pub(crate) words: &'static str,
 }
 
+/// The contract of `strstr` (`Equiv/FileHost.lean`), which a theorem that
+/// takes it imports.
+pub(crate) const STRSTR: &str = "Equiv.Contract.strstr";
+
 /// The library functions (libc's, one of `FFmpeg`'s and one of mpv's
 /// allocator) a theorem may take with a contract. Each contract claims only
 /// what the function's documentation fixes or what was checked against the
 /// compiled library (`docs/research/contract-check/`).
 pub(crate) const LIBC: &[Libc] = &[
+    Libc {
+        c: "strstr",
+        of: "libc",
+        contract: STRSTR,
+        args: "",
+        rust: None,
+        words: "given two C strings, returns the first place in the first where the second \
+                occurs, as a pointer into the first, or NULL where it does not, and writes \
+                nothing",
+    },
     Libc {
         c: "strncasecmp",
         of: "libc",
@@ -65,6 +79,18 @@ pub(crate) const LIBC: &[Libc] = &[
         rust: Some("clib.strtoll"),
         words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
                 `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
+                writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the \
+                string's pointer moved by the bytes the number took, and for any other base \
+                writes nothing",
+    },
+    Libc {
+        c: "strtol",
+        of: "libc",
+        contract: "Equiv.Contract.strtoll",
+        args: "{misc}.clib.Strtoll.value {misc}.clib.Strtoll.consumed",
+        rust: Some("clib.strtoll"),
+        words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
+                `clib::strtoll` returns (glibc's `__isoc23_strtol`, which mpv's build calls: a `long` is a `long long` here), \
                 writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the \
                 string's pointer moved by the bytes the number took, and for any other base \
                 writes nothing",

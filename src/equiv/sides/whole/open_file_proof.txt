@@ -1,0 +1,6 @@
+have h1 := @S2.0@
+have h2 := @S2.1@
+have h3 := @S2.3@
+have h4 := @S3@
+have h5 := @S4@
+have h6 := @S1@
