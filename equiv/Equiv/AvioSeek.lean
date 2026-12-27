@@ -11,7 +11,7 @@ import Equiv.Struct
   be NULL and there is no name then.
 * `ControlArgAt`: the pointer `arg` of each command.
 
-`docs/research/contract-check/av_opt_check.c` checks the first two against
+`docs/research/contract-check/avio_seek_check.c` checks the first two against
 libavformat.
 -/
 

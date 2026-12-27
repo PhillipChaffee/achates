@@ -95,6 +95,10 @@ theorem other_eq (s : stream_h.Stream) (a : backend.ControlArg) {c : Aeneas.Std.
 
 variable {o : Option Text} {b : Bool} {l : Aeneas.Std.alloc.vec.Vec Text}
 
+/-- The port's loop from place `n`, nothing found so far. -/
+abbrev search (o : Option Text) (b : Bool) (l : Aeneas.Std.alloc.vec.Vec Text)
+    (n : Aeneas.Std.Usize) : Aeneas.Std.Result Bool := control_has_avseek_loop o b l false n
+
 theorem loop_found (n : Aeneas.Std.Usize) : control_has_avseek_loop o b l true n = .ok true := by
   rw [control_has_avseek_loop.eq_def]
   exact if_pos rfl
@@ -136,6 +140,16 @@ theorem loop_name {n n' : Aeneas.Std.Usize} (hn : n.val < l.val.length)
   by_cases hi : i = 0#i32
   · rw [if_pos hi, Aeneas.Std.bind_ok, hs, Aeneas.Std.bind_ok, decide_eq_true hi]
   · rw [if_neg hi, Aeneas.Std.bind_ok, hs, Aeneas.Std.bind_ok, decide_eq_false hi]
+
+/-- `loop_name`, with the text and the flag by equations. -/
+theorem loop_named {n n' : Aeneas.Std.Usize} {v : Text} (ho : o = some v) (hb : b = true)
+    (hn : n.val < l.val.length) (hs : (n + 1#usize : Aeneas.Std.Result Aeneas.Std.Usize) = .ok n') :
+    control_has_avseek_loop o b l false n =
+      (rmpv_misc.clib.strcmp (Aeneas.Std.alloc.vec.Vec.deref v)
+        (Aeneas.Std.alloc.vec.Vec.deref l.val[n.val]) >>= fun i =>
+          control_has_avseek_loop o b l (decide (i = 0#i32)) n') := by
+  subst ho hb
+  exact loop_name hn hs
 
 end Equiv.Control
 
@@ -249,6 +263,35 @@ def NameIs (m : Mem) (p : Ptr) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.
   | none => p = .null
   | some v => IsCStr m p (Aeneas.Std.alloc.vec.Vec.deref v)
 
+theorem bne_null {p : Ptr} (h : p ≠ .null) : (p != Ptr.null) = true := by
+  simpa only [bne_iff_ne, ne_eq] using h
+
+/-- C compares names where both pointers are not NULL: there is a text. -/
+theorem NameIs.both {p q : Ptr} {o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
+    (h : NameIs m p o) (hc : (q != Ptr.null && p != Ptr.null) = true) :
+    ∃ v, o = some v ∧ (q != Ptr.null) = true ∧ IsCStr m p (Aeneas.Std.alloc.vec.Vec.deref v) := by
+  rw [Bool.and_eq_true] at hc
+  cases o with
+  | none =>
+    cases h
+    exact absurd hc.2 (by decide)
+  | some v => exact ⟨v, rfl, hc.1, h⟩
+
+theorem NameIs.not_both {p q : Ptr} {o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
+    (h : NameIs m p o) (hc : ¬ (q != Ptr.null && p != Ptr.null) = true) :
+    o = none ∨ (q != Ptr.null) = false := by
+  cases o with
+  | none => exact .inl rfl
+  | some v =>
+    refine .inr ?_
+    by_contra e
+    refine hc ?_
+    rw [Bool.and_eq_true]
+    refine ⟨by simpa only [Bool.not_eq_false] using e, bne_null ?_⟩
+    rintro rfl
+    obtain ⟨b, o, blk, hp, -⟩ := id h
+    cases hp
+
 theorem i64_nonneg (a : I64) :
     decide (a ≥ SInt.toS 64 (0 : I32)) = true ↔ i64 a ≥ 0#i64 := by
   rw [decide_eq_true_iff]
@@ -262,9 +305,72 @@ theorem FieldIs.obj {α : Type} [CVal α] {p : Ptr} {o : Int} {x : α} (h : Fiel
   obtain ⟨blk, hb, -⟩ := addOk_live hok
   exact ⟨b, k, rfl, getElem?_lt hb⟩
 
+/-- The C side's `if`, at the end or before more of it. -/
+macro "sim_cases " h:ident : tactic => `(tactic| first
+  | refine Equiv.Sim.ite (fun $h => ?_) (fun $h => ?_)
+  | (refine Equiv.Sim.ite_bind (fun $h => ?_) (fun $h => ?_)))
+
 /-- One step of the C side, in a block that runs once too. -/
 macro "sim_in " h:term : tactic => `(tactic| first
   | sim_by $h
   | (refine Equiv.Sim.assoc ?_; sim_by $h))
+
+set_option hygiene false in
+/-- C's walk of a static list of names for the one that the pointer `hp`
+speaks of points to, where a member (`rs`) is not NULL, against the port's
+loop over the vector `v` of the same names (`tab`): 1 is returned at the
+first that is the same. `m` is the memory, which nothing writes. -/
+macro "sim_search " m:ident v:ident tab:ident rs:ident hp:ident : tactic => `(tactic| (
+  try refine Equiv.Sim.assoc ?_
+  refine Equiv.Sim.loop_both (σ := Aeneas.Std.Usize) (rf := Equiv.Control.search _ _ $v) (s := 0#usize) (b := (none, 0))
+    (fun (b : Option Achates.I32 × Achates.I32) (M : Achates.Mem) (n : Aeneas.Std.Usize) => b.1 = none ∧ M = $m ∧ Achates.SInt.toInt b.2 = (n.val : Int) ∧ n.val ≤ ($v).val.length)
+    (fun (n : Aeneas.Std.Usize) => ($v).val.length - n.val) (fun (b : Option Achates.I32 × Achates.I32) (M : Achates.Mem) (y : Bool) => M = $m ∧ b.1 = if y = true then some 1 else none)
+    ⟨rfl, rfl, rfl, Nat.zero_le _⟩ ?_ ?_
+  · rintro ⟨_, j⟩ M n ⟨rfl, hM, hj, hn⟩
+    subst hM
+    sim_norm
+    sim_in ($tab).add_ptr hj hn
+    sim_in ($tab).load_ptr hn
+    sim_cases hc
+    · refine Equiv.Sim.port (Equiv.Control.loop_end ((($tab).end_iff hn).mp hc)) ?_
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, rfl, rfl⟩)
+    have hlt : n.val < ($v).val.length := by
+      by_contra e
+      exact hc ((($tab).end_iff hn).mpr e)
+    obtain ⟨n1, hn1, hnv⟩ := Equiv.usize_next $v hlt
+    refine Equiv.Sim.once ?_
+    sim_norm
+    sim_in ($rs).reads.1
+    sim_in ($rs).reads.2
+    sim_norm
+    sim_cases hq
+    · obtain ⟨v, ho, hb, hv⟩ := ($hp).both hq
+      refine Equiv.Sim.port (Equiv.Control.loop_named ho hb hlt hn1) ?_
+      sim_norm
+      sim_in ($tab).add_ptr hj hn
+      sim_in ($tab).load_ptr hn
+      refine Equiv.Sim.strcmp hv (($tab).name hlt) (fun y => ?_)
+      sim_norm
+      sim_cases hy
+      · rw [decide_eq_true (p := y = 0#i32) ((Equiv.cI32_zero_iff y).mp hy)]
+        refine Equiv.Sim.port (Equiv.Control.loop_found _) ?_
+        sim_norm
+        exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, rfl, rfl⟩)
+      · rw [decide_eq_false (p := y = 0#i32) (mt (Equiv.cI32_zero_iff y).mpr hy)]
+        names_norm
+        refine Equiv.Sim.next hj (by omega) (fun j' hj' => ?_)
+        sim_norm
+        exact Equiv.Sim.leaf (Equiv.Round.yield n1 rfl ⟨rfl, rfl, by rw [hj', hnv], by omega⟩ (by omega))
+    · refine Equiv.Sim.port (Equiv.Control.loop_past hlt hn1 (($hp).not_both hq)) ?_
+      names_norm
+      refine Equiv.Sim.next hj (by omega) (fun j' hj' => ?_)
+      sim_norm
+      exact Equiv.Sim.leaf (Equiv.Round.yield n1 rfl ⟨rfl, rfl, by rw [hj', hnv], by omega⟩ (by omega))
+  · rintro ⟨r, j⟩ M y - ⟨hM, hy⟩
+    subst hM
+    simp only [] at hy
+    subst hy
+    cases y <;> sim_norm <;>
+      exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun h => absurd h (by decide), fun h => absurd h (by decide), fun _ _ => ⟨rfl, rfl, rfl⟩⟩))
 
 end Equiv
