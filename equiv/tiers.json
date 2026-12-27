@@ -2,14 +2,14 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "add_indent": {
-      "key": "7d3d55095ee3c1017aa93c60e8c467e81e186c2429b47a81f9f8e89706fba1b9",
+      "key": "096f9a44b2dccf907a43d9f11c2cec11968fdf550816e316f6d7656ecbb884d0",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2209465,
-          "seconds": 198.9,
+          "heartbeats": 2209464,
+          "seconds": 175.6,
           "result": "proved"
         }
       ],
@@ -310,14 +310,14 @@
       "axioms": "'Equiv.Gen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "375ceeb1fbe5d750844da453c3ff4fd8e6ac05d9f0dc0fce0b1e8850730d867f",
+      "key": "3fa1c9b42c9c6902a504f3a7d817238e2c7216dd4ddd97aa568293c0ed28071a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4328556,
-          "seconds": 304.3,
+          "heartbeats": 4315813,
+          "seconds": 295.1,
           "result": "proved"
         }
       ],
@@ -856,14 +856,14 @@
       "axioms": "'Equiv.Gen.lang_compare' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_escaped_string": {
-      "key": "a313539aabb776f82080436f4634ed87ef39ae7166b89d83f60ecb559a593af9",
+      "key": "2693cfd26ca67990a33c76e36883f2dcb30b71b9422be8fdfab2090eb8ae47be",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 5937380,
-          "seconds": 304.8,
+          "heartbeats": 5937377,
+          "seconds": 415.4,
           "result": "proved"
         }
       ],
@@ -912,14 +912,14 @@
       "axioms": "'Equiv.Gen.mp_basename_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_charset_guess": {
-      "key": "b60bfc00f3bf8cb636214411fe840a9d0bb25aa0eb3029fc9f5b285aa9ebd971",
+      "key": "fc56bee75728b6f8c7e2bcb035d620e061f00ec8a8af0f3f3fee1a12eae79759",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 3057286,
-          "seconds": 199.1,
+          "heartbeats": 3057288,
+          "seconds": 294.3,
           "result": "proved"
         }
       ],
@@ -996,14 +996,14 @@
       "axioms": "'Equiv.Gen.mp_getcwd' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_guess_lang_from_filename": {
-      "key": "5516a574adcdae190948dc84eeb527ad5b677ed1d8e1c70726a660eafde50583",
+      "key": "258eb93ad9928291c8517ad55253cbfca446bc79d0cf15492fa87f8a9bbc7f1a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 3255677,
-          "seconds": 208.4,
+          "heartbeats": 3255678,
+          "seconds": 269.4,
           "result": "proved"
         }
       ],
@@ -1024,14 +1024,14 @@
       "axioms": "'Equiv.Gen.mp_hash_to_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_iconv_to_utf8": {
-      "key": "b1b7410e0ed6458141a6818bb14eb7281453e0a549c8ba210de9ee7025dd4f8b",
+      "key": "4f2d03024488aad11e1d960a55d650149b667cf901f0ed410922769139e97256",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4333207,
-          "seconds": 244.1,
+          "heartbeats": 4320367,
+          "seconds": 282.1,
           "result": "proved"
         }
       ],
@@ -1206,28 +1206,29 @@
       "axioms": "'Equiv.Gen.mp_natural_sort_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_normalize_path": {
-      "key": "4ad4e55cedbfa4813deea76629eb1ff654416dd62cac56723f34ee389fc624a0",
-      "proved": 5,
+      "key": "cfea34cbe76db009bc9dbf28ed64b8c6caa77317cfcd40e06d02de26d886a0b7",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 3857091,
-          "seconds": 212.9,
-          "result": "proved"
+          "heartbeats": 3736085,
+          "seconds": 230.8,
+          "result": "script step failed: Unknown constant `Equiv.KeepsKin.strlen`",
+          "first_error": "Unknown constant `Equiv.KeepsKin.strlen`\n"
         }
-      ],
-      "axioms": "'Equiv.Gen.mp_normalize_path' depends on axioms: [propext, Classical.choice, Quot.sound]"
+      ]
     },
     "mp_parse_escape": {
-      "key": "99cf223d1a8beb07319df397bfa6bdd340d5d56122d432df558fcf4796ee82ab",
+      "key": "570715fd5dabdd021519ab49919e13f69b82035df2c28ff9779d731e61991e9a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 3429302,
-          "seconds": 204.9,
+          "heartbeats": 3429304,
+          "seconds": 245.2,
           "result": "proved"
         }
       ],

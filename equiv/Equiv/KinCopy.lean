@@ -97,6 +97,36 @@ theorem KeepsKin.cstr (s : Ptr) : KeepsKin par k (Libc.cstr s) := (Reads.cstr s)
 theorem KeepsKin.bytesAt (p : Ptr) (n : Nat) : KeepsKin par k (Libc.bytesAt p n) :=
   (Reads.bytesAt p n).keeps
 
+theorem Reads.strlen (p : Ptr) : Reads (Libc.strlen p) := by
+  unfold Libc.strlen
+  exact Reads.bind (Reads.cstr p) fun _ => Reads.pure _
+
+theorem Reads.strchr (p : Ptr) (c : I32) : Reads (Libc.strchr p c) := by
+  unfold Libc.strchr
+  refine Reads.bind (Reads.cstr p) fun _ => ?_
+  split
+  · exact Reads.add _ _ _
+  · exact Reads.pure _
+
+theorem Reads.memcmp (p q : Ptr) (n : U64) : Reads (Libc.memcmp p q n) := by
+  have hc : ∀ a k, Reads (Libc.checkRange "memcmp" a k) := fun a k => by
+    unfold Libc.checkRange
+    split
+    · exact Reads.never fun _ _ h => by cases h
+    · exact Reads.bind (reads_loadBytes _ _ _) fun _ => Reads.pure _
+  unfold Libc.memcmp
+  exact Reads.bind (hc _ _) fun _ => Reads.bind (hc _ _) fun _ => Reads.bind (Reads.bytesAt _ _) fun _ =>
+    Reads.bind (Reads.bytesAt _ _) fun _ => Reads.pure _
+
+theorem KeepsKin.strlen (p : Ptr) : KeepsKin par k (Libc.strlen p) :=
+  (Reads.strlen p).keeps
+
+theorem KeepsKin.strchr (p : Ptr) (c : I32) : KeepsKin par k (Libc.strchr p c) :=
+  (Reads.strchr p c).keeps
+
+theorem KeepsKin.memcmp (p q : Ptr) (n : U64) : KeepsKin par k (Libc.memcmp p q n) :=
+  (Reads.memcmp p q n).keeps
+
 theorem Reads.strnBytes (s : Ptr) : ∀ (n i : Nat) (acc : List UInt8),
     Reads (Talloc.strnBytes s n i acc) := by
   intro n
