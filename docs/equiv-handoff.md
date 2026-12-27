@@ -743,8 +743,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `mp_normalize_path`, whose callees state eight of them, passed 3 GB with
   no single proof over 1.4 GB. `equiv_quiet` (`Equiv/Tactic.lean`), which
   `equiv_budget` and `with_budget` use, elaborates without them: that file
-  now stays under 1.4 GB. Try again what an earlier round stopped at 3 GB
-  (`ring_copy`, `stream_slice_open2`).
+  now stays under 1.4 GB. It does not help a single proof that is too
+  large: `ring_copy` is still stopped at 3 GB.
 - `goal_has C` and `goal_lacks C` in a macro of the library: `C` must be
   a constant that the macro's own module imports. If it is not, the macro
   compiles, and the step fails in every theorem without a word. The last

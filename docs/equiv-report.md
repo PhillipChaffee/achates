@@ -153,8 +153,10 @@ own `cprintf::CArg`, with the same constructors (`Equiv.Host.LogArg`).
 **Memory.** Lean keeps the info trees of a file until the file ends, and
 the file of `mp_normalize_path` passed 3 GB with them. A generated file
 is now elaborated without them (`equiv_quiet`, `Equiv/Tactic.lean`), and
-that one needs 1.33 GB. Functions that earlier rounds stopped at 3 GB
-are worth another try: `ring_copy` and `stream_slice_open2`.
+that one needs 1.33 GB. It changes one of the two in `stream/` that
+the watchdog stopped before: `stream_seek_unbuffered` now peaks at 2.2 GB
+and spends its budget instead. `ring_copy` is still stopped at 3 GB: its
+proof alone takes that much.
 `bstr_case_startswith` was seen at 3,001,636 kB in this round: that number
 counts the pages of mapped `.olean` files. Its own memory peaked at
 632,280 kB, the same as in the three rounds before.
