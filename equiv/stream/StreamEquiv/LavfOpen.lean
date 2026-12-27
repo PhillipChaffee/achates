@@ -683,7 +683,7 @@ theorem normalize_in [Achates.Adjacency] {β : Type} {R : Ptr → Mem → β →
     (hb : b < M.blocks.size) (hR : ∀ a m' y, R a m' y → Grown M m' (.obj b 0)) :
     Equal (fun a m' y => (R a m' y ∧ NoDtorFrom M.blocks.size m') ∧ SameOrNew M.blocks.size fl a)
       (fun f => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok f⟩ ⟨Misc.Misc.Bstr_c.bstrcmp f⟩ f (.obj b 0) fl) M r := by
-  refine Equal.ends (Equal.weaken (Equal.kin (par := some b) (k := M.blocks.size) h (fun f => ?_) ?_ (le_refl _)) fun a m' y h => ?_)
+  refine Equal.ends (Equal.weakened (Equal.kin (par := some b) (k := M.blocks.size) h (fun f => ?_) ?_ (le_refl _)) fun a m' y h => ?_)
     fun f => normalize_own f _ _ _
   · unfold Stream.Stream.Stream_lavf_c.normalize_url
     kin_run

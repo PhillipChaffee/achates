@@ -36,6 +36,7 @@ CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) -
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
 	--with misc/ --with common/common.c:mp_round_next_power_of_2 \
 	--with common/common.c:mp_append_utf8_bstr --with common/common.c:mp_append_escaped_string \
+	--with common/tags.c:mp_tags_set_bstr --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset \
 	--name Stream \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 

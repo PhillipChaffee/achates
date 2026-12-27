@@ -24,7 +24,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 127 of 127 proved in `misc/`, 116 of 121 in `stream/`
+## Status after the last round of `misc/`: 127 of 127 proved in `misc/`, 116 of 121 in `stream/`
 
 This round, last (`equiv-last`, from the escape2 round, 74909a7, merged
 with main at the urls, the json and the fourth ring round, ff0eeeb), took
@@ -504,7 +504,7 @@ script; those functions' own theorems are stated as before. It took
 | the readers, `h_src_str`, `h_src_pos`, `h_src_small` | the cursor is in the text or at its NUL, and the text is shorter than 1 MiB (the C model's limit again) | `docs/research/json-check/json_read_check.c`: every call that mpv's own `json.c` makes of the four on 200,000 random texts, 816,780 calls: 0 differ. Planted in the claims: `-DPLANT_TEXT`, 385,667 differ; `-DPLANT_STAY`, 104,172 |
 | the readers, `h_dst_src`, `h_dst_text`, `h_src_apart` | the node, the cursor and the text lie apart | the same program. Planted: `-DPLANT_APART`, 110,637 differ |
 | `read_str`, `read_sub`, `json_parse`, `Equiv.NotStatic` | none of the three is a static object or a string literal of the program | the same program. Planted: `-DPLANT_STATIC`, 816,780 differ |
-| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is proved since, and the checker removed ("Status now") |
+| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is proved since, and the checker removed ("Status after the last round of `misc/`") |
 | `read_sub`, `json_parse`, `h_p_errno` and the four after it | `errno` is an `int` that may be written, apart from the node, the cursor and the text, and no static object of the program | `json_read_check.c`. Planted: `-DPLANT_ERRNO`, 816,780 differ |
 
 **The contracts that are new** (`Equiv/NumberErrno.lean`), of `read_sub`
@@ -10488,6 +10488,12 @@ true. The chain would then close their cycles the same way: `seek`'s
 runs through `stream_seek` and `stream_seek_unbuffered`, `fill_buffer`'s
 through `stream_read_partial` and `stream_read_unbuffered`.
 
+*(Since the net round, "Status now": `mp_tags_set_bstr` is emitted and
+proved, FFmpeg's AES, options, dictionary and `avio_flush` have contracts,
+as have `ta_talloc_asprintf_append_buffer` and `vsnprintf` for a port that
+does not model it, and the functions that stopped at these are proved. The
+table and the list below are from before.)*
+
 **What blocks the rest.** The first callee each row names, for the 19
 with neither a definition nor a contract (21 before the statics round,
 whose copy of `bstr_xappend_asprintf` gives `mp_icy_add_header` and
@@ -10660,9 +10666,14 @@ has no contract, so it gets no theorem (`stream_file.c`'s `open_f`).
 | `avioReadPartial` | `avio_read_partial (c, buf, size)` | `avio_read_partial` | `names c k.id`, and as `read` | as `read` |
 | `configStream` | `mp_get_config_group (tp, global, &stream_conf)` | `get_stream_opts` | `tp` is NULL or a live talloc allocation (`TallocParent`); `names global gl.id` | keeps every block of the model's memory; returns a new talloc allocation under `tp`, with no destructor and no child the caller sees (`NewCopy`), whose `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8) are the method's |
 | `configAccessReferences` | `mp_get_config_group (tp, global, &demux_conf)` | `get_access_references` | as `configStream` | as `configStream`, with `access_references` (a `bool` at byte 72) |
-| `configMetaCp` | `mp_get_config_group (tp, global, &demux_conf)` | `get_meta_cp` | as `configStream` | as `configStream`, with `meta_cp` (a `char *` at byte 152) pointing to the method's bytes and a NUL |
+| `configMetaCp` | `mp_get_config_group (tp, global, &demux_conf)` | `get_meta_cp` | as `configStream` | as `configStream`, with `meta_cp` (a `char *` at byte 152) pointing to the method's bytes and a NUL, in a new block that ends when the copy does (`NewTree`, since the net round) |
 | `logNew` | `mp_log_new (tp, parent, name)` | `mp_log_new` | `name` is a C string of the port's bytes | returns where the method returns; writes no byte. The loggers are not related |
 | `msgSetMaxLevel` | `mp_msg_set_max_level (log, lev)` | `mp_msg_set_max_level` | the same level | returns where the method returns; writes no byte |
+
+The contracts of the calls that change FFmpeg's context, dictionary or
+options are in modules of their own (`Equiv/Avio.lean`, `AvOpt.lean`,
+`AvioSeek.lean`, `AvioOpen.lean`, `NetHost.lean`): "Status now", the table
+of the net round.
 
 **mpv's options and loggers.** mpv's option system and its loggers are
 the world's, as the kernel is. `mp_get_config_group (ta_parent, global,
@@ -10686,9 +10697,11 @@ memory: the log is the world's, as for `mp_msg`.
 (the build the emitted C is checked against) and, on two handles (one
 with the four options set, one with the defaults), checks each member at
 the offsets the contracts name, the copy's talloc parent (`ta_parent` and
-NULL), and that a canary under the same parent is unchanged after all
-five calls: 14 checks, none differs. Two planted offsets (byte 9 for
-`load_unsafe_playlists`, 73 for `access_references`) differ on 2.
+NULL), that a canary under the same parent is unchanged after all five
+calls, and that the block of `meta_cp` ends when the copy does (net
+round): 18 checks, none differs. Two planted offsets (byte 9 for
+`load_unsafe_playlists`, 73 for `access_references`) and the free of
+another copy differ on 4.
 
 The choices behind them:
 
