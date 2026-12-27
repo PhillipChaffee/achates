@@ -1,7 +1,7 @@
 //! `common/av_common.c`'s functions that keep an `AVDictionary`
 //! (`Equiv/AvDict.lean`).
 
-use super::Whole;
+use super::{LITERALS, Whole};
 
 /// What stands for a dictionary, and `av_dict_set`'s contract.
 pub(super) const DICT: (&str, &str) = ("Equiv.AvDict", "Equiv/AvDict.lean");
@@ -33,4 +33,31 @@ pub(super) const SET_AVDICT: Whole = Whole {
       (fun fuel => @C@ fuel @P0@ @P1@) m
       (@R@ v_@P0@ s_@P1@)",
     tactic: include_str!("av_set_proof.txt"),
+};
+
+/// The walk over a dictionary, and the port's.
+const UNSET: (&str, &str) = ("Equiv.OpenLavf", "Equiv/OpenLavf.lean");
+
+/// A message for each entry of a dictionary, which `av_dict_get` walks.
+pub(super) const PRINT_UNSET: Whole = Whole {
+    ops: "let let let let loop Ext.av_dict_get.call set break-if!= Mem.load Ptr.add Mem.load \
+          Ext.mp_msg.call pure",
+    c: &["Ptr", "I32", "Ptr"],
+    rust: &[
+        "host.Host H",
+        "H",
+        "msg.MpLog",
+        "Std.I32",
+        "av_common.AvDictionary",
+    ],
+    modules: &[UNSET, LITERALS],
+    structs: false,
+    adjacency: false,
+    shape: "pointer the outside world keeps, a level and a dictionary, no result",
+    preconditions: &["the dictionary stands for the port's entries (`dicts`)"],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (dicts : Achates.Ptr → Equiv.Dict → Prop) (ents : Achates.Ptr → Equiv.Dict → Nat → Achates.Ptr → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (@P0@ : Achates.Ptr) (v_log : @RR@.msg.MpLog) (@P1@ : Achates.I32) (@P2@ : Achates.Ptr) (v_dict : @RR@.av_common.AvDictionary) (h_@P2@ : dicts @P2@ v_dict) :
+    Equiv.Equal (fun _ m' _ => Equiv.WorldGrew m m')
+      (fun fuel => @C@ fuel @P0@ @P1@ @P2@) m
+      (@R@ inst h v_log (Equiv.i32 @P1@) v_dict)",
+    tactic: include_str!("av_unset_proof.txt"),
 };

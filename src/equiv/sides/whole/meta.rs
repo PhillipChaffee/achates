@@ -1,6 +1,6 @@
 //! A `struct mp_tags` made from a stream's text (`Equiv/SimMade.lean`).
 
-use super::Whole;
+use super::{LITERALS, Whole};
 
 /// The state of a function that makes a tag list, and the port's lengths.
 const STEPS: (&str, &str) = ("Equiv.SimMade", "Equiv/SimMade.lean");
@@ -9,9 +9,6 @@ const PORT: (&str, &str) = ("Equiv.MetaPort", "Equiv/MetaPort.lean");
 const PAIR: (&str, &str) = ("Equiv.SimPair", "Equiv/SimPair.lean");
 /// The length of the title converted.
 const CONVERTED: (&str, &str) = ("Equiv.SanitizeLen", "Equiv/SanitizeLen.lean");
-/// The hypotheses about C's literals, one run each.
-const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
-
 /// The struct the texts are members of, before and after.
 const MEMBERS: (&str, &str) = ("Equiv.IcyTags", "Equiv/IcyTags.lean");
 

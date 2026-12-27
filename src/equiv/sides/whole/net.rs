@@ -1,14 +1,12 @@
 //! `network.c`'s functions with a talloc context of their own
 //! (`Equiv/SimScratch.lean`).
 
-use super::Whole;
+use super::{LITERALS, Whole};
 
 /// The world of such a function.
 const SCRATCH: (&str, &str) = ("Equiv.SimScratch", "Equiv/SimScratch.lean");
 /// Two locals one call fills.
 const PAIR: (&str, &str) = ("Equiv.SimPair", "Equiv/SimPair.lean");
-/// The hypotheses about C's literals, one run each.
-const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
 /// The port's steps in the order C has them.
 const DISP_PORT: (&str, &str) = ("Equiv.DispPort", "Equiv/DispPort.lean");
 /// The steps of a loop's round.

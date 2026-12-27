@@ -54,7 +54,8 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 15] = [
+const WHOLES: [Whole; 16] = [
+    av::PRINT_UNSET,
     av::SET_AVDICT,
     avio::WRITE,
     cookies::LOAD,
@@ -125,6 +126,9 @@ fn literals(body: &str) -> Vec<&str> {
 /// The module of the tactic that proves where a copied string lies
 /// ([`tree_map_add::with_new_block`]).
 const NEW_BLOCK_MODULE: &str = "Equiv.TreeKey";
+
+/// The tactic that reads each string literal once, and its file.
+const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
 
 /// The module of `own_rules`, and its file.
 const RULES_MODULE: (&str, &str) = ("Equiv.OwnRules", "Equiv/OwnRules.lean");

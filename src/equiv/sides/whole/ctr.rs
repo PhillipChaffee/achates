@@ -1,7 +1,7 @@
 //! A keystream made in a local, block by block from a counter, and xored
 //! into the caller's buffer (`Equiv/SimCtr.lean`).
 
-use super::Whole;
+use super::{LITERALS, Whole};
 
 /// The steps, and the contract of the block cipher.
 const STEPS: (&str, &str) = ("Equiv.SimCtr", "Equiv/SimCtr.lean");
@@ -48,9 +48,6 @@ pub(super) const APPLY: Whole = Whole {
 const KEPT: (&str, &str) = ("Equiv.SimKept", "Equiv/SimKept.lean");
 const PORT: (&str, &str) = ("Equiv.CtrPort", "Equiv/CtrPort.lean");
 const NEW_BLOCK: (&str, &str) = ("Equiv.TreeKey", "Equiv/TreeKey.lean");
-/// The string literals of a selection with hundreds of static objects.
-const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
-
 /// The steps of the callee that fills an allocation with what it decodes.
 const OR_NULL: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.lean");
 const FILLED: (&str, &str) = ("Equiv.FillTactic", "Equiv/FillTactic.lean");

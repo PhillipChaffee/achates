@@ -150,6 +150,26 @@ pub(crate) const LIBC: &[Libc] = &[
                 less than 64 MiB in all",
     },
     Libc {
+        c: "av_dict_get",
+        of: "FFmpeg's libavutil",
+        contract: "Equiv.Contract.avDictGet",
+        args: "dicts ents",
+        rust: None,
+        words: "given an `AVDictionary` that stands for the port's entries (`dicts`), the key \"\" \
+                and `AV_DICT_IGNORE_SUFFIX`, returns the first entry for NULL and the next for an \
+                entry (`ents`), whose key and value are the port's texts, and NULL after the last; \
+                writes no block, and what it points to that the model did not hold is the world's",
+    },
+    Libc {
+        c: "av_dict_free",
+        of: "FFmpeg's libavutil",
+        contract: "Equiv.Contract.avDictFree",
+        args: "dicts",
+        rust: None,
+        words: "given an `AVDictionary *` that stands for a dictionary (`dicts`), sets it to NULL and \
+                writes nothing else",
+    },
+    Libc {
         c: "av_dict_set",
         of: "FFmpeg's libavutil",
         contract: "Equiv.Contract.avDictSet",

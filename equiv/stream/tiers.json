@@ -653,6 +653,20 @@
       ],
       "axioms": "'Equiv.StreamGen.mp_append_utf8_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_avdict_print_unset": {
+      "key": "3872bfa95f253c3350ca9cccd9428656e3ad6fed620c32633e6408b5dac54ee9",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 33543,
+          "seconds": 5.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_avdict_print_unset' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_charset_guess": {
       "key": "0c9f4377b9f69cb18f873a2a13d1a3db2ceb8fba9758f348287834b315b4ea05",
       "proved": 5,

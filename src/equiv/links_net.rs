@@ -10,6 +10,10 @@ use super::{HostCall, HostContract};
 /// The module that defines them, and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Avio", "Equiv/Avio.lean");
 
+/// The module of the calls that open a context and walk and end a
+/// dictionary, and its file.
+pub(crate) const OPEN_MODULE: (&str, &str) = ("Equiv.AvioOpen", "Equiv/AvioOpen.lean");
+
 pub(crate) const CALLS: &[HostCall] = &[
     HostCall {
         c: "avio_write",

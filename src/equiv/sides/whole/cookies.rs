@@ -1,7 +1,7 @@
 //! `cookies.c`'s functions, which read a file of cookies into a list and
 //! write the list out (`Equiv/Cookies.lean`).
 
-use super::Whole;
+use super::{LITERALS, Whole};
 
 /// The list in memory, the contract of `stream_read_file2`, and a line of the
 /// file.
@@ -10,8 +10,6 @@ const FILE: (&str, &str) = ("Equiv.CookieLine", "Equiv/CookieLine.lean");
 const MESSAGE: (&str, &str) = ("Equiv.CtrPort", "Equiv/CtrPort.lean");
 /// The text `cookies_lavf` builds of the list.
 const TEXT: (&str, &str) = ("Equiv.CookieText", "Equiv/CookieText.lean");
-/// The hypotheses about C's literals, one run each.
-const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
 /// More fuel changes nothing, for a callee with many callees.
 const FUEL: (&str, &str) = ("Equiv.FuelShared", "Equiv/FuelShared.lean");
 

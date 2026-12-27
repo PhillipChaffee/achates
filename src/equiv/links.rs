@@ -1152,7 +1152,7 @@ pub(crate) use config::NET_MODULE;
 
 #[path = "links_net.rs"]
 mod net;
-pub(crate) use net::MODULE as AVIO;
+pub(crate) use net::{MODULE as AVIO, OPEN_MODULE};
 
 #[path = "links_libc.rs"]
 mod libc;

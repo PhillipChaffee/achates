@@ -1,16 +1,13 @@
 //! `stream_lavf.c`'s functions that ask the protocol for texts
 //! (`Equiv/SimTexts.lean`).
 
-use super::Whole;
+use super::{LITERALS, Whole};
 use crate::equiv::links::{AVIO, NET_MODULE};
 
 /// The world of a function that holds texts of the C library's.
 const TEXTS: (&str, &str) = ("Equiv.SimTexts", "Equiv/SimTexts.lean");
 /// The port in one line for each step.
 const PORT: (&str, &str) = ("Equiv.LavfPort", "Equiv/LavfPort.lean");
-/// The hypotheses about C's literals, one run each.
-const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
-
 /// A tag list of two texts the protocol has under names of its own, which
 /// the function frees; the second is then marked as read.
 pub(super) const READ_ICY: Whole = Whole {
