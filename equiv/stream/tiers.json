@@ -977,14 +977,14 @@
       "axioms": "'Equiv.StreamGen.normalize_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "open_cb": {
-      "key": "3d2d75be71b31dee3758733a5fbf8ec134c207f73649272209efcfb88857ce86",
+      "key": "b2c3313425d72b7e7fc647ce5bbee2efa2e603234c1e78ca891d036d72d44687",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 489697,
-          "seconds": 76.5,
+          "seconds": 70.7,
           "result": "proved"
         }
       ],
