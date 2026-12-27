@@ -176,7 +176,22 @@ counts the pages of mapped `.olean` files. Its own memory peaked at
 
 **What is left open in `misc/`**: nothing.
 
-**Checks.** @@CHECKS@@
+**Checks.** After the merge with the fourth ring round, a full search of
+`misc/` and one of `stream/`, then a second of each. The second of `misc/`
+took every result from the cache. The second of `stream/` searched one
+theorem again, the open `stream_slice_open2`, with the same outcome.
+`lake build Equiv StreamEquiv`, and then the same with `--no-build`,
+which finds every module up to date. A script over the library's sources
+found six names that two modules declare. Four were this round's, which
+have other names now. The other two are on main: each is one lemma with
+one statement in two modules, which Lean allows. A scratch file then
+imports every module of the library but the proofs. The merge broke one proof of the ring round, `stream_file.c`'s `fill_buffer`, as
+`ArgsAre` now has the argument type as a parameter: `TreeFile.lean` names
+the type, and the proof is back at its former size. All tests pass, with
+those that compare the committed proofs with what the generator writes.
+Full-lint's gates `code` and `hygiene` pass but for the link check, which
+github.com answers with 403 here. The checkers above ran, each also with
+its planted bugs. The difftests of rmpv 578f6b4 pass.
 
 ## Status after the fourth ring round: 119 of 122 proved in `misc/`, 116 of 121 in `stream/`
 

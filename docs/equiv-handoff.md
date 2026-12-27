@@ -749,6 +749,13 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   tactic `slot_facts` clashed with `SlotLoop`'s until it became
   `written_slot_facts`. Check a new library module with a scratch file
   that imports every module of the library.
+  Do it when you add the module, not at the end: the root
+  modules build last, after every proof. A file that imports only its own
+  round's modules does not find a clash with another round's.
+- A new implicit parameter of a shared definition (the argument type of
+  `Equiv.Host.ArgsAre`) can turn a proof that took 0.6 GB into one that
+  passes 3 GB: a step left the type open, and the `first` it stood in
+  went on to its costly alternative. Name the type in the step.
 - In a scratch file, `refine' .. ?hk ..` can fill the hole with a case
   of the same name that an earlier tactic made (`hk.isFalse` from a
   split): give a scratch hole a name no tactic uses (`?zhk`).
