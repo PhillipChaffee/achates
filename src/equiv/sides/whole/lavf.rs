@@ -40,6 +40,8 @@ pub(super) const READ_ICY: Whole = Whole {
     tactic: include_str!("lavf_read_proof.txt"),
 };
 
+/// A stream as the ring's functions hold it, handed to its `control`.
+const TREE: (&str, &str) = ("StreamEquiv.TreeControl", "stream/StreamEquiv/TreeControl.lean");
 /// What the function asks of the context, and its commands' arguments.
 const ASKED: (&str, &str) = ("Equiv.AvioSeek", "Equiv/AvioSeek.lean");
 /// The steps of the four commands.
@@ -58,28 +60,28 @@ pub(super) const CONTROL: Whole = Whole {
           if!= break return return",
     c: &["Ptr", "I32", "Ptr"],
     rust: &["host.Host H", "H", "stream_h.Stream", "Std.I32", "backend.ControlArg"],
-    modules: &[AVIO, ASKED, TEXTS, COMMANDS],
+    modules: &[AVIO, ASKED, TEXTS, COMMANDS, TREE],
     structs: true,
     adjacency: true,
     named_only: false,
     shape: "struct pointer, a command and what its argument points to, and the outside world, \
             scalar result, struct and argument given back",
     preconditions: &[
-        "the stream is on `stream_lavf.c`'s backend, its `priv` the `AVIOContext` that the port's \
-         handle names, its `global` what the port's handle names, and `log` a pointer",
-        "the context's 208 bytes are apart from the stream and what it points to, and not a \
-         static object",
+        "the stream at `s` is the port's, with its ring and its backend (`Tree`), and is on \
+         `stream_lavf.c`'s backend, its `priv` the `AVIOContext` that the port's handle names",
+        "its `global` is what the port's handle names",
+        "the context is in no block of the stream's, nor in one of the static objects and texts \
+         that the caller keeps (`Outside`)",
         "the world's `avio_has_av_class` and `avio_has_read_seek` tell whether two members of the \
          context are NULL, and `avio_protocol_name` gives the name that the calls through the \
          pointers of the context's classes give (`ProtocolAt`)",
         "the argument is what the command asks for (`ControlArgAt`)",
         "each text the world has for an option is shorter than 512 KiB",
-        "every block's talloc parent is a block (`ParentsIn`), and the size asked for the \
-         stream's buffer is one the ring takes (`RingAsk`)",
+        "every block's talloc parent is a block (`ParentsIn`)",
     ],
-    statement: "[@CR@.Ext.«void*(*)(void*,void*)»] [@CR@.Ext.«const_char*(*)(void*)»] (H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ : Nat) (v_s : @RR@.stream_h.Stream) (h_s : @NS@.Rel_stream m (.obj @P0@ 0) v_s) (h_s_own : @NS@.Own_stream m (.obj @P0@ 0) v_s) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (pb : @RR@.avio.AvioContext) (h_s_priv : v_s.priv_ = @RR@.backend.Priv.Lavf pb) (log gp c cls rs : Achates.Ptr) (h_s_log : Equiv.FieldIs m (.obj @P0@ 0) 152 Achates.Ptr log) (h_s_global : Equiv.FieldIs m (.obj @P0@ 0) 160 Achates.Ptr gp) (h_s_names : names gp v_s.global.id) (h_s_c : Equiv.FieldIs m (.obj @P0@ 0) 80 Achates.Ptr c) (h_c_names : names c pb.id) (h_c_apart : @NS@.Apart_stream m (.obj @P0@ 0) v_s c Equiv.Host.avioSizeof) (h_c_heap : Equiv.NotStatic @CR@.Statics.init c) (h_c_class : Equiv.FieldIs m c 0 Achates.Ptr cls) (h_c_read_seek : Equiv.FieldIs m c 136 Achates.Ptr rs) (h_class : ∃ h', inst.avio_has_av_class h pb = .ok (cls != .null, h')) (h_protocol : ∃ o h' h'', inst.avio_protocol_name h pb = .ok (o, h') ∧ Equiv.ProtocolAt @CR@.Ext.«void*(*)(void*,void*)».call @CR@.Ext.«const_char*(*)(void*)».call m c cls o ∧ inst.avio_has_read_seek h' pb = .ok (rs != .null, h'')) (h_texts : ∀ (h h' : H) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → 2 * v.val.length < Equiv.allocBound) (@P1@ : Achates.I32) (@P2@ : Achates.Ptr) (v_arg : @RR@.backend.ControlArg) (h_arg : Equiv.ControlArgAt m @P1@ @P2@ v_arg) :
+    statement: "[@CR@.Ext.«void*(*)(void*,void*)»] [@CR@.Ext.«const_char*(*)(void*)»] (H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (d : Nat) (m : Achates.Mem) (h_statics : @NS@.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (@P0@ : Nat) (v_s : @RR@.stream_h.Stream) (N : List Nat) (h_s : @NS@.Tree ⟨names, cbs, keys⟩ K d m (.obj @P0@ 0) v_s N) (pb : @RR@.avio.AvioContext) (h_fill : v_s.fill_buffer = .LavfFillBuffer) (h_s_priv : v_s.priv_ = @RR@.backend.Priv.Lavf pb) (gp c cls rs : Achates.Ptr) (h_s_global : Equiv.FieldIs m (.obj @P0@ 0) 160 Achates.Ptr gp) (h_s_names : names gp v_s.global.id) (h_s_c : Equiv.FieldIs m (.obj @P0@ 0) 80 Achates.Ptr c) (h_c_out : @NS@.Outside K N c) (h_c_class : Equiv.FieldIs m c 0 Achates.Ptr cls) (h_c_read_seek : Equiv.FieldIs m c 136 Achates.Ptr rs) (h_class : ∃ h', inst.avio_has_av_class h pb = .ok (cls != .null, h')) (h_protocol : ∃ o h' h'', inst.avio_protocol_name h pb = .ok (o, h') ∧ Equiv.ProtocolAt @CR@.Ext.«void*(*)(void*,void*)».call @CR@.Ext.«const_char*(*)(void*)».call m c cls o ∧ inst.avio_has_read_seek h' pb = .ok (rs != .null, h'')) (h_texts : ∀ (h h' : H) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → 2 * v.val.length < Equiv.allocBound) (@P1@ : Achates.I32) (@P2@ : Achates.Ptr) (v_arg : @RR@.backend.ControlArg) (h_arg : Equiv.ControlArgAt m @P1@ @P2@ v_arg) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧
-        (@P1@ = 0 → (∃ m1, Equiv.UnchangedIn m m1 [(c, Equiv.Host.avioSizeof)] ∧ Equiv.Rebuffered m1 m' [(.obj @P0@ 0, 216)] [(.obj @P0@ 0, 224)]) ∧ @NS@.Rel_stream m' (.obj @P0@ 0) y.2.2.1 ∧ y.2.2.2 = v_arg) ∧
+        (@P1@ = 0 → (∃ m1, Equiv.UnchangedIn m m1 [(c, Equiv.Host.avioSizeof)] ∧ @NS@.After ⟨names, cbs, keys⟩ K d m1 (.obj @P0@ 0) N Equiv.Nowhere m' y.2.2.1) ∧ y.2.2.2 = v_arg) ∧
         (@P1@ = 2 → y.2.2.1 = v_s ∧ ∃ t p m1, y.2.2.2 = .Metadata t ∧ Equiv.Tags.NewTags m p t m1 ∧ Equiv.UnchangedIn m1 m' [(@P2@, 8)] ∧ Equiv.FieldIs m' @P2@ 0 Achates.Ptr p) ∧
         (@P1@ ≠ 0 → @P1@ ≠ 2 → m' = m ∧ y.2.2.1 = v_s ∧ y.2.2.2 = v_arg))
       (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@ @P2@) m
@@ -93,30 +95,30 @@ pub(super) const STREAM_CONTROL: Whole = Whole {
     ops: "let let let Ptr.add Mem.load let if!= Ptr.add Mem.load match | | | set else set return",
     c: &["Ptr", "I32", "Ptr"],
     rust: CONTROL.rust,
-    modules: &[AVIO, ASKED, TEXTS, COMMANDS],
+    modules: &[AVIO, ASKED, TEXTS, COMMANDS, TREE],
     structs: true,
     adjacency: true,
     named_only: true,
     shape: CONTROL.shape,
     preconditions: &[
+        "the stream at `s` is the port's, with its ring and its backend (`Tree`)",
         "a stream with a `control` is on `stream_lavf.c`'s backend, its `priv` the \
          `AVIOContext` that the port's handle names, its `global` what the port's handle \
-         names, and `log` a pointer",
-        "there the context's 208 bytes are apart from the stream and what it points to, and \
-         not a static object",
+         names",
+        "there the context is in no block of the stream's, nor in one of the static objects \
+         and texts that the caller keeps (`Outside`)",
         "there the world's `avio_has_av_class` and `avio_has_read_seek` tell whether two members \
          of the context are NULL, and `avio_protocol_name` gives the name that the calls through \
          the pointers of the context's classes give (`ProtocolAt`)",
         "there the argument is what the command asks for (`ControlArgAt`)",
         "each text the world has for an option is shorter than 512 KiB",
-        "every block's talloc parent is a block (`ParentsIn`), and the size asked for the \
-         stream's buffer is one the ring takes (`RingAsk`)",
+        "every block's talloc parent is a block (`ParentsIn`)",
     ],
-    statement: "[@CR@.Ext.«void*(*)(void*,void*)»] [@CR@.Ext.«const_char*(*)(void*)»] (H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ : Nat) (v_s : @RR@.stream_h.Stream) (h_s : @NS@.Rel_stream m (.obj @P0@ 0) v_s) (h_s_own : @NS@.Own_stream m (.obj @P0@ 0) v_s) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (pb : @RR@.avio.AvioContext) (log gp c cls rs : Achates.Ptr) (h_s_priv : v_s.control ≠ .Null → v_s.priv_ = @RR@.backend.Priv.Lavf pb) (h_s_log : v_s.control ≠ .Null → Equiv.FieldIs m (.obj @P0@ 0) 152 Achates.Ptr log) (h_s_global : v_s.control ≠ .Null → Equiv.FieldIs m (.obj @P0@ 0) 160 Achates.Ptr gp) (h_s_names : v_s.control ≠ .Null → names gp v_s.global.id) (h_s_c : v_s.control ≠ .Null → Equiv.FieldIs m (.obj @P0@ 0) 80 Achates.Ptr c) (h_c_names : v_s.control ≠ .Null → names c pb.id) (h_c_apart : v_s.control ≠ .Null → @NS@.Apart_stream m (.obj @P0@ 0) v_s c Equiv.Host.avioSizeof) (h_c_heap : v_s.control ≠ .Null → Equiv.NotStatic @CR@.Statics.init c) (h_c_class : v_s.control ≠ .Null → Equiv.FieldIs m c 0 Achates.Ptr cls) (h_c_read_seek : v_s.control ≠ .Null → Equiv.FieldIs m c 136 Achates.Ptr rs) (h_class : v_s.control ≠ .Null → ∃ h', inst.avio_has_av_class h pb = .ok (cls != .null, h')) (h_protocol : v_s.control ≠ .Null → ∃ o h' h'', inst.avio_protocol_name h pb = .ok (o, h') ∧ Equiv.ProtocolAt @CR@.Ext.«void*(*)(void*,void*)».call @CR@.Ext.«const_char*(*)(void*)».call m c cls o ∧ inst.avio_has_read_seek h' pb = .ok (rs != .null, h'')) (h_texts : ∀ (h h' : H) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → 2 * v.val.length < Equiv.allocBound) (@P1@ : Achates.I32) (@P2@ : Achates.Ptr) (v_arg : @RR@.backend.ControlArg) (h_arg : v_s.control ≠ .Null → Equiv.ControlArgAt m @P1@ @P2@ v_arg) :
+    statement: "[@CR@.Ext.«void*(*)(void*,void*)»] [@CR@.Ext.«const_char*(*)(void*)»] (H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (d : Nat) (m : Achates.Mem) (h_statics : @NS@.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (@P0@ : Nat) (v_s : @RR@.stream_h.Stream) (N : List Nat) (h_s : @NS@.Tree ⟨names, cbs, keys⟩ K d m (.obj @P0@ 0) v_s N) (pb : @RR@.avio.AvioContext) (gp c cls rs : Achates.Ptr) (h_fill : v_s.control ≠ .Null → v_s.fill_buffer = .LavfFillBuffer) (h_s_priv : v_s.control ≠ .Null → v_s.priv_ = @RR@.backend.Priv.Lavf pb) (h_s_global : v_s.control ≠ .Null → Equiv.FieldIs m (.obj @P0@ 0) 160 Achates.Ptr gp) (h_s_names : v_s.control ≠ .Null → names gp v_s.global.id) (h_s_c : v_s.control ≠ .Null → Equiv.FieldIs m (.obj @P0@ 0) 80 Achates.Ptr c) (h_c_out : v_s.control ≠ .Null → @NS@.Outside K N c) (h_c_class : v_s.control ≠ .Null → Equiv.FieldIs m c 0 Achates.Ptr cls) (h_c_read_seek : v_s.control ≠ .Null → Equiv.FieldIs m c 136 Achates.Ptr rs) (h_class : v_s.control ≠ .Null → ∃ h', inst.avio_has_av_class h pb = .ok (cls != .null, h')) (h_protocol : v_s.control ≠ .Null → ∃ o h' h'', inst.avio_protocol_name h pb = .ok (o, h') ∧ Equiv.ProtocolAt @CR@.Ext.«void*(*)(void*,void*)».call @CR@.Ext.«const_char*(*)(void*)».call m c cls o ∧ inst.avio_has_read_seek h' pb = .ok (rs != .null, h'')) (h_texts : ∀ (h h' : H) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → 2 * v.val.length < Equiv.allocBound) (@P1@ : Achates.I32) (@P2@ : Achates.Ptr) (v_arg : @RR@.backend.ControlArg) (h_arg : v_s.control ≠ .Null → Equiv.ControlArgAt m @P1@ @P2@ v_arg) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧
         (v_s.control = .Null → r = Achates.SInt.ofInt 32 (-1) ∧ m' = m ∧ y.2.2 = (v_s, v_arg)) ∧
         (v_s.control ≠ .Null →
-          (@P1@ = 0 → (∃ m1, Equiv.UnchangedIn m m1 [(c, Equiv.Host.avioSizeof)] ∧ Equiv.Rebuffered m1 m' [(.obj @P0@ 0, 216)] [(.obj @P0@ 0, 224)]) ∧ @NS@.Rel_stream m' (.obj @P0@ 0) y.2.2.1 ∧ y.2.2.2 = v_arg) ∧
+          (@P1@ = 0 → (∃ m1, Equiv.UnchangedIn m m1 [(c, Equiv.Host.avioSizeof)] ∧ @NS@.After ⟨names, cbs, keys⟩ K d m1 (.obj @P0@ 0) N Equiv.Nowhere m' y.2.2.1) ∧ y.2.2.2 = v_arg) ∧
           (@P1@ = 2 → y.2.2.1 = v_s ∧ ∃ t p m1, y.2.2.2 = .Metadata t ∧ Equiv.Tags.NewTags m p t m1 ∧ Equiv.UnchangedIn m1 m' [(@P2@, 8)] ∧ Equiv.FieldIs m' @P2@ 0 Achates.Ptr p) ∧
           (@P1@ ≠ 0 → @P1@ ≠ 2 → m' = m ∧ y.2.2.1 = v_s ∧ y.2.2.2 = v_arg)))
       (fun fuel => @C@ fuel (.obj @P0@ 0) @P1@ @P2@) m

@@ -57,5 +57,29 @@ pub(super) const ENVIRON: Whole = Whole {
     ..MEMORY
 };
 
+const NO_NULL: &str = "no object of the world's is named by NULL";
+
+/// A client's protocol (`mpv_stream_cb_add_ro`): the callbacks its open
+/// function fills in, and a cancel object where it set a `cancel_fn`.
+pub(super) const CLIENT: Whole = Whole {
+    ops: "Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let Talloc.ta_alloc_size Talloc.ta_dbg_set_loc call let Ptr.add Mem.store Ptr.add Mem.load call call Mem.storeAgg Mem.loadAgg call let Mem.undefine Mem.undefine Ptr.add Mem.load Ext.mp_streamcb_lookup.call if return Mem.store Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Ptr.add Mem.zero Mem.load Mem.load Ptr.add Mem.load match | | let if< if!= Ptr.add Mem.load Ext.mp_msg.call return Ptr.add Mem.load let if!= Ptr.add Mem.load set!= if Ptr.add Mem.load Ext.mp_msg.call return Mem.loadAgg Mem.storeAgg Ptr.add Mem.load let if!= Ptr.add Mem.load Mem.load match | | set≥ if Ptr.add let Mem.store Ptr.add let Mem.storeBits pure Ptr.add let Mem.storeBits Ptr.add let Mem.store Ptr.add let Mem.store Ptr.add let Mem.store Ptr.add Mem.load let if!= Ptr.add Mem.load set!= if Ptr.add Ext.mp_cancel_new.call Mem.store Ptr.add Mem.load Ptr.add Mem.load Ext.mp_cancel_set_parent.call Ptr.add Mem.load Ptr.add Mem.load Mem.load Ext.mp_cancel_set_cb.call return Mem.popFrame pure",
+    c: &["Ptr"],
+    rust: &["host.Host H", "H", "stream_h.Stream"],
+    modules: &[
+        ("StreamEquiv.CbSteps", "stream/StreamEquiv/CbSteps.lean"),
+        ("StreamEquiv.CbPort", "stream/StreamEquiv/CbPort.lean"),
+        LITERALS,
+    ],
+    shape: "a new stream and the outside world with a client's callbacks, a status returned, the \
+            stream given back",
+    preconditions: &[STREAM, NO_NULL],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s r m' y.2.2)
+      (fun fuel => @C@ fuel (.obj @P0@ 0)) m
+      (@R@ inst h v_s)",
+    tactic: include_str!("open_cb_proof.txt"),
+    ..MEMORY
+};
+
 const SHAPE: &str = "a new stream and the arguments of its open and the outside world, a status \
                      returned, stream and arguments given back";

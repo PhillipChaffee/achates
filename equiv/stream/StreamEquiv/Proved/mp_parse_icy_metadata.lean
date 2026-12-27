@@ -83,7 +83,7 @@ set_option maxHeartbeats 3000000 in
 theorem mp_parse_icy_metadata.callee_bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Stream.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m (rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by
   have h_bstr_endswith0 := @mp_parse_icy_metadata.callee_bstr_endswith0
   have h_bstr_splice := @mp_parse_icy_metadata.callee_bstr_splice
-  static_strings [Stream.Statics.str_318, Stream.Statics.str_319, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks]
+  static_strings [Stream.Statics.str_319, Stream.Statics.str_320, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks]
   bstr_cases h_str
   ev_run [Stream.Misc.Bstr_c.bstr_strip_linebreaks, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks] 0
   calls_run
@@ -227,8 +227,8 @@ theorem mp_parse_icy_metadata (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     intro M a b n ha hb hsz hl
     by_cases hz : s_packet.length = 0
     · rw [Equiv.MetaPort.find_empty hz]
-      exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).imp fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
-    · exact (h_bstr_find _ _ _ (ha hz) _ _ hb).imp fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
+      exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).weaken fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
+    · exact (h_bstr_find _ _ _ (ha hz) _ _ hb).weaken fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
   clear h_find0
   obtain ⟨hsz, hhl, hhr⟩ := id h_headers
   obtain ⟨hszp, hpl, hpr⟩ := id h_packet

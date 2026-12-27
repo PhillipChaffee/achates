@@ -39,7 +39,7 @@ set_option maxHeartbeats 3000000 in
 theorem mp_charset_guess.callee_mp_charset_is_utf8 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (user_cp : Achates.Ptr) (s_user_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Charset_conv_c.mp_charset_is_utf8 fuel user_cp) m (rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8 s_user_cp) := by
   have h_strcasecmp := contract_strcasecmp
   unfold Equiv.Contract.strcasecmp at h_strcasecmp
-  static_strings [Stream.Statics.str_315, Stream.Statics.str_325, rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8]
+  static_strings [Stream.Statics.str_315, Stream.Statics.str_326, rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8]
   cstr_cases h_user_cp
   ev_run [Stream.Misc.Charset_conv_c.mp_charset_is_utf8, rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strncasecmp, rmpv_stream.rmpv_misc.clib.tolower] 0
   calls_run
@@ -70,44 +70,44 @@ theorem mp_charset_guess.callee_str_315 (m : Achates.Mem) (h_statics : Equiv.Sta
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
-/-- The theorem of `str_326`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_326 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_326 (Aeneas.Std.Array.make 22#usize [70#u8, 111#u8, 114#u8, 99#u8, 105#u8, 110#u8, 103#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 39#u8, 37#u8, 115#u8, 39#u8, 46#u8, 10#u8]).to_slice := by
-  static_region h_statics
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_327`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_327 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_327 (Aeneas.Std.Array.make 40#usize [68#u8, 97#u8, 116#u8, 97#u8, 32#u8, 104#u8, 97#u8, 115#u8, 32#u8, 97#u8, 32#u8, 66#u8, 79#u8, 77#u8, 44#u8, 32#u8, 97#u8, 115#u8, 115#u8, 117#u8, 109#u8, 105#u8, 110#u8, 103#u8, 32#u8, 37#u8, 115#u8, 32#u8, 97#u8, 115#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 46#u8, 10#u8]).to_slice := by
+theorem mp_charset_guess.callee_str_327 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_327 (Aeneas.Std.Array.make 22#usize [70#u8, 111#u8, 114#u8, 99#u8, 105#u8, 110#u8, 103#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 39#u8, 37#u8, 115#u8, 39#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_328`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_328 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_328 (Aeneas.Std.Array.make 4#usize [97#u8, 117#u8, 116#u8, 111#u8]).to_slice := by
+theorem mp_charset_guess.callee_str_328 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_328 (Aeneas.Std.Array.make 40#usize [68#u8, 97#u8, 116#u8, 97#u8, 32#u8, 104#u8, 97#u8, 115#u8, 32#u8, 97#u8, 32#u8, 66#u8, 79#u8, 77#u8, 44#u8, 32#u8, 97#u8, 115#u8, 115#u8, 117#u8, 109#u8, 105#u8, 110#u8, 103#u8, 32#u8, 37#u8, 115#u8, 32#u8, 97#u8, 115#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_329`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_329 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_329 (Aeneas.Std.Array.make 55#usize [68#u8, 97#u8, 116#u8, 97#u8, 32#u8, 108#u8, 111#u8, 111#u8, 107#u8, 115#u8, 32#u8, 108#u8, 105#u8, 107#u8, 101#u8, 32#u8, 85#u8, 84#u8, 70#u8, 45#u8, 56#u8, 44#u8, 32#u8, 105#u8, 103#u8, 110#u8, 111#u8, 114#u8, 105#u8, 110#u8, 103#u8, 32#u8, 117#u8, 115#u8, 101#u8, 114#u8, 45#u8, 112#u8, 114#u8, 111#u8, 118#u8, 105#u8, 100#u8, 101#u8, 100#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 46#u8, 10#u8]).to_slice := by
+theorem mp_charset_guess.callee_str_329 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_329 (Aeneas.Std.Array.make 4#usize [97#u8, 117#u8, 116#u8, 111#u8]).to_slice := by
   static_region h_statics
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_330`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_330 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_330 (Aeneas.Std.Array.make 31#usize [67#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 97#u8, 117#u8, 116#u8, 111#u8, 45#u8, 100#u8, 101#u8, 116#u8, 101#u8, 99#u8, 116#u8, 105#u8, 111#u8, 110#u8, 32#u8, 102#u8, 97#u8, 105#u8, 108#u8, 101#u8, 100#u8, 46#u8, 10#u8]).to_slice := by
+theorem mp_charset_guess.callee_str_330 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_330 (Aeneas.Std.Array.make 55#usize [68#u8, 97#u8, 116#u8, 97#u8, 32#u8, 108#u8, 111#u8, 111#u8, 107#u8, 115#u8, 32#u8, 108#u8, 105#u8, 107#u8, 101#u8, 32#u8, 85#u8, 84#u8, 70#u8, 45#u8, 56#u8, 44#u8, 32#u8, 105#u8, 103#u8, 110#u8, 111#u8, 114#u8, 105#u8, 110#u8, 103#u8, 32#u8, 117#u8, 115#u8, 101#u8, 114#u8, 45#u8, 112#u8, 114#u8, 111#u8, 118#u8, 105#u8, 100#u8, 101#u8, 100#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_331`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_331 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_331 (Aeneas.Std.Array.make 12#usize [85#u8, 84#u8, 70#u8, 45#u8, 56#u8, 45#u8, 66#u8, 82#u8, 79#u8, 75#u8, 69#u8, 78#u8]).to_slice := by
+theorem mp_charset_guess.callee_str_331 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_331 (Aeneas.Std.Array.make 31#usize [67#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 97#u8, 117#u8, 116#u8, 111#u8, 45#u8, 100#u8, 101#u8, 116#u8, 101#u8, 99#u8, 116#u8, 105#u8, 111#u8, 110#u8, 32#u8, 102#u8, 97#u8, 105#u8, 108#u8, 101#u8, 100#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_332`, for the proof of `mp_charset_guess`. -/
-theorem mp_charset_guess.callee_str_332 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_332 (Aeneas.Std.Array.make 20#usize [85#u8, 115#u8, 105#u8, 110#u8, 103#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 39#u8, 37#u8, 115#u8, 39#u8, 46#u8, 10#u8]).to_slice := by
+theorem mp_charset_guess.callee_str_332 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_332 (Aeneas.Std.Array.make 12#usize [85#u8, 84#u8, 70#u8, 45#u8, 56#u8, 45#u8, 66#u8, 82#u8, 79#u8, 75#u8, 69#u8, 78#u8]).to_slice := by
+  static_region h_statics
+
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `str_333`, for the proof of `mp_charset_guess`. -/
+theorem mp_charset_guess.callee_str_333 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_333 (Aeneas.Std.Array.make 20#usize [85#u8, 115#u8, 105#u8, 110#u8, 103#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 39#u8, 37#u8, 115#u8, 39#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
 set_option Elab.async false in
@@ -138,8 +138,6 @@ theorem mp_charset_guess (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   have h_bstr_validate_utf8 := @mp_charset_guess.callee_bstr_validate_utf8
   have h_str_315 := @mp_charset_guess.callee_str_315
   specialize h_str_315 m h_statics
-  have h_str_326 := @mp_charset_guess.callee_str_326
-  specialize h_str_326 m h_statics
   have h_str_327 := @mp_charset_guess.callee_str_327
   specialize h_str_327 m h_statics
   have h_str_328 := @mp_charset_guess.callee_str_328
@@ -152,12 +150,14 @@ theorem mp_charset_guess (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   specialize h_str_331 m h_statics
   have h_str_332 := @mp_charset_guess.callee_str_332
   specialize h_str_332 m h_statics
+  have h_str_333 := @mp_charset_guess.callee_str_333
+  specialize h_str_333 m h_statics
   have h_g_Misc_Charset_conv_c_utf_bom := @mp_charset_guess.callee_g_Misc_Charset_conv_c_utf_bom
   specialize h_g_Misc_Charset_conv_c_utf_bom m h_statics
   have h_g_Misc_Charset_conv_c_utf_enc := @mp_charset_guess.callee_g_Misc_Charset_conv_c_utf_enc
   specialize h_g_Misc_Charset_conv_c_utf_enc m h_statics
   static_first h_ms_bom_guess_first of buf s_buf fun Stream.Misc.Charset_conv_c.ms_bom_guess port rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess loop rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess_loop length 3 keys h_g_Misc_Charset_conv_c_utf_bom values h_g_Misc_Charset_conv_c_utf_enc test h_bstr_startswith0
-  sim_guess text h_buf buf s_buf name h_user_cp s_user_cp flags flags rmpv_stream.rmpv_misc.charset_conv.MP_ICONV_ALLOW_CUTOFF first h_ms_bom_guess_first utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port rmpv_stream.network.charset_guess inner rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess content rmpv_stream.rmpv_misc.bstr.bstr0 get rmpv_stream.rmpv_misc.clib.cstr_at compare rmpv_stream.rmpv_misc.clib.strcmp names rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8 rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8_BROKEN one rmpv_stream.network.verbose none rmpv_stream.network.verbose0 log contract_mp_msg case contract_strcasecmp texts h_str_315 h_str_326 h_str_327 h_str_328 h_str_329 h_str_330 h_str_331 h_str_332
+  sim_guess text h_buf buf s_buf name h_user_cp s_user_cp flags flags rmpv_stream.rmpv_misc.charset_conv.MP_ICONV_ALLOW_CUTOFF first h_ms_bom_guess_first utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port rmpv_stream.network.charset_guess inner rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess content rmpv_stream.rmpv_misc.bstr.bstr0 get rmpv_stream.rmpv_misc.clib.cstr_at compare rmpv_stream.rmpv_misc.clib.strcmp names rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8 rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8_BROKEN one rmpv_stream.network.verbose none rmpv_stream.network.verbose0 log contract_mp_msg case contract_strcasecmp texts h_str_315 h_str_327 h_str_328 h_str_329 h_str_330 h_str_331 h_str_332 h_str_333
 
 /-- info: 'Equiv.StreamGen.mp_charset_guess' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

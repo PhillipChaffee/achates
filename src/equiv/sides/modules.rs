@@ -151,13 +151,19 @@ const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 5] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 7] = [
     (links::GETENV, ENV_MODULE),
     (links::RANDOM_BYTES, ENTROPY_MODULE),
     (links::RAW_TIME, ENTROPY_MODULE),
     (links::STR_LIST, STR_LIST_MODULE),
     (calleefn::AV_FREE, inner::MODULE),
+    (links::CB_LOOKUP, OPEN_HOST_MODULE),
+    (links::CANCEL_CHILD, OPEN_HOST_MODULE),
 ];
+
+/// The module of the contracts of what an open asks of the world, and its
+/// file.
+const OPEN_HOST_MODULE: (&str, &str) = ("Equiv.OpenHost", "Equiv/OpenHost.lean");
 
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.

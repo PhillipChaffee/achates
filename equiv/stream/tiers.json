@@ -472,14 +472,14 @@
       "axioms": "'Equiv.StreamGen.combine_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "control": {
-      "key": "73fd64c068f1c2777cb1280e6b01b0551c1ea684210a5e5f8d271a01bf36b72e",
+      "key": "13628141e97051c3d7a62fa9402d7f5a0ba95e560c43c0e2037962377f9850e9",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 419044,
-          "seconds": 37.3,
+          "heartbeats": 416015,
+          "seconds": 47.5,
           "result": "proved"
         }
       ],
@@ -626,28 +626,28 @@
       "axioms": "'Equiv.StreamGen.mp_append_utf8_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_charset_guess": {
-      "key": "690f6e08ddb84eefda9e9323d47576df1e79c69273fd0150099e7fb1077c0940",
+      "key": "525e32105e634f1efbedf8052d42f82892bebd3e6944b78d781cae2b73935aff",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 455126,
-          "seconds": 43.3,
+          "heartbeats": 460457,
+          "seconds": 60.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.mp_charset_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_charset_is_utf8": {
-      "key": "9244e684445e8f7b520e120137f45b8e66c99e602f3cedacdfe059ec443c074c",
+      "key": "1afba5db08673b716a45601c753383069b813bce132fe43e16d73c1f9b0764d6",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 87631,
-          "seconds": 16.9,
+          "heartbeats": 88718,
+          "seconds": 19.1,
           "result": "proved"
         }
       ],
@@ -851,14 +851,14 @@
       ]
     },
     "mp_parse_icy_metadata": {
-      "key": "0997ca45b2ace9398eb760868a56082be829050cd418cf223c030149f3e3ecd1",
+      "key": "6549aa9f0e8e6888ef96a45e8cdaf64ff690b97c9e81dfcfabf74e7e9af1f762",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1583173,
-          "seconds": 110.0,
+          "heartbeats": 1585508,
+          "seconds": 202.5,
           "result": "proved"
         }
       ],
@@ -1020,14 +1020,14 @@
       ]
     },
     "read_icy": {
-      "key": "ed75b4a874aa8b0a3991b56da1d8603c8d050127686530b729727d961879a9c6",
+      "key": "186c39ff7eaf9e9f3529502bef643e3e000caa59e8705b4c4d78be4ca33ad214",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 175554,
-          "seconds": 22.4,
+          "heartbeats": 176572,
+          "seconds": 30.5,
           "result": "proved"
         }
       ],

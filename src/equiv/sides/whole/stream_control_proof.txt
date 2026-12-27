@@ -1,5 +1,5 @@
 refine Equiv.Sim.equal ?_
-have h_s_control : Equiv.FieldIs m (.obj @P0@ 0) 40 Achates.Ptr (@NS@.fn_backend_ControlFn v_s.control) := h_s.2.2.2.2.2.1
+have h_s_control := h_s.control
 sim_unfold
 cases hc : v_s.control with
 | Null =>
@@ -9,7 +9,7 @@ cases hc : v_s.control with
   have hp : @R@ inst h v_s (Equiv.i32 @P1@) v_arg = .ok (@RR@.stream_h.STREAM_UNSUPPORTED, h, v_s, v_arg) := by
     unfold @R@ @RR@.backend.has_control
     rw [hc]
-    rfl
+    exact (Aeneas.Std.bind_ok _ _).trans (ite_eq_right Bool.false_ne_true)
   rw [hp]
   refine Equiv.Sim.ite (fun h => absurd h (by decide)) (fun _ => ?_)
   exact Equiv.Sim.leaf ⟨_, rfl, by rfl, fun _ => ⟨rfl, rfl, rfl⟩, fun h => absurd rfl h⟩
@@ -20,7 +20,7 @@ cases hc : v_s.control with
     unfold @R@ @RR@.backend.has_control @RR@.backend.call_control
     cases v_s
     cases hc
-    rfl
+    exact (Aeneas.Std.bind_ok _ _).trans ((ite_eq_left rfl).trans rfl)
   rw [hp]
   sim_by h_s_control.reads.1
   sim_by h_s_control.reads.2
@@ -29,6 +29,6 @@ cases hc : v_s.control with
   sim_by h_s_control.reads.2
   dsimp only [@NS@.fn_backend_ControlFn]
   refine Equiv.Sim.port (bind_pure _).symm ?_
-  refine Equiv.Sim.tail (Equiv.Sim.call (@L0@ h _ names m h_statics h_parents @P0@ v_s h_s h_s_own h_s_ask pb (h_s_priv hn) log gp c cls rs (h_s_log hn) (h_s_global hn) (h_s_names hn) (h_s_c hn) (h_c_names hn) (h_c_apart hn) (h_c_heap hn) (h_c_class hn) (h_c_read_seek hn) (h_class hn) (h_protocol hn) h_texts @P1@ @P2@ v_arg (h_arg hn) _ @Equiv.Host.avFreeText@ _ @Equiv.Contract.avLog2@ _ @Equiv.Host.avOptGet@ _ @Equiv.Host.avOptSet@ _ @Equiv.Host.avioSeekTime@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_)
+  refine Equiv.Sim.tail (Equiv.Sim.call (@L0@ h _ names cbs keys K d m h_statics h_parents @P0@ v_s N h_s (h_fill hn) pb (h_s_priv hn) gp c cls rs (h_s_global hn) (h_s_names hn) (h_s_c hn) (h_c_out hn) (h_c_class hn) (h_c_read_seek hn) (h_class hn) (h_protocol hn) h_texts @P1@ @P2@ v_arg (h_arg hn) _ @Equiv.Host.avFreeText@ _ @Equiv.Contract.avLog2@ _ @Equiv.Host.avOptGet@ _ @Equiv.Host.avOptSet@ _ @Equiv.Host.avioSeekTime@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_)
   intro r1 m1 y1 hy
   exact Equiv.Sim.leaf ⟨y1, rfl, hy.1, fun h => absurd h hn, fun _ => hy.2⟩

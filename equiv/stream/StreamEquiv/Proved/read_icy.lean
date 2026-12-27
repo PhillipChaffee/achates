@@ -106,7 +106,7 @@ theorem read_icy (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achates.Ad
     cases o with
     | some v =>
       obtain ⟨b, rfl, rfl⟩ := hp
-      exact (h_bstr0 _ _ _ (hT _ (List.mem_singleton.mpr rfl)).cstr).imp fun _ _ _ h => ⟨h.1, h.2.1.or_empty, fun _ => by
+      exact (h_bstr0 _ _ _ (hT _ (List.mem_singleton.mpr rfl)).cstr).weaken fun _ _ _ h => ⟨h.1, h.2.1.or_empty, fun _ => by
         obtain ⟨c, o, o', hc, hr⟩ := h.2.2
         cases List.mem_singleton.mp hc
         exact ⟨_, _, hr, List.mem_singleton.mpr rfl⟩⟩

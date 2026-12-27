@@ -34,7 +34,7 @@ theorem mp_charset_is_utf8 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Str
       (rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8 s_user_cp) := by
   have h_strcasecmp := contract_strcasecmp
   unfold Equiv.Contract.strcasecmp at h_strcasecmp
-  static_strings [Stream.Statics.str_315, Stream.Statics.str_325, rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8]
+  static_strings [Stream.Statics.str_315, Stream.Statics.str_326, rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8]
   cstr_cases h_user_cp
   ev_run [Stream.Misc.Charset_conv_c.mp_charset_is_utf8, rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strncasecmp, rmpv_stream.rmpv_misc.clib.tolower] 0
   calls_run

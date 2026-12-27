@@ -1,23 +1,8 @@
 refine Equiv.Sim.equal ?_
-have h_rel : ∀ m1, Equiv.UnchangedIn m m1 [(c, Equiv.Host.avioSizeof)] → @NS@.Rel_stream m1 (.obj @P0@ 0) v_s := by
-  clear * - h_c_apart h_s
-  intro m1 hU
-  have h_all : ∀ r ∈ [(c, Equiv.Host.avioSizeof)], @NS@.Apart_stream m (.obj @P0@ 0) v_s r.1 r.2 := by
-    intro r hr
-    rw [List.mem_singleton.mp hr]
-    exact h_c_apart
-  exact (by rel_past @NS@.Rel_stream @NS@.Apart_stream hU h_all h_s)
+obtain ⟨-, -, ⟨log, h_s_log⟩, h_c_names⟩ := h_s.lavf h_fill h_s_priv h_s_c
+have h_kept := h_statics
+replace h_statics := h_kept.ready
 obtain ⟨cb, co, rfl, hcb⟩ := h_c_class.obj
-have hsb : @P0@ < m.blocks.size := by
-  obtain ⟨b, k, he, hb⟩ := h_s_c.obj
-  cases he
-  exact hb
-have h_all : ∀ r ∈ [(Achates.Ptr.obj cb co, Equiv.Host.avioSizeof)], @NS@.Apart_stream m (.obj @P0@ 0) v_s r.1 r.2 := by
-  intro r hr
-  cases List.mem_singleton.mp hr
-  exact h_c_apart
-have ha : ∀ r ∈ [(Achates.Ptr.obj cb co, Equiv.Host.avioSizeof)], Equiv.ApartAt (.obj @P0@ 0) 224 r.1 r.2 :=
-  fun r hr => (h_all r hr).1
 sim_unfold
 sim_by h_s_c.reads.1
 sim_by h_s_c.reads.2
@@ -36,14 +21,14 @@ by_cases h0 : @P1@ = 0
   refine Equiv.Sim.call (@Equiv.Host.avioSeekTime@ m h _ pb i t l h_c_names) (by sim_fuel_mono) ?_
   rintro r m1 ⟨x, h1⟩ - ⟨hU, hx⟩
   cases hx
-  have hrel := h_rel m1 hU
+  obtain ⟨hrel, hkept⟩ := h_s.past h_kept hU h_c_out
   sim_if (Equiv.i64_nonneg r)
-  · refine Equiv.Sim.assoc (Equiv.Sim.call (@S0@ h1 m1 (Equiv.wrote_statics hU h_statics (fun m0 hm b o he => by cases he; exact h_c_heap m0 hm _ _ rfl)) (.obj @P0@ 0) v_s hrel ⟨log, Equiv.fieldIs_past hU ha (by decide) (by decide) h_s_log⟩ (by own_past hU hsb ha h_s_own) h_s_ask _ @Equiv.Host.mpMsg@) (by sim_fuel_mono) ?_)
+  · refine Equiv.Sim.assoc (Equiv.Sim.call (@S0@ h1 m1 _ K d hkept (.obj @P0@ 0) v_s N hrel _ @Equiv.Host.mpMsg@) (by sim_fuel_mono) ?_)
     rintro _ m2 ⟨h2, s2⟩ - ⟨hB, hR⟩
     sim_norm
-    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨⟨m1, hU, hB⟩, hR, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨⟨m1, hU, hR⟩, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
   · sim_norm
-    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨⟨m1, hU, Equiv.rebuffered_of_unchangedIn _ (Equiv.unchangedIn_refl _ _)⟩, hrel, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨⟨m1, hU, hrel.after_self⟩, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
 by_cases h1 : @P1@ = 1
 · subst h1
   obtain ⟨o, h1, h2, h_name, h_prot, h_rs⟩ := h_protocol

@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 
 use super::{Def, Linked, Reached, Row, Sides, cache, calls, fill, links, sha256, sims};
 use crate::equiv::blocks;
+use crate::equiv::callbacks::{CALLBACKS_BINDER, settle};
 use crate::equiv::calls::Summary;
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
@@ -54,7 +55,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 13] = [
+const WHOLES: [Whole; 14] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
@@ -65,6 +66,7 @@ const WHOLES: [Whole; 13] = [
     lavf::STREAM_CONTROL,
     meta::GET,
     meta::PARSE,
+    open::CLIENT,
     open::MEMORY,
     open::ENVIRON,
     tags::SET,
@@ -80,7 +82,8 @@ const WHOLES: [Whole; 13] = [
 /// of the view each returns ([`blocks::with_block`]), `@S0.0@` .. those of
 /// the functions the first of them calls, `@V0.0@` .. the same with where the
 /// view each returns lies in the one it is given ([`fill::with_tail`]), and `@E0@`, `@E1@` .. those of the
-/// functions of the first selection it calls, in that order too, and
+/// functions of the first selection it calls, in that order too (`@E0.0@` ..
+/// those that the first function it calls calls), and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
 /// first use, and `@L0@`, `@L1@` .. the theorems of this selection's functions
 /// that the C side calls through a pointer.
@@ -172,7 +175,13 @@ impl Sides {
         row: &mut Row,
     ) -> Option<Option<(Goal, Reach)>> {
         let w = whole(c_def, r_def)?;
-        let made = self.write_whole(w, thm, (c_def, r_def), reached, linked, row);
+        // A statement for every client's callbacks takes the contracts of the
+        // calls through a client's pointers.
+        let mut linked = linked.clone();
+        if w.statement.contains(CALLBACKS_BINDER) {
+            settle(&mut linked, true).ok()?;
+        }
+        let made = self.write_whole(w, thm, (c_def, r_def), reached, &linked, row);
         if let Err(why) = &made {
             row.status = format!("no template yet: {why}");
         }
@@ -387,6 +396,20 @@ impl Sides {
         for (i, h) in self.through_pointers(w, c_def, linked).iter().enumerate() {
             marks.push((format!("L{i}"), format!("h_{}", h.name)));
             summaries.push(h.clone());
+        }
+        for (i, n) in callees.iter().enumerate() {
+            let of = |j: usize| format!("E{i}.{j}");
+            let Some(d) = self.c_defs.get(n) else {
+                continue;
+            };
+            if !w.tactic.contains(&format!("@{}@", of(0))) {
+                continue;
+            }
+            let steps = self.first_selections(d, linked)?;
+            for (j, h) in steps.into_iter().enumerate() {
+                marks.push((of(j), format!("h_{}", h.name)));
+                summaries.push(own_rules(h, w.modules));
+            }
         }
         if w.tactic.contains("@E0@") {
             for (i, h) in self
