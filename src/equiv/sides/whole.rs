@@ -61,7 +61,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 19] = [
+const WHOLES: [Whole; 20] = [
     avio::WRITE,
     create::INSTANCE,
     create::WITH_ARGS,
@@ -74,6 +74,7 @@ const WHOLES: [Whole; 19] = [
     lavf::READ_ICY,
     lavf::STREAM_CONTROL,
     made::CREATE,
+    made::OUTPUT,
     meta::GET,
     meta::PARSE,
     open::CLIENT,
@@ -297,9 +298,13 @@ impl Sides {
     fn named_steps(&self, w: &Whole, c_def: &Def, linked: &Linked) -> Vec<Summary> {
         let named = |marks: &[String]| marks.iter().any(|m| w.tactic.contains(m));
         let mut summaries = Vec::new();
+        // A callee's theorem may name the definition of a function that this
+        // statement gives a term: the text says why the two are one.
+        let mut known = linked.emitted.clone();
+        known.extend(w.given.iter().map(|(c, _)| format!("{}.{c}", self.own.root)));
         for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
             if named(&[format!("@S{i}@"), format!("@B{i}@")]) {
-                summaries.extend(self.callee(n, w.adjacency, &linked.emitted));
+                summaries.extend(self.callee(n, w.adjacency, &known));
             }
             if !named(&[format!("@S{i}."), format!("@V{i}.")]) {
                 continue;

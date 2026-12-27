@@ -1004,6 +1004,20 @@
       ],
       "axioms": "'Equiv.StreamGen.open_mpv' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "open_output_stream": {
+      "key": "7bc69774ff7dde1fdcfe9ffdbc40a7e28e3298ec1276c97a53038a5c2a22c253",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2005,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.open_output_stream' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "open_s": {
       "key": "d465013ec97ff2f8ec27064508573e378574ad661ad15fd6b8a4c5f12889d041",
       "proved": 9,

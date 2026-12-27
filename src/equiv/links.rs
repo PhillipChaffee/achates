@@ -449,9 +449,15 @@ impl<'a> Linker<'a> {
             .get(binder)
             .ok_or_else(|| format!("no class `{binder}` among the externals"))?;
         if let Some((_, term)) = self.given.iter().find(|(c, _)| c == c_name) {
+            // A term of the library's stands for the emitted definition, so
+            // the statement takes what that one's own callees need.
+            let own = self.find(c_name, lib).filter(|(d, l)| {
+                term.starts_with("Equiv.") && !self.recursive(d, l)
+            });
+            let own = own.and_then(|(d, l)| self.instance(d, l).ok());
             return Ok(Value {
                 term: format!("⟨{term} fuel⟩"),
-                ..Value::default()
+                ..own.unwrap_or_default()
             });
         }
         let class = format!("{}.{binder}", lib.root);

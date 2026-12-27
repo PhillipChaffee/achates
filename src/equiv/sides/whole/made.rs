@@ -7,6 +7,30 @@
 use super::create::GIVEN;
 use super::Whole;
 
+/// As [`GIVEN`], for a function that frees a stream too: its `close`
+/// functions are the ones `free_stream`'s theorem speaks of.
+const FREED: &[(&str, &str)] = &[
+    ("Stream.Stream_avdevice_c.open_f", "c1 .AvdeviceOpenF"),
+    ("Stream.Stream_cb_c.open_cb", "c1 .CbOpenCb"),
+    ("Stream.Stream_edl_c.s_open", "c1 .EdlSOpen"),
+    ("Stream.Stream_lavf_c.open_f", "c1 .LavfOpenF"),
+    ("Stream.Stream_mf_c.mf_stream_open", "c1 .MfStreamOpen"),
+    ("Stream.Stream_mpv_c.open_mpv", "c1 .MpvOpenMpv"),
+    ("Stream.Stream_null_c.open_s", "c1 .NullOpenS"),
+    ("Stream.Stream_aes_ctr_c.open2", "c2 .AesCtrOpen2"),
+    ("Stream.Stream_concat_c.open2", "c2 .ConcatOpen2"),
+    ("Stream.Stream_env_c.open2", "c2 .EnvOpen2"),
+    ("Stream.Stream_file_c.open_f", "c2 .FileOpenF"),
+    ("Stream.Stream_memory_c.open2", "c2 .MemoryOpen2"),
+    ("Stream.Stream_slice_c.open2", "c2 .SliceOpen2"),
+    ("Stream.Stream_aes_ctr_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .AesCtrClose"),
+    ("Stream.Stream_cb_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .CbClose"),
+    ("Stream.Stream_concat_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .ConcatClose"),
+    ("Stream.Stream_file_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .FileClose"),
+    ("Stream.Stream_lavf_c.close_f", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .LavfCloseF"),
+    ("Stream.Stream_slice_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .SliceClose"),
+];
+
 /// A stream for a URL, asked of each backend.
 pub(super) const CREATE: Whole = Whole {
     ops: "Mem.alloca Mem.alloca do let let let let Mem.store Ptr.add Mem.store Ptr.add Mem.store Ptr.add Mem.store Ptr.add Mem.zero Ptr.add Mem.zero Mem.undefine call Mem.load return Mem.popFrame pure",
@@ -35,4 +59,34 @@ pub(super) const CREATE: Whole = Whole {
       (fun fuel => @C@ fuel up (Equiv.imI32 fl) cp gp) m
       (@R@ inst h url fl c g)",
     tactic: include_str!("made_create_proof.txt"),
+};
+
+/// A stream to write a file; one of a directory is freed again.
+pub(super) const OUTPUT: Whole = Whole {
+    ops: "let let SInt.shl SInt.shl call let let if!= Ptr.add Mem.loadBits set!= if call let set return",
+    c: &["Ptr", "Ptr"],
+    rust: &["host.Host H", "H", "Slice Std.U8", "global.MpvGlobal"],
+    modules: &[
+        ("StreamEquiv.FreeMade", "stream/StreamEquiv/FreeMade.lean"),
+        ("StreamEquiv.CallArgs", "stream/StreamEquiv/CallArgs.lean"),
+        ("Equiv.MadeHost", "Equiv/MadeHost.lean"),
+    ],
+    structs: false,
+    adjacency: true,
+    named_only: true,
+    given: FREED,
+    shape: "the name of a file and the outside world, a new stream or none",
+    preconditions: &[
+        "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
+        "`global` is the object of the world's that the port names",
+        "an object of the world's is a pointer that reads back as itself from the member it is stored in",
+        "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
+        "the world's `global_log`, `mp_null_log` and `talloc_free` return",
+        "the option `stream-buffer-size` is at least 4 KiB, as its table asks, and at most 16 MiB: the C model refuses to allocate 64 MiB or more",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (K : Nat → Prop) (m : Achates.Mem) (up : Achates.Ptr) (gp : Achates.Ptr) (url : Aeneas.Std.Slice Aeneas.Std.U8) (g : @RR@.global.MpvGlobal) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_url : Equiv.StreamGen.StrAt K m up url.val) (h_global : Equiv.StreamGen.GlobalArg ⟨names, cbs, keys⟩ K m gp g) (h_url_short : url.val.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.StreamGen.Made @CR@.Statics.init ⟨names, cbs, keys⟩ K [] m m' r y.1)
+      (fun fuel => @C@ fuel up gp) m
+      (@R@ inst h url g)",
+    tactic: include_str!("made_output_proof.txt"),
 };
