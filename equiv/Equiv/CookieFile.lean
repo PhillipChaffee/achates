@@ -54,13 +54,31 @@ def Contract.readFile {H : Type} (init : M Unit) (names : Ptr → Aeneas.Std.U64
 section
 variable {par : Option Nat} {m M M' : Mem} {n : Nat} {q : Ptr} {fr : List Slot} {ctx : Ptr}
 
+/-- `Filling`, and no allocation of the function's own has a destructor. -/
+structure Filled (par : Option Nat) (m : Mem) (n : Nat) (q : Ptr) (v : List Aeneas.Std.U8) (M : Mem) : Prop where
+  filling : Filling par m n q v M
+  bare : AllBare (m.blocks.size + n) M
+
+theorem Filled.modify {v : List Aeneas.Std.U8} {j : Nat} (h : Filled par m n q v M) (hj : j < n)
+    (f : Block → Block) : Filled par m n q v { M with blocks := M.blocks.modify (m.blocks.size + j) f } :=
+  ⟨h.filling.modify hj f, fun i b hi hb => h.bare i b hi (by
+    rw [Array.getElem?_modify, if_neg (by omega)] at hb
+    exact hb)⟩
+
+theorem St.filled {v : List Aeneas.Std.U8} (hS : St (Filling par m n q v) m.blocks.size fr M) (hn : fr.length = n)
+    (hB : AllBare (m.blocks.size + n) M) : St (Filled par m n q v) m.blocks.size fr M :=
+  ⟨⟨hS.world, hB⟩, hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
+
+theorem St.filling_of {v : List Aeneas.Std.U8} (hS : St (Filled par m n q v) m.blocks.size fr M)
+    (hn : fr.length = n) : St (Filling par m n q v) m.blocks.size fr M :=
+  ⟨hS.world.filling, hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
+
 /-- The state of a function with `n` locals once `stream_read_file2` gave
 it a file: the allocation is a buffer the function may append to. -/
 theorem St.file_read (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n) {r : Agg}
     {t : Cookies.Text} (hR : FileRead M ctx r (some t) M') :
     ∃ d, Agg.get Ptr r 0 = .ok (.obj d 0) ∧ Agg.get U64 r 8 = .ok (UInt.ofNat 64 t.val.length) ∧
-      St (Filling (parentOf ctx) m n (.obj d 0) t.val) m.blocks.size fr M' ∧
-      AllBare (m.blocks.size + n) M' := by
+      St (Filled (parentOf ctx) m n (.obj d 0) t.val) m.blocks.size fr M' := by
   obtain ⟨-, d, blk, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hR
   have hsz := hS.world.size
   have hd := (Array.getElem?_eq_some_iff.mp h6).1
@@ -68,9 +86,9 @@ theorem St.file_read (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = 
     by_cases h : i < M.blocks.size
     · exact hS.world.past i b hi ((h4 i h).symm.trans hb)
     · exact h5 i b (by omega) hne hb
-  refine ⟨d, h1, h2, ⟨⟨⟨by omega, fun i hi => (h4 i (by omega)).trans (hS.world.old i hi), fun i b hi hb hl => ?_,
+  refine ⟨d, h1, h2, St.filled ⟨⟨⟨by omega, fun i hi => (h4 i (by omega)).trans (hS.world.old i hi), fun i b hi hb hl => ?_,
     fun b hb hl => by rw [hb] at hl; cases hl⟩, .inr ⟨⟨d, blk, rfl, h6, h7, h8, h10⟩, ?_⟩, ?_, fun b hb => ?_⟩, fun j s hj => ?_,
-    fun M1 j f hj _ hW => hW.modify (hn ▸ hj) f⟩, fun i b hi hb hl _ => ?_⟩
+    fun M1 j f hj _ hW => hW.modify (hn ▸ hj) f⟩ hn fun i b hi hb hl _ => ?_⟩
   · by_cases e : i = d
     · subst e
       rw [h6] at hb
@@ -97,27 +115,33 @@ theorem St.file_read (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = 
     · rw [hdead i b hi e hb] at hl
       cases hl
 
-/-- No allocation has a destructor after a callee that gives none, in a
-function that fills a buffer. -/
-theorem St.bare_after {v v' : List Aeneas.Std.U8} {q' : Ptr} {fr' : List Slot}
-    (hS : St (Filling par m n q v) m.blocks.size fr M) (hS' : St (Filling par m n q' v') m.blocks.size fr' M')
-    (hn : fr'.length = n) (hB' : ∀ (j : Nat) (s : Slot) (b : Block), fr'[j]? = some s → s b → b.live = true)
-    (hK : KinStep par (m.blocks.size + n) M M') (hB : AllBare (m.blocks.size + n) M) :
-    AllBare (m.blocks.size + n) M' := by
-  refine hK.bare (fun i hi hl => ?_) hB
-  obtain ⟨b, hb, hl⟩ := hl
-  by_cases h : i < m.blocks.size
-  · exact ⟨b, ((hS'.world.world.old i h).trans (hS.world.world.old i h).symm).trans hb, hl⟩
-  · obtain ⟨s, hj⟩ : ∃ s, fr'[i - m.blocks.size]? = some s := ⟨_, List.getElem?_eq_getElem (by omega)⟩
-    obtain ⟨b', hb', hs⟩ := hS'.slots _ s hj
-    rw [show m.blocks.size + (i - m.blocks.size) = i by omega] at hb'
-    exact ⟨b', hb', hB' _ _ b' hj hs⟩
+/-- `St.grow` with `Filled`. -/
+theorem St.grow_filled {v w : List Aeneas.Std.U8} {q' : Ptr} {j : Nat} {p0 : Option Ptr} {n0 : Option U64}
+    (hS : St (Filled par m n q v) m.blocks.size fr M) (hn : fr.length = n)
+    (hj : fr[j]? = some (bstrS p0 n0)) (hL : Loose fr) (hm : ParentsIn m)
+    (hG : TaGrown M M' (.obj (m.blocks.size + j) 0) q)
+    (hB : TaBstr M' (.obj (m.blocks.size + j) 0) q' w) (hF : TaFits M' q' w.length)
+    (hQ : TaFresh M q q') (hK : KinStep par (m.blocks.size + n) M M') :
+    St (Filled par m n q' w) m.blocks.size
+      (fr.set j (bstrS (some q') (some (UInt.ofNat 64 w.length)))) M' := by
+  have h := (hS.filling_of hn).grow hn hj hL hm hG hB hF hQ hK
+  refine h.filled (by simpa using hn) (hK.bare (fun i hi => ?_) hS.world.bare)
+  rintro ⟨b, hb, hl⟩
+  have hlt := (Array.getElem?_eq_some_iff.mp hb).1
+  obtain ⟨b', h1, h2, -⟩ := hG.2.1 i hlt fun hq => by
+    have := hS.world.filling.past i hq
+    omega
+  rw [Array.getElem?_eq_getElem hlt] at hb
+  cases hb
+  exact ⟨b', h1, h2.trans hl⟩
 
 /-- The state of `load_cookies_from` before its first line: the buffer it
 filled is the file's bytes and a NUL. -/
-theorem St.cut_file {v : List Aeneas.Std.U8} (hS : St (Filling par m n q (v ++ [⟨0⟩])) m.blocks.size fr M)
-    (hn : fr.length = n) (hB : AllBare (m.blocks.size + n) M) :
+theorem St.cut_file {v : List Aeneas.Std.U8} (hS : St (Filled par m n q (v ++ [⟨0⟩])) m.blocks.size fr M)
+    (hn : fr.length = n) :
     ∃ d, q = .obj d 0 ∧ St (Cookies.Loaded par m n d v .null []) m.blocks.size fr M := by
+  have hB := hS.world.bare
+  replace hS := hS.filling_of hn
   rcases hS.world.buf with ⟨-, h⟩ | ⟨⟨d, blk, rfl, hb, -⟩, hr⟩
   · simp at h
   · have hd := (Array.getElem?_eq_some_iff.mp hb).1
@@ -155,6 +179,15 @@ def cutFile {H : Type} (inst : host.Host H) (log : msg.MpLog) (x : Option Text �
   | (some t, h2) => Aeneas.Std.bind (cookies.load_cookies_from_data_loop (alloc.vec.Vec.deref t) 0#usize (alloc.vec.Vec.new Cookie))
       fun v => ok (v, h2)
 
+theorem cut_none {H : Type} (inst : host.Host H) (log : msg.MpLog) (h2 : H) :
+    cutFile inst log (none, h2) = Aeneas.Std.bind (inst.mp_msg h2 log (Equiv.i32 5) kUnread
+      (Aeneas.Std.Array.empty rmpv_misc.cprintf.CArg).to_slice) fun h3 =>
+        ok (alloc.vec.Vec.new Cookie, h3) := rfl
+
+theorem cut_some {H : Type} (inst : host.Host H) (log : msg.MpLog) (h2 : H) (t : Text) :
+    cutFile inst log (some t, h2) = Aeneas.Std.bind (cookies.load_cookies_from_data_loop
+      (alloc.vec.Vec.deref t) 0#usize (alloc.vec.Vec.new Cookie)) fun v => ok (v, h2) := rfl
+
 theorem flags_eq : Aeneas.Std.bind stream_h.STREAM_LOCAL_FS_ONLY (fun i => Aeneas.Std.bind (lift (~~~ i)) fun i1 =>
     Aeneas.Std.bind stream_h.STREAM_READ_FILE_FLAGS_DEFAULT fun i2 => lift (i2 &&& i1)) = ok (Equiv.i32 fileFlags) := by
   unfold stream_h.STREAM_READ_FILE_FLAGS_DEFAULT stream_h.STREAM_LOCAL_FS_ONLY stream_h.STREAM_ORIGIN_DIRECT
@@ -190,5 +223,14 @@ theorem load_eq {H : Type} (inst : host.Host H) (h : H) (g : global.MpvGlobal) (
   simp only [h1', h3, Aeneas.Std.bind_ok, h2', hf']
   refine LavfPort.step_congr _ fun ⟨data, h2⟩ => ?_
   cases data <;> rfl
+
+/-- The NUL the C side appends to the file's bytes. -/
+def kNul : Slice U8 := (Array.make 1#usize [0#u8]).to_slice
+
+theorem nul_region {m : Achates.Mem} {p : Achates.Ptr} {s : Slice U8} (hs : s.val = [])
+    (h : Equiv.IsCStr m p s) : Equiv.Region m p kNul.val := by
+  unfold Equiv.IsCStr at h
+  rw [hs] at h
+  exact h
 
 end Equiv.Cookies
