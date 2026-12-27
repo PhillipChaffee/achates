@@ -984,6 +984,20 @@ theorem g_field (hW : Heap m n b R ((b, streamS c (headCells ip gp)) :: T) M) {�
 
 end
 
+theorem field_block {α : Type} [CVal α] {M : Mem} {p : Ptr} {o : Int} {x : α} (h : FieldIs M p o α x) :
+    ∃ i o' blk, p = .obj i o' ∧ M.blocks[i]? = some blk ∧ blk.live = true := by
+  obtain ⟨q, h1, h2⟩ := h
+  obtain ⟨i, o', rfl, -⟩ := run_add_ok_obj h1
+  obtain ⟨blk, hb, hl, -⟩ := Tree.fieldIs_blk.mp ⟨q, h1, h2⟩
+  exact ⟨i, o', blk, rfl, hb, hl⟩
+
+theorem field_first {α : Type} [CVal α] {M : Mem} {i : Nat} {x : α} (h : FieldIs M (.obj i 0) 0 α x) :
+    (Mem.load α (.obj i 0)).run M = .ok (x, M) := by
+  obtain ⟨q, h1, h2⟩ := h
+  obtain ⟨_, _, e, rfl, -⟩ := run_add_ok_obj h1
+  cases e
+  simpa using h2
+
 /-- The first byte of a text of the C library's. -/
 theorem first_byte {M : Mem} {x : Nat} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : TextAt M x w) :
     (Mem.load U8 (.obj x 0)).run M = .ok (Loop.cU8 (Loop.cat w.val 0), M) := by
@@ -998,6 +1012,29 @@ theorem byte_test (x : Aeneas.Std.U8) : (Loop.cU8 x != 0) = (x != 0#u8) := by
   · rw [decide_eq_false hx, Bool.not_eq_false'] at h
     rw [h]
     exact (bne_iff_ne.mpr hx).symm
+
+/-- C's test of a bit of the member `seekable`, and the port's. -/
+theorem band_test (a : I32) : (SInt.band a 1 != 0) = (i32 a &&& 1#i32 != 0#i32) := by
+  have h : SInt.band a 1 = imI32 (i32 a &&& 1#i32) := by rfl
+  rw [h, show (0 : Achates.I32) = imI32 0#i32 by decide, bne, img_sbeq32]
+  by_cases hx : i32 a &&& 1#i32 = 0#i32
+  · rw [hx]
+    rfl
+  · rw [decide_eq_false hx]
+    exact (bne_iff_ne.mpr hx).symm
+
+theorem flag_ptr {n : Nat} {f : Bool} (h : n = f.toNat) :
+    (if (SInt.ofBool 32 (n != 0) != 0) = true then Ptr.fn "Stream.Stream_lavf_c.seek" else Ptr.null) =
+      fn_backend_SeekFn (if f then .LavfSeek else .Null) := by
+  subst h
+  cases f <;> rfl
+
+theorem decode_seek (f : Bool) :
+    CVal.decode (CVal.encode (fn_backend_SeekFn (if f then .LavfSeek else .Null))) =
+      .ok (fn_backend_SeekFn (if f then .LavfSeek else .Null)) := by
+  cases f
+  · rfl
+  · exact decode_encode_fn _
 
 /-- What the world says of an open context, after the log of the options. -/
 theorem unset_live {H : Type} {inst : host.Host H} {Live : H → avio.AvioContext → Bool → I32 → Prop}
@@ -1084,6 +1121,23 @@ theorem fail_leaf (h_new : Newborn init wd K m b c ip gp v) {c' : CStream} {q : 
     OpenEnd init wd K m b c ip gp v dicts none M (.ok (stream_h.STREAM_ERROR, h, v')) :=
   ⟨_, _, _, fr, 0, rfl, hn, open_error, fun _ hW => h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h),
     t, F, q, d, hd, h1, h2, h3, hS⟩
+
+/-- The end of an open that has its context. -/
+theorem done_leaf (h_new : Newborn init wd K m b c ip gp v) {c' : CStream} {y : UInt8} {pe pt pd pl p q : Ptr} {od : Dict}
+    {e t' d l : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {net seek : Bool} {pb : avio.AvioContext}
+    (hS : St (HeapT m 12 b t F ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M) (hn : fr.length = 12)
+    (h1 : fr[1]? = some (valS I32 (some 1))) (h2 : fr[2]? = some (valS Ptr (some q)))
+    (h3 : fr[3]? = some (valS Ptr (some (.obj t 0)))) (hq : dicts q od)
+    (hc : c' = doneC c y pe pt pd pl p (fn_backend_SeekFn (if seek then .LavfSeek else .Null)))
+    (hy : FlagsAre y (flags0 (openedV v e t' d l pb seek net)))
+    (he : Held K m b T pe e) (ht : Held K m b T pt t')
+    (hd : OptStrAt K m pd (d.map (·.val))) (hl : OptStrAt K m pl (l.map (·.val)))
+    (hp : p ≠ .null) (hnm : wd.names p pb.id) :
+    OpenEnd init wd K m b c ip gp v dicts none M (.ok (1#i32, h, openedV v e t' d l pb seek net)) := by
+  subst hc
+  exact ⟨_, _, _, fr, 1, rfl, hn, rfl,
+    fun _ hW => done_end h_new hW rfl (fun _ h => h) (fun _ h => h) hy he ht hd hl hp hnm,
+    t, F, q, od, hq, h1, h2, h3, hS⟩
 
 /-- An early return, for a demuxer that opens the URL itself. -/
 theorem early_leaf (h_new : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl : Ptr}
