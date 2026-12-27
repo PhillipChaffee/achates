@@ -28,6 +28,7 @@ import Equiv.Proved.bstr_validate_utf8
 import Equiv.PtrArray
 import Equiv.Ring
 import Equiv.SimFill
+import Equiv.SimGrow
 import Equiv.SimGuess
 import Equiv.SimStolen
 import Equiv.SimUtf8
@@ -227,7 +228,7 @@ Assumed, each a hypothesis `contract_..`:
 * `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related
 * `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
 theorem header_to_utf8 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (tmp : Achates.Ptr) (h_tmp : Equiv.TallocParent m tmp) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (text : Achates.Agg) (s_text : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_text : Equiv.IsBstr m text s_text) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (h_text_small : s_text.length < Equiv.allocBound) (h_cp_small : s_cp.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) [Stream.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.strcasecmp] (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) :
-    Equiv.Equal (fun r m' y => Equiv.GrownOrLoose m m' tmp ∧ Equiv.OrNull (· = text) (fun r v => Equiv.IsBstr m' r v.slice) r y.1)
+    Equiv.Equal (fun r m' y => Equiv.GrownOrLoose m m' tmp ∧ Equiv.OrNull (· = text) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y.1)
       (fun fuel => @Stream.Stream.Network_c.header_to_utf8 _ _ ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ _ _ fuel tmp s text cp) m
       (rmpv_stream.network.header_to_utf8 inst h v_s s_text s_cp) := by
   have h_mp_charset_guess := @header_to_utf8.callee_mp_charset_guess H inst

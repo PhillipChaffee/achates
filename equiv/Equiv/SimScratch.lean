@@ -1,0 +1,308 @@
+import Equiv.SimStolen
+import Equiv.Tags
+import Equiv.Freed
+import Equiv.Host
+
+/-!
+# A function with a talloc context of its own
+
+`mp_parse_content_disposition` (`stream/network.c`) allocates its working
+strings under `tmp = talloc_new (NULL)`, returns a copy of one of them under
+its caller's context, and frees `tmp`. The state between two of its steps has
+the world `Scratch par m n`, where the context is the first block after the
+`n` locals:
+
+* the caller's blocks are as they were at the call from `m`;
+* each other live block past the locals is a talloc allocation with no
+  destructor, in the context's tree (`InTree`), or under `par`, or with no
+  parent: what a callee's theorem says it may leave (`GrownOrLoose`).
+
+`St.scratch_free` is the end: the tree goes, and every other block stays.
+-/
+
+set_option linter.unusedVariables false
+namespace Equiv
+open Achates
+
+/-- The world of a function called at `m`, with `n` locals and then a talloc
+context of its own, which gives its caller blocks under `par`. -/
+structure Scratch (par : Option Nat) (m : Mem) (n : Nat) (M : Mem) : Prop where
+  size : m.blocks.size + n < M.blocks.size
+  old : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?
+  locals : ∀ i blk, m.blocks.size ≤ i → i < m.blocks.size + n → M.blocks[i]? = some blk →
+    blk.parent = none
+  tmp : ∃ blk, M.blocks[m.blocks.size + n]? = some blk ∧ blk.live = true ∧ blk.kind = .talloc ∧
+    blk.dtor = none ∧ blk.parent = none
+  kids : ∀ i blk, m.blocks.size + n < i → M.blocks[i]? = some blk → blk.live = true →
+    blk.kind = .talloc ∧ blk.dtor = none ∧
+      (blk.parent = none ∨ blk.parent = par ∨ InTree M (m.blocks.size + n) i)
+  parents : ParentsIn m
+  ctx : ∀ p, par = some p → p < m.blocks.size
+
+section
+variable {par : Option Nat} {m M M' : Mem} {n : Nat} {fr : List Slot}
+
+/-- The context's tree holds none of the caller's blocks and no local. -/
+theorem Scratch.above (h : Scratch par m n M) {i : Nat} (hi : InTree M (m.blocks.size + n) i) :
+    m.blocks.size + n ≤ i := by
+  induction hi with
+  | root => exact Nat.le_refl _
+  | child hb hl hk hp _ ih =>
+    rename_i i j x _
+    by_contra e
+    by_cases e1 : i < m.blocks.size
+    · have := Tags.parentsIn_iff.mp h.parents i x j ((h.old i e1).symm.trans hb) hl hp
+      omega
+    · rw [h.locals i x (by omega) (by omega) hb] at hp
+      cases hp
+
+/-- The tree of a memory whose blocks from the context on are as they were. -/
+theorem Scratch.tree (h : Scratch par m n M)
+    (hs : ∀ i, m.blocks.size + n ≤ i → i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?) {i : Nat}
+    (hi : InTree M (m.blocks.size + n) i) : InTree M' (m.blocks.size + n) i := by
+  induction hi with
+  | root => exact .root
+  | child hb hl hk hp hj ih =>
+    have := (Array.getElem?_eq_some_iff.mp hb).1
+    exact .child ((hs _ (h.above (.child hb hl hk hp hj)) this).trans hb) hl hk hp ih
+
+/-- A step that changes no block but the bytes of the locals, and adds blocks
+of the kinds the world has. -/
+theorem Scratch.step (h : Scratch par m n M) (hsz : M.blocks.size ≤ M'.blocks.size)
+    (hs : ∀ i, i < M.blocks.size → (i < m.blocks.size ∨ m.blocks.size + n ≤ i) →
+      M'.blocks[i]? = M.blocks[i]?)
+    (hl : ∀ i blk, m.blocks.size ≤ i → i < m.blocks.size + n → M'.blocks[i]? = some blk →
+      blk.parent = none)
+    (hnew : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true →
+      blk.kind = .talloc ∧ blk.dtor = none ∧
+        (blk.parent = none ∨ blk.parent = par ∨ InTree M' (m.blocks.size + n) i)) :
+    Scratch par m n M' := by
+  have h1 := h.size
+  refine ⟨by omega, fun i hi => (hs i (by omega) (.inl hi)).trans (h.old i hi), hl, ?_,
+    fun i blk hi hb hlv => ?_, h.parents, h.ctx⟩
+  · rw [hs _ h1 (.inr (Nat.le_refl _))]
+    exact h.tmp
+  · by_cases e : i < M.blocks.size
+    · obtain ⟨g1, g2, g3⟩ := h.kids i blk hi ((hs i e (.inr (by omega))).symm.trans hb) hlv
+      exact ⟨g1, g2, g3.imp_right fun g => g.imp_right fun g =>
+        h.tree (fun j hj hj' => hs j hj' (.inr hj)) g⟩
+    · exact hnew i blk (by omega) hb hlv
+
+theorem Scratch.modify (h : Scratch par m n M) {j : Nat} (hj : j < n) {f : Block → Block}
+    (hd : ∀ blk, M.blocks[m.blocks.size + j]? = some blk → { f blk with data := blk.data } = blk) :
+    Scratch par m n { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
+  have hget : ∀ i, i ≠ m.blocks.size + j →
+      (M.blocks.modify (m.blocks.size + j) f)[i]? = M.blocks[i]? := fun i hi => by
+    rw [Array.getElem?_modify, if_neg (Ne.symm hi)]
+  refine h.step (by simp only [Array.size_modify]; omega) (fun i _ hi => hget i (by omega))
+    (fun i blk hi hi' hb => ?_) fun i blk hi hb _ => ?_
+  · by_cases e : i = m.blocks.size + j
+    · subst e
+      rw [Array.getElem?_modify, if_pos rfl] at hb
+      cases hm : M.blocks[m.blocks.size + j]? with
+      | none => rw [hm] at hb; cases hb
+      | some x =>
+        rw [hm] at hb
+        cases hb
+        exact (congrArg Block.parent (hd x hm)).trans (h.locals _ x hi hi' hm)
+    · exact h.locals i blk hi hi' ((hget i e).symm.trans hb)
+  · have := (Array.getElem?_eq_some_iff.mp hb).1
+    simp only [Array.size_modify] at this
+    omega
+
+theorem Scratch.call (h : Scratch par m n M) (hU : Unchanged M M') : Scratch par m n M' := by
+  have hold : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
+    rw [hU.2.1 i hi, Array.getElem?_eq_getElem hi]
+  have h1 := h.size
+  refine h.step hU.1 (fun i hi _ => hold i hi)
+    (fun i blk hi hi' hb => h.locals i blk hi hi' ((hold i (by omega)).symm.trans hb))
+    fun i blk hi hb hl => ?_
+  obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+  rw [hU.2.2 i hlt hi] at hl
+  cases hl
+
+instance : Quiet (Scratch par m n) m :=
+  ⟨fun h => by have := h.size; omega, fun h => h.old, fun h hU => h.call hU⟩
+
+/-- Each live block names as its parent, if it has one, a block the memory
+holds. -/
+theorem Scratch.parentsIn (h : Scratch par m n M) : ParentsIn M :=
+  Tags.parentsIn_iff.mpr fun i blk p hb hl hp => by
+    have h1 := h.size
+    by_cases e : i < m.blocks.size
+    · have := Tags.parentsIn_iff.mp h.parents i blk p ((h.old i e).symm.trans hb) hl hp
+      omega
+    by_cases e1 : i < m.blocks.size + n
+    · rw [h.locals i blk (by omega) e1 hb] at hp
+      cases hp
+    obtain ⟨x, hx, hxl, hxk, -, hxp⟩ := h.tmp
+    by_cases e2 : i = m.blocks.size + n
+    · subst e2
+      cases hx.symm.trans hb
+      rw [hxp] at hp
+      cases hp
+    obtain ⟨-, -, g | g | g⟩ := h.kids i blk (by omega) hb hl
+    · rw [g] at hp
+      cases hp
+    · have := h.ctx p (g.symm.trans hp)
+      omega
+    · cases g with
+      | root => exact absurd rfl e2
+      | child hb' _ _ hp' hj =>
+        cases hb'.symm.trans hb
+        cases hp'.symm.trans hp
+        obtain ⟨y, hy, -⟩ := inTree_block ⟨x, hx, hxl, hxk⟩ hj
+        exact (Array.getElem?_eq_some_iff.mp hy).1
+
+theorem Scratch.parent (h : Scratch par m n M) : TallocParent M (.obj (m.blocks.size + n) 0) := by
+  obtain ⟨x, hx, hl, hk, -⟩ := h.tmp
+  exact .inr ⟨_, x, rfl, hx, hl, hk⟩
+
+/-- The state after a step that changed no block. -/
+theorem St.scratch (hS : St (Scratch par m n) m.blocks.size fr M) (hsz : M.blocks.size ≤ M'.blocks.size)
+    (hs : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?)
+    (hnew : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true →
+      blk.kind = .talloc ∧ blk.dtor = none ∧
+        (blk.parent = none ∨ blk.parent = par ∨ InTree M' (m.blocks.size + n) i)) :
+    St (Scratch par m n) m.blocks.size fr M' :=
+  ⟨hS.world.step hsz (fun i hi _ => hs i hi) (fun i blk hi hi' hb =>
+      hS.world.locals i blk hi hi' ((hs i (by have := hS.world.size; omega)).symm.trans hb)) hnew,
+    fun j s hj => by
+      obtain ⟨blk, hb, h⟩ := hS.slots j s hj
+      exact ⟨blk, (hs _ (Array.getElem?_eq_some_iff.mp hb).1).trans hb, h⟩, hS.keep⟩
+
+theorem same_of_kept (h : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i]) {i : Nat}
+    (hi : i < M.blocks.size) : M'.blocks[i]? = M.blocks[i]? := by
+  rw [h i hi, Array.getElem?_eq_getElem hi]
+
+/-- The state after a callee that allocates under the context, or leaves an
+allocation under nothing. -/
+theorem St.scratch_loose (hS : St (Scratch par m n) m.blocks.size fr M)
+    (hG : GrownOrLoose M M' (.obj (m.blocks.size + n) 0)) :
+    St (Scratch par m n) m.blocks.size fr M' :=
+  hS.scratch hG.1 (fun i hi => same_of_kept hG.2.1 hi) fun i blk hi hb hl => by
+    obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+    obtain ⟨h1, h2, h3⟩ := hG.2.2 i hlt hi hl
+    exact ⟨h1, h3, h2.symm.imp_right fun h => .inr (.child hb hl h1 h .root)⟩
+
+/-- `Grown` with what the callee's run says of destructors. -/
+theorem Grown.bare {ctx : Ptr} {q : Option Nat} (hK : KinStep q M.blocks.size M M')
+    (hG : Grown M M' ctx) : AllBare M.blocks.size M' :=
+  hK.bare (fun i hi ⟨blk, hb, hl⟩ => ⟨blk, (same_of_kept hG.2.1 hi).trans hb, hl⟩)
+    fun i blk hi hb _ _ => by
+      have := (Array.getElem?_eq_some_iff.mp hb).1
+      omega
+
+/-- The state after a callee that allocates under the context. -/
+theorem St.scratch_grown (hS : St (Scratch par m n) m.blocks.size fr M)
+    (hG : Grown M M' (.obj (m.blocks.size + n) 0)) (hB : AllBare M.blocks.size M') :
+    St (Scratch par m n) m.blocks.size fr M' :=
+  hS.scratch hG.1 (fun i hi => same_of_kept hG.2.1 hi) fun i blk hi hb hl => by
+    obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+    obtain ⟨h1, h2⟩ := hG.2.2 i hlt hi hl
+    exact ⟨h1, hB i _ hi hb hl h1, .inr (.inr (.child hb hl h1 h2 .root))⟩
+
+/-- The state after a callee that allocates under the caller's context. -/
+theorem St.scratch_given (hS : St (Scratch par m n) m.blocks.size fr M) {ctx : Ptr}
+    (hc : parentOf ctx = par) (hG : Grown M M' ctx) (hB : AllBare M.blocks.size M') :
+    St (Scratch par m n) m.blocks.size fr M' :=
+  hS.scratch hG.1 (fun i hi => same_of_kept hG.2.1 hi) fun i blk hi hb hl => by
+    obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+    obtain ⟨h1, h2⟩ := hG.2.2 i hlt hi hl
+    exact ⟨h1, hB i _ hi hb hl h1, .inr (.inl (h2.trans hc))⟩
+
+/-- The state after `mp_get_config_group (tmp, ..)`. -/
+theorem St.scratch_copy (hS : St (Scratch par m n) m.blocks.size fr M) {r : Ptr}
+    (hK : Host.KeptBlocks M M') (hN : Host.NewTree M M' (.obj (m.blocks.size + n) 0) r) :
+    St (Scratch par m n) m.blocks.size fr M' := by
+  obtain ⟨b, x, -, h1, h2, h3, h4, h5⟩ := hN
+  have hb : InTree M' (m.blocks.size + n) b := .child h2 h3 (h5 b x h1 h2 h3).1 h4 .root
+  refine hS.scratch hK.1 (fun i hi => same_of_kept hK.2 hi) fun i blk hi hb' hl => ?_
+  obtain ⟨g1, g2, g3⟩ := h5 i blk hi hb' hl
+  refine ⟨g1, g2, .inr (.inr ?_)⟩
+  rcases g3 with rfl | g3
+  · exact hb
+  · exact .child hb' hl g1 g3 hb
+
+/-- `tmp = talloc_new (NULL)`, the first call of the function. -/
+theorem St.scratch_start (hS : St (Pristine m n) m.blocks.size fr M) (hn : fr.length = n)
+    (hm : ParentsIn m) {ctx : Ptr} (hc : TallocParent m ctx) :
+    ∃ M', (Talloc.ta_new_context .null).run M = .ok (.obj (m.blocks.size + n) 0, M') ∧
+      St (Scratch (parentOf ctx) m n) m.blocks.size fr M' := by
+  have hsz := hS.world.size
+  have hpar := St.parents hS hm
+  refine ⟨_, by
+    unfold Talloc.ta_new_context
+    rw [run_ta_alloc_size (tallocParent_null M) _ (by decide), hsz], ?_⟩
+  have hget : ∀ (x : Block) i, i < M.blocks.size → (M.blocks.push x)[i]? = M.blocks[i]? :=
+    fun x i hi => by rw [Array.getElem?_push, if_neg (by omega)]
+  refine ⟨⟨by simp only [Array.size_push]; omega, fun i hi => (hget _ i (by omega)).trans
+      (hS.world.old i hi), fun i blk hi hi' hb => ?_, ⟨_, by rw [← hsz]; exact Array.getElem?_push_size,
+      rfl, rfl, rfl, rfl⟩, fun i blk hi hb _ => ?_, hm, fun p hp => parentOf_lt hc p hp⟩,
+    fun j s hj => ?_, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) hd⟩
+  · have hlt : i < M.blocks.size := by omega
+    exact hS.world.bare i blk hi ((hget _ i hlt).symm.trans hb)
+  · have := (Array.getElem?_eq_some_iff.mp hb).1
+    simp only [Array.size_push] at this
+    omega
+  · obtain ⟨blk, hb, h⟩ := hS.slots j s hj
+    exact ⟨blk, (hget _ _ (Array.getElem?_eq_some_iff.mp hb).1).trans hb, h⟩
+
+/-- `talloc_free (tmp)`: its tree goes, and every other block stays. -/
+theorem St.scratch_free (hS : St (Scratch par m n) m.blocks.size fr M) (hn : fr.length = n) :
+    ∃ M', (Talloc.ta_free (.obj (m.blocks.size + n) 0)).run M = .ok ((), M') ∧
+      St (Loosely par m n) m.blocks.size fr M' ∧
+      ∀ i, ¬ InTree M (m.blocks.size + n) i → M'.blocks[i]? = M.blocks[i]? := by
+  have hW := hS.world
+  have h1 := hW.size
+  obtain ⟨x, hx, hl, hk, hd, hp⟩ := hW.tmp
+  have hrun : (Talloc.ta_free (.obj (m.blocks.size + n) 0)).run M =
+      .ok ((), killAll M (Talloc.descendants M (m.blocks.size + n))) := by
+    unfold Talloc.ta_free
+    simp only [StateT.run_bind, run_block (.inr ⟨_, x, rfl, hx, hl, hk⟩), except_bind_ok]
+    refine run_freeBlocks _ fun i hi' y hy => ?_
+    have hi' := (mem_descendants h1).mp hi'
+    obtain ⟨z, hz, hzl, -⟩ := inTree_block ⟨x, hx, hl, hk⟩ hi'
+    cases hy.symm.trans hz
+    by_cases e : i = m.blocks.size + n
+    · subst e
+      cases hx.symm.trans hy
+      exact hd
+    · have := hW.above hi'
+      exact (hW.kids i y (by omega) hy hzl).2.1
+  have hget : ∀ i, ¬ InTree M (m.blocks.size + n) i →
+      (killAll M (Talloc.descendants M (m.blocks.size + n))).blocks[i]? = M.blocks[i]? :=
+    fun i hi => by rw [killAll_get, if_neg fun h => hi ((mem_descendants h1).mp h)]
+  refine ⟨_, hrun, ⟨⟨by rw [killAll_size]; omega, fun i hi => (hget i fun h => by
+      have := hW.above h; omega).trans (hW.old i hi), fun i blk hi hb hlv => ?_,
+      fun _ h1 h2 => by rw [h1] at h2; cases h2⟩, fun j s hj => ?_, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩, hget⟩
+  · by_cases e : InTree M (m.blocks.size + n) i
+    · rw [killAll_get, if_pos ((mem_descendants h1).mpr e)] at hb
+      cases hM : M.blocks[i]? with
+      | none => rw [hM] at hb; cases hb
+      | some y => rw [hM] at hb; cases hb; cases hlv
+    · rw [hget i e] at hb
+      have e1 : i ≠ m.blocks.size + n := fun h => e (h ▸ .root)
+      obtain ⟨g1, g2, g | g | g⟩ := hW.kids i blk (by omega) hb hlv
+      · exact ⟨g1, .inr g, g2⟩
+      · exact ⟨g1, .inl g, g2⟩
+      · exact absurd g e
+  · obtain ⟨blk, hb, h⟩ := hS.slots j s hj
+    have := (List.getElem?_eq_some_iff.mp hj).1
+    exact ⟨blk, (hget _ fun h => by have := hW.above h; omega).trans hb, h⟩
+
+/-- A block under the caller's context is not in the tree. -/
+theorem Scratch.given (h : Scratch par m n M) {i : Nat} {blk : Block} (hi : i ≠ m.blocks.size + n)
+    (hb : M.blocks[i]? = some blk) (hp : blk.parent = par) : ¬ InTree M (m.blocks.size + n) i := by
+  intro hT
+  cases hT with
+  | root => exact hi rfl
+  | child hb' _ _ hp' hj =>
+    cases hb'.symm.trans hb
+    have := h.ctx _ (hp.symm.trans hp')
+    have := h.above hj
+    omega
+
+end
+
+end Equiv

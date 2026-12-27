@@ -542,14 +542,14 @@
       "axioms": "'Equiv.StreamGen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "header_to_utf8": {
-      "key": "69f7a269894c24167bc6d916f46f2c061f843dd179e601d2effa37562bed5f88",
+      "key": "6aae8be05150e8a229037c29212e9de0951ae49ec8d59d15bb76b9cd94b0b040",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2577721,
-          "seconds": 185.6,
+          "heartbeats": 2584028,
+          "seconds": 152.9,
           "result": "proved"
         }
       ],

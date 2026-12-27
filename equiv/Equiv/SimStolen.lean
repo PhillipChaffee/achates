@@ -1,6 +1,7 @@
 import Equiv.InRange
 import Equiv.Loose
 import Equiv.SimHandOn
+import Equiv.Kin
 
 /-!
 # A function that moves what a callee allocated under its caller's context
@@ -25,9 +26,9 @@ namespace Equiv
 open Achates
 
 /-- A block that a function of this file or its callees made: dead, or a
-talloc allocation under `par` or with no parent. -/
+talloc allocation under `par` or with no parent, with no destructor. -/
 def KinOrLoose (par : Option Nat) (blk : Block) : Prop :=
-  blk.live = true → blk.kind = .talloc ∧ (blk.parent = par ∨ blk.parent = none)
+  blk.live = true → blk.kind = .talloc ∧ (blk.parent = par ∨ blk.parent = none) ∧ blk.dtor = none
 
 /-- The world of a function called at `m`, with `n` locals, that writes
 none of the caller's blocks and moves allocations without a parent under
@@ -40,9 +41,10 @@ variable {ctx : Ptr} {par : Option Nat} {m M M' : Mem} {n : Nat} {fr : List Slot
 /-- What a callee that allocates under NULL leaves, as a function that may
 move it finds it. -/
 theorem St.loosely (hS : St (Making none m n) m.blocks.size fr M) (hn : fr.length = n)
-    (par : Option Nat) : St (Loosely par m n) m.blocks.size fr M :=
+    (hB : AllBare (m.blocks.size + n) M) (par : Option Nat) : St (Loosely par m n) m.blocks.size fr M :=
   ⟨⟨hS.world.size, hS.world.old, fun i blk hi hb hl =>
-      ⟨(hS.world.past i blk hi hb hl).1, .inr (hS.world.past i blk hi hb hl).2⟩,
+      ⟨(hS.world.past i blk hi hb hl).1, .inr (hS.world.past i blk hi hb hl).2,
+        hB i blk hi hb hl (hS.world.past i blk hi hb hl).1⟩,
       fun blk h hl => by rw [h] at hl; cases hl⟩,
     hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
 
@@ -51,6 +53,20 @@ theorem St.member {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M) {�
     {p : Ptr} {o : Int} {x : α} (h : FieldIs m p o α x) :
     ∃ q, (Ptr.add p 1 o).run M = .ok (q, M) ∧ (Mem.load α q).run M = .ok (x, M) :=
   fieldIs_kept (fun b o' hp => hS.old b (fieldIs_old h b o' hp)) h
+
+/-- A function that has made its locals alone. -/
+theorem St.bare (hS : St (Making par m n) m.blocks.size fr M) (hsz : M.blocks.size = m.blocks.size + n) :
+    AllBare (m.blocks.size + n) M := fun i blk hi hb _ _ => by
+  have := (Array.getElem?_eq_some_iff.mp hb).1
+  omega
+
+/-- What a callee that only allocated leaves, where its run gives no
+allocation a destructor. -/
+theorem AllBare.grown {k : Nat} (h : AllBare k M) (hG : Grown M M' ctx) (hK : KinStep par k M M') :
+    AllBare k M' :=
+  hK.bare (fun i _ ⟨blk, hb, hl⟩ => ⟨blk, by
+    obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+    exact hG.2.1 i hlt, hl⟩) h
 
 /-- `p != q` for two pointers into views: C answers, and says no for a
 pointer and itself. -/
@@ -96,7 +112,7 @@ theorem St.steal (hS : St (Loosely par m n) m.blocks.size fr M) (hn : fr.length 
   obtain rfl := Except.ok.inj (hb0.symm.trans hr)
   obtain ⟨hsz, q, hq, hlen, b', o, blk, rfl, hb, hl, rest⟩ := hy
   cases Except.ok.inj (hb0.symm.trans hq)
-  have hk := (hS.world.past b blk (by omega) hb hl).1
+  obtain ⟨hk, -, hd⟩ := hS.world.past b blk (by omega) hb hl
   have hpM : TallocParent M ctx := by
     rcases hp with rfl | ⟨d, x, rfl, hx, hl', hk'⟩
     · exact .inl rfl
@@ -122,7 +138,7 @@ theorem St.steal (hS : St (Loosely par m n) m.blocks.size fr M) (hn : fr.length 
   · by_cases h : i = b
     · subst h
       cases hself.symm.trans hx
-      exact ⟨hk, .inl hc⟩
+      exact ⟨hk, .inl hc, hd⟩
     · exact hS.world.past i x hi ((hget i h).symm.trans hx) hlx
   · obtain ⟨x, hx, hs⟩ := hS.slots j s hj
     have := (List.getElem?_eq_some_iff.mp hj).1
@@ -210,12 +226,12 @@ theorem St.left_handed {α γ : Type} {R : α → Mem → γ → Prop} {ps : Lis
     {z : Aeneas.Std.Slice Aeneas.Std.U8} {r : Aeneas.Std.Result γ} {y : γ}
     (hS : St (Handed (parentOf ctx) m n v z) m.blocks.size fr M) (hn : fr.length = n)
     (hps : ps = localsOf m.blocks.size n) (hr : r = .ok y)
-    (h : ∀ M', GrownOrLoose m M' ctx → IsBstr M' v z → R a M' y) : Left ps R a M r := by
+    (h : ∀ M', GrownOrLoose m M' ctx → IsBstr M' v z ∧ FreshBstr m v → R a M' y) : Left ps R a M r := by
   have hL : St (Loosely (parentOf ctx) m n) m.blocks.size fr M :=
     ⟨hS.world.world, hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
   obtain ⟨b, hb, hle⟩ := hS.world.past
   exact hL.left_loosely rfl hps hr fun M' hG hsame =>
-    h M' hG (hS.world.view.of_block hb (hsame b (Or.inr hle)))
+    h M' hG ⟨hS.world.view.of_block hb (hsame b (Or.inr hle)), b, hb, by omega⟩
 
 end
 
@@ -238,7 +254,9 @@ macro "sim_stolen " h:ident x:ident &" parent " c:ident hct:ident &" parents " h
   sim_begin_as Equiv.Begin.pristine
   sim_lines
   have hpar := Equiv.St.parents hS $hp
+  have hbare := hS.world.size
   replace hS := Equiv.St.making hS rfl none
+  replace hbare := hS.bare hbare
   sim_port [$r:ident]
   obtain ⟨q1, h_add, h_load⟩ := hS.member h_log
   refine Equiv.Sim.step h_add ?_
@@ -247,6 +265,8 @@ macro "sim_stolen " h:ident x:ident &" parent " c:ident hct:ident &" parents " h
   sim_lines
   sim_call $hg
   rintro cp' M1 ⟨charset, h1⟩ - ⟨hU, h_name⟩
+  replace hbare := (Equiv.KinStep.unchanged (par := none) hU).bare (fun i _ ⟨blk, hb, hl⟩ =>
+    ⟨blk, (Equiv.Loop.unchanged_get hU hb), hl⟩) hbare
   replace hS := hS.call hU
   replace hpar := hpar.unchanged hU
   clear h_add h_load
@@ -258,9 +278,18 @@ macro "sim_stolen " h:ident x:ident &" parent " c:ident hct:ident &" parents " h
   refine Equiv.Sim.step h_load ?_
   sim_lines
   have hsz := hS.world.size
-  sim_call $hc
-  rintro r M2 y - ⟨hG, hO⟩
-  replace hS := (Equiv.St.grown hS rfl hG).loosely rfl (Equiv.parentOf $c)
+  have hlog := fun k => Equiv.KeepsKin.avLog2 (par := none) (k := k) ‹Equiv.Contract.avLog2 _ _›
+  refine' Equiv.Sim.call_kin none _ ($hc ..) ?hc ?he ?hkin (fun b hb => by cases hb) hsz ?hk
+  case he => sim_same
+  case hc => sim_fuel_mono
+  case hkin => exact fun f => by kin_run
+  any_goals first
+    | assumption
+    | exact Equiv.St.bstr hS (by assumption)
+    | exact Equiv.St.cstr hS (by assumption)
+    | exact Equiv.St.statics hS (by assumption)
+  rintro r M2 y - ⟨⟨hG, hO⟩, hK⟩
+  replace hS := (Equiv.St.grown hS rfl hG).loosely rfl (hbare.grown hG hK) (Equiv.parentOf $c)
   cases y with
   | none =>
     -- The argument as it came: C moves nothing.

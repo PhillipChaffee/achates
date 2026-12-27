@@ -23,6 +23,7 @@ mod ctr;
 mod icy;
 mod lavf;
 mod meta;
+mod net;
 mod tags;
 
 /// One such goal.
@@ -50,7 +51,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 10] = [
+const WHOLES: [Whole; 11] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
@@ -60,6 +61,7 @@ const WHOLES: [Whole; 10] = [
     lavf::READ_ICY,
     meta::GET,
     meta::PARSE,
+    net::DISPOSITION,
     tags::SET,
 ];
 
