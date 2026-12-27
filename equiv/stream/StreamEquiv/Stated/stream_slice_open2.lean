@@ -33,10 +33,8 @@ import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_get_size
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.close_f
-import StreamEquiv.Proved.free_stream
 import StreamEquiv.Proved.stream_concat_fill_buffer
 import StreamEquiv.Proved.stream_concat_get_size
-import StreamEquiv.Proved.stream_concat_s_close
 import StreamEquiv.Proved.stream_concat_seek
 import StreamEquiv.Proved.stream_file_fill_buffer
 import StreamEquiv.Proved.stream_file_get_size
@@ -47,7 +45,6 @@ import StreamEquiv.Proved.stream_lavf_fill_buffer
 import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.stream_lavf_seek
 import StreamEquiv.Proved.stream_slice_fill_buffer
-import StreamEquiv.Proved.stream_slice_s_close
 import StreamEquiv.Proved.stream_slice_seek
 import StreamEquiv.Strings
 import StreamEquiv.Structs
@@ -78,7 +75,7 @@ def stream_slice_open2.contract_Stream_Stream_aes_ctr_c_open2 (H : Type) (inst :
 
 /-- The hypothesis `contract_Stream_Stream_aes_ctr_c_s_close` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_aes_ctr_c_s_close (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_aes_ctr_c_s_close] : Prop :=
-  ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .AesCtrClose), Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_s_close.call s) m (rmpv_stream.stream_aes_ctr.s_close inst h v_s)
+  ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .AesCtrClose) (h_free : rmpv_stream.stream_aes_ctr.s_close inst h v_s = rmpv_stream.stream_aes_ctr.s_close (Equiv.frees inst) h v_s), Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_s_close.call s) m (rmpv_stream.stream_aes_ctr.s_close inst h v_s)
 
 /-- The hypothesis `contract_Stream_Stream_aes_ctr_c_seek` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_aes_ctr_c_seek (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_aes_ctr_c_seek] : Prop :=
@@ -98,7 +95,7 @@ def stream_slice_open2.contract_Stream_Stream_slice_c_get_size (H : Type) (inst 
 
 /-- The hypothesis `contract_Stream_Stream_concat_c_s_close` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_concat_c_s_close (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_concat_c_s_close] : Prop :=
-  ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .ConcatClose), Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun _ => Stream.Ext.Stream_Stream_concat_c_s_close.call s) m (rmpv_stream.stream_concat.s_close inst h v_s)
+  ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .ConcatClose) (h_free : rmpv_stream.stream_concat.s_close inst h v_s = rmpv_stream.stream_concat.s_close (Equiv.frees inst) h v_s), Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun _ => Stream.Ext.Stream_Stream_concat_c_s_close.call s) m (rmpv_stream.stream_concat.s_close inst h v_s)
 
 /-- The hypothesis `contract_Stream_Stream_concat_c_seek` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_concat_c_seek (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_concat_c_seek] : Prop :=
@@ -126,7 +123,7 @@ def stream_slice_open2.contract_Stream_Stream_slice_c_open2 (H : Type) (inst : r
 
 /-- The hypothesis `contract_Stream_Stream_slice_c_s_close` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_slice_c_s_close (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_slice_c_s_close] : Prop :=
-  ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .SliceClose), Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun _ => Stream.Ext.Stream_Stream_slice_c_s_close.call s) m (rmpv_stream.stream_slice.s_close inst h v_s)
+  ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .SliceClose) (h_free : rmpv_stream.stream_slice.s_close inst h v_s = rmpv_stream.stream_slice.s_close (Equiv.frees inst) h v_s), Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun _ => Stream.Ext.Stream_Stream_slice_c_s_close.call s) m (rmpv_stream.stream_slice.s_close inst h v_s)
 
 /-- The hypothesis `contract_Stream_Stream_slice_c_seek` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_slice_c_seek (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_slice_c_seek] : Prop :=

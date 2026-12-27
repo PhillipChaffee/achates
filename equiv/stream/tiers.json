@@ -486,14 +486,14 @@
       "axioms": "'Equiv.StreamGen.control' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "free_stream": {
-      "key": "be6c53d3c2def722b9bf7fec077b02dc2bc230382a37a0d4b5dd3811fac013a9",
+      "key": "20c339708a9d8992641f6864eda1640b8409391e3c292f0e65774b155cfc344e",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 60146,
-          "seconds": 6.9,
+          "heartbeats": 60998,
+          "seconds": 5.4,
           "result": "proved"
         }
       ],
@@ -1090,14 +1090,14 @@
       "axioms": "'Equiv.StreamGen.stream_aes_ctr_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_s_close": {
-      "key": "b3f48fe353ec4e88c8c1e698b9084a0d63fc0d86133835e38403afaec95d21ce",
+      "key": "7e878f7bf22111d81a546f9e572d6a08554a44a2ee64a44f25fbb2d197523a5c",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 61900,
-          "seconds": 7.1,
+          "heartbeats": 62789,
+          "seconds": 5.4,
           "result": "proved"
         }
       ],
@@ -1230,14 +1230,14 @@
       "axioms": "'Equiv.StreamGen.stream_concat_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_concat_s_close": {
-      "key": "0a8d1d141091a55523267716c51d7b4179b17934ba10dcbf5d2a092ab35ab5df",
+      "key": "9ec0fe1a9693ea8bd6505747b1a3d86b0a53af57b11f2065d1ac7e81b9c3d34b",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 62279,
-          "seconds": 7.1,
+          "heartbeats": 62832,
+          "seconds": 5.7,
           "result": "proved"
         }
       ],
@@ -1723,14 +1723,14 @@
       ]
     },
     "stream_slice_s_close": {
-      "key": "4ec92afe61163d7df2c3db8dcaea0c0f9616f9b7aff7f3c318864369bda9c83c",
+      "key": "a52a5c7b90470caea07ac9d1236e57e3deb4f2cb4860168c2365c09e86fe8ac5",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 61903,
-          "seconds": 7.1,
+          "heartbeats": 62790,
+          "seconds": 5.4,
           "result": "proved"
         }
       ],

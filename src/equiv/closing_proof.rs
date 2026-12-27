@@ -164,7 +164,19 @@ turn. -/
 theorem @P@.kids_@STEM@ (H : Type) (inst : @HOST@ H) :
     Equiv.EachLoop (fun h v => @FREE@ inst h (some v)) (@RUST@_loop inst)
       Equiv.toCome (fun _ => True) :=
-  Equiv.EachLoop.of_eq fun it h => @RUST@_loop.eq_1 inst it h
+  Equiv.EachLoop.of_eq fun it h => by
+    refine (@RUST@_loop.eq_1 inst it h).trans (congrArg _ (funext fun ⟨o, _⟩ => ?_))
+    cases o <;> rfl
+
+@BUDGET@/-- The port's `@RUST@` is that loop on the vector its state keeps, and
+returns after it. -/
+theorem @P@.taken_@STEM@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@)
+    (w : @PAYLOAD@) (hw : v.@FIELD@ = @CTOR@ w) :
+    ∃ g : H → _, @RUST@ inst h v = (@RUST@_loop inst w.@INNER@ h >>= g) ∧
+      ∀ z, ∃ y, g z = .ok y ∧ ∀ m p, @REL@ m p v → @REL@ m p y.2 := by
+  rw [@RUST@]
+  simp only [hw]
+  exact ⟨_, Aeneas.Std.bind_ok _ _, fun _ => ⟨_, rfl, fun _ _ h => h⟩⟩
 ";
 
 /// One struct, from what the calls on those it keeps do.
@@ -226,10 +238,9 @@ const MEMBER_EACH: &str = "  | @V@ =>
     obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
       simpa only [@KEPT@, hc] using hkids
     refine .inr ⟨by simp [@MAP@], ?_⟩
-    rw [hcode_@V@, @P@.port_@V@ H inst h v hc, @RUST@]
-    simp only [hw]
-    exact Equiv.agree_mono (Equiv.closeEach_agree (Q' := fun _ => True)
-      (fun _ _ => ⟨_, rfl, trivial⟩) hK hp hq (hpriv q hq) hk calls hlen
+    obtain ⟨g, hg, hz⟩ := @P@.taken_@STEM@ H inst h v w hw
+    rw [hcode_@V@, @P@.port_@V@ H inst h v hc, hg]
+    exact Equiv.agree_mono (Equiv.closeEach_agree (fun z _ => hz z) hK hp hq (hpriv q hq) hk calls hlen
       (@P@.kids_@STEM@ H inst) rfl) fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt hroot
 ";
 
@@ -269,7 +280,7 @@ rw [h_free]
 cases v_@S@ with
 | none =>
   obtain ⟨rfl, rfl⟩ := h_@S@
-  exact ⟨0, fun _ _ => .inl ⟨(), m, rfl, h, rfl, Equiv.freed_refl m⟩⟩
+  exact ⟨0, fun _ _ => .inl ⟨(), m, rfl, h, by rw [@FREE@], Equiv.freed_refl m⟩⟩
 | some v =>
   obtain ⟨us, hw⟩ := h_@S@
   exact ⟨rs.length + 1, fun fuel hf =>
@@ -298,11 +309,9 @@ refine Equiv.agree_mono (Equiv.@CLOSER@ (Equiv.keeps_refl m own) hp hq (hpriv q 
 
 /// Its loop over the array it keeps.
 const CLOSED_EACH: &str = "\
-rw [@RUST@]
-simp only [hw]
-refine Equiv.agree_mono (Equiv.closeEach_agree
-  (Q' := fun z => ∀ m p, @REL@ m p v_@S@ → @REL@ m p z.2)
-  (fun _ _ => ⟨_, rfl, fun _ _ h => h⟩) (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
+obtain ⟨g, hg, hz⟩ := @P@.taken_@STEM@ H (Equiv.frees inst) h v_@S@ w hw
+rw [hg]
+refine Equiv.agree_mono (Equiv.closeEach_agree (fun z _ => hz z) (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
   calls hlen (@P@.kids_@STEM@ H (Equiv.frees inst)) rfl)";
 
 impl Steps {

@@ -2,21 +2,22 @@
 //! against the port's real outside world (rmpv
 //! `crates/stream/src/real/mod.rs`, `RealHost`).
 //!
-//! The hypothesis, in words: where the port's `stream_close` returns on a
-//! stream, the world's `talloc_free` returns on the stream it gives back.
-//! The C's `talloc_free` cannot fail. The port's drops the entries of its
-//! tables that the stream's handles name (the `mp_cancel` a backend made,
-//! a client's registration, an `AVIOContext`), and `Table::remove` panics
-//! on a handle with no entry, one freed before. So the hypothesis holds
-//! where nothing but the stream's own `free_stream` frees what it owns.
+//! The hypothesis, in words: no call of the world's `talloc_free` fails in
+//! the port's run, for the stream or for one it wraps (the run is the same in
+//! a world whose `talloc_free` always returns, `Equiv.frees`). The C's
+//! `talloc_free` cannot fail. The port's drops the entries of its tables that
+//! the stream's handles name (the `mp_cancel` a backend made, a client's
+//! registration, an `AVIOContext`), and `Table::remove` panics on a handle
+//! with no entry, one freed before. So the hypothesis holds where nothing but
+//! `free_stream` frees what a stream owns.
 //!
 //! The check opens streams on every backend that keeps a handle or another
 //! stream: `memory://`, `file://` (with a `mp_cancel` of its own), a
 //! client's protocol with and without a `cancel_fn`, `lavf://` on a library
 //! of its own, and `slice://`, `aes-ctr://` and concatenations over each of
-//! them, two and three deep. For each it runs `stream_close` and then the
-//! world's `talloc_free`, as `free_stream` does, on a fresh stream and on
-//! one that was read from. None may panic.
+//! them, two and three deep. For each it runs `free_stream`, which calls
+//! `talloc_free` for the stream and for each one under it, on a fresh stream
+//! and on one that was read from. None may panic.
 //!
 //! Build and run, from the achates repository, next to rmpv:
 //!   T=$(mktemp -d)
@@ -29,11 +30,10 @@
 //! It prints
 //!   streams freed: 112 on 14 kinds of stream, 0 calls of talloc_free failed
 //! and exits 0. Built with `--cfg plant` (and `--check-cfg 'cfg(plant)'`),
-//! something else frees the stream's own `mp_cancel` or registration first
-//! (a planted bug). Then it prints
-//!   streams freed: 112 on 14 kinds of stream, 24 calls of talloc_free failed
-//! and exits 1: the three kinds whose own record keeps a handle after its
-//! close.
+//! something else frees the `mp_cancel` of a backend first (a planted bug),
+//! that of the stream or of one it wraps. Then it prints
+//!   streams freed: 112 on 14 kinds of stream, 80 calls of talloc_free failed
+//! and exits 1: the ten kinds with an `mp_cancel` of a backend's own.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
@@ -42,12 +42,11 @@ use rmpv_stream::av_common::AvDictionary;
 use rmpv_stream::backend::Priv;
 use rmpv_stream::cancel::Cancel;
 use rmpv_stream::global::MpvGlobal;
-use rmpv_stream::host::Host;
 use rmpv_stream::real::avlib::{self, AvFormat, Avio, InterruptCb};
 use rmpv_stream::real::client::{self, Callbacks};
 use rmpv_stream::real::{RealHost, cancel, global};
 use rmpv_stream::stream::{
-    STREAM_ORIGIN_DIRECT, STREAM_READ, Stream, stream_close, stream_create, stream_opts_default,
+    STREAM_ORIGIN_DIRECT, STREAM_READ, Stream, free_stream, stream_create, stream_opts_default,
     stream_read,
 };
 use rmpv_stream::stream_concat::stream_concat_open;
@@ -145,23 +144,25 @@ fn open(g: &MpvGlobal, c: &Cancel, url: &str) -> Stream {
     .unwrap_or_else(|| panic!("cannot open {url}"))
 }
 
-/// The planted bug: what the stream's own record names is freed first.
+/// The planted bug: something else frees the `mp_cancel` of a backend first,
+/// that of the stream or of one it wraps.
 fn free_first(s: &Stream) {
     match &s.priv_ {
-        Priv::Cb(p) => client::info_free(rmpv_stream::client::StreamCbInfo { ..p.info }),
+        Priv::Cb(p) => cancel::cancel_free(Cancel { ptr: p.cancel.ptr }),
         Priv::File(p) => cancel::cancel_free(Cancel { ptr: p.cancel.ptr }),
+        Priv::Slicing(p) => p.inner.iter().for_each(|s| free_first(s)),
+        Priv::AesCtr(p) => p.inner.iter().for_each(|s| free_first(s)),
+        Priv::Concat(p) => p.streams.iter().for_each(free_first),
         _ => {}
     }
 }
 
-/// Frees `s` as the port's `free_stream` does; whether the world's
-/// `talloc_free` returned.
-fn free(mut s: Stream) -> bool {
-    stream_close(&mut RealHost, &mut s);
+/// Whether the port's `free_stream` returns on `s`.
+fn free(s: Stream) -> bool {
     if cfg!(plant) {
         free_first(&s);
     }
-    catch_unwind(AssertUnwindSafe(|| RealHost.talloc_free(s))).is_ok()
+    catch_unwind(AssertUnwindSafe(|| free_stream(&mut RealHost, Some(s)))).is_ok()
 }
 
 fn main() {

@@ -29,12 +29,14 @@ const PORT: &str = "namespace k\n\n\
     Result (H × m.Host) :=\n  ok (h, s)\n\n\
     def fi.s_close {H : Type} (hostHostInst : host.Host H) (h : H) (s : m.Host) : \
     Result (H × m.Host) :=\n  ok (h, s)\n\n\
-    def co.s_close_loop {H : Type} (hostHostInst : host.Host H) (h : H) (p : co.Priv) \
-    (n : Std.Usize) : Result (H × Std.I64) :=\n  let i := alloc.vec.Vec.len p.parts\n  \
-    if n < i then do\n    m.close hostHostInst h p\n  else ok (h, p.size)\n\n\
+    def co.s_close_loop {H : Type} (hostHostInst : host.Host H) \
+    (iter : alloc.vec.into_iter.IntoIter m.Host) (h : H) : Result H := do\n  \
+    let (o, iter1) ← alloc.vec.into_iter.IteratorIntoIter.next iter\n  match o with\n  \
+    | none => ok h\n  | some _ =>\n    let h1 ← m.free hostHostInst h o\n    \
+    co.s_close_loop hostHostInst iter1 h1\n\n\
     def m.free {H : Type} (hostHostInst : host.Host H) (h : H) (s : Option m.Host) : \
     Result H := do\n  match s with\n  | none => ok h\n  | some s1 =>\n    \
-    let (h1, s2) ← m.close hostHostInst h s1\n    hostHostInst.give_back h1 s2\n\nend k\n";
+    let (h1, s2) ← m.close hostHostInst h s1\n    hostHostInst.give_back h1 s2\npartial_fixpoint\n\nend k\n";
 
 fn field(name: &str, ty: &str, byte: u64) -> Field {
     Field {
@@ -109,14 +111,7 @@ fn a_record_with_a_counted_array_of_structs_keeps_each() {
         ("co", "parts", 0)
     );
     assert_eq!((w.ctor.as_str(), w.slot), ("k.m.Priv.Co", 80));
-    assert_eq!(
-        keeps,
-        Keeps::Each {
-            count: 8,
-            put: "fun p l => k.co.Priv.mk l p.size".into(),
-            out: "fun h p => (h, p.size)".into(),
-        }
-    );
+    assert_eq!(keeps, Keeps::Each { count: 8 });
     // The count must be the member that counts this array.
     assert_eq!(kept(&concat_record("n")), None);
 }
@@ -284,8 +279,7 @@ fn the_freeing_functions_frame_lets_the_kept_structs_die() {
              backend keeps, the port's outside world. -/\n",
             "theorem frees (H : Type) (inst : k.host.Host H) (h : H) ",
             "(h_s : k.Chain_frees names m s v_s rs)",
-            "(h_free : ∀ v h1 v1, v_s = some v → k.m.close inst h v = .ok (h1, v1) → \
-             ∃ h2, inst.give_back h1 v1 = .ok h2) :\n    \
+            "(h_free : k.m.free inst h v_s = k.m.free (Equiv.frees inst) h v_s) :\n    \
              Equiv.Equal (fun r m' y => Equiv.Freed m m' rs)\n      \
              (fun fuel => C.frees fuel s) m\n      (k.m.free inst h v_s) := by\n",
         ],
@@ -296,7 +290,8 @@ fn the_freeing_functions_frame_lets_the_kept_structs_die() {
     holds(
         &text,
         &[
-            "(h_s : k.Chain_frees names m s (some v_s) rs) (h_s_close : v_s.close = .CoClose) :\n",
+            "(h_s : k.Chain_frees names m s (some v_s) rs) (h_s_close : v_s.close = .CoClose) \
+             (h_free : k.co.s_close inst h v_s = k.co.s_close (Equiv.frees inst) h v_s) :\n",
             "(fun r m' y => Equiv.Freed m m' rs.tail ∧ k.Rel_host m' s y.2)\n      \
              (fun fuel => C.b fuel s) m\n",
         ],
@@ -304,8 +299,10 @@ fn the_freeing_functions_frame_lets_the_kept_structs_die() {
     assert!(c.keeper("C.f_close").is_none());
     let words = c.preconditions("s", None);
     assert_eq!(words.len(), 2, "{words:?}");
-    assert!(words[1].contains("(`h_free`)"), "{words:?}");
-    assert_eq!(c.preconditions("s", Some(l))[1], "`v_s.close` is `CoClose`");
+    assert!(words[1].contains("(`h_free`"), "{words:?}");
+    let words = c.preconditions("s", Some(l));
+    assert_eq!(words[1], "`v_s.close` is `CoClose`");
+    assert!(words[2].contains("(`h_free`"), "{words:?}");
 }
 
 /// The freeing function's values: `av_free`'s contract, and the closers of
@@ -363,7 +360,8 @@ fn each_variants_step_runs_what_its_function_does() {
             "k.m.close inst h v = k.co.s_close inst h v := by\n",
             "theorem t.kid_sl (H : Type) (inst : k.host.Host H) (h : H) (v : k.m.Host)\n    \
              (w : k.sl.Priv) (hw : v.priv_ = k.m.Priv.Sl w) :\n",
-            "(put := fun p l => k.co.Priv.mk l p.size) (out := fun h p => (h, p.size))\n",
+            "    Equiv.EachLoop (fun h v => k.m.free inst h (some v)) (k.co.s_close_loop inst)\n",
+            "    ∃ g : H → _, k.co.s_close inst h v = (k.co.s_close_loop inst w.parts h >>= g) ∧\n",
             // One struct, by the variant of its member.
             "\n  | Null =>\n",
             "\n  | SlClose =>\n",
@@ -371,7 +369,7 @@ fn each_variants_step_runs_what_its_function_does() {
             "      exact hr\n    exact Equiv.agree_mono",
             "(f_close H inst h names M (.obj b 0) v hrel' hb hown') (fuel + 1)))\n",
             "\n  | CoClose =>\n",
-            "Equiv.wraps_agree (t.tree names) (t.member H inst names contract_av_free) h\n",
+            "Equiv.wraps_agree (t.tree names) (t.member H inst names h_free contract_av_free) h\n",
         ],
     );
     // Every key of the templates has a value.
@@ -388,7 +386,8 @@ fn each_variants_step_runs_what_its_function_does() {
         &script,
         &[
             "cases v_s with\n",
-            "(t.all H inst names contract_av_free hw m ",
+            "rw [h_free]\n",
+            "t.all H (Equiv.frees inst) names (Equiv.frees_ok inst) contract_av_free hw m ",
         ],
     );
     let c = closing();
@@ -397,15 +396,15 @@ fn each_variants_step_runs_what_its_function_does() {
         &steps.keeper_script("t", l, k, "s"),
         &[
             "Equiv.closeAt_agree",
-            "(t.kid_sl H inst h v_s w hw)) fun _ m' y hy =>",
+            "(t.kid_sl H (Equiv.frees inst) h v_s w hw)) fun _ m' y hy =>",
         ],
     );
     let (l, k) = c.keeper("C.b").unwrap();
     holds(
         &steps.keeper_script("t", l, k, "s"),
         &[
-            "rw [k.co.s_close]\n",
-            "(t.kids_co H inst) rfl rfl) fun _ m' y hy =>",
+            "t.taken_co H (Equiv.frees inst) h v_s w hw\n",
+            "(t.kids_co H (Equiv.frees inst)) rfl) fun _ m' y hy =>",
         ],
     );
 }
@@ -413,7 +412,7 @@ fn each_variants_step_runs_what_its_function_does() {
 #[test]
 fn the_steps_take_only_what_a_statement_binds() {
     let bound = "/-- doc -/\ntheorem t (H : Type) (inst : k.host.Host H) (h : H) \
-        (names : Achates.Ptr → Aeneas.Std.U64 → Prop) [Ext.av_free] \
+        (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (h_free : X) [Ext.av_free] \
         (contract_av_free : Equiv.Host.avFree Ext.av_free.call) :\n    Equiv.Equal R";
     let s = steps(LEAF).unwrap();
     assert_eq!(s.unbound(bound), None);

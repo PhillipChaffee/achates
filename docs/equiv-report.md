@@ -1242,13 +1242,15 @@ call frees a tree of streams, and the four functions call each other.
   and beside each allocation, 0 stray writes and 0 other blocks freed;
   it fails on each of two planted bugs (1333 stray writes; 2000 other
   frees).
-* The hypothesis `h_free` of `free_stream`: where the port's
-  `stream_close` returns, the world's `talloc_free` returns on the
-  stream it gives back. The real one (rmpv's `Table::remove`) drops the
-  entries of its tables that the stream's handles name, and panics on a
-  handle with no entry. `docs/research/contract-check/stream_free_check.rs`
-  opens and frees 112 streams of 14 kinds on the real world: 0 calls
-  fail; with a planted double release, 24 fail.
+* The hypothesis `h_free` of `free_stream` and of the three closing
+  functions that call it back: no call of the world's `talloc_free` fails
+  in the port's run (the run is the same in `Equiv.frees inst`, a world
+  whose `talloc_free` always returns, `Equiv/Frees.lean`). The real one
+  (rmpv's `Table::remove`) drops the entries of its tables that the
+  stream's handles name, and panics on a handle with no entry.
+  `docs/research/contract-check/stream_free_check.rs` opens and frees 112
+  streams of 14 kinds on the real world: 0 calls fail; with a planted
+  double release, 80 fail.
 * The proof is generated: one step for each function `close` may hold
   (from that function's theorem, or for the three that call back, the
   induction hypothesis), the loop of `stream_concat.c`'s `s_close` over
