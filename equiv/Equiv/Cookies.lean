@@ -15,7 +15,7 @@ with `ctx`.
 
 * `ListAt M lo hi p l`: the structs from `p` on are the cookies `l`, all of
   it in blocks from `lo` on and before `hi`;
-* `Under m m' ctx`: a call from `m` to `m'` changed no block it was given,
+* `TwoDeep m m' ctx`: a call from `m` to `m'` changed no block it was given,
   and each allocation it left is a talloc child of `ctx`, or a child of
   such a one, with no destructor;
 * `Loaded`: the world of `load_cookies_from` between two lines; `Making`:
@@ -36,7 +36,7 @@ def Below (par : Option Nat) (lo hi : Nat) (M : Mem) : Prop :=
 /-- What a function leaves that allocated a tree of two levels under `ctx`:
 no block of its caller's changed, and each allocation it left is under
 `ctx`, or under one that is, and has no destructor. -/
-def Under (m m' : Mem) (ctx : Ptr) : Prop :=
+def TwoDeep (m m' : Mem) (ctx : Ptr) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧ (∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) ∧
     Below (parentOf ctx) m.blocks.size m'.blocks.size m'
 
@@ -454,7 +454,7 @@ theorem _root_.Equiv.St.cookie_link {x : Cookie} {s : I32}
 theorem _root_.Equiv.St.left_loaded {α γ : Type} {R : α → Mem → γ → Prop} {ps : List Ptr} {a : α}
     {r : Aeneas.Std.Result γ} {y : γ} (hS : St (Loaded par m n d v p l) m.blocks.size fr M) {ctx : Ptr}
     (hc : parentOf ctx = par) (hps : ps = localsOf m.blocks.size n) (hr : r = .ok y)
-    (h : ∀ M', Under m M' ctx → ListAt M' m.blocks.size M'.blocks.size p l → R a M' y) :
+    (h : ∀ M', TwoDeep m M' ctx → ListAt M' m.blocks.size M'.blocks.size p l → R a M' y) :
     Left ps R a M r := by
   subst hps hc
   obtain ⟨M', hrun, hsz, hget⟩ := run_popFrame M m.blocks.size n

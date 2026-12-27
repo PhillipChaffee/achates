@@ -123,4 +123,30 @@ pub(crate) const LIBC: &[Libc] = &[
                 else, for a text of less than 64 MiB: each `%s` gives its string's bytes and \
                 each `%.*s` at most the precision's number of bytes, up to the first NUL",
     },
+    Libc {
+        c: "ta_talloc_asprintf_append",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.taAppend",
+        args: "",
+        rust: None,
+        words: "given a talloc string that holds just its bytes and a NUL and has no child, a \
+                format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none \
+                of them in the string, which spell a text that is not empty, moves the string to \
+                one new allocation with the same parent and destructor that holds just the \
+                string's bytes, the text and a NUL, returns its start and writes nothing else, for \
+                less than 64 MiB in all",
+    },
+    Libc {
+        c: "ta_talloc_asprintf_append_buffer",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.taAppend",
+        args: "",
+        rust: None,
+        words: "given a talloc string that holds just its bytes and a NUL and has no child, a \
+                format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none \
+                of them in the string, which spell a text that is not empty, moves the string to \
+                one new allocation with the same parent and destructor that holds just the \
+                string's bytes, the text and a NUL, returns its start and writes nothing else, for \
+                less than 64 MiB in all",
+    },
 ];
