@@ -70,7 +70,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Stream.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_stream.rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
@@ -78,7 +78,7 @@ theorem mp_parse_content_disposition.callee_bstr_cut (m : Achates.Mem) (str : Ac
     show @rmpv_stream.rmpv_misc.bstr.bstr_cut = @rmpv_misc.bstr.bstr_cut by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Stream.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_stream.rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
@@ -86,31 +86,31 @@ theorem mp_parse_content_disposition.callee_bstr_splice (m : Achates.Mem) (str :
     show @rmpv_stream.rmpv_misc.bstr.bstr_splice = @rmpv_misc.bstr.bstr_splice by with_unfolding_all rfl]
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_eatstart0`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr_eatstart0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) (h_s_v_prefix : Equiv.OtherBlock s v_prefix) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' s y.2) (fun fuel => @Stream.Misc.Bstr_h.bstr_eatstart0 ⟨Misc.Misc.Bstr_c.bstr_eatstart fuel⟩ fuel s v_prefix) m (rmpv_stream.rmpv_misc.bstr.bstr_eatstart0 s_s s_v_prefix) := by
   apply Equiv.StreamGen.bstr_eatstart0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp0`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstrcasecmp0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => @Stream.Misc.Bstr_h.bstrcasecmp0 ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ fuel str1 str2) m (rmpv_stream.rmpv_misc.bstr.bstrcasecmp0 s_str1 s_str2) := by
   apply Equiv.StreamGen.bstrcasecmp0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrto0`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstrto0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice) (fun fuel => Stream.Misc.Bstr_h.bstrto0 fuel talloc_ctx str) m (rmpv_stream.rmpv_misc.bstr.bstrto0 s_str) := by
   apply Equiv.StreamGen.bstrto0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_url_unescape`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_mp_url_unescape (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice) (fun fuel => Stream.Stream.Stream_c.mp_url_unescape fuel talloc_ctx url) m (rmpv_stream.stream.mp_url_unescape s_url) := by
   apply Equiv.StreamGen.mp_url_unescape <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -118,19 +118,19 @@ theorem mp_parse_content_disposition.callee_bstr0 (m : Achates.Mem) (s : Achates
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrrchr`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Stream.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Stream.Ext.memrchr.call rmpv_stream.rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_stream.rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
   apply Equiv.StreamGen.bstrrchr <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `header_to_utf8`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_header_to_utf8 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (tmp : Achates.Ptr) (h_tmp : Equiv.TallocParent m tmp) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (text : Achates.Agg) (s_text : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_text : Equiv.IsBstr m text s_text) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (h_text_small : s_text.length < Equiv.allocBound) (h_cp_small : s_cp.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.GrownOrLoose m m' tmp ∧ Equiv.OrNull (· = text) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y.1) (fun fuel => @Stream.Stream.Network_c.header_to_utf8 _ _ ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ _ _ fuel tmp s text cp) m (rmpv_stream.network.header_to_utf8 inst h v_s s_text s_cp) := by
   apply Equiv.StreamGen.header_to_utf8 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrchr`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrchr fuel str c) m (rmpv_stream.rmpv_misc.bstr.bstrchr s_str (Equiv.i32 c)) := by
@@ -138,7 +138,7 @@ theorem mp_parse_content_disposition.callee_bstrchr (m : Achates.Mem) (str : Ach
     rw [show @rmpv_stream.rmpv_misc.bstr.bstrchr = @rmpv_misc.bstr.bstrchr by with_unfolding_all rfl]
     equiv_tier3 [Misc.Misc.Bstr_c.bstrchr, rmpv_misc.bstr.bstrchr, rmpv_misc.clib.memchr]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_strip`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr_strip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_strip fuel str) m (rmpv_stream.rmpv_misc.bstr.bstr_strip s_str) := by
@@ -161,7 +161,7 @@ theorem mp_parse_content_disposition.callee_bstr_strip (m : Achates.Mem) (str : 
     loop_run
     all_goals view_block_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_lstrip`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m (rmpv_stream.rmpv_misc.bstr.bstr_lstrip s_str) := by
@@ -178,7 +178,7 @@ theorem mp_parse_content_disposition.callee_bstr_lstrip (m : Achates.Mem) (str :
     loop_run
     all_goals view_block_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `mp_parse_content_disposition`. -/
 theorem mp_parse_content_disposition.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
@@ -197,7 +197,7 @@ theorem mp_parse_content_disposition.callee_bstr_split_tok (m : Achates.Mem) (st
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Network_c.mp_parse_content_disposition` and `rmpv_stream.network.mp_parse_content_disposition`. Shape: talloc parent, struct pointer and bstr arguments and the outside world, an allocated C string or NULL returned.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_eatstart`, `Misc.Misc.Bstr_c.bstr_lstrip`, `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstr_strip`, `Misc.Misc.Bstr_c.bstr_validate_utf8`, `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Misc.Bstr_c.bstrchr`, `Misc.Common.Common_c.mp_log2`.
@@ -415,7 +415,7 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
     clear hS h_ca h_ra h_len h_ea
     rintro t61 M r1 hW1
     beta_reduce
-    sim_meet fun M r => ∃ n9 nm h', r = Equiv.DispPort.named inst v_s p nm h' ∧ (Equiv.Held m 11 M n9 nm ∨ Equiv.NullBstr n9 nm) ∧ nm.length ≤ 2 * s_value.length ∧ Equiv.St (Equiv.Scratch (Equiv.parentOf talloc_ctx) m 11) m.blocks.size [Equiv.aggS hv, Equiv.aggS pa, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.aggS n9, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8] M
+    sim_meet fun M r => ∃ n9 nm h', r = Equiv.DispPort.named inst v_s p nm h' ∧ (Equiv.HeldView m 11 M n9 nm ∨ Equiv.NullBstr n9 nm) ∧ nm.length ≤ 2 * s_value.length ∧ Equiv.St (Equiv.Scratch (Equiv.parentOf talloc_ctx) m 11) m.blocks.size [Equiv.aggS hv, Equiv.aggS pa, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.aggS n9, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8] M
     · intro J hJ
       beta_reduce
       rcases hW1 with ⟨rfl, ca, ra, sc, sr, rfl, h_ca, h_ra, h_scl, h_srl, hS⟩ | ⟨rfl, rfl, hS⟩
@@ -443,7 +443,7 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
       refine Equiv.Sim.call (h_bstr0 _ _ _ h_c2) (by sim_fuel_mono) ?_
       rintro da M3 d h_d ⟨hU, h_da, h_pb⟩
       have h_l3 := Equiv.DispPort.bstr0_le h_d
-      have h_hd : Equiv.Held m 11 M3 da d := by
+      have h_hd : Equiv.HeldView m 11 M3 da d := by
         obtain ⟨b, o, o', hm, hr⟩ := h_pb
         refine ⟨h_da, b, o', hr, .inr ?_⟩
         rcases h_new with rfl | ⟨b', rfl, hle⟩
@@ -471,7 +471,7 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
       rintro t69 M6 ⟨o, h2⟩ h_o ⟨hG, h_or⟩
       have h_l5 := Equiv.DispPort.converted_len (by unfold Equiv.allocBound at h_small; omega) h_o
       have h_s0 := hS.world.size
-      have h_n9 : Equiv.Held m 11 M6 t69 (Equiv.DispPort.converted d o) := by
+      have h_n9 : Equiv.HeldView m 11 M6 t69 (Equiv.DispPort.converted d o) := by
         cases o with
         | none => cases h_or; exact h_hd.kept hG.2.1
         | some v =>
@@ -506,7 +506,7 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
       exact hJ _ _ _ ⟨by rw [Equiv.uint64_eq_zero (by unfold Equiv.allocBound at h_small; omega)]; simp [h_z], rfl, rfl⟩
     rintro a _ _ ⟨h_a, rfl, rfl⟩
     beta_reduce
-    sim_meet fun M r => ∃ n9 nm h', r = Equiv.DispPort.last nm h' ∧ (Equiv.Held m 11 M n9 nm ∨ Equiv.NullBstr n9 nm) ∧ nm.length ≤ 2 * s_value.length ∧ Equiv.St (Equiv.Scratch (Equiv.parentOf talloc_ctx) m 11) m.blocks.size [Equiv.aggS hv, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.aggS n9, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8] M
+    sim_meet fun M r => ∃ n9 nm h', r = Equiv.DispPort.last nm h' ∧ (Equiv.HeldView m 11 M n9 nm ∨ Equiv.NullBstr n9 nm) ∧ nm.length ≤ 2 * s_value.length ∧ Equiv.St (Equiv.Scratch (Equiv.parentOf talloc_ctx) m 11) m.blocks.size [Equiv.aggS hv, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.aggS n9, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8] M
     · intro J hJ
       beta_reduce
       refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
@@ -533,9 +533,9 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
       rintro t81 M2 ⟨o, h3⟩ h_o ⟨hG, h_or⟩
       have h_l5 := Equiv.DispPort.converted_len (by unfold Equiv.allocBound at h_small; omega) h_o
       have h_s0 := hS.world.size
-      have h_n9 : Equiv.Held m 11 M2 t81 (Equiv.DispPort.converted p.slice o) := by
+      have h_n9 : Equiv.HeldView m 11 M2 t81 (Equiv.DispPort.converted p.slice o) := by
         cases o with
-        | none => cases h_or; exact (Equiv.Held.of_caller h_pa hS.world.old).kept hG.2.1
+        | none => cases h_or; exact (Equiv.HeldView.of_caller h_pa hS.world.old).kept hG.2.1
         | some v =>
           obtain ⟨h1, b, h2, h3⟩ := h_or
           exact ⟨by rw [Equiv.DispPort.converted, Equiv.vec_deref]; exact h1, b, 0, h2, .inr (by omega)⟩
@@ -600,7 +600,7 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
             Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_cut nm n) fun s5 =>
               Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr_strip s5) fun nm =>
                 if nm.length = 0 then .ok (none, h1)
-                else Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstrto0 nm) fun v => .ok (some v, h1)) ∧ Equiv.Held m 11 M n9 nm ∧ Equiv.St (Equiv.Scratch (Equiv.parentOf talloc_ctx) m 11) m.blocks.size [Equiv.aggS hv, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.aggS n9, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8] M
+                else Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstrto0 nm) fun v => .ok (some v, h1)) ∧ Equiv.HeldView m 11 M n9 nm ∧ Equiv.St (Equiv.Scratch (Equiv.parentOf talloc_ctx) m 11) m.blocks.size [Equiv.aggS hv, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.aggS n9, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8, Equiv.rawS 16 8] M
     · intro J hJ
       beta_reduce
       refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
@@ -759,7 +759,7 @@ theorem mp_parse_content_disposition (H : Type) (inst : rmpv_stream.host.Host H)
   simp only [List.set] at hS
   sim_by hrun
   sim_step
-  have h_at := hS.agg_at (j := 0) rfl
+  have h_at := hS.agg_value (j := 0) rfl
   refine Equiv.Sim.call ((h_bstr_eatstart0 _ _ _ (hS.bstrIn_local (j := 0) rfl h_hv2) _ _ (hS.cstr h_static_0) (Equiv.IsCStr.null_other_local h_static_0)).also
     (h_eat _ _ _ hv2 _ _ _ h_at.1 h_at.2 h_hv2.1 (hS.bstr h_hv2) (hS.cstr h_static_0))) (by sim_fuel_mono) ?_
   rintro q M7 ⟨q', v3⟩ h_eat3 ⟨⟨hU, h_q, hB⟩, _, -, hV⟩

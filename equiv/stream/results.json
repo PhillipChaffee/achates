@@ -57,42 +57,62 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 18241,
-        "seconds": 3.0,
+        "seconds": 3.6,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "load_cookies_from",
+    "file": "../.mpv/stream/cookies.c",
+    "rust": "rmpv_stream.cookies.load_cookies_from",
+    "status": "generated",
+    "shape": "talloc parent, two pointers the outside world keeps and a C string, list of structs returned",
+    "preconditions": [
+      "every block's talloc parent is a block (`ParentsIn`)",
+      "the file name and `global` are not in the block of the talloc parent, which is no static object",
+      "`global` is what the port's handle names, and starts with a pointer",
+      "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's own and has no theorem yet"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
+      "talloc-destructor",
+      "talloc-model"
+    ],
+    "adjacency": true,
+    "rust_axioms": [],
+    "contracts": [
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 156563,
+        "seconds": 18.5,
         "result": "proved"
       }
     ],
     "cached": true
   },
   {
-    "c": "load_cookies_from",
-    "file": "../.mpv/stream/cookies.c",
-    "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "no template yet: parameter lists differ: C has 4, Rust has 3",
-    "shape": null,
-    "preconditions": [],
-    "assumptions": [
-      "alloc-succeeds",
-      "cmp-byte-difference",
-      "talloc-destructor",
-      "talloc-model"
-    ],
-    "adjacency": true,
-    "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
-  },
-  {
     "c": "cookies_lavf",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.cookies_lavf",
-    "status": "not generated: callees with neither a definition nor a contract (ta_talloc_asprintf_append_buffer)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "talloc parent, two pointers the outside world keeps and a C string or NULL, allocated string returned",
+    "preconditions": [
+      "every block's talloc parent is a block (`ParentsIn`)",
+      "the file name is a C string, or NULL where the port's is empty",
+      "`global` is what the port's handle names, and starts with a pointer",
+      "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's own and has no theorem yet"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -101,13 +121,24 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`ta_talloc_asprintf_append_buffer` (mpv's `ta/`, `contract_ta_talloc_asprintf_append_buffer`, `Equiv.Contract.taAppend`) given a talloc string that holds just its bytes and a NUL and has no child, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none of them in the string, which spell a text that is not empty, moves the string to one new allocation with the same parent and destructor that holds just the string's bytes, the text and a NUL, returns its start and writes nothing else, for less than 64 MiB in all"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 74259,
+        "seconds": 12.6,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "ta_oom_p",
@@ -153,11 +184,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3359,
-        "seconds": 2.7,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_reset",
@@ -192,21 +223,44 @@
     "c": "mp_icy_add_header",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_add_header",
-    "status": "not generated: `vsnprintf`'s contract names the port's `rmpv_stream.rmpv_misc.cprintf.vsnprintf`, which this selection's translation does not have",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer and bstr arguments, no result, struct given back",
+    "preconditions": [
+      "the struct is a talloc allocation of its size, with two talloc buffers of its own (`IcyAt`), and neither it nor the headers' buffer is a static object",
+      "the line is shorter than 2^30 - 1 bytes, so that the text made of it is shorter than 2^31, and in another block than the struct and the headers' buffer",
+      "the headers' bytes stay below 2 MiB (`TaRoom`), the bound of every talloc buffer that grows here"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
+      "`strtoll` (libc, `contract_strtoll_misc`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing",
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Printf.Contract.vsnprintfText`) given a format C string of plain bytes, `%s` and `%.*s`, a `va_list` whose next arguments are what these take (a C string; a precision of 0 or more and a pointer to at least that many bytes) and `size` writable bytes, returns the length of the text they spell, where that is below 2^31, and writes only its first `size - 1` bytes at most and a NUL: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_case_startswith",
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstr_strip",
+      "Misc.Misc.Bstr_c.bstrcasecmp",
+      "Misc.Misc.Bstr_c.bstrtoll"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1995433,
+        "seconds": 181.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -241,30 +295,52 @@
     "c": "mp_icy_process",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_process",
-    "status": "not generated: `vsnprintf`'s contract names the port's `rmpv_stream.rmpv_misc.cprintf.vsnprintf`, which this selection's translation does not have",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer, read-only bytes, a length and a callback with its context, no result, struct and context given back",
+    "preconditions": [
+      "`usize` has 64 bits, as C's `size_t` has here",
+      "the struct is a talloc allocation of its size, with two talloc buffers of its own (`IcyAt`), and neither it nor the packet's buffer is a static object",
+      "in the state `Meta` the metadata collected and still to come are at most 4080 bytes, which every state the parser leaves satisfies",
+      "the stream's bytes are in another block than the struct and the packet's buffer, and `len` is at most their number",
+      "the callback does what the port's does (`Sink`): it writes nothing but its own memory, which is apart from the struct, its buffers, the bytes and the static objects, and neither allocates nor frees"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Printf.Contract.vsnprintfText`) given a format C string of plain bytes, `%s` and `%.*s`, a `va_list` whose next arguments are what these take (a C string; a precision of 0 or more and a pointer to at least that many bytes) and `size` writable bytes, returns the length of the text they spell, where that is below 2^31, and writes only its first `size - 1` bytes at most and a NUL: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 78131,
+        "seconds": 16.8,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_icy_get_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_get_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "two struct pointers and the outside world, a new struct or NULL returned, struct given back",
+    "preconditions": [
+      "the struct is a talloc allocation of its size, with two talloc buffers of its own (`IcyAt`), and not a static object",
+      "the stream is another block, its `global` is what the port's handle names, and `log` is a pointer",
+      "the headers are shorter than 1 MiB and the packet shorter than 512 KiB",
+      "every block's talloc parent is a block (`ParentsIn`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -272,21 +348,46 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL, in an allocation that ends with it",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstr_splitchar",
+      "Misc.Misc.Bstr_c.bstr_validate_utf8",
+      "Misc.Misc.Bstr_c.bstrcasecmp",
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 88332,
+        "seconds": 11.0,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_parse_icy_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_icy_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer and two bstr arguments and the outside world, a new struct or NULL returned",
+    "preconditions": [
+      "the stream's `global` is what the port's handle names, and `log` is a pointer",
+      "each of the two texts is a `struct bstr` of its bytes; of an empty one only the length is asked, so `{NULL, 0}` is one",
+      "the headers are shorter than 1 MiB and the packet shorter than 512 KiB",
+      "every block's talloc parent is a block (`ParentsIn`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -294,13 +395,33 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL, in an allocation that ends with it",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstr_splitchar",
+      "Misc.Misc.Bstr_c.bstr_validate_utf8",
+      "Misc.Misc.Bstr_c.bstrcasecmp",
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1483331,
+        "seconds": 129.3,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "header_to_utf8",
@@ -342,27 +463,25 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2569849,
-        "seconds": 153.2,
+        "heartbeats": 2576291,
+        "seconds": 198.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_parse_content_disposition",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_content_disposition",
     "status": "generated",
-    "shape": "bstr and struct pointer and talloc parent arguments and the outside world, optional C string result",
+    "shape": "talloc parent, struct pointer and bstr arguments and the outside world, an allocated C string or NULL returned",
     "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "`value` (`struct bstr`) is a view of `s_value`: its start is an object pointer to live memory holding those bytes",
-      "`s_value` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
-      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
+      "the stream's `global` is what the port's handle names, and `log` is a pointer",
+      "the header is shorter than 512 KiB (its text can double in the conversion to UTF-8, and the C model refuses to allocate 64 MiB or more)",
+      "the `metadata-codepage` option that the world gives for the stream's `global` is shorter than 1 MiB",
+      "the caller's talloc context is not the stream's ring buffer, which the relation of the stream says has no child",
+      "every block's talloc parent is a block (`ParentsIn`)"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -376,7 +495,7 @@
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
       "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing",
-      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL, in an allocation that ends with it",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
@@ -390,19 +509,19 @@
       "Misc.Misc.Bstr_c.bstrchr",
       "Misc.Common.Common_c.mp_log2"
     ],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 40305,
-        "seconds": 5.0,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2474401,
+        "seconds": 196.7,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr0",
@@ -517,12 +636,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1072463,
-        "seconds": 74.8,
+        "heartbeats": 14689,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -585,11 +704,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14475,
-        "seconds": 3.0,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -672,11 +791,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 76781,
-        "seconds": 7.2,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape",
@@ -705,11 +824,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 77822,
-        "seconds": 7.3,
+        "seconds": 9.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_escape",
@@ -739,12 +858,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 267056,
-        "seconds": 36.7,
+        "heartbeats": 267500,
+        "seconds": 37.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "match_proto",
@@ -774,12 +893,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 318195,
-        "seconds": 25.9,
+        "heartbeats": 318313,
+        "seconds": 30.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_origin",
@@ -832,11 +951,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 51637,
-        "seconds": 5.7,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_resize_buffer",
@@ -866,12 +985,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 388147,
-        "seconds": 24.4,
+        "heartbeats": 388279,
+        "seconds": 32.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_create_instance",
@@ -993,11 +1112,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 10932,
-        "seconds": 3.0,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_more",
@@ -1031,11 +1150,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 321897,
-        "seconds": 23.4,
+        "seconds": 28.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_partial",
@@ -1069,11 +1188,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 42533,
-        "seconds": 5.2,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_char_fallback",
@@ -1106,11 +1225,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 29269,
-        "seconds": 4.2,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read",
@@ -1144,11 +1263,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 47876,
-        "seconds": 5.6,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_peek",
@@ -1182,11 +1301,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 12816,
-        "seconds": 4.3,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_peek",
@@ -1221,11 +1340,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 9295,
-        "seconds": 3.2,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_write_buffer",
@@ -1255,11 +1374,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 43677,
-        "seconds": 4.9,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_skip_read",
@@ -1292,11 +1411,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 51041,
-        "seconds": 5.9,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_drop_buffers",
@@ -1327,11 +1446,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 8676,
-        "seconds": 2.4,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_rebase_position",
@@ -1366,7 +1485,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_unbuffered",
@@ -1399,12 +1518,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 231201,
-        "seconds": 24.0,
+        "heartbeats": 231609,
+        "seconds": 27.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek",
@@ -1438,12 +1557,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 797151,
-        "seconds": 58.8,
+        "heartbeats": 797406,
+        "seconds": 68.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_skip",
@@ -1478,11 +1597,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 59614,
-        "seconds": 6.7,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_control",
@@ -1536,12 +1655,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1622251,
-        "seconds": 123.0,
+        "heartbeats": 1622250,
+        "seconds": 141.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "free_stream",
@@ -1581,11 +1700,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 59915,
-        "seconds": 5.5,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_skip_bom",
@@ -1620,12 +1739,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 129633,
-        "seconds": 22.4,
+        "heartbeats": 129910,
+        "seconds": 22.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_complete",
@@ -1662,11 +1781,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 188786,
-        "seconds": 16.7,
+        "seconds": 18.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_file",
@@ -1745,12 +1864,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 880651,
-        "seconds": 96.1,
+        "heartbeats": 881728,
+        "seconds": 99.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_print_proto_list",
@@ -1785,12 +1904,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 964806,
-        "seconds": 89.8,
+        "heartbeats": 965985,
+        "seconds": 109.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_has_proto",
@@ -1824,12 +1943,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 678666,
-        "seconds": 74.8,
+        "heartbeats": 679732,
+        "seconds": 83.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith0",
@@ -1943,19 +2062,33 @@
     "c": "apply_keystream",
     "file": "../.mpv/stream/stream_aes_ctr.c",
     "rust": "rmpv_stream.stream_aes_ctr.apply_keystream",
-    "status": "not generated: callees with neither a definition nor a contract (av_aes_crypt)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer, writable bytes and scalar arguments, no result, bytes given back",
+    "preconditions": [
+      "the struct's `aes` is the state that `av_aes_init` made of the port's key (`ciphers`), and its 16 bytes at `iv` are the port's",
+      "the first `len` bytes of the buffer are the port's, may be written, and are apart from the struct's 32 bytes",
+      "`len` is at most the length of the port's buffer"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_aes_crypt` (a function of the port, `contract_av_aes_crypt`, `Equiv.Host.aesCrypt`) called as `av_aes_crypt(a, dst, dst, count, NULL, 0)` with an `a` that `av_aes_init` left for the port's state (`ciphers`), and a buffer that starts with the port's `16 * count` bytes, leaves there the bytes the port's `av_aes_crypt` leaves in its buffer, and writes no other byte of the model's memory (the state at `a` is FFmpeg's own, outside it)"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 32322,
+        "seconds": 5.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -2012,11 +2145,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 13939,
-        "seconds": 4.0,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2054,12 +2187,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1781535,
-        "seconds": 141.9,
+        "heartbeats": 1781536,
+        "seconds": 155.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2099,31 +2232,49 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 61637,
-        "seconds": 5.8,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_url",
     "file": "../.mpv/stream/stream_aes_ctr.c",
     "rust": "rmpv_stream.stream_aes_ctr.parse_url",
-    "status": "not generated: callees with neither a definition nor a contract (av_aes_alloc)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "the `struct stream` is a talloc allocation on `stream_aes_ctr.c`'s backend, with its `priv` in a block of its own that is no static object; the `path` member and the 24 bytes of `priv` at `aes` and `iv` may be written",
+      "`path` and `url` hold the port's strings, the path's in another block than `priv`; the path is shorter than 1 MiB, the bound of every string that is copied here",
+      "every block's talloc parent is a block (`ParentsIn`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_aes_alloc` (no call of the port stands for it, `contract_av_aes_alloc`, `Equiv.Host.aesAlloc`) returns a pointer, not NULL (the model's allocations succeed), to a new state of FFmpeg's that holds no key yet (`blank`), is no block of the model's memory and reads back as itself from a member it is stored in, and writes no byte of that memory",
+      "`av_aes_init` (a function of the port, `contract_av_aes_init`, `Equiv.Host.aesInit`) called as `av_aes_init(a, key, key_bits, 0)` with an `a` that `av_aes_alloc` made (`blank`) and the port's bytes at `key`, returns a negative number where the port's `av_aes_init` gives no state; where it gives one, returns a number that is not negative, and `a` is then that state (`ciphers`); it writes no byte of the model's memory (the state at `a` is FFmpeg's own, outside it)",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2019759,
+        "seconds": 230.0,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2208,12 +2359,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249131,
-        "seconds": 17.3,
+        "heartbeats": 249656,
+        "seconds": 21.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2275,11 +2426,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 84962,
-        "seconds": 8.0,
+        "seconds": 8.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2306,11 +2457,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 95742,
-        "seconds": 8.5,
+        "seconds": 9.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2337,11 +2488,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 62046,
-        "seconds": 6.0,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_cb",
@@ -2401,11 +2552,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 82568,
-        "seconds": 8.1,
+        "seconds": 10.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2441,11 +2592,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 68361,
-        "seconds": 7.2,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2514,11 +2665,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 62012,
-        "seconds": 6.1,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "combine_origin",
@@ -2613,12 +2764,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249023,
-        "seconds": 16.5,
+        "heartbeats": 249568,
+        "seconds": 21.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2645,11 +2796,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1368311,
-        "seconds": 69.4,
+        "seconds": 86.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2684,12 +2835,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 449892,
-        "seconds": 32.5,
+        "heartbeats": 450003,
+        "seconds": 39.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -2719,11 +2870,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 41996,
-        "seconds": 4.5,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2750,11 +2901,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57175,
-        "seconds": 5.7,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2781,11 +2932,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 56543,
-        "seconds": 7.1,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_url_to_filename",
@@ -2820,12 +2971,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 750074,
-        "seconds": 49.5,
+        "heartbeats": 750337,
+        "seconds": 62.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_get_path",
@@ -2860,12 +3011,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 929795,
-        "seconds": 64.1,
+        "heartbeats": 930373,
+        "seconds": 80.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_stream_network",
@@ -2889,11 +3040,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 9588,
-        "seconds": 3.0,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -2957,19 +3108,34 @@
     "c": "write_buffer",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.write_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (avio_flush)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "a stream by the blocks it owns, read-only bytes and a scalar argument and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "the stream is the port's with what it wraps (`Tree`), and its `priv` is the `AVIOContext` that the port's handle names",
+      "the context is in no block of the stream's, and in none that holds what the stream only reads (`Outside`)",
+      "`len` is more than 0 and at most the length of the port's buffer, whose first `len` bytes the C buffer holds"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`avio_flush` (the outside world, `contract_avio_flush`, `Equiv.Host.avioFlush`) returns whenever the world's `avio_flush` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the context's own 208, and leaves in its member `error` (an `int` at byte 84) what the world's `avio_error` gives after the flush",
+      "`avio_write` (the outside world, `contract_avio_write`, `Equiv.Host.avioWrite`) for a `size` from 0 to the length of the port's buffer, given its first `size` bytes, returns whenever the world's `avio_write` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 113,
+        "seconds": 2.1,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "seek",
@@ -2996,11 +3162,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58734,
-        "seconds": 5.8,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3027,11 +3193,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 38985,
-        "seconds": 4.7,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "close_f",
@@ -3058,19 +3224,27 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 40971,
-        "seconds": 4.8,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "control",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.control",
-    "status": "not generated: callees with neither a definition nor a contract (av_opt_get)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer, a command and what its argument points to, and the outside world, scalar result, struct and argument given back",
+    "preconditions": [
+      "the stream at `s` is the port's, with its ring and its backend (`Tree`), and is on `stream_lavf.c`'s backend, its `priv` the `AVIOContext` that the port's handle names",
+      "its `global` is what the port's handle names",
+      "the context is in no block of the stream's, nor in one of the static objects and texts that the caller keeps (`Outside`)",
+      "the world's `avio_has_av_class` and `avio_has_read_seek` tell whether two members of the context are NULL, and `avio_protocol_name` gives the name that the calls through the pointers of the context's classes give (`ProtocolAt`)",
+      "the argument is what the command asks for (`ControlArgAt`)",
+      "each text the world has for an option is shorter than 512 KiB",
+      "every block's talloc parent is a block (`ParentsIn`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -3078,13 +3252,39 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFreeText`) given NULL or the start of a live allocation of the C library's, as `av_opt_get` returns, does what `free` does: ends that allocation, and writes no other byte",
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`av_opt_get` (the outside world, `contract_av_opt_get`, `Equiv.Host.avOptGet`) with `AV_OPT_SEARCH_CHILDREN`, for the context the pointer and the port's handle name (`names`): where the world's `av_opt_get` has a text for the name, returns 0 or more and leaves at the last argument the start of a new allocation that holds the text and a NUL; where it has none, returns a negative number; writes no other byte of the model's memory and allocates nothing else",
+      "`av_opt_set` (the outside world, `contract_av_opt_set`, `Equiv.Host.avOptSet`) with `AV_OPT_SEARCH_CHILDREN`, returns what the world's `av_opt_set` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory (the option is the protocol's own)",
+      "`avio_seek_time` (the outside world, `contract_avio_seek_time`, `Equiv.Host.avioSeekTime`) returns what the world's `avio_seek_time` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208",
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL, in an allocation that ends with it",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstr_splitchar",
+      "Misc.Misc.Bstr_c.bstr_validate_utf8",
+      "Misc.Misc.Bstr_c.bstrcasecmp",
+      "Misc.Misc.Bstr_c.bstrcmp",
+      "Misc.Common.Common_c.mp_log2",
+      "Misc.Common.Common_c.mp_round_next_power_of_2"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 406146,
+        "seconds": 43.2,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "interrupt_cb",
@@ -3111,19 +3311,27 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 19330,
-        "seconds": 3.0,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_setup_av_network_options",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.mp_setup_av_network_options",
-    "status": "not generated: callees with neither a definition nor a contract (av_dict_set)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "pointer to a dictionary, a C string or NULL and two pointers the outside world keeps, no result, dictionary given back",
+    "preconditions": [
+      "the pointer to the dictionary is 8 writable bytes that hold what stands for the port's entries (`DictAt`), in no static object",
+      "the target's format is NULL where the port has none, or a C string in another block than the pointer to the dictionary",
+      "`global` is what the port's handle names, in another block, and starts with a pointer",
+      "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
+      "the header lines and the referrer are less than 64 MiB in all",
+      "every block's talloc parent is a block (`ParentsIn`)",
+      "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's own and has no theorem yet"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -3133,13 +3341,32 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_dict_set` (FFmpeg's libavutil, `contract_av_dict_set`, `Equiv.Contract.avDictSet`) given an `AVDictionary *` that stands for the port's entries (`dicts`), a key and a value that are C strings, and no flags, writes no byte of the model's memory but that pointer, which stands afterwards for what the port's `av_dict_set` makes of the entries: an entry whose key is the same but for the case of `A` to `Z` goes, and the new one is the last",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configStream`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.configAccessReferences`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `access_references` (a `bool` at byte 72)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_network_opts`, `Equiv.Host.configNetwork`) for `mp_network_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's network options (`NetOptsAt`: each at its byte, a `double` as its bits, a text as a C string or NULL, the header lines as an array that ends in NULL), whose texts are in new allocations",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_lavf_avopts`, `Equiv.Host.configAvopts`) for `stream_lavf_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `avopts` (a `char **` at byte 0) is NULL or an array of the world's strings, an even number of them, that ends in NULL",
+      "`mp_get_user_path` (the outside world, `contract_mp_get_user_path`, `Equiv.Host.userPath`) for a path that is a C string and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's path and a NUL",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`snprintf` (libc, `contract_snprintf`, `Equiv.Contract.snprintfLld`) given `%lld`, a `long long` and at least 21 writable bytes, writes no other byte, and leaves there the digits the port's `conv_lld` makes of the number, and a NUL",
+      "`ta_talloc_asprintf_append` (mpv's `ta/`, `contract_ta_talloc_asprintf_append`, `Equiv.Contract.taAppend`) given a talloc string that holds just its bytes and a NUL and has no child, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none of them in the string, which spell a text that is not empty, moves the string to one new allocation with the same parent and destructor that holds just the string's bytes, the text and a NUL, returns its start and writes nothing else, for less than 64 MiB in all",
+      "`ta_talloc_asprintf_append_buffer` (mpv's `ta/`, `contract_ta_talloc_asprintf_append_buffer`, `Equiv.Contract.taAppend`) given a talloc string that holds just its bytes and a NUL and has no child, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none of them in the string, which spell a text that is not empty, moves the string to one new allocation with the same parent and destructor that holds just the string's bytes, the text and a NUL, returns its start and writes nothing else, for less than 64 MiB in all"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 328738,
+        "seconds": 49.5,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "get_safe_protocols",
@@ -3170,12 +3397,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 195477,
-        "seconds": 15.4,
+        "heartbeats": 195507,
+        "seconds": 20.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_unsafe_protocols",
@@ -3206,12 +3433,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 538588,
-        "seconds": 76.5,
+        "heartbeats": 539348,
+        "seconds": 71.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "normalize_url",
@@ -3244,20 +3471,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 877599,
-        "seconds": 102.4,
+        "heartbeats": 878272,
+        "seconds": 98.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.open_f",
-    "status": "not generated: callees with neither a definition nor a contract (av_dict_free)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "the stream just made and the outside world, scalar result, struct filled",
+    "preconditions": [
+      "the stream is one `stream_create_instance` has just made (`Newborn`): an allocation of its own whose members are the port's, with no backend and no ring",
+      "its `info` is a `struct stream_info` whose `stream_origin` is the port's",
+      "the URL has no NUL in it, and with 8 bytes more is shorter than 1 MiB",
+      "NULL stands for a dictionary without entries (`dicts`)",
+      "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
+      "the header lines and the referrer are less than 64 MiB in all",
+      "what the world says of a context stays while mpv logs and asks for options (`AvioAnswers`)",
+      "each text the world has for an option has no NUL and is shorter than 1 MiB",
+      "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's own and has no theorem yet"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -3267,21 +3504,55 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_dict_free` (FFmpeg's libavutil, `contract_av_dict_free`, `Equiv.Contract.avDictFree`) given an `AVDictionary *` that stands for a dictionary (`dicts`), sets it to NULL and writes nothing else",
+      "`av_dict_get` (FFmpeg's libavutil, `contract_av_dict_get`, `Equiv.Contract.avDictGet`) given an `AVDictionary` that stands for the port's entries (`dicts`), the key \"\" and `AV_DICT_IGNORE_SUFFIX`, returns the first entry for NULL and the next for an entry (`ents`), whose key and value are the port's texts, and NULL after the last; writes no block, and what it points to that the model did not hold is the world's",
+      "`av_dict_set` (FFmpeg's libavutil, `contract_av_dict_set`, `Equiv.Contract.avDictSet`) given an `AVDictionary *` that stands for the port's entries (`dicts`), a key and a value that are C strings, and no flags, writes no byte of the model's memory but that pointer, which stands afterwards for what the port's `av_dict_set` makes of the entries: an entry whose key is the same but for the case of `A` to `Z` goes, and the new one is the last",
+      "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFreeText`) given NULL or the start of a live allocation of the C library's, as `av_opt_get` returns, does what `free` does: ends that allocation, and writes no other byte",
+      "`av_opt_get` (the outside world, `contract_av_opt_get`, `Equiv.Host.avOptGet`) with `AV_OPT_SEARCH_CHILDREN`, for the context the pointer and the port's handle name (`names`): where the world's `av_opt_get` has a text for the name, returns 0 or more and leaves at the last argument the start of a new allocation that holds the text and a NUL; where it has none, returns a negative number; writes no other byte of the model's memory and allocates nothing else",
+      "`avio_open2` (the outside world, `contract_avio_open2`, `Equiv.Host.avioOpen2`) for a URL, a dictionary that stands for the port's options (`dicts`) and an `AVIOInterruptCB` of `interrupt_cb` and the stream whose `cancel` is the port's, returns what the world's `avio_open2` returns; where the world opens a context, leaves at the first argument a pointer to one that the port's handle names (`names`), in a block the model did not hold before, whose `av_class` and `seekable` are what the world says of it (`Live`); the options left are the port's; writes no other byte of the model's memory",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configStream`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.configAccessReferences`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `access_references` (a `bool` at byte 72)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_network_opts`, `Equiv.Host.configNetwork`) for `mp_network_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's network options (`NetOptsAt`: each at its byte, a `double` as its bits, a text as a C string or NULL, the header lines as an array that ends in NULL), whose texts are in new allocations",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_lavf_avopts`, `Equiv.Host.configAvopts`) for `stream_lavf_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `avopts` (a `char **` at byte 0) is NULL or an array of the world's strings, an even number of them, that ends in NULL",
+      "`mp_get_user_path` (the outside world, `contract_mp_get_user_path`, `Equiv.Host.userPath`) for a path that is a C string and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's path and a NUL",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`snprintf` (libc, `contract_snprintf`, `Equiv.Contract.snprintfLld`) given `%lld`, a `long long` and at least 21 writable bytes, writes no other byte, and leaves there the digits the port's `conv_lld` makes of the number, and a NUL",
+      "`ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL",
+      "`ta_talloc_asprintf_append` (mpv's `ta/`, `contract_ta_talloc_asprintf_append`, `Equiv.Contract.taAppend`) given a talloc string that holds just its bytes and a NUL and has no child, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none of them in the string, which spell a text that is not empty, moves the string to one new allocation with the same parent and destructor that holds just the string's bytes, the text and a NUL, returns its start and writes nothing else, for less than 64 MiB in all",
+      "`ta_talloc_asprintf_append_buffer` (mpv's `ta/`, `contract_ta_talloc_asprintf_append_buffer`, `Equiv.Contract.taAppend`) given a talloc string that holds just its bytes and a NUL and has no child, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take, none of them in the string, which spell a text that is not empty, moves the string to one new allocation with the same parent and destructor that holds just the string's bytes, the text and a NUL, returns its start and writes nothing else, for less than 64 MiB in all"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_eatstart",
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstrcmp"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 177992,
+        "seconds": 20.0,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "read_icy",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.read_icy",
-    "status": "not generated: callees with neither a definition nor a contract (av_opt_get)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer and the outside world, a new struct or NULL returned, struct given back",
+    "preconditions": [
+      "the stream's `priv` is the `AVIOContext` that the port's handle names, `global` is what the port's handle names, and `log` is a pointer",
+      "the world's `avio_has_av_class` tells whether the context's first member is NULL",
+      "each text the world has for an option is shorter than 512 KiB",
+      "every block's talloc parent is a block (`ParentsIn`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -3289,13 +3560,37 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
+    "contracts": [
+      "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFreeText`) given NULL or the start of a live allocation of the C library's, as `av_opt_get` returns, does what `free` does: ends that allocation, and writes no other byte",
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`av_opt_get` (the outside world, `contract_av_opt_get`, `Equiv.Host.avOptGet`) with `AV_OPT_SEARCH_CHILDREN`, for the context the pointer and the port's handle name (`names`): where the world's `av_opt_get` has a text for the name, returns 0 or more and leaves at the last argument the start of a new allocation that holds the text and a NUL; where it has none, returns a negative number; writes no other byte of the model's memory and allocates nothing else",
+      "`av_opt_set` (the outside world, `contract_av_opt_set`, `Equiv.Host.avOptSet`) with `AV_OPT_SEARCH_CHILDREN`, returns what the world's `av_opt_set` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory (the option is the protocol's own)",
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_meta_cp`, `Equiv.Host.configMetaCp`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte 152) points to the world's bytes and a NUL, in an allocation that ends with it",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstr_splitchar",
+      "Misc.Misc.Bstr_c.bstr_validate_utf8",
+      "Misc.Misc.Bstr_c.bstrcasecmp",
+      "Misc.Misc.Bstr_c.bstrcmp",
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 173060,
+        "seconds": 23.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_equals0",
@@ -3414,11 +3709,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 998085,
-        "seconds": 68.3,
+        "seconds": 70.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_memory_open",
@@ -3471,11 +3766,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 51633,
-        "seconds": 5.1,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mf_stream_open",
@@ -3500,12 +3795,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 248762,
-        "seconds": 16.3,
+        "heartbeats": 249301,
+        "seconds": 20.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_mpv",
@@ -3530,12 +3825,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249026,
-        "seconds": 16.0,
+        "heartbeats": 249591,
+        "seconds": 21.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_s",
@@ -3600,11 +3895,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 68637,
-        "seconds": 8.0,
+        "seconds": 8.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3640,11 +3935,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 20900,
-        "seconds": 4.6,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3681,12 +3976,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 2132766,
-        "seconds": 163.9,
+        "heartbeats": 2132767,
+        "seconds": 193.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3726,11 +4021,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 61640,
-        "seconds": 5.8,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_slice_range",
@@ -3767,11 +4062,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 294329,
-        "seconds": 25.9,
+        "seconds": 31.0,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -3842,6 +4137,8 @@
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configStream`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)",
       "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.configAccessReferences`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `access_references` (a `bool` at byte 72)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_network_opts`, `Equiv.Host.configNetwork`) for `mp_network_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's network options (`NetOptsAt`: each at its byte, a `double` as its bits, a text as a C string or NULL, the header lines as an array that ends in NULL), whose texts are in new allocations",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_lavf_avopts`, `Equiv.Host.configAvopts`) for `stream_lavf_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` whose `avopts` (a `char **` at byte 0) is NULL or an array of the world's strings, an even number of them, that ends in NULL",
       "`mp_log_new` (the outside world, `contract_mp_log_new`, `Equiv.Host.logNew`) returns whenever the world's `mp_log_new` returns, given the bytes of the name, and writes no byte of the model's memory; the C logger and the port's are not related",
       "`mp_msg_set_max_level` (the outside world, `contract_mp_msg_set_max_level`, `Equiv.Host.msgSetMaxLevel`) returns whenever the world's `mp_msg_set_max_level` returns, given the same level, and writes no byte of the model's memory; the C logger and the port's are not related",
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
@@ -3886,8 +4183,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 61655,
-        "seconds": 8.1,
+        "heartbeats": 61708,
+        "seconds": 9.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -4014,11 +4311,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1271617,
-        "seconds": 59.7,
+        "seconds": 80.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -4056,11 +4353,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 482730,
-        "seconds": 29.6,
+        "seconds": 34.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_is_url",
@@ -4086,12 +4383,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 117130,
-        "seconds": 10.4,
+        "heartbeats": 117259,
+        "seconds": 11.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -4122,12 +4419,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 613915,
-        "seconds": 40.6,
+        "heartbeats": 614197,
+        "seconds": 48.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find0",
@@ -4410,12 +4707,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 571433,
-        "seconds": 44.5,
+        "heartbeats": 571583,
+        "seconds": 52.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_parse_utf8_code_length",
@@ -4539,12 +4836,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2098196,
-        "seconds": 111.0,
+        "heartbeats": 2098289,
+        "seconds": 140.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "resize_append",
@@ -4577,11 +4874,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 430746,
-        "seconds": 22.8,
+        "seconds": 31.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend",
@@ -4615,12 +4912,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1894463,
-        "seconds": 88.4,
+        "heartbeats": 1894464,
+        "seconds": 123.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -4720,12 +5017,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 876321,
-        "seconds": 52.0,
+        "heartbeats": 876313,
+        "seconds": 65.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -4813,12 +5110,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 87308,
-        "seconds": 11.1,
+        "heartbeats": 87482,
+        "seconds": 12.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
@@ -4844,12 +5141,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 198733,
-        "seconds": 18.5,
+        "heartbeats": 199119,
+        "seconds": 23.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_guess",
@@ -4882,12 +5179,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 453818,
-        "seconds": 47.4,
+        "heartbeats": 454531,
+        "seconds": 54.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_iconv_to_utf8",
@@ -4921,12 +5218,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2104051,
-        "seconds": 103.0,
+        "heartbeats": 2104097,
+        "seconds": 145.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_append_utf8_bstr",
@@ -4959,8 +5256,108 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2014044,
-        "seconds": 96.0,
+        "heartbeats": 2014045,
+        "seconds": 148.7,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_tags_set_bstr",
+    "file": "../.mpv/common/tags.c",
+    "rust": "rmpv_stream.tags.mp_tags_set_bstr",
+    "status": "generated",
+    "shape": "struct pointer and two bstr arguments, no result, struct given back",
+    "preconditions": [
+      "the struct is a talloc allocation of its own whose `keys` and `values` are NULL or talloc arrays with room for `num_keys` pointers, each to a C string in a talloc allocation of its own, and none of these has a destructor, another live allocation under it but the struct, or is a static object (`Tags.Holds`)",
+      "the key's and the value's bytes lie in none of these allocations and are shorter than 1 MiB, and the map has fewer than 2^20 entries",
+      "every block's talloc parent is a block (`ParentsIn`)"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstrcasecmp"
+    ],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 44167,
+        "seconds": 6.1,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_set_avdict",
+    "file": "../.mpv/common/av_common.c",
+    "rust": "rmpv_stream.av_common.mp_set_avdict",
+    "status": "generated",
+    "shape": "pointer to a dictionary and an array of strings, no result, dictionary given back",
+    "preconditions": [
+      "the pointer to the dictionary is 8 writable bytes that hold what stands for the port's entries (`DictAt`)",
+      "the array is NULL and the port's list is empty, or it holds a pointer to each of the port's strings and then NULL; the array and the strings are in other blocks than the pointer to the dictionary",
+      "the list has an even number of strings, each without a NUL"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`av_dict_set` (FFmpeg's libavutil, `contract_av_dict_set`, `Equiv.Contract.avDictSet`) given an `AVDictionary *` that stands for the port's entries (`dicts`), a key and a value that are C strings, and no flags, writes no byte of the model's memory but that pointer, which stands afterwards for what the port's `av_dict_set` makes of the entries: an entry whose key is the same but for the case of `A` to `Z` goes, and the new one is the last"
+    ],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 4118,
+        "seconds": 2.7,
+        "result": "proved"
+      }
+    ],
+    "cached": true
+  },
+  {
+    "c": "mp_avdict_print_unset",
+    "file": "../.mpv/common/av_common.c",
+    "rust": "rmpv_stream.av_common.mp_avdict_print_unset",
+    "status": "generated",
+    "shape": "pointer the outside world keeps, a level and a dictionary, no result",
+    "preconditions": [
+      "the dictionary stands for the port's entries (`dicts`)"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`av_dict_get` (FFmpeg's libavutil, `contract_av_dict_get`, `Equiv.Contract.avDictGet`) given an `AVDictionary` that stands for the port's entries (`dicts`), the key \"\" and `AV_DICT_IGNORE_SUFFIX`, returns the first entry for NULL and the next for an entry (`ents`), whose key and value are the port's texts, and NULL after the last; writes no block, and what it points to that the model did not hold is the world's",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 33529,
+        "seconds": 6.4,
         "result": "proved"
       }
     ],
