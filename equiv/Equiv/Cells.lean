@@ -1,5 +1,7 @@
 import Equiv.Offsets
 import Equiv.Freed
+import Equiv.Bits
+import Equiv.Locals
 
 /-!
 # The members of a struct, one fact for each
@@ -141,5 +143,70 @@ theorem objS.put {par : Option Nat} {n : Nat} {cs : List Cell} {blk : Block} (h 
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
   exact ⟨h1, h2, h3, (size_write _ _ _).trans h4, h5, h6, h7,
     h8.put hj hc ha (by rw [h4]; exact hn) his⟩
+
+/-! ## From the facts of a struct's members, and back -/
+
+section
+variable {M : Mem} {b : Nat} {blk : Block}
+
+/-- A member's fact, as one of the bytes of the block. -/
+theorem valC_of_field {α : Type} [CVal α] {o : Nat} {x : α} (hb : M.blocks[b]? = some blk)
+    (h : FieldIs M (.obj b 0) o α x) :
+    (valC o x).is (blk.data.extract (valC o x).off ((valC o x).off + (valC o x).size)) := by
+  have h1 := ((fieldIs_obj_iff M b 0 o x).mp h).2
+  rw [run_load_if] at h1
+  split at h1
+  · have hbytes : bytesAt M b (0 + (o : Int)) (CVal.size α) = blk.data.extract o (o + CVal.size α) := by
+      unfold bytesAt blockOf
+      rw [hb]
+      simp
+    rw [hbytes] at h1
+    show CVal.decode (blk.data.extract o (o + CVal.size α)) = .ok x
+    split at h1
+    · rename_i v hv
+      simp only [Except.ok.injEq, Prod.mk.injEq] at h1
+      rw [hv, h1.1]
+    · cases h1
+  · cases h1
+
+/-- The byte bit-fields are in. -/
+theorem bitsC_of_bits {o s n : Nat} (hs : s < 8) (hb : M.blocks[b]? = some blk)
+    (h : BitsAre M (.obj b 0) o s 1 n) :
+    ∃ y, (bitsC o y).is (blk.data.extract o (o + 1)) := by
+  obtain ⟨q, hq, hl⟩ := h
+  rw [run_add_if] at hq
+  split at hq
+  · simp only [Except.ok.injEq, Prod.mk.injEq] at hq
+    obtain ⟨rfl, -⟩ := hq
+    obtain ⟨y, hy⟩ := byteDef_of_loadBits (by unfold Mem.bitBytes; omega) hl
+    refine ⟨y, ?_⟩
+    unfold bytesAt blockOf at hy
+    rw [hb] at hy
+    simpa [bitsC] using hy
+  · cases hq
+
+theorem objS.bits_iff {par : Option Nat} {n : Nat} {cs : List Cell} (hb : M.blocks[b]? = some blk)
+    (h : objS par n cs blk) {j o : Nat} {y : UInt8} (hj : cs[j]? = some (bitsC o y))
+    (h1 : o + 1 ≤ n) {s k : Nat} (hs : s < 8) :
+    BitsAre M (.obj b 0) o s 1 k ↔ (y.toNat >>> s) % 2 = k := by
+  have hy : bytesAt M b o 1 = #[.byte y] := by
+    have := h.2.2.2.2.2.2.2.get hj
+    unfold bytesAt blockOf
+    rw [hb]
+    simpa [bitsC] using this
+  have hrun : (Mem.loadBits (.obj b o) s 1).run M = .ok ((y.toNat >>> s) % 2, M) := by
+    rw [run_loadBits_one M b o s 1 (by unfold Mem.bitBytes; omega) _ hy
+      (h.access hb (by omega) (by exact_mod_cast h1) (.inl (Nat.le_refl 1)))]
+    rfl
+  constructor
+  · rintro ⟨q, hq, hl⟩
+    rw [h.add hb (by omega) (by omega)] at hq
+    cases hq
+    rw [hrun] at hl
+    exact congrArg Prod.fst (Except.ok.inj hl)
+  · rintro rfl
+    exact ⟨_, h.add hb (by omega) (by omega), hrun⟩
+
+end
 
 end Equiv

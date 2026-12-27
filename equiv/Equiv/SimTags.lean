@@ -377,6 +377,17 @@ variable {v : tags.MpTags} {key value : Slice Aeneas.Std.U8} {n : Usize}
 /-- The value put in the place of key `n`. -/
 def setAt (v : tags.MpTags) (n : Usize) (x : Str) : tags.MpTags := { v with values := v.values.set n x }
 
+/-- `&mut v[n]` of the port, below the vector's length: the element, and the
+vector with another in its place. -/
+theorem vec_index_mut {V : Type} (v : Aeneas.Std.alloc.vec.Vec V) (n : Aeneas.Std.Usize)
+    (h : n.val < v.val.length) :
+    Aeneas.Std.alloc.vec.Vec.index_mut (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice V) v n =
+      .ok (v.val[n.val], v.set n) := by
+  rw [Aeneas.Std.alloc.vec.Vec.index_mut_slice_index]
+  unfold Aeneas.Std.alloc.vec.Vec.index_mut_usize Aeneas.Std.alloc.vec.Vec.index_usize
+  rw [Aeneas.Std.alloc.vec.Vec.getElem?_Nat_eq, List.getElem?_eq_getElem h]
+  exact result_bind_ok _ _
+
 /-- A round of the port's loop: the key at `n` compared. -/
 theorem loop_round (hn : n.val < v.keys.val.length) (hv : v.values.val.length = v.keys.val.length)
     (hs : v.keys.val.length < allocBound) :
