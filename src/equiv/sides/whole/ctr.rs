@@ -32,12 +32,12 @@ pub(super) const APPLY: Whole = Whole {
     preconditions: &[
         "the struct's `aes` is the state that `av_aes_init` made of the port's key (`ciphers`), and \
          its 16 bytes at `iv` are the port's",
-        "the buffer holds the port's bytes, may be written, and is apart from the struct's 32 \
-         bytes",
+        "the first `len` bytes of the buffer are the port's, may be written, and are apart from \
+         the struct's 32 bytes",
         "`len` is at most the length of the port's buffer",
     ],
-    statement: "(ciphers : Achates.Ptr → @RR@.aes.AvAes → Prop) (m : Achates.Mem) (@P0@ : Achates.Ptr) (v_p : @RR@.stream_aes_ctr.Priv) (a : Achates.Ptr) (key : @RR@.aes.AvAes) (h_p_aes : v_p.aes = some key) (h_a : Equiv.FieldIs m @P0@ 8 Achates.Ptr a) (h_key : ciphers a key) (iv : Achates.Ptr) (h_iv_at : (Achates.Ptr.add @P0@ 1 16).run m = .ok (iv, m)) (h_iv : Equiv.Region m iv v_p.iv.val) (@P1@ : Achates.U64) (@P2@ : Achates.Ptr) (s_data : Aeneas.Std.Slice Aeneas.Std.U8) (h_data : Equiv.Region m @P2@ s_data.val) (h_data_rw : Equiv.Host.Writable m @P2@ s_data.length 1) (h_data_apart : Equiv.ApartAt @P0@ 32 @P2@ s_data.length) (@P3@ : Achates.I32) (h_len : Achates.SInt.toInt @P3@ ≤ (s_data.length : Int)) :
-    Equiv.Equal (fun _ m' y => Equiv.UnchangedIn m m' [(@P2@, s_data.length)] ∧ y.length = s_data.length ∧ Equiv.Region m' @P2@ y.val)
+    statement: "(ciphers : Achates.Ptr → @RR@.aes.AvAes → Prop) (m : Achates.Mem) (@P0@ : Achates.Ptr) (v_p : @RR@.stream_aes_ctr.Priv) (a : Achates.Ptr) (key : @RR@.aes.AvAes) (h_p_aes : v_p.aes = some key) (h_a : Equiv.FieldIs m @P0@ 8 Achates.Ptr a) (h_key : ciphers a key) (iv : Achates.Ptr) (h_iv_at : (Achates.Ptr.add @P0@ 1 16).run m = .ok (iv, m)) (h_iv : Equiv.Region m iv v_p.iv.val) (@P1@ : Achates.U64) (@P2@ : Achates.Ptr) (s_data : Aeneas.Std.Slice Aeneas.Std.U8) (@P3@ : Achates.I32) (h_data : Equiv.Region m @P2@ (s_data.val.take (Achates.SInt.toInt @P3@).toNat)) (h_data_rw : Equiv.Host.Writable m @P2@ (Achates.SInt.toInt @P3@).toNat 1) (h_data_apart : Equiv.ApartAt @P0@ 32 @P2@ (Achates.SInt.toInt @P3@).toNat) (h_len : Achates.SInt.toInt @P3@ ≤ (s_data.length : Int)) :
+    Equiv.Equal (fun _ m' y => Equiv.UnchangedIn m m' [(@P2@, (Achates.SInt.toInt @P3@).toNat)] ∧ y.length = s_data.length ∧ Equiv.Region m' @P2@ (y.val.take (Achates.SInt.toInt @P3@).toNat) ∧ y.val.drop (Achates.SInt.toInt @P3@).toNat = s_data.val.drop (Achates.SInt.toInt @P3@).toNat)
       (fun fuel => @C@ fuel @P0@ @P1@ @P2@ @P3@) m
       (@R@ v_p (Equiv.u64 @P1@) s_data (Equiv.i32 @P3@))",
     tactic: include_str!("ctr_proof.txt"),

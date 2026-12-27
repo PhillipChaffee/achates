@@ -460,8 +460,9 @@ theorem ctr_offset (pos : BitVec 64) :
 
 /-- What holds at the head of the loop over the blocks of the local: where
 the C side's pointer is in the port's buffer, and that what is left is in
-it. -/
-structure CtrInv (m1 : Mem) (k b : Nat) (o : Int) (L : Nat) (dv : Ptr) (lv : I32)
+its first `L` bytes, the only ones the C buffer is known to hold. The
+others are those of `d0`, the port's buffer at the start. -/
+structure CtrInv (m1 : Mem) (k b : Nat) (o : Int) (L : Nat) (d0 : List Aeneas.Std.U8) (dv : Ptr) (lv : I32)
     (off : I32) (M : Mem) (data : Aeneas.Std.Slice Aeneas.Std.U8)
     (ks : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (at' : Aeneas.Std.Usize) : Prop where
   ptr : dv = .obj b (o + at'.val)
@@ -470,9 +471,10 @@ structure CtrInv (m1 : Mem) (k b : Nat) (o : Int) (L : Nat) (dv : Ptr) (lv : I32
   off0 : 0 ≤ SInt.toInt off
   off1 : SInt.toInt off < 16
   ks : ks.slice.length = 4096
-  len : data.length = L
+  len : data.length = d0.length
   mem : UnchangedIn m1 M [(.obj k 0, 4096), (.obj b o, L)]
-  bytes : Region M (.obj b o) data.val
+  bytes : Region M (.obj b o) (data.val.take L)
+  rest : data.val.drop L = d0.drop L
 
 
 /-! ## The two loops of a round -/
@@ -675,9 +677,9 @@ theorem encode_xor (x y : Aeneas.Std.U8) :
     show BitVec.ofNat 8 ((x.bv ^^^ y.bv).toNat >>> 0) = x.bv ^^^ y.bv
     rw [Nat.shiftRight_zero, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
-/-- The local xored into the caller's buffer, `n` bytes of it from byte
-`off`. -/
-theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas.Std.Usize}
+/-- The local xored into the first `L` bytes of the caller's buffer, `n`
+bytes of it from byte `off`. -/
+theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K L : Nat} {at' : Aeneas.Std.Usize}
     {loop : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Usize → Aeneas.Std.Slice Aeneas.Std.U8 →
       Aeneas.Std.I32 → Aeneas.Std.I32 → Aeneas.Std.I32 → Aeneas.Std.Result (Aeneas.Std.Slice Aeneas.Std.U8)}
     (h_loop : ∀ d at' ks off n i, loop d at' ks off n i =
@@ -694,13 +696,14 @@ theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas
         loop s at' ks off n i8
       else .ok d)
     {d ks : Aeneas.Std.Slice Aeneas.Std.U8} (h_b : b ≠ kb)
-    (h_ks : Region M (.obj kb 0) (ks.val.take K)) (h_d : Region M (.obj b o) d.val)
-    (h_rw : AccessOk M b o d.length 1 true) (h_off : 0 ≤ SInt.toInt off)
+    (h_ks : Region M (.obj kb 0) (ks.val.take K)) (h_d : Region M (.obj b o) (d.val.take L))
+    (h_L : L ≤ d.length) (h_rw : AccessOk M b o L 1 true) (h_off : 0 ≤ SInt.toInt off)
     (h_K : SInt.toInt off + SInt.toInt n ≤ K) (h_Kl : K ≤ ks.length) (h_n0 : 0 ≤ SInt.toInt n)
-    (h_n : at'.val + SInt.toInt n ≤ d.length)
+    (h_n : at'.val + SInt.toInt n ≤ L)
     {k : Nat → I32 → Achates.M α} {rk : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result γ}
     (hk : ∀ i M' (y : Aeneas.Std.Slice Aeneas.Std.U8), y.length = d.length →
-      UnchangedIn M M' [(.obj b o, d.length)] → Region M' (.obj b o) y.val →
+      UnchangedIn M M' [(.obj b o, L)] → Region M' (.obj b o) (y.val.take L) →
+      y.val.drop L = d.val.drop L →
       Sim P (fun f => k f i) M' (rk y)) :
     Sim P (fun f => (forIn (Fuel.mk f) (0 : I32) fun _ i =>
         if (!decide (i < n)) = true then pure (ForInStep.done i) else do
@@ -719,17 +722,18 @@ theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas
       loop s.1 at' ks (Equiv.i32 off) (Equiv.i32 n) (Equiv.i32 s.2))
     (s := (d, (0 : I32)))
     (fun i M' s => i = s.2 ∧ s.1.length = d.length ∧ 0 ≤ SInt.toInt i ∧ SInt.toInt i ≤ SInt.toInt n ∧
-      UnchangedIn M M' [(.obj b o, d.length)] ∧ Region M' (.obj b o) s.1.val)
+      UnchangedIn M M' [(.obj b o, L)] ∧ Region M' (.obj b o) (s.1.val.take L) ∧
+      s.1.val.drop L = d.val.drop L)
     (fun s => (SInt.toInt n - SInt.toInt s.2).toNat)
-    (fun _ M' y => y.length = d.length ∧ UnchangedIn M M' [(.obj b o, d.length)] ∧
-      Region M' (.obj b o) y.val)
-    ⟨rfl, rfl, le_refl _, h_n0, unchangedIn_refl _ _, h_d⟩ ?_
-    fun i M' y _ h => hk i M' y h.1 h.2.1 h.2.2
-  rintro i M' ⟨d', _⟩ ⟨rfl, h_len, h_i0, h_in, h_u, h_reg⟩
+    (fun _ M' y => y.length = d.length ∧ UnchangedIn M M' [(.obj b o, L)] ∧
+      Region M' (.obj b o) (y.val.take L) ∧ y.val.drop L = d.val.drop L)
+    ⟨rfl, rfl, le_refl _, h_n0, unchangedIn_refl _ _, h_d, rfl⟩ ?_
+    fun i M' y _ h => hk i M' y h.1 h.2.1 h.2.2.1 h.2.2.2
+  rintro i M' ⟨d', _⟩ ⟨rfl, h_len, h_i0, h_in, h_u, h_reg, h_rest⟩
   simp only at *
   rw [h_loop]
   refine Sim.ite_flip (i32_not_lt_test i n) (fun _ hq => ?_) (fun _ hq => ?_)
-  · exact Sim.leaf ⟨d', rfl, h_len, h_u, h_reg⟩
+  · exact Sim.leaf ⟨d', rfl, h_len, h_u, h_reg, h_rest⟩
   replace hq : SInt.toInt i < SInt.toInt n := hq
   replace h_ks : Region M' (.obj kb 0) (ks.val.take K) := region_past h_u (fun r hr => by
     rw [List.mem_singleton.mp hr]
@@ -742,6 +746,7 @@ theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas
     (b := Aeneas.Std.IScalar.hcast .Usize (Equiv.i32 i)) (by rw [h_len, h_ix]; omega)
   rw [h_ix] at hjv
   have h_dl : d'.val.length = d.length := h_len
+  have h_Ll : (d'.val.take L).length = L := by rw [List.length_take]; omega
   have h_kl : (ks.val.take K).length = K := by
     have : ks.val.length = ks.length := rfl
     rw [List.length_take]; omega
@@ -761,8 +766,9 @@ theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas
   have h_tl : (SInt.toInt t3).toNat < ks.val.length := by
     have : ks.val.length = ks.length := rfl
     omega
-  have h_x : ∀ h, d'.val[(o + (at'.val : Int) + (iN : Int) - o).toNat]'h = d'.val[j.val] := by
+  have h_x : ∀ h, (d'.val.take L)[(o + (at'.val : Int) + (iN : Int) - o).toNat]'h = d'.val[j.val] := by
     intro h
+    rw [List.getElem_take]
     congr 1
     omega
   have h_y : ∀ h, (ks.val.take K)[(0 + SInt.toInt t3 - 0).toNat]'h = ks.val[(SInt.toInt t3).toNat] := by
@@ -796,7 +802,7 @@ theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas
   refine Sim.lift sadd_undef fun t6 ht6 => ?_
   have h_next := (sadd_int ht6).1
   replace h_next : SInt.toInt t6 = SInt.toInt i + 1 := h_next
-  refine Sim.leaf (Round.yield (d'.set j (x ^^^ y), t6) ?_ ⟨rfl, by simpa using h_len, ?_, ?_, ?_, ?_⟩ ?_)
+  refine Sim.leaf (Round.yield (d'.set j (x ^^^ y), t6) ?_ ⟨rfl, by simpa using h_len, ?_, ?_, ?_, ?_, ?_⟩ ?_)
   · simp only [show (1#i32 : Aeneas.Std.I32) = Equiv.i32 (1 : I32) from rfl, i32_add ht3, i32_add ht6,
       Aeneas.Std.lift, Aeneas.Std.bind_ok, result_bind_ok, h_i3, hj, h_i6, h_upd]
   · omega
@@ -805,21 +811,26 @@ theorem Sim.ctr_xor {kb b : Nat} {o : Int} {n off : I32} {K : Nat} {at' : Aeneas
       show _ + ((1 : Nat) : Int) ≤ _
       omega)
   · have := region_wr_in (ds := [x ^^^ y]) j.val h_reg (o := o + at'.val + iN) (by omega) (by simp; omega)
-    rw [setSlice_one _ _ _ h_jl] at this
-    show Region _ _ (d'.set j (x ^^^ y)).val
-    rw [Aeneas.Std.Slice.set_val_eq]
+    rw [setSlice_one _ _ _ (by omega)] at this
+    show Region _ _ ((d'.set j (x ^^^ y)).val.take L)
+    rw [Aeneas.Std.Slice.set_val_eq, List.take_set]
     exact this
+  · show (d'.set j (x ^^^ y)).val.drop L = _
+    rw [Aeneas.Std.Slice.set_val_eq, List.drop_set_of_lt (by omega)]
+    exact h_rest
   · simp only
     omega
 
 /-- The end of a round: where the next one starts, on both sides. -/
-theorem ctr_next {b : Nat} {o : Int} {n : I32} {at' : Aeneas.Std.Usize} {d : Aeneas.Std.Slice Aeneas.Std.U8}
-    (h : Region M (.obj b o) d.val) (h0 : 0 ≤ SInt.toInt n) (hn : at'.val + SInt.toInt n ≤ d.length) :
+theorem ctr_next {b L : Nat} {o : Int} {n : I32} {at' : Aeneas.Std.Usize} {d : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : Region M (.obj b o) (d.val.take L)) (h_L : L ≤ d.length) (h0 : 0 ≤ SInt.toInt n)
+    (hn : at'.val + SInt.toInt n ≤ L) :
     ∃ at1 : Aeneas.Std.Usize,
       (at' + Aeneas.Std.IScalar.hcast .Usize (Equiv.i32 n) : Aeneas.Std.Result Aeneas.Std.Usize) = .ok at1 ∧
       (at1.val : Int) = at'.val + SInt.toInt n ∧
       (Ptr.add (.obj b (o + at'.val)) 1 (SInt.toInt n)).run M = .ok (.obj b (o + at1.val), M) := by
   have h_dl : d.val.length = d.length := rfl
+  have h_Ll : (d.val.take L).length = L := by rw [List.length_take]; omega
   have h_c : (Aeneas.Std.IScalar.hcast .Usize (Equiv.i32 n)).val = (SInt.toInt n).toNat := usize_of_int h0
   obtain ⟨at1, h1, h2⟩ := usize_add_in d (a := at')
     (b := Aeneas.Std.IScalar.hcast .Usize (Equiv.i32 n)) (by rw [h_c]; omega)
