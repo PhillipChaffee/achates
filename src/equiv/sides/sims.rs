@@ -7,7 +7,7 @@
 //! Each template is a tactic of a module under `equiv/Equiv` that has a
 //! step for each operation of the C side, in order. So a template takes
 //! the functions whose arguments pass as it says and whose C side does
-//! that list of operations ([`ops`]); the locals' names, the constants and
+//! that list of operations ([`ops()`]); the locals' names, the constants and
 //! the functions called may be any. A function called is a step by its
 //! theorem.
 
@@ -121,7 +121,7 @@ pub(super) const FILL: &str = "Equiv.SimFill";
 /// Which functions a template takes.
 enum Takes {
     /// Those whose arguments pass so, in order, and whose C side does
-    /// these operations, a word for each ([`ops`]).
+    /// these operations, a word for each ([`ops()`]).
     Exact(&'static [Passed], &'static str),
     /// Those it says, from how the arguments pass and the C side's
     /// operations.
