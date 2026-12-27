@@ -27,6 +27,9 @@ open Achates Equiv rmpv_stream
 abbrev OpenFns := backend.OpenFn → Nat → Ptr → M I32
 abbrev Open2Fns := backend.Open2Fn → Nat → Ptr → Ptr → M I32
 
+/-- And for each `close`. -/
+abbrev CloseFns := backend.CloseFn → Nat → Ptr → M Unit
+
 /-- The `special_arg` that mpv hands to the `open2` `f`: `stream_memory.c`
 is never handed the list of `stream_concat.c`, and `stream_concat.c` never a
 `struct bstr`. The two that open the stream under them, `stream_slice.c` and

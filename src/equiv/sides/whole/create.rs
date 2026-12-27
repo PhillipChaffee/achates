@@ -24,12 +24,12 @@ const GIVEN: &[(&str, &str)] = &[
     ("Stream.Stream_file_c.open_f", "c2 .FileOpenF"),
     ("Stream.Stream_memory_c.open2", "c2 .MemoryOpen2"),
     ("Stream.Stream_slice_c.open2", "c2 .SliceOpen2"),
-    ("Stream.Stream_aes_ctr_c.s_close", "x1"),
-    ("Stream.Stream_cb_c.s_close", "x2"),
-    ("Stream.Stream_concat_c.s_close", "x3"),
-    ("Stream.Stream_file_c.s_close", "x4"),
-    ("Stream.Stream_lavf_c.close_f", "x5"),
-    ("Stream.Stream_slice_c.s_close", "x6"),
+    ("Stream.Stream_aes_ctr_c.s_close", "c3 .AesCtrClose"),
+    ("Stream.Stream_cb_c.s_close", "c3 .CbClose"),
+    ("Stream.Stream_concat_c.s_close", "c3 .ConcatClose"),
+    ("Stream.Stream_file_c.s_close", "c3 .FileClose"),
+    ("Stream.Stream_lavf_c.close_f", "c3 .LavfCloseF"),
+    ("Stream.Stream_slice_c.s_close", "c3 .SliceClose"),
 ];
 
 /// One backend asked: the path of the URL for it, the stream it is handed,
@@ -65,7 +65,7 @@ pub(super) const INSTANCE: Whole = Whole {
         "the option `stream-buffer-size` is at least 4 KiB, as its table asks, and at most 16 MiB: \
          the C model refuses to allocate 64 MiB or more",
     ],
-    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (x1 x2 x3 x4 x5 x6 : Nat → Achates.Ptr → Achates.M Unit) (K : Nat → Prop) (G : List Nat) (m : Achates.Mem) (rb : Nat) (ro : Int) (@P1@ : Achates.Ptr) (a : @RR@.stream_h.StreamOpenArgs) (si : @RR@.backend.StreamInfoRef) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_ret : Equiv.AccessOk m rb ro 8 8 true) (h_ret_k : ¬ K rb) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m rb @P1@ a) (h_url_short : a.url.val.length < Equiv.allocBound) (h_special : ∀ I, @RR@.backend.stream_info si = .ok I → Equiv.StreamGen.SpecialFits I.open2 a) :
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (K : Nat → Prop) (G : List Nat) (m : Achates.Mem) (rb : Nat) (ro : Int) (@P1@ : Achates.Ptr) (a : @RR@.stream_h.StreamOpenArgs) (si : @RR@.backend.StreamInfoRef) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_ret : Equiv.AccessOk m rb ro 8 8 true) (h_ret_k : ¬ K rb) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m rb @P1@ a) (h_url_short : a.url.val.length < Equiv.allocBound) (h_special : ∀ I, @RR@.backend.stream_info si = .ok I → Equiv.StreamGen.SpecialFits I.open2 a) :
     Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ Equiv.StreamGen.ArgsBack a y.2.2 ∧ Equiv.StreamGen.Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro m' y.1.2)
       (fun fuel => @C@ fuel (Equiv.StreamGen.infoPtr si) @P1@ (.obj rb ro)) m
       (@R@ inst h si a)",
