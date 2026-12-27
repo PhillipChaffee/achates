@@ -54,7 +54,27 @@ def kProxy : Slice U8 := Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 10#usi
 
 def fReferer : Slice U8 := Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 13#usize [82#u8, 101#u8, 102#u8, 101#u8, 114#u8, 101#u8, 114#u8, 58#u8, 32#u8, 37#u8, 115#u8, 13#u8, 10#u8])
 
+def fLld : Slice U8 := Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 4#usize [37#u8, 108#u8, 108#u8, 100#u8])
 def fLine : Slice U8 := Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 4#usize [37#u8, 115#u8, 13#u8, 10#u8])
+
+/-- None has a NUL. -/
+theorem lit_nz {n : Usize} (l : List U8) (h : l.length = n.val) (hz : ∀ x ∈ l, x ≠ 0#u8) :
+    NulFree (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make n l h)).val := by
+  rw [Cookies.lit_val]
+  exact hz
+
+theorem kAgent_nz : NulFree kAgent.val := lit_nz _ _ (by decide)
+theorem kCookies_nz : NulFree kCookies.val := lit_nz _ _ (by decide)
+theorem kVerify_nz : NulFree kVerify.val := lit_nz _ _ (by decide)
+theorem kOne_nz : NulFree kOne.val := lit_nz _ _ (by decide)
+theorem kZero_nz : NulFree kZero.val := lit_nz _ _ (by decide)
+theorem kCa_nz : NulFree kCa.val := lit_nz _ _ (by decide)
+theorem kCert_nz : NulFree kCert.val := lit_nz _ _ (by decide)
+theorem kKey_nz : NulFree kKey.val := lit_nz _ _ (by decide)
+theorem kHeaders_nz : NulFree kHeaders.val := lit_nz _ _ (by decide)
+theorem kIcy_nz : NulFree kIcy.val := lit_nz _ _ (by decide)
+theorem kTimeout_nz : NulFree kTimeout.val := lit_nz _ _ (by decide)
+theorem kProxy_nz : NulFree kProxy.val := lit_nz _ _ (by decide)
 
 section
 variable {H : Type} (inst : rmpv_stream.host.Host H) (g : rmpv_stream.global.MpvGlobal)
@@ -210,6 +230,14 @@ theorem file_some {k : Slice U8} {f : H × Dict → Result (H × Dict)} :
   refine LavfPort.step_congr _ fun ⟨y, h1⟩ => ?_
   simp only [Aeneas.Std.uncurry_apply_pair, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
 
+/-- A text without a NUL whose first byte reads as one is empty. -/
+theorem empty_of_cat {l : List U8} (hz : NulFree l) (h : Loop.cat l 0 = 0#u8) : l = [] := by
+  cases l with
+  | nil => rfl
+  | cons a l => exact absurd h (hz a (List.mem_cons_self ..))
+
+theorem new_val : (alloc.vec.Vec.new U8).val = [] := by simp
+
 /-! ## The headers -/
 
 theorem cnt_whole {l : List U8} (h : NulFree l) : Loop.cnt l = l := by
@@ -342,6 +370,11 @@ theorem s6_some (e : o.referrer = some s) (hz : NulFree s.val) (hl : (refLine o.
   rw [h1]
   exact Aeneas.Std.bind_ok _ _
 
+theorem linesLen_drop {l : List Text} {n : Nat} (h : n < l.length) :
+    linesLen (l.drop n) = l[n].val.length + 2 + linesLen (l.drop (n + 1)) := by
+  unfold linesLen
+  rw [List.drop_eq_getElem_cons h, List.map_cons, List.sum_cons]
+
 /-- The loop past the last line. -/
 theorem lines_end {v : alloc.vec.Vec Text} {w : Text} {n : Usize} (hn : v.val.length ≤ n.val) :
     setup_headers_loop v w n = .ok w := by
@@ -385,6 +418,10 @@ theorem lines_round {v : alloc.vec.Vec Text} {w : Text} {n : Usize} (hn : n.val 
 /-! ## The timeout -/
 
 theorem strcmp_same : @rmpv_stream.rmpv_misc.clib.strcmp = @rmpv_misc.clib.strcmp := by with_unfolding_all rfl
+
+theorem verbose_eq : rmpv_stream.msg.MSGL_V = Equiv.i32 5 := by
+  unfold rmpv_stream.msg.MSGL_V
+  rfl
 
 theorem s8_off {h' : H} (e : inst.double_gt_zero h o.timeout = .ok (false, h')) :
     stage8 inst g log fmt o h d = stage9 inst g o h' d := by

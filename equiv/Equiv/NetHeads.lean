@@ -141,16 +141,21 @@ theorem Heading.append (h : Heading dicts m p d b t M) (hm : ParentsIn m) {f : P
       have := Tags.parentsIn_iff.mp (hS.parents hm) i x _ ((hget i e (by omega)).symm.trans hb) hl hq
       omega
 
+/-- The text is the C string at the block's start. -/
+theorem Heading.region (h : Heading dicts m p d b t M) : Region M (.obj b 0) (t ++ [⟨0⟩]) := by
+  refine ⟨_, _, _, rfl, h.text, rfl, Int.le_refl _, ?_, fun i hi => ?_⟩
+  · simp
+  · show (List.map byte (t ++ [⟨0⟩])).toArray[Int.toNat 0 + i]? = _
+    rw [show Int.toNat 0 + i = i by simp, List.getElem?_toArray, List.getElem?_map, List.getElem?_eq_getElem hi]
+    rfl
+
+theorem Heading.cstr {v : NetPort.Text} (h : Heading dicts m p d b v.val M) : IsCStr M (.obj b 0) v.slice := h.region
+
 /-- The text's length, as `strlen` has it. -/
 theorem Heading.strlen (h : Heading dicts m p d b t M) :
     (Libc.strlen (.obj b 0)).run M = .ok (UInt.ofNat 64 t.length, M) := by
-  refine run_strlen ⟨?_, fun x hx => ?_⟩
-  · refine ⟨_, _, _, rfl, h.text, rfl, Int.le_refl _, ?_, fun i hi => ?_⟩
-    · simp
-    · show (List.map byte (t ++ [⟨0⟩])).toArray[Int.toNat 0 + i]? = _
-      rw [show Int.toNat 0 + i = i by simp, List.getElem?_toArray, List.getElem?_map, List.getElem?_eq_getElem hi]
-      rfl
-  · exact Loop.cnt_nz t x (by rw [NetPort.cnt_whole h.nz]; exact hx)
+  refine run_strlen ⟨h.region, fun x hx => ?_⟩
+  exact Loop.cnt_nz t x (by rw [NetPort.cnt_whole h.nz]; exact hx)
 
 /-! ## The world of the call -/
 
@@ -218,10 +223,10 @@ theorem Net.undefine (h : Net dicts m p hi q o d M) : ∃ M',
   simpa using this
 
 /-- A string of the options. -/
-theorem opt_read {K : Nat → Prop} {c : Nat} {k : Nat} {v : Option NetPort.Text}
-    (h : ∃ q, FieldIs M (.obj c 0) ((k : Nat) : Int) Ptr q ∧ OptStrIn K M q v) : ∃ q,
-    (Ptr.add (.obj c 0) 1 ((k : Nat) : Int)).run M = .ok (.obj c ((k : Nat) : Int), M) ∧
-      (Mem.load Ptr (.obj c ((k : Nat) : Int))).run M = .ok (q, M) ∧
+theorem opt_read {K : Nat → Prop} {c : Nat} {k : Int} {v : Option NetPort.Text}
+    (h : ∃ q, FieldIs M (.obj c 0) k Ptr q ∧ OptStrIn K M q v) : ∃ q,
+    (Ptr.add (.obj c 0) 1 k).run M = .ok (.obj c k, M) ∧
+      (Mem.load Ptr (.obj c k)).run M = .ok (q, M) ∧
       ((v = none ∧ q = .null) ∨ ∃ s, v = some s ∧ q ≠ .null ∧ StrIn K M q s.slice) := by
   obtain ⟨q, h1, h2⟩ := h
   have := Tree.FieldIs.runs h1
@@ -233,9 +238,9 @@ theorem opt_read {K : Nat → Prop} {c : Nat} {k : Nat} {v : Option NetPort.Text
     obtain ⟨b, o, rfl, h3⟩ := h2
     exact .inr ⟨s, rfl, Ptr.noConfusion, _, _, rfl, h3⟩
 
-theorem field_read {α : Type} [CVal α] {c : Nat} {k : Nat} {v : α} (h : FieldIs M (.obj c 0) ((k : Nat) : Int) α v) :
-    (Ptr.add (.obj c 0) 1 ((k : Nat) : Int)).run M = .ok (.obj c ((k : Nat) : Int), M) ∧
-      (Mem.load α (.obj c ((k : Nat) : Int))).run M = .ok (v, M) := by
+theorem field_read {α : Type} [CVal α] {c : Nat} {k : Int} {v : α} (h : FieldIs M (.obj c 0) k α v) :
+    (Ptr.add (.obj c 0) 1 k).run M = .ok (.obj c k, M) ∧
+      (Mem.load α (.obj c k)).run M = .ok (v, M) := by
   have := Tree.FieldIs.runs h
   rwa [Int.zero_add] at this
 
@@ -302,7 +307,8 @@ theorem Lines.append (h : Lines dicts m p hi q o d b t M) (hm : ParentsIn m) {f 
     (hsp : ∀ M, IsCStr M e v.slice → Contract.Spelled M s.val [.ptr ty e] u)
     (hu : u ≠ []) (hz : NulFree u) (hl : (t ++ u).length + 1 < Mem.allocLimit) : ∃ M',
     (f (.obj b 0) fmt [.ptr ty e]).run M = .ok (.obj M.blocks.size 0, M') ∧
-      Lines dicts m p hi q o d M.blocks.size (t ++ u) M' := by
+      Lines dicts m p hi q o d M.blocks.size (t ++ u) M' ∧
+      ∀ i, i < hi → M'.blocks[i]? = M.blocks[i]? := by
   have ha := h.apart
   have hle := h.net.le
   have he' : StrIn (fun _ => True) (dropped M b) e v.slice := he.keep (fun _ _ _ => trivial) fun i h1 _ =>
@@ -310,7 +316,8 @@ theorem Lines.append (h : Lines dicts m p hi q o d b t M) (hm : ParentsIn m) {f 
   obtain ⟨_, _, -, -, h3, -⟩ := he'
   obtain ⟨M', h1, h2, h4⟩ := h.head.append hm hf hfmt (hsp _ h3) hu hz hl
   have hz' : M.blocks.size < M'.blocks.size := h2.lt
-  exact ⟨M', h1, h.net.next h2.setup (by omega) fun i _ h5 => h4 i (by omega) (by omega), h2, hle⟩
+  exact ⟨M', h1, ⟨h.net.next h2.setup (by omega) fun i _ h5 => h4 i (by omega) (by omega), h2, hle⟩,
+    fun i h5 => h4 i (by omega) (by omega)⟩
 
 theorem toS64_undef (x : F64) : ∀ e, F64.toS 64 x = .error e → Undefined e := by
   intro e h

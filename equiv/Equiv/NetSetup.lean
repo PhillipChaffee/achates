@@ -34,6 +34,12 @@ structure Setup (dicts : Ptr → Dict → Prop) (m : Mem) (p : Ptr) (d : Dict) (
     blk.dtor = none ∧ blk.parent = none
   kids : Below (some (m.blocks.size + 1)) (m.blocks.size + 2) M.blocks.size M
 
+/-- `p` is NULL and the port has no string, or it is the port's, in a block
+of `K`. -/
+def OptTextIn (K : Nat → Prop) (m : Mem) (p : Ptr) : Option (Aeneas.Std.Slice Aeneas.Std.U8) → Prop
+  | none => p = .null
+  | some s => ∃ b o, p = .obj b o ∧ K b ∧ IsCStr m p s
+
 /-- A block from `lo` on and before `hi`. -/
 def Mid (lo hi i : Nat) : Prop := lo ≤ i ∧ i < hi
 
