@@ -23,7 +23,7 @@ variable {m m' : Mem}
 
 /-- A talloc allocation under a block of `A`. -/
 theorem moved_push {A : List Nat} {x : Block} {q : Nat} (hq : q ∈ A) (hlt : q < m.blocks.size)
-    (hp : x.parent = some q) (W : Nat → Nat → Prop) :
+    (hp : x.parent = some q) (hd : x.dtor = none) (W : Nat → Nat → Prop) :
     Moved m { m with blocks := m.blocks.push x } A (m.blocks.size :: A) W := by
   refine ⟨by simp, fun i hi _ => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
     fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_⟩
@@ -36,9 +36,9 @@ theorem moved_push {A : List Nat} {x : Block} {q : Nat} (hq : q ∈ A) (hlt : q 
   · simp only [Array.size_push] at hi ⊢
     by_cases h : i < m.blocks.size
     · simp only [Array.getElem_push, h, dite_true] at hl ⊢
-      exact .inl ⟨trivial, hl, trivial, trivial⟩
+      exact .inl ⟨trivial, hl, trivial, trivial, trivial⟩
     · simp only [Array.getElem_push, h, dite_false] at hl ⊢
-      exact .inr ⟨by omega, fun q' hq' => by rw [hp] at hq'; cases hq'; exact ⟨by omega, .inl hq⟩⟩
+      exact .inr ⟨by omega, hd, fun q' hq' => by rw [hp] at hq'; cases hq'; exact ⟨by omega, .inl hq⟩⟩
 
 /-- A block of `A` freed. -/
 theorem moved_kill {A : List Nat} {r : Nat} {A' : List Nat} (hr : r ∈ A) (hA' : ∀ i ∈ A', i ∈ A)
@@ -56,7 +56,7 @@ theorem moved_kill {A : List Nat} {r : Nat} {A' : List Nat} (hr : r ∈ A) (hA' 
     split at hl
     · cases hl
     · rename_i h
-      exact .inl ⟨hi, hl, by simp [h], by simp [h]⟩
+      exact .inl ⟨hi, hl, by simp [h], by simp [h], by simp [h]⟩
 
 namespace StreamGen
 section
@@ -156,7 +156,7 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
       Moved m M (b :: r :: P) (nb :: b :: r :: P) Nowhere ∧
       Host.Writable M (.obj nb 0) sz.toNat 1 ∧
       (nb ∉ b :: r :: P ∧ ¬ K nb) ∧ Fresh M nb sz.toNat ∧
-      TallocParent M (.obj nb 0) := by
+      TallocParent M (.obj nb 0) ∧ Kid M b nb := by
   obtain ⟨blk, g1, g2, g3, g4, g5, g6⟩ := id h.struct.struct
   have hb := (h.apart b (by simp)).1
   have hr := (h.apart r (by simp)).1
@@ -175,11 +175,12 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
   have hsize : M.blocks.size = m.blocks.size + 1 := by rw [hM]; simp
   have hbs : M.blocks[b]? = m.blocks[b]? := hM ▸ push_get_lt m x hb
   have hx : Moved m M [b] (m.blocks.size :: [b]) Nowhere :=
-    hM ▸ moved_push (by simp) hb hx6.1 Nowhere
+    hM ▸ moved_push (by simp) hb hx6.1 hx5 Nowhere
   have hoff : Off K m [b] Nowhere := h.kept.off (by simpa using hbK) fun _ _ h => h.elim
   refine ⟨M, m.blocks.size, hx1, ⟨⟨h.struct.struct.same hbs, h.struct.fixed.moved hx hoff hbs,
       h.struct.nums.same hbs, fieldIs_of_block hbs h.struct.buffer,
-      fieldIs_of_block hbs h.struct.priv, h.struct.ask⟩,
+      fieldIs_of_block hbs h.struct.priv, h.struct.ask,
+      h.struct.clan.moved hx (h.struct.struct.same hbs).live⟩,
       h.ring.moved hx (by simpa using fun h => hnd.1.1 h.symm) (fun _ h => h),
       h.back.moved hx hoff fun i hi => ⟨by
         simp only [List.mem_singleton]; rintro rfl; exact hnd.1.2 hi, fun _ h => h⟩,
@@ -189,14 +190,15 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
       (fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn) (fun _ _ h => h.elim),
     ⟨_, _, rfl, ?_⟩, ⟨hnew, hnK⟩, ⟨by rw [hsize]; omega, ⟨by rw [blockOf_eq hget]; exact hx4,
       by rw [blockOf_eq hget]; exact hx5, fun i hi hl hk q hq => ?_⟩,
-    by rw [blockOf_eq hget]; exact hx2, by rw [blockOf_eq hget]; exact hx6.2⟩, .inr ⟨_, x, rfl, hget, hx3, hx4⟩⟩
+    by rw [blockOf_eq hget]; exact hx2, by rw [blockOf_eq hget]; exact hx6.2⟩, .inr ⟨_, x, rfl, hget, hx3, hx4⟩,
+    ⟨x, hget, fun _ => ⟨hx4, hx6.1⟩⟩⟩
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inl (by simp)
     · exact .inr h
   · unfold AccessOk
     simp only [hget]
     exact ⟨hx3, Int.le_refl _, by omega, fun _ => hx6.2, .inl (Nat.le_refl _)⟩
-  · rcases hx.tall i hi hl with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2⟩
+  · rcases hx.tall i hi hl with ⟨h1, h2, h3, h4, -⟩ | ⟨h1, -, h2⟩
     · have := h.ring.1.2.2.2.2.2.2 i h1 h2 (h3 ▸ hk) q (h4 ▸ hq)
       omega
     · obtain ⟨h3, h4⟩ := h2 q hq
@@ -264,14 +266,14 @@ theorem Loose.ring {m1 m2 M : Mem} {nb r0 : Nat} {A Pp : List Nat} {q : Ptr}
     (h : Loose init wd K d m2 (b :: r0 :: Pp) Nowhere b q pp P v n M)
     (hm : Moved m0 m1 N0 A W)
     (ha : Moved m1 m2 A (nb :: b :: r0 :: Pp) Nowhere)
-    (hr : Ring M nb buf e k) (hnb : nb ∉ b :: P ∧ ¬ K nb) :
+    (hr : Ring M nb buf e k) (hnb : nb ∉ b :: P ∧ ¬ K nb) (hkid : Kid M b nb) :
     ∃ M', (Mem.store (.obj b 216) (Ptr.obj nb 0)).run M = .ok ((), M') ∧
       Held init wd K d m0 N0 W b nb pp P v n buf e k M' := by
   have hb := h.apart b (by simp)
   have hnd := h.nodup
   simp only [List.nodup_cons] at hnd
   simp only [List.mem_cons, not_or] at hnb
-  obtain ⟨M', h1, h2, h3⟩ := h.struct.store_buffer hb.2 nb 0
+  obtain ⟨M', h1, h2, h3⟩ := h.struct.store_buffer hb.2 nb 0 hkid
   have hx := h3 [b] Nowhere (by simp)
   have hoff : Off K M [b] Nowhere := h.kept.off (by simpa using hb.2) fun _ _ h => h.elim
   refine ⟨M', h1, h2, hr.moved hx (by simpa using hnb.1.1) (fun _ h => h),

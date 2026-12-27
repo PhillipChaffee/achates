@@ -34,7 +34,7 @@ structure Newborn (init : M Unit) (wd : World) (K : Nat → Prop) (m : Mem) (b :
   parents : ParentsIn m
   holds : ∃ blk, m.blocks[b]? = some blk ∧ streamS c (headCells ip gp) blk
   apart : ¬ K b
-  fits : StreamFits wd.names K m c v
+  fits : StreamFits wd.names K m b c v
   global : GlobalArg wd K m gp v.global
   url_len : v.url.val.length < allocBound
   plain : Unopened v
@@ -79,6 +79,37 @@ def DtorsOk (R : Rim) (b : Nat) (m : Mem) : Prop :=
   (∀ i j, R.dt i → R.dt j → i = j) ∧ ¬ R.dt b ∧
     ∀ i blk d, R.dt i → m.blocks[i]? = some blk → blk.dtor = some d → d = aesPrivDtor ∧ AesHeld m i
 
+/-- How the record of the opened stream `v'` hangs in its talloc tree: right
+under the struct, of the backend whose `close` the stream has, and the only
+allocation that may have a destructor, where it is `stream_aes_ctr.c`'s. -/
+structure Housed (R : Rim) (m : Mem) (b : Nat) (pp : Ptr) (v : stream_h.Stream) : Prop where
+  fits : CloseFits v.close v.priv_
+  kid : ∀ i o, pp = .obj i o → Kid m b i
+  heir : ∀ i, R.dt i → pp = .obj i 0 ∧ ∃ w, v.priv_ = .AesCtr w
+
+/-- An allocation right under the struct. -/
+theorem kid_of_objS {m : Mem} {b i n : Nat} {cs : List Cell}
+    (h : ∃ blk, m.blocks[i]? = some blk ∧ objS (some b) n cs blk) : Kid m b i := by
+  obtain ⟨blk, hb, -, -, -, -, h1, -, h2, -⟩ := h
+  exact ⟨blk, hb, fun _ => ⟨h1, h2⟩⟩
+
+/-- A text of the stream's own. -/
+theorem heldBy_of_txtS {m : Mem} {b i : Nat} {t : List Aeneas.Std.U8}
+    (h : ∃ blk, m.blocks[i]? = some blk ∧ txtS (some b) t blk) : HeldBy m (.obj b 0) i := by
+  obtain ⟨blk, hb, -, -, -, h1, -⟩ := h
+  exact ⟨blk, hb, fun _ _ => ⟨b, 0, rfl, h1⟩⟩
+
+/-- The texts of a stream, one of them another. -/
+theorem held_set {m : Mem} {b : Nat} {c c' : CStream} {j : Nat} {p : Ptr}
+    (h : ∀ p ∈ c.texts, ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i) (hc : c'.texts = c.texts.set j p)
+    (hp : ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i) :
+    ∀ p ∈ c'.texts, ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i := by
+  intro x hx
+  rw [hc] at hx
+  rcases List.mem_or_eq_of_mem_set hx with hx | rfl
+  · exact h x hx
+  · exact hp
+
 /-- What a backend's `open`, called at `m`, leaves at `m'` when it returns
 `r`: the stream `v'` in the block `b`, all it allocated under it. Where it
 returns 1 (`STREAM_OK`) the stream has its backend, whose blocks `P` are new;
@@ -90,9 +121,9 @@ def OpenLeft (init : M Unit) (wd : World) (K : Nat → Prop) (m : Mem) (b : Nat)
     (r ≠ 1 → ∀ i, ¬ R.far i) ∧
     (r = 1 → c'.buffer = .null ∧ numsOf v' = numsOf v ∧ v'.buffer = v.buffer ∧
       ∃ K' d P, KeptIn init K' m' ∧ (∀ i, K i → K' i) ∧ (∀ i, K' i → K i ∨ m.blocks.size ≤ i) ∧
-        StreamFits wd.names K' m' c' v' ∧
+        StreamFits wd.names K' m' b c' v' ∧
         Backing wd K' m' d c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ P ∧ P.Nodup ∧
-        ∀ i ∈ P, m.blocks.size ≤ i ∧ i < m'.blocks.size ∧ ¬ K' i)
+        (∀ i ∈ P, m.blocks.size ≤ i ∧ i < m'.blocks.size ∧ ¬ K' i) ∧ Housed R m' b c'.priv v')
 
 /-- The arguments a backend gives back: as they were, but for the list of
 `stream_concat.c`, which goes to the stream. -/

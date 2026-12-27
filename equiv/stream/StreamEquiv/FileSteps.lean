@@ -519,13 +519,15 @@ theorem Newborn.opened_file (h : Newborn init wd K m b c ip gp v) (hp : PathAt b
     · rfl
   obtain ⟨-, -, hv3, -⟩ := h.plain
   -- The blocks of the path, if the open made it.
-  obtain ⟨K', hK1, hK2, hK3, hK4, hK5⟩ : ∃ K' : Nat → Prop, (∀ i, K i → K' i) ∧
-      (∀ i, K' i → K i ∨ m.blocks.size ≤ i) ∧ (∀ i, K' i → i < M'.blocks.size) ∧ ¬ K' q ∧ StrAt K' M' pp w.val := by
+  obtain ⟨K', hK1, hK2, hK3, hK4, hK5, hK6⟩ : ∃ K' : Nat → Prop, (∀ i, K i → K' i) ∧
+      (∀ i, K' i → K i ∨ m.blocks.size ≤ i) ∧ (∀ i, K' i → i < M'.blocks.size) ∧ ¬ K' q ∧ StrAt K' M' pp w.val ∧
+      ∀ i o, pp = .obj i o → HeldBy M' (.obj b 0) i := by
     have hq : ¬ K q := fun hc => by
       have := h.kept.1 _ hc
       omega
     rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨nb, rfl, rfl⟩
-    · refine ⟨K, fun _ h => h, fun _ h => .inl h, fun i hi => ?_, hq, h.fits.path.mono (fun _ h => h) hsame⟩
+    · refine ⟨K, fun _ h => h, fun _ h => .inl h, fun i hi => ?_, hq, h.fits.path.mono (fun _ h => h) hsame,
+        (h.fits.mono (fun _ h => h) hsame).held _ (by simp [CStream.texts])⟩
       have := h.kept.1 i hi
       have := hW.size
       omega
@@ -536,18 +538,21 @@ theorem Newborn.opened_file (h : Newborn init wd K m b c ip gp v) (hp : PathAt b
       replace h2 := h2.resolve_left fun h => hnd.1.2 (List.mem_singleton.mp h).symm
       have hl2 := (Array.getElem?_eq_some_iff.mp hb2).1
       refine ⟨fun i => K i ∨ i = nb, fun _ h => .inl h, fun i hi => hi.imp_right (by omega), fun i hi => ?_,
-        fun hc => hc.elim hq hnd.2.1, nb, 0, rfl, hs2.region hb2, .inr rfl⟩
+        fun hc => hc.elim hq hnd.2.1, ⟨nb, 0, rfl, hs2.region hb2, .inr rfl⟩,
+        fun _ _ he => by cases he; exact heldBy_of_txtS ⟨blk2, hb2, hs2⟩⟩
       rcases hi with hi | rfl
       · have := h.kept.1 i hi
         have := hW.size
         omega
       · exact hl2
-  have hfits : StreamFits wd.names K' M' (fileD c q pp y s) (fileV (fileKind (fileA v w l) dir reg) s g p) :=
+  have hfits : StreamFits wd.names K' M' b (fileD c q pp y s) (fileV (fileKind (fileA v w l) dir reg) s g p) :=
     { h.fits.mono hK1 hsame with
-      fill := rfl, write := rfl, seek := hseek, size := rfl, close := rfl, path := hK5, bits0 := hy }
+      fill := rfl, write := rfl, seek := hseek, size := rfl, close := rfl, path := hK5, bits0 := hy
+      held := held_set (j := 1) (h.fits.mono hK1 hsame).held rfl hK6 }
   refine ⟨R, fileD c q pp y s, hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b,
     fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf, fun _ => ⟨h.no_ring, rfl, rfl,
-    K', 0, [q], ?_, hK1, hK2, hfits, ?_, by simp, fun i hi => ?_⟩⟩
+    K', 0, [q], ?_, hK1, hK2, hfits, ?_, by simp, fun i hi => ?_,
+    ⟨trivial, fun i o he => by cases he; exact kid_of_objS ⟨blk1, hb1, hs1⟩, fun i hi => absurd hi (hd i)⟩⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }

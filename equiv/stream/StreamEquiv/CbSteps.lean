@@ -270,8 +270,9 @@ own and wraps no other stream. -/
 theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : Slot}
     (hW : Heap m 0 b R ((b, streamS c' (headCells ip gp)) :: (p, s) :: E) M')
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) (h1 : c'.buffer = .null)
-    (h2 : numsOf v' = numsOf v) (h3 : v'.buffer = v.buffer) (h4 : StreamFits wd.names K m c' v')
-    (h5 : Leaf wd K M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ [p]) :
+    (h2 : numsOf v' = numsOf v) (h3 : v'.buffer = v.buffer) (h4 : StreamFits wd.names K m b c' v')
+    (h5 : Leaf wd K M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ [p])
+    (h6 : c'.priv = .obj p 0) (h7 : Kid M' b p) (h8 : CloseFits v'.close v'.priv_) :
     OpenLeft init wd K m b c ip gp v 1 M' v' := by
   have hall := hW.ents
   simp only [List.forall_mem_cons] at hall
@@ -284,7 +285,8 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
   have hsame : ∀ i, K i → M'.blocks[i]? = m.blocks[i]? := fun i hi => h.same hW hR hi
   refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
     fun _ => hf, fun _ => ⟨h1, h2, h3, K, 0, [p], ?_, fun i hi => hi, fun i hi => .inl hi,
-    h4.mono (fun i hi => hi) hsame, h5, by simp, fun i hi => ?_⟩⟩
+    h4.mono (fun i hi => hi) hsame, h5, by simp, fun i hi => ?_,
+    ⟨h8, fun i o he => by rw [h6] at he; cases he; exact h7, fun i hi => absurd hi (hd i)⟩⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }
@@ -321,7 +323,7 @@ def cbC (c : CStream) (p : Ptr) (s : Bool) : CStream :=
       (if s then UInt8.ofNat (setBitsNat c.bits0.toNat 1 1 1) else c.bits0).toNat 2 1 1) }
 
 theorem fits_cb {p : Ptr} {s : Bool} {info : client.StreamCbInfo} {k : cancel.Cancel}
-    (h : StreamFits wd.names K m c v) : StreamFits wd.names K m (cbC c p s) (cbV v s info k) := by
+    (h : StreamFits wd.names K m b c v) : StreamFits wd.names K m b (cbC c p s) (cbV v s info k) := by
   have h1 : FlagsAre (cbC c p s).bits0 (flags0 (cbV v s info k)) := by
     cases s
     · exact flagsAre_set (f := true) h.bits0 (by decide) (by simp [flags0]) rfl
@@ -346,16 +348,17 @@ theorem cbInfoAt_of_obj {cbs : Aeneas.Std.U64 → Host.Callbacks} {ip : Ptr} {in
 
 /-- `open_cb`'s stream, opened. -/
 theorem Newborn.opened_cb (h : Newborn init wd K m b c ip gp v) {q : Nat} {s : Bool} {p : Ptr} {M1 : Mem}
-    {info : client.StreamCbInfo} {k : cancel.Cancel} {x : Cell} {par : Option Nat}
+    {info : client.StreamCbInfo} {k : cancel.Cancel} {x : Cell}
     (hi : Host.CbInfoAt wd.cbs M1 p info)
     (hW : Heap m 0 b R ((b, streamS (cbC c (.obj q 0) s) (headCells ip gp)) ::
-      (q, objS par 56 (infoCells (wd.cbs info.id) ++ [x])) :: E) M')
+      (q, objS (some b) 56 (infoCells (wd.cbs info.id) ++ [x])) :: E) M')
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) :
     OpenLeft init wd K m b c ip gp v 1 M' (cbV v s info k) := by
-  have he := hW.ents (q, objS par 56 (infoCells (wd.cbs info.id) ++ [x])) (by simp)
+  have he := hW.ents (q, objS (some b) 56 (infoCells (wd.cbs info.id) ++ [x])) (by simp)
   refine h.opened_own hW hR hf hd h.no_ring rfl rfl (fits_cb h.fits) (.inr (.inr (.inr (.inr
     ⟨q, { info, cancel := k }, rfl, rfl, rfl, .inr rfl, ?_, .inr rfl, StructAt.of_objS he.2,
       cbInfoAt_of_obj hi he.2⟩))))
+    rfl (kid_of_objS he.2) trivial
   cases s
   · exact .inl h.plain.2.2.1
   · exact .inr rfl

@@ -44,26 +44,29 @@ variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 m
 /-- The stream `iv` at `ip`, wrapped by the one whose struct is in the block
 `b` and whose backend, at `pp`, has the blocks `P`: the blocks `N` of them
 are the wrapped stream's. Once a call left the stream `iv'` there, in the
-blocks `N'`, the wrapper's `priv` is `put iv'`. -/
+blocks `N'`, the wrapper's `priv`, `pv` before, is `put iv'`. -/
 structure Inner (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (b : Nat) (pp : Ptr) (P : List Nat)
-    (f : backend.FillBufferFn) (s : backend.SeekFn) (g : backend.GetSizeFn) (ip : Ptr)
-    (iv : stream_h.Stream) (A N B : List Nat) (put : stream_h.Stream → backend.Priv) : Prop where
+    (f : backend.FillBufferFn) (s : backend.SeekFn) (g : backend.GetSizeFn) (pv : backend.Priv)
+    (ip : Ptr) (iv : stream_h.Stream) (A N B : List Nat) (put : stream_h.Stream → backend.Priv) : Prop where
   split : P = A ++ N ++ B
+  record : ∀ iv', SameRecord pv (put iv')
   tree : Tree wd K d m ip iv N
   back : ∀ {m' : Mem} {iv' : stream_h.Stream} {N' : List Nat} {W' : Nat → Nat → Prop},
     Moved m m' N N' W' → Off K m N W' → (∀ i ∈ b :: P, ∀ j, ¬ W' i j) → Tree wd K d m' ip iv' N' →
     Backing wd K m' (d + 1) pp f s g (put iv') (A ++ N' ++ B)
 
-theorem At.withPriv (h : At wd.names K m b v n q pp) (p : backend.Priv) :
-    At wd.names K m b (withPriv v p) n q pp := ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask⟩
+theorem At.withPriv (h : At wd.names K m b v n q pp) (p : backend.Priv)
+    (hs : SameRecord v.priv_ p) :
+    At wd.names K m b (withPriv v p) n q pp :=
+  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask, h.clan.record rfl hs⟩
 
 theorem Loose.offInner (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
-    (hI : Inner wd K d m b pp P f s g ip iv A N B put) (hW : ∀ i j, W' i j → ¬ K i) : Off K m N W' :=
+    (hI : Inner wd K d m b pp P f s g v.priv_ ip iv A N B put) (hW : ∀ i j, W' i j → ¬ K i) : Off K m N W' :=
   h.kept.off (fun i hi => (h.apart i (by rw [hI.split]; simp [hi])).2) hW
 
 /-- The wrapper after a call that changed the stream it wraps. -/
 theorem Loose.wrap (h : Loose init wd K (d + 1) m0 N0 Nowhere b q pp P v n m)
-    (hI : Inner wd K d m b pp P v.fill_buffer v.seek v.get_size ip iv A N B put)
+    (hI : Inner wd K d m b pp P v.fill_buffer v.seek v.get_size v.priv_ ip iv A N B put)
     (hm : Moved m m' N N' W') (hW : ∀ i j, W' i j → i ∉ b :: P ∧ ¬ K i)
     (hT : Tree wd K d m' ip iv' N') :
     Loose init wd K (d + 1) m0 N0 W' b q pp (A ++ N' ++ B) (withPriv v (put iv')) n m' := by
@@ -86,7 +89,7 @@ theorem Loose.wrap (h : Loose init wd K (d + 1) m0 N0 Nowhere b q pp P v n m)
     fun hc hh => by
       have := (hap i (by simp at hh ⊢; tauto)).1
       omega
-  refine ⟨(h.struct.moved hm hoff hbN (hw b (by simp))).withPriv _, hbk, ?_, fun i hi => ?_,
+  refine ⟨(h.struct.moved hm hoff hbN (hw b (by simp))).withPriv _ (hI.record _), hbk, ?_, fun i hi => ?_,
     h.kept.moved hm (fun i hi => (hap i (by simp [hi])).2) (fun i j h => (hW i j h).2), ?_⟩
   · have := nodup_put (A := b :: A) (B := B) (N := N) (by simpa using hnd) hT.nodup hN'
     simpa using this
@@ -107,7 +110,7 @@ theorem Loose.wrap (h : Loose init wd K (d + 1) m0 N0 Nowhere b q pp P v n m)
 the results, `f'` the stream among the port's, and `U` the caller's bytes it
 may write. -/
 theorem Loose.inner {α β γ δ : Type} (h : Loose init wd K (d + 1) m0 N0 Nowhere b q pp P v n m)
-    (hI : Inner wd K d m b pp P v.fill_buffer v.seek v.get_size ip iv A N B put)
+    (hI : Inner wd K d m b pp P v.fill_buffer v.seek v.get_size v.priv_ ip iv A N B put)
     {Q : β → Mem → δ → Prop} {f' : δ → stream_h.Stream} {U : β → Nat → Nat → Prop}
     {c : Nat → Achates.M β} {r : Aeneas.Std.Result δ} {kc : Nat → β → Achates.M α}
     {rk : δ → Aeneas.Std.Result γ} {P0 : α → Mem → Aeneas.Std.Result γ → Prop}
@@ -148,7 +151,7 @@ theorem Loose.slice (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
       v.priv_ = .Slicing ⟨start, stop, some iv⟩ ∧ pp = .obj c 0 ∧ StructAt m c 24 ∧
       FieldIs m (.obj c 0) 0 Achates.I64 (imI64 start) ∧ FieldIs m (.obj c 0) 8 Achates.I64 (imI64 stop) ∧
       FieldIs m (.obj c 0) 16 Ptr ip ∧
-      Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size ip iv [c] N []
+      Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size v.priv_ ip iv [c] N []
         (fun i => .Slicing ⟨start, stop, some i⟩) := by
   have hb := h.back
   have hnd := h.nodup
@@ -161,7 +164,7 @@ theorem Loose.slice (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
       (rcases hf with hf | hf | hf <;> simp [hf] at h1 h2 h3)
   · obtain ⟨start, stop, inner⟩ := w
     cases h8
-    refine ⟨c, start, stop, ip, iv, N, h1, rfl, h5, g1, g2, h7, by simp, ?_, ?_⟩
+    refine ⟨c, start, stop, ip, iv, N, h1, rfl, h5, g1, g2, h7, by simp, fun _ => by rw [h1]; same_record, ?_, ?_⟩
     · refine Node.tree h9 ?_ fun i hi => hap i (by simp [hi])
       simp at hnd; tauto
     · intro m' iv' N' W' hm hoff hW hT
@@ -177,7 +180,7 @@ theorem Loose.aes (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     ∃ (c : Nat) (w : stream_aes_ctr.Priv) (ip : Ptr) (iv : stream_h.Stream) (N : List Nat),
       v.priv_ = .AesCtr w ∧ w.inner = some iv ∧ pp = .obj c 0 ∧ StructAt m c 32 ∧
       FieldIs m (.obj c 0) 0 Ptr ip ∧
-      Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size ip iv [c] N []
+      Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size v.priv_ ip iv [c] N []
         (fun i => .AesCtr ⟨some i, w.aes, w.iv⟩) := by
   have hb := h.back
   have hnd := h.nodup
@@ -190,7 +193,7 @@ theorem Loose.aes (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
       ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
       (rcases hf with hf | hf | hf <;> simp [hf] at h1 h2 h3)
   · exfalso; rcases hf with hf | hf | hf <;> simp [hf] at h2 h3 h4
-  · refine ⟨c, w, ip, iv, N, h1, h10, rfl, h5, h6, by simp, ?_, ?_⟩
+  · refine ⟨c, w, ip, iv, N, h1, h10, rfl, h5, h6, by simp, fun _ => by rw [h1]; same_record, ?_, ?_⟩
     · refine Node.tree h11 ?_ fun i hi => hap i (by simp [hi])
       simp at hnd; tauto
     · intro m' iv' N' W' hm hoff hW hT

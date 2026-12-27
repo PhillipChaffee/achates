@@ -30,7 +30,7 @@ theorem Sim.scope {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Pr
     rcases Nat.lt_or_ge 1 al with h1 | h1
     · exact .inr ⟨by simp, Nat.mod_self _⟩
     · exact .inl h1
-  refine Sim.cut (hb m.blocks.size _ (Nat.le_refl _) (by simp) (moved_push_stack [] (by simp) Nowhere) hw) ?_
+  refine Sim.cut (hb m.blocks.size _ (Nat.le_refl _) (by simp) (moved_push_stack [] (by simp) (by simp) Nowhere) hw) ?_
   intro x m' h
   have h1 := run_popFrame_map m' [m.blocks.size]
   refine Sim.step h1 (Sim.leaf (h _ (moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _)))
@@ -324,7 +324,7 @@ theorem Loose.file_at {c : Nat} {w : stream_file.Priv}
     have h1c := hm [c] Nowhere (by simp)
     have hoff : Off K m [c] Nowhere := h.kept.off (by simpa using hc.2) fun _ _ h => h.elim
     refine ⟨k, h5, ⟨g1, g2, g3, g4, g5, g6⟩, h7, h8, _, e1,
-      (h.struct.moved h1c hoff (by simpa using hbc) (fun _ h => h)).withPriv _, ?_, hnd,
+      (h.struct.moved h1c hoff (by simpa using hbc) (fun _ h => h)).withPriv _ (by same_record), ?_, hnd,
       fun i hi => ⟨h1c.lt (hap i hi).1, (hap i hi).2⟩,
       h.kept.moved h1c (by simpa using hc.2) (fun _ _ h => h.elim), h.moved.trans (hm _ _ (by simp))⟩
     have hl : Leaf wd K (wr m c 7 (Achates.CVal.encode true)) (.obj c 0) v.fill_buffer v.seek v.get_size

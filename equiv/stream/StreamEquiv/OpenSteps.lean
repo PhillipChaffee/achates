@@ -179,7 +179,7 @@ theorem StructAt.of_objS {i k : Nat} {par : Option Nat} {cs : List Cell}
   exact ⟨blk, hb, h1, h4, h3, h2, h5⟩
 
 theorem fits_bstr {q : Ptr} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-    (h : StreamFits wd.names K m c v) : StreamFits wd.names K m (bstrC c q) (bstrV v w) :=
+    (h : StreamFits wd.names K m b c v) : StreamFits wd.names K m b (bstrC c q) (bstrV v w) :=
   { h with
     fill := rfl, seek := rfl, size := rfl
     bits0 := flagsAre_set (f := true) h.bits0 (by decide) (by simp [flags0]) rfl }
@@ -205,7 +205,8 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
   refine ⟨R, bstrC c (.obj q 0), hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b,
     fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf, fun _ => ⟨h.no_ring, rfl, rfl,
     fun i => K i ∨ i = d, 0, [q], ?_, fun i hi => .inl hi, fun i hi => hi.imp_right (by omega),
-    (fits_bstr h.fits).mono (fun i hi => .inl hi) hsame, ?_, by simp, fun i hi => ?_⟩⟩
+    (fits_bstr h.fits).mono (fun i hi => .inl hi) hsame, ?_, by simp, fun i hi => ?_,
+    ⟨?_, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }
@@ -230,6 +231,11 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     refine ⟨by omega, hl2, fun hk => hk.elim (fun hk => ?_) fun hk => hnd.2.1.1 hk.symm⟩
     have := h.kept.1 _ hk
     omega
+  · change CloseFits v.close _
+    rw [h.plain.2.2.2.2.2.1]
+    trivial
+  · cases he
+    exact kid_of_objS ⟨blk2, hb2, hs2⟩
 
 /-- An open that failed and left the stream's struct. -/
 theorem Newborn.opened_failed (h : Newborn init wd K m b c ip gp v) {r : I32} (hr : r ≠ 1)

@@ -73,7 +73,7 @@ have hN : nw.val ≤ 2 ^ 25 := by
     exact hS.ring.1.2.2.2.1.1)
   exact hq (Aeneas.Std.UScalar.eq_of_val_eq (by img_omega))
 have hm0 := hS.moved
-obtain ⟨M1, nb, ha, hS1, hm1, hW, hnb, hnew1, hpar⟩ := hS.alloc
+obtain ⟨M1, nb, ha, hS1, hm1, hW, hnb, hnew1, hpar, hkid⟩ := hS.alloc
   (sz := imU64 (Aeneas.Std.IScalar.hcast .U64 nw)) (by change (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val < 2 ^ 26; img_omega)
 refine Sim.step ha ?_
 refine Sim.step (run_ta_dbg_set_loc hpar _) ?_
@@ -134,10 +134,11 @@ have hR : Ring M3 nb s2.val a'.val.toNat (nw.val.toNat - 1) := by
       change (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val = _; img_omega] at this
   · rw [show s2.val.length = (Aeneas.Std.IScalar.hcast .U32 nw : Aeneas.Std.U32).val by img_omega]
     exact ⟨w4, w5⟩
+have hkid' := ((hkid.moved hm2).moved hS.moved).moved hm3
 replace hS := hS3
 refine Sim.step hf ?_
 tree_step
-refine Sim.step_ex (hS.ring hm0 hm12 hR ⟨fun h => hnb1 (by simp at h ⊢; tauto), hnb.2⟩)
+refine Sim.step_ex (hS.ring hm0 hm12 hR ⟨fun h => hnb1 (by simp at h ⊢; tauto), hnb.2⟩ hkid')
   (fun M hS => ?_)
 tree_steps
 tree_math z hz hzv

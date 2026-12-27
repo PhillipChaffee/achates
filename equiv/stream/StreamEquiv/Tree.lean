@@ -1,6 +1,7 @@
 import Equiv.Owned
 import Equiv.Keeps
 import StreamEquiv.Structs
+import StreamEquiv.Clan
 
 /-! # A stream and every stream it wraps
 
@@ -76,9 +77,9 @@ def NumsAt (m : Mem) (b : Nat) (n : Nums) : Prop :=
 /-! ## The members they only read -/
 
 /-- The `char *` member at byte `o` points to the bytes of `s` and a NUL, in
-a block of `K`. -/
+a block of `K`: no talloc allocation, or one under the struct at `p`. -/
 def StrIn (K : Nat → Prop) (m : Mem) (p : Ptr) (o : Int) (s : List Aeneas.Std.U8) : Prop :=
-  ∃ b i, FieldIs m p o Ptr (.obj b i) ∧ Region m (.obj b i) (s ++ [⟨0⟩]) ∧ K b
+  ∃ b i, FieldIs m p o Ptr (.obj b i) ∧ Region m (.obj b i) (s ++ [⟨0⟩]) ∧ K b ∧ HeldBy m p b
 
 /-- As `StrIn`, or NULL for `none`. -/
 def OptStrIn (K : Nat → Prop) (m : Mem) (p : Ptr) (o : Int) :
@@ -124,7 +125,7 @@ def FixedAt (names : Ptr → Aeneas.Std.U64 → Prop) (K : Nat → Prop) (m : Me
 /-- The `struct stream` at the start of block `b`, an allocation of its own:
 `v`'s members but for the ones in `n`, whose C values are `n`'s; its `buffer`
 is `q` and its `priv` is `pp`. The ask of its ring is one the C model can
-allocate (`RingAsk`). -/
+allocate (`RingAsk`). Its allocations hang under it (`Clan`). -/
 structure At (names : Ptr → Aeneas.Std.U64 → Prop) (K : Nat → Prop) (m : Mem) (b : Nat)
     (v : stream_h.Stream) (n : Nums) (q pp : Ptr) : Prop where
   struct : StructAt m b 224
@@ -133,6 +134,7 @@ structure At (names : Ptr → Aeneas.Std.U64 → Prop) (K : Nat → Prop) (m : M
   buffer : FieldIs m (.obj b 0) 216 Ptr q
   priv : FieldIs m (.obj b 0) 80 Ptr pp
   ask : RingAsk v.requested_buffer_size.val
+  clan : Clan m b v q pp
 
 /-! ## The backends -/
 
@@ -168,7 +170,7 @@ write: the `priv`. -/
 def Leaf (wd : World) (K : Nat → Prop) (m : Mem) (pp : Ptr) (f : backend.FillBufferFn)
     (s : backend.SeekFn) (g : backend.GetSizeFn) (pv : backend.Priv) (P : List Nat) : Prop :=
   -- none
-  (f = .Null ∧ s = .Null ∧ g = .Null ∧ P = []) ∨
+  (f = .Null ∧ s = .Null ∧ g = .Null ∧ P = [] ∧ pv = .Null) ∨
   -- stream_bstr.c
   (∃ b i j w, pp = .obj b 0 ∧ P = [b] ∧ pv = .Bstr w ∧ (f = .Null ∨ f = .BsFillBuffer) ∧
     (s = .Null ∨ s = .BsSeek) ∧ (g = .Null ∨ g = .BsGetSize) ∧ StructAt m b 16 ∧
@@ -205,13 +207,13 @@ def Backing (wd : World) (K : Nat → Prop) (m : Mem) : Nat → Ptr → backend.
     (∃ b w ip a iv N, pp = .obj b 0 ∧ P = b :: N ∧ pv = .AesCtr w ∧
       (f = .Null ∨ f = .AesCtrFillBuffer) ∧ (s = .Null ∨ s = .AesCtrSeek) ∧
       (g = .Null ∨ g = .AesCtrGetSize) ∧ StructAt m b 32 ∧ FieldIs m pp 0 Ptr ip ∧
-      FieldIs m pp 8 Ptr a ∧ wd.keys a w.aes ∧ Region m (.obj b 16) w.iv.val ∧
+      FieldIs m pp 8 Ptr a ∧ (wd.keys a w.aes ∧ Equiv.Outside a) ∧ Region m (.obj b 16) w.iv.val ∧
       w.inner = some iv ∧ Node (Backing wd K m d) wd K m ip iv N) ∨
     -- stream_concat.c
     (∃ (b : Nat) (w : stream_concat.Priv) (ab : Nat) (ps : List Ptr) (Ns : List (List Nat)), pp = .obj b 0 ∧ P = b :: List.flatten Ns ∧ pv = .Concat w ∧
       (f = .Null ∨ f = .ConcatFillBuffer) ∧ (s = .Null ∨ s = .ConcatSeek) ∧
       (g = .Null ∨ g = .ConcatGetSize) ∧ StructAt m b 32 ∧ Rel_priv_stream_concat m pp w ∧
-      FieldIs m pp 0 Ptr (.obj ab 0) ∧ K ab ∧ 0 ≤ w.cur.val ∧ w.cur.val < w.streams.val.length ∧
+      FieldIs m pp 0 Ptr (.obj ab 0) ∧ (K ab ∧ HeldBy m pp ab) ∧ 0 ≤ w.cur.val ∧ w.cur.val < w.streams.val.length ∧
       FieldIs m pp 8 I32 (SInt.ofInt 32 w.streams.val.length) ∧
       w.streams.val.length < 2 ^ 20 ∧
       ps.length = w.streams.val.length ∧ Ns.length = w.streams.val.length ∧
@@ -261,11 +263,20 @@ theorem Ring.moved {r : Nat} {s : List Aeneas.Std.U8} {n k : Nat} (hr : Ring m r
   unfold blockOf at this ⊢
   rwa [h.same (ringAt_lt hr.1) hA hW]
 
+theorem _root_.Equiv.StructAt.live {b n : Nat} (h : StructAt m b n) :
+    ∃ blk, m.blocks[b]? = some blk ∧ blk.live = true := by
+  obtain ⟨blk, h1, h2, -⟩ := h
+  exact ⟨blk, h1, h2⟩
+
+theorem Clan.wr {b n : Nat} {v : stream_h.Stream} {q pp : Ptr} (h : Clan m b v q pp) (hs : StructAt m b n)
+    (o : Int) (bs : Array MByte) : Clan (Equiv.wr m b o bs) b v q pp :=
+  h.moved (moved_wr (A := [b]) (by simp) o bs Nowhere) (hs.wr o bs).live
+
 theorem StrIn.moved (h : Moved m m' A A' W) (hK : Off K m A W) {b : Nat} {o : Int}
     {s : List Aeneas.Std.U8} (hb : m'.blocks[b]? = m.blocks[b]?) (hs : StrIn K m (.obj b 0) o s) :
     StrIn K m' (.obj b 0) o s := by
   obtain ⟨c, i, h1, h2, h3⟩ := hs
-  exact ⟨c, i, fieldIs_of_block hb h1, h.region (hK c h3).2.1 (hK c h3).2.2 h2, h3⟩
+  exact ⟨c, i, fieldIs_of_block hb h1, h.region (hK c h3.1).2.1 (hK c h3.1).2.2 h2, h3.1, h3.2.moved h⟩
 
 theorem OptStrIn.moved (h : Moved m m' A A' W) (hK : Off K m A W) {b : Nat} {o : Int}
     {s : Option (List Aeneas.Std.U8)} (hb : m'.blocks[b]? = m.blocks[b]?)
@@ -300,7 +311,7 @@ theorem At.moved (h : Moved m m' A A' W) (hK : Off K m A W) {b : Nat} {v : strea
     At wd.names K m' b v n q pp := by
   have hb := h.same ha.struct.lt hA hW
   exact ⟨ha.struct.same hb, ha.fixed.moved h hK hb, ha.nums.same hb, fieldIs_of_block hb ha.buffer,
-    fieldIs_of_block hb ha.priv, ha.ask⟩
+    fieldIs_of_block hb ha.priv, ha.ask, ha.clan.moved h (ha.struct.same hb).live⟩
 
 theorem Node.moved (h : Moved m m' A A' W) (hK : Off K m A W)
     {B B' : Ptr → backend.FillBufferFn → backend.SeekFn → backend.GetSizeFn → backend.Priv →
@@ -360,9 +371,9 @@ theorem Backing.moved (h : Moved m m' A A' W) (hK : Off K m A W) : ∀ {d : Nat}
         h.region (hP b (by simp)).1 (hP b (by simp)).2 h9, h10,
         h11.moved h hK ih fun i hi => hP i (by simp [hi])⟩))
     · have hs := h.same h5.lt (hP b (by simp)).1 (hP b (by simp)).2
-      have hab := h.same (hK ab h8).1 (hK ab h8).2.1 (hK ab h8).2.2
+      have hab := h.same (hK ab h8.1).1 (hK ab h8.1).2.1 (hK ab h8.1).2.2
       refine .inr (.inr (.inr ⟨b, w, ab, ps, Ns, rfl, rfl, h1, h2, h3, h4, h5.same hs,
-        ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2⟩, fieldIs_of_block hs h7, h8, h9, h10,
+        ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2⟩, fieldIs_of_block hs h7, ⟨h8.1, h8.2.moved h⟩, h9, h10,
         fieldIs_of_block hs h11, h12, h13, h14, fun j hv hp hN => ?_⟩))
       obtain ⟨k1, k2⟩ := h15 j hv hp hN
       exact ⟨fieldIs_of_block hab k1, k2.moved h hK ih fun i hi => hP i
@@ -388,10 +399,11 @@ theorem FixedAt.wr (h : FixedAt names K m b v) (hb : ¬ K b) {o : Int} {bs : Arr
   have hstr : ∀ {k : Int} {s : List Aeneas.Std.U8}, 80 ≤ k ∧ k ≤ 136 →
       StrIn K m (.obj b 0) k s → StrIn K (Equiv.wr m b o bs) (.obj b 0) k s := by
     intro k s hk ⟨c, i, h1, h2, h3⟩
-    refine ⟨c, i, h1.wr_apart ?_, region_wr_apart h2 (.inl ?_), h3⟩
+    refine ⟨c, i, h1.wr_apart ?_, region_wr_apart h2 (.inl ?_), h3.1,
+      h3.2.moved (moved_wr (A := [b]) (by simp) o bs Nowhere)⟩
     · have : CVal.size Ptr = 8 := rfl
       omega
-    · rintro rfl; exact hb h3
+    · rintro rfl; exact hb h3.1
   have hopt : ∀ {k : Int} {s : Option (List Aeneas.Std.U8)}, 80 ≤ k ∧ k ≤ 136 →
       OptStrIn K m (.obj b 0) k s → OptStrIn K (Equiv.wr m b o bs) (.obj b 0) k s := by
     intro k s hk h
@@ -428,7 +440,7 @@ theorem At.store_pos (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.Std
   obtain ⟨h1, h2⟩ := h.struct.store (k := 56) (imI64 x) rfl hsz
     (Equiv.Loop.decode_encode_sint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨h2, g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide), g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide), g7.wr_apart (by rw [hsz]; decide), g8.wr_apart (by rw [hsz]; decide)⟩
@@ -446,7 +458,7 @@ theorem At.store_eof (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.Std
   obtain ⟨h1, h2⟩ := h.struct.store (k := 64) (imI32 x) rfl hsz
     (Equiv.Loop.decode_encode_sint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), h2, g3.wr_apart (by rw [hsz]; decide), g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide), g7.wr_apart (by rw [hsz]; decide), g8.wr_apart (by rw [hsz]; decide)⟩
@@ -464,7 +476,7 @@ theorem At.store_read (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.St
   obtain ⟨h1, h2⟩ := h.struct.store (k := 176) (imU64 x) rfl hsz
     (Equiv.Loop.decode_encode_uint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), h2, g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide), g7.wr_apart (by rw [hsz]; decide), g8.wr_apart (by rw [hsz]; decide)⟩
@@ -482,7 +494,7 @@ theorem At.store_seeks (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.S
   obtain ⟨h1, h2⟩ := h.struct.store (k := 184) (imU64 x) rfl hsz
     (Equiv.Loop.decode_encode_uint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide), h2, g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide), g7.wr_apart (by rw [hsz]; decide), g8.wr_apart (by rw [hsz]; decide)⟩
@@ -500,7 +512,7 @@ theorem At.store_start (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.S
   obtain ⟨h1, h2⟩ := h.struct.store (k := 196) (imU32 x) rfl hsz
     (Equiv.Loop.decode_encode_uint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide), g4.wr_apart (by rw [hsz]; decide), h2, g6.wr_apart (by rw [hsz]; decide), g7.wr_apart (by rw [hsz]; decide), g8.wr_apart (by rw [hsz]; decide)⟩
@@ -518,7 +530,7 @@ theorem At.store_cur (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.Std
   obtain ⟨h1, h2⟩ := h.struct.store (k := 200) (imU32 x) rfl hsz
     (Equiv.Loop.decode_encode_uint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide), g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), h2, g7.wr_apart (by rw [hsz]; decide), g8.wr_apart (by rw [hsz]; decide)⟩
@@ -536,7 +548,7 @@ theorem At.store_stop (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.St
   obtain ⟨h1, h2⟩ := h.struct.store (k := 204) (imU32 x) rfl hsz
     (Equiv.Loop.decode_encode_uint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide), g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide), h2, g8.wr_apart (by rw [hsz]; decide)⟩
@@ -554,7 +566,7 @@ theorem At.store_mask (h : At names K m b v n q pp) (hb : ¬ K b) (x : Aeneas.St
   obtain ⟨h1, h2⟩ := h.struct.store (k := 208) (imU32 x) rfl hsz
     (Equiv.Loop.decode_encode_uint (by decide) _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb ?_, ?_, h.buffer.wr_apart ?_, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask, h.clan.wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · rw [hsz]; decide
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide), g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide), g7.wr_apart (by rw [hsz]; decide), h2⟩
@@ -637,14 +649,15 @@ theorem At.load_fast_skip (h : At names K m b v n q pp) :
   exact BitsAre.load h
 
 /-- A store of a new ring's pointer. -/
-theorem At.store_buffer (h : At names K m b v n q pp) (hb : ¬ K b) (r : Nat) (o : Int) :
+theorem At.store_buffer (h : At names K m b v n q pp) (hb : ¬ K b) (r : Nat) (o : Int) (hr : Kid m b r) :
     ∃ m', (Mem.store (.obj b 216) (Ptr.obj r o)).run m = .ok ((), m') ∧
       At names K m' b v n (.obj r o) pp ∧ ∀ A W, b ∈ A → Moved m m' A A W := by
   have hsz := Equiv.CStr.size_encode_ptr (Ptr.obj r o)
   obtain ⟨h1, h2⟩ := h.struct.store (k := 216) (Ptr.obj r o) rfl hsz
     (Equiv.CStr.decode_encode_obj _ _) (by decide) (by decide)
   refine ⟨_, h1, ⟨h.struct.wr _ _, h.fixed.wr hb (by omega), ?_, h2, h.priv.wr_apart ?_,
-    h.ask⟩, fun A W hA => moved_wr hA _ _ _⟩
+    h.ask,
+    (h.clan.ringTo fun r' j he => by cases he; exact hr).wr h.struct _ _⟩, fun A W hA => moved_wr hA _ _ _⟩
   · obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h.nums
     exact ⟨g1.wr_apart (by rw [hsz]; decide), g2.wr_apart (by rw [hsz]; decide), g3.wr_apart (by rw [hsz]; decide),
       g4.wr_apart (by rw [hsz]; decide), g5.wr_apart (by rw [hsz]; decide), g6.wr_apart (by rw [hsz]; decide),
@@ -710,7 +723,7 @@ theorem Tree.held {p : Ptr} (h : Tree wd K d m p v N) (hk : KeptIn init K m)
 theorem At.withNums {q : Ptr} (h : At wd.names K m b v n q pp)
     (n' : Nums) (buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) :
     At wd.names K m b (withNums v n' buf) n q pp :=
-  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask⟩
+  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask, h.clan.record rfl (.refl _)⟩
 
 /-- The stream as the port has it. -/
 theorem Held.tree {buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}

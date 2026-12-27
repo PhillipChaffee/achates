@@ -84,9 +84,14 @@ def flags0 (v : stream_h.Stream) : List Bool :=
 /-- Those in the byte 145. -/
 def flags1 (v : stream_h.Stream) : List Bool := [v.allow_partial_read, v.autoprobed]
 
-/-- The C struct `c` holds the port's stream `v`: what `FixedAt` and `NumsAt`
-say, of the value the bytes hold. -/
-structure StreamFits (names : Ptr → Aeneas.Std.U64 → Prop) (K : Nat → Prop) (m : Mem) (c : CStream)
+/-- The texts of a stream. -/
+def CStream.texts (c : CStream) : List Ptr :=
+  [c.url, c.path, c.effective, c.mime, c.server, c.demuxer, c.lavf]
+
+/-- The C struct `c`, in the block `b`, holds the port's stream `v`: what
+`FixedAt` and `NumsAt` say, of the value the bytes hold. Each text that is a
+talloc allocation is one under `b`. -/
+structure StreamFits (names : Ptr → Aeneas.Std.U64 → Prop) (K : Nat → Prop) (m : Mem) (b : Nat) (c : CStream)
     (v : stream_h.Stream) : Prop where
   fill : c.fill = fn_backend_FillBufferFn v.fill_buffer
   write : c.write = fn_backend_WriteBufferFn v.write_buffer
@@ -116,6 +121,7 @@ structure StreamFits (names : Ptr → Aeneas.Std.U64 → Prop) (K : Nat → Prop
   stop : c.stop = imU32 v.buf_end
   mask : c.mask = imU32 v.buffer_mask
   asks : RingAsk v.requested_buffer_size.val
+  held : ∀ p ∈ c.texts, ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i
 
 theorem flagsAre_set {y : UInt8} {fs : List Bool} (h : FlagsAre y fs) {s v : Nat} {f : Bool}
     (hs : s < 8) (hl : fs.length ≤ 8) (hv : v % 2 = f.toNat) :
@@ -135,7 +141,7 @@ theorem flagsAre_set {y : UInt8} {fs : List Bool} (h : FlagsAre y fs) {s v : Nat
 
 section
 variable {names : Ptr → Aeneas.Std.U64 → Prop} {K K' : Nat → Prop} {m m' : Mem}
-  {v : stream_h.Stream} {c : CStream}
+  {v : stream_h.Stream} {c : CStream} {b : Nat}
 
 theorem region_eq {b : Nat} {i : Int} {s : List Aeneas.Std.U8} (h : m'.blocks[b]? = m.blocks[b]?)
     (hr : Region m (.obj b i) s) : Region m' (.obj b i) s := by
@@ -154,12 +160,33 @@ theorem OptStrAt.mono (hK : ∀ i, K i → K' i) (hm : ∀ i, K i → m'.blocks[
   | none => exact h
   | some s => exact StrAt.mono hK hm h
 
+theorem StrAt.block {p : Ptr} {s : List Aeneas.Std.U8} (h : StrAt K m p s) {i : Nat} {o : Int}
+    (he : p = .obj i o) : K i := by
+  obtain ⟨b, j, rfl, -, hb⟩ := h
+  cases he
+  exact hb
+
+theorem OptStrAt.block {p : Ptr} {s : Option (List Aeneas.Std.U8)} (h : OptStrAt K m p s) {i : Nat}
+    {o : Int} (he : p = .obj i o) : K i := by
+  cases s with
+  | none => cases h.symm.trans he
+  | some s => exact StrAt.block h he
+
+/-- Every text is in a block of `K`. -/
+theorem StreamFits.text (h : StreamFits names K m b c v) {p : Ptr} (hp : p ∈ c.texts) {i : Nat} {o : Int}
+    (he : p = .obj i o) : K i := by
+  simp only [CStream.texts, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [h.url.block he, h.path.block he, h.effective.block he, h.mime.block he, h.server.block he,
+    h.demuxer.block he, h.lavf.block he]
+
 theorem StreamFits.mono (hK : ∀ i, K i → K' i) (hm : ∀ i, K i → m'.blocks[i]? = m.blocks[i]?)
-    (h : StreamFits names K m c v) : StreamFits names K' m' c v :=
+    (h : StreamFits names K m b c v) : StreamFits names K' m' b c v :=
   { h with
     url := h.url.mono hK hm, path := h.path.mono hK hm, effective := h.effective.mono hK hm
     mime := h.mime.mono hK hm, server := h.server.mono hK hm, demuxer := h.demuxer.mono hK hm
-    lavf := h.lavf.mono hK hm }
+    lavf := h.lavf.mono hK hm
+    held := fun p hp i o he => (h.held p hp i o he).same (hm i (h.text hp he)) }
 
 /-! ### The relation of `Tree.lean`, from the bytes and back -/
 
@@ -168,15 +195,15 @@ variable {b : Nat} {blk : Block} {par : Option Nat} {x : List Cell} {q pp : Ptr}
 
 theorem strAt_of (hb : m.blocks[b]? = some blk) {o : Nat} {s : List Aeneas.Std.U8}
     (h : StrIn K m (.obj b 0) o s) : ∃ p, (valC o p).is (blk.data.extract o (o + 8)) ∧
-      StrAt K m p s := by
-  obtain ⟨b', i, h1, h2, h3⟩ := h
-  exact ⟨_, valC_of_field hb h1, b', i, rfl, h2, h3⟩
+      StrAt K m p s ∧ ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i := by
+  obtain ⟨b', i, h1, h2, h3, h4⟩ := h
+  exact ⟨_, valC_of_field hb h1, ⟨b', i, rfl, h2, h3⟩, fun _ _ he => by cases he; exact h4⟩
 
 theorem optStrAt_of (hb : m.blocks[b]? = some blk) {o : Nat} {s : Option (List Aeneas.Std.U8)}
     (h : OptStrIn K m (.obj b 0) o s) : ∃ p, (valC o p).is (blk.data.extract o (o + 8)) ∧
-      OptStrAt K m p s := by
+      OptStrAt K m p s ∧ ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i := by
   cases s with
-  | none => exact ⟨_, valC_of_field hb h, rfl⟩
+  | none => exact ⟨_, valC_of_field hb h, rfl, fun _ _ he => nomatch he⟩
   | some s => exact strAt_of hb h
 
 theorem flags_of {o : Nat} {fs : List Bool} (hb : m.blocks[b]? = some blk) (hl : fs.length ≤ 8)
@@ -208,17 +235,17 @@ theorem flags_of {o : Nat} {fs : List Bool} (hb : m.blocks[b]? = some blk) (hl :
 
 /-- A `struct stream` related to `v`, as the value its bytes hold. -/
 theorem cells_of_at (hb : m.blocks[b]? = some blk) (h : At names K m b v (numsOf v) q pp) :
-    ∃ c, CellsS (streamCells c) blk.data ∧ StreamFits names K m c v ∧ c.buffer = q ∧ c.priv = pp := by
+    ∃ c, CellsS (streamCells c) blk.data ∧ StreamFits names K m b c v ∧ c.buffer = q ∧ c.priv = pp := by
   obtain ⟨-, ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, b1, b2, b3, b4, b5,
     b6, b7, b8, b9, b10, h16, ⟨g, h17⟩, ⟨g', h18, h19⟩⟩, ⟨n1, n2, n3, n4, n5, n6, n7, n8⟩, hq, hp,
-    ha⟩ := h
-  obtain ⟨p9, h9, h9'⟩ := strAt_of hb h9
-  obtain ⟨p10, h10, h10'⟩ := strAt_of hb h10
-  obtain ⟨p11, h11, h11'⟩ := optStrAt_of hb h11
-  obtain ⟨p12, h12, h12'⟩ := optStrAt_of hb h12
-  obtain ⟨p13, h13, h13'⟩ := optStrAt_of hb h13
-  obtain ⟨p14, h14, h14'⟩ := optStrAt_of hb h14
-  obtain ⟨p15, h15, h15'⟩ := optStrAt_of hb h15
+    ha, -⟩ := h
+  obtain ⟨p9, h9, h9', k1⟩ := strAt_of hb h9
+  obtain ⟨p10, h10, h10', k2⟩ := strAt_of hb h10
+  obtain ⟨p11, h11, h11', k3⟩ := optStrAt_of hb h11
+  obtain ⟨p12, h12, h12', k4⟩ := optStrAt_of hb h12
+  obtain ⟨p13, h13, h13', k5⟩ := optStrAt_of hb h13
+  obtain ⟨p14, h14, h14', k6⟩ := optStrAt_of hb h14
+  obtain ⟨p15, h15, h15', k7⟩ := optStrAt_of hb h15
   obtain ⟨y0, hy0, hf0⟩ := flags_of (fs := flags0 v) (o := 144) hb (by simp [flags0])
     (by simp [flags0]) (fun s f hs => by
       rcases s with _ | _ | _ | _ | _ | _ | _ | _ | s <;> simp [flags0] at hs <;> subst hs <;>
@@ -228,7 +255,10 @@ theorem cells_of_at (hb : m.blocks[b]? = some blk) (h : At names K m b v (numsOf
       rcases s with _ | _ | s <;> simp [flags1] at hs <;> subst hs <;> assumption)
   refine ⟨⟨_, _, _, _, _, _, _, _, _, _, pp, p9, p10, p11, p12, p13, p14, p15, y0, y1, g, g', _, _, _,
     _, _, _, _, q⟩, ?_, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, h9', h10', h11', h12', h13', h14',
-    h15', hf0, hf1, rfl, h19, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ha⟩, rfl, rfl⟩
+    h15', hf0, hf1, rfl, h19, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ha, ?_⟩, rfl, rfl⟩
+  swap
+  · simp only [CStream.texts, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨k1, k2, k3, k4, k5, k6, k7⟩
   simp only [streamCells, CellsS, List.forall_mem_cons, List.not_mem_nil, false_implies,
     implies_true, and_true]
   exact ⟨valC_of_field hb h1, valC_of_field hb h2, valC_of_field hb h3, valC_of_field hb h4,
@@ -239,22 +269,25 @@ theorem cells_of_at (hb : m.blocks[b]? = some blk) (h : At names K m b v (numsOf
     valC_of_field hb n8, valC_of_field hb hq⟩
 
 theorem strIn_of {o : Nat} {p : Ptr} {s : List Aeneas.Std.U8}
-    (h : FieldIs m (.obj b 0) o Ptr p) (hs : StrAt K m p s) : StrIn K m (.obj b 0) o s := by
+    (h : FieldIs m (.obj b 0) o Ptr p) (hs : StrAt K m p s) (hk : ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i) :
+    StrIn K m (.obj b 0) o s := by
   obtain ⟨b', i, rfl, h1, h2⟩ := hs
-  exact ⟨b', i, h, h1, h2⟩
+  exact ⟨b', i, h, h1, h2, hk _ _ rfl⟩
 
 theorem optStrIn_of {o : Nat} {p : Ptr} {s : Option (List Aeneas.Std.U8)}
-    (h : FieldIs m (.obj b 0) o Ptr p) (hs : OptStrAt K m p s) : OptStrIn K m (.obj b 0) o s := by
+    (h : FieldIs m (.obj b 0) o Ptr p) (hs : OptStrAt K m p s)
+    (hk : ∀ i o, p = .obj i o → HeldBy m (.obj b 0) i) : OptStrIn K m (.obj b 0) o s := by
   cases s with
   | none =>
     obtain rfl : p = .null := hs
     exact h
-  | some s => exact strIn_of h hs
+  | some s => exact strIn_of h hs hk
 
 /-- A block that holds a C struct that fits `v` is the stream `v`. -/
 theorem at_of_cells {names : Ptr → Aeneas.Std.U64 → Prop} (hb : m.blocks[b]? = some blk)
     (hs : objS par 224 (streamCells c ++ x) blk)
-    (h : StreamFits names K m c v) : At names K m b v (numsOf v) c.buffer c.priv := by
+    (h : StreamFits names K m b c v) (hC : Clan m b v c.buffer c.priv) :
+    At names K m b v (numsOf v) c.buffer c.priv := by
   have hf : ∀ {α : Type} [CVal α] (j : Nat) (o : Nat) (x' : α),
       (streamCells c)[j]? = some (valC o x') → o + CVal.size α ≤ 224 →
       (CVal.align α ≤ 1 ∨ o % CVal.align α = 0 ∧ 16 % CVal.align α = 0) →
@@ -272,18 +305,18 @@ theorem at_of_cells {names : Ptr → Aeneas.Std.U64 → Prop} (hb : m.blocks[b]?
       omega)).mpr (h.bits1 s f hs')
   obtain ⟨h1, h2, h3, h4, h5, -⟩ := id hs
   refine ⟨⟨blk, hb, h1, h4, h3, h2, h5⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    strIn_of (hf 11 88 _ rfl (by decide) (by decide)) h.url,
-    strIn_of (hf 12 96 _ rfl (by decide) (by decide)) h.path,
-    optStrIn_of (hf 13 104 _ rfl (by decide) (by decide)) h.effective,
-    optStrIn_of (hf 14 112 _ rfl (by decide) (by decide)) h.mime,
-    optStrIn_of (hf 15 120 _ rfl (by decide) (by decide)) h.server,
-    optStrIn_of (hf 16 128 _ rfl (by decide) (by decide)) h.demuxer,
-    optStrIn_of (hf 17 136 _ rfl (by decide) (by decide)) h.lavf,
+    strIn_of (hf 11 88 _ rfl (by decide) (by decide)) h.url (h.held c.url (by simp [CStream.texts])),
+    strIn_of (hf 12 96 _ rfl (by decide) (by decide)) h.path (h.held c.path (by simp [CStream.texts])),
+    optStrIn_of (hf 13 104 _ rfl (by decide) (by decide)) h.effective (h.held c.effective (by simp [CStream.texts])),
+    optStrIn_of (hf 14 112 _ rfl (by decide) (by decide)) h.mime (h.held c.mime (by simp [CStream.texts])),
+    optStrIn_of (hf 15 120 _ rfl (by decide) (by decide)) h.server (h.held c.server (by simp [CStream.texts])),
+    optStrIn_of (hf 16 128 _ rfl (by decide) (by decide)) h.demuxer (h.held c.demuxer (by simp [CStream.texts])),
+    optStrIn_of (hf 17 136 _ rfl (by decide) (by decide)) h.lavf (h.held c.lavf (by simp [CStream.texts])),
     hbit0 0 _ rfl, hbit0 1 _ rfl, hbit0 2 _ rfl, hbit0 3 _ rfl, hbit0 4 _ rfl, hbit0 5 _ rfl,
     hbit0 6 _ rfl, hbit0 7 _ rfl, hbit1 0 _ rfl, hbit1 1 _ rfl, ?_,
     ⟨_, hf 20 152 _ rfl (by decide) (by decide)⟩, _,
     hf 21 168 _ rfl (by decide) (by decide), h.cancel⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-    hf 29 216 _ rfl (by decide) (by decide), hf 10 80 _ rfl (by decide) (by decide), h.asks⟩
+    hf 29 216 _ rfl (by decide) (by decide), hf 10 80 _ rfl (by decide) (by decide), h.asks, hC⟩
   · rw [← h.fill]; exact hf 0 8 _ rfl (by decide) (by decide)
   · rw [← h.write]; exact hf 1 16 _ rfl (by decide) (by decide)
   · rw [← h.seek]; exact hf 2 24 _ rfl (by decide) (by decide)

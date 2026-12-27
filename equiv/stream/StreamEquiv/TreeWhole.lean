@@ -41,12 +41,6 @@ theorem without_get (m : Mem) (nb i : Nat) :
 theorem without_size (m : Mem) (nb : Nat) : (without m nb).blocks.size = m.blocks.size := by
   simp [without]
 
-theorem ParentsIn.moved (h : ParentsIn m) (hm : Moved m m' A A' W) : ParentsIn m' := by
-  intro i hi hl q hq
-  rcases hm.tall i hi hl with ⟨g1, g2, -, g4⟩ | ⟨-, g⟩
-  · exact hm.lt (h i g1 g2 q (g4 ▸ hq))
-  · exact (g q hq).1
-
 theorem Alloced.lt (h : Alloced m ctx nb sz) : nb < m.blocks.size := by
   obtain ⟨⟨_, h, -⟩, -⟩ := h
   exact (Array.getElem?_eq_some_iff.mp h).1
@@ -91,7 +85,7 @@ theorem Alloced.moved (h : Alloced m ctx nb sz) (hm : Moved m m' A A' W) (hA : n
   · have := congrArg Block.readonly g2; exact this.trans h5
   · have := congrArg Block.align g2; exact this.trans h6
   · have := congrArg Block.parent g2; exact this.trans h7
-  · rcases hm.tall i hi hl with ⟨g1, g2, -, g4⟩ | ⟨-, g⟩
+  · rcases hm.tall i hi hl with ⟨g1, g2, -, g4, -⟩ | ⟨-, -, g⟩
     · exact h.alone i g1 g2 (g4 ▸ hq)
     · have := h.lt
       rcases (g nb hq).2 with h | h
@@ -159,10 +153,10 @@ theorem Moved.without (h : Moved m m' A A' W) (hlt : nb < m.blocks.size) (hA : n
     by_cases hin : i = nb
     · subst hin; rw [dead hi] at hl; cases hl
     · rw [key' i hi' hin] at hl ⊢
-      rcases h.tall i hi' hl with ⟨g1, g2, g3, g4⟩ | ⟨g1, g2⟩
+      rcases h.tall i hi' hl with ⟨g1, g2, g3⟩ | ⟨g1, g3, g2⟩
       · refine .inl ⟨by rw [without_size]; exact g1, ?_⟩
-        rw [key i g1 hin]; exact ⟨g2, g3, g4⟩
-      · refine .inr ⟨by rw [without_size]; exact g1, fun q hq => ?_⟩
+        rw [key i g1 hin]; exact ⟨g2, g3⟩
+      · refine .inr ⟨by rw [without_size]; exact g1, g3, fun q hq => ?_⟩
         rw [without_size, without_size]; exact g2 q hq
 
 /-! ## `ta_xrealloc_size` -/
@@ -173,7 +167,7 @@ theorem moved_grow {A : List Nat} {x : Block} (hs : M.blocks.size = m.blocks.siz
     (hsame : ∀ i, i < m.blocks.size → i ∉ A → M.blocks[i]? = m.blocks[i]?)
     (hdead : ∀ i ∈ A, ∀ h : i < M.blocks.size, M.blocks[i].live = false)
     (hA : ∀ i ∈ A, i < m.blocks.size)
-    (hnew : M.blocks[m.blocks.size]? = some x) (hx : x.parent = parentOf ctx)
+    (hnew : M.blocks[m.blocks.size]? = some x) (hx : x.parent = parentOf ctx) (hxd : x.dtor = none)
     (hc : ∀ q, parentOf ctx = some q → q < m.blocks.size ∧ q ∉ A) (W : Nat → Nat → Prop) :
     Moved m M (A ++ (parentOf ctx).toList) (m.blocks.size :: (parentOf ctx).toList) W := by
   refine ⟨by omega, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
@@ -193,12 +187,12 @@ theorem moved_grow {A : List Nat} {x : Block} (hs : M.blocks.size = m.blocks.siz
         rw [Array.getElem?_eq_getElem h, Array.getElem?_eq_getElem hi] at this
         have := Option.some.inj this
         rw [this] at hl ⊢
-        exact .inl ⟨h, hl, rfl, rfl⟩
+        exact .inl ⟨h, hl, rfl, rfl, rfl⟩
     · have hi' : i = m.blocks.size := by omega
       subst hi'
       rw [Array.getElem?_eq_getElem hi] at hnew
       rw [Option.some.inj hnew, hx]
-      refine .inr ⟨Nat.le_refl _, fun q hq => ⟨by have := (hc q hq).1; omega, .inl ?_⟩⟩
+      refine .inr ⟨Nat.le_refl _, hxd, fun q hq => ⟨by have := (hc q hq).1; omega, .inl ?_⟩⟩
       rw [hq]; simp
 
 theorem TallocParent.block {m : Mem} (h : TallocParent m ctx) {q : Nat} (hq : parentOf ctx = some q) :
@@ -222,7 +216,7 @@ theorem grow_null (hc : TallocParent m ctx) (hp : ParentsIn m) {size : U64} (h0 
   have hsz : M.blocks.size = m.blocks.size + 1 := by rw [hM]; simp
   have hnew : M.blocks[m.blocks.size]? = some x := hM ▸ push_get_new m x
   have hold : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]? := fun i hi => hM ▸ push_get_lt m x hi
-  have hm := moved_grow (A := []) (ctx := ctx) hsz (fun i hi _ => hold i hi) (by simp) (by simp) hnew hx5
+  have hm := moved_grow (A := []) (ctx := ctx) hsz (fun i hi _ => hold i hi) (by simp) (by simp) hnew hx5 hx4
     (fun q hq => ⟨hc.block hq, by simp⟩) Nowhere
   refine ⟨M, hr, ⟨⟨x, hnew, hx2, hx3, hx4, hx6, hx7, hx5, hx1⟩, fun i hi hl hq => ?_⟩, ⟨?_, fun i hi => ?_, fun i hi h1 => ?_⟩, hm, hold⟩
   · rcases Nat.lt_or_ge i m.blocks.size with h | h
@@ -261,6 +255,7 @@ theorem grow_obj (h : Alloced m ctx nb sz) (hp : ParentsIn m) (hc : ∀ q, paren
       x = moved old size.toNat :=
     ⟨_, _, rfl, run_ta_realloc_obj h1 h2 h3 size h0 hs (by rw [h8]; exact hne), rfl⟩
   have hxp : x.parent = parentOf ctx := by rw [hxe]; exact h7
+  have hxd : x.dtor = none := by rw [hxe]; first | exact h6 | exact h5 | exact h4
   have hget : ∀ i, M.blocks[i]? = if i = m.blocks.size then some x
       else if nb = i then (m.blocks[i]?).map kill else m.blocks[i]? := by
     intro i
@@ -289,7 +284,7 @@ theorem grow_obj (h : Alloced m ctx nb sz) (hp : ParentsIn m) (hc : ∀ q, paren
     rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hlt] at this
     rw [Option.some.inj this]; rfl
   have hm := moved_grow (A := [nb]) (ctx := ctx) hsz (fun i hi hn => hold i hi (by simpa using hn))
-    (by simpa using hdead) (by simpa using hlt) hnew hxp (fun q hq => by simpa using hc q hq) Nowhere
+    (by simpa using hdead) (by simpa using hlt) hnew hxp hxd (fun q hq => by simpa using hc q hq) Nowhere
   have hxs : x.data.size = size.toNat := by rw [hxe]; exact moved_size _ _
   refine ⟨M, hr, ⟨⟨x, hnew, by rw [hxe]; rfl, by rw [hxe]; rfl, by rw [hxe]; exact h4, by rw [hxe]; rfl, by rw [hxe]; rfl,
     hxp, hxs⟩, fun i hi hl hq => ?_⟩, ?_, ⟨?_, fun i hi => ?_, fun i hi h1 => ?_⟩, hm, hold⟩

@@ -105,7 +105,7 @@ theorem Loose.strung {c : Nat} {st : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {
       FieldIs m (.obj c 0) 24 Achates.I32 (imI32 cur) ∧ 0 ≤ cur.val ∧ cur.val < st.val.length ∧
       (∀ j : Aeneas.Std.Usize, (hj : j.val < st.val.length) → ∃ ip A N B,
         FieldIs m (.obj ab 0) (8 * j.val : Nat) Ptr ip ∧
-        Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size ip st.val[j.val] A N B
+        Inner wd K d m b (.obj c 0) P v.fill_buffer v.seek v.get_size (.Concat ⟨st, sz, cur⟩) ip st.val[j.val] A N B
           (fun i => .Concat ⟨st.set j i, sz, cur⟩)) ∧
       ∀ x : Aeneas.Std.I32, 0 ≤ x.val → x.val < st.val.length →
         ∃ m', (Mem.store (.obj c 24) (imI32 x)).run m = .ok ((), m') ∧
@@ -136,7 +136,7 @@ theorem Loose.strung {c : Nat} {st : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {
     obtain ⟨k1, k2⟩ := h15 j.val hj hp hN
     have hsp : c :: Ns.flatten = (c :: (Ns.take j.val).flatten) ++ Ns[j.val] ++ (Ns.drop (j.val + 1)).flatten := by
       rw [flatten_at Ns hN]; simp
-    refine ⟨ps[j.val], c :: (Ns.take j.val).flatten, Ns[j.val], (Ns.drop (j.val + 1)).flatten, k1, hsp, ?_, ?_⟩
+    refine ⟨ps[j.val], c :: (Ns.take j.val).flatten, Ns[j.val], (Ns.drop (j.val + 1)).flatten, k1, hsp, fun _ => by same_record, ?_, ?_⟩
     · refine Node.tree k2 ?_ fun i hi => hap i (by rw [hsp]; simp [hi])
       rw [hsp] at hnd
       simp only [List.nodup_cons, List.nodup_append] at hnd
@@ -154,10 +154,11 @@ theorem Loose.strung {c : Nat} {st : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {
       have hc : c ∉ Ns[j.val] := fun hc => (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).1
         (List.mem_flatten.mpr ⟨_, List.getElem_mem hN, hc⟩)
       have hs := hm.same h5.lt hc (hW c (by simp))
-      have hab := hm.same (hoff ab h8).1 (hoff ab h8).2.1 (hoff ab h8).2.2
+      have hab := hm.same (hoff ab h8.1).1 (hoff ab h8.1).2.1 (hoff ab h8.1).2.2
+      have h8' : K ab ∧ HeldBy m' (.obj c 0) ab := ⟨h8.1, h8.2.moved hm⟩
       have hl : (st.set j iv').val.length = st.val.length := by simp
       refine .inr (.inr (.inr ⟨c, ⟨st.set j iv', sz, cur⟩, ab, ps, Ns.set j.val N', rfl, ?_, rfl,
-        h2, h3, h4, h5.same hs, ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2⟩, fieldIs_of_block hs h7, h8,
+        h2, h3, h4, h5.same hs, ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2⟩, fieldIs_of_block hs h7, h8',
         h9, by change cur.val < ((st.set j iv').val.length : Int); rw [hl]; exact h10, ?_, by change (st.set j iv').val.length < 2 ^ 20; rw [hl]; exact h12, h13.trans hl.symm, by rw [List.length_set]; exact h14.trans hl.symm, ?_⟩))
       · rw [flatten_set Ns hN]; simp
       · change FieldIs m' (.obj c 0) 8 Achates.I32 (SInt.ofInt 32 (st.set j iv').val.length)
@@ -186,12 +187,12 @@ theorem Loose.strung {c : Nat} {st : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {
       fun A W hA => moved_wr hA _ _ _
     have h1c := hm [c] Nowhere (by simp)
     have hoff : Off K m [c] Nowhere := h.kept.off (by simpa using hc.2) fun _ _ h => h.elim
-    refine ⟨_, e1, (h.struct.moved h1c hoff (by simpa using hbc) (fun _ h => h)).withPriv _, ?_, hnd,
+    refine ⟨_, e1, (h.struct.moved h1c hoff (by simpa using hbc) (fun _ h => h)).withPriv _ (by same_record), ?_, hnd,
       fun i hi => ⟨h1c.lt (hap i hi).1, (hap i hi).2⟩,
       h.kept.moved h1c (by simpa using hc.2) (fun _ _ h => h.elim), h.moved.trans (hm _ _ (by simp))⟩
-    have hab := h1c.same (hoff ab h8).1 (hoff ab h8).2.1 (hoff ab h8).2.2
+    have hab := h1c.same (hoff ab h8.1).1 (hoff ab h8.1).2.1 (hoff ab h8.1).2.2
     refine .inr (.inr (.inr ⟨c, ⟨st, sz, x⟩, ab, ps, Ns, rfl, rfl, rfl, h2, h3, h4, h5.wr _ _,
-      ⟨g1.wr_apart (by rw [hsz]; decide), e2⟩, h7.wr_apart (by rw [hsz]; decide), h8, hx, hx',
+      ⟨g1.wr_apart (by rw [hsz]; decide), e2⟩, h7.wr_apart (by rw [hsz]; decide), ⟨h8.1, h8.2.moved h1c⟩, hx, hx',
       h11.wr_apart (by rw [hsz]; decide), h12, h13, h14, fun k hv hp hN => ?_⟩))
     obtain ⟨k1, k2⟩ := h15 k hv hp hN
     refine ⟨fieldIs_of_block hab k1, k2.moved h1c hoff (fun hB => Backing.moved h1c hoff hB) fun i hi =>

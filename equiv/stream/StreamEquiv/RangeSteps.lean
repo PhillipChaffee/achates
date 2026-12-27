@@ -27,7 +27,7 @@ structure Backed (init : M Unit) (wd : World) (K : Nat → Prop) (m : Mem) (b q 
   holds : ∃ blk, m.blocks[b]? = some blk ∧ streamS c (headCells ip gp) blk
   priv : ∃ blk, m.blocks[q]? = some blk ∧ objS (some b) z cs blk
   apart : ¬ K b ∧ ¬ K q
-  fits : StreamFits wd.names K m c v
+  fits : StreamFits wd.names K m b c v
   global : GlobalArg wd K m gp v.global
   url_len : v.url.val.length < allocBound
   at_priv : c.priv = .obj q 0
@@ -42,7 +42,7 @@ def BackedLeft (init : M Unit) (wd : World) (K : Nat → Prop) (m : Mem) (b q z 
     (c' : CStream) (ip gp : Ptr) (m' : Mem) (v' : stream_h.Stream) : Prop :=
   Heap m 0 b (privRim b q) [(b, streamS c' (headCells ip gp)), (q, objS (some b) z cs)] m' ∧
     ∃ K', KeptIn init K' m' ∧ (∀ i, K i → K' i) ∧ (∀ i, K' i → K i ∨ m.blocks.size ≤ i) ∧
-      StreamFits wd.names K' m' c' v'
+      StreamFits wd.names K' m' b c' v'
 
 section
 variable {init : M Unit} {wd : World} {K : Nat → Prop} {m M M' : Mem} {n b q z : Nat} {cs : List Cell}
@@ -195,11 +195,11 @@ theorem Backed.left (h : Backed init wd K m b q z cs c ip gp v) {cs' : List Cell
 
 /-- The stream with a new path. -/
 theorem Backed.left_path (h : Backed init wd K m b q z cs c ip gp v) {cs' : List Cell} {nb : Nat}
-    {par : Option Nat} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
     (hW : Heap m 0 b (privRim b q) ((b, streamS { c with path := .obj nb 0 } (headCells ip gp)) ::
-      (q, objS (some b) z cs') :: (nb, txtS par (w.val ++ [⟨0⟩])) :: E) M') :
+      (q, objS (some b) z cs') :: (nb, txtS (some b) (w.val ++ [⟨0⟩])) :: E) M') :
     BackedLeft init wd K m b q z cs' { c with path := .obj nb 0 } ip gp M' (withPath v w) := by
-  obtain ⟨⟨hn, -⟩, blk, hb, hs⟩ := hW.ents (nb, txtS par (w.val ++ [⟨0⟩])) (by simp)
+  obtain ⟨⟨hn, -⟩, blk, hb, hs⟩ := hW.ents (nb, txtS (some b) (w.val ++ [⟨0⟩])) (by simp)
   have hnd := hW.apart
   simp only [List.map_cons, List.nodup_cons, List.mem_cons, not_or] at hnd
   have hn' : m.blocks.size ≤ nb := by
@@ -219,7 +219,9 @@ theorem Backed.left_path (h : Backed init wd K m b q z cs c ip gp v) {cs' : List
       have := hW.size
       omega
     · exact hlt
-  · exact { hf with path := ⟨nb, 0, rfl, hs.region hb, .inr rfl⟩ }
+  · exact { hf with
+      path := ⟨nb, 0, rfl, hs.region hb, .inr rfl⟩
+      held := held_set (j := 1) hf.held rfl fun _ _ he => by cases he; exact heldBy_of_txtS ⟨_, hb, hs⟩ }
 
 end
 

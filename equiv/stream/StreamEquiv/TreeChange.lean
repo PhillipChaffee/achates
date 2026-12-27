@@ -34,7 +34,7 @@ theorem Loose.cipher (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
   · simp [hf] at h2
   · rw [hw] at h1
     cases h1
-    exact ⟨c, a, rfl, by simp, h5, h7, h8, h9⟩
+    exact ⟨c, a, rfl, by simp, h5, h7, h8.1, h9⟩
   · simp [hf] at h2
 
 /-- The end of a read of `r` bytes into the caller's buffer, from the port's

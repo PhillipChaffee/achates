@@ -16,7 +16,8 @@ open Achates
 /-- The bytes of the blocks `L`. -/
 def InBlocks (L : List Nat) : Nat → Nat → Prop := fun i _ => i ∈ L
 
-theorem moved_push_stack {m : Mem} (A : List Nat) {x : Block} (hx : x.parent = none) (W : Nat → Nat → Prop) :
+theorem moved_push_stack {m : Mem} (A : List Nat) {x : Block} (hx : x.parent = none) (hd : x.dtor = none)
+    (W : Nat → Nat → Prop) :
     Moved m { m with blocks := m.blocks.push x } A (m.blocks.size :: A) W := by
   refine ⟨by simp, fun i hi _ => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
     fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_⟩
@@ -29,9 +30,9 @@ theorem moved_push_stack {m : Mem} (A : List Nat) {x : Block} (hx : x.parent = n
   · simp only [Array.size_push] at hi ⊢
     by_cases h : i < m.blocks.size
     · simp only [Array.getElem_push, h, dite_true] at hl ⊢
-      exact .inl ⟨trivial, hl, trivial, trivial⟩
+      exact .inl ⟨trivial, hl, trivial, trivial, trivial⟩
     · simp only [Array.getElem_push, h, dite_false] at hl ⊢
-      exact .inr ⟨by omega, fun q hq => by rw [hx] at hq; cases hq⟩
+      exact .inr ⟨by omega, hd, fun q hq => by rw [hx] at hq; cases hq⟩
 
 theorem moved_killAll {m : Mem} {L A A' : List Nat} (hL : ∀ i ∈ L, i ∈ A)
     (hA' : ∀ i ∈ A', i ∈ A ∧ i ∉ L) (hA : ∀ i ∈ A, i ∉ A' → i ∈ L) (W : Nat → Nat → Prop) :
@@ -57,7 +58,7 @@ theorem moved_killAll {m : Mem} {L A A' : List Nat} (hL : ∀ i ∈ L, i ∈ A)
   · by_cases hi : i ∈ L
     · rw [hin i h hi] at hl; cases hl
     · rw [hout i h hi] at hl ⊢
-      exact .inl ⟨hs ▸ h, hl, rfl, rfl⟩
+      exact .inl ⟨hs ▸ h, hl, rfl, rfl, rfl⟩
 
 namespace StreamGen
 open rmpv_stream
@@ -90,7 +91,7 @@ theorem Locals.push (h : Locals init wd K d m0 s v N0 L M) {sz al : Nat} (hsz : 
       Host.Writable M' (.obj nb 0) sz al ∧ Outside K N0 (.obj nb 0) ∧ nb ∉ L ∧
       Moved M M' [] [nb] Nowhere := by
   have hx : Moved M { M with blocks := M.blocks.push { data := Array.replicate sz .undef, align := al, kind := .stack } }
-      [] [M.blocks.size] Nowhere := moved_push_stack [] (by simp) Nowhere
+      [] [M.blocks.size] Nowhere := moved_push_stack [] (by simp) (by simp) Nowhere
   have hoff : Off K M [] Nowhere := h.kept.off (by simp) fun _ _ h => h.elim
   have hN : M.blocks.size ∉ N0 := fun hc => absurd (h.tree.apart _ hc).1 (by omega)
   have hK : ¬ K M.blocks.size := fun hc => absurd (h.kept.1 _ hc) (by omega)
