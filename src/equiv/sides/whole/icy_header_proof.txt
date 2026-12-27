@@ -75,9 +75,9 @@ sim_steps
   have hH := hS.held_at (rs := [(.obj @P0@ 0, 8), (.obj @P0@ 4128, 16), (.obj @P0@ 4160, 1)]) (qs := [qh]) fun q hq => by
     cases List.mem_singleton.mp hq
     exact ⟨_, _, h_i.headers.1⟩
-  obtain ⟨-, pn, hnp, hnl, hnr⟩ := id hn
+  obtain ⟨-, p_n, hnp, hnl, hnr⟩ := id hn
   obtain ⟨-, pw, hwp, hwl, hwr⟩ := id hw
-  obtain ⟨bn, on, rfl⟩ : ∃ b o, pn = .obj b o := by
+  obtain ⟨bn, on, rfl⟩ : ∃ b o, p_n = .obj b o := by
     obtain ⟨b, o, _, h, _⟩ := id hnr
     exact ⟨b, o, h⟩
   obtain ⟨bw, ow, rfl⟩ : ∃ b o, pw = .obj b o := by

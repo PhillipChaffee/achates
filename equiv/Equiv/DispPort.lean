@@ -635,14 +635,14 @@ theorem kin_xstrdup (hc : parentOf ctx = par) (p : Achates.Ptr) :
   unfold Achates.Talloc.ta_xstrdup
   split
   · exact .pure _
-  · exact .bind (Reads.cstr _).keeps fun _ => .ta_xstrndup hc _ _
+  · exact .bind (Reads.cstr _).keeps fun _ => .ta_xstrndup hc
 
 theorem kin_bstrdup0 (f : Nat) (hc : parentOf ctx = par) (str : Achates.Agg) :
     KeepsKin par k (Stream.Misc.Bstr_h.bstrdup0 f ctx str) := by
   unfold Stream.Misc.Bstr_h.bstrdup0
   refine .bind (by kin_run) fun p => .bind ?_ fun _ => .bind (by kin_run) fun _ => .pure _
   refine .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => .bind (by kin_run) fun _ => ?_
-  exact .ta_xstrndup hc _ _
+  exact .ta_xstrndup hc
 
 theorem kin_bstrto0 (f : Nat) (hc : parentOf ctx = par) (str : Achates.Agg) :
     KeepsKin par k (Stream.Misc.Bstr_h.bstrto0 f ctx str) := by

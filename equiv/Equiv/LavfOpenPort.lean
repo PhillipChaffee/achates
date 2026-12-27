@@ -188,16 +188,16 @@ def opened (v : stream_h.Stream) (si : backend.StreamInfo) (d l : Option (alloc.
     finished inst v si d l pb z.2 (urlOf v.effective_url z.1) (match y.1 with | none => v.mime_type | some w => some w)
   else finished inst v si d l pb x.2 v.effective_url v.mime_type
 
-theorem net_eq {v : stream_h.Stream} {si : backend.StreamInfo} (hsi : backend.stream_info v.info = .ok si) :
+theorem net_eq {v : stream_h.Stream} {si : backend.StreamInfo} (h_si : backend.stream_info v.info = .ok si) :
     origin_is_net v = .ok (decide (si.stream_origin = 12#i32)) := by
   unfold origin_is_net
   show Aeneas.Std.bind _ _ = _
-  rw [hsi, Aeneas.Std.bind_ok]
+  rw [h_si, Aeneas.Std.bind_ok]
   show Aeneas.Std.bind _ _ = _
   rw [net_origin, Aeneas.Std.bind_ok]
 
 /-- The end of `open_finish`, for the stream as it is then. -/
-macro "finish_rest " hsi:ident si:ident : tactic => `(tactic| (
+macro "finish_rest " h_si:ident si:ident : tactic => `(tactic| (
   unfold finished
   refine (Aeneas.Std.bind_assoc _ _ _).trans (step_congr _ fun x => ?_)
   refine (Aeneas.Std.bind_assoc _ _ _).trans (lifted ?_)
@@ -207,7 +207,7 @@ macro "finish_rest " hsi:ident si:ident : tactic => `(tactic| (
     simp only [hs, if_true, Bool.false_eq_true, if_false]
     refine (Aeneas.Std.bind_assoc _ _ _).trans (returned ?_)
     refine (Aeneas.Std.bind_assoc _ _ _).trans ?_
-    refine (congrArg (Aeneas.Std.bind · _) (net_eq (si := $si) $hsi)).trans (returned ?_)
+    refine (congrArg (Aeneas.Std.bind · _) (net_eq (si := $si) $h_si)).trans (returned ?_)
     unfold netOf
     by_cases ho : ($si).stream_origin = 12#i32
     · simp only [ho, decide_true, if_true]
@@ -216,7 +216,7 @@ macro "finish_rest " hsi:ident si:ident : tactic => `(tactic| (
       exact returned rfl))
 
 set_option maxHeartbeats 2000000 in
-theorem opened_eq (v : stream_h.Stream) (si : backend.StreamInfo) (hsi : backend.stream_info v.info = .ok si)
+theorem opened_eq (v : stream_h.Stream) (si : backend.StreamInfo) (h_si : backend.stream_info v.info = .ok si)
     (d l : Option (alloc.vec.Vec U8)) (pb : avio.AvioContext) (h : H) :
     (Aeneas.Std.bind (open_finish inst h (failedV v v.effective_url v.mime_type d l) pb) fun x =>
       .ok (stream_h.STREAM_OK, x.1, x.2)) = opened inst v si d l pb h := by
@@ -237,7 +237,7 @@ theorem opened_eq (v : stream_h.Stream) (si : backend.StreamInfo) (hsi : backend
   cases b
   · refine (congrArg (Aeneas.Std.bind · _) (if_neg Bool.false_ne_true)).trans (returned ?_)
     refine Eq.trans ?_ (if_neg Bool.false_ne_true).symm
-    finish_rest hsi si
+    finish_rest h_si si
   · refine (congrArg (Aeneas.Std.bind · _) (if_pos rfl)).trans ?_
     refine Eq.trans ?_ (if_pos rfl).symm
     refine (Aeneas.Std.bind_assoc _ _ _).trans (lifted ?_)
@@ -248,7 +248,7 @@ theorem opened_eq (v : stream_h.Stream) (si : backend.StreamInfo) (hsi : backend
       refine (Aeneas.Std.bind_assoc _ _ _).trans (lifted ?_)
       refine (Aeneas.Std.bind_assoc _ _ _).trans (step_congr _ fun ⟨o1, h3⟩ => ?_)
       cases o1 with
-      | none => exact returned (by finish_rest hsi si)
+      | none => exact returned (by finish_rest h_si si)
       | some w =>
         refine (Aeneas.Std.bind_assoc _ _ _).trans ?_
         rw [Cookies.cstr_at_eq]
@@ -259,10 +259,10 @@ theorem opened_eq (v : stream_h.Stream) (si : backend.StreamInfo) (hsi : backend
         by_cases hc : (Loop.cat w.val 0 != 0#u8) = true
         · simp only [if_pos hc]
           refine (Aeneas.Std.bind_assoc _ _ _).trans (returned (returned ?_))
-          finish_rest hsi si
+          finish_rest h_si si
         · simp only [if_neg hc]
           refine (Aeneas.Std.bind_assoc _ _ _).trans (returned (returned ?_))
-          finish_rest hsi si
+          finish_rest h_si si
 
 /-! ## Before the open -/
 
@@ -427,7 +427,7 @@ def openNamed (v : stream_h.Stream) (si : backend.StreamInfo) (h : H) (f : Slice
   | none => Aeneas.Std.bind (rewrite_scheme f) fun f1 => openUrl inst v si h (alloc.vec.Vec.deref f1)
 
 theorem open_port (h : H) (v : stream_h.Stream) (si : backend.StreamInfo)
-    (hsi : backend.stream_info v.info = .ok si) :
+    (h_si : backend.stream_info v.info = .ok si) :
     open_f inst h v =
       Aeneas.Std.bind (skip_prefix (alloc.vec.Vec.deref v.url) pLavf) fun s1 =>
       Aeneas.Std.bind (skip_prefix s1 pFfmpeg) (openNamed inst v si h) := by
@@ -452,7 +452,7 @@ theorem open_port (h : H) (v : stream_h.Stream) (si : backend.StreamInfo)
     dsimp only [Option.map]
     refine lifted ?_
     refine (congrArg (Aeneas.Std.bind · _) (to_vec_eq _)).trans (returned ?_)
-    refine (congrArg (Aeneas.Std.bind · _) (net_eq (si := si) hsi)).trans (returned ?_)
+    refine (congrArg (Aeneas.Std.bind · _) (net_eq (si := si) h_si)).trans (returned ?_)
     unfold netOf
     by_cases ho : si.stream_origin = 12#i32
     · simp only [ho, decide_true, if_true]
@@ -498,6 +498,6 @@ theorem open_port (h : H) (v : stream_h.Stream) (si : backend.StreamInfo)
         unfold openGot
         dsimp only
         refine step_congr _ fun h3 => ?_
-        exact opened_eq inst _ si hsi d l pb h3
+        exact opened_eq inst _ si h_si d l pb h3
 
 end Equiv.LavfOpen

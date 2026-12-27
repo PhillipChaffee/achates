@@ -157,7 +157,7 @@ theorem line_loop {s : Slice U8} : ∀ (n : Nat) (p : Usize) (x : Array Usize 7#
       · rw [if_pos hz] at h
         cases Result.ok_injective h
         refine ⟨by omega, .inl ⟨rfl, by omega, fun hne => ?_⟩⟩
-        by_contra hge
+        by_contra h_ge
         rw [show q.val = p.val by omega] at hz
         exact hne hz
       · rw [if_neg hz] at h

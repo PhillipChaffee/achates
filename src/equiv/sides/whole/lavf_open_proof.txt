@@ -1,8 +1,8 @@
 refine Equiv.Sim.equal ?_
 sim_unfold
-obtain ⟨i0, si, rfl, hKi, hsi, h_origin⟩ := h_info
+obtain ⟨i0, si, rfl, hKi, h_si, h_origin⟩ := h_info
 sim_begin_as h_new.begin
-rw [Equiv.LavfOpen.open_port inst h v_s si hsi]
+rw [Equiv.LavfOpen.open_port inst h v_s si h_si]
 have h_all : ∀ M, Equiv.StaticsReady @CR@.Statics.init M →
     (Equiv.IsCStr M @T1@ Equiv.LavfOpen.pRtsp) ∧
     (Equiv.IsCStr M @T2@ Equiv.LavfOpen.pRtsps) ∧
@@ -733,7 +733,7 @@ cases hdm : Equiv.LavfOpen.demuxOf s2 with
       · refine Equiv.Sim.ite (fun h => absurd h hc) (fun _ => ?_)
         exact hJ _ _ ⟨c.effective, c.mime, v_s.effective_url, v_s.mime_type, [], h6, if_neg hc, he0, ht0, hlive, hsk, hS⟩
     clear hS hsk hlive
-    rintro M _ ⟨pe, pt, e, t', T, h8, rfl, hpe, hpt, hlive, hsk, hS⟩
+    rintro M _ ⟨pe, pt, e, t', T, h8, rfl, h_pe, hpt, hlive, hsk, hS⟩
     beta_reduce
     obtain ⟨h9, hskb⟩ := h_live.seekable hlive
     unfold Equiv.LavfOpen.finished
@@ -848,9 +848,9 @@ cases hdm : Equiv.LavfOpen.demuxOf s2 with
       rename' hy2 => hy1
       obtain ⟨M5, hrun, hS5⟩ := hS.store_val (x := (1 : Achates.I32)) (j := 1) rfl rfl rfl (Equiv.decode_encode_i32 _)
       refine Equiv.Sim.step hrun ?_
-      exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y4) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc10, hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 hpe hpt hpd hpl nofun hnm)
+      exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y4) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc10, hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 h_pe hpt hpd hpl nofun hnm)
     · refine Equiv.Sim.ite (fun h => absurd (of_decide_eq_true h) ho) (fun _ => ?_)
       rw [show Equiv.LavfOpen.netOf si v_s.is_network = v_s.is_network from if_neg ho]
       obtain ⟨M5, hrun, hS5⟩ := hS.store_val (x := (1 : Achates.I32)) (j := 1) rfl rfl rfl (Equiv.decode_encode_i32 _)
       refine Equiv.Sim.step hrun ?_
-      exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y3) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 hpe hpt hpd hpl nofun hnm)
+      exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y3) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 h_pe hpt hpd hpl nofun hnm)

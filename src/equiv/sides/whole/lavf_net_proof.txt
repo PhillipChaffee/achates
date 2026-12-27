@@ -1,7 +1,7 @@
 refine Equiv.Sim.equal ?_
 sim_unfold
 rw [Equiv.NetPort.eq_stages]
-have h_lits : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent ∧ Equiv.IsCStr M @T1@ Equiv.NetPort.kCookies ∧ Equiv.IsCStr M @T2@ Equiv.NetPort.kVerify ∧ Equiv.IsCStr M @T3@ Equiv.NetPort.kOne ∧ Equiv.IsCStr M @T4@ Equiv.NetPort.kZero ∧ Equiv.IsCStr M @T5@ Equiv.NetPort.kCa ∧ Equiv.IsCStr M @T6@ Equiv.NetPort.kCert ∧ Equiv.IsCStr M @T7@ Equiv.NetPort.kKey ∧ Equiv.IsCStr M @T8@ Equiv.Cookies.empty ∧ Equiv.IsCStr M @T9@ Equiv.NetPort.fReferer ∧ Equiv.IsCStr M @T10@ Equiv.NetPort.fLine ∧ Equiv.IsCStr M @T11@ Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M @T12@ Equiv.NetPort.kIcy ∧ Equiv.IsCStr M @T13@ Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M @T14@ Equiv.NetPort.kBroken ∧ Equiv.IsCStr M @T16@ Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M @T17@ Equiv.NetPort.kProxy ∧ Equiv.IsCStr M @T15@ Equiv.NetPort.fLld := by
+have h_nums : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent ∧ Equiv.IsCStr M @T1@ Equiv.NetPort.kCookies ∧ Equiv.IsCStr M @T2@ Equiv.NetPort.kVerify ∧ Equiv.IsCStr M @T3@ Equiv.NetPort.kOne ∧ Equiv.IsCStr M @T4@ Equiv.NetPort.kZero ∧ Equiv.IsCStr M @T5@ Equiv.NetPort.kCa ∧ Equiv.IsCStr M @T6@ Equiv.NetPort.kCert ∧ Equiv.IsCStr M @T7@ Equiv.NetPort.kKey ∧ Equiv.IsCStr M @T8@ Equiv.Cookies.empty ∧ Equiv.IsCStr M @T9@ Equiv.NetPort.fReferer ∧ Equiv.IsCStr M @T10@ Equiv.NetPort.fLine ∧ Equiv.IsCStr M @T11@ Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M @T12@ Equiv.NetPort.kIcy ∧ Equiv.IsCStr M @T13@ Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M @T14@ Equiv.NetPort.kBroken ∧ Equiv.IsCStr M @T16@ Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M @T17@ Equiv.NetPort.kProxy ∧ Equiv.IsCStr M @T15@ Equiv.NetPort.fLld := by
   intro M h_statics
   have h_static_0 : Equiv.IsCStr M @T0@ Equiv.NetPort.kAgent := by
     clear * - h_statics
@@ -118,7 +118,7 @@ obtain ⟨c, rfl, hc, hO⟩ := hN.opts
 have hr : ∀ {d M}, Equiv.Net dicts m @P0@ hi (.obj c 0) o d M → Equiv.NetOptsAt (Equiv.Mid (m.blocks.size + 2) hi) M (.obj c 0) o := fun h => by
   obtain ⟨_, e, -, h⟩ := h.opts
   exact e ▸ h
-have hl : ∀ {d M}, Equiv.Net dicts m @P0@ hi (.obj c 0) o d M → _ := fun h => h_lits _ (h.setup.statics h_statics h_@P0@_heap)
+have hl : ∀ {d M}, Equiv.Net dicts m @P0@ hi (.obj c 0) o d M → _ := fun h => h_nums _ (h.setup.statics h_statics h_@P0@_heap)
 clear hO
 beta_reduce
 sim_head
@@ -337,7 +337,7 @@ sim_meet fun p M r => ∃ (b : Nat) (w : Equiv.NetPort.Text), p = .obj b 0 ∧ w
     sim_head
     sim_by a1
     sim_by a2
-    obtain ⟨M2, b1, hL2, -⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_lits _ (hL.head.drop h_statics h_@P0@_heap)).2.2.2.2.2.2.2.2.2.1
+    obtain ⟨M2, b1, hL2, -⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_nums _ (hL.head.drop h_statics h_@P0@_heap)).2.2.2.2.2.2.2.2.2.1
       ⟨bs, os, hqs, hbs, hs, hz⟩ (fun M hM => Equiv.spelled_ref hM hz) (by rw [Equiv.refLine_some]; simp) (Equiv.refLine_nz hz) (by
         rw [List.nil_append, ← e]
         omega)
@@ -391,7 +391,7 @@ sim_meet fun p M r => ∃ (b : Nat) (w : Equiv.NetPort.Text), p = .obj b 0 ∧
       obtain ⟨q, c1, c2, c3, c4⟩ := Equiv.strs_at hq hk
       sim_by c1
       sim_by c2
-      rcases Nat.lt_or_ge k.val o.http_header_fields.val.length with hlt | hge
+      rcases Nat.lt_or_ge k.val o.http_header_fields.val.length with hlt | h_ge
       · obtain ⟨hs, hq0⟩ := c3 hlt
         have hs' := hs
         obtain ⟨_, _, -, -, -, hz⟩ := hs'
@@ -405,7 +405,7 @@ sim_meet fun p M r => ∃ (b : Nat) (w : Equiv.NetPort.Text), p = .obj b 0 ∧
         sim_by (Equiv.field_read hf).2
         sim_by c1
         sim_by c2
-        obtain ⟨M2, b1, hL2, hkeep⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_lits _ (hL.head.drop h_statics h_@P0@_heap)).2.2.2.2.2.2.2.2.2.2.1
+        obtain ⟨M2, b1, hL2, hkeep⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_nums _ (hL.head.drop h_statics h_@P0@_heap)).2.2.2.2.2.2.2.2.2.2.1
           hs (fun M hM => Equiv.spelled_text hM hz) (by simp) (Equiv.line_nz hz) (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
         sim_by b1
         refine Equiv.Sim.lift Equiv.sadd_undef fun t60 h60 => ?_
@@ -417,7 +417,7 @@ sim_meet fun p M r => ∃ (b : Nat) (w : Equiv.NetPort.Text), p = .obj b 0 ∧
         omega
       · rw [c4 (by omega)]
         refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
-        exact Equiv.Sim.leaf (Equiv.Round.done ⟨w, Equiv.NetPort.lines_end hge, b, rfl, hL⟩)
+        exact Equiv.Sim.leaf (Equiv.Round.done ⟨w, Equiv.NetPort.lines_end h_ge, b, rfl, hL⟩)
     · rintro ⟨x, n⟩ M y - ⟨b, rfl, hL⟩
       rw [Equiv.NetPort.headed_eq hL.head.nz]
       exact hJ _ _ _ ⟨_, _, rfl, rfl, hL⟩

@@ -110,7 +110,7 @@ refine Equiv.Sim.loop_end (P := Equiv.Left [.obj m.blocks.size 0] _)
     refine Equiv.Sim.lift Equiv.ssub_undef fun t15 ht15 => ?_
     have h15 := (Equiv.ssub_int ht15).1
     refine Equiv.Sim.lift Equiv.sdiv_undef fun t16 ht16 => ?_
-    have h_lits : Achates.SInt.toInt (16 : Achates.I32) = 16 ∧ Achates.SInt.toInt (1 : Achates.I32) = 1 := by decide
+    have h_nums : Achates.SInt.toInt (16 : Achates.I32) = 16 ∧ Achates.SInt.toInt (1 : Achates.I32) = 1 := by decide
     obtain ⟨h16, h_div⟩ := Equiv.sdiv16 ht16 (by omega)
     have h_15 : (Equiv.i32 t13 + 15#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (Equiv.i32 t15) :=
       Equiv.i32_add_15 (by omega) (by omega) (by omega)

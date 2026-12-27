@@ -46,7 +46,7 @@ theorem strs_at (h : StrsIn K m (.obj b 0) l) {i : Nat} (hi : i ≤ l.length) : 
       · exact hok.elim
     have := s_add h8
     rwa [Int.zero_add] at this
-  rcases Nat.lt_or_ge i l.length with hlt | hge
+  rcases Nat.lt_or_ge i l.length with hlt | h_ge
   · obtain ⟨q, hq, ht⟩ := h1 i hlt
     refine ⟨q, (hrun hq).1, (hrun hq).2, fun _ => ⟨ht, ?_⟩, fun h => absurd h (by omega)⟩
     obtain ⟨_, _, rfl, -⟩ := ht

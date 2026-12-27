@@ -252,17 +252,17 @@ theorem cnt_whole {l : List U8} (h : NulFree l) : Loop.cnt l = l := by
 theorem append_ok {t arg : Slice U8} {v : Text} {pre post : Slice U8} (hz : NulFree arg.val)
     (hl : v.val.length + pre.val.length + arg.val.length + post.val.length < Mem.allocLimit) :
     ∃ w : Text, append_format v pre arg post = .ok w ∧ w.val = v.val ++ (pre.val ++ arg.val ++ post.val) := by
-  obtain ⟨a, ha, hav⟩ := Cookies.conv_s_all arg
-  rw [cnt_whole hz] at hav
+  obtain ⟨a, ha, h_av⟩ := Cookies.conv_s_all arg
+  rw [cnt_whole hz] at h_av
   have hnil : (alloc.vec.Vec.new U8).val = [] := by simp
   obtain ⟨t1, q1, f1, v1⟩ := Cookies.put_piece (β := Text) { out := alloc.vec.Vec.new U8, fits := true } pre rfl (by
     simp only [hnil, List.length_nil]; omega)
   obtain ⟨t2, q2, f2, v2⟩ := Cookies.put_piece (β := Text) t1 a f1 (by
-    simp only [v1, hnil, List.nil_append, hav]; omega)
+    simp only [v1, hnil, List.nil_append, h_av]; omega)
   obtain ⟨t3, q3, f3, v3⟩ := Cookies.put_piece (β := Text) t2 post f2 (by
-    simp only [v2, v1, hnil, List.nil_append, hav, List.length_append]; omega)
+    simp only [v2, v1, hnil, List.nil_append, h_av, List.length_append]; omega)
   have hlim : Mem.allocLimit < 4294967295 := by decide
-  have ht : t3.out.val = pre.val ++ arg.val ++ post.val := by rw [v3, v2, v1, hav, hnil, List.nil_append]
+  have ht : t3.out.val = pre.val ++ arg.val ++ post.val := by rw [v3, v2, v1, h_av, hnil, List.nil_append]
   have hb : v.val.length + (alloc.vec.Vec.deref t3.out).val.length ≤ 4294967295 := by
     rw [vec_deref]
     show _ + t3.out.val.length ≤ _

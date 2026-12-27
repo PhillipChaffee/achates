@@ -223,7 +223,7 @@ theorem meta_ok (hl : len.val ≤ buf.length) (hp : pos.val ≤ len.val)
           dirty := true })) := by
   have hbuf := buf.property
   have hbl : buf.length = buf.val.length := rfl
-  have hge := usize_max_ge
+  have h_ge := usize_max_ge
   obtain ⟨i1, h1, v1⟩ := usize_sub (x := len) (y := pos) hp
   obtain ⟨take, h2, v2⟩ := mpmin_ok i1 v.meta_pending
   rw [v1] at v2

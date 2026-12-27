@@ -36,7 +36,7 @@ refine Equiv.Sim.loop_end (rf := fun s => rmpv_stream.av_common.mp_set_avdict_lo
   obtain ⟨q, a1, a2, a3, a4⟩ := Equiv.strs_at hS hk
   refine Equiv.Sim.step a1 ?_
   refine Equiv.Sim.step a2 ?_
-  rcases Nat.lt_or_ge (2 * k.val) s_@P1@.val.length with hlt | hge
+  rcases Nat.lt_or_ge (2 * k.val) s_@P1@.val.length with hlt | h_ge
   · obtain ⟨hq, hq0⟩ := a3 hlt
     refine Equiv.Sim.ite (fun hc => absurd hc (by simp [hq0])) (fun _ => ?_)
     have hlt2 : 2 * k.val + 1 < s_@P1@.val.length := by omega

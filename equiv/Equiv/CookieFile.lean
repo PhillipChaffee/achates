@@ -88,7 +88,7 @@ theorem St.file_read (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = 
     · exact h5 i b (by omega) hne hb
   refine ⟨d, h1, h2, St.filled ⟨⟨⟨by omega, fun i hi => (h4 i (by omega)).trans (hS.world.old i hi), fun i b hi hb hl => ?_,
     fun b hb hl => by rw [hb] at hl; cases hl⟩, .inr ⟨⟨d, blk, rfl, h6, h7, h8, h10⟩, ?_⟩, ?_, fun b hb => ?_⟩, fun j s hj => ?_,
-    fun M1 j f hj _ hW => hW.modify (hn ▸ hj) f⟩ hn fun i b hi hb hl _ => ?_⟩
+    fun M1 j f hj _ hW => hW.modify (hn ▸ hj) f⟩ hn fun i b hi hb hl => ?_⟩
   · by_cases e : i = d
     · subst e
       rw [h6] at hb
