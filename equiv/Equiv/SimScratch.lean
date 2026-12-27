@@ -322,12 +322,21 @@ theorem OptCStrField.kept {p : Ptr} {o : Int} {s : Option (List Aeneas.Std.U8)}
   | none => exact FieldIs.frame h hf
   | some s => exact CStrField.kept h hf
 
-theorem BitsAre.kept {p : Ptr} {o : Int} {s w k : Nat} (h : BitsAre m p o s w k)
-    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : BitsAre M p o s w k := by
+theorem BitsAre.kept {p : Ptr} {j : Int} {s w k : Nat} (h : BitsAre m p j s w k)
+    (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) : BitsAre M p j s w k := by
   obtain ⟨t, ht, hl⟩ := h
   obtain ⟨b, o, rfl, -, hok⟩ := run_add_ok_obj ht
   obtain ⟨blk, hb, -⟩ := addOk_live hok
-  sorry
+  have hbM := hf b (Array.getElem?_eq_some_iff.mp hb).1
+  have hok' : AddOk M b o 1 j := by
+    unfold AddOk at hok ⊢
+    rw [hbM]
+    exact hok
+  obtain ⟨_, _, he, rfl, -⟩ := run_add_ok_obj ht
+  cases he
+  refine ⟨_, s_add hok', ?_⟩
+  rw [run_loadBits_local hbM, hl]
+  rfl
 
 /-- The stream's ring is freed alone still, where the blocks a function of
 this world may leave are not under it. -/
@@ -372,6 +381,49 @@ theorem Scratch.ring (h : Scratch par m n M) {p : Ptr} {o : Int} {s : List Aenea
         have := h.above hj
         omega
 
+/-- The caller's 16 bytes at `.obj b o`, read. -/
+theorem St.load_at {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M) {b : Nat} {o : Int} {v : Agg}
+    (ha : AccessOk m b o 16 8 true) (hby : bytesAt m b o 16 = v.bytes) :
+    (Mem.loadAgg (.obj b o) 16 8).run M = .ok (v, M) := by
+  have hlt : b < m.blocks.size := accessOk_lt ha
+  have hg : m.blocks[b]? = some m.blocks[b] := Array.getElem?_eq_getElem hlt
+  have hM : M.blocks[b]? = some m.blocks[b] := (hS.old b hlt).trans hg
+  unfold AccessOk at ha
+  rw [hg] at ha
+  obtain ⟨hl, h0, hsz, -, hal⟩ := ha
+  have ha' : AccessOk M b o 16 8 false := by
+    unfold AccessOk
+    rw [hM]
+    exact ⟨hl, h0, hsz, nofun, hal⟩
+  have hd : m.blocks[b].data.extract o.toNat (o.toNat + 16) = v.bytes := by
+    rw [← hby]
+    simp only [bytesAt, blockOf_eq hg]
+  rw [s_loadAgg ha', blockOf_eq hM]
+  exact congrArg (fun d => Except.ok (Agg.mk d, M)) hd
+
+/-- `St.view` with the state from before the call. -/
+theorem St.view_after {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M) (hU : Unchanged M M')
+    {v r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} (hr : IsBstr M' r y) (hs : SameBlock [v] r)
+    (hv : IsBstr m v s) : IsBstr m r y := (hS.call hU).view hr hs hv
+
+/-- A local's 16 bytes, in the terms of `St.load_at`. -/
+theorem St.agg_at {W : Mem → Prop} {k j : Nat} (hS : St W k fr M) {v : Agg} (hj : fr[j]? = some (aggS v)) :
+    AccessOk M (k + j) 0 16 8 true ∧ bytesAt M (k + j) 0 16 = v.bytes := by
+  obtain ⟨blk, hb, -, -, -, hsz, hd⟩ := hS.slots _ _ hj
+  refine ⟨hS.access hj (le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩), ?_⟩
+  simp only [bytesAt, blockOf_eq hb]
+  exact (extract_all _ _ hsz).trans hd
+
+/-- A local that holds `(bstr){0}`, as the value of its bytes. -/
+theorem St.as_null {W : Mem → Prop} {k j : Nat} (hS : St W k fr M)
+    (hj : fr[j]? = some (bstrS (some .null) (some (UInt.ofNat 64 0)))) :
+    ∃ a : Agg, (a.bytes.size = 16 ∧ Agg.get Ptr a 0 = .ok .null ∧
+      Agg.get U64 a 8 = .ok (UInt.ofNat 64 0)) ∧ St W k (fr.set j (aggS a)) M := by
+  obtain ⟨blk, hb, -, -, -, hsz, hp, hn⟩ := hS.slots _ _ hj
+  refine ⟨⟨blk.data⟩, ⟨hsz, hp _ rfl, hn _ rfl⟩, hS.retype hj fun blk' hb' ⟨hl, hro, hal, hsz', _⟩ => ?_⟩
+  cases hb.symm.trans hb'
+  exact ⟨hl, hro, hal, hsz', rfl⟩
+
 /-! ## A copy the function makes -/
 
 /-- A C theorem with what every run of the function does. -/
@@ -385,6 +437,29 @@ theorem Equal.runs {α β : Type} {R : α → Mem → β → Prop} {Q : α → M
   · exact .inl ⟨a, m', h1, y, h2, h3, hk f a m' h1⟩
   · exact .inr (.inl h)
   · exact .inr (.inr h)
+
+theorem Reads.live (p : Ptr) : Reads p.live := fun _ _ _ h => by
+  cases p with
+  | obj b o => exact (live_ok h).1
+  | _ =>
+    cases h
+    rfl
+
+theorem Reads.cstr (p : Ptr) : Reads (Libc.cstr p) := by
+  unfold Libc.cstr
+  refine Reads.bind (Reads.live p) fun x => ?_
+  split
+  · have hgo : ∀ k i acc, Reads (Libc.cstr.go p k i acc) := by
+      intro k
+      induction k with
+      | zero => exact fun _ _ => Reads.never fun _ _ h => by cases h
+      | succ k ih =>
+        intro i acc
+        unfold Libc.cstr.go
+        exact Reads.bind (Reads.add _ _ _) fun q => Reads.bind (Reads.loadByte q) fun c =>
+          Reads.ite (Reads.pure _) (ih _ _)
+    exact hgo _ _ _
+  · exact Reads.never fun _ _ h => by cases h
 
 /-- A function that copies a string and goes on to rewrite the copy in place
 returns NULL or a new block. -/
@@ -409,8 +484,7 @@ theorem copy_fresh {ctx p r : Ptr} {g : Ptr → Achates.M Unit}
         · intro M a M' h
           cases h
           exact .inl rfl
-        · refine Dups.bind ?_ fun _ => Dups.ta_xstrndup _ _ _
-          sorry
+        · exact Dups.bind (Reads.cstr _) fun _ => Dups.ta_xstrndup _ _ _
       rcases hd M _ _ h1 with h | ⟨h, -⟩
       · exact .inl h
       · exact .inr h
