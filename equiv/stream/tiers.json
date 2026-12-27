@@ -836,19 +836,18 @@
       "axioms": "'Equiv.StreamGen.mp_isupper' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_parse_content_disposition": {
-      "key": "34eac8a097e97570c77ebd751d07b8d9c8c721c80519d88904d55d553963310d",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "516ed843f388df76fa9712903dbe32e33c1028150304ab987be307f8086a8050",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 40346,
-          "seconds": 6.2,
-          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
-          "first_error": "`simp` failed: maximum number of steps exceeded\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2490336,
+          "seconds": 150.2,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.StreamGen.mp_parse_content_disposition' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_parse_icy_metadata": {
       "key": "0997ca45b2ace9398eb760868a56082be829050cd418cf223c030149f3e3ecd1",

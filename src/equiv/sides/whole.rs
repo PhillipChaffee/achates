@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Def, Linked, Reached, Row, Sides, cache, calls, links, sha256, sims, fill};
+use super::{Def, Linked, Reached, Row, Sides, cache, calls, fill, links, sha256, sims};
 use crate::equiv::blocks;
 use crate::equiv::calls::Summary;
 use crate::equiv::prove::Goal;
@@ -123,14 +123,15 @@ const RULES_MODULE: (&str, &str) = ("Equiv.OwnRules", "Equiv/OwnRules.lean");
 
 /// `h` with its script run without the tactic rules that only the goal's
 /// own `modules` bring: the script was made where they were not.
-fn own_rules(mut h: Summary, modules: &[(&str, &str)]) -> Summary {
+fn own_rules(h: Summary, modules: &[(&str, &str)]) -> Summary {
     let names: Vec<&str> = modules.iter().map(|(m, _)| *m).collect();
+    rules_without(h, &names)
+}
+
+/// [`own_rules`] by the modules' names.
+fn rules_without(mut h: Summary, names: &[&str]) -> Summary {
     let script: Vec<String> = h.tactic.lines().map(|l| format!("  {l}")).collect();
-    h.tactic = format!(
-        "own_rules [{}] =>\n{}",
-        names.join(", "),
-        script.join("\n")
-    );
+    h.tactic = format!("own_rules [{}] =>\n{}", names.join(", "), script.join("\n"));
     h.imports.push(RULES_MODULE.0.to_owned());
     h
 }
@@ -183,7 +184,12 @@ impl Sides {
         let mut called: Vec<(usize, &String)> = Vec::new();
         for n in &linked.emitted {
             let short = n.rsplit('.').next().unwrap_or(n);
-            called.extend(c_def.body.find(&format!("Ext.{short}.call ")).map(|i| (i, n)));
+            called.extend(
+                c_def
+                    .body
+                    .find(&format!("Ext.{short}.call "))
+                    .map(|i| (i, n)),
+            );
         }
         called.sort_unstable();
         let summary = |n: &String| {
@@ -233,14 +239,21 @@ impl Sides {
             for n in &callees {
                 let own = self.summary(n, false);
                 if let Some(new) = own.and_then(|h| tree_map_add::with_new_block(&h)) {
-                    summaries.iter_mut().filter(|h| h.is_of(n)).for_each(|h| *h = new.clone());
+                    summaries
+                        .iter_mut()
+                        .filter(|h| h.is_of(n))
+                        .for_each(|h| *h = new.clone());
                 }
             }
         }
         // The script of a loop that fills an allocation, or of a callee that
         // writes a view through a pointer, stands here with the steps it was
         // made with.
-        let own = |h: &Summary| ["\nfill_start", "\nslot_run"].iter().any(|s| h.tactic.contains(s));
+        let own = |h: &Summary| {
+            ["\nfill_start", "\nslot_run"]
+                .iter()
+                .any(|s| h.tactic.contains(s))
+        };
         let others: Vec<(&str, &str)> = w
             .modules
             .iter()
@@ -272,15 +285,15 @@ impl Sides {
                 marks.push((format!("B{i}"), format!("h_{}", h.name)));
             }
         }
+        let mut first = Vec::new();
         if w.tactic.contains("@E0@") {
-            for (i, h) in self.first_selections(c_def, linked)?.into_iter().enumerate() {
-                marks.push((format!("E{i}"), format!("h_{}", h.name)));
-                summaries.push(own_rules(h, w.modules));
-            }
+            first = self.first_selections(c_def, linked)?;
+        }
+        for (i, h) in first.iter().enumerate() {
+            marks.push((format!("E{i}"), format!("h_{}", h.name)));
         }
         let marks = Marks(marks);
         let tactic = marks.fill(w.tactic)?;
-        let haves: String = summaries.iter().map(|h| h.have(&[])).collect();
         let text = format!(
             "/-- `{}` and `{}`. Shape: {}. -/\ntheorem {thm} {} := by\n  TACTIC\n",
             c_def.name,
@@ -304,9 +317,28 @@ impl Sides {
             sources = sha256::hex(format!("{sources}\n{module}").as_bytes());
             imports.insert(self.project.structs_module());
         }
-        for h in &summaries {
+        for h in &mut first {
+            let mut uses = BTreeSet::new();
+            blocks::imports(&h.tactic, &mut uses);
+            h.imports.extend(uses);
+        }
+        for h in summaries.iter().chain(&first) {
             imports.extend(h.imports.iter().cloned());
         }
+        // The first selection proved these with none of the modules above.
+        for h in first {
+            let mut others: Vec<&str> = imports.iter().map(String::as_str).collect();
+            others.retain(|m| h.imports.iter().all(|own| own != m));
+            let h = rules_without(h, &others);
+            summaries.push(h);
+        }
+        if summaries
+            .iter()
+            .any(|h| h.imports.iter().any(|m| m == RULES_MODULE.0))
+        {
+            imports.insert(RULES_MODULE.0.to_owned());
+        }
+        let haves: String = summaries.iter().map(|h| h.have(&[])).collect();
         if imports.contains(RULES_MODULE.0) {
             self.add_module(RULES_MODULE, &mut imports, &mut sources);
         }
