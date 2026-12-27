@@ -1,7 +1,7 @@
-//! The contracts of the calls into libavformat that change the context
-//! they are given (`Equiv/Avio.lean`), or that read and set its options
-//! (`Equiv/AvOpt.lean`):
-//! more of [`super::HOST`]. The other contracts say that a callee writes
+//! The contracts of the calls into libavformat that open a context
+//! (`Equiv/AvioOpen.lean`), change the one they are given
+//! (`Equiv/Avio.lean`, `Equiv/AvioSeek.lean`), or read and set its options
+//! (`Equiv/AvOpt.lean`): more of [`super::HOST`]. The other contracts say that a callee writes
 //! nothing but the buffers it is handed; a theorem takes these only where
 //! its frame names the context ([`super::Linker::with_net`]).
 
@@ -77,6 +77,22 @@ pub(crate) const CALLS: &[HostCall] = &[
             words: "with `AV_OPT_SEARCH_CHILDREN`, returns what the world's `av_opt_set` returns \
                     for the context the pointer and the port's handle name (`names`), and writes \
                     no byte of the model's memory (the option is the protocol's own)",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "avio_open2",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avioOpen2",
+            method: "avio_open2",
+            args: "dicts (Achates.Ptr.fn \"Stream.Stream_lavf_c.interrupt_cb\") Live",
+            words: "for a URL, a dictionary that stands for the port's options (`dicts`) and an \
+                    `AVIOInterruptCB` of `interrupt_cb` and the stream whose `cancel` is the \
+                    port's, returns what the world's `avio_open2` returns; where the world opens \
+                    a context, leaves at the first argument a pointer to one that the port's \
+                    handle names (`names`), in a block the model did not hold before, whose \
+                    `av_class` and `seekable` are what the world says of it (`Live`); the options \
+                    left are the port's; writes no other byte of the model's memory",
         }],
         named: true,
     },

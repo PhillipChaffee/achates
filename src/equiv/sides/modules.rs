@@ -99,7 +99,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 35] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 36] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -119,6 +119,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 35] = [
         ("Equiv.AvDict", "Equiv/AvDict.lean"),
     ),
     // The walk over a dictionary, its end, and what opens a context.
+    ("Equiv.Host.avioOpen2 ", links::OPEN_MODULE),
     ("Equiv.Contract.avDictGet ", links::OPEN_MODULE),
     ("Equiv.Contract.avDictFree ", links::OPEN_MODULE),
     // What the network's options are read and written with.

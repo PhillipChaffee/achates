@@ -54,7 +54,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 16] = [
+const WHOLES: [Whole; 17] = [
     av::PRINT_UNSET,
     av::SET_AVDICT,
     avio::WRITE,
@@ -66,6 +66,7 @@ const WHOLES: [Whole; 16] = [
     icy::PROCESS,
     lavf::CONTROL,
     lavf::NETWORK_OPTIONS,
+    lavf::OPEN_URL,
     lavf::READ_ICY,
     meta::GET,
     meta::PARSE,

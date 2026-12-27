@@ -4,6 +4,8 @@ import Equiv.FarHeap
 import Equiv.RunEnds
 import Equiv.AvioOpen
 import Equiv.LavfOpenPort
+import Equiv.Asprintf
+import Equiv.NetSetup
 
 /-!
 # The steps of `stream_lavf.c`'s `open_f`
@@ -464,6 +466,74 @@ theorem done_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pe pt pd pl 
   · cases seek
     · exact .inl rfl
     · exact .inr rfl
+
+end
+
+/-! ### Schemes with other names -/
+
+section
+variable {m M M' : Mem} {n b t j : Nat} {F : Nat → Prop} {E : List (Nat × Slot)} {fr : List Slot}
+
+/-- The state after a callee that wrote the `struct bstr` `a'` over a local. -/
+theorem t_wrote {a a' : Agg} (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : fr.length = n)
+    (hj : fr[j]? = some (aggS a)) (hU : UnchangedIn M M' [(.obj (m.blocks.size + j) 0, 16)])
+    (hby : bytesAt M' (m.blocks.size + j) 0 16 = a'.bytes) :
+    St (HeapT m n b t F E) m.blocks.size (fr.set j (aggS a')) M' ∧
+      ∀ i, i < M.blocks.size → i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]? := by
+  have hg := HeapGrew.unchangedIn (b := b) hU
+  refine ⟨hS.with_temp (by rw [List.length_set]; exact hn) ((hS.heap_of hn).heap_wrote_at hn hj hU hby)
+    fun i hi => ?_, fun i hi hne => hg.same i hi hne⟩
+  have := hS.world.heap.far_new i hi
+  have := (List.getElem?_eq_some_iff.mp hj).1
+  exact hg.same i (by omega) (by omega)
+
+/-- A view that is the end of itself starts where it did. -/
+theorem end_self {a a' : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {p : Ptr} (h : EndOf a s a' s)
+    (hp : Agg.get Ptr a 0 = .ok p) : Agg.get Ptr a' 0 = .ok p := by
+  obtain ⟨i, o, k, h1, h2, h3, h4⟩ := h
+  have hk : k = 0 := by
+    have := congrArg List.length h3
+    rw [List.length_drop] at this
+    omega
+  subst hk
+  rw [h2, ← hp, h1]
+  simp
+
+theorem spelled_plain {a : List VArg} {f u : List Aeneas.Std.U8} (h : Contract.Spelled M f a u) :
+    ∀ s : List Aeneas.Std.U8, (∀ x ∈ s, x ≠ 0#u8 ∧ x ≠ 37#u8) → Contract.Spelled M (s ++ f) a (s ++ u)
+  | [], _ => h
+  | x :: s, hs => .plain (hs x (.head _)).1 (hs x (.head _)).2 (spelled_plain h s fun y hy => hs y (.tail _ hy))
+
+/-- `ta_asprintf (t, "<scheme>%.*s", ..)` of what is after the scheme, in the
+function's own tree. -/
+theorem t_scheme {f : Ptr → Ptr → List VArg → Achates.M Ptr} (hc : Contract.taAsprintf f)
+    (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : fr.length = n) {p q : Ptr}
+    {fm s y : Aeneas.Std.Slice Aeneas.Std.U8} (hp : IsCStr M p fm)
+    (hf : fm.val = s.val ++ [37#u8, 46#u8, 42#u8, 115#u8]) (hs : ∀ x ∈ s.val, x ≠ 0#u8 ∧ x ≠ 37#u8)
+    (hy : IsCStr M q y) (hz : NulFree y.val) (hl : s.val.length + y.val.length < allocBound) :
+    ∃ w, stream_lavf.with_scheme s y = .ok w ∧ w.val = s.val ++ y.val ∧
+      ∃ M', (f (.obj t 0) p [VArg.sint "int" (UInt.toS 32 (UInt.ofNat 64 y.length)), VArg.ptr "char" q]).run M =
+        .ok (.obj M.blocks.size 0, M') ∧
+      St (HeapT m n b t (fun i => F i ∨ i = M.blocks.size) E) m.blocks.size fr M' ∧
+      IsCStr M' (.obj M.blocks.size 0) (Aeneas.Std.alloc.vec.Vec.deref w) ∧
+      (∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?) := by
+  have hl' : s.val.length + y.val.length < 2 ^ 20 := hl
+  obtain ⟨w, h1, h2⟩ := with_scheme_ok s y (by omega)
+  have hsp : Contract.Spelled M fm.val
+      [VArg.sint "int" (UInt.toS 32 (UInt.ofNat 64 y.length)), VArg.ptr "char" q] (s.val ++ (y.val ++ [])) := by
+    rw [hf]
+    refine spelled_plain ?_ _ hs
+    have h3 : cut y.val y.val.length = y.val := cut_lit hz
+    rw [← h3]
+    exact spelled_whole (bs := y.val) (Printf.region_prefix hy) rfl (by show y.val.length < _; omega) .nil
+  rw [List.append_nil] at hsp
+  refine ⟨w, h1, h2, _, hc M _ p fm _ _ hS.world.parent hp hsp (by
+    simp only [List.length_append, Mem.allocLimit]
+    omega), ?_, ?_, fun i hi => ?_⟩
+  · exact hS.temp_text hn rfl rfl rfl
+  · rw [IsCStr, Tree.deref_val, h2]
+    exact Regrow.region_new M _ _ rfl rfl
+  · rw [Array.getElem?_push, ite_eq_right (by omega)]
 
 end
 

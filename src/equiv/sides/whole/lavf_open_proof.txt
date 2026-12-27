@@ -1,0 +1,5 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as h_new.begin
+trace_state
+sorry

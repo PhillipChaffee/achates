@@ -135,3 +135,69 @@ pub(super) const NETWORK_OPTIONS: Whole = Whole {
       (@R@ inst h v_dict s_@P1@ v_global v_log)",
     tactic: include_str!("lavf_net_proof.txt"),
 };
+
+/// The world of the function: the stream it fills and a talloc tree of its
+/// own.
+const OPEN: (&str, &str) = ("StreamEquiv.LavfOpen", "stream/StreamEquiv/LavfOpen.lean");
+/// What opens a context, and what the world says of it then.
+const CONTEXT: (&str, &str) = ("Equiv.AvioOpen", "Equiv/AvioOpen.lean");
+
+/// The open of a URL by libavformat: the stream just made gets the backend's
+/// functions, the context as its `priv`, and texts the protocol has.
+pub(super) const OPEN_URL: Whole = Whole {
+    ops: "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca \
+          Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let once Mem.store Mem.store \
+          Mem.store Talloc.ta_new_context call Mem.store Ptr.add let Mem.store Ptr.add let \
+          Mem.storeBits Ptr.add Mem.load SInt.shl Mem.store Ptr.add Mem.load Mem.store Mem.load \
+          if!= Ptr.add Mem.load Ext.mp_msg.call break let loop UInt.div break-if< once Mem.load \
+          Ptr.add Mem.load Ptr.add Mem.load Libc.strlen Libc.strncmp if!= Mem.load Ptr.add \
+          Mem.load Libc.strlen Ptr.add Mem.store let SInt.add set Mem.store Mem.load \
+          Libc.strncmp let if!= Mem.load Libc.strncmp set!= if let Mem.store else Mem.load \
+          Libc.strncmp if!= let Mem.store Mem.load if!= Ptr.add let Mem.store Ptr.add Mem.load \
+          Mem.store Ptr.add let Mem.storeBits Mem.load Ptr.add Mem.load SInt.shl if== Ptr.add \
+          let Mem.storeBits pure Mem.load Talloc.ta_free return Mem.load call Mem.storeAgg call \
+          let if!= call set!= if Mem.load Ptr.add Mem.load Mem.load let if!= Mem.load set else \
+          set Ext.ta_asprintf.call call Mem.store else call let if!= call set!= if Mem.load \
+          Ptr.add Mem.load Mem.load let if!= Mem.load set else set Ext.ta_asprintf.call call \
+          Mem.store else call let if!= call set!= if Mem.load Ptr.add Mem.load Mem.load let if!= \
+          Mem.load set else set Ext.ta_asprintf.call call Mem.store Ext.av_dict_set.call \
+          Ext.av_dict_set.call Ptr.add Mem.load Ptr.add Mem.load call Mem.store Ptr.add \
+          Mem.store Mem.load call Mem.store Mem.load Libc.strncmp if== Ptr.add let Mem.store \
+          Ptr.add let Mem.store Ext.av_dict_set.call pure Mem.load Mem.load Ext.avio_open2.call \
+          Mem.store Mem.load if< Mem.load SInt.shl SInt.shl UInt.shl SInt.neg if== Ptr.add \
+          Mem.load Ext.mp_msg.call break Ptr.add Mem.load Mem.load call Mem.load Mem.load if!= \
+          Mem.store Mem.load SInt.shl Ext.av_opt_get.call if≥ Ptr.add Mem.load Talloc.ta_xstrdup \
+          Mem.store Mem.load Ext.av_free.call Mem.store Mem.load SInt.shl Ext.av_opt_get.call \
+          if≥ Mem.load Mem.load if!= Ptr.add Mem.load Talloc.ta_xstrdup Mem.store Mem.load \
+          Ext.av_free.call Ptr.add Mem.load Mem.store Ptr.add Mem.load Ptr.add Mem.load SInt.shl \
+          let Mem.storeBits Ptr.add Ptr.add Mem.loadBits let Mem.store Ptr.add let Mem.store \
+          Ptr.add let Mem.store Ptr.add let Mem.store Ptr.add let Mem.store Ptr.add let \
+          Mem.store Ptr.add let Mem.storeBits Mem.load Ptr.add Mem.load SInt.shl if== Ptr.add \
+          let Mem.storeBits pure let Mem.store Ext.av_dict_free.call Mem.load Talloc.ta_free \
+          Mem.load return Mem.popFrame pure",
+    c: &["Ptr"],
+    rust: &["host.Host H", "H", "stream_h.Stream"],
+    modules: &[OPEN, CONTEXT, DICT, NET_MODULE, LITERALS, FUEL],
+    structs: false,
+    adjacency: true,
+    shape: "the stream just made and the outside world, scalar result, struct filled",
+    preconditions: &[
+        "the stream is one `stream_create_instance` has just made (`Newborn`): an allocation of \
+         its own whose members are the port's, with no backend and no ring",
+        "its `info` is a `struct stream_info` whose `stream_origin` is the port's",
+        "the URL has no NUL in it, and with 8 bytes more is shorter than 1 MiB",
+        "NULL stands for a dictionary without entries (`dicts`)",
+        "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
+        "the header lines and the referrer are less than 64 MiB in all",
+        "what the world says of a context stays while mpv logs and asks for options \
+         (`AvioAnswers`)",
+        "each text the world has for an option has no NUL and is shorter than 1 MiB",
+        "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's \
+         own and has no theorem yet",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (dicts : Achates.Ptr → Equiv.Dict → Prop) (ents : Achates.Ptr → Equiv.Dict → Nat → Achates.Ptr → Prop) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) (h_info : ∃ i si, ip = .obj i 0 ∧ K i ∧ @RR@.backend.stream_info v_s.info = .ok si ∧ Equiv.FieldIs m ip 44 Achates.I32 (Equiv.imI32 si.stream_origin)) (h_url : Equiv.NulFree v_s.url.val) (h_url_small : v_s.url.val.length + 8 < Equiv.allocBound) (h_dicts : dicts .null Equiv.LavfOpen.noOpts) (h_doubles : Equiv.Doubles inst) (h_lines : ∀ (h h' : H) (o : @RR@.network.MpNetworkOpts), inst.get_network_opts h v_s.global = .ok (o, h') → (Equiv.NetPort.refLine o.referrer).length + Equiv.NetPort.linesLen o.http_header_fields.val + 1 < Achates.Mem.allocLimit) (Live : H → @RR@.avio.AvioContext → Bool → Achates.I32 → Prop) (h_live : Equiv.Host.AvioAnswers inst Live) (h_texts : ∀ (h h' : H) (pb : @RR@.avio.AvioContext) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → Equiv.NulFree v.val ∧ v.val.length < Equiv.allocBound) @I@ (h_read : Equiv.Contract.readFile @CR@.Statics.init names @CR@.Stream.Stream_c.stream_read_file2 (@RR@.stream.stream_read_file2 inst)) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s r m' y.2.2)
+      (fun fuel => @C@ fuel (.obj @P0@ 0)) m
+      (@R@ inst h v_s)",
+    tactic: include_str!("lavf_open_proof.txt"),
+};

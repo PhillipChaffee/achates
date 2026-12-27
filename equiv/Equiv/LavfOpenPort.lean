@@ -105,6 +105,16 @@ abbrev mProtocol : Slice U8 := Array.to_slice (Array.make 74#usize [
   105#u8, 110#u8, 103#u8, 32#u8, 115#u8, 117#u8, 112#u8, 112#u8, 111#u8, 114#u8, 116#u8, 46#u8,
   10#u8])
 
+/-- `"mmsh://%.*s"` -/
+abbrev fMmsh : Slice U8 := Array.to_slice (Array.make 11#usize [
+  109#u8, 109#u8, 115#u8, 104#u8, 58#u8, 47#u8, 47#u8, 37#u8, 46#u8, 42#u8, 115#u8])
+/-- `"http://%.*s"` -/
+abbrev fHttp : Slice U8 := Array.to_slice (Array.make 11#usize [
+  104#u8, 116#u8, 116#u8, 112#u8, 58#u8, 47#u8, 47#u8, 37#u8, 46#u8, 42#u8, 115#u8])
+/-- `"https://%.*s"` -/
+abbrev fHttps : Slice U8 := Array.to_slice (Array.make 12#usize [
+  104#u8, 116#u8, 116#u8, 112#u8, 115#u8, 58#u8, 47#u8, 47#u8, 37#u8, 46#u8, 42#u8, 115#u8])
+
 /-- A literal as the vector the port copies it to. -/
 def vecOf (s : Slice U8) : alloc.vec.Vec U8 := ⟨s⟩
 
