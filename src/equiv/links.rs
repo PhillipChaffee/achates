@@ -303,6 +303,8 @@ pub(crate) struct Linker<'a> {
     /// The contracts of [`net::CALLS`] are offered: the theorem's frame
     /// says what they may change.
     net: bool,
+    /// Whether the statement relates a cipher's states to the port's keys.
+    ciphers: bool,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -325,6 +327,7 @@ impl<'a> Linker<'a> {
             port: None,
             errno: false,
             net: false,
+            ciphers: false,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -347,6 +350,13 @@ impl<'a> Linker<'a> {
     /// change an object of the world's in the model's memory, or not.
     pub(crate) const fn with_net(mut self, net: bool) -> Self {
         self.net = net;
+        self
+    }
+
+    /// The linker for a theorem that relates a cipher's states to the
+    /// port's keys, or not.
+    pub(crate) const fn with_ciphers(mut self, ciphers: bool) -> Self {
+        self.ciphers = ciphers;
         self
     }
 
@@ -642,7 +652,7 @@ impl<'a> Linker<'a> {
         let related = if w.world {
             self.world.is_some()
         } else {
-            self.net
+            self.net || self.ciphers
         };
         (related && has).then_some(idx)
     }

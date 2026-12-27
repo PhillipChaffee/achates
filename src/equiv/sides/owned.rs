@@ -255,7 +255,7 @@ impl Sides {
             format!("{lib}.{}", shape.engine()),
         ]);
         for d in self.called(c) {
-            if shape == Shape::Looks || self.owned_shape(&d.name).is_some() {
+            if matches!(shape, Shape::Looks | Shape::Changes) || self.owned_shape(&d.name).is_some() {
                 imports.extend(self.owned_module(&d.name));
             }
         }
@@ -340,17 +340,27 @@ fn values(head: &str) -> Vec<String> {
     out
 }
 
+/// What a theorem says of the relation's keys beside a cipher's contract: a
+/// state without one belongs to no stream that wraps another, which is
+/// opened after the key is made.
+const KEYED: &str = " (h_keyed : ∀ a, ¬ wd.keys a none)";
+
 /// The contract with the outside world that `binders` give the class
-/// `class`, with the world's names and callbacks taken from the relation's
-/// (`wd`).
+/// `class`, with the world's names, callbacks and keys taken from the
+/// relation's (`wd`). A cipher's contract is about states with a key.
 fn contract(binders: &[String], class: &str) -> Option<String> {
     let call = format!(" {class}.call ");
     let text = binders.iter().find(|b| b.contains(&call))?;
     let at = text.find("(contract_")?;
     text.contains(": Equiv.Host.").then(|| {
-        text[at..]
+        let own = text[at..]
             .replace(" names ", " wd.names ")
-            .replace(" cbs ", " wd.cbs ")
+            .replace(" cbs ", " wd.cbs ");
+        if own.contains(" ciphers ") {
+            own.replace(" ciphers ", " (fun a k => wd.keys a (some k)) ") + KEYED
+        } else {
+            own
+        }
     })
 }
 

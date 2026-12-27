@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 20] = [
+pub(crate) const MODULES: [&str; 22] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -44,6 +44,8 @@ pub(crate) const MODULES: [&str; 20] = [
     "TreeTable",
     "TreeWhole",
     "TreeGather",
+    "CtrPrefix",
+    "TreeChange",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
@@ -61,6 +63,9 @@ const ENGINE: &str = "TreeSize";
 
 /// The module that runs the functions of a backend on the streams it wraps.
 const WRAPPER: &str = "TreeWrap";
+
+/// The one that runs such a function which changes the bytes it read.
+const CHANGER: &str = "TreeChange";
 
 /// The module of the proof engine of a backend's function that reads from
 /// outside.
@@ -122,6 +127,9 @@ pub(crate) enum Shape {
     Byte,
     /// A backend's function that hands the call on to the stream it wraps.
     Passes,
+    /// Such a read, whose bytes another function then changes where the
+    /// caller has them.
+    Changes,
     /// A backend's read of streams strung together: one loop that goes on to
     /// the next stream where one has ended.
     Strung,
@@ -193,9 +201,10 @@ pub(crate) struct Around<'a> {
 }
 
 impl Backend {
-    /// The shape of its function, which has a loop if `loops`.
-    fn shape(&self, loops: bool) -> Shape {
+    /// The shape of its function `c`, which has a loop if `loops`.
+    fn shape(&self, c: &Def, loops: bool) -> Shape {
         match (self.wraps, loops) {
+            (true, false) if handings(c) > 1 => Shape::Changes,
             (true, false) => Shape::Passes,
             (true, true) if self.member == "seek" => Shape::Finds,
             (true, true) => Shape::Strung,
@@ -214,7 +223,7 @@ impl Shape {
     pub(crate) fn of(c: &Def, around: &Around<'_>) -> Self {
         let loops = c.body.contains("Fuel.mk fuel");
         if let Some(b) = around.backend {
-            return b.shape(loops);
+            return b.shape(c, loops);
         }
         Self::by_act(c, around, loops).unwrap_or_else(|| {
             if loops {
@@ -277,6 +286,7 @@ impl Shape {
             Self::Byte => Some(include_str!("owned/byte.lean")),
             Self::Writes => Some(include_str!("owned/write.lean")),
             Self::Passes => Some(include_str!("owned/pass.lean")),
+            Self::Changes => Some(include_str!("owned/change.lean")),
             Self::Strung => Some(include_str!("owned/strung.lean")),
             Self::Finds => Some(include_str!("owned/find.lean")),
             Self::Leaf => Some(include_str!("owned/leaf.lean")),
@@ -301,6 +311,7 @@ impl Shape {
             Self::Writes => "stream by its blocks, a loop over a caller's bytes",
             Self::Byte => "stream by its blocks, a local of one byte",
             Self::Passes => "stream by its blocks, a call on the stream it wraps",
+            Self::Changes => "stream by its blocks, a read of the stream it wraps, then changed",
             Self::Strung => "stream by its blocks, a read of the streams it wraps",
             Self::Finds => "stream by its blocks, a seek in the streams it wraps",
             Self::Leaf => "stream by its blocks, a read from outside",
@@ -315,6 +326,7 @@ impl Shape {
     /// The module of the proof engine that a proof of this shape imports.
     pub(crate) fn engine(self) -> &'static str {
         match self {
+            Self::Changes => CHANGER,
             Self::Passes | Self::Strung | Self::Finds => WRAPPER,
             Self::Leaf => LEAF,
             Self::Retries => RETRY,
@@ -323,6 +335,18 @@ impl Shape {
             _ => ENGINE,
         }
     }
+}
+
+/// How many calls the C definition `c` hands the caller's buffer to.
+fn handings(c: &Def) -> usize {
+    let Some((buffer, _)) = c.params.iter().filter(|(_, t)| t == "Ptr").nth(1) else {
+        return 0;
+    };
+    let arg = format!(" {buffer}_v ");
+    c.body
+        .lines()
+        .filter(|l| l.contains(" fuel ") && l.contains(&arg))
+        .count()
 }
 
 /// Whether the C definition `c` hands a caller's buffer to a function
@@ -751,6 +775,14 @@ impl Form<'_> {
             } else {
                 format!("`{p}` holds the `{l}` bytes the port's slice has, in none of those blocks, and `{l}` is not negative")
             });
+        }
+        let keyed = |v: &Value| matches!(v, Value::Taken(_, Some(c)) if c.contains("(h_keyed : "));
+        if self.values.iter().any(keyed) {
+            out.push(
+                "a cipher's state in one of those streams has a key (`h_keyed`): the backend's open \
+                 makes the key first and the stream it wraps after it, and ends where it has no key"
+                    .to_owned(),
+            );
         }
         if let Some(x) = self.context() {
             out.push(format!(

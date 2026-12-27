@@ -1,6 +1,20 @@
 {
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
+    "apply_keystream": {
+      "key": "9336e87d62cc308243949f217e030e63064b749123d70085a97d81960a41e41e",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 31485,
+          "seconds": 6.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.apply_keystream' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "bs_fill_buffer": {
       "key": "2d93bb750b97b275d7805d114e0748ee4a1be84c86b7361ad3d705ace08b7db6",
       "proved": 9,
@@ -1032,6 +1046,20 @@
       ],
       "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "parse_url": {
+      "key": "d45405677d18182eb852db76063cfc5cec5d32f26b679439bae5ff6fc6664659",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2027282,
+          "seconds": 222.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.parse_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "read_icy": {
       "key": "186c39ff7eaf9e9f3529502bef643e3e000caa59e8705b4c4d78be4ca33ad214",
       "proved": 5,
@@ -1087,6 +1115,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.s_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_aes_ctr_fill_buffer": {
+      "key": "c6a643c10a3186bf2e59baa7d49ff3a776d8b28150342153e124459e48ad2066",
+      "proved": 11,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 393167,
+          "seconds": 22.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_aes_ctr_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_get_size": {
       "key": "522d1bd4c8d27a99385006bca03a62954da0911b6b29efd23329274f1fd34317",
