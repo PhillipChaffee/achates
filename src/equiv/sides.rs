@@ -35,6 +35,7 @@ mod in_range;
 mod inplace;
 mod linked;
 mod modules;
+mod owned;
 mod passes;
 mod pointers;
 mod printf;
@@ -126,6 +127,8 @@ pub(super) struct Sides {
     /// keeps ([`super::closing`]).
     closings: Vec<super::closing::Closing>,
     chains: RefCell<BTreeMap<String, chain::Chain>>,
+    /// What is known of the functions related by block ownership.
+    owned: owned::Known,
     /// The module of each theorem's stated contracts ([`stated`](super::stated)), by the
     /// theorem's name, once its goal made it.
     stated_modules: RefCell<BTreeMap<String, String>>,
@@ -219,6 +222,7 @@ impl Sides {
             cycles: Vec::new(),
             closings: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
+            owned: owned::Known::default(),
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
@@ -874,6 +878,10 @@ impl Sides {
             let goal = self.closing_pair(&thm, c_def, &reached, &linked, &mut row);
             return (row, goal);
         }
+        if let Some(shape) = self.owned_shape(&lean_name) {
+            let goal = self.owned_pair(&thm, (c_def, r_def), shape, &reached, &linked, &mut row);
+            return (row, goal);
+        }
         let init = self.project.statics_init();
         let mut st = match self.statement(
             &thm,
@@ -1133,22 +1141,6 @@ impl Sides {
     fn bounds_of(&self, lean_name: &str) -> Vec<String> {
         self.stated(lean_name)
             .map(|s| super::carry::bounded(&s.binders))
-            .unwrap_or_default()
-    }
-
-    /// The parameters of the first selection's C function `lean_name`
-    /// whose length its proved theorem bounds: the theorem a call through
-    /// an instance binder takes as a step ([`Sides::linked_summary`]).
-    fn linked_bounds(&self, lean_name: &str) -> Vec<String> {
-        self.proofs
-            .iter()
-            .find(|p| p.c == lean_name)
-            .and_then(|p| {
-                let start = format!("\ntheorem {} ", short_name(&p.theorem));
-                let (_, after) = p.text.split_once(&start)?;
-                let (binders, _) = after.split_once(" :\n    Equiv.Equal")?;
-                Some(super::carry::bounded(binders))
-            })
             .unwrap_or_default()
     }
 

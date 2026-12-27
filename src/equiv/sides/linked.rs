@@ -15,6 +15,7 @@ use serde_json::Value;
 use super::{Reach, Reached, Scripted, Sides, modules, short_name};
 use crate::equiv::blocks;
 use crate::equiv::calls::{self, Summary};
+use crate::equiv::carry;
 use crate::equiv::lean;
 use crate::equiv::links::Linked;
 use crate::equiv::project::Proof;
@@ -71,6 +72,22 @@ pub(super) fn restated(transport: &str, p: &Proof) -> Option<(String, bool)> {
 }
 
 impl Sides {
+    /// The parameters of the first selection's C function `lean_name`
+    /// whose length its proved theorem bounds: the theorem a call through
+    /// an instance binder takes as a step ([`Sides::linked_summary`]).
+    pub(super) fn linked_bounds(&self, lean_name: &str) -> Vec<String> {
+        self.proofs
+            .iter()
+            .find(|p| p.c == lean_name)
+            .and_then(|p| {
+                let start = format!("\ntheorem {} ", short_name(&p.theorem));
+                let (_, after) = p.text.split_once(&start)?;
+                let (binders, _) = after.split_once(" :\n    Equiv.Equal")?;
+                Some(carry::bounded(binders))
+            })
+            .unwrap_or_default()
+    }
+
     /// The Rust function to pair the C function `c_name` of `file` with,
     /// whose `status.json` entry is `e`: the naming rule's, or the one that
     /// logs for it ([`crate::equiv::logged`]).
