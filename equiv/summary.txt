@@ -88,8 +88,8 @@ proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 125
-tries this run: 2 (2 theorems with one, 0 with two)
+outcomes from the cache, not run again: 127
+tries this run: 0 (0 theorems with one, 0 with two)
 
 bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2), cached
 bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
@@ -183,8 +183,8 @@ eat_ws -> rmpv_misc.json.eat_ws: generated, proved at loop, 1 try (loop), cached
 json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: generated, proved at loop, 1 try (loop), cached
 read_id -> rmpv_misc.json.read_id: generated, proved at loop, 1 try (loop), cached
 read_str -> rmpv_misc.json.read_str: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
-read_sub -> rmpv_misc.json.read_sub: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
-json_parse -> rmpv_misc.json.json_parse: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
+read_sub -> rmpv_misc.json.read_sub: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
+json_parse -> rmpv_misc.json.json_parse: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
 write_json_str -> rmpv_misc.json.write_json_str: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
 json_append -> rmpv_misc.json.json_append: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va

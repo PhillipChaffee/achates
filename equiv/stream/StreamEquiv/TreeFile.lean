@@ -486,7 +486,7 @@ elab "file_open" : tactic => withMainContext do
 
 /-- A message without arguments: its format is a text of the program's. -/
 macro "host_text" : tactic => `(tactic| first
-  | exact (trivial : Equiv.Host.ArgsAre _ [] [])
+  | exact (trivial : Equiv.Host.ArgsAre (A := rmpv_stream.rmpv_misc.cprintf.CArg) _ [] [])
   | (refine (?_ : Equiv.IsCStr _ _ _)
      have h_statics := ($(mkIdent `hS)).kept.ready
      clear * - h_statics
