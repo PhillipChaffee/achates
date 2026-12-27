@@ -570,14 +570,14 @@
       "axioms": "'Equiv.StreamGen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "header_to_utf8": {
-      "key": "6aae8be05150e8a229037c29212e9de0951ae49ec8d59d15bb76b9cd94b0b040",
+      "key": "dc5358b06c3d1d19187a260168c5b8975945d39fc4462d8f7e26f87e051af1a2",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2584028,
-          "seconds": 152.9,
+          "heartbeats": 2576291,
+          "seconds": 198.1,
           "result": "proved"
         }
       ],
@@ -654,14 +654,14 @@
       "axioms": "'Equiv.StreamGen.mf_stream_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "166a157bb9914f8bda41004eb651a7edb8c5e65fdee0e4ba6d237636d976bcb6",
+      "key": "c1e16ec79bfd94925c5338ae7c0ea8effe5faef3f8f27e3a0bcb8b210e28c306",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2019438,
-          "seconds": 159.9,
+          "heartbeats": 2014045,
+          "seconds": 148.7,
           "result": "proved"
         }
       ],
@@ -765,6 +765,20 @@
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_active' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_icy_add_header": {
+      "key": "2bba00f37f12865c9fd886ff775c64fe67fbdc234d93dd6d2a1159b579aa1937",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1995433,
+          "seconds": 181.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_icy_add_header' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_icy_get_metadata": {
       "key": "ecc5bddfd6f9faafa44a85c9118eeb78896749772de62c09eabd5e25ba98386e",
       "proved": 5,
@@ -792,6 +806,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_new' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_icy_process": {
+      "key": "15c4bffa566e2c388700c4c49ead73ff4715a4c90cd617468201565080af7f38",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 78131,
+          "seconds": 16.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_icy_process' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_icy_reset": {
       "key": "535da24c046c944c86e5f5754be2bd081f1c2f13728ec4eb93e7baae073562f7",
@@ -892,14 +920,14 @@
       "axioms": "'Equiv.StreamGen.mp_isupper' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_parse_content_disposition": {
-      "key": "516ed843f388df76fa9712903dbe32e33c1028150304ab987be307f8086a8050",
+      "key": "c3162b50da89d0202d370165445afbecd8aaabaf11ea6d0bdfff43205ea06bc1",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2490336,
-          "seconds": 150.2,
+          "heartbeats": 2474401,
+          "seconds": 196.7,
           "result": "proved"
         }
       ],
@@ -1102,6 +1130,20 @@
         }
       ]
     },
+    "parse_url": {
+      "key": "e8243c0c306d06d3714ac4c4c4c5d7260a156bb9afd559cf928a5f33886f30ba",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2019759,
+          "seconds": 230.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.parse_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "read_icy": {
       "key": "9df9619e6c6053857f0555fa83f0a71a758d104d8dd6e34a01cb4e9a22970dd2",
       "proved": 5,
@@ -1159,14 +1201,14 @@
       "axioms": "'Equiv.StreamGen.s_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_get_size": {
-      "key": "e007fe6f8a1e62de31571358184850fdda195bf36a7710295e0d8cc6353ee76e",
+      "key": "d9af3286d0433b09cd2f5e2aebbcc19ccaa182264dca43cdf8012febbb8577fd",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 1781535,
-          "seconds": 141.9,
+          "heartbeats": 1781536,
+          "seconds": 155.5,
           "result": "proved"
         }
       ],
@@ -1805,14 +1847,14 @@
       "axioms": "'Equiv.StreamGen.stream_slice_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_get_size": {
-      "key": "cfc2bccb4aa71e6cdb5a44207665b5af86b712ad4ebb2b5603cb47a293abb9d8",
+      "key": "b307c0a25bd360c886b489094c1e71a1ff9f1eb0dc0fa96892aff0848f4c1785",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 2132766,
-          "seconds": 163.9,
+          "heartbeats": 2132767,
+          "seconds": 193.2,
           "result": "proved"
         }
       ],
