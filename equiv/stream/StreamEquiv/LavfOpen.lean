@@ -5,6 +5,8 @@ import Equiv.RunEnds
 import Equiv.AvioOpen
 import Equiv.LavfOpenPort
 import Equiv.Asprintf
+import Equiv.StaticOnce
+import Equiv.StaticRows
 import Equiv.NetSetup
 
 /-!
@@ -77,6 +79,21 @@ theorem t_dict {q : Ptr} (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : 
     obtain rfl := Option.some.inj (hb0.symm.trans hx)
     exact ⟨he', hs'⟩
   exact val_of_field hF hb h1 h2 h3 h4
+
+/-- A callee that wrote a local, which holds nothing known then. -/
+theorem t_raw {N al : Nat} {Q : Array MByte → Prop} (hS : St (HeapT m n b t F E) m.blocks.size fr M)
+    (hn : fr.length = n) (hj : fr[j]? = some (slotS N al Q))
+    (hU : UnchangedIn M M' [(.obj (m.blocks.size + j) 0, N)]) :
+    St (HeapT m n b t F E) m.blocks.size (fr.set j (rawS N al)) M' := by
+  refine hS.temp_grew_in hn hj (HeapGrew.unchangedIn hU) fun blk hb => ?_
+  obtain ⟨blk0, hb0, -⟩ := hS.slots _ _ hj
+  obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb0
+  obtain ⟨blk', hb', he', hs', -⟩ := hU.2.1 _ hlt
+  obtain rfl := Option.some.inj (hb'.symm.trans hb)
+  obtain ⟨h1, h2, h3, h4⟩ := slot_meta hS hj (blk' := blk') fun x hx => by
+    obtain rfl := Option.some.inj (hb0.symm.trans hx)
+    exact ⟨he', hs'⟩
+  exact ⟨h1, h2, h3, h4, trivial⟩
 
 /-- `avio_open2`, which writes the pointers in two locals. -/
 theorem t_two {j' : Nat} {q q' : Ptr} (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : fr.length = n)
@@ -274,6 +291,13 @@ theorem t_ptr (hS : St (HeapT m n b t F ((b, streamS c (headCells ip gp)) :: T))
       ∀ i, i ≠ b → M'.blocks[i]? = M.blocks[i]? := by
   obtain ⟨M', hrun, h, hs⟩ := g_ptr (hS.heap_of hn) hn o hx hc hc' ha h1
   exact ⟨M', hrun, hS.with_temp hn h fun i hi => hs i fun e => hS.world.heap.root.2.2 (e ▸ hi), hs⟩
+
+/-- The stream is the root of its tree. -/
+theorem t_root {R : Rim} (hW : Heap m n b R ((b, streamS c (headCells ip gp)) :: T) M) :
+    ∀ blk, M.blocks[b]? = some blk → blk.parent = none := fun blk hb => by
+  obtain ⟨blk', hb', h⟩ := hW.ent (j := 0) rfl
+  cases Option.some.inj (hb.symm.trans hb')
+  exact h.2.2.2.2.2.2.1
 
 /-- A flag of the stream written. -/
 theorem t_bit (hS : St (HeapT m n b t F ((b, streamS c (headCells ip gp)) :: T)) m.blocks.size fr M)
@@ -534,6 +558,176 @@ theorem t_scheme {f : Ptr → Ptr → List VArg → Achates.M Ptr} (hc : Contrac
   · rw [IsCStr, Tree.deref_val, h2]
     exact Regrow.region_new M _ _ rfl rfl
   · rw [Array.getElem?_push, ite_eq_right (by omega)]
+
+end
+
+/-! ### The places where ways meet -/
+
+section
+variable {H : Type}
+
+/-- What `open_f` leaves where its block ends: `x` is what an early return
+gives, with the locals still there and the function's own tree gone; with
+`none`, the end is still to come: the dictionary and the tree to free, and
+the local `res` that holds the result. -/
+def OpenEnd (init : Achates.M Unit) (wd : StreamGen.World) (K : Nat → Prop) (m : Mem) (b : Nat) (c : CStream)
+    (ip gp : Ptr) (v : stream_h.Stream) (dicts : Ptr → Dict → Prop) (x : Option I32) (M : Mem)
+    (r : Aeneas.Std.Result (Aeneas.Std.I32 × H × stream_h.Stream)) : Prop :=
+  ∃ y c' T fr a, r = .ok y ∧ fr.length = 12 ∧ y.1 = i32 a ∧
+    (∀ M', Heap m 0 b (openRim b) ((b, streamS c' (headCells ip gp)) :: T) M' →
+      OpenLeft init wd K m b c ip gp v a M' y.2.2) ∧
+    match x with
+    | some a' => a' = a ∧
+      St (Heap m 12 b (openRim b) ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M
+    | none => ∃ t F q d, dicts q d ∧ fr[1]? = some (valS I32 (some a)) ∧ fr[2]? = some (valS Ptr (some q)) ∧
+      fr[3]? = some (valS Ptr (some (.obj t 0))) ∧
+      St (HeapT m 12 b t F ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M
+
+/-- A text of the caller's in an open. -/
+theorem now {init : Achates.M Unit} {wd : StreamGen.World} {K : Nat → Prop} {m M : Mem} {n b : Nat}
+    {c : CStream} {ip gp : Ptr} {v : stream_h.Stream} {R : Rim} {E : List (Nat × Slot)}
+    (h : Newborn init wd K m b c ip gp v) (hW : Heap m n b R E M) (hR : R.own = [b]) {p : Ptr}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (hp : StrAt K m p s.val) : IsCStr M p s := by
+  obtain ⟨i, o, rfl, h1, h2⟩ := hp
+  exact region_eq (h.same hW hR h2) h1
+
+/-- The end of a text, past a prefix without a NUL. -/
+theorem at_drop {K : Nat → Prop} {m : Mem} {p : Ptr} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat}
+    (hp : StrAt K m p s.val) (hy : y.val = s.val.drop k) (hk : k ≤ s.val.length) :
+    ∃ i o, p = .obj i o ∧ StrAt K m (.obj i (o + k)) y.val := by
+  obtain ⟨i, o, rfl, h1, h2⟩ := hp
+  refine ⟨i, o, rfl, i, _, rfl, ?_, h2⟩
+  have := Loop.region_drop h1 k (by rw [List.length_append]; omega)
+  rwa [List.drop_append_of_le_length hk, ← hy] at this
+
+end
+
+section
+variable {M : Mem} {p q : Ptr} {s t : Aeneas.Std.Slice Aeneas.Std.U8}
+
+theorem ncmp_run (hp : IsCStr M p s) (hq : IsCStr M q t) (n : U64) :
+    (Libc.strncmp p q n).run M = .ok (imI32 (Moved.ncmpI s.val t.val n.toNat), M) :=
+  Moved.run_strncmp hp hq fun _ _ => rfl
+
+theorem ncmp_at (hp : IsCStr M p s) (hq : IsCStr M q t) {n : U64} {k : Nat} (hn : n.toNat = k) :
+    (Libc.strncmp p q n).run M = .ok (imI32 (Moved.ncmpI s.val t.val k), M) :=
+  hn ▸ ncmp_run hp hq n
+
+theorem ncmp_test (x : Aeneas.Std.I32) : ((!(imI32 x != 0)) = true) ↔ x = 0#i32 := by
+  rw [show (0 : Achates.I32) = imI32 0#i32 by decide, bne, img_sbeq32]
+  simp
+
+theorem len_run (hp : IsCStr M p s) (hz : ∀ x ∈ s.val, x ≠ 0#u8) :
+    (Libc.strlen p).run M = .ok (UInt.ofNat 64 s.val.length, M) := by
+  obtain ⟨i, o, rfl⟩ := region_obj hp
+  rw [Loop.run_strlen_rg hp fun _ _ => rfl, Regrow.cnt_self hz]
+
+theorem add_run {i : Nat} {o : Int} (hp : IsCStr M (.obj i o) s) {k : Nat} (hk : k ≤ s.val.length) :
+    (Ptr.add (.obj i o) 1 k).run M = .ok (.obj i (o + k), M) := by
+  obtain ⟨_, _, blk, he, hb, hl, h0, hsz, -⟩ := hp
+  cases he
+  rw [List.length_append] at hsz
+  rw [List.length_singleton] at hsz
+  have := run_add (off := o) (es := 1) (i := (k : Int)) hb hl (by omega) (by push_cast at hsz ⊢; omega)
+  simpa using this
+
+end
+
+/-- A block that runs once, at the end of the C side. -/
+theorem once_end {α β γ : Type} {P : β → Mem → Aeneas.Std.Result γ → Prop} {M : Mem}
+    {r : Aeneas.Std.Result γ} {init : β} {body : Nat → Unit → β → Achates.M (ForInStep β)} (_ : α)
+    (h : Sim (fun x M r => P (roundVal x) M r) (fun f => body f () init) M r) :
+    Sim P (fun f => forIn Once.mk init (body f)) M r :=
+  Sim.tail (Sim.once (Sim.cut h fun _ _ ha => Sim.leaf ha))
+
+set_option hygiene false in
+/-- A value stored in the local `j`. -/
+macro "put_local " j:num ppSpace α:term:max ppSpace x:term:max : tactic => `(tactic| (
+  sim_head
+  refine Equiv.Sim.step_ex ((hS.raw_val $α (j := $j) rfl).store_val (x := $x) (j := $j) rfl rfl rfl
+    (by first | rfl | exact Equiv.CStr.decode_encode_obj _ _ | exact Equiv.decode_encode_fn _ | exact Equiv.decode_encode_i32 _))
+    fun _ hS9 => ?_
+  clear hS
+  rename' hS9 => hS
+  dsimp only [List.set_cons_zero, List.set_cons_succ] at hS))
+
+set_option hygiene false in
+/-- The address of a member of the stream. -/
+macro "stream_at" : tactic => `(tactic| (
+  sim_head
+  sim_by (hS.heap_of rfl).obj_add (j := 0) rfl (by decide) (by decide)))
+
+set_option hygiene false in
+/-- The member `j` of the stream, at the byte `o`, read. -/
+macro "stream_get " j:num ppSpace o:num ppSpace x:term:max : tactic => `(tactic| (
+  stream_at
+  sim_by (hS.heap_of rfl).obj_load (j := 0) (j' := $j) (o := $o) (x := $x) rfl rfl (by decide) (by decide)))
+
+/-- The two pointers of a static table of two. -/
+theorem two_words {M m0 : Mem} {b al : Nat} {d : Array MByte} {ro : Bool} {kd : BlockKind} {par : Option Nat}
+    {dt : Option Ptr} {P0 P1 G : Ptr} (hG : G = .obj b 0)
+    (hb : m0.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩) (hx : Extends m0 M) (ha : al % 8 = 0)
+    (hw : Words d 16 [(0, [P0, P1])]) (h0 : wordKept P0 = true) (h1 : wordKept P1 = true) :
+    FieldIs M G 0 Ptr P0 ∧ FieldIs M G 8 Ptr P1 := by
+  subst hG
+  exact ⟨static_field (n := 1) hb hx ha (by rw [hw.size]) (i := 0) (by decide) (hw.get 0 _ rfl h0),
+    static_field (n := 1) hb hx ha (by rw [hw.size]) (i := 1) (by decide) (hw.get 1 _ rfl h1)⟩
+
+/-- `sim_by` at the next operation. -/
+macro "go_by " e:term : tactic => `(tactic| (sim_head; sim_by $e))
+
+set_option hygiene false in
+/-- The pointer `q` stored in the member `j` of the stream, at the byte `o`,
+which makes the struct `c'`. -/
+macro "stream_put " j:num ppSpace o:num ppSpace q:term:max ppSpace c':term:max : tactic => `(tactic| (
+  stream_at
+  sim_head
+  refine Equiv.Sim.step_ex ((Equiv.LavfOpen.t_ptr (j' := $j) (q := $q) (c' := $c') hS rfl $o
+    (by first | rfl | exact Equiv.CStr.decode_encode_obj _ _ | exact Equiv.decode_encode_fn _)
+    rfl rfl rfl (by decide)).imp fun _ h => ⟨h.1, h.2.1⟩) fun _ hS9 => ?_
+  clear hS
+  rename' hS9 => hS))
+
+set_option hygiene false in
+/-- The flag `s` of the stream set to `v`: the byte is `y'` then. -/
+macro "stream_flag " s:num ppSpace v:term:max ppSpace f:term:max ppSpace hy:ident ppSpace y:term:max ppSpace c':term:max : tactic => `(tactic| (
+  stream_at
+  sim_head
+  refine Equiv.Sim.step_ex ((Equiv.LavfOpen.t_bit (j' := 18) (y := $y) (s := $s) (v := $v)
+    (c' := $c' (UInt8.ofNat (Equiv.setBitsNat (UInt8.toNat $y) $s 1 $v))) hS rfl 144 rfl (by decide)
+    rfl rfl (by decide)).imp fun _ h => ⟨h.1, h.2.1⟩) fun _ hS9 => ?_
+  clear hS
+  rename' hS9 => hS
+  replace $hy := Equiv.StreamGen.flagsAre_set (s := $s) (v := $v) (f := $f) $hy (by decide) (by simp [Equiv.StreamGen.flags0])
+    (by first | rfl | assumption)
+  beta_reduce at hS
+  revert $hy hS
+  generalize UInt8.ofNat (Equiv.setBitsNat (UInt8.toNat $y) $s 1 $v) = y9
+  intro hS $hy))
+
+section
+variable {H : Type} {init : Achates.M Unit} {wd : StreamGen.World} {K : Nat → Prop} {m M : Mem} {b : Nat}
+  {c : CStream} {ip gp : Ptr} {v : stream_h.Stream} {dicts : Ptr → Dict → Prop} {t : Nat} {F : Nat → Prop}
+  {T : List (Nat × Slot)} {fr : List Slot} {h : H}
+
+/-- An early return, for a demuxer that opens the URL itself. -/
+theorem early_leaf (h_new : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl : Ptr}
+    {d l : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {net : Bool}
+    (hS : St (HeapT m 12 b t F ((b, streamS (midC c y c.effective c.mime pd pl) (headCells ip gp)) :: T))
+      m.blocks.size fr M) (hn : fr.length = 12) (h3 : fr[3]? = some (valS Ptr (some (.obj t 0))))
+    (hy : FlagsAre y (flags0 (earlyV v d l net)))
+    (hd : OptStrAt K m pd (d.map (·.val))) (hl : OptStrAt K m pl (l.map (·.val))) :
+    Sim (fun x M r => OpenEnd init wd K m b c ip gp v dicts (roundVal x).1 M r)
+      (fun _ => do
+        let t55 ← Mem.load Ptr (.obj (m.blocks.size + 3) 0)
+        Talloc.ta_free t55
+        pure (ForInStep.done (some (1 : I32), ()))) M
+      (.ok (stream_h.STREAM_OK, h, earlyV v d l net)) := by
+  refine Sim.step (hS.load_val (j := 3) h3) ?_
+  obtain ⟨M2, hrun, hS⟩ := hS.temp_free hn h_new.parents (t_root hS.world.heap)
+  refine Sim.step hrun ?_
+  exact Sim.leaf ⟨_, _, _, fr, 1, rfl, hn, by rw [show stream_h.STREAM_OK = 1#i32 by unfold stream_h.STREAM_OK; rfl]; rfl,
+    fun M' hW => early_end h_new hW rfl (fun _ h => h) (fun _ h => h) hy hd hl, rfl, hS⟩
 
 end
 

@@ -55,21 +55,21 @@ section
 variable {par : Option Nat} {m M M' : Mem} {n : Nat} {q : Ptr} {fr : List Slot} {ctx : Ptr}
 
 /-- `Filling`, and no allocation of the function's own has a destructor. -/
-structure Filled (par : Option Nat) (m : Mem) (n : Nat) (q : Ptr) (v : List Aeneas.Std.U8) (M : Mem) : Prop where
+structure FileFilled (par : Option Nat) (m : Mem) (n : Nat) (q : Ptr) (v : List Aeneas.Std.U8) (M : Mem) : Prop where
   filling : Filling par m n q v M
   bare : AllBare (m.blocks.size + n) M
 
-theorem Filled.modify {v : List Aeneas.Std.U8} {j : Nat} (h : Filled par m n q v M) (hj : j < n)
-    (f : Block → Block) : Filled par m n q v { M with blocks := M.blocks.modify (m.blocks.size + j) f } :=
+theorem FileFilled.modify {v : List Aeneas.Std.U8} {j : Nat} (h : FileFilled par m n q v M) (hj : j < n)
+    (f : Block → Block) : FileFilled par m n q v { M with blocks := M.blocks.modify (m.blocks.size + j) f } :=
   ⟨h.filling.modify hj f, fun i b hi hb => h.bare i b hi (by
     rw [Array.getElem?_modify, if_neg (by omega)] at hb
     exact hb)⟩
 
 theorem St.filled {v : List Aeneas.Std.U8} (hS : St (Filling par m n q v) m.blocks.size fr M) (hn : fr.length = n)
-    (hB : AllBare (m.blocks.size + n) M) : St (Filled par m n q v) m.blocks.size fr M :=
+    (hB : AllBare (m.blocks.size + n) M) : St (FileFilled par m n q v) m.blocks.size fr M :=
   ⟨⟨hS.world, hB⟩, hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
 
-theorem St.filling_of {v : List Aeneas.Std.U8} (hS : St (Filled par m n q v) m.blocks.size fr M)
+theorem St.filling_of {v : List Aeneas.Std.U8} (hS : St (FileFilled par m n q v) m.blocks.size fr M)
     (hn : fr.length = n) : St (Filling par m n q v) m.blocks.size fr M :=
   ⟨hS.world.filling, hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
 
@@ -78,7 +78,7 @@ it a file: the allocation is a buffer the function may append to. -/
 theorem St.file_read (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n) {r : Agg}
     {t : Cookies.Text} (hR : FileRead M ctx r (some t) M') :
     ∃ d, Agg.get Ptr r 0 = .ok (.obj d 0) ∧ Agg.get U64 r 8 = .ok (UInt.ofNat 64 t.val.length) ∧
-      St (Filled (parentOf ctx) m n (.obj d 0) t.val) m.blocks.size fr M' := by
+      St (FileFilled (parentOf ctx) m n (.obj d 0) t.val) m.blocks.size fr M' := by
   obtain ⟨-, d, blk, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := hR
   have hsz := hS.world.size
   have hd := (Array.getElem?_eq_some_iff.mp h6).1
@@ -115,14 +115,14 @@ theorem St.file_read (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = 
     · rw [hdead i b hi e hb] at hl
       cases hl
 
-/-- `St.grow` with `Filled`. -/
+/-- `St.grow` with `FileFilled`. -/
 theorem St.grow_filled {v w : List Aeneas.Std.U8} {q' : Ptr} {j : Nat} {p0 : Option Ptr} {n0 : Option U64}
-    (hS : St (Filled par m n q v) m.blocks.size fr M) (hn : fr.length = n)
+    (hS : St (FileFilled par m n q v) m.blocks.size fr M) (hn : fr.length = n)
     (hj : fr[j]? = some (bstrS p0 n0)) (hL : Loose fr) (hm : ParentsIn m)
     (hG : TaGrown M M' (.obj (m.blocks.size + j) 0) q)
     (hB : TaBstr M' (.obj (m.blocks.size + j) 0) q' w) (hF : TaFits M' q' w.length)
     (hQ : TaFresh M q q') (hK : KinStep par (m.blocks.size + n) M M') :
-    St (Filled par m n q' w) m.blocks.size
+    St (FileFilled par m n q' w) m.blocks.size
       (fr.set j (bstrS (some q') (some (UInt.ofNat 64 w.length)))) M' := by
   have h := (hS.filling_of hn).grow hn hj hL hm hG hB hF hQ hK
   refine h.filled (by simpa using hn) (hK.bare (fun i hi => ?_) hS.world.bare)
@@ -137,7 +137,7 @@ theorem St.grow_filled {v w : List Aeneas.Std.U8} {q' : Ptr} {j : Nat} {p0 : Opt
 
 /-- The state of `load_cookies_from` before its first line: the buffer it
 filled is the file's bytes and a NUL. -/
-theorem St.cut_file {v : List Aeneas.Std.U8} (hS : St (Filled par m n q (v ++ [⟨0⟩])) m.blocks.size fr M)
+theorem St.cut_file {v : List Aeneas.Std.U8} (hS : St (FileFilled par m n q (v ++ [⟨0⟩])) m.blocks.size fr M)
     (hn : fr.length = n) :
     ∃ d, q = .obj d 0 ∧ St (Cookies.Loaded par m n d v .null []) m.blocks.size fr M := by
   have hB := hS.world.bare

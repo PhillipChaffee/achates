@@ -192,7 +192,7 @@ theorem region_none {b : Nat} (h : AccessOk M b 0 n 1 true) : Region M (.obj b 0
   · exact h.elim
 
 /-- Bytes stored right after those known. -/
-theorem region_wr_after {b : Nat} {cs ds : List Aeneas.Std.U8} (h : Region M (.obj b 0) cs) {o : Int}
+theorem region_wr_past {b : Nat} {cs ds : List Aeneas.Std.U8} (h : Region M (.obj b 0) cs) {o : Int}
     (ho : o = cs.length) (ha : AccessOk M b o ds.length 1 true) :
     Region (wr M b o (ds.map byte).toArray) (.obj b 0) (cs ++ ds) := by
   obtain ⟨_, _, blk, he, hb, hl, h0, hsz, hd⟩ := h
@@ -243,7 +243,7 @@ theorem run_store_after {M0 : Mem} {b : Nat} {cs ds : List Aeneas.Std.U8} {bs : 
     unchangedIn_wr hu (List.mem_singleton.mpr rfl) (by omega) (by omega), ?_⟩
   rw [hs] at ha
   rw [hb]
-  exact region_wr_after hr ho ha
+  exact region_wr_past hr ho ha
 
 /-- A call that may write the first bytes of a buffer, as one that may
 write it all. -/

@@ -408,7 +408,7 @@ theorem St.view_after {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M
     (hv : IsBstr m v s) : IsBstr m r y := (hS.call hU).view hr hs hv
 
 /-- A local's 16 bytes, in the terms of `St.load_at`. -/
-theorem St.agg_at {W : Mem → Prop} {k j : Nat} (hS : St W k fr M) {v : Agg} (hj : fr[j]? = some (aggS v)) :
+theorem St.agg_value {W : Mem → Prop} {k j : Nat} (hS : St W k fr M) {v : Agg} (hj : fr[j]? = some (aggS v)) :
     AccessOk M (k + j) 0 16 8 true ∧ bytesAt M (k + j) 0 16 = v.bytes := by
   obtain ⟨blk, hb, -, -, -, hsz, hd⟩ := hS.slots _ _ hj
   refine ⟨hS.access hj (le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩), ?_⟩
@@ -466,34 +466,34 @@ theorem Reads.cstr (p : Ptr) : Reads (Libc.cstr p) := by
 
 /-- `a` views the bytes of `s`, which are in none of the `n` locals of the
 function called at `m`. -/
-def Held (m : Mem) (n : Nat) (M : Mem) (a : Agg) (s : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
+def HeldView (m : Mem) (n : Nat) (M : Mem) (a : Agg) (s : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
   IsBstr M a s ∧ ∃ b o, Agg.get Ptr a 0 = .ok (.obj b o) ∧ (b < m.blocks.size ∨ m.blocks.size + n ≤ b)
 
 variable {a r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
 
-theorem Held.of_caller (h : IsBstr m a s) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
-    Held m n M a s := by
+theorem HeldView.of_caller (h : IsBstr m a s) (hf : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?) :
+    HeldView m n M a s := by
   obtain ⟨hsz, p, hp, hl, b, o, blk, rfl, hb, h1⟩ := h
   exact ⟨⟨hsz, _, hp, hl, region_frame ⟨b, o, blk, rfl, hb, h1⟩ hf⟩, b, o, hp,
     .inl (Array.getElem?_eq_some_iff.mp hb).1⟩
 
 /-- A step that changes no block but the locals keeps the view. -/
-theorem Held.same (h : Held m n M a s) (hs : ∀ i, i < M.blocks.size →
-    (i < m.blocks.size ∨ m.blocks.size + n ≤ i) → M'.blocks[i]? = M.blocks[i]?) : Held m n M' a s := by
+theorem HeldView.same (h : HeldView m n M a s) (hs : ∀ i, i < M.blocks.size →
+    (i < m.blocks.size ∨ m.blocks.size + n ≤ i) → M'.blocks[i]? = M.blocks[i]?) : HeldView m n M' a s := by
   obtain ⟨hv, b, o, hp, hb⟩ := h
   obtain ⟨-, p, hp', -, b', o', blk, rfl, hb', -⟩ := id hv
   cases Except.ok.inj (hp.symm.trans hp')
   exact ⟨hv.at_block hp (hs b (Array.getElem?_eq_some_iff.mp hb').1 hb), b, o, hp, hb⟩
 
-theorem Held.kept (h : Held m n M a s) (hs : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i]) :
-    Held m n M' a s := h.same fun _ hi _ => same_of_kept hs hi
+theorem HeldView.kept (h : HeldView m n M a s) (hs : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i]) :
+    HeldView m n M' a s := h.same fun _ hi _ => same_of_kept hs hi
 
-theorem Held.stored (h : Held m n M a s) {j : Nat} (hj : j < n)
-    (hs : ∀ i, i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]?) : Held m n M' a s :=
+theorem HeldView.stored (h : HeldView m n M a s) {j : Nat} (hj : j < n)
+    (hs : ∀ i, i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]?) : HeldView m n M' a s :=
   h.same fun i _ hi => hs i (by omega)
 
 /-- A view in the block of another. -/
-theorem Held.within (h : Held m n M a s) (hr : IsBstr M' r y) (hs : SameBlock [a] r) : Held m n M' r y := by
+theorem HeldView.within (h : HeldView m n M a s) (hr : IsBstr M' r y) (hs : SameBlock [a] r) : HeldView m n M' r y := by
   obtain ⟨-, b, o, hp, hb⟩ := h
   obtain ⟨x, hx, b', o1, o2, h1, h2⟩ := hs
   obtain rfl : x = a := by simpa using hx
