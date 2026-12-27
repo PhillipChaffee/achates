@@ -123,7 +123,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) @SP@ of @SG@ (report, "Status now": the net round proves
+`equiv/stream/`) 133 of 137 (report, "Status now": the net round proves
 the ICY and `Content-Disposition` functions, the cookies, the five
 functions of `stream_lavf.c` that talk to FFmpeg and the AES helpers, by
 goals written out whole; "Status after the fourth ring round": the ring
