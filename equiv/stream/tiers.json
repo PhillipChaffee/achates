@@ -583,6 +583,20 @@
       ],
       "axioms": "'Equiv.StreamGen.interrupt_cb' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "load_cookies_from": {
+      "key": "8c1218c5b2ea5d31660e8d9116cdfa311a1a9814a8ffb1dcd0019e1a71bf8795",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 157030,
+          "seconds": 20.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.load_cookies_from' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "match_proto": {
       "key": "e0c165251373007838490f0f817a8e9d296612d3c77476bc63085dfec309c889",
       "proved": 5,

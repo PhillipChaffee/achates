@@ -3,8 +3,11 @@
 
 use super::Whole;
 
-/// The list in memory, and the contract of `stream_read_file2`.
-const FILE: (&str, &str) = ("Equiv.CookieFile", "Equiv/CookieFile.lean");
+/// The list in memory, the contract of `stream_read_file2`, and a line of the
+/// file.
+const FILE: (&str, &str) = ("Equiv.CookieLine", "Equiv/CookieLine.lean");
+/// The arguments of a message, on both sides.
+const MESSAGE: (&str, &str) = ("Equiv.CtrPort", "Equiv/CtrPort.lean");
 /// The text `cookies_lavf` builds of the list.
 const TEXT: (&str, &str) = ("Equiv.CookieText", "Equiv/CookieText.lean");
 /// The hypotheses about C's literals, one run each.
@@ -26,7 +29,7 @@ pub(super) const LOAD: Whole = Whole {
           Mem.store Mem.load set return Mem.popFrame pure",
     c: &["Ptr", "Ptr", "Ptr", "Ptr"],
     rust: &["host.Host H", "H", "global.MpvGlobal", "msg.MpLog", "Slice Std.U8"],
-    modules: &[FILE, TEXT, LITERALS, FUEL],
+    modules: &[FILE, MESSAGE, TEXT, LITERALS, FUEL],
     structs: false,
     adjacency: true,
     shape: "talloc parent, two pointers the outside world keeps and a C string, list of structs \
