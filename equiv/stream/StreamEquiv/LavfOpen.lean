@@ -9,6 +9,9 @@ import Equiv.StaticOnce
 import Equiv.StaticRows
 import Equiv.NetSetup
 import Equiv.SimTexts
+import Equiv.OpenLavf
+import Equiv.SimWriteStr
+import StreamEquiv.OpenPort
 
 /-!
 # The steps of `stream_lavf.c`'s `open_f`
@@ -383,6 +386,10 @@ theorem lit_at (h : Newborn init wd K m b c ip gp v) {p : Ptr} {s : Aeneas.Std.S
   obtain ⟨-, m0, h0, h1, h2⟩ := h.kept
   obtain ⟨i, o, blk, rfl, hb, -⟩ := hp m0 ⟨m0, h0, Nat.le_refl _, fun i hi => Array.getElem?_eq_getElem hi⟩
   exact ⟨i, o, rfl, hp m ⟨m0, h0, h1⟩, h2 i (Array.getElem?_eq_some_iff.mp hb).1⟩
+
+theorem in_caller (h : Newborn init wd K m b c ip gp v) : b < m.blocks.size :=
+  let ⟨_, hb, _⟩ := h.holds
+  (Array.getElem?_eq_some_iff.mp hb).1
 
 /-- The stream with its members set and the texts `T` under it, where the
 function returns `STREAM_OK`: a stream whose backend has no block of the
@@ -954,6 +961,51 @@ theorem scheme_meet {J : Nat → Unit → Achates.M α} {f : Ptr → Ptr → Lis
 
 end
 
+section
+variable {m M : Mem} {n b : Nat} {R : Rim} {T : List (Nat × Slot)} {fr : List Slot} {c : CStream} {ip gp : Ptr}
+
+/-- A flag of the stream read. -/
+theorem g_flag (hW : Heap m n b R ((b, streamS c (headCells ip gp)) :: T) M) {j' o : Nat} {y : UInt8}
+    (hc : (streamCells c ++ headCells ip gp)[j']? = some (bitsC o y)) (h1 : o + 1 ≤ 224) {s : Nat} (hs : s < 8) :
+    (Mem.loadBits (.obj b o) s 1).run M = .ok ((y.toNat >>> s) % 2, M) := by
+  obtain ⟨blk, hb, h⟩ := hW.ent (j := 0) rfl
+  obtain ⟨q, h2, h3⟩ := (h.bits_iff hb hc h1 hs).mpr rfl
+  have := (h.add hb (o := o) (by omega) (by exact_mod_cast (by omega : o ≤ 224))).symm.trans h2
+  cases this
+  exact h3
+
+/-- A member of the stream, as one. -/
+theorem g_field (hW : Heap m n b R ((b, streamS c (headCells ip gp)) :: T) M) {α : Type} [CVal α] {j' o : Nat} {x : α}
+    (hc : (streamCells c ++ headCells ip gp)[j']? = some (valC o x)) (h1 : o + CVal.size α ≤ 224)
+    (ha : CVal.align α ≤ 1 ∨ o % CVal.align α = 0 ∧ 16 % CVal.align α = 0) :
+    FieldIs M (.obj b 0) o α x := by
+  obtain ⟨blk, hb, h⟩ := hW.ent (j := 0) rfl
+  exact h.field hb hc h1 ha
+
+end
+
+/-- The first byte of a text of the C library's. -/
+theorem first_byte {M : Mem} {x : Nat} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : TextAt M x w) :
+    (Mem.load U8 (.obj x 0)).run M = .ok (Loop.cU8 (Loop.cat w.val 0), M) := by
+  have := write_load h.2 (j := 0) (Nat.zero_le _)
+  simpa using this
+
+theorem byte_test (x : Aeneas.Std.U8) : (Loop.cU8 x != 0) = (x != 0#u8) := by
+  have h := write_zero x
+  by_cases hx : x = 0#u8
+  · subst hx
+    rfl
+  · rw [decide_eq_false hx, Bool.not_eq_false'] at h
+    rw [h]
+    exact (bne_iff_ne.mpr hx).symm
+
+/-- What the world says of an open context, after the log of the options. -/
+theorem unset_live {H : Type} {inst : host.Host H} {Live : H → avio.AvioContext → Bool → I32 → Prop}
+    (hL : Host.AvioAnswers inst Live) {k : avio.AvioContext} {cl : Bool} {sk : I32} {h h' : H} {lg lv} {d : Dict}
+    (h1 : Live h k cl sk) (hr : av_common.mp_avdict_print_unset inst h lg lv d = .ok h') : Live h' k cl sk := by
+  unfold av_common.mp_avdict_print_unset at hr
+  exact Avdict.print_live hL _ rfl h1 hr
+
 set_option hygiene false in
 /-- A value stored in the local `j`. -/
 macro "put_local " j:num ppSpace α:term:max ppSpace x:term:max : tactic => `(tactic| (
@@ -1023,6 +1075,15 @@ section
 variable {H : Type} {init : Achates.M Unit} {wd : StreamGen.World} {K : Nat → Prop} {m M : Mem} {b : Nat}
   {c : CStream} {ip gp : Ptr} {v : stream_h.Stream} {dicts : Ptr → Dict → Prop} {t : Nat} {F : Nat → Prop}
   {T : List (Nat × Slot)} {fr : List Slot} {h : H}
+
+/-- The end of an open that failed. -/
+theorem fail_leaf (h_new : Newborn init wd K m b c ip gp v) {c' : CStream} {q : Ptr} {d : Dict} {v' : stream_h.Stream}
+    (hS : St (HeapT m 12 b t F ((b, streamS c' (headCells ip gp)) :: T)) m.blocks.size fr M) (hn : fr.length = 12)
+    (h1 : fr[1]? = some (valS I32 (some 0))) (h2 : fr[2]? = some (valS Ptr (some q)))
+    (h3 : fr[3]? = some (valS Ptr (some (.obj t 0)))) (hd : dicts q d) :
+    OpenEnd init wd K m b c ip gp v dicts none M (.ok (stream_h.STREAM_ERROR, h, v')) :=
+  ⟨_, _, _, fr, 0, rfl, hn, open_error, fun _ hW => h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h),
+    t, F, q, d, hd, h1, h2, h3, hS⟩
 
 /-- An early return, for a demuxer that opens the URL itself. -/
 theorem early_leaf (h_new : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl : Ptr}
