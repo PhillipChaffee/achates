@@ -76,6 +76,7 @@ def closeFns (cyc : Nat → Cyc) : CloseFns
   | .FileClose => fun n s => Stream.Stream.Stream_file_c.s_close n s
   | .LavfCloseF => fun n s => Stream.Stream.Stream_lavf_c.close_f n s
 
+omit [Stream.Ext.«void(*)(struct_stream*)»] in
 theorem closeFns_mono {cyc : Nat → Cyc} (h : ∀ n, CycLe (cyc n) (cyc (n + 1))) : ∀ f s, FuelMono fun n => closeFns cyc f n s
   | .Null, _ => fun _ => FuelLe.refl _
   | .ConcatClose, s => fun n => (h n).1 s

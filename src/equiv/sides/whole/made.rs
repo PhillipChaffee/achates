@@ -90,3 +90,67 @@ pub(super) const OUTPUT: Whole = Whole {
       (@R@ inst h url g)",
     tactic: include_str!("made_output_proof.txt"),
 };
+
+/// A stream over the caller's bytes; the program stops where none is made.
+pub(super) const MEMORY_OPEN: Whole = Whole {
+    ops: "Mem.alloca Mem.alloca Mem.alloca do let let let let if≥ set else Libc.«__assert_fail» set Mem.store Ptr.add Mem.zero Ptr.add Mem.store SInt.shl SInt.shl Ptr.add Mem.store Ptr.add Mem.store Mem.undefine Mem.store Ptr.add Mem.store Ptr.add Mem.store Mem.store call loop once Mem.load let if!= Libc.abort break-if!= Mem.load return Mem.popFrame pure",
+    c: &["Ptr", "Ptr", "I32"],
+    rust: &["host.Host H", "H", "global.MpvGlobal", "Slice Std.U8", "Std.I32"],
+    modules: &[
+        ("StreamEquiv.LocalArgs", "stream/StreamEquiv/LocalArgs.lean"),
+        ("StreamEquiv.CallArgs", "stream/StreamEquiv/CallArgs.lean"),
+        ("Equiv.MadeHost", "Equiv/MadeHost.lean"),
+    ],
+    structs: false,
+    adjacency: true,
+    named_only: true,
+    given: GIVEN,
+    shape: "bytes and their number, and the outside world, a new stream",
+    preconditions: &[
+        "the calls only read the static objects and `global`, the object of the world's that the port names",
+        "`data` points to the bytes the port is given, `len` of them or more, and `len` is less than 1 MiB: the C model refuses to allocate 64 MiB or more",
+        "an object of the world's is a pointer that reads back as itself from the member it is stored in",
+        "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
+        "more fuel changes no run of a stream's `close` function",
+        "the world's `global_log`, `mp_null_log` and `talloc_free` return",
+        "the option `stream-buffer-size` is at least 4 KiB, as its table asks, and at most 16 MiB: the C model refuses to allocate 64 MiB or more",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (h_close : ∀ f s, Equiv.FuelMono fun n => c3 f n s) (K : Nat → Prop) (m : Achates.Mem) (dp : Achates.Ptr) (gp : Achates.Ptr) (data : Aeneas.Std.Slice Aeneas.Std.U8) (len : Aeneas.Std.I32) (g : @RR@.global.MpvGlobal) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_data : Equiv.Region m dp data.val) (h_len : len.val ≤ data.val.length) (h_global : Equiv.StreamGen.GlobalArg ⟨names, cbs, keys⟩ K m gp g) (h_len_short : len.val < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.StreamGen.Made @CR@.Statics.init ⟨names, cbs, keys⟩ K [] m m' r (some y.1))
+      (fun fuel => @C@ fuel gp dp (Equiv.imI32 len)) m
+      (@R@ inst h g data len)",
+    tactic: include_str!("made_memory_proof.txt"),
+};
+
+/// A stream over the caller's streams, one after the other. What the port hands
+/// back of the list where it makes none is not compared: the C side leaves the
+/// caller's array as it was.
+pub(super) const CONCAT_OPEN: Whole = Whole {
+    ops: "Mem.alloca Mem.alloca Mem.alloca do let let let let Mem.store Ptr.add Mem.store Ptr.add Mem.zero Ptr.add Mem.zero Mem.store Ptr.add Mem.store Ptr.add Mem.store SInt.shl SInt.shl Ptr.add Mem.store Ptr.add Mem.store Ptr.add Mem.store Mem.store call Mem.load return Mem.popFrame pure",
+    c: &["Ptr", "Ptr", "Ptr", "I32"],
+    rust: &["host.Host H", "H", "global.MpvGlobal", "cancel.Cancel", "alloc.vec.Vec stream_h.Stream"],
+    modules: &[
+        ("StreamEquiv.LocalArgs", "stream/StreamEquiv/LocalArgs.lean"),
+        ("StreamEquiv.CallArgs", "stream/StreamEquiv/CallArgs.lean"),
+        ("Equiv.MadeHost", "Equiv/MadeHost.lean"),
+    ],
+    structs: false,
+    adjacency: true,
+    named_only: true,
+    given: GIVEN,
+    shape: "a list of streams, a cancel object and the outside world, a new stream or none, the list given back",
+    preconditions: &[
+        "the calls only read the static objects and `global`, the object of the world's that the port names, as it does `c`",
+        "`streams` points to an array of the pointers of the port's streams, fewer than 2^20, no two of which share a block (`StreamList`), and `num_streams` is their number",
+        "an object of the world's is a pointer that reads back as itself from the member it is stored in",
+        "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
+        "more fuel changes no run of a stream's `close` function",
+        "the world's `global_log`, `mp_null_log` and `talloc_free` return",
+        "the option `stream-buffer-size` is at least 4 KiB, as its table asks, and at most 16 MiB: the C model refuses to allocate 64 MiB or more",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (h_close : ∀ f s, Equiv.FuelMono fun n => c3 f n s) (K : Nat → Prop) (m : Achates.Mem) (gp : Achates.Ptr) (cp : Achates.Ptr) (sp : Achates.Ptr) (c : @RR@.cancel.Cancel) (streams : Aeneas.Std.alloc.vec.Vec @RR@.stream_h.Stream) (G : List Nat) (g : @RR@.global.MpvGlobal) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_streams : Equiv.StreamGen.StreamList ⟨names, cbs, keys⟩ K G m sp streams.val) (h_cancel : Equiv.Host.Named names cp c.ptr) (h_global : Equiv.StreamGen.GlobalArg ⟨names, cbs, keys⟩ K m gp g) :
+    Equiv.Equal (fun r m' y => Equiv.StreamGen.Made @CR@.Statics.init ⟨names, cbs, keys⟩ K G m m' r y.1.1)
+      (fun fuel => @C@ fuel gp cp sp (Achates.SInt.ofInt 32 streams.val.length)) m
+      (@R@ inst h g c streams)",
+    tactic: include_str!("made_concat_proof.txt"),
+};

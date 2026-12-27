@@ -87,19 +87,50 @@ end
 structure OnlyLocals (m : Mem) (n : Nat) (M : Mem) : Prop where
   still : Still m n M
   bare : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.parent = none
+  tame : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.dtor = none
 
-theorem _root_.Equiv.Begin.fresh {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat} (hn : fr.length = n) :
-    St (OnlyLocals m n) m.blocks.size fr M := by
-  have hS := h.st hn
-  refine ⟨⟨hS.world, h.bare⟩, hS.slots, fun M' j f hj hf hW => ⟨hS.keep M' j f hj hf hW.still, fun i blk hi hb => ?_⟩⟩
-  simp only [Array.getElem?_modify] at hb
+/-- `Begin`, whose locals have no destructor. -/
+structure ArgLocals (m : Mem) (fr : List Slot) (M : Mem) : Prop where
+  start : Begin m fr M
+  tame : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.dtor = none
+
+theorem ArgLocals.nil (m : Mem) : ArgLocals m [] m :=
+  ⟨Begin.nil m, fun i blk hi hb => by
+    have := (Array.getElem?_eq_some_iff.mp hb).1
+    omega⟩
+
+theorem ArgLocals.alloca {m M : Mem} {fr : List Slot} (h : ArgLocals m fr M) {j : Nat}
+    (hj : fr.length = j) {n al : Nat} (hn : n < Mem.allocLimit) :
+    ∃ M', (Mem.alloca n al).run M = .ok (.obj (m.blocks.size + j) 0, M') ∧ ArgLocals m (fr ++ [rawS n al]) M' := by
+  obtain ⟨M', e, hB⟩ := h.start.alloca hj (al := al) hn
+  refine ⟨M', e, hB, fun i blk hi hb => ?_⟩
+  rw [s_alloca n al M hn] at e
+  obtain rfl := congrArg Prod.snd (Except.ok.inj e)
+  rw [Array.getElem?_push] at hb
   split at hb
-  · rename_i he
-    subst he
-    obtain ⟨b, hb', rfl⟩ := Option.map_eq_some_iff.mp hb
-    have := congrArg Block.parent (hf b hb')
-    exact this.trans (hW.bare _ b hi hb')
-  · exact hW.bare i blk hi hb
+  · cases hb
+    rfl
+  · exact h.tame i blk hi hb
+
+theorem ArgLocals.fresh {m M : Mem} {fr : List Slot} (h : ArgLocals m fr M) {n : Nat} (hn : fr.length = n) :
+    St (OnlyLocals m n) m.blocks.size fr M := by
+  have hS := h.start.st hn
+  refine ⟨⟨hS.world, h.start.bare, h.tame⟩, hS.slots, fun M' j f hj hf hW => ⟨hS.keep M' j f hj hf hW.still, fun i blk hi hb => ?_, fun i blk hi hb => ?_⟩⟩
+  all_goals simp only [Array.getElem?_modify] at hb
+  · split at hb
+    · rename_i he
+      subst he
+      obtain ⟨b, hb', rfl⟩ := Option.map_eq_some_iff.mp hb
+      have := congrArg Block.parent (hf b hb')
+      exact this.trans (hW.bare _ b hi hb')
+    · exact hW.bare i blk hi hb
+  · split at hb
+    · rename_i he
+      subst he
+      obtain ⟨b, hb', rfl⟩ := Option.map_eq_some_iff.mp hb
+      have := congrArg Block.dtor (hf b hb')
+      exact this.trans (hW.tame _ b hi hb')
+    · exact hW.tame i blk hi hb
 
 section
 variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {G : List Nat} {m M M' : Mem} {n j : Nat} {o : Option stream_h.Stream}
@@ -233,6 +264,24 @@ theorem args_ready {fr : List Slot} {ja jr : Nat} {gp cp up ip sp : Ptr} {fl : I
     hS.local_field hj 1 rfl (by decide) (by decide), hc, hS.local_field hj 2 rfl (by decide) (by decide), hu.mono (fun _ h => h) hs0,
     hS.local_field hj 3 rfl (by decide) (by decide), hS.local_field hj 4 rfl (by decide) (by decide), hi,
     hS.local_field hj 5 rfl (by decide) (by decide), hs⟩
+
+/-- A stream of the caller's is as it was. -/
+theorem OnlyLocals.moved (h : OnlyLocals m n M) : ∃ A', Moved m M [] A' Nowhere := by
+  have hsz := h.still.size
+  refine ⟨(List.range M.blocks.size).filter (m.blocks.size ≤ ·), by omega,
+    fun i hi _ => ⟨_, (h.still.old i hi).trans (Array.getElem?_eq_getElem hi), rfl, rfl, fun _ _ => rfl⟩,
+    fun i hi => ?_, fun i hi _ => (nomatch hi), fun i hi hs hn => ?_, fun i hi hl => ?_⟩
+  · exact .inr (by simpa using (List.mem_filter.mp hi).2)
+  · exact (hn (List.mem_filter.mpr ⟨List.mem_range.mpr hi, by simpa using hs⟩)).elim
+  · by_cases hm : i < m.blocks.size
+    · have := h.still.old i hm
+      rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hm] at this
+      have he := Option.some.inj this
+      rw [he] at hl ⊢
+      exact .inl ⟨hm, hl, rfl, rfl, rfl⟩
+    · refine .inr ⟨by omega, h.tame i _ (by omega) (Array.getElem?_eq_getElem hi), fun q hq => ?_⟩
+      rw [h.bare i _ (by omega) (Array.getElem?_eq_getElem hi)] at hq
+      cases hq
 
 end
 

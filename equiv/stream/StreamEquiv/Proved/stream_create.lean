@@ -79,7 +79,7 @@ theorem stream_create (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achat
   tree_port
   rw [to_vec_u8]
   tree_port
-  obtain ⟨M1, e1, hB1⟩ := (Begin.nil m).alloca (j := 0) rfl (n := 48) (al := 8) (by decide)
+  obtain ⟨M1, e1, hB1⟩ := (ArgLocals.nil m).alloca (j := 0) rfl (n := 48) (al := 8) (by decide)
   join_by e1
   obtain ⟨M2, e2, hB2⟩ := hB1.alloca (j := 1) rfl (n := 8) (al := 8) (by decide)
   join_by e2

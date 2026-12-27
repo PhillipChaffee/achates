@@ -1005,7 +1005,7 @@
       "axioms": "'Equiv.StreamGen.open_mpv' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "open_output_stream": {
-      "key": "7bc69774ff7dde1fdcfe9ffdbc40a7e28e3298ec1276c97a53038a5c2a22c253",
+      "key": "5a556d47a2ef59d880298bd09036cf7807fab7fda39787550d6d3f3596feb586",
       "proved": 5,
       "tries": [
         {
@@ -1298,6 +1298,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_concat_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_concat_open": {
+      "key": "96f5abed17de00249da2df74d045baf9b5f97a00dac83639e2c5076d8065a425",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 66249,
+          "seconds": 9.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_concat_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_concat_s_close": {
       "key": "9ec0fe1a9693ea8bd6505747b1a3d86b0a53af57b11f2065d1ac7e81b9c3d34b",
       "proved": 11,
@@ -1341,14 +1355,14 @@
       "axioms": "'Equiv.StreamGen.stream_control' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_create": {
-      "key": "b5e544c90c6f73e0d5801446cf58a77fd53673602f54aa82fca12ecd8387b3e2",
+      "key": "9a3e92ea864c4214e01a85faa057ee9d7a007c6fdc28a6a86dad5495baa76f37",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 5702,
-          "seconds": 3.2,
+          "heartbeats": 5701,
+          "seconds": 2.7,
           "result": "proved"
         }
       ],
@@ -1577,6 +1591,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_lavf_seek' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_memory_open": {
+      "key": "dfef438d033021dadeb0b87e7c7c23c592d0e11ff5ed7f231413da981e3f2a71",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 66689,
+          "seconds": 9.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_memory_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_memory_open2": {
       "key": "93d4430cb4ab812091d8586235d0109ceb3d9d7af9a4cdd7159a95ffeab96e13",
