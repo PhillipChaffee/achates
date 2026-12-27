@@ -12,6 +12,7 @@
 use std::collections::BTreeSet;
 
 use super::{Def, Linked, Reached, Row, Sides, cache, calls, fill, links, sha256, sims};
+use crate::equiv::links::Terms;
 use crate::equiv::blocks;
 use crate::equiv::callbacks::{CALLBACKS_BINDER, settle};
 use crate::equiv::calls::Summary;
@@ -23,12 +24,14 @@ mod avio;
 mod create;
 mod ctr;
 mod file;
+mod given;
 mod icy;
 mod lavf;
 mod made;
 mod meta;
 mod open;
 mod tags;
+mod wraps;
 
 /// One such goal.
 pub(super) struct Whole {
@@ -50,7 +53,7 @@ pub(super) struct Whole {
     named_only: bool,
     /// The C functions, by the names of their Lean definitions, that the
     /// statement gives terms of its own binders, each a function of the fuel.
-    given: &'static [(&'static str, &'static str)],
+    given: &'static [Terms],
     /// What the row says of the arguments and the result.
     shape: &'static str,
     /// What the theorem asks of its arguments, in words.
@@ -61,7 +64,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 24] = [
+const WHOLES: [Whole; 25] = [
     avio::WRITE,
     create::INSTANCE,
     create::WITH_ARGS,
@@ -86,6 +89,7 @@ const WHOLES: [Whole; 24] = [
     open::MEMORY,
     open::ENVIRON,
     tags::SET,
+    wraps::SLICE,
 ];
 
 /// The names a text takes from the two sides: `@C@` and `@R@` the two
@@ -168,7 +172,7 @@ impl Whole {
 
 /// The terms the statement of the goal that may take the C side `c_def`
 /// gives functions it calls ([`Whole::given`]), if one may take it.
-pub(super) fn given(c_def: &Def) -> Option<&'static [(&'static str, &'static str)]> {
+pub(super) fn given(c_def: &Def) -> Option<&'static [Terms]> {
     WHOLES.iter().find(|w| w.takes(c_def)).map(|w| w.given)
 }
 
@@ -305,7 +309,7 @@ impl Sides {
         // A callee's theorem may name the definition of a function that this
         // statement gives a term: the text says why the two are one.
         let mut known = linked.emitted.clone();
-        known.extend(w.given.iter().map(|(c, _)| format!("{}.{c}", self.own.root)));
+        known.extend(w.given.iter().copied().flatten().map(|(c, _)| format!("{}.{c}", self.own.root)));
         for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
             if named(&[format!("@S{i}@"), format!("@B{i}@")]) {
                 summaries.extend(self.callee(n, w.adjacency, &known));

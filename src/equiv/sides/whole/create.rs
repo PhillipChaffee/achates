@@ -2,35 +2,10 @@
 //! and its callers. A backend's `open` calls them again for the stream it
 //! wraps, so the statements take what the opens do as a contract over
 //! functions of the fuel (`AllOpen` in `StreamEquiv/Backends.lean`,
-//! [`GIVEN`]): the theorems of the opens, whose callees are streams one
+//! [`given::MAKES`]): the theorems of the opens, whose callees are streams one
 //! level down, are of that form.
 
-use super::Whole;
-
-/// What the C side calls through a `stream_info`, or names as a stream's
-/// `close`, and what the statement gives each: the `open` functions are the
-/// ones the contract speaks of, a `close` is any.
-pub(super) const GIVEN: &[(&str, &str)] = &[
-    ("Stream.Stream_avdevice_c.open_f", "c1 .AvdeviceOpenF"),
-    ("Stream.Stream_cb_c.open_cb", "c1 .CbOpenCb"),
-    ("Stream.Stream_edl_c.s_open", "c1 .EdlSOpen"),
-    ("Stream.Stream_lavf_c.open_f", "c1 .LavfOpenF"),
-    ("Stream.Stream_mf_c.mf_stream_open", "c1 .MfStreamOpen"),
-    ("Stream.Stream_mpv_c.open_mpv", "c1 .MpvOpenMpv"),
-    ("Stream.Stream_null_c.open_s", "c1 .NullOpenS"),
-    ("Stream.Stream_aes_ctr_c.open2", "c2 .AesCtrOpen2"),
-    ("Stream.Stream_concat_c.open2", "c2 .ConcatOpen2"),
-    ("Stream.Stream_env_c.open2", "c2 .EnvOpen2"),
-    ("Stream.Stream_file_c.open_f", "c2 .FileOpenF"),
-    ("Stream.Stream_memory_c.open2", "c2 .MemoryOpen2"),
-    ("Stream.Stream_slice_c.open2", "c2 .SliceOpen2"),
-    ("Stream.Stream_aes_ctr_c.s_close", "c3 .AesCtrClose"),
-    ("Stream.Stream_cb_c.s_close", "c3 .CbClose"),
-    ("Stream.Stream_concat_c.s_close", "c3 .ConcatClose"),
-    ("Stream.Stream_file_c.s_close", "c3 .FileClose"),
-    ("Stream.Stream_lavf_c.close_f", "c3 .LavfCloseF"),
-    ("Stream.Stream_slice_c.s_close", "c3 .SliceClose"),
-];
+use super::{given, Whole};
 
 /// One backend asked: the path of the URL for it, the stream it is handed,
 /// its options, the checks of the origin, the open and the first ring.
@@ -47,7 +22,7 @@ pub(super) const INSTANCE: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: GIVEN,
+    given: given::MAKES,
     shape: "the arguments of an open, the place for its stream and the outside world, a status \
             returned, a new stream or none, the arguments given back",
     preconditions: &[
@@ -85,7 +60,7 @@ pub(super) const WITH_ARGS: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: GIVEN,
+    given: given::MAKES,
     shape: "the arguments of an open, the place for its stream and the outside world, a status \
             returned, a new stream or none, the arguments given back",
     preconditions: &[

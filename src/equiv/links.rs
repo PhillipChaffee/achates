@@ -35,6 +35,10 @@ use super::lean::Def;
 use super::{calleefn, errno, worldfn};
 use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
+/// C functions, by the names of their Lean definitions, each with the term
+/// a statement gives it.
+pub(crate) type Terms = &'static [(&'static str, &'static str)];
+
 /// A selection's emitted C as theorems link it.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Library {
@@ -307,7 +311,7 @@ pub(crate) struct Linker<'a> {
     ciphers: bool,
     /// The C functions the statement gives values of its own, each with its
     /// term.
-    given: &'static [(&'static str, &'static str)],
+    given: &'static [Terms],
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -360,7 +364,7 @@ impl<'a> Linker<'a> {
     /// The linker for a theorem whose statement is written out whole, if it
     /// is: it takes the contracts of calls that change an object of the
     /// world's, and gives the C functions `given` names the terms there.
-    pub(crate) fn with_whole(mut self, given: Option<&'static [(&'static str, &'static str)]>) -> Self {
+    pub(crate) fn with_whole(mut self, given: Option<&'static [Terms]>) -> Self {
         self.net = given.is_some();
         self.given = given.unwrap_or_default();
         self
@@ -448,7 +452,7 @@ impl<'a> Linker<'a> {
             .classes
             .get(binder)
             .ok_or_else(|| format!("no class `{binder}` among the externals"))?;
-        if let Some((_, term)) = self.given.iter().find(|(c, _)| c == c_name) {
+        if let Some((_, term)) = self.given.iter().copied().flatten().find(|(c, _)| c == c_name) {
             // One the statement says nothing of: any function of its type.
             if *term == "_" {
                 return Ok(Value {

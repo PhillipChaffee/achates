@@ -529,13 +529,12 @@ theorem ArgsBack.plain {a a' : stream_h.StreamOpenArgs} (h : ArgsBack a a') (h1 
   · exact h2
 
 /-- The members of the stream made that `open2` reads. -/
-theorem Made.reads (h : Made init wd K G m M p (some v)) :
+theorem Tree.reads (hT : Tree wd K d M p v N) :
     ∃ i, p = .obj i 0 ∧ (∀ o : Nat, o ≤ 224 → (Ptr.add (.obj i 0) 1 (o : Int)).run M = .ok (.obj i o, M)) ∧
       (Mem.loadBits (.obj i 144) 5 1).run M = .ok (v.is_directory.toNat, M) ∧
       (Mem.loadBits (.obj i 144) 1 1).run M = .ok (v.seekable.toNat, M) ∧
       (Mem.load I32 (.obj i 72)).run M = .ok (imI32 v.stream_origin, M) ∧
       ∃ u, (Mem.load Ptr (.obj i 88)).run M = .ok (u, M) ∧ IsCStr M u (Aeneas.Std.alloc.vec.Vec.deref v.url) := by
-  obtain ⟨-, -, -, d, K', N, -, -, -, hT, -⟩ := h
   obtain ⟨b, r, pp, P, rfl, -, hA, -⟩ := hT.node
   have ha : ∀ o : Nat, o ≤ 224 → (Ptr.add (.obj b 0) 1 (o : Int)).run M = .ok (.obj b o, M) := fun o ho => hA.struct.add o ⟨by omega, by omega⟩
   have at_o : ∀ {α : Type} [CVal α] {o : Nat} {x : α}, o ≤ 224 → FieldIs M (.obj b 0) o α x → (Mem.load α (.obj b o)).run M = .ok (x, M) := by
@@ -617,8 +616,8 @@ def sliceDoneC (c : CStream) (q : Nat) (p : Ptr) (o : I32) : CStream :=
   { sliceC c q with path := p, bits0 := UInt8.ofNat (setBitsNat c.bits0.toNat 1 1 1), origin := o }
 
 theorem slice_done_fits {names : Ptr → Aeneas.Std.U64 → Prop} {c : CStream} {v iv : stream_h.Stream} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
-    {s e : Aeneas.Std.I64} (h : StreamFits names K m b { sliceC c q with path := p } (withPath (sliceV v) w)) :
-    StreamFits names K m b (sliceDoneC c q p (imI32 iv.stream_origin)) (sliceDone (withPath (sliceV v) w) iv.stream_origin iv s e) :=
+    {s e : Aeneas.Std.I64} {o : Aeneas.Std.I32} (h : StreamFits names K m b { sliceC c q with path := p } (withPath (sliceV v) w)) :
+    StreamFits names K m b (sliceDoneC c q p (imI32 o)) (sliceDone (withPath (sliceV v) w) o iv s e) :=
   { h with
     origin := rfl
     bits0 := flagsAre_set (s := 1) (v := 1) (f := true) h.bits0 (by decide) (Nat.le_refl 8) (by decide) }

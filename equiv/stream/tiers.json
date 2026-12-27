@@ -1901,19 +1901,18 @@
       "axioms": "'Equiv.StreamGen.stream_slice_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_open2": {
-      "key": "8e663cf1c180d640316765bf39fd70a12df11cc43c15b0bdf95438ecca2bae21",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "f67f1661a44b1d0bb001a2ae63d74edc1d9ff419e076c30ed6c973838f9da4d8",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 61790,
-          "seconds": 7.4,
-          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
-          "first_error": "`simp` failed: maximum number of steps exceeded\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 59188,
+          "seconds": 9.3,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.StreamGen.stream_slice_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_s_close": {
       "key": "a52a5c7b90470caea07ac9d1236e57e3deb4f2cb4860168c2365c09e86fe8ac5",

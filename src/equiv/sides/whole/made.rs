@@ -4,73 +4,7 @@
 //! returned that it is the port's stream, or NULL (`Made` in
 //! `StreamEquiv/CallArgs.lean`).
 
-use super::create::GIVEN;
-use super::Whole;
-
-/// As [`GIVEN`], for a function that frees a stream too: its `close`
-/// functions are the ones `free_stream`'s theorem speaks of.
-const FREED: &[(&str, &str)] = &[
-    ("Stream.Stream_avdevice_c.open_f", "c1 .AvdeviceOpenF"),
-    ("Stream.Stream_cb_c.open_cb", "c1 .CbOpenCb"),
-    ("Stream.Stream_edl_c.s_open", "c1 .EdlSOpen"),
-    ("Stream.Stream_lavf_c.open_f", "c1 .LavfOpenF"),
-    ("Stream.Stream_mf_c.mf_stream_open", "c1 .MfStreamOpen"),
-    ("Stream.Stream_mpv_c.open_mpv", "c1 .MpvOpenMpv"),
-    ("Stream.Stream_null_c.open_s", "c1 .NullOpenS"),
-    ("Stream.Stream_aes_ctr_c.open2", "c2 .AesCtrOpen2"),
-    ("Stream.Stream_concat_c.open2", "c2 .ConcatOpen2"),
-    ("Stream.Stream_env_c.open2", "c2 .EnvOpen2"),
-    ("Stream.Stream_file_c.open_f", "c2 .FileOpenF"),
-    ("Stream.Stream_memory_c.open2", "c2 .MemoryOpen2"),
-    ("Stream.Stream_slice_c.open2", "c2 .SliceOpen2"),
-    ("Stream.Stream_aes_ctr_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .AesCtrClose"),
-    ("Stream.Stream_cb_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .CbClose"),
-    ("Stream.Stream_concat_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .ConcatClose"),
-    ("Stream.Stream_file_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .FileClose"),
-    ("Stream.Stream_lavf_c.close_f", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .LavfCloseF"),
-    ("Stream.Stream_slice_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .SliceClose"),
-];
-
-/// As [`FREED`], for a function that reads the stream too: its `fill_buffer`
-/// and `get_size` functions are the statement's `cf` and `cz`, and it says
-/// nothing of the `write_buffer` functions, which it never calls.
-const READ: &[(&str, &str)] = &[
-    ("Stream.Stream_avdevice_c.open_f", "c1 .AvdeviceOpenF"),
-    ("Stream.Stream_cb_c.open_cb", "c1 .CbOpenCb"),
-    ("Stream.Stream_edl_c.s_open", "c1 .EdlSOpen"),
-    ("Stream.Stream_lavf_c.open_f", "c1 .LavfOpenF"),
-    ("Stream.Stream_mf_c.mf_stream_open", "c1 .MfStreamOpen"),
-    ("Stream.Stream_mpv_c.open_mpv", "c1 .MpvOpenMpv"),
-    ("Stream.Stream_null_c.open_s", "c1 .NullOpenS"),
-    ("Stream.Stream_aes_ctr_c.open2", "c2 .AesCtrOpen2"),
-    ("Stream.Stream_concat_c.open2", "c2 .ConcatOpen2"),
-    ("Stream.Stream_env_c.open2", "c2 .EnvOpen2"),
-    ("Stream.Stream_file_c.open_f", "c2 .FileOpenF"),
-    ("Stream.Stream_memory_c.open2", "c2 .MemoryOpen2"),
-    ("Stream.Stream_slice_c.open2", "c2 .SliceOpen2"),
-    ("Stream.Stream_aes_ctr_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .AesCtrClose"),
-    ("Stream.Stream_cb_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .CbClose"),
-    ("Stream.Stream_concat_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .ConcatClose"),
-    ("Stream.Stream_file_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .FileClose"),
-    ("Stream.Stream_lavf_c.close_f", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .LavfCloseF"),
-    ("Stream.Stream_slice_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .SliceClose"),
-    ("Stream.Stream_aes_ctr_c.fill_buffer", "cf.aesCtr"),
-    ("Stream.Stream_bstr_c.bs_fill_buffer", "cf.bs"),
-    ("Stream.Stream_cb_c.fill_buffer", "cf.cb"),
-    ("Stream.Stream_concat_c.fill_buffer", "cf.concat"),
-    ("Stream.Stream_file_c.fill_buffer", "cf.file"),
-    ("Stream.Stream_lavf_c.fill_buffer", "cf.lavf"),
-    ("Stream.Stream_slice_c.fill_buffer", "cf.slice"),
-    ("Stream.Stream_aes_ctr_c.get_size", "cz .AesCtrGetSize"),
-    ("Stream.Stream_bstr_c.bs_get_size", "cz .BsGetSize"),
-    ("Stream.Stream_cb_c.get_size", "cz .CbGetSize"),
-    ("Stream.Stream_concat_c.get_size", "cz .ConcatGetSize"),
-    ("Stream.Stream_file_c.get_size", "cz .FileGetSize"),
-    ("Stream.Stream_lavf_c.get_size", "cz .LavfGetSize"),
-    ("Stream.Stream_slice_c.get_size", "cz .SliceGetSize"),
-    ("Stream.Stream_file_c.write_buffer", "_"),
-    ("Stream.Stream_lavf_c.write_buffer", "_"),
-];
+use super::{given, Whole};
 
 /// A stream for a URL, asked of each backend.
 pub(super) const CREATE: Whole = Whole {
@@ -84,7 +18,7 @@ pub(super) const CREATE: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: GIVEN,
+    given: given::MAKES,
     shape: "a URL, the open flags and the outside world, a new stream or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
@@ -115,7 +49,7 @@ pub(super) const OUTPUT: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: FREED,
+    given: given::FREES,
     shape: "the name of a file and the outside world, a new stream or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
@@ -145,7 +79,7 @@ pub(super) const MEMORY_OPEN: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: GIVEN,
+    given: given::MAKES,
     shape: "bytes and their number, and the outside world, a new stream",
     preconditions: &[
         "the calls only read the static objects and `global`, the object of the world's that the port names",
@@ -178,7 +112,7 @@ pub(super) const CONCAT_OPEN: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: GIVEN,
+    given: given::MAKES,
     shape: "a list of streams, a cancel object and the outside world, a new stream or none, the list given back",
     preconditions: &[
         "the calls only read the static objects and `global`, the object of the world's that the port names, as it does `c`",
@@ -210,7 +144,7 @@ pub(super) const READ_FILE2: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: READ,
+    given: given::READS_FILE,
     shape: "the name of a file and the outside world, the bytes of the file or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
@@ -244,7 +178,7 @@ pub(super) const READ_FILE: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: true,
-    given: READ,
+    given: given::READS_FILE,
     shape: "the name of a file and the outside world, the bytes of the file or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",

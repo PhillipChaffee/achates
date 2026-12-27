@@ -131,6 +131,20 @@ theorem slice_port (h : H) (v : stream_h.Stream) (a : stream_h.StreamOpenArgs) :
         show (if (stream_h.STREAM_ERROR != stream_h.STREAM_OK) = true then _ else _) = _
         rw [ite_eq_left hn]
 
+/-- The seek to the start of the slice. -/
+theorem start_port (h : H) (v iv : stream_h.Stream) (o : Aeneas.Std.I32) (s e : Aeneas.Std.I64) :
+    stream_slice.seek inst h (sliceDone v o iv s e) 0#i64 =
+      Aeneas.Std.bind (Aeneas.Std.core.num.I64.MAX - s : Result Aeneas.Std.I64) fun i =>
+        if 0#i64 > i then .ok (0#i32, h, sliceDone v o iv s e)
+        else Aeneas.Std.bind (0#i64 + s : Result Aeneas.Std.I64) fun i1 =>
+          Aeneas.Std.bind (stream.stream_seek inst h iv i1) fun y => .ok (if y.1 = true then 1#i32 else 0#i32, y.2.1, sliceDone v o y.2.2 s e) := by
+  rw [stream_slice.seek]
+  refine step_congr _ fun i => ?_
+  split
+  · rfl
+  · refine step_congr _ fun i1 => step_congr _ fun ⟨b, h1, iv1⟩ => ?_
+    cases b <;> rfl
+
 /-! ## How long the path is -/
 
 theorem port_split_len {s t : Slice Aeneas.Std.U8} {y} (h : rmpv_stream.rmpv_misc.bstr.bstr_split_tok s t = .ok y) :
