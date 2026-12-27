@@ -71,3 +71,43 @@ pub(super) const INSTANCE: Whole = Whole {
       (@R@ inst h si a)",
     tactic: include_str!("create_instance_proof.txt"),
 };
+
+/// The backend that was asked for, or each in turn, and the messages where
+/// none opens the URL.
+pub(super) const WITH_ARGS: Whole = Whole {
+    ops: "let let Ptr.add Mem.load let if!= set else Libc.«__assert_fail» set let let Mem.store Ptr.add Mem.load if!= Ptr.add Mem.load call set else let loop UInt.div break-if< let let once Ptr.add Mem.load call set if== set break if== break if== break set break break-if break-if let SInt.add set Mem.load let if!= Ptr.add Mem.load SInt.shl set!= let if Ptr.add Mem.load Ext.mp_cancel_test.call set if Mem.load Mem.load Ext.mp_log_new.call let if== Ext.mp_msg.call else if== Ptr.add Mem.load Ext.mp_msg.call Ext.mp_msg.call else Ptr.add Mem.load Ext.mp_msg.call Talloc.ta_free return",
+    c: &["Ptr", "Ptr"],
+    rust: &["host.Host H", "H", "stream_h.StreamOpenArgs"],
+    modules: &[
+        ("StreamEquiv.CreateFuel", "stream/StreamEquiv/CreateFuel.lean"),
+        ("Equiv.MadeHost", "Equiv/MadeHost.lean"),
+    ],
+    structs: false,
+    adjacency: true,
+    named_only: true,
+    given: GIVEN,
+    shape: "the arguments of an open, the place for its stream and the outside world, a status \
+            returned, a new stream or none, the arguments given back",
+    preconditions: &[
+        "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), and `*ret` \
+         a pointer to write, apart from it and from what is only read",
+        "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+        "`special_arg` is what mpv hands to the backend asked for (`SpecialOk`): `stream_memory.c` \
+         is never handed the list of `stream_concat.c` nor that a `struct bstr`, the two \
+         backends that open a stream themselves get neither `sinfo` nor `special_arg`, and \
+         without `sinfo` there is no `special_arg`",
+        "an object of the world's is a pointer that reads back as itself from the member it is \
+         stored in",
+        "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems \
+         of the opens say)",
+        "more fuel changes no run of a stream's `close` function",
+        "the world's `global_log`, `mp_null_log` and `talloc_free` return",
+        "the option `stream-buffer-size` is at least 4 KiB, as its table asks, and at most 16 MiB: \
+         the C model refuses to allocate 64 MiB or more",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (h_close : ∀ f s, Equiv.FuelMono fun n => c3 f n s) (K : Nat → Prop) (G : List Nat) (m : Achates.Mem) (rb : Nat) (ro : Int) (@P0@ : Achates.Ptr) (a : @RR@.stream_h.StreamOpenArgs) (h_sinfo : ∀ si, a.sinfo = some si → Equiv.FieldIs m @P0@ 32 Achates.Ptr (Equiv.StreamGen.infoPtr si)) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_ret : Equiv.AccessOk m rb ro 8 8 true) (h_ret_k : ¬ K rb) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m rb @P0@ a) (h_url_short : a.url.val.length < Equiv.allocBound) (h_special : Equiv.StreamGen.SpecialOk a) :
+    Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ Equiv.StreamGen.ArgsBack a y.2.2 ∧ Equiv.StreamGen.Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro m' y.1.2)
+      (fun fuel => @C@ fuel @P0@ (.obj rb ro)) m
+      (@R@ inst h a)",
+    tactic: include_str!("create_with_args_proof.txt"),
+};

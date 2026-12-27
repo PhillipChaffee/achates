@@ -60,9 +60,10 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 17] = [
+const WHOLES: [Whole; 18] = [
     avio::WRITE,
     create::INSTANCE,
+    create::WITH_ARGS,
     ctr::APPLY,
     ctr::PARSE_URL,
     file::FILE,

@@ -288,4 +288,83 @@ theorem list_lt {q : I32} {n : Nat} (hq : SInt.toInt q = (n : Int)) (hn : n ≤ 
   rw [this]
   interval_cases n <;> decide
 
+/-! ## The log of the messages, made and freed again -/
+
+/-- One talloc root `nb` was made after `M`, and no other block that is still live. -/
+structure OneRoot (M : Mem) (nb : Nat) (M' : Mem) : Prop where
+  size : M.blocks.size ≤ M'.blocks.size
+  same : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?
+  at_new : M.blocks.size ≤ nb
+  holds : ∃ blk, M'.blocks[nb]? = some blk ∧ blk.live = true ∧ blk.kind = .talloc ∧ blk.dtor = none ∧ blk.parent = none
+  dead : ∀ (i : Nat) (blk : Block), M.blocks.size ≤ i → i ≠ nb → M'.blocks[i]? = some blk → blk.live = false
+
+theorem oneRoot_of {M M1 : Mem} {r : Ptr} (h : OneUnder 0 [] .null M M1 r) : ∃ nb, r = .obj nb 0 ∧ OneRoot M nb M1 := by
+  obtain ⟨nb, n, rfl, -, h1, h2, -, h4, ⟨blk, h5, h6⟩, h7⟩ := h
+  exact ⟨nb, rfl, h1, fun i hi => h2 i hi not_false, h4, ⟨blk, h5, h6.1, h6.2.2.2.2.1, h6.2.2.2.2.2.1, h6.2.2.2.2.2.2.1⟩, h7⟩
+
+theorem OneRoot.unchanged {M M1 M2 : Mem} {nb : Nat} (h : OneRoot M nb M1) (hU : Unchanged M1 M2) : OneRoot M nb M2 := by
+  obtain ⟨blk, h1, h2⟩ := h.holds
+  have hlt := (Array.getElem?_eq_some_iff.mp h1).1
+  have hs : ∀ i, i < M1.blocks.size → M2.blocks[i]? = M1.blocks[i]? := fun i hi => by
+    rw [hU.2.1 i hi, Array.getElem?_eq_getElem hi]
+  refine ⟨Nat.le_trans h.size hU.1, fun i hi => (hs i (Nat.lt_of_lt_of_le hi h.size)).trans (h.same i hi), h.at_new,
+    ⟨blk, (hs nb hlt).trans h1, h2⟩, fun i b hi hn hb => ?_⟩
+  by_cases h3 : i < M1.blocks.size
+  · exact h.dead i b hi hn ((hs i h3).symm.trans hb)
+  · obtain ⟨h4, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+    exact hU.2.2 i h4 (Nat.le_of_not_lt h3)
+
+theorem OneRoot.kept {init : Achates.M Unit} {K : Nat → Prop} {M M1 : Mem} {nb : Nat} (h : OneRoot M nb M1) (hK : KeptIn init K M) : KeptIn init K M1 := by
+  obtain ⟨h1, m0, h2, h3, h4⟩ := hK
+  exact ⟨fun i hi => Nat.lt_of_lt_of_le (h1 i hi) h.size, m0, h2, ⟨Nat.le_trans h3.1 h.size, fun i hi =>
+    (h.same i (Nat.lt_of_lt_of_le hi h3.1)).trans (h3.2 i hi)⟩, h4⟩
+
+/-- `ta_free` of it: what is left is the world's. -/
+theorem OneRoot.free {M M1 : Mem} {nb : Nat} (h : OneRoot M nb M1) (hp : ParentsIn M) :
+    ∃ M2, (Talloc.ta_free (.obj nb 0)).run M1 = .ok ((), M2) ∧ Host.WorldGrown M M2 ∧ ParentsIn M2 := by
+  obtain ⟨blk, h1, h2, h3, h4, h5⟩ := h.holds
+  obtain ⟨hlt, he⟩ := Array.getElem?_eq_some_iff.mp h1
+  have hb : blockOf M1 nb = blk := by rw [blockOf, h1, Option.getD_some]
+  have hold : ∀ i (hi : i < M1.blocks.size), i ≠ nb → M1.blocks[i].live = true → ∃ h' : i < M.blocks.size, M1.blocks[i] = M.blocks[i] := by
+    intro i hi hn hl
+    by_cases h' : i < M.blocks.size
+    · exact ⟨h', by have := h.same i h'; rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem h'] at this; exact Option.some.inj this⟩
+    · rw [h.dead i _ (Nat.le_of_not_lt h') hn (Array.getElem?_eq_getElem hi)] at hl; cases hl
+  have hpar : ∀ i (hi : i < M1.blocks.size), M1.blocks[i].live = true → ∀ q, M1.blocks[i].parent = some q → q < M.blocks.size := by
+    intro i hi hl q hq
+    by_cases hn : i = nb
+    · subst hn; rw [he, h5] at hq; cases hq
+    · obtain ⟨h', e⟩ := hold i hi hn hl
+      exact hp i h' (e ▸ hl) q (e ▸ hq)
+  have hleaf : TaLeaf M1 nb := ⟨by rw [hb]; exact h3, by rw [hb]; exact h4, fun i hi hl _ q hq =>
+    ⟨Nat.lt_of_lt_of_le (hpar i hi hl q hq) h.size, by have := hpar i hi hl q hq; have := h.at_new; omega⟩⟩
+  have hget : ∀ i, (M1.blocks.modify nb kill)[i]? = if nb = i then M1.blocks[i]?.map kill else M1.blocks[i]? :=
+    fun i => Array.getElem?_modify
+  refine ⟨_, run_ta_free_leaf hleaf hlt (by rw [he]; exact h2), ⟨by simpa using h.size, fun i hi => ?_, fun i b hi hb hl => ?_⟩, fun i hi hl q hq => ?_⟩
+  · have := h.at_new
+    rw [hget, if_neg (by omega), h.same i hi, Array.getElem?_eq_getElem hi]
+  · rw [hget] at hb
+    split at hb
+    · rename_i hn
+      subst hn
+      rw [h1] at hb
+      cases hb
+      cases hl
+    · rename_i hn
+      rw [h.dead i b hi (fun e => hn e.symm) hb] at hl
+      cases hl
+  · simp only [Array.size_modify] at hi ⊢
+    rw [Array.getElem_modify] at hl hq
+    split at hl
+    · cases hl
+    · rename_i hn
+      rw [if_neg hn] at hq
+      exact Nat.lt_of_lt_of_le (hpar i hi hl q hq) h.size
+
+/-- C's `!(a & b)`. -/
+theorem flag_off (a b : Aeneas.Std.I32) :
+    (!(SInt.band (⟨a.bv⟩ : I32) ⟨b.bv⟩ != (0 : I32))) = true ↔ a &&& b = 0#i32 := by
+  rw [flag_test]
+  simp
+
 end Equiv.StreamGen
