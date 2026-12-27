@@ -99,7 +99,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -113,6 +113,11 @@ const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
     (errno::RELATION, ENTROPY_MODULE),
     (errno::RELATION, errno::MODULE),
     (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
+    // The contract of the two calls that add text to a talloc string.
+    (
+        "Equiv.Contract.taAppend ",
+        ("Equiv.AsprintfAppend", "Equiv/AsprintfAppend.lean"),
+    ),
     // The contract of `ta_asprintf`, a binder of the theorems that take it,
     // with the steps for a string joined with it, which build on those of
     // a talloc buffer that grows.
@@ -128,6 +133,8 @@ const NAMED_MODULES: [(&str, (&str, &str)); 26] = [
     (shape::columns::SLOTS, shape::columns::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
+    // An allocated `struct bstr` in a block of its own.
+    (shape::results::FRESH, shape::results::FRESH_MODULE),
     // Room made in a talloc buffer the port does not take.
     (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
@@ -178,9 +185,10 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 38] = [
+pub(super) const SHAPE_MODULES: [&str; 39] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
+    blocks::REST_MODULE.0,
     blocks::NULL_MODULE.0,
     blocks::LOCAL_MODULE.0,
     shape::cursor::MODULE.0,
@@ -315,7 +323,14 @@ impl Sides {
     /// The text of the modules of this kind that a script imports, its own
     /// or a callee's, in the theorem's sources, with the modules they
     /// build on.
-    fn add_imported_modules(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+    pub(super) fn add_imported_modules(
+        &self,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if imports.contains(blocks::REST_MODULE.0) {
+            self.add_module(blocks::REST_MODULE, imports, sources);
+        }
         // `LocalSlot` builds on `NullView`, whose text enters the key with
         // its own.
         if imports.contains(blocks::LOCAL_MODULE.0) {
@@ -561,6 +576,20 @@ impl Sides {
         imports.insert(self.project.strings_module());
         for text in parts.iter().map(|(_, t)| t).chain([&main]) {
             *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
+    }
+}
+
+impl Scripted {
+    /// `script`, which uses the theorems `summaries`: what they reach
+    /// stays folded, and their modules are imported.
+    pub(super) fn of(script: String, summaries: &[calls::Summary]) -> Self {
+        let mut imports = views::imports(&script, summaries);
+        blocks::imports(&script, &mut imports);
+        Self {
+            script,
+            folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
+            imports,
         }
     }
 }

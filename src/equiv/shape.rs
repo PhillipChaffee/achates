@@ -42,7 +42,7 @@ pub(crate) mod printf;
 #[path = "products.rs"]
 mod products;
 #[path = "results.rs"]
-mod results;
+pub(crate) mod results;
 #[path = "short.rs"]
 mod short;
 #[path = "stolen.rs"]

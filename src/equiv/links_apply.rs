@@ -15,9 +15,11 @@ pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
     );
     // The world's names and the client's callbacks, where the statement
     // takes them already (for a backend whose state is an object of the
-    // world, or a client's registration), are bound once.
-    let bound =
-        |b: &str| (b == NAMES_BINDER || b == callbacks::CALLBACKS_BINDER) && text.contains(b);
+    // world, or a client's registration), are bound once, and so is a
+    // function called through a pointer that the statement speaks of.
+    let once =
+        |b: &str| b == NAMES_BINDER || b == callbacks::CALLBACKS_BINDER || b.starts_with('[');
+    let bound = |b: &str| once(b) && text.contains(b);
     let binders: Vec<&str> = l
         .binders
         .iter()

@@ -593,6 +593,12 @@ theorem fill_region_arr {M : Mem} {blk : Block} (hb : M.blocks[m.blocks.size + 1
     rw [Array.getElem?_append_left (by simpa using hi)]
     simp only [List.getElem?_toArray, List.getElem?_map, List.getElem?_eq_getElem hi, Option.map_some]
 
+/-- The `struct bstr` at `p` in `m'` starts at the start of a block that `m`
+does not have: a buffer the call from `m` to `m'` made. -/
+def StartNew (m m' : Mem) (p : Ptr) : Prop :=
+  ∃ b o v c, p = .obj b o ∧ bytesAt m' b o 16 = v.bytes ∧ Agg.get Ptr v 0 = .ok (.obj c 0) ∧
+    m.blocks.size ≤ c
+
 /-- What the theorem says after the loop on `some v`: `*out` holds
 `(bstr){arr, len}`, the caller's memory changed in those 16 bytes alone, and
 the array is the one block left live after the caller's. -/
@@ -605,7 +611,9 @@ theorem fill_out_final {M : Mem} {l : Array MByte} {vs : Aeneas.Std.alloc.vec.Ve
       GrownIn m { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
         (m.blocks.size + 1) kill) } ctx [(.obj ob oo, 16)] ∧
       BstrIn { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
-        (m.blocks.size + 1) kill) } (.obj ob oo) vs.slice := by
+        (m.blocks.size + 1) kill) } (.obj ob oo) vs.slice ∧
+      StartNew m { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } (.obj ob oo) := by
   obtain ⟨b', o', blk, hpo, hb, hlt, hlive, ho0, hosz, hro, hoal, hbal⟩ := hout.elim
   cases hpo
   have hsz := hU.1
@@ -676,13 +684,17 @@ theorem fill_out_final {M : Mem} {l : Array MByte} {vs : Aeneas.Std.alloc.vec.Ve
         some { data := fillBytes vs.val cap, align := 16, kind := .talloc, parent := parentOf ctx } := by
       simp only [Array.getElem?_modify, harr, Option.map_some]
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-    refine ⟨ob, oo, ⟨l⟩, rfl, ?_, ?_, ⟨hl, _, hP, hL, fill_region_arr hM6arr rfl rfl hk⟩, ?_⟩
+    have hbytes : bytesAt { M with blocks := (((M.blocks.modify ob fun blk =>
+        { blk with data := write blk.data oo.toNat l }).modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } ob oo 16 = l := by
+      unfold bytesAt
+      rw [blockOf_eq hM6ob]
+      exact Loop.extract_write_same _ _ _ _ (by rw [hl]) (by omega)
+    refine ⟨⟨ob, oo, ⟨l⟩, rfl, ?_, hbytes, ⟨hl, _, hP, hL, fill_region_arr hM6arr rfl rfl hk⟩, ?_⟩,
+      ob, oo, ⟨l⟩, _, rfl, hbytes, hP, by omega⟩
     · unfold AccessOk
       rw [hM6ob]
       exact ⟨hlive, ho0, by rw [Loop.size_write]; exact hosz, fun _ => hro, .inr ⟨hoal, hbal⟩⟩
-    · unfold bytesAt
-      rw [blockOf_eq hM6ob]
-      exact Loop.extract_write_same _ _ _ _ (by rw [hl]) (by omega)
     · intro b o b2 o2 hpo hq
       cases hpo
       rw [hP] at hq
@@ -802,7 +814,9 @@ theorem fill_out_done {m M : Mem} {a : Agg} {cap : Nat} {vs : Aeneas.Std.alloc.v
       GrownIn m { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
         (m.blocks.size + 1) kill) } ctx [(.obj ob oo, 16)] ∧
       BstrIn { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
-        (m.blocks.size + 1) kill) } (.obj ob oo) vs.slice := by
+        (m.blocks.size + 1) kill) } (.obj ob oo) vs.slice ∧
+      StartNew m { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } (.obj ob oo) := by
   have hd : (write (Array.replicate 16 MByte.undef) 0 (Array.replicate 16 MByte.undef)).size = 16 := by
     rw [Loop.size_write, Array.size_replicate]
   obtain ⟨hl16, hP, hL⟩ := fill_lit hd (m.blocks.size + 1 + 1) 0 (UInt.ofNat 64 vs.val.length)

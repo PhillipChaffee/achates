@@ -153,6 +153,19 @@ theorem BstrIn.keep {m m' : Mem} {b : Nat} {o : Int} {s : Aeneas.Std.Slice Aenea
   · simp only [bytesAt, blockOf, hp] at hby ⊢
     exact hby
 
+/-- Where the 16 bytes at `p` point, in a memory that keeps their block. -/
+theorem SlotView.keep {m m' : Mem} {b : Nat} {o : Int} {args : List Agg}
+    (h : SlotView m (.obj b o) args) (hf : m'.blocks[b]? = m.blocks[b]?) :
+    SlotView m' (.obj b o) args := by
+  obtain ⟨b1, o1, hp, hlt, hs⟩ := h
+  cases hp
+  refine ⟨b, o, rfl, ?_, ?_⟩
+  · have : (m'.blocks[b]?).isSome := by rw [hf]; simp [hlt]
+    simpa using this
+  · simp only [bytesAt, blockOf] at hs ⊢
+    rw [hf]
+    exact hs
+
 /-! ## The callee's frame past the caller's pop -/
 
 /-- `UnchangedIn` while the locals at the indices `L` are still live
@@ -300,7 +313,7 @@ elab "view_pop_leaf" : tactic => do
         refine Equiv.butIn_trans ?_ $hUs
         locals_peel
       case hrest =>
-        casesm* _ ∧ _
+        try casesm* _ ∧ _
         repeat' (first
           | (target_is Equiv.IsBstr
              refine Equiv.IsBstr.keep (m := $m2s) (by assumption) (by assumption) ?_
@@ -308,6 +321,9 @@ elab "view_pop_leaf" : tactic => do
           | (target_is Equiv.BstrIn
              refine Equiv.BstrIn.keep (m := $m2s) (by assumption) (by assumption) (by block_simp) ?_
              args_kept)
+          | (target_is Equiv.SlotView
+             exact Equiv.SlotView.keep (m := $m2s) (by assumption) (by block_simp))
+          | (target_is Equiv.SameBlock; assumption)
           | (target_is And; refine And.intro ?_ ?_)
           | rfl
           | decide))))

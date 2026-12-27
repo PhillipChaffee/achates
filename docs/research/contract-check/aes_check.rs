@@ -19,7 +19,11 @@
 //!   left it for `s`, writes into the `16 * count` bytes at `dst` what the
 //!   port's `av_aes_crypt(s, buf, count)` leaves in `buf` from the bytes
 //!   at `src`. It writes no other byte but the 32 of the block's `state`
-//!   (bytes 240 to 271), which the next call does not read first.
+//!   (bytes 240 to 271), which the next call does not read first. The
+//!   theorem of `apply_keystream` takes this with `dst` the same as `src`,
+//!   as `stream_aes_ctr.c` calls it, `count` from 0, and `buf` longer than
+//!   the `16 * count` bytes (`Equiv.Host.aesCrypt`): the call changes only
+//!   those.
 //!
 //! The check runs both on random keys of each length, and on the lengths
 //! FFmpeg refuses, and encrypts random blocks with each key, with guard
@@ -31,7 +35,7 @@
 //! It prints, with Ubuntu's FFmpeg 6.1 (`libavutil.so.58`) on x86-64:
 //!   av_aes_size 288
 //!   keys: 3000 (1000 of each length), 0 differ; refused lengths: 5, 0 differ
-//!   blocks: 30000 calls, 0 differ, 0 stray writes
+//!   blocks: 60000 calls, 0 differ, 0 stray writes
 //! and exits 0. Built with `--cfg plant` (and `--check-cfg 'cfg(plant)'`),
 //! the check expects the round keys in the port's own order, first to last
 //! (a planted bug): every key differs, 3000 of 3000, and it exits 1. Add
@@ -118,6 +122,24 @@ fn refused(rng: &mut Rng, n: &mut Counts) {
     }
 }
 
+/// One call of `av_aes_crypt` in place on the first `count` blocks of a
+/// longer buffer, against the port's on the same bytes: the blocks, and the
+/// bytes after them, which neither may write.
+fn crypt_in_place(rng: &mut Rng, n: &mut Counts, a: *mut c_void, s: &aes::AvAes) {
+    let count = (rng.next() % 5) as usize;
+    let mut buf = rng.bytes(16 * count + 48);
+    let mut c = buf.clone();
+    unsafe {
+        let p = c.as_mut_ptr();
+        av_aes_crypt(a, p, p, count as c_int, std::ptr::null_mut(), 0);
+    }
+    aes::av_aes_crypt(s, &mut buf, count as i32);
+    n.calls += 1;
+    if c != buf {
+        n.block_diffs += 1;
+    }
+}
+
 /// One call of `av_aes_crypt` on `count` random blocks against the
 /// port's, with guard bytes around `dst` and the block compared before
 /// and after outside its state.
@@ -151,7 +173,8 @@ fn crypt_once(rng: &mut Rng, n: &mut Counts, a: *mut c_void, s: &aes::AvAes, siz
 }
 
 /// One random key of `bits`: the block `av_aes_init` leaves against the
-/// port's key schedule, then ten calls of `av_aes_crypt`.
+/// port's key schedule, then ten calls of `av_aes_crypt` of each
+/// kind.
 fn key_once(rng: &mut Rng, n: &mut Counts, bits: c_int, size: usize) {
     let key = rng.bytes(bits as usize / 8);
     let a = unsafe { av_aes_alloc() };
@@ -167,6 +190,7 @@ fn key_once(rng: &mut Rng, n: &mut Counts, bits: c_int, size: usize) {
     }
     for _ in 0..10 {
         crypt_once(rng, n, a, &s, size);
+        crypt_in_place(rng, n, a, &s);
     }
     unsafe { av_free(a) };
 }

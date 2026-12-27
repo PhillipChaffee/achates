@@ -151,7 +151,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 29] = [
+const TEMPLATES: [Template; 30] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -448,11 +448,24 @@ const TEMPLATES: [Template; 29] = [
         tactic: split::split,
     },
     Template {
+        module: split::CHAR_MODULE,
+        takes: Takes::Exact(
+            &[Passed::Bstr, Passed::BstrOut, Passed::Scalar],
+            split::CHAR_OPS,
+        ),
+        layout: false,
+        tails: false,
+        facts: with_block,
+        texts: false,
+        unfolded: &[],
+        tactic: split::split_char,
+    },
+    Template {
         module: hand_on::MODULE,
         takes: Takes::Class(hand_on::takes),
         layout: true,
         tails: false,
-        facts: |h| hand_on::with_fresh(with_block(h)),
+        facts: with_block,
         texts: false,
         unfolded: &[],
         tactic: hand_on::hand_on,
@@ -465,7 +478,7 @@ const TEMPLATES: [Template; 29] = [
         ),
         layout: true,
         tails: false,
-        facts: |h| hand_on::with_fresh(with_block(h)),
+        facts: with_block,
         texts: false,
         unfolded: &[],
         tactic: stolen::steal,
@@ -896,7 +909,7 @@ impl Sides {
     /// The theorems of the functions `c_def` calls, in the order of their
     /// first call ([`Sides::callee`]), each as `c_def` uses it
     /// (`blocks::at_calls`).
-    fn steps_of(&self, c_def: &Def, adjacency: bool, given: &[String]) -> Vec<Summary> {
+    pub(super) fn steps_of(&self, c_def: &Def, adjacency: bool, given: &[String]) -> Vec<Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| {
@@ -976,6 +989,7 @@ impl Sides {
             hand_on::MODULE,
             stolen::MODULE,
             split::MODULE,
+            split::CHAR_MODULE,
             unescape::MODULE.0,
             parts::MODULE,
         ];

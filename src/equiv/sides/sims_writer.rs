@@ -6,7 +6,7 @@
 //! the hypothesis that says it fits. The C side's steps then each add the
 //! next piece of it (`Equiv/AppendCall.lean`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use super::super::tree_args::theorem;
@@ -31,11 +31,6 @@ pub(crate) const TREE: &str = "Equiv.WriteTreeTactic";
 /// The module of the templates of a function that appends to the string at
 /// its `char **` argument, and of one that hands its arguments on to it.
 pub(crate) const TALLOC_STRING: &str = "Equiv.SimTaStr";
-
-/// The theorems [`Sides::imported_steps`] gives, by the function's Lean
-/// name, whether the caller takes the layout's answers, and whether its goal
-/// is made for its caller's script.
-pub(in crate::equiv::sides) type Imported = BTreeMap<(String, bool, bool), Vec<Summary>>;
 
 /// A template: the functions it takes, and how its tactic is called with
 /// the static objects of the C side, in the order it names them.
@@ -262,38 +257,66 @@ impl Sides {
         adjacency: bool,
     ) -> Vec<Summary> {
         let key = (c_def.name.clone(), adjacency, self.in_callee.get());
-        if let Some(steps) = self.imported.borrow().get(&key) {
+        if let Some(steps) = self.made.borrow().steps.get(&key) {
             return steps.clone();
         }
         let steps = self.find_imported_steps(c_def, adjacency);
-        self.imported.borrow_mut().insert(key, steps.clone());
+        self.made.borrow_mut().steps.insert(key, steps.clone());
         steps
     }
 
     /// What [`Sides::imported_steps`] gives, made.
     fn find_imported_steps(&self, c_def: &Def, adjacency: bool) -> Vec<Summary> {
-        let ns = self.project.namespace();
         let mut steps = self.steps_of(c_def, adjacency, &[]);
-        for name in calls::callees(c_def, &self.c_defs) {
-            let of = |h: &&mut Summary| h.name == short_name(&name);
+        self.by_module(c_def, adjacency, &mut steps);
+        steps
+    }
+
+    /// Each of `steps`, the theorems of the functions `c_def` calls, by its
+    /// module where that states it so.
+    pub(in crate::equiv::sides) fn by_module(
+        &self,
+        c_def: &Def,
+        adjacency: bool,
+        steps: &mut [Summary],
+    ) {
+        self.named_by_module(&calls::callees(c_def, &self.c_defs), adjacency, steps);
+    }
+
+    /// Each of `steps` that is the theorem of one of the C functions
+    /// `names`, by its module where that states it so.
+    pub(in crate::equiv::sides) fn named_by_module(
+        &self,
+        names: &[String],
+        adjacency: bool,
+        steps: &mut [Summary],
+    ) {
+        let ns = self.project.namespace();
+        for name in names {
+            let of = |h: &&mut Summary| h.name == short_name(name);
             let Some(h) = steps.iter_mut().find(of) else {
                 continue;
             };
-            let Some((_, modules, _)) = self.callee_have(&name, true) else {
+            let goal = self.emitted.get(name).and_then(|e| self.pair(e).1);
+            let Some((g, _)) = goal else { continue };
+            let module = self.proved.get(&g.name).and_then(|_| self.proved_module(&g));
+            let Some(module) = module else {
                 // Its proof, made again here, may name its own callees'.
-                let goal = self.emitted.get(&name).and_then(|e| self.pair(e).1);
-                let imports = goal.into_iter().flat_map(|(g, _)| g.imports);
                 h.imports
-                    .extend(imports.filter(|m| self.proved_name(m).is_some()));
+                    .extend(g.imports.into_iter().filter(|m| self.proved_name(m).is_some()));
                 continue;
             };
-            let stated = self.summary(&name, adjacency).map(|s| s.statement);
+            // One that takes contracts or linked functions of its own has no
+            // summary: the module's text states it.
+            let stated = self
+                .summary(name, adjacency)
+                .or_else(|| Summary::of(&g.name, &g.text, String::new(), Vec::new(), ""))
+                .map(|s| s.statement);
             if stated.as_ref() == Some(&with_block(h).statement) {
                 h.tactic = format!("apply {ns}.{} <;> assumption", h.name);
-                h.imports.extend(modules);
+                h.imports.push(module);
             }
         }
-        steps
     }
 
     /// The texts of this selection's proved modules that a writer's script

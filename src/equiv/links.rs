@@ -442,7 +442,8 @@ pub(crate) const HOST: &[HostCall] = &[
                 words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
                         name (`names`), keeps every block of the model's memory and returns a new \
                         talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte \
-                        152) points to the world's bytes and a NUL",
+                        152) points to the world's bytes and a NUL, in an allocation that ends \
+                        with it",
             },
         ],
         named: true,
@@ -694,6 +695,9 @@ pub(crate) struct Linker<'a> {
     /// The theorem relates the C side's `errno` to the world's, so the
     /// contracts with the world say what each callee does to it.
     errno: bool,
+    /// The contracts of [`net::CALLS`] are offered: the theorem's frame
+    /// says what they may change.
+    net: bool,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -715,6 +719,7 @@ impl<'a> Linker<'a> {
             rust: None,
             port: None,
             errno: false,
+            net: false,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -733,9 +738,18 @@ impl<'a> Linker<'a> {
         self
     }
 
+    /// The linker for a theorem that takes the contracts of calls that
+    /// change an object of the world's in the model's memory, or not.
+    pub(crate) const fn with_net(mut self, net: bool) -> Self {
+        self.net = net;
+        self
+    }
+
     /// The contracts with the outside world a callee may take.
-    const fn host_calls(&self) -> &'static [HostCall] {
-        if self.errno { errno::CALLS } else { HOST }
+    fn host_calls(&self) -> impl Iterator<Item = &'static HostCall> {
+        let own = if self.errno { errno::CALLS } else { HOST };
+        let more: &[HostCall] = if self.net { net::CALLS } else { &[] };
+        own.iter().chain(more)
     }
 
     /// The linker whose Rust side has the definitions `rust` names, under
@@ -824,22 +838,27 @@ impl<'a> Linker<'a> {
                 key: c_name.clone(),
             }));
         }
-        if let Some((libc, l)) = LIBC.iter().enumerate().find(|(_, l)| l.c == c_name) {
-            let model = l.rust.map(|r| format!("{}.{r}", self.misc_crate));
-            if let (Some(model), Some(has)) = (model, self.rust)
-                && !has(&model)
-            {
-                return Err(format!(
-                    "`{c_name}`'s contract names the port's `{model}`, which this \
-                     selection's translation does not have"
-                ));
-            }
+        // A function may have two contracts: by the port's model of it, and
+        // by what it does alone, for a port that does the same without one.
+        let of_name = || LIBC.iter().enumerate().filter(|(_, l)| l.c == c_name);
+        let model = |l: &libc::Libc| l.rust.map(|r| format!("{}.{r}", self.misc_crate));
+        let here = |l: &libc::Libc| {
+            let (model, rust) = (model(l), self.rust);
+            model.is_none_or(|m| rust.is_none_or(|has| has(&m)))
+        };
+        if let Some((libc, _)) = of_name().find(|(_, l)| here(l)) {
             return Ok(leaf(Leaf::Libc {
                 class,
                 binder: binder.to_owned(),
                 root: lib.root.clone(),
                 libc,
             }));
+        }
+        if let Some(model) = of_name().find_map(|(_, l)| model(l)) {
+            return Err(format!(
+                "`{c_name}`'s contract names the port's `{model}`, which this selection's \
+                 translation does not have"
+            ));
         }
         if let Some(idx) = self.world_fn(c_name) {
             return Ok(leaf(Leaf::WorldFn {
@@ -849,7 +868,7 @@ impl<'a> Linker<'a> {
                 idx,
             }));
         }
-        if let Some(idx) = calleefn::find(c_name) {
+        if let Some(idx) = calleefn::find(c_name, self.net) {
             return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),
@@ -860,7 +879,7 @@ impl<'a> Linker<'a> {
         // The world's contract comes before an emitted definition: the
         // world keeps what that definition reads in the model's memory
         // (`mp_cancel_test`'s flag).
-        let host = self.host_calls().iter().position(|h| h.c == c_name);
+        let host = self.host_calls().position(|h| h.c == c_name);
         if let (Some(host), true) = (host, self.world.is_some()) {
             return Ok(leaf(Leaf::Host {
                 class,
@@ -1015,7 +1034,12 @@ impl<'a> Linker<'a> {
         let has = self
             .rust
             .is_none_or(|has| has(&worldfn::rust_name(w, port)));
-        (self.world.is_some() && has).then_some(idx)
+        let related = if w.world {
+            self.world.is_some()
+        } else {
+            self.net
+        };
+        (related && has).then_some(idx)
     }
 
     /// The hypothesis name of the contract of `binder` of the library
@@ -1051,7 +1075,7 @@ impl<'a> Linker<'a> {
                 root,
                 host,
             } => {
-                if let Some(hc) = self.host_calls().get(*host) {
+                if let Some(hc) = self.host_calls().nth(*host) {
                     let h = self.name(binder, root);
                     assume::host(hc, class, root, &h, self.world.as_ref(), out);
                 }
@@ -1123,6 +1147,10 @@ pub(crate) use apply::apply;
 #[path = "links_clause.rs"]
 mod clause;
 pub(crate) use clause::clause_name;
+
+#[path = "links_net.rs"]
+mod net;
+pub(crate) use net::MODULE as AVIO;
 
 #[path = "links_libc.rs"]
 mod libc;

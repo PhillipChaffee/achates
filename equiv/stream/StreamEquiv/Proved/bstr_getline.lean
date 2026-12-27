@@ -35,12 +35,7 @@ theorem bstr_getline.callee_bstr_splitchar (m : Achates.Mem) (str : Achates.Agg)
   have h_bstrchr := @Equiv.Gen.bstr_splitchar.callee_bstrchr
   have h_bstr_cut := @Equiv.Gen.bstr_splitchar.callee_bstr_cut
   have h_bstr_splice := @Equiv.Gen.bstr_splitchar.callee_bstr_splice
-  bstr_cases h_str
-  slot_cases h_rest
-  other_facts
-  ev_run [Misc.Misc.Bstr_c.bstr_splitchar, rmpv_misc.bstr.bstr_splitchar] 0
-  slot_run
-  all_goals first | slot_leaf | loop_leaf
+  sim_split_char h_str s_str out h_rest other h_rest_str find h_bstrchr cut h_bstr_cut splice h_bstr_splice port rmpv_misc.bstr.bstr_splitchar
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in

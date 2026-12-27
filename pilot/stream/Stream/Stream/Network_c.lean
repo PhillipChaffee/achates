@@ -1,6 +1,7 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
+import Stream.Common.Tags_c
 import Stream.Misc.Bstr_c
 import Stream.Misc.Bstr_c.Part2
 import Stream.Misc.Bstr_h
@@ -261,7 +262,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
+def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcasecmp] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
   let headers_p ← Mem.alloca 16 8
   let packet_p ← Mem.alloca 16 8
   let line_2 ← Mem.alloca 16 8
@@ -301,7 +302,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bs
       if t15 then
         let t16 : Agg ← Mem.loadAgg name_3 16 8
         let t17 : Agg ← Mem.loadAgg val_4 16 8
-        Ext.mp_tags_set_bstr.call res_1 t16 t17
+        Common.Tags_c.mp_tags_set_bstr fuel res_1 t16 t17
     let t18 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_147
     Mem.storeAgg head_5 t18 8
     let t19 : Agg ← Mem.loadAgg packet_p 16 8
@@ -358,7 +359,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bs
           Mem.storeAgg packet_p t52 8
       let t53 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_150
       let t54 : Agg ← Mem.loadAgg packet_p 16 8
-      Ext.mp_tags_set_bstr.call res_1 t53 t54
+      Common.Tags_c.mp_tags_set_bstr fuel res_1 t53 t54
       Talloc.ta_free opts_9
       if allocated_8 then
         let t55 : Ptr ← Mem.load Ptr packet_p
@@ -373,7 +374,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_get_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
+def mp_icy_get_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcasecmp] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
   let mut i_v : Ptr := i
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add i_v 1 4160

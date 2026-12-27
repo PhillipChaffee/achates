@@ -310,14 +310,14 @@
       "axioms": "'Equiv.Gen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "dc6544f3f28fbcb6c47c6fd6998d69aa05e15941ad6bcdf3882d19925a2fc6d4",
+      "key": "375ceeb1fbe5d750844da453c3ff4fd8e6ac05d9f0dc0fce0b1e8850730d867f",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4328468,
-          "seconds": 282.6,
+          "heartbeats": 4328556,
+          "seconds": 304.3,
           "result": "proved"
         }
       ],
@@ -380,14 +380,14 @@
       "axioms": "'Equiv.Gen.bstr_split_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_splitchar": {
-      "key": "34842adcef65cb391110a3292fb4331d23aa53b65060a52d3bcf80dfb7677285",
+      "key": "00a8255ba2e7dc11809be07cf0a7810f4ecf2649e71e522ee28f15ca36a3e160",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1616085,
-          "seconds": 110.9,
+          "heartbeats": 766862,
+          "seconds": 93.5,
           "result": "proved"
         }
       ],
@@ -997,14 +997,14 @@
       ]
     },
     "mp_iconv_to_utf8": {
-      "key": "911d285ed92b0a73b828bc079d7874aee03efefa90df5395f3fd6a4ac7c4768a",
+      "key": "b1b7410e0ed6458141a6818bb14eb7281453e0a549c8ba210de9ee7025dd4f8b",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4333166,
-          "seconds": 263.2,
+          "heartbeats": 4333207,
+          "seconds": 244.1,
           "result": "proved"
         }
       ],

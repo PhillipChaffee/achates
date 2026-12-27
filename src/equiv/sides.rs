@@ -19,7 +19,7 @@ use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
     Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, errno, lean_files,
-    loops, sha256, taloop, views, walks,
+    loops, sha256, taloop, walks,
 };
 
 mod asprintf;
@@ -34,6 +34,7 @@ mod handles;
 mod in_range;
 mod inplace;
 mod linked;
+mod made;
 mod modules;
 mod owned;
 mod passes;
@@ -51,6 +52,7 @@ mod tree_args;
 mod tree_reads;
 mod trees;
 mod utf8;
+mod whole;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -136,8 +138,8 @@ pub(super) struct Sides {
     contracts: RefCell<BTreeMap<String, Result<Stated, String>>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
-    /// The callees' theorems of each function that imports them, once made.
-    imported: RefCell<sims::writer::Imported>,
+    /// The goals and the callees' theorems made so far.
+    made: RefCell<made::Made>,
     /// The selection's emitted C as theorems link it, and the first
     /// selection's, whose functions this one's may call.
     own: Library,
@@ -226,7 +228,7 @@ impl Sides {
             stated_modules: RefCell::new(BTreeMap::new()),
             contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
-            imported: RefCell::default(),
+            made: RefCell::default(),
             c_objects,
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;
@@ -836,8 +838,8 @@ impl Sides {
         }
     }
 
-    /// The row of one `status.json` entry, and its goal if a template applies.
-    pub(super) fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
+    /// [`Sides::pair`], made anew.
+    fn new_pair(&self, e: &Value) -> made::Pair {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
         let (c_name, file, lean_name) = (get("function"), get("file"), get("lean"));
         let rust = self.rust_of(e, &file, &c_name);
@@ -880,6 +882,9 @@ impl Sides {
         }
         if let Some(shape) = self.owned_shape(&lean_name) {
             let goal = self.owned_pair(&thm, (c_def, r_def), shape, &reached, &linked, &mut row);
+            return (row, goal);
+        }
+        if let Some(goal) = self.whole_goal(&thm, (c_def, r_def), &reached, &linked, &mut row) {
             return (row, goal);
         }
         let init = self.project.statics_init();
@@ -1053,6 +1058,7 @@ impl Sides {
             &stated,
         )
         .with_errno(errno::kept(world.as_ref(), c_def))
+        .with_net(whole::may_take(c_def))
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)
         .link(c_def)
@@ -1188,18 +1194,4 @@ fn args_of(st: &shape::Statement) -> Args {
     .into_iter()
     .find_map(|(holds, args)| holds.then_some(args))
     .unwrap_or(Args::Scalars)
-}
-
-impl Scripted {
-    /// `script`, which uses the theorems `summaries`: what they reach
-    /// stays folded, and their modules are imported.
-    fn of(script: String, summaries: &[calls::Summary]) -> Self {
-        let mut imports = views::imports(&script, summaries);
-        blocks::imports(&script, &mut imports);
-        Self {
-            script,
-            folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
-            imports,
-        }
-    }
 }

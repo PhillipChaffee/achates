@@ -184,6 +184,10 @@ struct EquivArgs {
     /// `--prove`, prints the tier each would start at.
     #[arg(long, value_delimiter = ',')]
     only: Vec<String>,
+    /// With `--only` and `--prove`, writes the module and the cache entry
+    /// of each theorem proved, so that a later run's callers import it.
+    #[arg(long, requires = "only")]
+    keep: bool,
 }
 
 #[derive(Debug, clap::Args)]
@@ -361,6 +365,7 @@ fn run_equiv(a: EquivArgs) -> Result<String> {
             jobs: a.jobs,
             no_cache: a.no_cache,
             only: a.only,
+            keep: a.keep,
         },
     )
 }

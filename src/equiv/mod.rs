@@ -114,10 +114,12 @@ pub(crate) struct Options {
     /// output but the report of their tries (without `prove`, of the
     /// tier each would start at).
     pub(crate) only: Vec<String>,
+    /// Write the module and the cache entry of each of `only` proved.
+    pub(crate) keep: bool,
 }
 
 /// What became of one C function.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 struct Row {
     c: String,
     /// The theorem's name, when one is generated: the function's name
@@ -491,7 +493,40 @@ fn search_only(
             let _ = writeln!(s, "{}: open: {}", g.name, open_reason(ts, r, tiers));
         }
     }
+    if opts.keep {
+        let found: Vec<(&Goal, &Reach, &[Try])> = first
+            .iter()
+            .filter_map(|j| {
+                let ts = tries.get(j.goal)?.as_slice();
+                Some((goals.get(j.goal)?, reach.get(j.goal)?, ts))
+            })
+            .collect();
+        keep_proved(opts, project, tiers, &found)?;
+    }
     Ok(s)
+}
+
+/// Writes the module and the cache entry of each theorem of `found` that
+/// its tries proved, as [`search_all`] would; the other entries and
+/// modules stay as they are.
+fn keep_proved(
+    opts: &Options,
+    project: &Project,
+    tiers: &[Tier],
+    found: &[(&Goal, &Reach, &[Try])],
+) -> Result<()> {
+    let cache_path = project.out.join("tiers.json");
+    let running = cache::Running::new(&cache_path, &cache::load(&cache_path));
+    let global = cache::global_key(project, tiers, &toolchain(&opts.lake_dir)?)?;
+    for (g, r, ts) in found {
+        let entry = searched(&cache::key(&global, g), ts, r, tiers).entry;
+        let Some(tier) = entry.proved.and_then(|t| tiers.get(t)) else {
+            continue;
+        };
+        outputs::write_module(project, g, tier, entry.axioms.as_deref())?;
+        running.keep(&g.name, entry);
+    }
+    Ok(())
 }
 
 /// The search: theorems whose cache entry holds for their key now are

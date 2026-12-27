@@ -19,6 +19,7 @@ import Equiv.NullView
 import Equiv.OrNull
 import Equiv.Parents
 import Equiv.SimFill
+import Equiv.SimGrow
 import Equiv.SimHandOn
 import Equiv.SlotFacts
 import Equiv.SlotLoop
@@ -101,7 +102,7 @@ set_option maxHeartbeats 3000000 in
 Assumed, each a hypothesis `contract_..`:
 * `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
 theorem mp_iconv_to_utf8 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (log : Achates.Ptr) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (flags : Achates.I32) (h_buf_small : s_buf.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice) r y)
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)
       (fun fuel => Misc.Misc.Charset_conv_c.mp_iconv_to_utf8 fuel log buf cp flags) m
       (rmpv_misc.charset_conv.mp_iconv_to_utf8 s_buf s_cp (Equiv.i32 flags)) := by
   have h_bstr_sanitize_utf8_latin1 := @mp_iconv_to_utf8.callee_bstr_sanitize_utf8_latin1

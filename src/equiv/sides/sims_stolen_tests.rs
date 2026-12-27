@@ -11,7 +11,7 @@ const GUESS: (&str, &str, &str) = (
 const ICONV: (&str, &str, &str) = (
     "mp_iconv_to_utf8",
     "(buf : Achates.Agg) (s_buf : T) (h_buf : Equiv.IsBstr m buf s_buf)",
-    "Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice) r y",
+    "Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y",
 );
 
 const HEADER: Case = Case {

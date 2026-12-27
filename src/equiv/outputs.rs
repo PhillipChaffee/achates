@@ -117,6 +117,20 @@ fn module_text(project: &Project, g: &Goal, tier: &Tier, axioms: Option<&str>) -
     text
 }
 
+/// Writes the module of the one theorem `g` ([`module_text`]).
+pub(super) fn write_module(
+    project: &Project,
+    g: &Goal,
+    tier: &Tier,
+    axioms: Option<&str>,
+) -> Result<()> {
+    let dir = project.proved_dir();
+    std::fs::create_dir_all(&dir)?;
+    let text = module_text(project, g, tier, axioms);
+    std::fs::write(dir.join(format!("{}.lean", g.name)), text)?;
+    Ok(())
+}
+
 /// Writes each proved theorem's module (`modules`, by theorem name, with
 /// its text), removes the modules of theorems no longer proved, and
 /// writes the module that imports them all.

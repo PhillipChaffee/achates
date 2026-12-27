@@ -222,11 +222,18 @@ pub(super) fn relation(
             format!(" ∧ {}", frame(&written)),
         )
     };
+    // A buffer the call allocated is a block of its own, whose start the
+    // `struct bstr` holds.
+    let new = if on_true.contains(" Equiv.GrownIn ") {
+        format!(" ∧ Equiv.StartNew m m' {n}")
+    } else {
+        String::new()
+    };
     (
         outside,
         format!(
             "Equiv.OrNull (fun r => r = false{on_false}) \
-             (fun r v => r = true{on_true} ∧ Equiv.BstrIn m' {n} {value}) r {y}"
+             (fun r v => r = true{on_true} ∧ Equiv.BstrIn m' {n} {value}{new}) r {y}"
         ),
         "truth value result, bstr written where true",
     )
