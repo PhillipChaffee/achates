@@ -42,4 +42,21 @@ def mp_set_avdict [Ext.av_dict_set] (fuel : Nat) (dict : Ptr) (kv : Ptr) : M Uni
     n_1 := t15
   pure ()
 
+/-- C function `mp_avdict_print_unset`, ../.mpv/common/av_common.c:327.
+-/
+def mp_avdict_print_unset [Ext.av_dict_get] [Ext.mp_msg] (fuel : Nat) (log : Ptr) (msgl : I32) (dict : Ptr) : M Unit := do
+  let mut log_v : Ptr := log
+  let mut msgl_v : I32 := msgl
+  let mut dict_v : Ptr := dict
+  let mut t_1 : Ptr := Ptr.null
+  for _ in Fuel.mk fuel do
+    let t1 : Ptr ← Ext.av_dict_get.call dict_v Statics.str_62 t_1 (2 : I32)
+    t_1 := t1
+    if !(t_1 != Ptr.null) then break
+    let t2 : Ptr ← Mem.load Ptr t_1
+    let t3 : Ptr ← Ptr.add t_1 1 8
+    let t4 : Ptr ← Mem.load Ptr t3
+    Ext.mp_msg.call log_v msgl_v Statics.str_335 [(VArg.ptr "char" t2), (VArg.ptr "char" t4)]
+  pure ()
+
 end Stream.Common.Av_common_c

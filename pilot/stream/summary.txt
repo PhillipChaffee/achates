@@ -155,9 +155,10 @@
 ../.mpv/common/common.c:228 mp_append_utf8_bstr: emitted
 ../.mpv/common/tags.c:31 mp_tags_set_bstr: emitted
 ../.mpv/common/av_common.c:319 mp_set_avdict: emitted
+../.mpv/common/av_common.c:327 mp_avdict_print_unset: emitted
 
 Selected functions, emitted of total, per file:
-     1 / 1    ../.mpv/common/av_common.c
+     2 / 2    ../.mpv/common/av_common.c
      1 / 1    ../.mpv/common/common.c
      1 / 1    ../.mpv/common/tags.c
     14 / 14   ../.mpv/misc/bstr.c
@@ -180,7 +181,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/stream/stream_mpv.c
      1 / 1    ../.mpv/stream/stream_null.c
      6 / 6    ../.mpv/stream/stream_slice.c
-   132 / 132  total
+   133 / 133  total
 
 Header functions, emitted of total, per file:
     15 / 15   ../.mpv/misc/bstr.h
@@ -190,7 +191,7 @@ Header functions, emitted of total, per file:
      2 / 2    /usr/include/x86_64-linux-gnu/libavutil/bswap.h
     25 / 25   total
 
-Emitted without taking any selection function as a parameter: 111
+Emitted without taking any selection function as a parameter: 112
 
 Reasons a function was not emitted, by number of functions:
 
@@ -231,7 +232,7 @@ Modelled functions, by number of emitted functions that depend on them:
      1  ta_set_destructor
 
 Functions taken as parameters, by number of emitted functions that depend on them:
-    51  mp_msg
+    52  mp_msg
     36  mp_round_next_power_of_2
     33  mp_cancel_test
     26  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
@@ -308,6 +309,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      2  av_aes_alloc
      2  av_aes_crypt
      2  av_aes_init
+     2  av_dict_get
      2  av_opt_set
      2  bstr_strip
      2  fstatfs
@@ -345,7 +347,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  int(*)(void*,char*,struct_mpv_stream_cb_info*) (calls through a pointer of this type to a function the selection does not define)
      1  long(*)(void*) (calls through a pointer of this type to a function the selection does not define)
      1  long(*)(void*,char*,unsigned_long) (calls through a pointer of this type to a function the selection does not define)
-     1  mp_avdict_print_unset
      1  mp_cancel_get_fd
      1  mp_cancel_set_cb
      1  mp_cancel_wait

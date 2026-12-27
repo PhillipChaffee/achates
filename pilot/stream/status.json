@@ -3197,6 +3197,7 @@
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
       "av_dict_free",
+      "av_dict_get",
       "av_dict_set",
       "av_free",
       "av_opt_get",
@@ -3209,7 +3210,6 @@
       "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "int(*)(struct_stream*,void*,int)",
       "long(*)(struct_stream*)",
-      "mp_avdict_print_unset",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_get_user_path",
@@ -4399,6 +4399,22 @@
     "assumptions": [],
     "externals": [
       "av_dict_set"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/av_common.c",
+    "function": "mp_avdict_print_unset",
+    "line": 327,
+    "origin": "MainFile",
+    "lean": "Stream.Common.Av_common_c.mp_avdict_print_unset",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "av_dict_get",
+      "mp_msg"
     ],
     "models": [],
     "adjacency": false
