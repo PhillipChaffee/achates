@@ -24,15 +24,15 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: @@MP@@ of @@MG@@ proved in `misc/`, @@SP@@ of @@SG@@ in `stream/`
+## Status now: 127 of 127 proved in `misc/`, 116 of 121 in `stream/`
 
 This round, last (`equiv-last`, from the escape2 round, 74909a7, merged
 with main at the urls, the json and the fourth ring round, ff0eeeb), took
 the functions of `misc/` that no other round had: eight that were open
 or had no statement, and two hypotheses of theorems that were proved
 already. All ten targets are done. **Each of the 127 functions of `misc/`
-that are paired with a Rust function now has a statement, and @@MP@@ of the
-127 are proved.** `stream/` is at @@SP@@ of @@SG@@ (@@SP@@ of 148). No
+that are paired with a Rust function now has a statement, and 127 of the
+127 are proved.** `stream/` is at 116 of 121 (116 of 148). No
 theorem proved before is lost, and no proof depends on an axiom other than
 `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -41,8 +41,8 @@ changed twice ("The port", below).
 
 | Selection | Fourth ring round (main) | Now | Now, of the paired functions |
 | --- | ---: | ---: | ---: |
-| `misc/` | 119 of 122 | @@MP@@ of @@MG@@ | @@MP@@ of 127 |
-| `stream/` | 116 of 121 | @@SP@@ of @@SG@@ | @@SP@@ of 148 |
+| `misc/` | 119 of 122 | 127 of 127 | 127 of 127 |
+| `stream/` | 116 of 121 | 116 of 121 | 116 of 148 |
 
 **Calls that mpv makes and the theorems leave out.** Read these first;
 they stay on the list of open work. All are in `stream/`, from the fourth
@@ -66,15 +66,15 @@ this round's full search (`--prove`, `--jobs 1`):
 
 | Theorem | Heartbeats | Seconds | Template | Takes |
 | --- | ---: | ---: | --- | --- |
-| `mp_rand_seed` | @@mp_rand_seed@@ | `sides/sims_seed.rs`, `Equiv/SimSeed.lean` | one function |
-| `mp_guess_lang_from_filename` | @@mp_guess_lang_from_filename@@ | `sides/sims_lang.rs`, `Equiv/SimLang.lean`, `SimLangScan.lean` | one function |
-| `term_disp_width` | @@term_disp_width@@ | `sides/sims_width.rs`, `Equiv/SimWidth.lean`, `SimWidthItems.lean` | one function |
-| `mp_mkostemps` | @@mp_mkostemps@@ | `sides/sims_name.rs`, `Equiv/SimTempName.lean` | one function |
-| `mp_hash_to_bstr` | @@mp_hash_to_bstr@@ | `sides/sims_hash.rs`, `Equiv/SimHash.lean` | one function |
-| `mp_save_to_file` | @@mp_save_to_file@@ | `sides/sims_save.rs`, `Equiv/SimTempFile.lean` | one function |
-| `mp_normalize_path` | @@mp_normalize_path@@ | `sides/sims_normal.rs`, `Equiv/SimNormal.lean`, `SimPath.lean`, `SimPathRound.lean` | one function |
-| `mp_charset_guess` | @@mp_charset_guess@@ | `sides/sims_guess.rs` (the urls round's) | two: `misc/`'s and `stream/`'s copy |
-| `mp_append_escaped_string`, stronger | @@mp_append_escaped_string@@ | `sides/sims_unescape.rs`, `Equiv/SimFirstView.lean` | one function |
+| `mp_rand_seed` | 13,724 | 3 | `sides/sims_seed.rs`, `Equiv/SimSeed.lean` | one function |
+| `mp_guess_lang_from_filename` | 3,255,677 | 208 | `sides/sims_lang.rs`, `Equiv/SimLang.lean`, `SimLangScan.lean` | one function |
+| `term_disp_width` | 2,802,350 | 172 | `sides/sims_width.rs`, `Equiv/SimWidth.lean`, `SimWidthItems.lean` | one function |
+| `mp_mkostemps` | 374,825 | 29 | `sides/sims_name.rs`, `Equiv/SimTempName.lean` | one function |
+| `mp_hash_to_bstr` | 42,821 | 8 | `sides/sims_hash.rs`, `Equiv/SimHash.lean` | one function |
+| `mp_save_to_file` | 476,267 | 42 | `sides/sims_save.rs`, `Equiv/SimTempFile.lean` | one function |
+| `mp_normalize_path` | 3,857,091 | 213 | `sides/sims_normal.rs`, `Equiv/SimNormal.lean`, `SimPath.lean`, `SimPathRound.lean` | one function |
+| `mp_charset_guess` | 3,057,286 | 199 | `sides/sims_guess.rs` (the urls round's) | two: `misc/`'s and `stream/`'s copy |
+| `mp_append_escaped_string`, stronger | 5,937,380 | 305 | `sides/sims_unescape.rs`, `Equiv/SimFirstView.lean` | one function |
 
 **Seven new templates take exactly one function each.** A template takes a
 function by the types of both sides and the list of its C side's
