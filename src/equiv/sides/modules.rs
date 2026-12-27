@@ -99,7 +99,7 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 29] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -113,6 +113,11 @@ const NAMED_MODULES: [(&str, (&str, &str)); 28] = [
     (errno::RELATION, ENTROPY_MODULE),
     (errno::RELATION, errno::MODULE),
     (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
+    // The contract of the call that sets an entry of a dictionary.
+    (
+        "Equiv.Contract.avDictSet ",
+        ("Equiv.AvDict", "Equiv/AvDict.lean"),
+    ),
     // The contract of the two calls that add text to a talloc string.
     (
         "Equiv.Contract.taAppend ",

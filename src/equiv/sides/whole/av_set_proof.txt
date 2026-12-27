@@ -1,0 +1,86 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+rw [rmpv_stream.av_common.mp_set_avdict]
+refine Equiv.Sim.loop_end (rf := fun s => rmpv_stream.av_common.mp_set_avdict_loop s.1 s_@P1@ s.2)
+  (s := (v_@P0@, 0#usize)) (fun (b : Achates.I32) M s => b.toInt = s.2.val ∧ 2 * s.2.val ≤ s_@P1@.val.length ∧ Equiv.DictPut dicts m M @P0@ s.1)
+  (fun s => s_@P1@.val.length - 2 * s.2.val) (fun _ M r => ∃ d, r = .ok d ∧ Equiv.DictPut dicts m M @P0@ d)
+  ⟨show (0 : Achates.I32).toInt = _ by simp; rfl, Nat.zero_le _, Equiv.dictPut_refl h_@P0@⟩ ?_ ?_
+· rintro n M ⟨d, k⟩ ⟨hn, hk, hD⟩
+  dsimp only at hn hk hD ⊢
+  sim_norm
+  by_cases h0 : @P1@ = .null
+  · have hl : s_@P1@.val = [] := by
+      rcases h_@P1@ with h | ⟨b, h, -⟩
+      · exact h.2
+      · rw [h0] at h
+        cases h
+    have hk0 : k.val = 0 := by
+      rw [hl] at hk
+      simp at hk
+      exact hk
+    refine Equiv.Sim.ite (fun hc => absurd hc (by rw [h0]; decide)) (fun _ => ?_)
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨d, Equiv.Avdict.round_end (by rw [hl]; simp) (by omega), hD⟩)
+  obtain ⟨bk, h1⟩ : ∃ b, @P1@ = .obj b 0 := (h_@P1@.resolve_left fun h => h0 h.1).imp fun _ h => h.1
+  subst h1
+  have hS := hD.strs h_@P1@ fun _ h => h
+  refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+  refine Equiv.Sim.lift Equiv.smul_undef fun t1 ht1 => ?_
+  have ht0 := ht1
+  replace ht1 := Equiv.checked_int ht1
+  have h2 : ((2 : Achates.I32)).toInt = 2 := by decide
+  rw [hn, h2] at ht1
+  have hw : Achates.SInt.toInt t1 = ((2 * k.val : Nat) : Int) := by rw [ht1.1]; push_cast; omega
+  have hsm : 2 * k.val + 1 < 2 ^ 32 := by have := ht1.2.2; omega
+  rw [hw]
+  obtain ⟨q, a1, a2, a3, a4⟩ := Equiv.strs_at hS hk
+  refine Equiv.Sim.step a1 ?_
+  refine Equiv.Sim.step a2 ?_
+  rcases Nat.lt_or_ge (2 * k.val) s_@P1@.val.length with hlt | hge
+  · obtain ⟨hq, hq0⟩ := a3 hlt
+    refine Equiv.Sim.ite (fun hc => absurd hc (by simp [hq0])) (fun _ => ?_)
+    have hlt2 : 2 * k.val + 1 < s_@P1@.val.length := by omega
+    obtain ⟨n1, hn1, heq⟩ := Equiv.Avdict.round_pair (d := d) hlt2 hsm
+    obtain ⟨q', b1, b2, b3, -⟩ := Equiv.strs_at hS (Nat.le_of_lt hlt2)
+    obtain ⟨hq', -⟩ := b3 hlt2
+    refine Equiv.Sim.port heq ?_
+    refine Equiv.Sim.once ?_
+    sim_head
+    refine Equiv.Sim.lift_ok ht0 ?_
+    sim_head
+    refine Equiv.Sim.lift Equiv.sadd_undef fun t6 ht6 => ?_
+    replace ht6 := (Equiv.checked_int ht6).1
+    rw [hw, show ((0 : Achates.I32)).toInt = 0 by decide, Int.add_zero] at ht6
+    rw [ht6]
+    sim_head
+    refine Equiv.Sim.step a1 ?_
+    sim_head
+    refine Equiv.Sim.step a2 ?_
+    sim_head
+    refine Equiv.Sim.lift_ok ht0 ?_
+    sim_head
+    refine Equiv.Sim.lift Equiv.sadd_undef fun t10 ht10 => ?_
+    replace ht10 := (Equiv.checked_int ht10).1
+    rw [hw, show ((1 : Achates.I32)).toInt = 1 by decide] at ht10
+    rw [show Achates.SInt.toInt t10 = ((2 * k.val + 1 : Nat) : Int) by rw [ht10]; push_cast; rfl]
+    sim_head
+    refine Equiv.Sim.step b1 ?_
+    sim_head
+    refine Equiv.Sim.step b2 ?_
+    obtain ⟨_, _, -, -, c1, c2⟩ := hq
+    obtain ⟨_, _, -, -, c3, c4⟩ := hq'
+    sim_head
+    refine Equiv.Sim.call (@Equiv.Contract.avDictSet@ M @P0@ d _ _ _ _ hD.2 c1 c2 c3 c4) (by sim_fuel_mono) ?_
+    rintro r M' d' - hD'
+    sim_norm
+    sim_head
+    refine Equiv.Sim.lift Equiv.sadd_undef fun t15 ht15 => ?_
+    replace ht15 := (Equiv.checked_int ht15).1
+    exact Equiv.Sim.leaf (Equiv.Round.yield (d', n1) rfl ⟨by rw [ht15, hn, hn1]; rfl, by rw [hn1]; omega, hD.trans hD'⟩ (by rw [hn1]; omega))
+  · rw [a4 (by omega)]
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨d, Equiv.Avdict.round_end (by omega) hsm, hD⟩)
+· rintro n M ⟨d, h, hD⟩
+  dsimp only at h
+  rw [h]
+  exact Equiv.Sim.leaf ⟨d, rfl, hD⟩

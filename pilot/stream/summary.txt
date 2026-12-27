@@ -154,8 +154,10 @@
 ../.mpv/misc/charset_conv.c:150 mp_iconv_to_utf8: emitted
 ../.mpv/common/common.c:228 mp_append_utf8_bstr: emitted
 ../.mpv/common/tags.c:31 mp_tags_set_bstr: emitted
+../.mpv/common/av_common.c:319 mp_set_avdict: emitted
 
 Selected functions, emitted of total, per file:
+     1 / 1    ../.mpv/common/av_common.c
      1 / 1    ../.mpv/common/common.c
      1 / 1    ../.mpv/common/tags.c
     14 / 14   ../.mpv/misc/bstr.c
@@ -178,7 +180,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/stream/stream_mpv.c
      1 / 1    ../.mpv/stream/stream_null.c
      6 / 6    ../.mpv/stream/stream_slice.c
-   131 / 131  total
+   132 / 132  total
 
 Header functions, emitted of total, per file:
     15 / 15   ../.mpv/misc/bstr.h
@@ -188,7 +190,7 @@ Header functions, emitted of total, per file:
      2 / 2    /usr/include/x86_64-linux-gnu/libavutil/bswap.h
     25 / 25   total
 
-Emitted without taking any selection function as a parameter: 110
+Emitted without taking any selection function as a parameter: 111
 
 Reasons a function was not emitted, by number of functions:
 
@@ -299,13 +301,13 @@ Functions taken as parameters, by number of emitted functions that depend on the
      5  bstr_eatstart
      5  bstr_splitchar
      4  vsnprintf
+     3  av_dict_set
      3  av_opt_get
      3  fstat
      3  ta_talloc_asprintf_append_buffer
      2  av_aes_alloc
      2  av_aes_crypt
      2  av_aes_init
-     2  av_dict_set
      2  av_opt_set
      2  bstr_strip
      2  fstatfs
@@ -318,7 +320,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
      2  mp_get_lavf_demuxers
      2  mp_get_lavf_protocols
      2  mp_get_user_path
-     2  mp_set_avdict
      2  snprintf
      2  ta_talloc_asprintf_append
      1  Stream.Stream_lavf_c.control (in the selection: not emitted, or in a call cycle across files)

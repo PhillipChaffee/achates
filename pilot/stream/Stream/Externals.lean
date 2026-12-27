@@ -452,10 +452,6 @@ class Ext.mp_msg_set_max_level where
 class Ext.mp_round_next_power_of_2 where
   call : U32 → M U32
 
-/-- C function `mp_set_avdict`. -/
-class Ext.mp_set_avdict where
-  call : Ptr → Ptr → M Unit
-
 /-- C function `mp_streamcb_lookup`. -/
 class Ext.mp_streamcb_lookup where
   call : Ptr → Ptr → Ptr → Ptr → M Bool

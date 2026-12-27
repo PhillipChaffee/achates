@@ -3029,7 +3029,6 @@
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "mp_set_avdict",
       "snprintf",
       "strncasecmp",
       "ta_talloc_asprintf_append",
@@ -3218,7 +3217,6 @@
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "mp_set_avdict",
       "snprintf",
       "strncasecmp",
       "ta_asprintf",
@@ -4388,6 +4386,21 @@
       "ta_xstrdup",
       "ta_xstrndup"
     ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/av_common.c",
+    "function": "mp_set_avdict",
+    "line": 319,
+    "origin": "MainFile",
+    "lean": "Stream.Common.Av_common_c.mp_set_avdict",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "av_dict_set"
+    ],
+    "models": [],
     "adjacency": false
   }
 ]

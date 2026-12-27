@@ -18,6 +18,7 @@ use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree_map_add;
 
+mod av;
 mod avio;
 mod ctr;
 mod icy;
@@ -51,7 +52,8 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 11] = [
+const WHOLES: [Whole; 12] = [
+    av::SET_AVDICT,
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,

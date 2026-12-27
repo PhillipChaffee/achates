@@ -149,4 +149,16 @@ pub(crate) const LIBC: &[Libc] = &[
                 string's bytes, the text and a NUL, returns its start and writes nothing else, for \
                 less than 64 MiB in all",
     },
+    Libc {
+        c: "av_dict_set",
+        of: "FFmpeg's libavutil",
+        contract: "Equiv.Contract.avDictSet",
+        args: "dicts",
+        rust: None,
+        words: "given an `AVDictionary *` that stands for the port's entries (`dicts`), a key and a \
+                value that are C strings, and no flags, writes no byte of the model's memory but \
+                that pointer, which stands afterwards for what the port's `av_dict_set` makes of \
+                the entries: an entry whose key is the same but for the case of `A` to `Z` goes, \
+                and the new one is the last",
+    },
 ];
