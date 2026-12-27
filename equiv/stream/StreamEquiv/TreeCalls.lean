@@ -26,7 +26,8 @@ theorem moved_push {A : List Nat} {x : Block} {q : Nat} (hq : q ∈ A) (hlt : q 
     (hp : x.parent = some q) (hd : x.dtor = none) (W : Nat → Nat → Prop) :
     Moved m { m with blocks := m.blocks.push x } A (m.blocks.size :: A) W := by
   refine ⟨by simp, fun i hi _ => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
-    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_⟩
+    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_,
+    fun i q _ hq _ _ hl _ _ hq' hd => absurd hl (by simpa [Array.getElem_push, hq] using hd)⟩
   · rw [push_get_lt m x hi, Array.getElem?_eq_getElem hi]
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inr (Nat.le_refl _)
@@ -42,10 +43,12 @@ theorem moved_push {A : List Nat} {x : Block} {q : Nat} (hq : q ∈ A) (hlt : q 
 
 /-- A block of `A` freed. -/
 theorem moved_kill {A : List Nat} {r : Nat} {A' : List Nat} (hr : r ∈ A) (hA' : ∀ i ∈ A', i ∈ A)
-    (hA : ∀ i ∈ A, i ∉ A' → i = r) (W : Nat → Nat → Prop) :
-    Moved m { m with blocks := m.blocks.modify r kill } A A' W := by
+    (hA : ∀ i ∈ A, i ∉ A' → i = r) (hk : ∀ i (h : i < m.blocks.size), m.blocks[i].kind = .talloc →
+      m.blocks[i].parent = some r → m.blocks[i].live = false)
+    (W : Nat → Nat → Prop) : Moved m { m with blocks := m.blocks.modify r kill } A A' W := by
   refine ⟨by simp, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩,
-    fun i hi => .inl (hA' i hi), fun i hi hn hlt => ?_, fun i hi hs => ?_, fun i hi hl => ?_⟩
+    fun i hi => .inl (hA' i hi), fun i hi hn hlt => ?_, fun i hi hs => ?_, fun i hi hl => ?_,
+    fun i q hi hq hp hki hl _ hi' hq' hd => ?_⟩
   · rw [kill_get_ne m (fun h => by subst h; exact hn hr), Array.getElem?_eq_getElem hi]
   · have := hA i hi hn
     subst this
@@ -57,6 +60,13 @@ theorem moved_kill {A : List Nat} {r : Nat} {A' : List Nat} (hr : r ∈ A) (hA' 
     · cases hl
     · rename_i h
       exact .inl ⟨hi, hl, by simp [h], by simp [h], by simp [h]⟩
+  · simp only [Array.getElem_modify] at hd ⊢
+    split at hd
+    · subst_vars
+      split
+      · rfl
+      · exact hk i hi hki hp
+    · rw [hl] at hd; cases hd
 
 namespace StreamGen
 section
@@ -212,6 +222,12 @@ theorem Held.alloc (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {sz : A
       cases hq
       omega
 
+/-- Nothing that lives is under a ring. -/
+theorem Ring.leaf {s : List Aeneas.Std.U8} (h : Ring m r s e k) (i : Nat) (hi : i < m.blocks.size)
+    (hk : m.blocks[i].kind = .talloc) (hp : m.blocks[i].parent = some r) : m.blocks[i].live = false := by
+  by_contra hc
+  exact (h.1.2.2.2.2.2.2 i hi (by simpa using hc) hk r hp).2 rfl
+
 /-- `ta_free` of the ring. -/
 theorem Held.free (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
     ∃ M, (Talloc.ta_free (.obj r 0)).run m = .ok ((), M) ∧
@@ -220,7 +236,7 @@ theorem Held.free (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) :
   simp only [List.nodup_cons, List.mem_cons, not_or] at hnd
   have hrK := (h.apart r (by simp)).2
   have hx : Moved m { m with blocks := m.blocks.modify r kill } [r] [] Nowhere :=
-    moved_kill (by simp) (by simp) (by simp) _
+    moved_kill (by simp) (by simp) (by simp) h.ring.leaf _
   have hoff : Off K m [r] Nowhere := h.kept.off (by simpa using hrK) fun _ _ h => h.elim
   refine ⟨_, run_ta_free_ring h.ring.1, ⟨h.struct.moved hx hoff (by simpa using hnd.1.1)
       (fun _ h => h), h.back.moved hx hoff fun i hi => ⟨?_, fun _ h => h⟩, ?_,

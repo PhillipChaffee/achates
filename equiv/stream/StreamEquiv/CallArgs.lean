@@ -87,12 +87,12 @@ end
 structure OnlyLocals (m : Mem) (n : Nat) (M : Mem) : Prop where
   still : Still m n M
   bare : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.parent = none
-  tame : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.dtor = none
+  tame : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.dtor = none ∧ blk.kind = .stack
 
 /-- `Begin`, whose locals have no destructor. -/
 structure ArgLocals (m : Mem) (fr : List Slot) (M : Mem) : Prop where
   start : Begin m fr M
-  tame : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.dtor = none
+  tame : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk → blk.dtor = none ∧ blk.kind = .stack
 
 theorem ArgLocals.nil (m : Mem) : ArgLocals m [] m :=
   ⟨Begin.nil m, fun i blk hi hb => by
@@ -109,7 +109,7 @@ theorem ArgLocals.alloca {m M : Mem} {fr : List Slot} (h : ArgLocals m fr M) {j 
   rw [Array.getElem?_push] at hb
   split at hb
   · cases hb
-    rfl
+    exact ⟨rfl, rfl⟩
   · exact h.tame i blk hi hb
 
 theorem ArgLocals.fresh {m M : Mem} {fr : List Slot} (h : ArgLocals m fr M) {n : Nat} (hn : fr.length = n) :
@@ -128,8 +128,8 @@ theorem ArgLocals.fresh {m M : Mem} {fr : List Slot} (h : ArgLocals m fr M) {n :
     · rename_i he
       subst he
       obtain ⟨b, hb', rfl⟩ := Option.map_eq_some_iff.mp hb
-      have := congrArg Block.dtor (hf b hb')
-      exact this.trans (hW.tame _ b hi hb')
+      exact ⟨(congrArg Block.dtor (hf b hb')).trans (hW.tame _ b hi hb').1,
+        (congrArg Block.kind (hf b hb')).trans (hW.tame _ b hi hb').2⟩
     · exact hW.tame i blk hi hb
 
 section
@@ -227,7 +227,17 @@ theorem Created.pop (hF : OnlyLocals m n M) (hj : j < n) (hG : ∀ g ∈ G, g < 
     | none => exact ⟨h4.1, hoth _ h4.2⟩
     | some v =>
       obtain ⟨d, K', N, k1, k2, k3, k4, k5, k6⟩ := h4
-      have hm := moved_killAll (m := M') (L := L) (A := L) (A' := []) (fun _ h => h) (by simp) (fun _ h _ => h) Nowhere
+      have hm := moved_killAll (m := M') (L := L) (A := L) (A' := []) (fun _ h => h) (by simp) (fun _ h _ => h)
+        (fun i hi hlt _ => ?_) Nowhere
+      swap
+      · have hb := Array.getElem?_eq_getElem hlt
+        rw [h1 i (by have := (hL i).1 hi; omega), wr_getElem?] at hb
+        have := (hL i).1 hi
+        split at hb
+        · obtain ⟨b, hb', he⟩ := Option.map_eq_some_iff.mp hb
+          rw [← he]
+          exact (hF.tame i b this.1 hb').2
+        · exact (hF.tame i _ this.1 hb).2
       have hKL : ∀ i, K' i → i ∉ L := fun i hi h => by
         have := (hL i).1 h
         rcases k3 i hi with h' | h'
@@ -270,7 +280,8 @@ theorem OnlyLocals.moved (h : OnlyLocals m n M) : ∃ A', Moved m M [] A' Nowher
   have hsz := h.still.size
   refine ⟨(List.range M.blocks.size).filter (m.blocks.size ≤ ·), by omega,
     fun i hi _ => ⟨_, (h.still.old i hi).trans (Array.getElem?_eq_getElem hi), rfl, rfl, fun _ _ => rfl⟩,
-    fun i hi => ?_, fun i hi _ => (nomatch hi), fun i hi hs hn => ?_, fun i hi hl => ?_⟩
+    fun i hi => ?_, fun i hi _ => (nomatch hi), fun i hi hs hn => ?_, fun i hi hl => ?_,
+    fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
   · exact .inr (by simpa using (List.mem_filter.mp hi).2)
   · exact (hn (List.mem_filter.mpr ⟨List.mem_range.mpr hi, by simpa using hs⟩)).elim
   · by_cases hm : i < m.blocks.size
@@ -279,9 +290,12 @@ theorem OnlyLocals.moved (h : OnlyLocals m n M) : ∃ A', Moved m M [] A' Nowher
       have he := Option.some.inj this
       rw [he] at hl ⊢
       exact .inl ⟨hm, hl, rfl, rfl, rfl⟩
-    · refine .inr ⟨by omega, h.tame i _ (by omega) (Array.getElem?_eq_getElem hi), fun q hq => ?_⟩
+    · refine .inr ⟨by omega, (h.tame i _ (by omega) (Array.getElem?_eq_getElem hi)).1, fun q hq => ?_⟩
       rw [h.bare i _ (by omega) (Array.getElem?_eq_getElem hi)] at hq
       cases hq
+  · have := h.still.old q hq
+    rw [Array.getElem?_eq_getElem hq', Array.getElem?_eq_getElem hq] at this
+    rw [Option.some.inj this, hl] at hd; cases hd
 
 end
 

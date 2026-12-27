@@ -53,7 +53,8 @@ theorem _root_.Equiv.Host.WorldGrown.same (h : Host.WorldGrown m M) {i : Nat} (h
 theorem moved_grown (h : Host.WorldGrown m M) (A : List Nat) (W : Nat → Nat → Prop) : ∃ A', Moved m M A A' W := by
   obtain ⟨h1, h2, h3⟩ := h
   refine ⟨A ++ (List.range M.blocks.size).filter (m.blocks.size ≤ ·), h1, fun i hi _ => ⟨_, h2 i hi, rfl, rfl, fun _ _ => rfl⟩,
-    fun i hi => ?_, fun i hi hn => (hn (List.mem_append_left _ hi)).elim, fun i hi hs hn => ?_, fun i hi hl => ?_⟩
+    fun i hi => ?_, fun i hi hn => (hn (List.mem_append_left _ hi)).elim, fun i hi hs hn => ?_, fun i hi hl => ?_,
+    fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
   · refine (List.mem_append.mp hi).imp id fun h => ?_
     simpa using (List.mem_filter.mp h).2
   · exact (hn (List.mem_append_right _ (List.mem_filter.mpr ⟨List.mem_range.mpr hi, by simpa using hs⟩))).elim
@@ -65,6 +66,9 @@ theorem moved_grown (h : Host.WorldGrown m M) (A : List Nat) (W : Nat → Nat �
       exact .inl ⟨hm, hl, rfl, rfl, rfl⟩
     · obtain ⟨⟨-, -, k1⟩, k2⟩ := h3 i _ (by omega) (Array.getElem?_eq_getElem hi) hl
       exact .inr ⟨by omega, k1, fun q hq => by rw [k2] at hq; cases hq⟩
+  · have := h2 q hq
+    rw [Array.getElem?_eq_getElem hq'] at this
+    rw [Option.some.inj this, hl] at hd; cases hd
 
 /-- Writing NULL where NULL is. -/
 theorem wr_again {i : Nat} (h : Host.WorldGrown (wr m rb ro (CVal.encode Ptr.null)) M) (p : Ptr) (hi : i < m.blocks.size) :

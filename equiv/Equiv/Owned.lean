@@ -42,7 +42,8 @@ of another block but those of `W`:
 * `fresh`: a block the call made that is not one of `A'` is dead;
 * `tall`: a live block of `m'` was one in `m`, of the same kind and with the
   same talloc parent and destructor, or the call made it, with no
-  destructor, and with no parent, or under a block of `A` or one it made. -/
+  destructor, and with no parent, or under a block of `A` or one it made;
+* `kin`: a talloc allocation that died took its children with it. -/
 structure Moved (m m' : Mem) (A A' : List Nat) (W : Nat → Nat → Prop) : Prop where
   size : m.blocks.size ≤ m'.blocks.size
   old : ∀ i (h : i < m.blocks.size), i ∉ A → ∃ blk', m'.blocks[i]? = some blk' ∧
@@ -57,6 +58,9 @@ structure Moved (m m' : Mem) (A A' : List Nat) (W : Nat → Nat → Prop) : Prop
       m'.blocks[i].parent = m.blocks[i].parent ∧ m'.blocks[i].dtor = m.blocks[i].dtor) ∨
     (m.blocks.size ≤ i ∧ m'.blocks[i].dtor = none ∧ ∀ q, m'.blocks[i].parent = some q → q < m'.blocks.size ∧
       (q ∈ A ∨ m.blocks.size ≤ q))
+  kin : ∀ i q (h : i < m.blocks.size) (hq : q < m.blocks.size), m.blocks[i].parent = some q →
+    m.blocks[i].kind = .talloc → m.blocks[q].live = true → m.blocks[q].kind = .talloc →
+    ∀ (h' : i < m'.blocks.size) (hq' : q < m'.blocks.size), m'.blocks[q].live = false → m'.blocks[i].live = false
 
 variable {m m1 m' : Mem} {A A1 A' B B' : List Nat} {W W' : Nat → Nat → Prop}
 
@@ -67,6 +71,7 @@ theorem Moved.refl (m : Mem) (A : List Nat) (W : Nat → Nat → Prop) : Moved m
   lost i h h' := absurd h h'
   fresh i h h' := absurd h (by omega)
   tall i h hl := .inl ⟨h, hl, rfl, rfl, rfl⟩
+  kin i q h hq _ _ hl _ h' hq' hd := absurd hl (by simp [hd])
 
 theorem Moved.trans (h : Moved m m1 A A1 W) (h' : Moved m1 m' A1 A' W) : Moved m m' A A' W where
   size := Nat.le_trans h.size h'.size
@@ -117,6 +122,27 @@ theorem Moved.trans (h : Moved m m1 A A1 W) (h' : Moved m1 m' A1 A' W) : Moved m
       rcases h4 with h4 | h4
       · exact h.own q h4
       · exact .inr (Nat.le_trans h.size h4)
+  kin i q hi hq hp hki hl hk hi' hq' hd := by
+    have hi1 := Nat.lt_of_lt_of_le hi h.size
+    have hq1 := Nat.lt_of_lt_of_le hq h.size
+    by_contra hc
+    have hc : m'.blocks[i].live = true := by simpa using hc
+    rcases h'.tall i hi' hc with ⟨_, g2, _, g4, _⟩ | ⟨g1, _⟩
+    swap
+    · omega
+    rcases h.tall i hi1 g2 with ⟨_, k2, k3, k4, _⟩ | ⟨k1, _⟩
+    swap
+    · omega
+    by_cases hq2 : m1.blocks[q].live = true
+    · rcases h.tall q hq1 hq2 with ⟨_, _, j3, _⟩ | ⟨j1, _⟩
+      swap
+      · omega
+      have := h'.kin i q hi1 hq1 (k4.trans hp) (k3.trans hki) hq2 (j3.trans hk) hi' hq' hd
+      rw [hc] at this
+      cases this
+    · have := h.kin i q hi hq hp hki hl hk hi1 hq1 (by simpa using hq2)
+      rw [g2] at this
+      cases this
 
 /-- The same call seen by a caller that owns more, or whose own blocks hold
 the bytes of `W`. -/
@@ -137,6 +163,15 @@ theorem Moved.widen (h : Moved m m' A A' W) (hA : ∀ i ∈ A, i ∈ B) (hA' : �
     rcases h.tall i hi hv with h1 | ⟨h1, h3, h2⟩
     · exact .inl h1
     · exact .inr ⟨h1, h3, fun q hq => (h2 q hq).imp id fun h4 => h4.imp (hA q) id⟩
+  kin := h.kin
+
+/-- An object of a function is one until it dies. -/
+theorem Moved.stack (h : Moved m m' A A' W) {i : Nat} (hi : i < m.blocks.size)
+    (hk : m.blocks[i].live = true → m.blocks[i].kind = .stack) (hi' : i < m'.blocks.size)
+    (hl : m'.blocks[i].live = true) : m'.blocks[i].kind = .stack := by
+  rcases h.tall i hi' hl with ⟨_, g2, g3, _⟩ | ⟨g1, _⟩
+  · exact g3.trans (hk g2)
+  · omega
 
 theorem Moved.lt (h : Moved m m' A A' W) {i : Nat} (hi : i < m.blocks.size) : i < m'.blocks.size :=
   Nat.lt_of_lt_of_le hi h.size
@@ -175,7 +210,13 @@ theorem moved_unchangedIn {b : Nat} {o : Int} {n : Nat} (h : UnchangedIn m m' [(
       · left; push_cast; omega
     · exact .inl hib
   refine ⟨h.1, fun i hi _ => hold i hi, fun i hi => .inl hi, fun i hi hn => absurd hi hn,
-    fun i hi hs _ => h.2.2 i hi hs, fun i hi hl => ?_⟩
+    fun i hi hs _ => h.2.2 i hi hs, fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
+  swap
+  · obtain ⟨blk', h1, h2, -⟩ := hold q hq
+    rw [Array.getElem?_eq_getElem hq'] at h1
+    have := (block_meta h2).1
+    rw [← Option.some.inj h1, hd, hl] at this
+    cases this
   by_cases hlt : i < m.blocks.size
   · obtain ⟨blk', h1, h2, -⟩ := hold i hlt
     have he : m'.blocks[i] = blk' := by
@@ -189,7 +230,12 @@ theorem moved_unchanged (h : Unchanged m m') (A : List Nat) (W : Nat → Nat →
     Moved m m' A A W := by
   refine ⟨h.1, fun i hi _ => ⟨m.blocks[i], h.2.1 i hi, rfl, rfl, fun _ _ => rfl⟩,
     fun i hi => .inl hi, fun i hi hn => absurd hi hn, fun i hi hs _ => h.2.2 i hi hs,
-    fun i hi hl => ?_⟩
+    fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
+  swap
+  · have h1 := h.2.1 q hq
+    rw [Array.getElem?_eq_getElem hq'] at h1
+    rw [Option.some.inj h1, hl] at hd
+    cases hd
   by_cases hlt : i < m.blocks.size
   · have h1 := h.2.1 i hlt
     rw [Array.getElem?_eq_getElem hi] at h1
@@ -210,12 +256,15 @@ theorem moved_wr {b : Nat} (hb : b ∈ A) (o : Int) (bs : Array MByte) (W : Nat 
     · simp only [Option.map_some, Option.some.injEq] at h1; rw [h1]
     · rw [Option.some.inj h1]
   refine ⟨by rw [wr_size], fun i hi hn => ?_, fun i hi => .inl hi, fun i hi hn => absurd hi hn,
-    fun i hi hs => absurd hi (by rw [wr_size]; omega), fun i hi hl => ?_⟩
+    fun i hi hs => absurd hi (by rw [wr_size]; omega), fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
   · refine ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩
     rw [wr_getElem?, if_neg (by rintro ⟨-, rfl⟩; exact hn hb), Array.getElem?_eq_getElem hi]
   · have hi' : i < m.blocks.size := by rwa [wr_size] at hi
     have hm := block_meta (hget i hi' hi)
     exact .inl ⟨hi', hm.1 ▸ hl, hm.2.1, hm.2.2.1, hm.2.2.2⟩
+  · have := (block_meta (hget q hq hq')).1
+    rw [hd, hl] at this
+    cases this
 
 /-- A write of `bs` inside the bytes `W`. -/
 theorem moved_wr_at {b : Nat} (A : List Nat) (o : Int) (bs : Array MByte) {W : Nat → Nat → Prop}
@@ -225,7 +274,7 @@ theorem moved_wr_at {b : Nat} (A : List Nat) (o : Int) (bs : Array MByte) {W : N
   · have : wr m b o bs = m := by simp [wr, h0]
     rw [this]; exact Moved.refl _ _ _
   refine ⟨by rw [wr_size], fun i hi hn => ?_, fun i hi => .inl hi, fun i hi hn => absurd hi hn,
-    fun i hi hs => absurd hi (by rw [wr_size]; omega), ?_⟩
+    fun i hi hs => absurd hi (by rw [wr_size]; omega), ?_, (moved_wr (m := m) (A := [b]) (by simp) o bs W).kin⟩
   · rw [wr_getElem?, Array.getElem?_eq_getElem hi]
     split
     · rename_i h

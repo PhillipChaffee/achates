@@ -20,7 +20,8 @@ theorem moved_push_stack {m : Mem} (A : List Nat) {x : Block} (hx : x.parent = n
     (W : Nat → Nat → Prop) :
     Moved m { m with blocks := m.blocks.push x } A (m.blocks.size :: A) W := by
   refine ⟨by simp, fun i hi _ => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
-    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_⟩
+    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl => ?_,
+    fun i q _ hq _ _ hl _ _ hq' hd => absurd hl (by simpa [Array.getElem_push, hq] using hd)⟩
   · rw [push_get_lt m x hi, Array.getElem?_eq_getElem hi]
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inr (Nat.le_refl _)
@@ -35,7 +36,8 @@ theorem moved_push_stack {m : Mem} (A : List Nat) {x : Block} (hx : x.parent = n
       exact .inr ⟨by omega, hd, fun q hq => by rw [hx] at hq; cases hq⟩
 
 theorem moved_killAll {m : Mem} {L A A' : List Nat} (hL : ∀ i ∈ L, i ∈ A)
-    (hA' : ∀ i ∈ A', i ∈ A ∧ i ∉ L) (hA : ∀ i ∈ A, i ∉ A' → i ∈ L) (W : Nat → Nat → Prop) :
+    (hA' : ∀ i ∈ A', i ∈ A ∧ i ∉ L) (hA : ∀ i ∈ A, i ∉ A' → i ∈ L)
+    (hk : ∀ i ∈ L, ∀ h : i < m.blocks.size, m.blocks[i].live = true → m.blocks[i].kind = .stack) (W : Nat → Nat → Prop) :
     Moved m (killAll m L) A A' W := by
   have hs := killAll_size m L
   have hget : ∀ i (h : i < (killAll m L).blocks.size), (killAll m L).blocks[i]? =
@@ -53,12 +55,15 @@ theorem moved_killAll {m : Mem} {L A A' : List Nat} (hL : ∀ i ∈ L, i ∈ A)
     exact Option.some.inj h1
   refine ⟨Nat.le_of_eq hs.symm, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩,
     fun i hi => .inl (hA' i hi).1, fun i hi hn h => hin i h (hA i hi hn),
-    fun i h h_ge => absurd h (by omega), fun i h hl => ?_⟩
+    fun i h h_ge => absurd h (by omega), fun i h hl => ?_, fun i q hi hq _ _ hl hkq _ hq' hd => ?_⟩
   · rw [hget i (by omega), ite_eq_right (fun h => hn (hL i h)), Array.getElem?_eq_getElem hi]
   · by_cases hi : i ∈ L
     · rw [hin i h hi] at hl; cases hl
     · rw [hout i h hi] at hl ⊢
       exact .inl ⟨hs ▸ h, hl, rfl, rfl, rfl⟩
+  · by_cases hqL : q ∈ L
+    · rw [hk q hqL hq hl] at hkq; cases hkq
+    · rw [hout q hq' hqL, hl] at hd; cases hd
 
 namespace StreamGen
 open rmpv_stream
@@ -74,9 +79,10 @@ structure Locals (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Na
   kept : KeptIn init K M
   moved : Moved m0 M N0 (L ++ N0) Nowhere
   apart : ∀ i ∈ L, i ∉ N0 ∧ ¬ K i ∧ i < M.blocks.size
+  stack : ∀ i ∈ L, ∀ h : i < M.blocks.size, M.blocks[i].live = true → M.blocks[i].kind = .stack
 
 theorem Locals.none (h : Tree wd K d m0 s v N0) (hk : KeptIn init K m0) :
-    Locals init wd K d m0 s v N0 [] m0 := ⟨h, hk, Moved.refl _ _ _, by simp⟩
+    Locals init wd K d m0 s v N0 [] m0 := ⟨h, hk, Moved.refl _ _ _, by simp, by simp⟩
 
 /-- `Tree` where a call left the stream's blocks alone. -/
 theorem Tree.moved {m' : Mem} {A A' : List Nat} {W : Nat → Nat → Prop} (h : Tree wd K d m s v N0)
@@ -97,7 +103,7 @@ theorem Locals.push (h : Locals init wd K d m0 s v N0 L M) {sz al : Nat} (hsz : 
   have hK : ¬ K M.blocks.size := fun hc => absurd (h.kept.1 _ hc) (by omega)
   have hL : M.blocks.size ∉ L := fun hc => absurd (h.apart _ hc).2.2 (by omega)
   refine ⟨_, _, s_alloca sz al M hsz, ⟨h.tree.moved hx hoff (fun i _ => ⟨by simp, fun _ h => h⟩),
-      h.kept.moved hx (by simp) (fun _ _ h => h.elim), ?_, fun i hi => ?_⟩, ⟨_, _, rfl, ?_⟩, ?_, hL, hx⟩
+      h.kept.moved hx (by simp) (fun _ _ h => h.elim), ?_, fun i hi => ?_, fun i hi => ?_⟩, ⟨_, _, rfl, ?_⟩, ?_, hL, hx⟩
   · refine h.moved.trans (hx.widen (by simp) (by simp) (fun i hi => ?_) (fun i hi hn => ?_) (fun _ _ h => h.elim))
     · simp only [List.mem_append, List.mem_singleton] at hi ⊢; tauto
     · simp only [List.mem_append, List.mem_singleton] at hi hn; tauto
@@ -106,6 +112,13 @@ theorem Locals.push (h : Locals init wd K d m0 s v N0 L M) {sz al : Nat} (hsz : 
     · simp only [List.mem_singleton] at hi
       subst hi
       exact ⟨hN, hK, by simp⟩
+  · rcases List.mem_append.mp hi with hi | hi
+    · have hlt := (h.apart i hi).2.2
+      exact hx.stack hlt (h.stack i hi hlt)
+    · simp only [List.mem_singleton] at hi
+      subst hi
+      intro _ _
+      simp
   · unfold AccessOk
     rw [push_get_new]
     refine ⟨rfl, Int.le_refl _, by simp, fun _ => rfl, ?_⟩
@@ -129,11 +142,13 @@ theorem Locals.pop {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body :
     rcases hm.own i hi with h1 | h1
     · exact (h.apart i hl).1 h1
     · exact absurd (h.apart i hl).2.2 (by omega)
+  have hk : ∀ i ∈ L, ∀ h : i < m'.blocks.size, m'.blocks[i].live = true → m'.blocks[i].kind = .stack := fun i hi =>
+    hm.stack (h.apart i hi).2.2 (h.stack i hi (h.apart i hi).2.2)
   have hx : Moved m' (killAll m' L) (L ++ N') N' Nowhere :=
     moved_killAll (by simp +contextual) (fun i hi => ⟨by simp [hi], hN' i hi⟩)
-      (fun i hi hn => (List.mem_append.mp hi).resolve_right hn) _
+      (fun i hi hn => (List.mem_append.mp hi).resolve_right hn) hk _
   have hx' : Moved m' (killAll m' L) L [] Nowhere :=
-    moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
+    moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) hk _
   have hkept : KeptIn init K m' := h.kept.moved hm (fun i hi => (h.tree.apart i hi).2)
     (fun i j hi => (h.apart i hi).2.1)
   refine Sim.leaf ⟨y, hy, hq, N', hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
@@ -161,7 +176,8 @@ theorem Locals.undefine (h : Locals init wd K d m0 s v N0 L M) {nb n al : Nat} (
   have hx' : Moved M (wr M nb 0 (Array.replicate n MByte.undef)) (L ++ N0) (L ++ N0) Nowhere :=
     moved_wr (List.mem_append_left _ hb) _ _ _
   refine ⟨_, ?_, ⟨h.tree.moved hx (h.kept.off (by simp) fun i j hs => ?_) fun i hi => ⟨by simp, fun j hs => ?_⟩,
-    h.kept.moved hx (by simp) fun i j hs => ?_, h.moved.trans hx', fun i hi => ?_⟩, hx⟩
+    h.kept.moved hx (by simp) fun i j hs => ?_, h.moved.trans hx', fun i hi => ?_,
+    fun i hi => hx.stack (h.apart i hi).2.2 (h.stack i hi (h.apart i hi).2.2)⟩, hx⟩
   · unfold Mem.undefine Mem.fill
     rw [run_storeBytes_if, if_pos hok]
   · exact hs.1 ▸ (h.apart nb hb).2.1

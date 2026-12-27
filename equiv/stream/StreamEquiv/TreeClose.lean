@@ -36,6 +36,38 @@ theorem Root.tal (h : Root m i) : Tal m i := by
   obtain ⟨blk, h1, h2, h3, -⟩ := h
   exact ⟨blk, h1, h2, h3⟩
 
+/-- What lived in the trees of the blocks a call was handed, and lives after
+it, is in the trees of those it left. -/
+theorem _root_.Equiv.Moved.follow {m m' : Mem} {N N' : List Nat} (hm : Moved m m' N N' Nowhere) (hN : ∀ r ∈ N, Tal m r)
+    {r i : Nat} (hr : r ∈ N) (h : InTree m r i) (hi : i < m'.blocks.size) (hl : m'.blocks[i].live = true) :
+    ∃ r' ∈ N', InTree m' r' i := by
+  have key : ∀ i, InTree m r i → Tal m i ∧ ∀ hi : i < m'.blocks.size, m'.blocks[i].live = true → ∃ r' ∈ N', InTree m' r' i := by
+    intro i h
+    have hin : i ∈ N → ∀ hi : i < m'.blocks.size, m'.blocks[i].live = true → ∃ r' ∈ N', InTree m' r' i := fun hiN hi hl => by
+      by_cases hc : i ∈ N'
+      · exact ⟨i, hc, .root⟩
+      · rw [hm.lost i hiN hc hi] at hl; cases hl
+    induction h with
+    | root => exact ⟨hN r hr, hin hr⟩
+    | @child i j blk hb hl hk hp h ih =>
+      refine ⟨⟨blk, hb, hl, hk⟩, fun hi' hl' => ?_⟩
+      by_cases hiN : i ∈ N
+      · exact hin hiN hi' hl'
+      · obtain ⟨⟨bj, k1, k2, k3⟩, ih⟩ := ih fun hc hi hl => by
+          by_cases hc' : j ∈ N'
+          · exact ⟨j, hc', .root⟩
+          · rw [hm.lost j hc hc' hi] at hl; cases hl
+        obtain ⟨hi0, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+        obtain ⟨hj0, rfl⟩ := Array.getElem?_eq_some_iff.mp k1
+        have hj' := hm.lt hj0
+        have hjl : m'.blocks[j].live = true := by
+          by_contra hc
+          rw [hm.kin i j hi0 hj0 hp hk k2 k3 hi' hj' (by simpa using hc)] at hl'
+          cases hl'
+        obtain ⟨r', h1, h2⟩ := ih hj' hjl
+        exact ⟨r', h1, .child ((hm.same hi0 hiN fun _ h => h).trans hb) hl hk hp h2⟩
+  exact (key i h).2 hi hl
+
 theorem InTree.tal (h : InTree m r i) (hr : Root m r) : Tal m i := by
   cases h with
   | root => exact hr.tal

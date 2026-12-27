@@ -531,21 +531,25 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
     rcases hm.own i hi with h1 | h1
     · exact (h.apart i hl).1 h1
     · exact absurd (h.apart i hl).2.2 (by omega)
+  have hk : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → ∀ i ∈ L, ∀ h : i < m'.blocks.size,
+      m'.blocks[i].live = true → m'.blocks[i].kind = .stack := fun hm i hi =>
+    hm.stack (h.apart i hi).2.2 (h.stack i hi (h.apart i hi).2.2)
   have pop : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → Moved m0 (killAll m' L) N0 N' Nowhere := by
     intro m' N' hm
     have hN' := hN hm
     have hx : Moved m' (killAll m' L) (L ++ N') N' Nowhere :=
       moved_killAll (by simp +contextual) (fun i hi => ⟨by simp [hi], hN' i hi⟩)
-        (fun i hi hn => (List.mem_append.mp hi).resolve_right hn) _
+        (fun i hi hn => (List.mem_append.mp hi).resolve_right hn) (hk hm) _
     refine h.moved.trans (Moved.trans (hm.widen (by simp +contextual) (by simp +contextual) (fun i hi => ?_)
       (fun i hi hn => ?_) (fun i j hi => .inl (by simp only [List.mem_append]; exact .inl hi))) hx)
     · simp only [List.mem_append] at hi ⊢; tauto
     · simp only [List.mem_append, not_or] at hi hn; tauto
-  have tree : ∀ {m' : Mem} {N'} {v'}, KeptIn init K m' → (∀ i ∈ N', i ∉ L) → Tree wd K d m' s v' N' →
+  have tree : ∀ {m' : Mem} {N'} {v'}, (∀ i ∈ L, ∀ h : i < m'.blocks.size, m'.blocks[i].live = true → m'.blocks[i].kind = .stack) →
+      KeptIn init K m' → (∀ i ∈ N', i ∉ L) → Tree wd K d m' s v' N' →
       Tree wd K d (killAll m' L) s v' N' := by
-    intro m' N' v' hkept hN' hT
+    intro m' N' v' hks hkept hN' hT
     have hx' : Moved m' (killAll m' L) L [] Nowhere :=
-      moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
+      moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) hks _
     exact hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
       (fun i hi => ⟨hN' i hi, fun _ h => h⟩)
   have kept : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → KeptIn init K m' := fun hm =>
@@ -558,17 +562,26 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
     rw [he] at hq
     change Handed wd K d m0 s N0 Nowhere ctx x (o y) _ (f y)
     obtain ⟨h1, N', h2, h3⟩ := hq
-    rw [he]; exact ⟨h1, N', tree (kept h3) (hN h3) h2, pop h3⟩
+    rw [he]; exact ⟨h1, N', tree (hk h3) (kept h3) (hN h3) h2, pop h3⟩
   | some t =>
     rw [he] at hq
     obtain ⟨nb, h1, h2, h3, h4, h5, N', h6, h7, h8⟩ := hq
     have hnL : nb ∉ L := fun hc => absurd (h.apart nb hc).2.2 (by omega)
+    have hk8 : ∀ i ∈ L, ∀ h : i < m'.blocks.size, m'.blocks[i].live = true → m'.blocks[i].kind = .stack := by
+      intro i hi hlt hl
+      have he : (without m' nb).blocks[i]'(by rw [without_size]; exact hlt) = m'.blocks[i] := by
+        have := without_get m' nb i
+        rw [if_neg (fun hc => hnL (by cases hc; exact hi)), Array.getElem?_eq_getElem hlt, Array.getElem?_eq_getElem (by rw [without_size]; exact hlt)] at this
+        exact Option.some.inj this
+      have := hk h8 i hi (by rw [without_size]; exact hlt)
+      rw [he] at this
+      exact this hl
     have hx : Moved m' (killAll m' L) L [] Nowhere :=
-      moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
+      moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) hk8 _
     change Handed wd K d m0 s N0 Nowhere ctx x (o y) _ (f y)
     rw [he]
     refine ⟨nb, h1, Nat.le_trans h.moved.size h2, h3.moved hx hnL, h4.moved hx,
-      hx.region hnL (fun _ h => h) h5, N', tree ?_ (hN h8) h6, h7, ?_⟩
+      hx.region hnL (fun _ h => h) h5, N', tree hk8 ?_ (hN h8) h6, h7, ?_⟩
     · obtain ⟨g1, m0, g2, g3, g4⟩ := kept h8
       rw [without_size] at g1
       refine ⟨g1, m0, g2, ⟨by simpa [without_size] using g3.1, fun i hi => ?_⟩, g4⟩

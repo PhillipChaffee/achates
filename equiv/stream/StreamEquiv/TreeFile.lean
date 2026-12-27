@@ -17,7 +17,7 @@ theorem Sim.scope {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Pr
     {sz al : Nat} (hsz : sz < Mem.allocLimit) {body : Nat → Ptr → Achates.M α}
     (hb : ∀ nb M, m.blocks.size ≤ nb → nb < M.blocks.size → Moved m M [] [nb] Nowhere →
       Host.Writable M (.obj nb 0) sz al →
-      Sim (fun x m' y => ∀ m'', Moved m' m'' [nb] [] Nowhere → R x m'' y) (fun fu => body fu (.obj nb 0)) M g) :
+      Sim (fun x m' y => ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) → R x m'' y) (fun fu => body fu (.obj nb 0)) M g) :
     Sim R (fun fu => Mem.alloca sz al >>= fun p => body fu p >>= fun x =>
       Mem.popFrame [p] >>= fun _ => pure x) m g := by
   refine Sim.step (s_alloca sz al m hsz) ?_
@@ -33,7 +33,9 @@ theorem Sim.scope {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Pr
   refine Sim.cut (hb m.blocks.size _ (Nat.le_refl _) (by simp) (moved_push_stack [] (by simp) (by simp) Nowhere) hw) ?_
   intro x m' h
   have h1 := run_popFrame_map m' [m.blocks.size]
-  refine Sim.step h1 (Sim.leaf (h _ (moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _)))
+  refine Sim.step h1 (Sim.leaf (h _ (fun A A' W hm => moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) (fun i hi => by
+    obtain rfl := List.mem_singleton.mp hi
+    exact hm.stack (by simp) (by simp)) _)))
 
 /-- What two branches both go on with, proved once for every state they may
 leave. The proof of the branches, which comes first, says what that is. -/
@@ -381,7 +383,7 @@ theorem stream_file_get_size_owned (H : Type) (inst : rmpv_stream.host.Host H) (
       Sim P0 (fun _ => pure x) M2 (.ok (y, h1, withPriv v (.File w))) := by
     intro x y hx
     subst hP
-    exact Sim.leaf fun m'' h2 => ⟨_, rfl, ⟨hx, rfl⟩, hS0.leave hnb hlt hm hS h2 fun _ _ h => h.elim⟩
+    exact Sim.leaf fun m'' h2 => ⟨_, rfl, ⟨hx, rfl⟩, hS0.leave hnb hlt hm hS (h2 _ _ _ hS.moved) fun _ _ h => h.elim⟩
   cases ok with
   | false =>
     rw [if_neg (by simpa using hr)]

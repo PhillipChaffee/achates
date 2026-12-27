@@ -30,7 +30,7 @@ theorem Heap.moved {m M : Mem} {b : Nat} {R : Rim} {E : List (Nat × Slot)} (h :
     rw [h.old i hi (by rw [ho]; exact List.not_mem_nil), Array.getElem?_eq_getElem hi]
   refine ⟨A ++ (List.range M.blocks.size).filter (m.blocks.size ≤ ·), fun i hi => List.mem_append_left _ hi,
     ⟨h.size, fun i hi _ => ⟨_, hsame i hi, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_, fun i hi hn => ?_,
-      fun i hi hge hn => ?_, fun i hi hl => ?_⟩⟩
+      fun i hi hge hn => ?_, fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩⟩
   · refine (List.mem_append.mp hi).imp_right fun h => ?_
     simpa using (List.mem_filter.mp h).2
   · exact absurd (List.mem_append_left _ hi) hn
@@ -55,6 +55,8 @@ theorem Heap.moved {m M : Mem} {b : Nat} {R : Rim} {E : List (Nat × Slot)} (h :
           cases hq'
           exact h.tree_new ho hp hj
       · exact absurd h1 (hf i)
+  · have := (Array.getElem?_eq_getElem hq').symm.trans (hsame q hq)
+    rw [Option.some.inj this, hl] at hd; cases hd
 
 namespace StreamGen
 open rmpv_stream

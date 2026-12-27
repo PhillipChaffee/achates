@@ -40,7 +40,8 @@ theorem moved_of_leaf {m M : Mem} {b nb k : Nat} {c c' : CStream} {x x' : List C
   have hsame : ∀ i, i < m.blocks.size → i ≠ b → M.blocks[i]? = m.blocks[i]? := fun i hi hib =>
     hW.old i hi fun h => hib (List.mem_singleton.mp h)
   obtain ⟨hl0, rfl⟩ := Array.getElem?_eq_some_iff.mp hb0
-  refine ⟨hW.size, fun i hi hA => ?_, ?_, ?_, fun i hi hge hA => ?_, fun i hi hl => ?_⟩
+  refine ⟨hW.size, fun i hi hA => ?_, ?_, ?_, fun i hi hge hA => ?_, fun i hi hl => ?_,
+    fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
   · rw [hsame i hi (by simpa using hA)]
     exact ⟨_, Array.getElem?_eq_getElem hi, rfl, rfl, fun _ _ => rfl⟩
   · rintro i hi
@@ -68,6 +69,12 @@ theorem moved_of_leaf {m M : Mem} {b nb k : Nat} {c c' : CStream} {x x' : List C
       rw [h2.2.2.2.2.2.2.1] at hq
       cases hq
       exact ⟨by have := hW.size; omega, .inl (by simp)⟩
+  · by_cases hqb : q = b
+    · subst hqb
+      obtain ⟨hi1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb1
+      rw [h1.1] at hd; cases hd
+    · have := (Array.getElem?_eq_getElem hq').symm.trans ((hsame q hq hqb).trans (Array.getElem?_eq_getElem hq))
+      rw [Option.some.inj this, hl] at hd; cases hd
 
 theorem massert_yes {p : Prop} [Decidable p] (h : p) : Aeneas.Std.massert p = .ok () := by
   simp [Aeneas.Std.massert, h]

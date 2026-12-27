@@ -119,12 +119,6 @@ open rmpv_stream
 
 /-! ## What the caller gets -/
 
-/-- A block a function left that is nothing of its caller's: the world's own,
-or one whose parent is as new as it. -/
-def LooseNew (m : Mem) (blk : Block) : Prop :=
-  (WorldBlock blk ∧ blk.parent = none) ∨ ∃ q, blk.parent = some q ∧ m.blocks.size ≤ q
-
-
 /-- The value of the `struct bstr`. -/
 def BytesAre (a : Agg) (o : Option (Nat × List Aeneas.Std.U8)) : Prop :=
   match o with
@@ -133,17 +127,18 @@ def BytesAre (a : Agg) (o : Option (Nat × List Aeneas.Std.U8)) : Prop :=
 
 /-- What a function called at `m` that reads a file returns: the bytes of the
 port's vector and a NUL in one new allocation under `ctx`, or `{NULL, 0}`. No
-byte of the caller's is changed, and nothing else that is new is under a block
-of the caller's. -/
+byte of the caller's is changed, and all else that is new and lives is the
+world's own. -/
 def FileGot (m : Mem) (ctx : Ptr) (a : Agg) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (m' : Mem) : Prop :=
   (∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) ∧ m.blocks.size ≤ m'.blocks.size ∧ ParentsIn m' ∧
     match o with
     | none => (a.bytes.size = 16 ∧ Agg.get Ptr a 0 = .ok .null ∧ Agg.get U64 a 8 = .ok (UInt.ofNat 64 0)) ∧
-        ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true → LooseNew m blk
+        ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true → WorldBlock blk ∧ blk.parent = none
     | some t => ∃ nb, (a.bytes.size = 16 ∧ Agg.get Ptr a 0 = .ok (.obj nb 0) ∧
           Agg.get U64 a 8 = .ok (UInt.ofNat 64 t.val.length)) ∧ m.blocks.size ≤ nb ∧
         Alloced m' ctx nb (t.val.length + 1) ∧ Region m' (.obj nb 0) (t.val ++ [0#u8]) ∧
-        ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true → i = nb ∨ LooseNew m blk
+        ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
+          i = nb ∨ WorldBlock blk ∧ blk.parent = none
 
 /-! ## The memory of the function -/
 
@@ -158,7 +153,7 @@ structure Over (m : Mem) (n : Nat) (ctx : Ptr) (o : Option (Nat × List Aeneas.S
     Region M (.obj nb 0) (t ++ [0#u8])
   own : ∀ i ∈ N, m.blocks.size + n ≤ i
   rest : ∀ (i : Nat) (blk : Block), m.blocks.size + n ≤ i → M.blocks[i]? = some blk → blk.live = true →
-    i ∈ N ∨ (∃ t, o = some (i, t)) ∨ LooseNew m blk
+    (∃ r ∈ N, InTree M r i) ∨ (∃ t, o = some (i, t)) ∨ (WorldBlock blk ∧ blk.parent = none)
 
 section
 variable {init : Achates.M Unit} {wd : World} {K K' : Nat → Prop} {d n : Nat} {ctx : Ptr} {o : Option (Nat × List Aeneas.Std.U8)}
@@ -203,7 +198,9 @@ theorem Over.touch (h : Over m n ctx o N M) {j : Nat} (hj : j < n) {f : Block �
       obtain ⟨h4, rfl⟩ := Array.getElem?_eq_some_iff.mp h1
       exact g4 i h4 (h3 ▸ hl) (h2 ▸ hp)
   · rw [hget i (by omega)] at hb
-    exact h.rest i blk hi hb hl
+    refine (h.rest i blk hi hb hl).imp_left fun ⟨r, hr, ht⟩ => ⟨r, hr, inTree_keep ht fun i b hb hp => (hget i fun he => ?_).trans hb⟩
+    subst he
+    exact hp (h.bare _ b (by omega) (by omega) hb)
 
 /-- The stream the function has. -/
 structure MadeOver (init : Achates.M Unit) (wd : World) (K' : Nat → Prop) (d : Nat) (m : Mem) (n : Nat) (ctx : Ptr)
@@ -218,7 +215,7 @@ theorem MadeOver.touch (h : MadeOver init wd K' d m n ctx o p v N M) {j : Nat} (
     MadeOver init wd K' d m n ctx o p v N { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
   have hm : Moved M { M with blocks := M.blocks.modify (m.blocks.size + j) f } [m.blocks.size + j] [m.blocks.size + j] Nowhere := by
     refine ⟨by simp, fun i hi hn => ⟨M.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => .inl hi, fun i hi hn => (hn hi).elim,
-      fun i hi hs => by simp at hi; omega, fun i hi hl => ?_⟩
+      fun i hi hs => by simp at hi; omega, fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
     · rw [Array.getElem?_modify, if_neg (fun h => hn (by simp [h]))]; exact Array.getElem?_eq_getElem hi
     · have hi' : i < M.blocks.size := by simpa using hi
       refine .inl ⟨hi', ?_⟩
@@ -240,6 +237,14 @@ theorem MadeOver.touch (h : MadeOver init wd K' d m n ctx o p v N M) {j : Nat} (
           ((M.blocks.modify (m.blocks.size + j) f)[i]'hi).parent = _ ∧ ((M.blocks.modify (m.blocks.size + j) f)[i]'hi).dtor = _
         rw [he]
         exact ⟨hl, rfl, rfl, rfl⟩
+    · change ((M.blocks.modify (m.blocks.size + j) f)[q]'hq').live = false at hd
+      rw [Array.getElem_modify] at hd
+      split at hd
+      · rename_i he
+        subst he
+        rw [(meta_of (hf _ (Array.getElem?_eq_getElem hq))).1, hl] at hd
+        cases hd
+      · rw [hl] at hd; cases hd
   have hK : ∀ i ∈ [m.blocks.size + j], ¬ K' i := by
     intro i hi
     obtain rfl := List.mem_singleton.mp hi
@@ -286,8 +291,8 @@ theorem Made.over (hS : St (OnlyLocals m n) m.blocks.size fr M) (hn : fr.length 
   have hO0 : Over m n ctx none (List.range' (m.blocks.size + n) M'.blocks.size) M' :=
     ⟨by omega, fun i hi => (h1 i (by omega)).trans (hF.still.old i hi), h3,
       fun i blk k1 k2 hb => hF.bare i blk k1 ((h1 i (by omega)).symm.trans hb), fun _ _ h => (nomatch h),
-      fun i hi => (List.mem_range'_1.mp hi).1, fun i blk hi hb hl => .inl (List.mem_range'_1.mpr ⟨hi, by
-        have := (Array.getElem?_eq_some_iff.mp hb).1; omega⟩)⟩
+      fun i hi => (List.mem_range'_1.mp hi).1, fun i blk hi hb hl => .inl ⟨i, List.mem_range'_1.mpr ⟨hi, by
+        have := (Array.getElem?_eq_some_iff.mp hb).1; omega⟩, .root⟩⟩
   have hN : ∀ i ∈ N, m.blocks.size + n ≤ i := fun i hi => by have := (h8 i hi).resolve_right (by simp); omega
   have hO : Over m n ctx none N M' := by
     refine ⟨hO0.size, hO0.old, h3, hO0.bare, fun _ _ h => (nomatch h), hN, fun i blk hi hb hl => ?_⟩
@@ -295,14 +300,9 @@ theorem Made.over (hS : St (OnlyLocals m n) m.blocks.size fr M) (hn : fr.length 
     · rw [h1 i hM] at hb
       rw [hF.still.past i blk hi hb] at hl
       cases hl
-    · rcases h9 i blk (Nat.le_of_not_lt hM) hb hl with h | ⟨r, hr, ht⟩
-      · exact .inr (.inr (.inl h))
-      · cases ht with
-        | root => exact .inl hr
-        | child hb' _ _ hq ht =>
-          obtain rfl := Option.some.inj (hb'.symm.trans hb)
-          have := hO0.trees hp (hN r hr) ht
-          exact .inr (.inr (.inr ⟨_, hq, by omega⟩))
+    · rcases h9 i blk (Nat.le_of_not_lt hM) hb hl with h | h
+      · exact .inr (.inr h)
+      · exact .inl h
   refine ⟨d, K', N, fun i hi => (h6 i hi).imp_right (by omega), Over.frame hS (fun i k1 k2 => h1 i (by omega)) ⟨hO, h4, fun i k1 k2 hi => ?_, h7⟩
     fun M j f hj hf hW => hW.touch (hn ▸ hj) hf⟩
   rcases h6 i hi with h | h
@@ -311,7 +311,8 @@ theorem Made.over (hS : St (OnlyLocals m n) m.blocks.size fr M) (hn : fr.length 
 
 /-- A callee that has the stream left it as `v'`, with the blocks `N'`. `mq` is the memory without the allocation returned. -/
 theorem MadeOver.next (hS : St (MadeOver init wd K' d m n ctx none p v N) m.blocks.size fr M) (hn : fr.length = n) {mq : Mem}
-    (hs : mq.blocks.size = M'.blocks.size) (hq : ∀ i, (∀ t, o ≠ some (i, t)) → M'.blocks[i]? = mq.blocks[i]?) (hm : Moved M mq N N' Nowhere)
+    (hs : mq.blocks.size = M'.blocks.size) (hq : ∀ i, (∀ t, o ≠ some (i, t)) → M'.blocks[i]? = mq.blocks[i]?)
+    (hdead : ∀ i t, o = some (i, t) → ∀ b, mq.blocks[i]? = some b → b.live = true → False) (hm : Moved M mq N N' Nowhere)
     (hp : ParentsIn M') (hT : Tree wd K' d M' p v' N')
     (hgot : ∀ nb t, o = some (nb, t) → M.blocks.size ≤ nb ∧ nb ∉ N' ∧ Alloced M' ctx nb (t.length + 1) ∧ Region M' (.obj nb 0) (t ++ [0#u8])) :
     St (MadeOver init wd K' d m n ctx o p v' N') m.blocks.size fr M' := by
@@ -322,6 +323,13 @@ theorem MadeOver.next (hS : St (MadeOver init wd K' d m n ctx none p v N) m.bloc
   have hsame : ∀ i, i < M.blocks.size → i ∉ N → M'.blocks[i]? = M.blocks[i]? := fun i hi hn =>
     (hq i (hne i hi)).trans (hm.same hi hn fun _ h => h)
   have hms := hm.size
+  have hback : ∀ r i, InTree mq r i → InTree M' r i := fun r i ht => by
+    induction ht with
+    | root => exact .root
+    | @child i j b hb hl hk hp _ ih =>
+      refine .child ((hq i fun t he => ?_).trans hb) hl hk hp ih
+      obtain ⟨-, -, -, -⟩ := hgot i t he
+      exact hdead i t he b hb hl
   have hnN : ∀ i, i < m.blocks.size + n → i ∉ N := fun i hi hc => by have := hO.own i hc; omega
   refine Over.frame hS (fun i k1 k2 => hsame i (by omega) (hnN i (by omega))) ⟨⟨by omega, fun i hi => (hsame i (by omega) (hnN i (by omega))).trans (hO.old i hi),
     hp, fun i blk k1 k2 hb => hO.bare i blk k1 k2 ((hsame i (by omega) (hnN i k2)).symm.trans hb), fun nb t he => ?_, fun i hi => ?_,
@@ -334,15 +342,17 @@ theorem MadeOver.next (hS : St (MadeOver init wd K' d m n ctx none p v N) m.bloc
   · by_cases ho : ∃ t, o = some (i, t)
     · exact .inr (.inl ho)
     · by_cases hN' : i ∈ N'
-      · exact .inl hN'
-      · rw [hq i (fun t he => ho ⟨t, he⟩)] at hb
+      · exact .inl ⟨i, hN', .root⟩
+      · have hb0 := hb
+        rw [hq i (fun t he => ho ⟨t, he⟩)] at hb
         obtain ⟨hi', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
         by_cases hiM : i < M.blocks.size
         · by_cases hiN : i ∈ N
           · rw [hm.lost i hiN hN' hi'] at hl; cases hl
           · rw [hm.same hiM hiN fun _ h => h] at hb
-            rcases hO.rest i _ hi hb hl with h | ⟨_, h⟩ | h
-            · exact absurd h hiN
+            rcases hO.rest i _ hi hb hl with ⟨r, hr, ht⟩ | ⟨_, h⟩ | h
+            · obtain ⟨r', hr', ht'⟩ := hm.follow (hW.tree.node.tals) hr ht hi' hl
+              exact .inl ⟨r', hr', hback _ _ ht'⟩
             · cases h
             · exact .inr (.inr h)
         · rw [hm.fresh i hi' (Nat.le_of_not_lt hiM) hN'] at hl; cases hl
@@ -356,7 +366,7 @@ theorem MadeOver.quiet (hS : St (MadeOver init wd K' d m n ctx none p v N) m.blo
     St (MadeOver init wd K' d m n ctx none p v N) m.blocks.size fr M' := by
   have hm : ∀ A, Moved M M' A A Nowhere := fun A => moved_unchanged hu A _
   have hW := hS.world
-  exact MadeOver.next hS hn (o := none) (mq := M') rfl (fun _ _ => rfl) (hm N) (hW.over.parents.moved (hm []))
+  exact MadeOver.next hS hn (o := none) (mq := M') rfl (fun _ _ => rfl) (fun _ _ h => (nomatch h)) (hm N) (hW.over.parents.moved (hm []))
     (hW.tree.moved (hm []) (hW.kept.off (by simp) fun _ _ h => h.elim) fun i _ => ⟨by simp, fun _ h => h.elim⟩) fun _ _ h => (nomatch h)
 
 /-- `stream_read_complete` read it. -/
@@ -367,11 +377,15 @@ theorem MadeOver.read (hS : St (MadeOver init wd K' d m n ctx none p v N) m.bloc
   cases ob with
   | none =>
     obtain ⟨h1, N', h2, h3⟩ := h
-    exact ⟨N', none, rfl, h1, MadeOver.next hS hn (o := none) (mq := M') rfl (fun _ _ => rfl) h3 (hO.parents.moved h3) h2 fun _ _ h => (nomatch h)⟩
+    exact ⟨N', none, rfl, h1, MadeOver.next hS hn (o := none) (mq := M') rfl (fun _ _ => rfl) (fun _ _ h => (nomatch h)) h3 (hO.parents.moved h3) h2 fun _ _ h => (nomatch h)⟩
   | some t =>
     obtain ⟨nb, h1, h2, h3, h4, h5, N', h6, h7, h8⟩ := h
-    refine ⟨N', some (nb, t.val), rfl, h1, MadeOver.next hS hn (mq := without M' nb) (without_size _ _) (fun i hi => ?_) h8 h4 h6 ?_⟩
+    refine ⟨N', some (nb, t.val), rfl, h1, MadeOver.next hS hn (mq := without M' nb) (without_size _ _) (fun i hi => ?_) (fun i u he b hb hl => ?_) h8 h4 h6 ?_⟩
     · rw [without_get, if_neg (fun he => hi t.val (by rw [he]))]
+    · cases he
+      rw [without_get, if_pos rfl] at hb
+      obtain ⟨x, -, rfl⟩ := Option.map_eq_some_iff.mp hb
+      cases hl
     · rintro _ _ he
       cases he
       exact ⟨h2, h7, h3, h5⟩
@@ -413,9 +427,9 @@ theorem MadeOver.freed (hS : St (MadeOver init wd K' d m n ctx o p v N) m.blocks
       obtain ⟨hi', hb'⟩ := Array.getElem?_eq_some_iff.mp hb
       exact k3.alone i hi' (by rw [hb']; exact hl) (by rw [hb']; exact hq)
   · obtain ⟨hb', hn'⟩ := freed_live hF hb hl
-    rcases hO.rest i blk hi hb' hl with h | h | h
-    · obtain ⟨r, hr, ht⟩ := g2 i h (hW.tree.node.tals i h)
-      exact absurd ht (hn' r hr)
+    rcases hO.rest i blk hi hb' hl with ⟨r0, h0, ht0⟩ | h | h
+    · obtain ⟨r, hr, ht⟩ := g2 r0 h0 (hW.tree.node.tals r0 h0)
+      exact absurd (inTree_trans ht ht0) (hn' r hr)
     · exact .inr (.inl h)
     · exact .inr (.inr h)
 
@@ -440,7 +454,7 @@ theorem Made.nothing (hS : St (OnlyLocals m n) m.blocks.size fr M) (hn : fr.leng
       rw [hO.still.past i blk hi hb'] at hl
       cases hl
     · rcases h4 i blk (Nat.le_of_not_lt hM) hb' hl with h | ⟨r, hr, -⟩
-      · exact .inr (.inr (.inl h))
+      · exact .inr (.inr h)
       · cases hr
 
 /-- The locals end, and the caller has the bytes. -/
@@ -459,7 +473,7 @@ theorem Over.pop (hS : St (Over m n ctx o []) m.blocks.size fr M) {a : Agg} (ha 
     rw [killAll_get, if_pos hi] at hb
     obtain ⟨b, -, rfl⟩ := Option.map_eq_some_iff.mp hb
     cases hl
-  have hrest : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → (killAll M L).blocks[i]? = some blk → blk.live = true → (∃ t, o = some (i, t)) ∨ LooseNew m blk := by
+  have hrest : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → (killAll M L).blocks[i]? = some blk → blk.live = true → (∃ t, o = some (i, t)) ∨ WorldBlock blk ∧ blk.parent = none := by
     intro i blk hi hb hl
     have hi' := hlive i blk hb hl
     rw [hget i hi'] at hb

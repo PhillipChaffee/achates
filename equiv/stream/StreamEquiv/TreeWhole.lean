@@ -125,7 +125,7 @@ theorem Moved.without (h : Moved m m' A A' W) (hlt : nb < m.blocks.size) (hA : n
     rw [if_pos rfl, Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem (by rw [without_size] at hi; exact hi)] at this
     rw [Option.some.inj this]; rfl
   refine ⟨by rw [without_size, without_size]; exact h.size, fun i hi hn => ?_, fun i hi => ?_, fun i hi hn hlt' => ?_,
-    fun i hi hs hn => ?_, fun i hi hl => ?_⟩
+    fun i hi hs hn => ?_, fun i hi hl => ?_, fun i q hi hq hp hki hl hkq hi' hq' hd => ?_⟩
   · rw [without_size] at hi
     obtain ⟨blk', h1, h2, h3, h4⟩ := h.old i hi hn
     by_cases hin : i = nb
@@ -158,6 +158,24 @@ theorem Moved.without (h : Moved m m' A A' W) (hlt : nb < m.blocks.size) (hA : n
         rw [key i g1 hin]; exact ⟨g2, g3⟩
       · refine .inr ⟨by rw [without_size]; exact g1, g3, fun q hq => ?_⟩
         rw [without_size, without_size]; exact g2 q hq
+  · have hi2 := hi
+    have hq2 := hq
+    have hi2' := hi'
+    have hq2' := hq'
+    rw [without_size] at hi2 hq2 hi2' hq2'
+    by_cases hin : i = nb
+    · subst hin; exact dead _
+    by_cases hqn : q = nb
+    · subst hqn
+      have := without_get m q q
+      rw [if_pos rfl, Array.getElem?_eq_getElem hq2, Array.getElem?_eq_getElem hq] at this
+      rw [Option.some.inj this] at hl
+      cases hl
+    · rw [key i hi2 hin] at hp hki
+      rw [key q hq2 hqn] at hl hkq
+      rw [key' q hq2' hqn] at hd
+      rw [key' i hi2' hin]
+      exact h.kin i q hi2 hq2 hp hki hl hkq hi2' hq2' hd
 
 /-! ## `ta_xrealloc_size` -/
 
@@ -168,10 +186,12 @@ theorem moved_grow {A : List Nat} {x : Block} (hs : M.blocks.size = m.blocks.siz
     (hdead : ∀ i ∈ A, ∀ h : i < M.blocks.size, M.blocks[i].live = false)
     (hA : ∀ i ∈ A, i < m.blocks.size)
     (hnew : M.blocks[m.blocks.size]? = some x) (hx : x.parent = parentOf ctx) (hxd : x.dtor = none)
-    (hc : ∀ q, parentOf ctx = some q → q < m.blocks.size ∧ q ∉ A) (W : Nat → Nat → Prop) :
+    (hc : ∀ q, parentOf ctx = some q → q < m.blocks.size ∧ q ∉ A)
+    (hk : ∀ q ∈ A, ∀ i (h : i < m.blocks.size), m.blocks[i].kind = .talloc → m.blocks[i].parent = some q → m.blocks[i].live = false) (W : Nat → Nat → Prop) :
     Moved m M (A ++ (parentOf ctx).toList) (m.blocks.size :: (parentOf ctx).toList) W := by
   refine ⟨by omega, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
-    fun i hi hn h => ?_, fun i hi hs' hn => ?_, fun i hi hl => ?_⟩
+    fun i hi hn h => ?_, fun i hi hs' hn => ?_, fun i hi hl => ?_,
+    fun i q hi hq hp hki hl _ hi' hq' hd => ?_⟩
   · rw [hsame i hi (fun h => hn (List.mem_append_left _ h)), Array.getElem?_eq_getElem hi]
   · rcases List.mem_cons.mp hi with rfl | h
     · exact .inr (Nat.le_refl _)
@@ -194,6 +214,17 @@ theorem moved_grow {A : List Nat} {x : Block} (hs : M.blocks.size = m.blocks.siz
       rw [Option.some.inj hnew, hx]
       refine .inr ⟨Nat.le_refl _, hxd, fun q hq => ⟨by have := (hc q hq).1; omega, .inl ?_⟩⟩
       rw [hq]; simp
+  · by_cases hqA : q ∈ A
+    · by_cases hiA : i ∈ A
+      · exact hdead i hiA hi'
+      · have := hsame i hi hiA
+        rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hi'] at this
+        rw [Option.some.inj this]
+        exact hk q hqA i hi hki hp
+    · have := hsame q hq hqA
+      rw [Array.getElem?_eq_getElem hq, Array.getElem?_eq_getElem hq'] at this
+      rw [Option.some.inj this, hl] at hd
+      cases hd
 
 theorem TallocParent.block {m : Mem} (h : TallocParent m ctx) {q : Nat} (hq : parentOf ctx = some q) :
     q < m.blocks.size := by
@@ -217,7 +248,7 @@ theorem grow_null (hc : TallocParent m ctx) (hp : ParentsIn m) {size : U64} (h0 
   have hnew : M.blocks[m.blocks.size]? = some x := hM ▸ push_get_new m x
   have hold : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]? := fun i hi => hM ▸ push_get_lt m x hi
   have hm := moved_grow (A := []) (ctx := ctx) hsz (fun i hi _ => hold i hi) (by simp) (by simp) hnew hx5 hx4
-    (fun q hq => ⟨hc.block hq, by simp⟩) Nowhere
+    (fun q hq => ⟨hc.block hq, by simp⟩) (by simp) Nowhere
   refine ⟨M, hr, ⟨⟨x, hnew, hx2, hx3, hx4, hx6, hx7, hx5, hx1⟩, fun i hi hl hq => ?_⟩, ⟨?_, fun i hi => ?_, fun i hi h1 => ?_⟩, hm, hold⟩
   · rcases Nat.lt_or_ge i m.blocks.size with h | h
     · have := hold i h
@@ -284,7 +315,11 @@ theorem grow_obj (h : Alloced m ctx nb sz) (hp : ParentsIn m) (hc : ∀ q, paren
     rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hlt] at this
     rw [Option.some.inj this]; rfl
   have hm := moved_grow (A := [nb]) (ctx := ctx) hsz (fun i hi hn => hold i hi (by simpa using hn))
-    (by simpa using hdead) (by simpa using hlt) hnew hxp hxd (fun q hq => by simpa using hc q hq) Nowhere
+    (by simpa using hdead) (by simpa using hlt) hnew hxp hxd (fun q hq => by simpa using hc q hq)
+    (fun q hq i hi _ hp' => by
+      obtain rfl := List.mem_singleton.mp hq
+      by_contra hc'
+      exact halone i hi (by simpa using hc') hp') Nowhere
   have hxs : x.data.size = size.toNat := by rw [hxe]; exact moved_size _ _
   refine ⟨M, hr, ⟨⟨x, hnew, by rw [hxe]; rfl, by rw [hxe]; rfl, by rw [hxe]; exact h4, by rw [hxe]; rfl, by rw [hxe]; rfl,
     hxp, hxs⟩, fun i hi hl hq => ?_⟩, ?_, ⟨?_, fun i hi => ?_, fun i hi h1 => ?_⟩, hm, hold⟩
@@ -658,7 +693,10 @@ theorem Reading.free (h : Reading init wd K d m0 N0 L s ctx (.obj nb 0) sz t v N
       Reading init wd K d m0 N0 L s ctx .null 0 [] v N M' ∧ ∀ i ∈ L, M'.blocks[i]? = M.blocks[i]? := by
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := h.own
   have hN : ∀ {i : Nat}, i < m0.blocks.size → i ∉ N0 → i ∉ N := fun a b => h.new a b
-  have hm : Moved M (without M nb) [nb] [] Nowhere := moved_kill (A' := []) (by simp) (by simp) (by simp) Nowhere
+  have hm : Moved M (without M nb) [nb] [] Nowhere := moved_kill (A' := []) (by simp) (by simp) (by simp)
+    (fun i hi _ hp' => by
+      by_contra hc'
+      exact g4.alone i hi (by simpa using hc') hp') Nowhere
   have hoff : Off K M [nb] Nowhere := h.kept.off (by simpa using g3) fun _ _ h => h.elim
   refine ⟨_, g4.free h.parents, ⟨h.tree.moved hm hoff
     fun i hi => ⟨by simp only [List.mem_singleton]; rintro rfl; exact g2 hi, fun _ h => h⟩,
