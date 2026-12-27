@@ -1495,6 +1495,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_lavf_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_lavf_open_f": {
+      "key": "7b1de01641101746b66ae7d43c755a77c409aa4c40f4421278d135867288a468",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 179187,
+          "seconds": 19.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_lavf_open_f' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_lavf_seek": {
       "key": "8e3917e33f532cb45a711272f84c34d6ae1df31b003d1f7ec561943a494369ac",
       "proved": 9,
