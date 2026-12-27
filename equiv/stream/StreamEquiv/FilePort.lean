@@ -1,4 +1,5 @@
 import StreamEquiv.CbPort
+import Equiv.SimNames
 
 /-!
 # The port's `open_f` of a file, in one line for each step
@@ -12,6 +13,21 @@ open Aeneas.Std (Slice)
 open Equiv.LavfPort (step_congr lifted returned)
 
 open rmpv_stream
+
+theorem error_ne : (stream_h.STREAM_ERROR != stream_h.STREAM_OK) = true := by
+  unfold stream_h.STREAM_ERROR stream_h.STREAM_OK; decide
+
+theorem ok_same : (stream_h.STREAM_OK != stream_h.STREAM_OK) = false := by
+  simp
+
+/-- Follows two forms of the port, call by call. -/
+macro "port_ends" : tactic => `(tactic|
+  repeat first
+    | rfl
+    | exact returned rfl
+    | (refine step_congr _ fun _ => ?_)
+    | (simp only [Aeneas.Std.uncurry, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, error_ne, ok_same, if_true, if_false,
+        Bool.false_eq_true]))
 
 abbrev FText := Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8
 
@@ -61,7 +77,7 @@ abbrev fdText : Slice Aeneas.Std.U8 :=
     102#u8, 100#u8, 58#u8, 47#u8, 47#u8])
 
 /-- `"-"` -/
-abbrev dashText : Slice Aeneas.Std.U8 :=
+abbrev lineText : Slice Aeneas.Std.U8 :=
   Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 1#usize [
     45#u8])
 
@@ -106,7 +122,7 @@ abbrev noArgs : Slice rmpv_stream.rmpv_misc.cprintf.CArg :=
 
 /-- The path and the text it is told the scheme by: `s` where the caller
 wants the path as it is. -/
-def fileText (v : stream_h.Stream) (s : Bool) : Aeneas.Std.Result (FText × FText) :=
+def fileTexts (v : stream_h.Stream) (s : Bool) : Aeneas.Std.Result (FText × FText) :=
   if s then .ok (v.path, Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) else
   Aeneas.Std.bind (rmpv_stream.rmpv_misc.bstr.bstr0 (Aeneas.Std.alloc.vec.Vec.deref v.url)) fun u =>
   Aeneas.Std.bind (stream_file.mp_file_url_to_filename u) fun o => .ok (o.getD v.path, v.url)
@@ -176,7 +192,7 @@ def fileDesc (h : H) (v : stream_h.Stream) (s : Bool) (y : FText × FText) :
     Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.strncmp (Aeneas.Std.alloc.vec.Vec.deref v.url) fdText 5#usize) fun k =>
       fileFd inst h v y.1 (decide (i = 0#i32)) (if k = 0#i32 then 5#usize else 10#usize)
   else if s then filePath inst h v y.1 (decide (v.mode = 1#i32))
-  else Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.strcmp (Aeneas.Std.alloc.vec.Vec.deref y.1) dashText) fun d =>
+  else Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.strcmp (Aeneas.Std.alloc.vec.Vec.deref y.1) lineText) fun d =>
     if d = 0#i32 then fileStd inst h v y.1 (decide (v.mode = 1#i32))
     else filePath inst h v y.1 (decide (v.mode = 1#i32))
 
@@ -246,6 +262,217 @@ theorem size_port (h : H) (v : stream_h.Stream) (p : stream_file.Priv) (hp : v.p
   · refine lifted ?_
     by_cases hr : mode &&& 61440#u32 = 32768#u32 <;> by_cases hs : v.seekable = true <;>
       by_cases hz : size ≥ 0#i64 <;> simp [hr, hs, hz]
+
+theorem fileKind_none (v : stream_h.Stream) : fileKind v false false = v := by
+  cases v; rfl
+
+theorem stat_port (h : H) (v : stream_h.Stream) (p : stream_file.Priv) (a : stream_h.StreamOpenArgs) :
+    (Aeneas.Std.bind (stream_file.open_stat inst h v p) fun y => fileSeeks inst y.2.2.1 y.2.2.2 a y.1 y.2.1) =
+      fileStat inst v p a h := by
+  have h1 : stream_file.S_IFMT = 61440#u32 := by unfold stream_file.S_IFMT; rfl
+  have h2 : stream_file.S_IFREG = 32768#u32 := by unfold stream_file.S_IFREG; rfl
+  have h3 : stream_file.S_IFDIR = 16384#u32 := by unfold stream_file.S_IFDIR; rfl
+  have h4 : stream_file.S_IFSOCK = 49152#u32 := by unfold stream_file.S_IFSOCK; rfl
+  have h5 : stream_file.S_IFIFO = 4096#u32 := by unfold stream_file.S_IFIFO; rfl
+  have h6 : stream_file.O_NONBLOCK = 2048#i32 := by unfold stream_file.O_NONBLOCK; rfl
+  unfold stream_file.open_stat fileStat
+  rw [Aeneas.Std.bind_assoc]
+  refine step_congr _ fun ⟨⟨ok, mode, size⟩, h1'⟩ => ?_
+  rw [h1, h2, h3, h4, h5, h6]
+  simp only [Aeneas.Std.uncurry, fileKind_none]
+  cases ok
+  · rw [if_neg (by decide), if_neg (by decide)]
+    exact returned rfl
+  · rw [if_pos rfl, if_pos rfl]
+    simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok]
+    by_cases hd : mode &&& 61440#u32 = 16384#u32
+    · rw [if_pos hd, if_pos hd]; exact returned rfl
+    · rw [if_neg hd, if_neg hd]
+      by_cases hr : mode &&& 61440#u32 = 32768#u32
+      · rw [if_pos hr, if_pos hr]
+        simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+        refine step_congr _ fun ⟨z, h2'⟩ => ?_
+        simp only [Aeneas.Std.uncurry, Aeneas.Std.bind_assoc]
+        exact step_congr _ fun h3' => returned rfl
+      · rw [if_neg hr, if_neg hr]
+        by_cases hs : mode &&& 61440#u32 = 49152#u32
+        · rw [if_pos hs]
+          simp only [Aeneas.Std.bind_ok, hs, true_or, decide_true]
+        · rw [if_neg hs]
+          simp only [Aeneas.Std.bind_ok, hs, false_or]
+
+theorem path_port (h : H) (v : stream_h.Stream) (w : FText) (o : Bool) :
+    (Aeneas.Std.bind (stream_file.open_path_into inst h (fileA v w true) filePriv o) fun y =>
+      .ok (y.1, y.2.1, fileA v w true, y.2.2)) = filePath inst h v w o := by
+  have h1 : stream_file.O_RDWR = 2#i32 := by unfold stream_file.O_RDWR; rfl
+  have h2 : stream_file.O_CREAT = 64#i32 := by unfold stream_file.O_CREAT; rfl
+  have h3 : stream_file.O_TRUNC = 512#i32 := by unfold stream_file.O_TRUNC; rfl
+  have h4 : stream_file.O_CLOEXEC = 524288#i32 := by unfold stream_file.O_CLOEXEC; rfl
+  have h5 : stream_file.O_RDONLY = 0#i32 := by unfold stream_file.O_RDONLY; rfl
+  have h6 : stream_file.O_NONBLOCK = 2048#i32 := by unfold stream_file.O_NONBLOCK; rfl
+  unfold stream_file.open_path_into stream_file.open_path filePath
+  rw [h1, h2, h3, h4, h5, h6]
+  have hf : (524288#i32 ||| (2#i32 ||| 64#i32 ||| 512#i32)) = 524866#i32 := by decide
+  have hg : (524288#i32 ||| 0#i32 ||| 2048#i32) = 526336#i32 := by decide
+  cases o <;>
+  · simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc, if_true, if_false, Bool.false_eq_true, hf, hg,
+      fileFlags]
+    refine step_congr _ fun u => step_congr _ fun b => ?_
+    cases b <;>
+    · simp only [Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc, if_true, if_false, Bool.false_eq_true]
+      refine step_congr _ fun ⟨⟨fd, e⟩, h1'⟩ => ?_
+      simp only [Aeneas.Std.uncurry]
+      by_cases hn : fd < 0#i32
+      · rw [if_pos hn, if_pos hn]
+        port_ends
+      · rw [if_neg hn, if_neg hn]
+        port_ends
+
+theorem fd_port (h : H) (v : stream_h.Stream) (w : FText) (l c : Bool) :
+    stream_file.open_fd_into inst h (fileA v w l) filePriv c =
+      Aeneas.Std.bind (rmpv_stream.rmpv_misc.clib.strncmp (Aeneas.Std.alloc.vec.Vec.deref v.url) fdText 5#usize) fun k =>
+        fileFd inst h v w c (if k = 0#i32 then 5#usize else 10#usize) := by
+  unfold stream_file.open_fd_into stream_file.open_fd_url
+  simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc]
+  refine step_congr _ fun k => ?_
+  have hk : (if k = 0#i32 then (.ok 5#usize : Aeneas.Std.Result Aeneas.Std.Usize) else .ok 10#usize) =
+      .ok (if k = 0#i32 then 5#usize else 10#usize) := by split <;> rfl
+  rw [hk, Aeneas.Std.bind_ok]
+  unfold fileFd
+  refine step_congr _ fun s => step_congr _ fun r => ?_
+  unfold fdBad
+  by_cases h0 : r.consumed = 0#usize
+  · rw [if_pos h0, if_pos h0]
+    port_ends
+  · rw [if_neg h0, if_neg h0]
+    simp only [Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc]
+    refine step_congr _ fun x => ?_
+    by_cases hx : x = 0#u8
+    · subst hx
+      by_cases hn : Aeneas.Std.IScalar.cast .I32 r.value < 0#i32
+      · simp only [hn, bne_self_eq_false, Bool.false_eq_true, if_false, if_true, or_true, decide_true,
+          Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc]
+        port_ends
+      · simp only [hn, bne_self_eq_false, Bool.false_eq_true, if_false, ne_eq, not_true, or_false, decide_false,
+          Aeneas.Std.bind_assoc]
+        refine step_congr _ fun ⟨z, h1⟩ => ?_
+        simp only [Aeneas.Std.uncurry]
+        by_cases hz : z = (-1)#i32
+        · rw [if_pos hz, if_pos hz]
+          port_ends
+        · rw [if_neg hz, if_neg hz]
+          cases c <;> port_ends
+    · have hb : (x != 0#u8) = true := by simpa using hx
+      simp only [hb, if_true, ne_eq, hx, not_false_eq_true, true_or, decide_true,
+        Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc]
+      port_ends
+
+theorem std_port (h : H) (v : stream_h.Stream) (w : FText) (l o : Bool) :
+    (Aeneas.Std.bind (stream_file.open_stdio inst h (fileA v w l) filePriv o) fun y =>
+      .ok (stream_h.STREAM_OK, y.1, y.2.1, y.2.2)) = fileStd inst h v w o := by
+  unfold stream_file.open_stdio fileStd
+  cases o <;>
+  · simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc, if_true, if_false, Bool.false_eq_true]
+    rfl
+
+theorem write_flag : stream_h.STREAM_WRITE = .ok 1#i32 := by
+  unfold stream_h.STREAM_WRITE; rfl
+
+theorem local_flag : stream_h.STREAM_LOCAL_FS_ONLY = .ok 32#i32 := by
+  unfold stream_h.STREAM_LOCAL_FS_ONLY; rfl
+
+theorem to_path (v : stream_h.Stream) (l : Bool) :
+    stream_file.url_to_path (fileA v v.path l) =
+      Aeneas.Std.bind (fileTexts v false) fun y => .ok (y.2, fileA v y.1 l) := by
+  unfold stream_file.url_to_path fileTexts
+  rw [if_neg (by decide)]
+  simp only [Aeneas.Std.bind_assoc]
+  refine step_congr _ fun u => step_congr _ fun o => ?_
+  cases o <;>
+  · simp only [Aeneas.Std.bind_ok, clone_name]
+    port_ends
+
+theorem desc_port (h : H) (v : stream_h.Stream) (s : Bool) :
+    stream_file.open_descriptor inst h (fileA v v.path true) filePriv s =
+      Aeneas.Std.bind (fileTexts v s) (fileDesc inst h v s) := by
+  unfold stream_file.open_descriptor
+  rw [write_flag, Aeneas.Std.bind_ok]
+  have hm : ∀ w, (fileA v w true).mode = v.mode := fun _ => rfl
+  cases s with
+  | true =>
+    rw [if_pos rfl, show fileTexts v true = .ok (v.path, Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) from rfl]
+    simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Aeneas.Std.uncurry, fileDesc]
+    refine step_congr _ fun i => step_congr _ fun j => ?_
+    by_cases hj : j = 0#i32
+    · rw [if_pos hj, if_pos (.inl hj), fd_port]
+    · rw [if_neg hj]
+      by_cases hi : i = 0#i32
+      · rw [if_pos hi, if_pos (.inr hi), fd_port]
+      · have hor : ¬(j = 0#i32 ∨ i = 0#i32) := by simp [hi, hj]
+        rw [if_neg hi, if_neg hor]
+        simp only [if_true]
+        rw [← path_port]
+        port_ends
+  | false =>
+    rw [if_neg (by decide), to_path]
+    simp only [Aeneas.Std.bind_assoc, Aeneas.Std.lift, Aeneas.Std.bind_ok, Aeneas.Std.uncurry]
+    refine step_congr _ fun ⟨w, t⟩ => ?_
+    unfold fileDesc
+    refine step_congr _ fun i => step_congr _ fun j => ?_
+    by_cases hj : j = 0#i32
+    · rw [if_pos hj, if_pos (.inl hj), fd_port]
+    · rw [if_neg hj]
+      by_cases hi : i = 0#i32
+      · rw [if_pos hi, if_pos (.inr hi), fd_port]
+      · have hor : ¬(j = 0#i32 ∨ i = 0#i32) := by simp [hi, hj]
+        rw [if_neg hi, if_neg hor]
+        simp only [Bool.false_eq_true, if_false]
+        refine step_congr _ fun d => ?_
+        by_cases hd : d = 0#i32
+        · rw [if_pos hd, if_pos hd, ← std_port (l := true)]
+          port_ends
+        · rw [if_neg hd, if_neg hd, ← path_port]
+          port_ends
+
+theorem open_file_port (h : H) (v : stream_h.Stream) (a : stream_h.StreamOpenArgs) :
+    stream_file.open_f inst h v a =
+      Aeneas.Std.bind (fileTexts v (a.flags &&& 32#i32 != 0#i32)) fun y =>
+        Aeneas.Std.bind (fileDesc inst h v (a.flags &&& 32#i32 != 0#i32) y) (fileNext inst a) := by
+  unfold stream_file.open_f
+  rw [show rmpv_stream.cancel.cancel_null = .ok { ptr := none } from rfl, local_flag]
+  simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok]
+  refine (congrArg (fun x => Aeneas.Std.bind x _) (desc_port inst h v _)).trans ?_
+  rw [Aeneas.Std.bind_assoc]
+  refine step_congr _ fun y => step_congr _ fun ⟨r, h1, v1, p⟩ => ?_
+  unfold fileNext
+  simp only [Aeneas.Std.uncurry]
+  by_cases hr : r = stream_h.STREAM_OK
+  · rw [if_neg (by simp [hr]), if_neg (by simp [hr]), ← stat_port]
+    refine step_congr _ fun ⟨k, h2, v2, p1⟩ => ?_
+    unfold fileSeeks
+    refine step_congr _ fun ⟨n, h3⟩ => step_congr _ fun ⟨q, h4⟩ => ?_
+    have hj : ∀ (b s : Bool), (if b = true then (.ok true : Aeneas.Std.Result Bool) else .ok s) =
+        .ok (if b = true then true else s) := fun b _ => by cases b <;> rfl
+    have hc : ∀ c : rmpv_stream.cancel.Cancel, rmpv_stream.cancel.cancel_is_null c = .ok c.ptr.isNone := fun _ => rfl
+    simp only [Aeneas.Std.uncurry]
+    by_cases hn : n = (-1)#i64 <;> cases k <;>
+    · simp only [hn, bne_self_eq_false, bne_iff_ne, ne_eq, not_true, not_false_eq_true, decide_true, decide_false,
+        Bool.false_eq_true, if_true, if_false, Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc, fileNet, fileMade, hj, hc]
+      first
+        | refine step_congr (inst.mp_cancel_new _) fun ⟨c1, h6⟩ => ?_
+        | (refine step_congr _ fun ⟨b, h5⟩ => ?_
+           simp only [Aeneas.Std.uncurry, Aeneas.Std.bind_ok]
+           refine step_congr _ fun ⟨c1, h6⟩ => ?_)
+      simp only [Aeneas.Std.uncurry]
+      change Aeneas.Std.bind (if v2.cancel.ptr.isNone = true then .ok h6
+        else inst.mp_cancel_set_parent h6 c1 v2.cancel) _ = _
+      cases v2.cancel.ptr <;>
+      · simp only [Option.isNone_none, Option.isNone_some, Option.isSome_none, Option.isSome_some, if_true, if_false,
+          Bool.false_eq_true, Aeneas.Std.bind_ok]
+        try refine step_congr _ fun h7 => ?_
+        rw [size_port inst _ _ _ rfl, Aeneas.Std.bind_assoc]
+        exact step_congr _ fun z => returned rfl
+  · rw [if_pos (by simpa using hr), if_pos hr]
 
 end
 
