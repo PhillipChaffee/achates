@@ -59,13 +59,17 @@ def StrsIn (K : Nat → Prop) (m : Mem) (p : Ptr)
 section
 variable {K K' : Nat → Prop} {m m' : Mem} {p : Ptr}
 
-theorem StrIn.keep {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : StrIn K m p s) (hk : ∀ i, K i → K' i)
+theorem StrIn.keep {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : StrIn K m p s) (hk : ∀ i, K i → i < m.blocks.size → K' i)
     (hs : ∀ i, K i → i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : StrIn K' m' p s := by
   obtain ⟨b, o, rfl, h1, h2, h3⟩ := h
-  exact ⟨b, o, rfl, hk b h1, region_frame_at h2 fun h => hs b h1 h, h3⟩
+  have hb : b < m.blocks.size := by
+    obtain ⟨b', o', blk, e, hb, -⟩ := h2
+    cases e
+    exact (Array.getElem?_eq_some_iff.mp hb).1
+  exact ⟨b, o, rfl, hk b h1 hb, region_frame_at h2 fun h => hs b h1 h, h3⟩
 
 theorem OptStrIn.keep {s : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} (h : OptStrIn K m p s)
-    (hk : ∀ i, K i → K' i) (hs : ∀ i, K i → i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : OptStrIn K' m' p s := by
+    (hk : ∀ i, K i → i < m.blocks.size → K' i) (hs : ∀ i, K i → i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : OptStrIn K' m' p s := by
   cases s with
   | none => exact h
   | some s => exact StrIn.keep h hk hs
@@ -105,10 +109,10 @@ theorem fieldIs_in_mem {α : Type} [CVal α] {b : Nat} {o k : Int} {v : α} (h :
   · exact hok.elim
 
 theorem StrsIn.keep {l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} (h : StrsIn K m p l)
-    (hk : ∀ i, K i → K' i) (hs : ∀ i, K i → i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : StrsIn K' m' p l := by
+    (hk : ∀ i, K i → i < m.blocks.size → K' i) (hs : ∀ i, K i → i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : StrsIn K' m' p l := by
   rcases h with h | ⟨b, rfl, h1, h2, h3⟩
   · exact .inl h
-  · refine .inr ⟨b, rfl, hk b h1, fun i hi => ?_, fieldIs_unmoved h3 (hs b h1 (fieldIs_in_mem h3))⟩
+  · refine .inr ⟨b, rfl, hk b h1 (fieldIs_in_mem h3), fun i hi => ?_, fieldIs_unmoved h3 (hs b h1 (fieldIs_in_mem h3))⟩
     obtain ⟨q, hq, ht⟩ := h2 i hi
     exact ⟨q, fieldIs_unmoved hq (hs b h1 (fieldIs_in_mem h3)), ht.keep hk hs⟩
 

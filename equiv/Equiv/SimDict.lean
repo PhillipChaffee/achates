@@ -67,7 +67,7 @@ theorem DictPut.other (h : DictPut dicts m M p d) {i : Nat} (hi : i < m.blocks.s
 
 theorem DictPut.strs (h : DictPut dicts m M p d) {q : Ptr} (hq : StrsIn K m q l)
     (hK : ∀ i, K i → ∀ o, p ≠ .obj i o) : StrsIn K M q l :=
-  hq.keep (fun _ h => h) fun i hi hlt => h.other hlt (hK i hi)
+  hq.keep (fun _ h _ => h) fun i hi hlt => h.other hlt (hK i hi)
 
 end
 

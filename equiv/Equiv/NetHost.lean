@@ -91,7 +91,7 @@ def snprintfLld (f : Ptr → U64 → Ptr → List VArg → M I32) : Prop :=
     Region m fmt [37#u8, 108#u8, 108#u8, 100#u8, 0#u8] →
     Equal (fun _ m' y => UnchangedIn m m' [(.obj b o, size.toNat)] ∧ IsCStr m' (.obj b o) y.slice ∧
         NulFree y.val)
-      (fun _ => f (.obj b o) size fmt [.sint ty v]) m (rmpv_stream.printf.conv_lld ⟨v.bits⟩)
+      (fun _ => f (.obj b o) size fmt [.sint ty v]) m (rmpv_stream.printf.conv_lld ⟨v.bv⟩)
 
 end Contract
 
@@ -103,6 +103,6 @@ def Doubles {H : Type} (inst : rmpv_stream.host.Host H) : Prop :=
     ∃ h', inst.double_gt_zero h b = .ok (decide (Float.ofBits ⟨b.bv⟩ > z), h')) ∧
   ∀ (h : H) (b : Aeneas.Std.U64) (v : I64),
     F64.toS 64 (Float.ofBits ⟨b.bv⟩ * Float.ofBits 0x412e848000000000) = .ok v →
-    ∃ h', inst.double_micros h b = .ok (⟨v.bits⟩, h')
+    ∃ h', inst.double_micros h b = .ok (⟨v.bv⟩, h')
 
 end Equiv
