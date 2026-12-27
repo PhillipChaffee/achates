@@ -581,7 +581,7 @@ def stream_create_instance [Adjacency] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.
   let t35 : I32 ← SInt.shl (1 : I32) (SInt.toInt (1 : I32))
   if ((SInt.band flags_2 t35) != 0) then
     let t36 : Ptr ← Ptr.add s_7 1 152
-    let t37 : Ptr ← Mem.load Ptr Statics.x_mp_null_log
+    let t37 : Ptr ← Mem.load Ptr Statics.g_mp_null_log
     Mem.store t36 t37
   else
     let t38 : Ptr ← Ptr.add s_7 1 152

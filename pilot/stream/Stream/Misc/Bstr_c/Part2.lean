@@ -54,7 +54,7 @@ def bstr_strip_linebreaks (fuel : Nat) (str : Agg) : M Agg := do
   let result : Agg ← (do
     Mem.storeAgg str_p str 8
     let t1 : Agg ← Mem.loadAgg str_p 16 8
-    let t2 : Bool ← Misc.Bstr_h.bstr_endswith0 fuel t1 Statics.str_318
+    let t2 : Bool ← Misc.Bstr_h.bstr_endswith0 fuel t1 Statics.str_319
     if t2 then
       let t3 : Agg ← Mem.loadAgg str_p 16 8
       let t4 : Ptr ← Ptr.add str_p 1 8
@@ -63,7 +63,7 @@ def bstr_strip_linebreaks (fuel : Nat) (str : Agg) : M Agg := do
       Mem.storeAgg str_p t6 8
     else
       let t7 : Agg ← Mem.loadAgg str_p 16 8
-      let t8 : Bool ← Misc.Bstr_h.bstr_endswith0 fuel t7 Statics.str_319
+      let t8 : Bool ← Misc.Bstr_h.bstr_endswith0 fuel t7 Statics.str_320
       if t8 then
         let t9 : Agg ← Mem.loadAgg str_p 16 8
         let t10 : Ptr ← Ptr.add str_p 1 8
@@ -94,7 +94,7 @@ def bstr_decode_hex (fuel : Nat) (talloc_ctx : Ptr) (hex : Agg) (out : Ptr) : M 
     let t3 : U64 ← UInt.div t2 (SInt.toU 64 (2 : I32))
     let t4 : U64 ← Talloc.ta_calc_array_size (1 : U64) t3
     let t5 : Ptr ← Talloc.ta_alloc_size talloc_ctx_v t4
-    let t6 : Ptr ← Talloc.ta_dbg_set_loc t5 Statics.str_324
+    let t6 : Ptr ← Talloc.ta_dbg_set_loc t5 Statics.str_325
     let t7 : Ptr ← Ta.Ta_h.ta_oom_p fuel t6
     let mut arr_1 : Ptr := t7
     let mut len_2 : I32 := (0 : I32)

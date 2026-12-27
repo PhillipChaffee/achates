@@ -24,8 +24,8 @@ have h_find : ∀ (M : Achates.Mem) (a b : Achates.Agg) (n : Aeneas.Std.Slice Ae
   intro M a b n ha hb hsz hl
   by_cases hz : s_packet.length = 0
   · rw [Equiv.MetaPort.find_empty hz]
-    exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).imp fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
-  · exact (@B5@ _ _ _ (ha hz) _ _ hb).imp fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
+    exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).weaken fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
+  · exact (@B5@ _ _ _ (ha hz) _ _ hb).weaken fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
 clear h_find0
 obtain ⟨hsz, hhl, hhr⟩ := id h_headers
 obtain ⟨hszp, hpl, hpr⟩ := id h_packet

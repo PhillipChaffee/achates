@@ -54,7 +54,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 12] = [
+const WHOLES: [Whole; 13] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
@@ -62,6 +62,7 @@ const WHOLES: [Whole; 12] = [
     icy::PROCESS,
     lavf::CONTROL,
     lavf::READ_ICY,
+    lavf::STREAM_CONTROL,
     meta::GET,
     meta::PARSE,
     open::MEMORY,
@@ -81,7 +82,8 @@ const WHOLES: [Whole; 12] = [
 /// view each returns lies in the one it is given ([`fill::with_tail`]), and `@E0@`, `@E1@` .. those of the
 /// functions of the first selection it calls, in that order too, and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
-/// first use.
+/// first use, and `@L0@`, `@L1@` .. the theorems of this selection's functions
+/// that the C side calls through a pointer.
 struct Marks(Vec<(String, String)>);
 
 impl Marks {
@@ -201,6 +203,32 @@ impl Sides {
             .into_iter()
             .map(|(_, n)| summary(n).ok_or_else(|| format!("no theorem of `{n}` to call")))
             .collect()
+    }
+
+    /// The theorems of this selection's functions that `c_def` calls through a
+    /// pointer, by their emitted definitions (`linked`), where the text of `w`
+    /// names them, in the order of their first call.
+    fn through_pointers(&self, w: &Whole, c_def: &Def, linked: &Linked) -> Vec<Summary> {
+        if !w.tactic.contains("@L0@") {
+            return Vec::new();
+        }
+        let root = format!("{}.", self.own.root);
+        let mut called: Vec<(usize, &String)> = Vec::new();
+        for n in &linked.emitted {
+            let class = n.strip_prefix(&root).unwrap_or(n).replace('.', "_");
+            called.extend(
+                c_def
+                    .body
+                    .find(&format!("Ext.{class}.call "))
+                    .map(|i| (i, n)),
+            );
+        }
+        called.sort_unstable();
+        let names: Vec<String> = called.into_iter().map(|(_, n)| n.clone()).collect();
+        let callee = |n: &String| self.callee(n, w.adjacency, &linked.emitted);
+        let mut steps: Vec<Summary> = names.iter().filter_map(callee).collect();
+        self.named_by_module(&names, w.adjacency, &mut steps);
+        steps
     }
 
     /// The files of the library's modules `named` and of all they import,
@@ -355,6 +383,10 @@ impl Sides {
                     }
                 }
             }
+        }
+        for (i, h) in self.through_pointers(w, c_def, linked).iter().enumerate() {
+            marks.push((format!("L{i}"), format!("h_{}", h.name)));
+            summaries.push(h.clone());
         }
         if w.tactic.contains("@E0@") {
             for (i, h) in self

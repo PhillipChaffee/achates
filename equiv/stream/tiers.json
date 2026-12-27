@@ -1020,14 +1020,14 @@
       ]
     },
     "read_icy": {
-      "key": "b4320fba034c75c5ba8bbaace8453784fc219a581bb761fa69b1913729cd2a19",
+      "key": "ed75b4a874aa8b0a3991b56da1d8603c8d050127686530b729727d961879a9c6",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 175554,
-          "seconds": 24.0,
+          "seconds": 22.4,
           "result": "proved"
         }
       ],

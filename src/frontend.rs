@@ -52,18 +52,32 @@ fn reachable_headers(raw: &clang::RawTu) -> Vec<&Value> {
 }
 
 /// Keeps of the main file's functions those `only` names and those they
-/// call, transitively; an error names a function `only` names that the
-/// file does not define.
-fn keep_only(raw: &mut clang::RawTu, only: &BTreeSet<String>, file: &str) -> Result<()> {
+/// call, transitively, and returns the file-scope objects `only` names; an
+/// error names what the file defines as neither.
+fn keep_only(
+    raw: &mut clang::RawTu,
+    only: &BTreeSet<String>,
+    file: &str,
+    is_main: &dyn Fn(&str) -> bool,
+) -> Result<BTreeSet<String>> {
     let by_name: HashMap<String, Value> = raw
         .functions
         .iter()
         .filter_map(|f| Some((text(f, "name")?.to_owned(), f.clone())))
         .collect();
-    if let Some(n) = only.iter().find(|n| !by_name.contains_key(*n)) {
-        anyhow::bail!("{file} defines no function `{n}`");
+    let object = |n: &str| {
+        raw.decls.iter().any(|d| {
+            text(d, "name") == Some(n)
+                && kind(d) == "VarDecl"
+                && text(d, "storageClass") != Some("extern")
+                && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
+        })
+    };
+    let (mut todo, objects): (BTreeSet<String>, BTreeSet<String>) =
+        only.iter().cloned().partition(|n| by_name.contains_key(n));
+    if let Some(n) = objects.iter().find(|n| !object(n)) {
+        anyhow::bail!("{file} defines no function or object `{n}`");
     }
-    let mut todo = only.clone();
     let mut keep = BTreeSet::new();
     while let Some(n) = todo.pop_first() {
         if let Some(f) = by_name.get(&n)
@@ -76,7 +90,7 @@ fn keep_only(raw: &mut clang::RawTu, only: &BTreeSet<String>, file: &str) -> Res
     }
     raw.functions
         .retain(|f| text(f, "name").is_some_and(|n| keep.contains(n)));
-    Ok(())
+    Ok(objects)
 }
 
 /// The definitions of `keys` and of every record their fields reach.
@@ -233,12 +247,14 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     let args = compdb::clang_args(entry)?;
     let target = target::query(entry, &args)?;
     let mut raw = clang::load_ast(entry, &args)?;
-    if let Some(only) = &entry.only {
-        keep_only(&mut raw, only, &entry.file)?;
-    }
-    // A file taken in part brings only what its functions name.
-    let whole = entry.only.is_none();
     let is_main = |f: &str| normalize(&entry.directory.join(f)) == entry.path;
+    // A file taken in part brings only the objects asked for and what its
+    // functions name.
+    let whole = entry.only.is_none();
+    let asked = match &entry.only {
+        Some(only) => keep_only(&mut raw, only, &entry.file, &is_main)?,
+        None => BTreeSet::new(),
+    };
     let headers = if with_inlines {
         reachable_headers(&raw)
     } else {
@@ -282,7 +298,8 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
         functions.push(unit.function(h, origin, file));
     }
 
-    let (mut record_keys, mut enum_names, todo) = used_names(&functions);
+    let (mut record_keys, mut enum_names, mut todo) = used_names(&functions);
+    todo.extend(asked);
     let globals = global_closure(
         &mut unit,
         if whole { &raw.decls } else { &[] },

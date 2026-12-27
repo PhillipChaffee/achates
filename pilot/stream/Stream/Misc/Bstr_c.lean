@@ -204,7 +204,7 @@ def resize_append (fuel : Nat) (talloc_ctx : Ptr) (s : Ptr) (append_min : U64) :
   if (decide (t4 ≤ size_1)) then
     t5 := ()
   else
-    Libc.«__assert_fail» Statics.str_320 Statics.str_321 (SInt.toU 32 (364 : I32)) Statics.str_322
+    Libc.«__assert_fail» Statics.str_321 Statics.str_322 (SInt.toU 32 (364 : I32)) Statics.str_323
     t5 := ()
   let t6 : Ptr ← Ptr.add s_v 1 8
   let t7 : U64 ← Mem.load U64 t6
@@ -220,7 +220,7 @@ def resize_append (fuel : Nat) (talloc_ctx : Ptr) (s : Ptr) (append_min : U64) :
       Libc.abort
     let t11 : Ptr ← Mem.load Ptr s_v
     let t12 : Ptr ← Talloc.ta_xrealloc_size talloc_ctx_v t11 (size_1 + append_min_v)
-    let t13 : Ptr ← Talloc.ta_dbg_set_loc t12 Statics.str_323
+    let t13 : Ptr ← Talloc.ta_dbg_set_loc t12 Statics.str_324
     Mem.store s_v t13
   pure ()
 

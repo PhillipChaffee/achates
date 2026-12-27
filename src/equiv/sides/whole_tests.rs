@@ -56,7 +56,8 @@ fn every_goal_names_a_module_that_is_there() {
     assert!(WHOLES.iter().all(|w| !w.preconditions.is_empty()));
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
     for (module, file) in WHOLES.iter().flat_map(|w| w.modules) {
-        assert_eq!(format!("{}.lean", module.replace('.', "/")), *file);
+        let own = file.strip_prefix("stream/").unwrap_or(file);
+        assert_eq!(format!("{}.lean", module.replace('.', "/")), own);
         assert!(root.join(file).is_file(), "{file}");
     }
 }

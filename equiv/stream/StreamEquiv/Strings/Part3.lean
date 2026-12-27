@@ -29,7 +29,7 @@ theorem cstr_296 : Equiv.StaticStr Stream.Statics.init 296 := by
 theorem cstr_297 : Equiv.StaticStr Stream.Statics.init 297 := by
   refine Equiv.StaticStr.intro (by eff_run) ?_ ?_ ?_ <;> decide +kernel
 
-theorem cstr_320 : Equiv.StaticStr Stream.Statics.init 320 := by
+theorem cstr_321 : Equiv.StaticStr Stream.Statics.init 321 := by
   refine Equiv.StaticStr.intro (by eff_run) ?_ ?_ ?_ <;> decide +kernel
 
 end Stream.Statics

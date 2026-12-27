@@ -59,7 +59,7 @@ def mp_tags_set_bstr [Ext.bstrcasecmp] (fuel : Nat) (tags : Ptr) (key : Agg) (va
         let t22 : I32 ← SInt.add t21 (1 : I32)
         let t23 : U64 ← Talloc.ta_calc_array_size (8 : U64) (SInt.toU 64 t22)
         let t24 : Ptr ← Talloc.ta_xrealloc_size tags_v t19 t23
-        let t25 : Ptr ← Talloc.ta_dbg_set_loc t24 Statics.str_333
+        let t25 : Ptr ← Talloc.ta_dbg_set_loc t24 Statics.str_334
         Mem.store tags_v t25
       if !((0 : I32) != 0) then break
     for _ in Fuel.mk fuel do
@@ -72,7 +72,7 @@ def mp_tags_set_bstr [Ext.bstrcasecmp] (fuel : Nat) (tags : Ptr) (key : Agg) (va
         let t31 : I32 ← SInt.add t30 (1 : I32)
         let t32 : U64 ← Talloc.ta_calc_array_size (8 : U64) (SInt.toU 64 t31)
         let t33 : Ptr ← Talloc.ta_xrealloc_size tags_v t28 t32
-        let t34 : Ptr ← Talloc.ta_dbg_set_loc t33 Statics.str_334
+        let t34 : Ptr ← Talloc.ta_dbg_set_loc t33 Statics.str_335
         Mem.store t26 t34
       if !((0 : I32) != 0) then break
     let t35 : Ptr ← Mem.load Ptr tags_v

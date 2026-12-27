@@ -8,10 +8,10 @@ the theorems that import this module and the step `assert_step`. -/
 
 namespace Stream.Statics
 
-theorem cstr_321 : Equiv.StaticStr Stream.Statics.init 321 := by
+theorem cstr_322 : Equiv.StaticStr Stream.Statics.init 322 := by
   refine Equiv.StaticStr.intro (by eff_run) ?_ ?_ ?_ <;> decide +kernel
 
-theorem cstr_322 : Equiv.StaticStr Stream.Statics.init 322 := by
+theorem cstr_323 : Equiv.StaticStr Stream.Statics.init 323 := by
   refine Equiv.StaticStr.intro (by eff_run) ?_ ?_ ?_ <;> decide +kernel
 
 end Stream.Statics

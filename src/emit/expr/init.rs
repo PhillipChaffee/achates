@@ -163,19 +163,20 @@ impl FnEmitter<'_> {
 
     /// The address of the file-scope object `name`. An initialiser may name
     /// an object whose definition comes later, in this file or another of
-    /// the selection: it gets its storage here and its value there.
+    /// the selection, and a function one that a file given beside the
+    /// selection defines: it gets its storage here and its value there.
     pub(crate) fn global_term(&mut self, name: &str) -> Result<String, String> {
         let Some(key) = self.u.globals.get(name).cloned() else {
             return self.outside_term(name);
         };
+        if self.w.statics.undefined(&key)
+            && let Some(g) = self.u.tu.globals.get(name)
+            && let Ok((size, align)) = self.u.lay.size_align(&g.ty)
+        {
+            let lean = names::ident(&format!("g_{}", key.replace('.', "_")));
+            self.w.statics.declare(&key, lean, size, align);
+        }
         if self.in_static {
-            if self.w.statics.undefined(&key)
-                && let Some(g) = self.u.tu.globals.get(name)
-                && let Ok((size, align)) = self.u.lay.size_align(&g.ty)
-            {
-                let lean = names::ident(&format!("g_{}", key.replace('.', "_")));
-                self.w.statics.declare(&key, lean, size, align);
-            }
             let owner = self.static_owner.clone();
             self.w.statics.depends(&owner, &key);
         }
