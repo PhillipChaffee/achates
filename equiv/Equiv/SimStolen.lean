@@ -41,10 +41,10 @@ variable {ctx : Ptr} {par : Option Nat} {m M M' : Mem} {n : Nat} {fr : List Slot
 /-- What a callee that allocates under NULL leaves, as a function that may
 move it finds it. -/
 theorem St.loosely (hS : St (Making none m n) m.blocks.size fr M) (hn : fr.length = n)
-    (hB : AllBare (m.blocks.size + n) M) (par : Option Nat) : St (Loosely par m n) m.blocks.size fr M :=
+    (hB : NoDtorFrom (m.blocks.size + n) M) (par : Option Nat) : St (Loosely par m n) m.blocks.size fr M :=
   ⟨⟨hS.world.size, hS.world.old, fun i blk hi hb hl =>
       ⟨(hS.world.past i blk hi hb hl).1, .inr (hS.world.past i blk hi hb hl).2,
-        hB i blk hi hb hl (hS.world.past i blk hi hb hl).1⟩,
+        hB i blk hi hb hl⟩,
       fun blk h hl => by rw [h] at hl; cases hl⟩,
     hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
 
@@ -56,15 +56,15 @@ theorem St.member {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M) {�
 
 /-- A function that has made its locals alone. -/
 theorem St.bare (hS : St (Making par m n) m.blocks.size fr M) (hsz : M.blocks.size = m.blocks.size + n) :
-    AllBare (m.blocks.size + n) M := fun i blk hi hb _ _ => by
+    NoDtorFrom (m.blocks.size + n) M := fun i blk hi hb _ => by
   have := (Array.getElem?_eq_some_iff.mp hb).1
   omega
 
 /-- What a callee that only allocated leaves, where its run gives no
 allocation a destructor. -/
-theorem AllBare.grown {k : Nat} (h : AllBare k M) (hG : Grown M M' ctx) (hK : KinStep par k M M') :
-    AllBare k M' :=
-  hK.bare (fun i _ ⟨blk, hb, hl⟩ => ⟨blk, by
+theorem NoDtorFrom.grown {k : Nat} (h : NoDtorFrom k M) (hG : Grown M M' ctx) (hK : KinStep par k M M') :
+    NoDtorFrom k M' :=
+  hK.plain (fun i _ ⟨blk, hb, hl⟩ => ⟨blk, by
     obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     exact hG.2.1 i hlt, hl⟩) h
 
@@ -265,7 +265,7 @@ macro "sim_stolen " h:ident x:ident &" parent " c:ident hct:ident &" parents " h
   sim_lines
   sim_call $hg
   rintro cp' M1 ⟨charset, h1⟩ - ⟨hU, h_name⟩
-  replace hbare := (Equiv.KinStep.unchanged (par := none) hU).bare (fun i _ ⟨blk, hb, hl⟩ =>
+  replace hbare := (Equiv.KinStep.unchanged (par := none) hU).plain (fun i _ ⟨blk, hb, hl⟩ =>
     ⟨blk, (Equiv.Loop.unchanged_get hU hb), hl⟩) hbare
   replace hS := hS.call hU
   replace hpar := hpar.unchanged hU

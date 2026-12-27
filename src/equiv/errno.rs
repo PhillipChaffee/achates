@@ -26,6 +26,10 @@ pub(crate) const RELATION: &str = "Equiv.Host.ErrnoIs ";
 const WRITABLE: &str = "Equiv.Host.Writable";
 const HELD: &str = "h_errno";
 
+/// The contracts of the calls that write a file, and their module.
+pub(crate) const FILES: &str = "Equiv.Host.Files.";
+pub(crate) const FILES_MODULE: (&str, &str) = ("Equiv.Files", "Equiv/Files.lean");
+
 /// The module of the relation and of [`CALLS`], and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Errno", "Equiv/Errno.lean");
 
@@ -166,6 +170,88 @@ pub(crate) const CALLS: &[HostCall] = &[
         }],
         named: false,
     },
+    HostCall {
+        c: "fdopen",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.fdopen",
+            method: "fdopen",
+            args: WORD,
+            words: "given a mode with no NUL byte in it, returns NULL exactly where the world's \
+                    `fdopen` gives no stream, and otherwise a pointer that is not NULL and that \
+                    names the world's stream (`names`); what it returns reads back from memory \
+                    as it was stored; it writes no byte of the model's memory but `errno`",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "fwrite",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.fwrite",
+            method: "fwrite",
+            args: WORD,
+            words: "handed `n` readable bytes, at least one, and the count 1, returns what the \
+                    world's `fwrite` returns for those bytes and the stream the pointer names \
+                    (`names`), and writes no byte of the model's memory but `errno`",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "fclose",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.fclose",
+            method: "fclose",
+            args: WORD,
+            words: "returns what the world's `fclose` returns for the stream the pointer names \
+                    (`names`), and writes no byte of the model's memory but `errno`",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "close",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.close",
+            method: "close",
+            args: WORD,
+            words: "returns what the world's `close` returns for the same descriptor, and writes \
+                    no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "rename",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.rename",
+            method: "rename",
+            args: WORD,
+            words: "given two paths with no NUL byte in them, returns what the world's `rename` \
+                    returns, and writes no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "unlink",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.unlink",
+            method: "unlink",
+            args: WORD,
+            words: "given a path with no NUL byte in it, returns what the world's `unlink` \
+                    returns, and writes no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "realpath",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.realpath",
+            method: "realpath",
+            args: WORD,
+            words: "given a path with no NUL byte in it and NULL, returns NULL exactly where the \
+                    world's `realpath` gives no path, and otherwise the start of a new block of \
+                    `malloc`'s that holds just the world's path, with no NUL byte in it, and a \
+                    NUL; writes no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
 ];
 
 /// Whether the statement of the C definition `c` relates the two sides'
@@ -187,9 +273,10 @@ pub(crate) fn given_strings(c: &Def) -> bool {
 /// The binders of the word and what a statement assumes of it, each in
 /// words, for the C side `c`. `statics` is the definition that builds the
 /// static objects, where the C side reads any; `apart` are the regions of
-/// the other pointer arguments, each with its argument's name.
+/// the other pointer arguments, each with its argument's name, and `root`
+/// is the port's root namespace.
 pub(crate) fn held(
-    c: &Def,
+    (c, root): (&Def, &str),
     statics: Option<&str>,
     apart: &[(String, String)],
 ) -> Vec<(String, String)> {
@@ -211,8 +298,11 @@ pub(crate) fn held(
     }
     // The model refuses an allocation of 2^26 bytes or more, so a loop
     // that doubles the buffer until the path fits must end before that.
-    if c.body.contains(" ← Ext.getcwd.call ") && c.body.contains(" ← Talloc.ta_xrealloc_size ")
-    {
+    // So must one that calls the function with that loop.
+    let asks = c.body.contains(CWD);
+    let grows =
+        c.body.contains(" ← Ext.getcwd.call ") && c.body.contains(" ← Talloc.ta_xrealloc_size ");
+    if asks || grows {
         out.push((
             format!("({HELD}_cwd : Equiv.Host.CwdFits inst.{METHOD} inst.getcwd Equiv.allocBound)"),
             "the path of the working directory fits in 1 MiB: the world's `getcwd` does not fail \
@@ -221,7 +311,8 @@ pub(crate) fn held(
         ));
     }
     // It refuses the copy of a longer string too.
-    if c.body.contains(" ← Ext.getenv.call ") && c.body.contains(" ← Talloc.ta_xstrdup ") {
+    let copies = c.body.contains(" ← Ext.getenv.call ") && c.body.contains(" ← Talloc.ta_xstrdup ");
+    if asks || copies {
         out.push((
             "(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)".to_owned(),
             "a string of the environment is shorter than 1 MiB: the C model refuses to allocate \
@@ -229,8 +320,29 @@ pub(crate) fn held(
                 .to_owned(),
         ));
     }
+    if asks {
+        out.push((
+            format!(
+                "(h_cwd_small : Equiv.Host.Files.CwdSmall ({root}.path_utils.mp_getcwd inst) \
+                 Equiv.allocBound)"
+            ),
+            "the path of the working directory is shorter than 1 MiB".to_owned(),
+        ));
+    }
+    if c.body.contains(" ← Ext.realpath.call ") && c.body.contains(" ← Talloc.ta_xstrdup ") {
+        out.push((
+            "(h_realpath_small : Equiv.Host.Files.PathsFit inst.realpath Equiv.allocBound)"
+                .to_owned(),
+            "a path that `realpath` gives is shorter than 1 MiB: the C model refuses to allocate \
+             64 MiB or more"
+                .to_owned(),
+        ));
+    }
     out
 }
+
+/// The call of the function that finds the working directory.
+const CWD: &str = ".mp_getcwd fuel ";
 
 /// The word's region, which the callees may write, for the frame.
 pub(crate) fn region() -> String {
@@ -282,7 +394,11 @@ mod tests {
     #[test]
     fn the_word_is_apart_from_the_other_objects() {
         let path = ("path".to_owned(), "path (s_path.length + 1)".to_owned());
-        let got = held(&def(&[LOCATION], ""), Some("M.Statics.init"), &[path]);
+        let got = held(
+            (&def(&[LOCATION], ""), "rmpv_misc"),
+            Some("M.Statics.init"),
+            &[path],
+        );
         let binders: Vec<&str> = got.iter().map(|(b, _)| b.as_str()).collect();
         assert_eq!(
             binders,
@@ -298,25 +414,31 @@ mod tests {
     fn a_buffer_grown_until_the_path_fits_stays_below_the_models_bound() {
         let grows = "  let t23 : Ptr ← Ext.getcwd.call wd_4 t22\n  \
                      let t29 : Ptr ← Talloc.ta_xrealloc_size ctx wd_4 t28\n";
-        let got = held(&def(&[LOCATION], grows), None, &[]);
+        let got = held((&def(&[LOCATION], grows), "rmpv_misc"), None, &[]);
         assert_eq!(
             got.last().map(|(b, _)| b.as_str()),
             Some("(h_errno_cwd : Equiv.Host.CwdFits inst.errno inst.getcwd Equiv.allocBound)")
         );
         let once = "  let t23 : Ptr ← Ext.getcwd.call wd_4 t22\n";
-        assert_eq!(held(&def(&[LOCATION], once), None, &[]).len(), 1);
+        assert_eq!(
+            held((&def(&[LOCATION], once), "rmpv_misc"), None, &[]).len(),
+            1
+        );
     }
 
     #[test]
     fn a_string_of_the_environment_the_c_side_copies_is_short() {
         let asks = "  let t1 : Ptr ← Ext.getenv.call Statics.str_139\n";
         let copies = format!("{asks}  let t17 : Ptr ← Talloc.ta_xstrdup ctx e_wd_1\n");
-        let got = held(&def(&[LOCATION, GETENV], &copies), None, &[]);
+        let got = held((&def(&[LOCATION, GETENV], &copies), "rmpv_misc"), None, &[]);
         assert_eq!(
             got.last().map(|(b, _)| b.as_str()),
             Some("(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)")
         );
-        assert_eq!(held(&def(&[LOCATION, GETENV], asks), None, &[]).len(), 1);
+        assert_eq!(
+            held((&def(&[LOCATION, GETENV], asks), "rmpv_misc"), None, &[]).len(),
+            1
+        );
     }
 
     #[test]
@@ -325,6 +447,7 @@ mod tests {
             include_str!("../../equiv/Equiv/Errno.lean"),
             include_str!("../../equiv/Equiv/Env.lean"),
             include_str!("../../equiv/Equiv/Entropy.lean"),
+            include_str!("../../equiv/Equiv/Files.lean"),
         ];
         let defined = |full: &str| {
             let head = format!("\ndef {} ", full.rsplit('.').next().unwrap());

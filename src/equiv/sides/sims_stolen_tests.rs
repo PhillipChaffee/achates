@@ -26,7 +26,7 @@ const HEADER: Case = Case {
     ],
     callees: &[GUESS, ICONV],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

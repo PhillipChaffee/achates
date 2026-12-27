@@ -193,29 +193,29 @@ theorem St.scratch_loose (hS : St (Scratch par m n) m.blocks.size fr M)
 
 /-- `Grown` with what the callee's run says of destructors. -/
 theorem Grown.bare {ctx : Ptr} {q : Option Nat} (hK : KinStep q M.blocks.size M M')
-    (hG : Grown M M' ctx) : AllBare M.blocks.size M' :=
-  hK.bare (fun i hi ⟨blk, hb, hl⟩ => ⟨blk, (same_of_kept hG.2.1 hi).trans hb, hl⟩)
-    fun i blk hi hb _ _ => by
+    (hG : Grown M M' ctx) : NoDtorFrom M.blocks.size M' :=
+  hK.plain (fun i hi ⟨blk, hb, hl⟩ => ⟨blk, (same_of_kept hG.2.1 hi).trans hb, hl⟩)
+    fun i blk hi hb _ => by
       have := (Array.getElem?_eq_some_iff.mp hb).1
       omega
 
 /-- The state after a callee that allocates under the context. -/
 theorem St.scratch_grown (hS : St (Scratch par m n) m.blocks.size fr M)
-    (hG : Grown M M' (.obj (m.blocks.size + n) 0)) (hB : AllBare M.blocks.size M') :
+    (hG : Grown M M' (.obj (m.blocks.size + n) 0)) (hB : NoDtorFrom M.blocks.size M') :
     St (Scratch par m n) m.blocks.size fr M' :=
   hS.scratch hG.1 (fun i hi => same_of_kept hG.2.1 hi) fun i blk hi hb hl => by
     obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     obtain ⟨h1, h2⟩ := hG.2.2 i hlt hi hl
-    exact ⟨h1, hB i _ hi hb hl h1, .inr (.inr (.child hb hl h1 h2 .root))⟩
+    exact ⟨h1, hB i _ hi hb hl, .inr (.inr (.child hb hl h1 h2 .root))⟩
 
 /-- The state after a callee that allocates under the caller's context. -/
 theorem St.scratch_given (hS : St (Scratch par m n) m.blocks.size fr M) {ctx : Ptr}
-    (hc : parentOf ctx = par) (hG : Grown M M' ctx) (hB : AllBare M.blocks.size M') :
+    (hc : parentOf ctx = par) (hG : Grown M M' ctx) (hB : NoDtorFrom M.blocks.size M') :
     St (Scratch par m n) m.blocks.size fr M' :=
   hS.scratch hG.1 (fun i hi => same_of_kept hG.2.1 hi) fun i blk hi hb hl => by
     obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     obtain ⟨h1, h2⟩ := hG.2.2 i hlt hi hl
-    exact ⟨h1, hB i _ hi hb hl h1, .inr (.inl (h2.trans hc))⟩
+    exact ⟨h1, hB i _ hi hb hl, .inr (.inl (h2.trans hc))⟩
 
 /-- The state after `mp_get_config_group (tmp, ..)`. -/
 theorem St.scratch_copy (hS : St (Scratch par m n) m.blocks.size fr M) {r : Ptr}
@@ -383,7 +383,7 @@ theorem Scratch.ring (h : Scratch par m n M) {p : Ptr} {o : Int} {s : List Aenea
         omega
 
 /-- The caller's 16 bytes at `.obj b o`, read. -/
-theorem St.load_at {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M) {b : Nat} {o : Int} {v : Agg}
+theorem St.load_view {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M) {b : Nat} {o : Int} {v : Agg}
     (ha : AccessOk m b o 16 8 true) (hby : bytesAt m b o 16 = v.bytes) :
     (Mem.loadAgg (.obj b o) 16 8).run M = .ok (v, M) := by
   have hlt : b < m.blocks.size := accessOk_lt ha
@@ -407,7 +407,7 @@ theorem St.view_after {W : Mem → Prop} [Quiet W m] {k : Nat} (hS : St W k fr M
     {v r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} (hr : IsBstr M' r y) (hs : SameBlock [v] r)
     (hv : IsBstr m v s) : IsBstr m r y := (hS.call hU).view hr hs hv
 
-/-- A local's 16 bytes, in the terms of `St.load_at`. -/
+/-- A local's 16 bytes, in the terms of `St.load_view`. -/
 theorem St.agg_value {W : Mem → Prop} {k j : Nat} (hS : St W k fr M) {v : Agg} (hj : fr[j]? = some (aggS v)) :
     AccessOk M (k + j) 0 16 8 true ∧ bytesAt M (k + j) 0 16 = v.bytes := by
   obtain ⟨blk, hb, -, -, -, hsz, hd⟩ := hS.slots _ _ hj
@@ -438,29 +438,6 @@ theorem Equal.runs {α β : Type} {R : α → Mem → β → Prop} {Q : α → M
   · exact .inl ⟨a, m', h1, y, h2, h3, hk f a m' h1⟩
   · exact .inr (.inl h)
   · exact .inr (.inr h)
-
-theorem Reads.live (p : Ptr) : Reads p.live := fun _ _ _ h => by
-  cases p with
-  | obj b o => exact (live_ok h).1
-  | _ =>
-    cases h
-    rfl
-
-theorem Reads.cstr (p : Ptr) : Reads (Libc.cstr p) := by
-  unfold Libc.cstr
-  refine Reads.bind (Reads.live p) fun x => ?_
-  split
-  · have hgo : ∀ k i acc, Reads (Libc.cstr.go p k i acc) := by
-      intro k
-      induction k with
-      | zero => exact fun _ _ => Reads.never fun _ _ h => by cases h
-      | succ k ih =>
-        intro i acc
-        unfold Libc.cstr.go
-        exact Reads.bind (Reads.add _ _ _) fun q => Reads.bind (Reads.loadByte q) fun c =>
-          Reads.ite (Reads.pure _) (ih _ _)
-    exact hgo _ _ _
-  · exact Reads.never fun _ _ h => by cases h
 
 /-! ## Views of what the function made -/
 

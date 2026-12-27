@@ -37,7 +37,7 @@ def equal_mpv_value.ValueOK (d : Nat) : Prop :=
     Equiv.Agree (fun r m' y => m' = m ∧ y = r) ((Misc.Misc.Node_c.equal_mpv_value fuel a b fmt).run m)
       (rmpv_misc.node.equal_mpv_value va vb (Equiv.i32 fmt))
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 open Achates Equiv.Loop Equiv.Tree in
 /-- The value comparisons agree on two `NodeArray` of depth `d + 1`. -/
@@ -149,7 +149,7 @@ theorem equal_mpv_value.list_NodeArray (d f : Nat) (m : Mem) (a b : Ptr) (x y : 
   · simp only [hlen, decide_false, ↓reduceIte]
     exact Or.inl ⟨_, _, rfl, _, rfl, rfl, rfl⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 open Achates Equiv.Loop Equiv.Tree in
 /-- The value comparisons agree on two `NodeMap` of depth `d + 1`. -/
@@ -299,7 +299,7 @@ theorem equal_mpv_value.list_NodeMap (d f : Nat) (m : Mem) (a b : Ptr) (x y : rm
   · simp only [hlen, decide_false, ↓reduceIte]
     exact Or.inl ⟨_, _, rfl, _, rfl, rfl, rfl⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 open Achates Equiv.Loop Equiv.Tree in
 /-- A value step: node comparisons at depth `d` give value comparisons at
@@ -379,7 +379,7 @@ theorem equal_mpv_value.tag_toS (v : rmpv_misc.node.MpvNode) :
       Equiv.i32 (UInt.toS 32 (UInt.ofInt 32 (Equiv.Gen.Tag_mpv_node v))) = ⟨BitVec.ofInt 32 (Equiv.Gen.Tag_mpv_node v)⟩ := by
   cases v <;> exact ⟨rfl, rfl⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 open Achates Equiv.Loop Equiv.Tree in
 /-- A node step: value comparisons at depth `d + 1` give node comparisons
@@ -429,7 +429,7 @@ theorem equal_mpv_value.both : ∀ d, equal_mpv_value.NodeOK d ∧ equal_mpv_val
     have hv := equal_mpv_value.value_step d (equal_mpv_value.both d).1
     ⟨equal_mpv_value.node_step d hv, hv⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Node_c.equal_mpv_value` and `rmpv_misc.node.equal_mpv_value`. Shape: tagged tree arguments, truth value result. -/
 theorem equal_mpv_value (m : Achates.Mem) (a : Achates.Ptr) (v_a : rmpv_misc.node.MpvNode) (h_a : Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node Equiv.Gen.Cmp_mpv_node) m a v_a) (b : Achates.Ptr) (v_b : rmpv_misc.node.MpvNode) (h_b : Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node Equiv.Gen.Cmp_mpv_node) m b v_b) (format : Achates.I32) (h_format : format.toInt = 6 ∨ (format.toInt = Equiv.Gen.Tag_mpv_node v_a ∧ format.toInt = Equiv.Gen.Tag_mpv_node v_b)) :

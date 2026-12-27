@@ -681,7 +681,7 @@ of the stream. -/
 theorem normalize_in [Achates.Adjacency] {β : Type} {R : Ptr → Mem → β → Prop} {b : Nat} {fl : Ptr} {M : Mem}
     {r : Aeneas.Std.Result β} (h : Equal R (fun f => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok f⟩ ⟨Misc.Misc.Bstr_c.bstrcmp f⟩ f (.obj b 0) fl) M r)
     (hb : b < M.blocks.size) (hR : ∀ a m' y, R a m' y → Grown M m' (.obj b 0)) :
-    Equal (fun a m' y => (R a m' y ∧ AllBare M.blocks.size m') ∧ SameOrNew M.blocks.size fl a)
+    Equal (fun a m' y => (R a m' y ∧ NoDtorFrom M.blocks.size m') ∧ SameOrNew M.blocks.size fl a)
       (fun f => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok f⟩ ⟨Misc.Misc.Bstr_c.bstrcmp f⟩ f (.obj b 0) fl) M r := by
   refine Equal.ends (Equal.weaken (Equal.kin (par := some b) (k := M.blocks.size) h (fun f => ?_) ?_ (le_refl _)) fun a m' y h => ?_)
     fun f => normalize_own f _ _ _
@@ -691,7 +691,7 @@ theorem normalize_in [Achates.Adjacency] {β : Type} {R : Ptr → Mem → β →
     cases hx
     exact hb
   · have hG := hR _ _ _ h.1
-    refine ⟨h.1, h.2.bare (fun i hi ⟨blk, h1, h2⟩ => ⟨blk, ?_, h2⟩) fun i blk hi hb' => ?_⟩
+    refine ⟨h.1, h.2.plain (fun i hi ⟨blk, h1, h2⟩ => ⟨blk, ?_, h2⟩) fun i blk hi hb' => ?_⟩
     · rw [hG.2.1 i hi, ← Array.getElem?_eq_getElem hi, h1]
     have := (Array.getElem?_eq_some_iff.mp hb').1
     omega

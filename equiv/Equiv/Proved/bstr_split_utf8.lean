@@ -33,13 +33,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_parse_utf8_code_length`, for the proof of `bstr_split_utf8`. -/
 theorem bstr_split_utf8.callee_bstr_parse_utf8_code_length (m : Achates.Mem) (b : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_parse_utf8_code_length fuel b) m (rmpv_misc.bstr.bstr_parse_utf8_code_length (Equiv.u8 b)) := by
   equiv_enum [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.common.mp_log2]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_decode_partial_utf8`, for the proof of `bstr_split_utf8`. -/
 theorem bstr_split_utf8.callee_bstr_decode_partial_utf8 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' s y.2 ∧ Equiv.ViewStays m m' s) (fun fuel => Misc.Misc.Bstr_c.bstr_decode_partial_utf8 fuel s) m (rmpv_misc.bstr.bstr_decode_partial_utf8 s_s) := by
@@ -58,7 +58,7 @@ theorem bstr_split_utf8.callee_bstr_decode_partial_utf8 (m : Achates.Mem) (s : A
       [Misc.Misc.Bstr_c.bstr_decode_partial_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence]
     slot_rest [Misc.Misc.Bstr_c.bstr_decode_partial_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence])
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_decode_utf8`, for the proof of `bstr_split_utf8`. -/
 theorem bstr_split_utf8.callee_bstr_decode_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) (h_out_next : Equiv.BstrSlot m out_next) (h_out_next_s : Equiv.OtherView out_next s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_next, 16)] ∧ y.1 = (Equiv.i32 r) ∧ (0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2 ∧ Equiv.SlotView m' out_next [s]) ∧ (Achates.SInt.toInt r < 0 → Equiv.Unchanged m m' ∧ y.2 = s_s)) (fun fuel => Misc.Misc.Bstr_c.bstr_decode_utf8 fuel s out_next) m (rmpv_misc.bstr.bstr_decode_utf8 s_s) := by
@@ -70,13 +70,13 @@ theorem bstr_split_utf8.callee_bstr_decode_utf8 (m : Achates.Mem) (s : Achates.A
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `bstr_split_utf8`. -/
 theorem bstr_split_utf8.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_split_utf8` and `rmpv_misc.bstr.bstr_split_utf8`. Shape: bstr and bstr output arguments, bstr view or `(bstr){0}` result, bstr given back. -/
 theorem bstr_split_utf8 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (out_next : Achates.Ptr) (h_out_next : Equiv.BstrSlot m out_next) (h_out_next_str : Equiv.OtherView out_next str) :

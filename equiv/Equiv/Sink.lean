@@ -23,7 +23,7 @@ open Achates
 structure Sink {C : Type} (call : Ptr → Ptr → U64 → M Unit)
     (put : C → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result C) (rel : Mem → C → Prop)
     (ctx : Ptr) (n : Nat) (rs : List (Ptr × Nat)) : Prop where
-  keeps : ∀ {M M' : Mem} {c : C}, (∀ r ∈ rs, ∀ j, parentOf r.1 = some j → Past [] j M M') →
+  keeps : ∀ {M M' : Mem} {c : C}, (∀ r ∈ rs, ∀ j, parentOf r.1 = some j → PastIn [] j M M') →
     rel M c → rel M' c
   call : ∀ {M : Mem} {c : C} {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}, rel M c →
     Region M p s.val → (∀ r ∈ rs, OtherBlock r.1 p) → s.length ≤ n →
@@ -36,8 +36,8 @@ def SinkApart (init : M Unit) (m : Mem) (rs : List (Ptr × Nat)) (ps : List Ptr)
   ∀ r ∈ rs, InMem m r.1 ∧ NotStatic init r.1 ∧ ∀ p ∈ ps, OtherBlock r.1 p
 
 /-- A step that wrote only bytes of the block `i` kept every other. -/
-theorem Past.other {rs : List (Ptr × Nat)} {j : Nat} {M M' : Mem} (h : Past rs j M M')
-    (hr : ∀ r ∈ rs, ∀ b o, r.1 = .obj b o → b ≠ j) : Past [] j M M' := by
+theorem PastIn.other {rs : List (Ptr × Nat)} {j : Nat} {M M' : Mem} (h : PastIn rs j M M')
+    (hr : ∀ r ∈ rs, ∀ b o, r.1 = .obj b o → b ≠ j) : PastIn [] j M M' := by
   intro b hb
   obtain ⟨b', hb', hin⟩ := h b hb
   refine ⟨b', hb', hin.live, hin.readonly, hin.align, hin.kind, hin.dtor, hin.size,

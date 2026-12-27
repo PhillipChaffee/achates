@@ -37,31 +37,31 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < 2 * Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFreshEnd m m' q_s v_s.val.length q' y.val.length) (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_bstr_xappend' (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFreshEnd m m' q_s v_s.val.length q' y.val.length) (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_lstrip`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m (rmpv_misc.bstr.bstr_lstrip s_str) := by
@@ -76,7 +76,7 @@ theorem mp_append_escaped_string.callee_bstr_lstrip (m : Achates.Mem) (str : Ach
   loop_run
   all_goals view_block_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrtoll`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_bstrtoll (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (base : Achates.I32) (h_rest_str : Equiv.OtherView rest str) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str]) (fun fuel => Misc.Misc.Bstr_c.bstrtoll fuel str rest base) m (rmpv_misc.bstr.bstrtoll s_str (Equiv.i32 base)) := by
@@ -92,7 +92,7 @@ theorem mp_append_escaped_string.callee_bstrtoll (m : Achates.Mem) (str : Achate
   all_goals first | slot_leaf | loop_leaf | contract_fuel
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_append_utf8_bstr`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_mp_append_utf8_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (buf : Achates.Ptr) (q_buf : Achates.Ptr) (v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_buf : Equiv.TaBstr m buf q_buf v_buf.val) (codepoint : Achates.U32) (h_buf_fits : Equiv.TaFits m q_buf v_buf.val.length) (h_buf_short : Equiv.TaRoom v_buf.val) (h_buf_room : ∃ y, (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) = .ok y ∧ Equiv.TaRoom y.val) (h_buf_heap : Equiv.NotStatic Misc.Statics.init buf) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' buf q_buf ∧ ∃ q', Equiv.TaBstr m' buf q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFreshEnd m m' q_buf v_buf.val.length q' y.val.length) (fun fuel => Misc.Common.Common_c.mp_append_utf8_bstr fuel talloc_ctx buf codepoint) m (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) := by
@@ -100,7 +100,7 @@ theorem mp_append_escaped_string.callee_mp_append_utf8_bstr (m : Achates.Mem) (h
   loop_intro [Misc.Common.Common_c.mp_append_utf8_bstr, rmpv_misc.common.mp_append_utf8_bstr] 10
   utf8_append talloc_ctx buf codepoint h_bstr_xappend contract_av_log2 rmpv_misc.common.mp_append_utf8_bstr rmpv_misc.common.mp_append_utf8_bstr_loop rmpv_misc.common.mp_log2
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_parse_escape`, for the proof of `mp_append_escaped_string`. -/
 theorem mp_append_escaped_string.callee_mp_parse_escape (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (code : Achates.Ptr) (s_code : Aeneas.Std.Slice Aeneas.Std.U8) (h_code : Equiv.BstrIn m code s_code) (h_dst_code : Equiv.TaApartRef m dst q_dst code) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_parse_escape v_dst s_code) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_code_heap : Equiv.NotStatic Misc.Statics.init code) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(code, 16)] ∧ y.1.1 = r ∧ Equiv.BstrIn m' code y.1.2 ∧ Equiv.SlotSame m m' code ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFreshEnd m m' q_dst v_dst.val.length q' y.2.val.length) (fun fuel => Misc.Common.Common_c.mp_parse_escape fuel talloc_ctx dst code) m (rmpv_misc.common.mp_parse_escape v_dst s_code) := by
@@ -111,29 +111,33 @@ theorem mp_append_escaped_string.callee_mp_parse_escape (m : Achates.Mem) (h_sta
   have h_mp_append_utf8_bstr := @mp_append_escaped_string.callee_mp_append_utf8_bstr
   sim_escape h_dst fits h_dst_fits short h_dst_short room h_dst_room heap h_dst_heap code h_code s_code apart h_dst_code moved h_code_heap parent h_talloc_ctx statics h_statics xappend h_bstr_xappend cut h_bstr_cut splice h_bstr_splice toll h_bstrtoll put h_mp_append_utf8_bstr
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_append_escaped_string_noalloc`, for the proof of `mp_append_escaped_string`. -/
-theorem mp_append_escaped_string.callee_mp_append_escaped_string_noalloc (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_dst_ctx : Equiv.OtherBlock talloc_ctx q_dst) (h_dst_held : q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_src.val) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(src, 16)] ∧ Equiv.SlotSame m m' src ∧ Equiv.OrNull (fun r => r = false ∧ Equiv.BstrIn m' src s_src) (fun r v => r = true ∧ Equiv.BstrIn m' src v) r y.1 ∧ ∃ q', (r = true → q' ≠ Achates.Ptr.null) ∧ Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFreshEnd m m' q_dst v_dst.val.length q' y.2.val.length) (fun fuel => Misc.Common.Common_c.mp_append_escaped_string_noalloc fuel talloc_ctx dst src) m (rmpv_misc.common.mp_append_escaped_string v_dst s_src) := by
+theorem mp_append_escaped_string.callee_mp_append_escaped_string_noalloc (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_dst_ctx : Equiv.OtherBlock talloc_ctx q_dst) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(src, 16)] ∧ Equiv.SlotSame m m' src ∧ Equiv.OrNull (fun r => r = false ∧ Equiv.BstrIn m' src s_src) (fun r v => r = true ∧ Equiv.BstrIn m' src v) r y.1 ∧ (q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_src.val → ∃ q', (r = true → q' ≠ Achates.Ptr.null) ∧ Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFreshEnd m m' q_dst v_dst.val.length q' y.2.val.length) ∧ (¬ (q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_src.val) → r = true ∧ Equiv.UnchangedIn m m' [(dst, 16), (src, 16)] ∧ Equiv.FirstView m m' dst src y.2.slice)) (fun fuel => Misc.Common.Common_c.mp_append_escaped_string_noalloc fuel talloc_ctx dst src) m (rmpv_misc.common.mp_append_escaped_string v_dst s_src) := by
   have h_bstr_cut := @mp_append_escaped_string.callee_bstr_cut
   have h_bstr_splice := @mp_append_escaped_string.callee_bstr_splice
   have h_bstr_xappend := @mp_append_escaped_string.callee_bstr_xappend
   have h_mp_parse_escape := @mp_append_escaped_string.callee_mp_parse_escape
-  sim_unescape h_dst buffer dst q_dst v_dst fits h_dst_fits room h_dst_room heap h_dst_heap beside h_dst_ctx held h_dst_held code h_src s_src apart h_dst_src moved h_src_heap parent h_talloc_ctx talloc_ctx statics h_statics Misc.Statics.init mem m cut h_bstr_cut splice h_bstr_splice xappend h_bstr_xappend Misc.Misc.Bstr_c.bstr_xappend escape h_mp_parse_escape port rmpv_misc.common.mp_append_escaped_string loop rmpv_misc.common.mp_append_escaped_string_loop
+  refine Equiv.Equal.by_copied (fun hcopied => ?_) (fun hcopied => ?_)
+  · sim_unescape h_dst buffer dst q_dst v_dst fits h_dst_fits room h_dst_room heap h_dst_heap beside h_dst_ctx copied hcopied code h_src s_src apart h_dst_src moved h_src_heap parent h_talloc_ctx talloc_ctx statics h_statics Misc.Statics.init mem m cut h_bstr_cut splice h_bstr_splice xappend h_bstr_xappend Misc.Misc.Bstr_c.bstr_xappend escape h_mp_parse_escape port rmpv_misc.common.mp_append_escaped_string loop rmpv_misc.common.mp_append_escaped_string_loop
+  · sim_unescape_view h_dst buffer dst q_dst v_dst room h_dst_room copied hcopied code h_src src s_src apart h_dst_src mem m cut h_bstr_cut splice h_bstr_splice port rmpv_misc.common.mp_append_escaped_string loop rmpv_misc.common.mp_append_escaped_string_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Common.Common_c.mp_append_escaped_string` and `rmpv_misc.common.mp_append_escaped_string`. Shape: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr written where true, talloc buffer given back.
 Assumed, each a hypothesis `contract_..`:
 * `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
 * `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing -/
-theorem mp_append_escaped_string [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_dst_ctx : Equiv.OtherBlock talloc_ctx q_dst) (h_dst_held : q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_src.val) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
-    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(src, 16)] ∧ Equiv.OrNull (fun r => r = false ∧ Equiv.BstrIn m' src s_src) (fun r v => r = true ∧ Equiv.BstrIn m' src v) r y.1 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFreshEnd m m' q_dst v_dst.val.length q' y.2.val.length)
+theorem mp_append_escaped_string [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_dst_ctx : Equiv.OtherBlock talloc_ctx q_dst) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
+    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(src, 16)] ∧ Equiv.OrNull (fun r => r = false ∧ Equiv.BstrIn m' src s_src) (fun r v => r = true ∧ Equiv.BstrIn m' src v) r y.1 ∧ ((∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFreshEnd m m' q_dst v_dst.val.length q' y.2.val.length) ∨ q_dst = Achates.Ptr.null ∧ ¬ Equiv.EscapeFirst s_src.val ∧ Equiv.FirstView m m' dst src y.2.slice))
       (fun fuel => Misc.Common.Common_c.mp_append_escaped_string fuel talloc_ctx dst src) m
       (rmpv_misc.common.mp_append_escaped_string v_dst s_src) := by
   have h_mp_append_escaped_string_noalloc := @mp_append_escaped_string.callee_mp_append_escaped_string_noalloc
   have h_bstr_xappend := @mp_append_escaped_string.callee_bstr_xappend
-  sim_unescaped h_dst fits h_dst_fits short h_dst_short room h_dst_room heap h_dst_heap beside h_dst_ctx held h_dst_held code h_src apart h_dst_src moved h_src_heap parent h_talloc_ctx statics h_statics Misc.Statics.init work h_mp_append_escaped_string_noalloc xappend h_bstr_xappend
+  refine Equiv.Equal.copied_or (fun hcopied => ?_) (fun hcopied => ?_)
+  · sim_unescaped h_dst fits h_dst_fits short h_dst_short room h_dst_room heap h_dst_heap beside h_dst_ctx copied hcopied code h_src apart h_dst_src moved h_src_heap parent h_talloc_ctx statics h_statics Misc.Statics.init work h_mp_append_escaped_string_noalloc xappend h_bstr_xappend
+  · sim_unescaped_view h_dst buffer dst q_dst v_dst fits h_dst_fits short h_dst_short room h_dst_room heap h_dst_heap beside h_dst_ctx copied hcopied code h_src src s_src apart h_dst_src moved h_src_heap parent h_talloc_ctx statics h_statics Misc.Statics.init mem m work h_mp_append_escaped_string_noalloc xappend h_bstr_xappend
 
 /-- info: 'Equiv.Gen.mp_append_escaped_string' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -21,7 +21,7 @@ const KNOWN: Case = Case {
     passed: &[],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const OTHER: Case = Case {
     c: "Stream.Stream.Stream_lavf_c.get_unsafe_protocols",
@@ -36,7 +36,7 @@ const COLLECT: Case = Case {
     passed: &[("safe_only", Passed::Scalar)],
     callees: &[SAFE, UNSAFE],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const FIND: Case = Case {
     c: "Stream.Stream.Stream_c.stream_has_proto",
@@ -54,7 +54,11 @@ const SHOW: Case = Case {
         "(safe_only : Bool) (h_parents : Equiv.ParentsIn m)",
         "Equiv.NewNames 20 m m' r y.1.val",
     )],
-    texts: 3,
+    texts: &[
+        "Stream.Statics.str_0",
+        "Stream.Statics.str_1",
+        "Stream.Statics.str_2",
+    ],
     ..COLLECT
 };
 

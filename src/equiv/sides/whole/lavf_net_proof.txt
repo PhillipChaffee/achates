@@ -156,7 +156,7 @@ sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1
     obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).cookies_file
     sim_by a1
     refine Equiv.Sim.step a2 ?_
-    sim_join (match o.cookies_file with | none => false | some s => Equiv.Loop.cat s.val 0 != 0#u8)
+    sim_join_ways (match o.cookies_file with | none => false | some s => Equiv.Loop.cat s.val 0 != 0#u8)
     · intro J1 hJ1
       rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
       · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
@@ -201,7 +201,7 @@ sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1
     replace hN := hN.grown hG hd
     obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
     beta_reduce
-    sim_join (Equiv.Loop.cat y.val 0 != 0#u8)
+    sim_join_ways (Equiv.Loop.cat y.val 0 != 0#u8)
     · intro J1 hJ1
       refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd b1 hc)
       sim_head

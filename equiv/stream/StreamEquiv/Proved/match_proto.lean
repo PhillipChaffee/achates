@@ -35,7 +35,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `match_proto`. -/
 theorem match_proto.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -43,7 +43,7 @@ theorem match_proto.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aene
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find0`, for the proof of `match_proto`. -/
 theorem match_proto.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
@@ -51,7 +51,7 @@ theorem match_proto.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg)
     show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_find0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalpha`, for the proof of `match_proto`. -/
 theorem match_proto.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
@@ -59,7 +59,7 @@ theorem match_proto.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv
     show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalpha <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalnum`, for the proof of `match_proto`. -/
 theorem match_proto.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
@@ -67,7 +67,7 @@ theorem match_proto.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv
     show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalnum <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_is_url`, for the proof of `match_proto`. -/
 theorem match_proto.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
@@ -81,7 +81,7 @@ theorem match_proto.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.Static
   rw [show @rmpv_stream.rmpv_misc.path_utils.mp_is_url = @rmpv_misc.path_utils.mp_is_url by with_unfolding_all rfl]
   sim_scan h_path path s_path find h_bstr_find0 first h_mp_isalpha then h_mp_isalnum port rmpv_misc.path_utils.mp_is_url loop rmpv_misc.path_utils.mp_is_url_loop search rmpv_misc.bstr.bstr_find0 rmpv_misc.bstr.bstr_find rmpv_misc.bstr.bstr_find_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_c.match_proto` and `rmpv_stream.stream.match_proto`. Shape: C string arguments, pointer into a C string argument or NULL result.
 Assumed, each a hypothesis `contract_..`:

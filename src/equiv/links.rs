@@ -537,6 +537,9 @@ pub(crate) struct Linked {
     pub(crate) adjacency: bool,
     /// The relations of struct arguments the contracts name.
     pub(crate) relations: Vec<String>,
+    /// Which clauses of its contracts the theorem takes beside those
+    /// every theorem takes.
+    pub(crate) clauses: Vec<clause::When>,
     /// The hypotheses of the libc contracts, each with the definition of
     /// its contract, which a proof unfolds.
     pub(crate) libc: Vec<(String, String)>,
@@ -789,6 +792,7 @@ impl<'a> Linker<'a> {
             },
             emitted: all.linked,
             adjacency: all.adjacency,
+            clauses: clause::taken(def),
             ..Linked::default()
         };
         for leaf in &all.leaves {

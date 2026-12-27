@@ -27,13 +27,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_path_exists`, for the proof of `mp_mkdirp`. -/
 theorem mp_mkdirp.callee_mp_path_exists (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Achates.Mem) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) (inst_stat : Misc.Ext.stat) (contract_stat : Equiv.Host.stat Misc.Ext.stat.call inst.stat) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = r) (fun fuel => Misc.Misc.Path_utils_c.mp_path_exists fuel path) m (rmpv_misc.path_utils.mp_path_exists inst h s_path) := by
   equiv_struct [Misc.Misc.Path_utils_c.mp_path_exists, rmpv_misc.bstr.bstr0, rmpv_misc.clib.strlen, rmpv_misc.path_utils.mp_path_exists, Equiv.isCStr_world]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_mkdirp` and `rmpv_misc.path_utils.mp_mkdirp`. Shape: C string arguments and the outside world, no result.
 Assumed, each a hypothesis `contract_..`:

@@ -1,7 +1,7 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 119 of 122 generated theorems proved (119 of
-the 127 C functions paired with a Rust function), three of them at the
+State: `misc/` 127 of 127 generated theorems proved, one for each of
+the 127 C functions paired with a Rust function, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -76,12 +76,16 @@ through a pointer of its caller's, `mp_append_escaped_string`, whose
 loop is in a C function without a port, and `mp_match_lang`, which keeps
 the parts of a string in a talloc array of its own and has a loop in a
 loop ("Status after the escape2 round"), and `json.c`'s five writers
-and its reader ("Status after the json round"): `write_json_str`,
+and its reader (the json round, "Status after the json round"): `write_json_str`,
 `json_append`, a function that calls itself on a tree, and
 `json_append_str`, `json_write` and `json_write_pretty`, which append to
 a C string behind a `char **`; and `read_id`, `read_str`, and `read_sub`
 with `json_parse`, two functions that call each other, proved together
 by induction on the depth they are given.
+The last round proves the rest of `misc/`: `mp_rand_seed`,
+`mp_guess_lang_from_filename`, `term_disp_width`, `mp_mkostemps`,
+`mp_hash_to_bstr`, `mp_save_to_file`, `mp_normalize_path` and
+`mp_charset_guess` (report, "Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -119,7 +123,8 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 116 of 121 (report, "Status now": the ring round proves
+`equiv/stream/`) 116 of 121 (report, "Status after the
+fourth ring round": the ring round proves
 the ring buffer and the reads and seeks built on it, 24 functions, by the
 blocks a stream owns; "Status after the urls round": the
 urls round proves the functions about strings, URLs and lists of names
@@ -723,12 +728,34 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   3 GB when it built, while its try stayed at 2.81 GB; now it builds at
   2.90 GB. Build a new proved module under the watchdog before the
   outputs commit, not only its try.
+- Lean keeps the info trees of a file's proofs until the file ends, each
+  tactic's with its whole goal, and nothing here reads them. A static
+  object's fact (`static_region`) held 90 MB that way, and the file of
+  `mp_normalize_path`, whose callees state eight of them, passed 3 GB with
+  no single proof over 1.4 GB. `equiv_quiet` (`Equiv/Tactic.lean`), which
+  `equiv_budget` and `with_budget` use, elaborates without them: that file
+  now stays under 1.4 GB. It does not help a single proof that is too
+  large.
+- `goal_has C` and `goal_lacks C` in a macro of the library: `C` must be
+  a constant that the macro's own module imports. If it is not, the macro
+  compiles, and the step fails in every theorem without a word. The last
+  round lost `mp_path_strip_trailing_separator` that way for a time.
+- A guard on a step can cost a theorem elsewhere, so search a selection
+  whole after a change to a step, not only the theorems it was meant
+  for. The cache keeps what does not import the changed module.
 - A name that two library modules define builds in every proof module,
   as each imports one of them, and fails in `Equiv.Proved`, which
   imports them all ("environment already contains ..."). `LocalSlot`'s
   tactic `slot_facts` clashed with `SlotLoop`'s until it became
   `written_slot_facts`. Check a new library module with a scratch file
   that imports every module of the library.
+  Do it when you add the module, not at the end: the root
+  modules build last, after every proof. A file that imports only its own
+  round's modules does not find a clash with another round's.
+- A new implicit parameter of a shared definition (the argument type of
+  `Equiv.Host.ArgsAre`) can turn a proof that took 0.6 GB into one that
+  passes 3 GB: a step left the type open, and the `first` it stood in
+  went on to its costly alternative. Name the type in the step.
 - In a scratch file, `refine' .. ?hk ..` can fill the hole with a case
   of the same name that an earlier tactic made (`hk.isFalse` from a
   split): give a scratch hole a name no tactic uses (`?zhk`).
@@ -1262,9 +1289,10 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - A port function of `stream/` that wraps one of `misc/` and logs is
     paired with the C function it stands for by `src/equiv/logged.rs`.
   - `read_str` (`json.c`) takes `mp_append_escaped_string` as a step:
-    `h_dst_held` holds of a buffer that starts as `{0}` where the
+    its `h_dst_copied` holds of a buffer that starts as `{0}` where the
     string has an escape before its closing quote, which is when
-    `read_str` calls it.
+    `read_str` calls it. `sims::unescape::copied_to` makes that form of
+    the callee's theorem, without the case where `dst` is left a view.
   - `Template.facts` is a callee's theorem as the script takes it, most
     often `with_block` and what the script needs besides; a callee that
     may return a view of a static object must not go through
@@ -1366,25 +1394,38 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - For `errno` after a libc call: `Equiv/NumberErrno.lean`. That such
     contracts can be met at the same time is a theorem to write with
     them (`Equiv/NumberErrnoModel.lean`).
-  - Not done: `Equiv.Read.EscapeRoom`, a hypothesis about the port that
-    holds (`docs/research/json-check/escape_room_check.rs`) and could
-    be proved, by a bound on what each branch of the port's
-    `mp_parse_escape` appends; that a NUL follows the text the writers
+  - To prove that a port function returns, and a bound on what it gives,
+    use Aeneas's `step*` with a `_spec` lemma for each callee, marked
+    `local step`: `Equiv/EscapeTotal.lean` does so for the whole call
+    tree of the port's `mp_append_escaped_string`, `strtoll` in it, and
+    took less than an hour. A recursive call goes through
+    `termination_by` on the function itself, with the decrease as a
+    `have` before the call.
+  - Not done: that a NUL follows the text the writers
     append, which `ended::with_nul` can say of `bstr_xappend` and no
     writer's theorem says yet; and whose child each allocation of the
     readers is, which `Equiv.Read.GrownBy` leaves out.
-- The nostate round's targets that are open (report, "Status after the
-  nostate round", which has each one's stop in full): `mp_rand_seed` runs to the struct
-  tier's closers, where `value_loaded` (`Equiv/ByValue.lean`) does not
-  read the unrolled loop's stores, whose offsets are not computed;
-  `bstr_split_utf8` and `mp_iconv_to_utf8` are proved (the escape2
-  round); `term_disp_width` and
-  `mp_guess_lang_from_filename` are stated and have nested loops, which
-  no template takes; `mp_hash_to_bstr` needs a contract for the six
-  `av_hash_*` calls; `mp_mkostemps`, `mp_save_to_file` and
-  `mp_normalize_path` are past `errno` and stop at their next callee
-  without a contract (`mp_tprintf_buf`, `close`, `realpath`).
-  `mp_charset_guess` has no theorem while the port does not log.
+- `misc/` has no function left without a statement, and the last
+  round's targets are proved (report, "Status now"). What to use again:
+  - Contracts of the outside world that share `errno`:
+    `Equiv/Files.lean` (streams, `rename`, `unlink`, `realpath`), and
+    `Equiv/Hash.lean` for a library's object that several calls work on
+    (`hashes` says which bytes a context stands for).
+  - A local array of integers filled in a loop: `Equiv/SimSeed.lean`.
+    Several locals, some of them handed to callees, and out-pointers
+    that may be NULL: `Equiv/SimOuts.lean`, `SimCallIn.lean`,
+    `SimSplit.lean` (`Wrote`, the world of a function that writes the
+    caller's regions).
+  - A string changed in place at a place counted from its end:
+    `Equiv/SimTempName.lean`. Printed text with a known width of hex
+    digits: `Equiv/PrintfHex.lean`, `HexName.lean`.
+  - A function that frees a talloc context of its own at the end: the
+    parents of all blocks are then a fact to carry (`Equiv/Kin*.lean`),
+    and each callee's contract gets a clause on the objects it leaves
+    (`src/equiv/links_clause.rs`).
+  - A caller's buffer that a callee may leave a view:
+    `Equiv/SimFirstView.lean`, with the statement's two cases in
+    `src/equiv/truthout.rs` (`OrView`).
 - Where a returned view lies (report, "Status after the views round"):
   `Equiv/Views.lean` (`TailFrom`, `Tail`, `TailAt`, `tail_split`,
   `tail_leaf`, `tail_close`), `src/equiv/views.rs` (which callee
@@ -1606,9 +1647,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     reads it, the statement leaves it out and holds for every pointer
     (`src/equiv/dropped.rs`: `mp_iconv_to_utf8`, whose C logs nothing in
     a build without iconv). Where the C side writes through it, mpv
-    prints lines the port does not: `mp_charset_guess` writes five, so
-    it has no theorem, a fact about the port and not a missing template
-    (report, "Status after the nostate round").
+    prints lines, and the port must print them too: `mp_charset_guess`
+    writes five, and has a theorem since the port writes them.
   - `stream/`'s `bstrto0` is proved: `miscCopy` (`Equiv/MiscCopy.lean`)
     rewrites the port's copies of `misc/`'s `clib` functions to the
     originals, which the lemmas name. It is a `dsimproc` in
@@ -1707,7 +1747,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     `misc/`'s 79 passes 3 GB.
   - The ring, the reads and the seeks are proved by the blocks a stream
     owns (`src/equiv/owned.rs`, `src/equiv/sides/owned.rs`,
-    `StreamEquiv/Tree*.lean`; report, "Status now"). What is left there,
+    `StreamEquiv/Tree*.lean`; report,
+    "Status after the fourth ring round"). What is left there,
     in the order it pays:
     - One theorem that closes the contracts of the backends' functions
       (`AllFill`, `AllSeek`, `AllSize`, `AllWrite`) by induction over the
@@ -1756,9 +1797,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     the strings round `mp_dirname` and `bstr_sanitize_utf8_latin1`, are
     proved).
     `strcasecmp` has one (`mp_charset_is_utf8` is proved);
-    `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
-    and takes a talloc parent and a log, which the port's function does
-    not take.
+    `mp_charset_guess` has a theorem since the port logs what mpv's
+    code logs (rmpv b89ac5a).
   - `misc/`'s port has an outside world now (rmpv `crates/misc/src/host.rs`)
     and its translation no axiom. The world's `stat` and `mkdir` have
     contracts (`Equiv.Host.stat`, `Equiv.Host.mkdir`, checked by

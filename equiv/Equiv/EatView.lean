@@ -76,7 +76,7 @@ theorem eatstart_view (m : Mem) (b : Nat) (o : Int) (v : Agg) (s_v : Aeneas.Std.
   obtain ⟨M1, hrun, hS⟩ := hS.storeAgg (j := 0) rfl h_pz
   sim_by hrun
   simp only [List.set] at hS
-  sim_by hS.load_at h_acc h_by
+  sim_by hS.load_view h_acc h_by
   sim_by hS.loadAgg (j := 0) rfl
   obtain ⟨y, hy⟩ := startswith_ok s_v s_p
   refine Sim.known (startswith _ _ _ (hS.bstr h_v) _ _ (hS.bstr h_p)) (by sim_fuel_mono) (fun e he => by
@@ -90,7 +90,7 @@ theorem eatstart_view (m : Mem) (b : Nat) (o : Int) (v : Agg) (s_v : Aeneas.Std.
     obtain ⟨-, q, hq, -, qb, qo, -, rfl, -⟩ := id h_v
     exact ⟨v, List.mem_singleton_self _, qb, qo, qo, hq, hq⟩
   obtain ⟨_, _, _, hpl, -⟩ := id h_p
-  sim_by hS.load_at h_acc h_by
+  sim_by hS.load_view h_acc h_by
   sim_step
   sim_by hS.load_len_agg (j := 0) rfl hpl
   obtain ⟨y, hy⟩ : ∃ y, rmpv_misc.bstr.bstr_cut s_v (i32 (UInt.toS 32 (UInt.ofNat 64 s_p.length))) = .ok y := by

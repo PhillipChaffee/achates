@@ -1,5 +1,6 @@
 //! The library functions a theorem may take with a contract
-//! (`Equiv/Contracts.lean`, `Equiv/Asprintf.lean`).
+//! (`Equiv/Contracts.lean`, `Equiv/Asprintf.lean`, `Equiv/Hash.lean`,
+//! `Equiv/HexName.lean`).
 
 /// A library function a theorem may take, with the contract that says what
 /// it does: for one the port models, what the model does.
@@ -20,7 +21,7 @@ pub(crate) struct Libc {
     pub(crate) words: &'static str,
 }
 
-/// The library functions (libc's, one of `FFmpeg`'s and one of mpv's
+/// The library functions (libc's, some of `FFmpeg`'s and one of mpv's
 /// allocator) a theorem may take with a contract. Each contract claims only
 /// what the function's documentation fixes or what was checked against the
 /// compiled library (`docs/research/contract-check/`).
@@ -111,6 +112,18 @@ pub(crate) const LIBC: &[Libc] = &[
                 each `%.*s` at most the precision's number of bytes, up to the first NUL",
     },
     Libc {
+        c: "mp_tprintf_buf",
+        of: "mpv's `common/`",
+        contract: "Equiv.Contract.tprintfName",
+        args: "",
+        rust: Some("io_utils.mkostemps_name"),
+        words: "handed seven writable bytes, their number, the format `\"%06zx\"` in other bytes \
+                and a `size_t`, returns the pointer to the seven bytes, leaves there the six \
+                characters the port's `io_utils::mkostemps_name` gives for the number (its first \
+                six hexadecimal digits, or all of them after zeros), none of them a NUL, and then \
+                a NUL, and writes nothing else",
+    },
+    Libc {
         c: "ta_asprintf",
         of: "mpv's `ta/`",
         contract: "Equiv.Contract.taAsprintf",
@@ -189,5 +202,79 @@ pub(crate) const LIBC: &[Libc] = &[
         rust: None,
         words: "given `%lld`, a `long long` and at least 21 writable bytes, writes no other byte, \
                 and leaves there the digits the port's `conv_lld` makes of the number, and a NUL",
+    },
+    Libc {
+        c: "av_hash_alloc",
+        of: "`FFmpeg`",
+        contract: "Equiv.Contract.hashAlloc",
+        args: "hashes",
+        rust: None,
+        words: "given the name `MD5` or `SHA256` and a pointer that may be written, makes a new \
+                block that is a context of that algorithm (`hashes`), stores its start at the \
+                pointer and returns 0, and writes nothing else",
+    },
+    Libc {
+        c: "av_hash_get_size",
+        of: "`FFmpeg`",
+        contract: "Equiv.Contract.hashGetSize",
+        args: "hashes",
+        rust: None,
+        words: "returns 16 for a context of MD5 and 32 for one of SHA-256, and writes nothing",
+    },
+    Libc {
+        c: "av_hash_init",
+        of: "`FFmpeg`",
+        contract: "Equiv.Contract.hashInit",
+        args: "hashes",
+        rust: None,
+        words: "starts a context, which then stands for no bytes, and writes nothing else",
+    },
+    Libc {
+        c: "av_hash_update",
+        of: "`FFmpeg`",
+        contract: "Equiv.Contract.hashUpdate",
+        args: "hashes",
+        rust: None,
+        words: "gives a started context the bytes it is handed, after those it stands for, and \
+                writes nothing else; the pointer may be NULL where there are no bytes",
+    },
+    Libc {
+        c: "av_hash_final",
+        of: "`FFmpeg`",
+        contract: "Equiv.Contract.hashFinal",
+        args: "hashes {misc}.hash.md5 {misc}.hash.sha256",
+        rust: None,
+        words: "leaves at its second argument the digest the port's `hash::md5` or `hash::sha256` \
+                gives for the bytes the context stands for, 16 or 32 bytes, and writes nothing \
+                else but the context, which then has to be started again",
+    },
+    Libc {
+        c: "av_hash_freep",
+        of: "`FFmpeg`",
+        contract: "Equiv.Contract.hashFreep",
+        args: "hashes",
+        rust: None,
+        words: "ends the context whose start is at its argument, stores NULL there, and writes \
+                nothing else",
+    },
+    Libc {
+        c: "ta_talloc_strdup_append_buffer",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.strdupAppendBuffer",
+        args: "",
+        rust: None,
+        words: "given an allocation that holds just a string and its NUL, and a C string that is \
+                not empty and not in it, returns the allocation, moved to a new block, with the \
+                two strings one after the other, and writes nothing else",
+    },
+    Libc {
+        c: "ta_talloc_strndup_append_buffer",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.strndupAppendBuffer",
+        args: "",
+        rust: None,
+        words: "given an allocation that holds just a string and its NUL, and at least one byte \
+                not in it, none of them a NUL, returns the allocation, moved to a new block, with \
+                the bytes after the string, and writes nothing else",
     },
 ];

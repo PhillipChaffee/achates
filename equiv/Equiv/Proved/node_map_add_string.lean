@@ -41,13 +41,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `node_map_add_string`. -/
 theorem node_map_add_string.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_init`, for the proof of `node_map_add_string`. -/
 theorem node_map_add_string.callee_node_init (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (format : Achates.I32) (parent : Achates.Ptr) (v_parent : Option rmpv_misc.node.MpvNode) (h_parent : Equiv.OrNull Equiv.IsNull (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m) parent v_parent) : Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.MadeAt (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m m' dst y ∧ ∀ Z, Equiv.Gen.Own_mpv_node m' dst y Z) (fun fuel => Misc.Misc.Node_c.node_init fuel dst format parent) m (rmpv_misc.node.node_init v_dst (Equiv.i32 format) v_parent) := by
@@ -260,13 +260,13 @@ theorem node_map_add_string.callee_node_init (m : Achates.Mem) (h_statics : Equi
         | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
         | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrdup0`, for the proof of `node_map_add_string`. -/
 theorem node_map_add_string.callee_bstrdup0 (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice ∧ Equiv.Tree.NewBlk m r) (fun fuel => Misc.Misc.Bstr_h.bstrdup0 fuel talloc_ctx str) m (rmpv_misc.bstr.bstrdup0 s_str) := by
   equiv_alloc_new [Misc.Misc.Bstr_h.bstrdup0, rmpv_misc.bstr.bstrdup0, rmpv_misc.clib.strndup]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_map_badd`, for the proof of `node_map_add_string`. -/
 theorem node_map_add_string.callee_node_map_badd (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsBstr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.BstrOut m dst key) (format : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y.2 Z ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 = .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) = .ok e) (fun fuel => Misc.Misc.Node_c.node_map_badd fuel dst key format) m (rmpv_misc.node.node_map_badd v_dst s_key (Equiv.i32 format)) := by
@@ -337,7 +337,7 @@ theorem node_map_add_string.callee_node_map_badd (m : Achates.Mem) (h_statics : 
       rfl rfl rfl h_tag h_l h_key (.inl (by simp only [Equiv.Gen.Tag_mpv_node]; decide))
       (by add_rust [rmpv_misc.node.node_map_badd, rmpv_misc.node.node_format, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY])
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_map_add`, for the proof of `node_map_add_string`. -/
 theorem node_map_add_string.callee_node_map_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (format : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_mpv_node m' dst y.2 Z ∧ Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .NodeMap x0 ∧ y.2 = .NodeMap x ∧ x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ (open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some v_dst)) = .ok e) (fun fuel => Misc.Misc.Node_c.node_map_add fuel dst key format) m (rmpv_misc.node.node_map_add v_dst s_key (Equiv.i32 format)) := by
@@ -377,7 +377,7 @@ theorem node_map_add_string.callee_node_map_add (m : Achates.Mem) (h_statics : E
   | ByteArray x =>
     exact Equiv.Tree.equal_fails (by add_rust [rmpv_misc.node.node_map_badd, rmpv_misc.node.node_format, rmpv_misc.node.MPV_FORMAT_NONE, rmpv_misc.node.MPV_FORMAT_STRING, rmpv_misc.node.MPV_FORMAT_OSD_STRING, rmpv_misc.node.MPV_FORMAT_FLAG, rmpv_misc.node.MPV_FORMAT_INT64, rmpv_misc.node.MPV_FORMAT_DOUBLE, rmpv_misc.node.MPV_FORMAT_NODE, rmpv_misc.node.MPV_FORMAT_NODE_ARRAY, rmpv_misc.node.MPV_FORMAT_NODE_MAP, rmpv_misc.node.MPV_FORMAT_BYTE_ARRAY]) h_add
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Node_c.node_map_add_string` and `rmpv_misc.node.node_map_add_string`. Shape: tagged tree and C string key and value arguments, a new element of the node's map that is a copy of the value. -/
 theorem node_map_add_string (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Ptr) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsCStr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst key) (val : Achates.Ptr) (s_val : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_val : Equiv.IsCStr m val s_val) (h_val_small : s_val.length < Equiv.allocBound) (h_val_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.MapOut m dst val) :

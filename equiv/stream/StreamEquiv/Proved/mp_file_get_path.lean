@@ -43,7 +43,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find0`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
@@ -51,7 +51,7 @@ theorem mp_file_get_path.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates
     show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_find0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalpha`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
@@ -59,7 +59,7 @@ theorem mp_file_get_path.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : 
     show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalpha <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalnum`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
@@ -67,7 +67,7 @@ theorem mp_file_get_path.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : 
     show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalnum <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_is_url`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
@@ -81,7 +81,7 @@ theorem mp_file_get_path.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.S
   rw [show @rmpv_stream.rmpv_misc.path_utils.mp_is_url = @rmpv_misc.path_utils.mp_is_url by with_unfolding_all rfl]
   sim_scan h_path path s_path find h_bstr_find0 first h_mp_isalpha then h_mp_isalnum port rmpv_misc.path_utils.mp_is_url loop rmpv_misc.path_utils.mp_is_url_loop search rmpv_misc.bstr.bstr_find0 rmpv_misc.bstr.bstr_find rmpv_misc.bstr.bstr_find_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
@@ -99,7 +99,7 @@ theorem mp_file_get_path.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_split_proto`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_split_proto (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (out_url : Achates.Ptr) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_out_url : Equiv.NullBstrIn m out_url s_out_url) (h_out_url_path : Equiv.OtherView out_url path) (h_path_short : s_path.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_url, 16)] ∧ Equiv.IsBstrOrNull m' r y.1) (fun fuel => @Stream.Misc.Path_utils_c.mp_split_proto ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ fuel path out_url) m (rmpv_stream.rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
@@ -113,7 +113,7 @@ theorem mp_file_get_path.callee_mp_split_proto (m : Achates.Mem) (h_statics : Eq
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_split_proto`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_split_proto' (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (out_url : Achates.Ptr) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_out_url : Equiv.BstrIn m out_url s_out_url) (h_out_url_path : Equiv.OtherView out_url path) (h_path_short : s_path.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_url, 16)] ∧ Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' out_url y.2) (fun fuel => @Stream.Misc.Path_utils_c.mp_split_proto ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ fuel path out_url) m (rmpv_stream.rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
@@ -127,7 +127,7 @@ theorem mp_file_get_path.callee_mp_split_proto' (m : Achates.Mem) (h_statics : E
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp0`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_bstrcasecmp0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => @Stream.Misc.Bstr_h.bstrcasecmp0 ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ fuel str1 str2) m (rmpv_stream.rmpv_misc.bstr.bstrcasecmp0 s_str1 s_str2) := by
@@ -136,26 +136,26 @@ theorem mp_file_get_path.callee_bstrcasecmp0 (m : Achates.Mem) (str1 : Achates.A
   refine Equiv.equal_c_congr (c' := fun fuel => Misc.Misc.Bstr_h.bstrcasecmp0 fuel str1 str2) (by with_unfolding_all rfl) ?_
   apply Equiv.Gen.bstrcasecmp0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrto0`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_bstrto0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice ∧ Equiv.NewPtr m r) (fun fuel => Stream.Misc.Bstr_h.bstrto0 fuel talloc_ctx str) m (rmpv_stream.rmpv_misc.bstr.bstrto0 s_str) := by
   equiv_alloc [Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_62, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.strndup]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `hex2dec`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_hex2dec (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Stream.Stream_c.hex2dec fuel c) m (rmpv_stream.stream.hex2dec (Equiv.charU8 c)) := by
   equiv_enum [Stream.Stream.Stream_c.hex2dec, rmpv_stream.stream.hex2dec]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_url_unescape_inplace`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(url, s_url.length + 1)] ∧ Equiv.IsCStr m' url y) (fun fuel => Stream.Stream.Stream_c.mp_url_unescape_inplace fuel url) m (rmpv_stream.stream.mp_url_unescape_inplace s_url) := by
   have h_hex2dec := @mp_file_get_path.callee_hex2dec
   sim_text_decode h_url s_url digit h_hex2dec port rmpv_stream.stream.mp_url_unescape_inplace loop rmpv_stream.stream.mp_url_unescape_inplace_loop length rmpv_stream.rmpv_misc.clib.strlen get rmpv_stream.rmpv_misc.clib.cstr_at put rmpv_stream.stream.url_put
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_file_url_to_filename`, for the proof of `mp_file_get_path`. -/
 theorem mp_file_get_path.callee_mp_file_url_to_filename (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Agg) (s_url : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_url : Equiv.IsBstr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OptCStr m' r (y.map (·.val)) ∧ Equiv.NewOrNull m r) (fun fuel => @Stream.Stream.Stream_file_c.mp_file_url_to_filename ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ fuel talloc_ctx url) m (rmpv_stream.stream_file.mp_file_url_to_filename s_url) := by
@@ -166,7 +166,7 @@ theorem mp_file_get_path.callee_mp_file_url_to_filename (m : Achates.Mem) (h_sta
   static_strings [Stream.Statics.str_60, rmpv_stream.stream_file.mp_file_url_to_filename]
   sim_text_rest h_url s_url short h_url_small parent talloc_ctx h_talloc_ctx statics h_statics split h_mp_split_proto rmpv_stream.rmpv_misc.path_utils.mp_split_proto compare h_bstrcasecmp0 rmpv_stream.rmpv_misc.bstr.bstrcasecmp0 whole rmpv_stream.rmpv_misc.bstr.bstr0 inner rmpv_stream.rmpv_misc.bstr.bstrcasecmp copy h_bstrto0 rewrite h_mp_url_unescape_inplace port rmpv_stream.stream_file.mp_file_url_to_filename again rmpv_stream.stream.mp_url_unescape content rmpv_stream.rmpv_misc.clib.cstr length rmpv_stream.rmpv_misc.clib.strlen cut rmpv_stream.stream.cstr_prefix
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_file_c.mp_file_get_path` and `rmpv_stream.stream_file.mp_file_get_path`. Shape: bstr and talloc parent arguments, optional C string result.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstrcasecmp`.

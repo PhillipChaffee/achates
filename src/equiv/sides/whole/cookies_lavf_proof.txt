@@ -5,7 +5,7 @@ sim_head
 sim_by Equiv.Cookies.run_tmp m
 refine Equiv.Sim.step_all (a := .obj m.blocks.size 0) (fun _ => rfl) ?_
 have h_old : ∀ i, i < m.blocks.size → (Equiv.Cookies.withTmp m).blocks[i]? = m.blocks[i]? := fun i hi => Equiv.Cookies.withTmp_old m hi
-sim_join (Equiv.Loop.cat s_@P3@.val 0 != 0#u8)
+sim_join_ways (Equiv.Loop.cat s_@P3@.val 0 != 0#u8)
 · intro J hJ
   rcases h_@P3@ with h | ⟨rfl, h⟩
   · obtain ⟨h1, h2, h3, h4⟩ := Equiv.Cookies.first_char (Equiv.region_frame h h_old)

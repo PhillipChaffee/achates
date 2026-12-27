@@ -13,9 +13,9 @@ more: `HeldAt m n rs qs M` is the memory `M` inside such a function called at
 may write and `qs` the buffers it may grow. With `n = 0` it is what the
 function leaves.
 
-* `Past rs b M M'`: a step from `M` to `M'` kept the block `b` but for the
+* `PastIn rs b M M'`: a step from `M` to `M'` kept the block `b` but for the
   bytes of `rs` (and who its parent is). Each fact about bytes of the block
-  apart from `rs` holds after it (`Past.region`, `Past.fieldIs`).
+  apart from `rs` holds after it (`PastIn.region`, `PastIn.fieldIs`).
 * `HeldAt.write`, `HeldAt.grow`, `HeldAt.pop`: a step that stores or calls a
   function that does, an append, the end of the locals.
 -/
@@ -34,7 +34,7 @@ structure BlockIn (rs : List (Ptr × Nat)) (i : Nat) (b b' : Block) : Prop where
   data : ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → b'.data[j]? = b.data[j]?
 
 /-- A step from `M` to `M'` kept the block `i`, but for the bytes of `rs`. -/
-def Past (rs : List (Ptr × Nat)) (i : Nat) (M M' : Mem) : Prop :=
+def PastIn (rs : List (Ptr × Nat)) (i : Nat) (M M' : Mem) : Prop :=
   ∀ b, M.blocks[i]? = some b → ∃ b', M'.blocks[i]? = some b' ∧ BlockIn rs i b b'
 
 theorem BlockIn.refl (rs : List (Ptr × Nat)) (i : Nat) (b : Block) : BlockIn rs i b b :=
@@ -52,25 +52,25 @@ theorem BlockIn.trans {rs rs' : List (Ptr × Nat)} {i : Nat} {b b1 b2 : Block}
     h'.kind.trans h.kind, h'.dtor.trans h.dtor, h'.size.trans h.size,
     fun j hj => (h'.data j (hw j hj)).trans (h.data j hj)⟩
 
-theorem Past.trans {rs : List (Ptr × Nat)} {i : Nat} {M M1 M2 : Mem} (h : Past rs i M M1)
-    (h' : Past rs i M1 M2) : Past rs i M M2 := by
+theorem PastIn.trans {rs : List (Ptr × Nat)} {i : Nat} {M M1 M2 : Mem} (h : PastIn rs i M M1)
+    (h' : PastIn rs i M1 M2) : PastIn rs i M M2 := by
   intro b hb
   obtain ⟨b1, hb1, h1⟩ := h b hb
   obtain ⟨b2, hb2, h2⟩ := h' b1 hb1
   exact ⟨b2, hb2, h1.trans h2 (Within.refl i rs)⟩
 
-theorem Past.of_eq {rs : List (Ptr × Nat)} {i : Nat} {M M' : Mem}
-    (h : M'.blocks[i]? = M.blocks[i]?) : Past rs i M M' :=
+theorem PastIn.of_eq {rs : List (Ptr × Nat)} {i : Nat} {M M' : Mem}
+    (h : M'.blocks[i]? = M.blocks[i]?) : PastIn rs i M M' :=
   fun b hb => ⟨b, h.trans hb, .refl ..⟩
 
-theorem Past.of_unchangedIn {rs : List (Ptr × Nat)} {M M' : Mem} (h : UnchangedIn M M' rs)
-    (i : Nat) : Past rs i M M' := by
+theorem PastIn.of_unchangedIn {rs : List (Ptr × Nat)} {M M' : Mem} (h : UnchangedIn M M' rs)
+    (i : Nat) : PastIn rs i M M' := by
   intro b hb
   obtain ⟨b', hb', he, hs, hd⟩ := unchangedIn_some h hb
   refine ⟨b', hb', ?_, ?_, ?_, ?_, ?_, hs, hd⟩ <;> · rw [← he]
 
-theorem Past.of_taGrown {M M' : Mem} {p q : Ptr} (h : TaGrown M M' p q) {i : Nat}
-    (hq : parentOf q ≠ some i) : Past [(p, 16)] i M M' := by
+theorem PastIn.of_taGrown {M M' : Mem} {p q : Ptr} (h : TaGrown M M' p q) {i : Nat}
+    (hq : parentOf q ≠ some i) : PastIn [(p, 16)] i M M' := by
   intro b hb
   obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
   obtain ⟨b', hb', h1, h2, h3, h4, h5, h6, h7, -⟩ := h.2.1 i hlt hq
@@ -79,7 +79,7 @@ theorem Past.of_taGrown {M M' : Mem} {p q : Ptr} (h : TaGrown M M' p q) {i : Nat
 section
 variable {rs : List (Ptr × Nat)} {M M' M0 : Mem} {b : Nat}
 
-theorem Past.accessOk (hu : Past rs b M M') {off : Int} {n al : Nat} {w : Bool}
+theorem PastIn.accessOk (hu : PastIn rs b M M') {off : Int} {n al : Nat} {w : Bool}
     (h : AccessOk M b off n al w) : AccessOk M' b off n al w := by
   unfold AccessOk at h ⊢
   split at h
@@ -88,7 +88,7 @@ theorem Past.accessOk (hu : Past rs b M M') {off : Int} {n al : Nat} {w : Bool}
     simp only [hb', hin.live, hin.readonly, hin.align, hin.size]; exact h
   · exact h.elim
 
-theorem Past.addOk (hu : Past rs b M M') {off : Int} {es : Nat} {i : Int}
+theorem PastIn.addOk (hu : PastIn rs b M M') {off : Int} {es : Nat} {i : Int}
     (h : AddOk M b off es i) : AddOk M' b off es i := by
   unfold AddOk at h ⊢
   split at h
@@ -97,7 +97,7 @@ theorem Past.addOk (hu : Past rs b M M') {off : Int} {es : Nat} {i : Int}
     simp only [hb', hin.live, hin.size]; exact h
   · exact h.elim
 
-theorem Past.loadBytes (hu : Past rs b M M') {off : Int} {n al : Nat}
+theorem PastIn.loadBytes (hu : PastIn rs b M M') {off : Int} {n al : Nat}
     (ha : ∀ r ∈ rs, ApartAt (.obj b off) n r.1 r.2) {bs : Array MByte}
     (h : (Mem.loadBytes (.obj b off) n al).run M = .ok (bs, M0)) :
     (Mem.loadBytes (.obj b off) n al).run M' = .ok (bs, M') := by
@@ -118,7 +118,7 @@ theorem Past.loadBytes (hu : Past rs b M M') {off : Int} {n al : Nat}
     · exact hok.elim
   · cases h
 
-theorem Past.load {α : Type} [CVal α] (hu : Past rs b M M') {off : Int} {x : α}
+theorem PastIn.load {α : Type} [CVal α] (hu : PastIn rs b M M') {off : Int} {x : α}
     (ha : ∀ r ∈ rs, ApartAt (.obj b off) (CVal.size α) r.1 r.2)
     (h : (Mem.load α (.obj b off)).run M = .ok (x, M0)) :
     (Mem.load α (.obj b off)).run M' = .ok (x, M') := by
@@ -137,7 +137,7 @@ theorem Past.load {α : Type} [CVal α] (hu : Past rs b M M') {off : Int} {x : �
     cases CVal.decode (α := α) bs <;>
       simp (config := { contextual := true }) [StateT.lift, bind, Except.bind, pure, Except.pure]
 
-theorem Past.region (hu : Past rs b M M') {off : Int} {bs : List Aeneas.Std.U8}
+theorem PastIn.region (hu : PastIn rs b M M') {off : Int} {bs : List Aeneas.Std.U8}
     (ha : ∀ r ∈ rs, ApartAt (.obj b off) bs.length r.1 r.2) (h : Region M (.obj b off) bs) :
     Region M' (.obj b off) bs := by
   obtain ⟨_, _, blk, he, hb, hl, h0, hsz, hd⟩ := h
@@ -149,7 +149,7 @@ theorem Past.region (hu : Past rs b M M') {off : Int} {bs : List Aeneas.Std.U8}
   exact hd i hi
 
 /-- A member of the struct at the start of the block. -/
-theorem Past.fieldIs {α : Type} [CVal α] (hu : Past rs b M M') {off o : Int} {x : α}
+theorem PastIn.fieldIs {α : Type} [CVal α] (hu : PastIn rs b M M') {off o : Int} {x : α}
     (ha : ∀ r ∈ rs, ApartAt (.obj b (off + o)) (CVal.size α) r.1 r.2)
     (h : FieldIs M (.obj b off) o α x) : FieldIs M' (.obj b off) o α x := by
   obtain ⟨q, hq, hl⟩ := h
@@ -159,7 +159,7 @@ theorem Past.fieldIs {α : Type} [CVal α] (hu : Past rs b M M') {off o : Int} {
   simpa only [Nat.cast_one, Int.mul_one] using ha r hr
 
 /-- A talloc buffer apart from what the step wrote. -/
-theorem Past.taBuf {q : Ptr} (hu : ∀ i, parentOf q = some i → Past rs i M M')
+theorem PastIn.taBuf {q : Ptr} (hu : ∀ i, parentOf q = some i → PastIn rs i M M')
     (ha : ∀ r ∈ rs, OtherBlock q r.1) {v : List Aeneas.Std.U8} (h : TaBuf M q v) :
     TaBuf M' q v := by
   rcases h with h | ⟨⟨i, blk, rfl, hb, hl, hk, hr⟩, hv⟩
@@ -178,7 +178,7 @@ theorem Past.taBuf {q : Ptr} (hu : ∀ i, parentOf q = some i → Past rs i M M'
       exact .inl this
     | _ => simp [ApartAt]
 
-theorem Past.taFits {q : Ptr} (hu : ∀ i, parentOf q = some i → Past rs i M M') {n : Nat}
+theorem PastIn.taFits {q : Ptr} (hu : ∀ i, parentOf q = some i → PastIn rs i M M') {n : Nat}
     (hq : ∀ i, parentOf q = some i → i < M.blocks.size) (h : TaFits M q n) : TaFits M' q n := by
   rintro i blk rfl hb
   obtain ⟨blk', hb', hin⟩ := hu i rfl _ (Array.getElem?_eq_getElem (hq i rfl))
@@ -210,7 +210,7 @@ section
 variable {m M M' : Mem} {n : Nat} {rs rs' : List (Ptr × Nat)} {qs : List Ptr}
 
 theorem HeldAt.past (h : HeldAt m n rs qs M) {i : Nat} (hi : ∀ q ∈ qs, parentOf q ≠ some i) :
-    Past rs i m M := fun b hb =>
+    PastIn rs i m M := fun b hb =>
   have ⟨b', hb', hin, _⟩ := h.old i b hb hi
   ⟨b', hb', hin⟩
 

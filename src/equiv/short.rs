@@ -26,6 +26,11 @@
 //! `mp_guess_lang_from_filename` walks its name backwards from the `int`
 //! `name.len - 1`. At 2^31 bytes the port casts the length to `i32` before
 //! it subtracts, which overflows, and from there on C's `int` wraps.
+//!
+//! `mp_mkostemps` compares `strlen (template)` with an `int` it widens to
+//! `size_t`. Where that is negative, C's 64 bits and the port's `usize` of
+//! 32 are different large numbers, and a string of 2^31 bytes or more may
+//! be longer than one and shorter than the other.
 
 use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
@@ -52,8 +57,9 @@ fn small_slice(n: &str) -> (String, String) {
 }
 
 /// For each C string parameter that `c` copies into an allocation that no
-/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), or whose parts it
-/// keeps in an array no caller sees ([`takes_apart`]), what `small` asks
+/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), or prints into
+/// one (`talloc_asprintf(NULL, "%sXXXXXX", filepath)`: `mp_save_to_file`),
+/// or whose parts it keeps in an array no caller sees ([`takes_apart`]), what `small` asks
 /// of the arguments of a function that gives its allocation back: the C
 /// model refuses the copy of a string of 64 MiB, and the port, which
 /// copies nothing, has a result for it.
@@ -69,12 +75,21 @@ fn copied(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
         .filter(|p| {
             p.arg == Arg::CStr
                 && (takes_apart(c, p.name)
+                    || prints(c, p.name)
                     || copies
                         .iter()
                         .any(|of| of.strip_suffix("_v").unwrap_or(of) == p.name))
         })
         .map(|p| small_slice(p.name))
         .collect()
+}
+
+/// Whether `c` prints its C string parameter `n` into an allocation under
+/// no parent (`talloc_asprintf(NULL, ..)`).
+fn prints(c: &Def, n: &str) -> bool {
+    let printed = format!("(VArg.ptr \"const char\" {n}_v)");
+    let mut lines = c.body.lines();
+    lines.any(|l| l.contains("← Ext.ta_asprintf.call Ptr.null ") && l.contains(&printed))
 }
 
 /// Whether `c` views its C string parameter `n` as a `struct bstr` and
@@ -98,7 +113,8 @@ fn takes_apart(c: &Def, n: &str) -> bool {
 /// an `int` it kept the length in (`int_length_compared`) or whose bytes it
 /// indexes by an `int` that starts from the length (`int_position`), and
 /// each C string parameter from which it measures a pointer a callee
-/// returned (`measures_pointer`), that its bytes are shorter than 2^31: the
+/// returned (`measures_pointer`) or whose length it compares with an `int`
+/// ([`strlen_compared`]), that its bytes are shorter than 2^31: the
 /// binder and the precondition in words.
 fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
     params
@@ -108,7 +124,8 @@ fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
                 && (measures_view(c, p.name)
                     || int_length_compared(c, p.name)
                     || int_position(c, p.name)))
-                || (p.arg == Arg::CStr && measures_pointer(c, p.name))
+                || (p.arg == Arg::CStr
+                    && (measures_pointer(c, p.name) || strlen_compared(c, p.name)))
         })
         .map(|p| {
             let n = p.name;
@@ -121,6 +138,22 @@ fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
             )
         })
         .collect()
+}
+
+/// Whether `c` compares the length of its C string parameter `n`, which
+/// it keeps in a `size_t`, with an `int` made a `size_t`.
+fn strlen_compared(c: &Def, n: &str) -> bool {
+    let call = format!(" : U64 ← Libc.strlen {n}_v");
+    let mut lines = c.body.lines().map(str::trim);
+    let Some(length) = lines.find_map(|l| l.strip_prefix("let ")?.strip_suffix(&call)) else {
+        return false;
+    };
+    let kept = format!(" : U64 := {length}");
+    let Some(kept) = lines.find_map(|l| l.strip_prefix("let mut ")?.strip_suffix(&kept)) else {
+        return false;
+    };
+    let test = format!("if (decide ({kept} ≥ (SInt.toU 64 ");
+    lines.any(|l| l.starts_with(&test))
 }
 
 /// For a result that is NULL or a pointer moved from the C string
@@ -290,6 +323,24 @@ mod tests {
         let rchr =
             "    let t7 : Ptr ← Mem.load Ptr str_p\n    let t8 : I64 ← Ptr.diff pos_1 t7 1\n";
         assert!(short(&def(rchr), &[param("str", Arg::Bstr)]).is_empty());
+    }
+
+    #[test]
+    fn a_c_string_whose_length_is_compared_with_a_widened_int_is_short() {
+        // `mp_mkostemps`: `len >= 6 + suffixlen`.
+        let body = "    let t1 : U64 ← Libc.strlen template_v\n    let mut len_1 : U64 := t1\n    \
+            let t2 : I32 ← SInt.add (6 : I32) suffixlen_v\n    \
+            if (decide (len_1 ≥ (SInt.toU 64 t2))) then\n";
+        let params = [param("template", Arg::CStr), param("other", Arg::CStr)];
+        let out = short(&def(body), &params);
+        assert_eq!(out.len(), 1);
+        assert_eq!(
+            out.first().map(|(b, _)| b.as_str()),
+            Some("(h_template_short : s_template.length < 2 ^ 31)")
+        );
+        // Against a `size_t` of the caller's there is no `int` to widen.
+        let sizes = body.replace("(SInt.toU 64 t2)", "n_v");
+        assert!(short(&def(&sizes), &params).is_empty());
     }
 
     #[test]

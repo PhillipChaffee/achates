@@ -38,7 +38,7 @@ refine Equiv.Sim.step (hS.load_len_agg rfl hhl) ?_
 beta_reduce
 have hh64 : s_headers.length < 2 ^ 64 := h_headers_small.trans (by decide)
 have hp64 : s_packet.length < 2 ^ 64 := (show s_packet.length < 2 ^ 64 by unfold Equiv.allocBound at h_packet_small; omega)
-sim_join (decide (s_headers.length = 0 ∧ s_packet.length = 0))
+sim_join_ways (decide (s_headers.length = 0 ∧ s_packet.length = 0))
 · intro J hJ
   beta_reduce
   refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)

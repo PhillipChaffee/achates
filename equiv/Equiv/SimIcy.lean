@@ -67,18 +67,18 @@ theorem other_member {b : Nat} {o : Int} {k : Nat} {q : Ptr} {o' : Int}
 /-- A `struct bstr` of a block and its buffer, past a step that wrote
 neither. -/
 theorem taBstr_past {M M' : Mem} {rs : List (Ptr × Nat)} {b : Nat} {o : Int} {q : Ptr}
-    {s : List Aeneas.Std.U8} (hb : Past rs b M M') (hq : ∀ i, parentOf q = some i → Past rs i M M')
+    {s : List Aeneas.Std.U8} (hb : PastIn rs b M M') (hq : ∀ i, parentOf q = some i → PastIn rs i M M')
     (ha : ∀ r ∈ rs, ApartAt (.obj b o) 16 r.1 r.2) (haq : ∀ r ∈ rs, OtherBlock q r.1)
     (h : TaBstr M (.obj b o) q s) : TaBstr M' (.obj b o) q s := by
   obtain ⟨⟨b', o', he, hs⟩, h0, h8, hbuf, hob⟩ := h
   cases he
   refine ⟨⟨b, o, rfl, hb.accessOk hs⟩, hb.fieldIs (fun r hr => ?_) h0,
-    hb.fieldIs (fun r hr => ?_) h8, Past.taBuf hq haq hbuf, hob⟩
+    hb.fieldIs (fun r hr => ?_) h8, PastIn.taBuf hq haq hbuf, hob⟩
   · exact apartAt_sub (o := 0) (ha r hr) (by omega) (by rw [size_ptr]; decide)
   · exact apartAt_sub (o := 8) (ha r hr) (by omega) (by rw [size_uint]; decide)
 
 theorem IcyAt.step {M M' : Mem} {b : Nat} {qh qp qh' qp' : Ptr} {v v' : Icy} {o : Int} {k : Nat}
-    (h : IcyAt M b qh qp v) (hb : Past [(.obj b o, k)] b M M')
+    (h : IcyAt M b qh qp v) (hb : PastIn [(.obj b o, k)] b M M')
     (h1 : FieldIs M' (.obj b 0) 0 U64 ⟨v'.metaint.bv⟩ ∨ (8 ≤ o ∧ v'.metaint = v.metaint))
     (h2 : FieldIs M' (.obj b 0) 8 U64 ⟨v'.dataRead.bv⟩ ∨
       ((o + k ≤ 8 ∨ 16 ≤ o) ∧ v'.dataRead = v.dataRead))
@@ -92,10 +92,10 @@ theorem IcyAt.step {M M' : Mem} {b : Nat} {qh qp qh' qp' : Ptr} {v v' : Icy} {o 
       ((o + k ≤ 40 ∨ 4121 ≤ o) ∧ v'.buf = v.buf))
     (h7 : (TaBstr M' (.obj b 4128) qh' v'.headers ∧ TaFits M' qh' v'.headers.length) ∨
       ((o + k ≤ 4128 ∨ 4144 ≤ o) ∧ qh' = qh ∧ v'.headers = v.headers ∧
-        ∀ i, parentOf qh = some i → Past [(.obj b o, k)] i M M'))
+        ∀ i, parentOf qh = some i → PastIn [(.obj b o, k)] i M M'))
     (h8 : (TaBstr M' (.obj b 4144) qp' v'.packet ∧ TaFits M' qp' 0) ∨
       ((o + k ≤ 4144 ∨ 4160 ≤ o) ∧ qp' = qp ∧ v'.packet = v.packet ∧
-        ∀ i, parentOf qp = some i → Past [(.obj b o, k)] i M M'))
+        ∀ i, parentOf qp = some i → PastIn [(.obj b o, k)] i M M'))
     (h9 : FieldIs M' (.obj b 0) 4160 Bool v'.dirty ∨
       ((o + k ≤ 4160 ∨ 4161 ≤ o) ∧ v'.dirty = v.dirty))
     (two : OtherBlock qh' qp') : IcyAt M' b qh' qp' v' := by
@@ -132,7 +132,7 @@ theorem IcyAt.step {M M' : Mem} {b : Nat} {qh qp qh' qp' : Ptr} {v v' : Icy} {o 
     · exact h7
     · rw [he]
       exact ⟨taBstr_past hb hq (apart_member (by omega)) (other_member h.headers.1.2.2.2.2)
-        h.headers.1, Past.taFits hq (fun i hi => by
+        h.headers.1, PastIn.taFits hq (fun i hi => by
           cases qh' with
           | obj qb qo => cases hi; exact (inMem_of_taBstr h.headers.1).2 _ _ rfl
           | _ => cases hi) h.headers.2⟩
@@ -140,7 +140,7 @@ theorem IcyAt.step {M M' : Mem} {b : Nat} {qh qp qh' qp' : Ptr} {v v' : Icy} {o 
     · exact h8
     · rw [he]
       exact ⟨taBstr_past hb hq (apart_member (by omega)) (other_member h.packet.1.2.2.2.2)
-        h.packet.1, Past.taFits hq (fun i hi => by
+        h.packet.1, PastIn.taFits hq (fun i hi => by
           cases qp' with
           | obj qb qo => cases hi; exact (inMem_of_taBstr h.packet.1).2 _ _ rfl
           | _ => cases hi) h.packet.2⟩
@@ -153,7 +153,7 @@ theorem IcyAt.step {M M' : Mem} {b : Nat} {qh qp qh' qp' : Ptr} {v v' : Icy} {o 
 /-- A step that wrote neither the struct nor its buffers. -/
 theorem IcyAt.past {M M' : Mem} {b : Nat} {qh qp : Ptr} {v : Icy} {rs : List (Ptr × Nat)}
     (h : IcyAt M b qh qp v) (hu : ∀ i, (i = b ∨ parentOf qh = some i ∨ parentOf qp = some i) →
-      Past rs i M M') (ha : ∀ r ∈ rs, OtherBlock (.obj b 0) r.1 ∧ OtherBlock qh r.1 ∧ OtherBlock qp r.1) :
+      PastIn rs i M M') (ha : ∀ r ∈ rs, OtherBlock (.obj b 0) r.1 ∧ OtherBlock qh r.1 ∧ OtherBlock qp r.1) :
     IcyAt M' b qh qp v := by
   have hb := hu b (.inl rfl)
   have ho : ∀ (o : Int) (n : Nat), ∀ r ∈ rs, ApartAt (.obj b o) n r.1 r.2 := by
@@ -176,11 +176,11 @@ theorem IcyAt.past {M M' : Mem} {b : Nat} {qh qp : Ptr} {v : Icy} {rs : List (Pt
     obtain ⟨blk', hblk', hin⟩ := hb blk hblk
     exact ⟨blk', hblk', hin.live.trans l, hin.kind.trans kd, hin.readonly.trans ro,
       by rw [hin.align]; exact al, hin.size.trans sz⟩
-  · refine Past.taFits (fun i hi => hu i (.inr (.inl hi))) (fun i hi => ?_) h.headers.2
+  · refine PastIn.taFits (fun i hi => hu i (.inr (.inl hi))) (fun i hi => ?_) h.headers.2
     cases qh with
     | obj qb qo => cases hi; exact (inMem_of_taBstr h.headers.1).2 _ _ rfl
     | _ => cases hi
-  · refine Past.taFits (fun i hi => hu i (.inr (.inr hi))) (fun i hi => ?_) h.packet.2
+  · refine PastIn.taFits (fun i hi => hu i (.inr (.inr hi))) (fun i hi => ?_) h.packet.2
     cases qp with
     | obj qb qo => cases hi; exact (inMem_of_taBstr h.packet.1).2 _ _ rfl
     | _ => cases hi

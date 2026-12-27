@@ -29,19 +29,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalpha`, for the proof of `read_id`. -/
 theorem read_id.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
   apply Equiv.Gen.mp_isalpha <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalnum`, for the proof of `read_id`. -/
 theorem read_id.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
   apply Equiv.Gen.mp_isalnum <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Json_c.read_id` and `rmpv_misc.json.read_id`. Shape: output node and cursor arguments, a node of a tagged tree read off a text. -/
 theorem read_id (m : Achates.Mem) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) :

@@ -98,7 +98,7 @@ theorem wrote_parents (hU : UnchangedIn m m' [(.obj i o, k)]) (h : ParentsIn m) 
 theorem wrote_field {α : Type} [CVal α] {b : Nat} {n : Int} {x : α}
     (hU : UnchangedIn m m' [(.obj i o, k)]) (hb : b ≠ i) (h : FieldIs m (.obj b 0) n α x) :
     FieldIs m' (.obj b 0) n α x := by
-  refine (Past.of_unchangedIn hU b).fieldIs (fun r hr => ?_) h
+  refine (PastIn.of_unchangedIn hU b).fieldIs (fun r hr => ?_) h
   rw [List.mem_singleton.mp hr]
   exact .inl hb
 

@@ -97,9 +97,12 @@ const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
 /// struct with an array of integers (`mp_rand_state`) have them.
 const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
+/// The module of the clauses on the objects a callee leaves, and its file.
+const KIN_VA_MODULE: (&str, &str) = ("Equiv.KinVa", "Equiv/KinVa.lean");
+
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 36] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 44] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -112,6 +115,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 36] = [
     (errno::RELATION, SEVERAL_MODULE),
     (errno::RELATION, ENTROPY_MODULE),
     (errno::RELATION, errno::MODULE),
+    (errno::FILES, errno::FILES_MODULE),
     (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
     // The contract of the call that sets an entry of a dictionary.
     (
@@ -141,9 +145,28 @@ const NAMED_MODULES: [(&str, (&str, &str)); 36] = [
         "Equiv.Contract.taAsprintf ",
         ("Equiv.Asprintf", "Equiv/Asprintf.lean"),
     ),
+    // The contracts of `FFmpeg`'s hash functions, which say what bytes they
+    // are handed as a pointer and its count do.
+    ("Equiv.Contract.HashState", shape::sized::MODULE),
+    (
+        "Equiv.Contract.HashState",
+        ("Equiv.Hash", "Equiv/Hash.lean"),
+    ),
+    ("Equiv.Contract.vsnprintfBlocks", KIN_VA_MODULE),
+    ("Equiv.Contract.getcwdBlocks", KIN_VA_MODULE),
+    (
+        "dupAppendBuffer ",
+        ("Equiv.TaAppend", "Equiv/TaAppend.lean"),
+    ),
+    // The contract of the one call of `mp_tprintf_buf`.
+    (
+        "Equiv.Contract.tprintfName ",
+        ("Equiv.HexName", "Equiv/HexName.lean"),
+    ),
     // Integers the C side only writes, through pointers that may be NULL.
     (shape::intout::SLOT, shape::intout::MODULE),
     (shape::viewpos::SLOT, shape::viewpos::MODULE),
+    (shape::sized::PREDICATE, shape::sized::MODULE),
     (shape::columns::SLOTS, shape::columns::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),

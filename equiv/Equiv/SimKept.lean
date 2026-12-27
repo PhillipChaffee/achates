@@ -47,7 +47,7 @@ theorem region_at_block {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
   cases he
   exact ⟨b, o, blk, rfl, h.trans hb, rest⟩
 
-theorem ParentsIn.modify {i : Nat} {f : Block → Block} (h : ParentsIn M)
+theorem ParentsIn.modified {i : Nat} {f : Block → Block} (h : ParentsIn M)
     (hf : ∀ blk, M.blocks[i]? = some blk → (f blk).live = blk.live ∧ (f blk).parent = blk.parent) :
     ParentsIn { M with blocks := M.blocks.modify i f } := by
   intro c hc hl q hq
@@ -67,7 +67,7 @@ theorem Keeping.modify {f : Block → Block} (h : Keeping par rs m n M) (hj : j 
     (hd : ∀ blk, M.blocks[m.blocks.size + j]? = some blk → { f blk with data := blk.data } = blk) :
     Keeping par rs m n { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
   refine ⟨h.world.modify hj f, fun r hr => ⟨(h.kept r hr).1, region_at_block ?_ (h.kept r hr).2⟩,
-    h.parents.modify fun blk hb => ?_⟩
+    h.parents.modified fun blk hb => ?_⟩
   · have := (h.kept r hr).1
     rw [Array.getElem?_modify, ite_eq_right (by omega)]
   · have := hd blk hb
@@ -104,7 +104,7 @@ theorem St.field_at {W : Mem → Prop} [Quiet W m] (hS : St W k fr M) {b : Nat} 
     · rename_i blk hb
       exact (Array.getElem?_eq_some_iff.mp hb).1
     · exact hok.elim
-  have hP : Past [] b m M := Past.of_eq (Quiet.old hS.world b hb)
+  have hP : PastIn [] b m M := PastIn.of_eq (Quiet.old hS.world b hb)
   refine ⟨?_, hP.load (fun _ h => by cases h) hl⟩
   have := s_add (hP.addOk hok)
   simpa only [Nat.cast_one, Int.mul_one, Int.zero_add] using this
@@ -250,7 +250,7 @@ theorem St.wr_old (hS : St (Keeping par rs m n) k fr M) (hk : k = m.blocks.size)
     exact ⟨by rw [wr_size]; exact this, region_at_block (hne _ (by omega)) (hW.kept r hr).2⟩
   · unfold wr
     split
-    · exact hW.parents.modify fun _ _ => ⟨rfl, rfl⟩
+    · exact hW.parents.modified fun _ _ => ⟨rfl, rfl⟩
     · exact hW.parents
   · obtain ⟨blk, hb1, hs⟩ := hS.slots i s hi
     exact ⟨blk, (hne _ (by omega)).trans hb1, hs⟩

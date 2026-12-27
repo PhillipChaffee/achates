@@ -26,20 +26,20 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `hex2dec`, for the proof of `mp_url_unescape`. -/
 theorem mp_url_unescape.callee_hex2dec (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Stream.Stream_c.hex2dec fuel c) m (rmpv_stream.stream.hex2dec (Equiv.charU8 c)) := by
   equiv_enum [Stream.Stream.Stream_c.hex2dec, rmpv_stream.stream.hex2dec]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_url_unescape_inplace`, for the proof of `mp_url_unescape`. -/
 theorem mp_url_unescape.callee_mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(url, s_url.length + 1)] ∧ Equiv.IsCStr m' url y) (fun fuel => Stream.Stream.Stream_c.mp_url_unescape_inplace fuel url) m (rmpv_stream.stream.mp_url_unescape_inplace s_url) := by
   have h_hex2dec := @mp_url_unescape.callee_hex2dec
   sim_text_decode h_url s_url digit h_hex2dec port rmpv_stream.stream.mp_url_unescape_inplace loop rmpv_stream.stream.mp_url_unescape_inplace_loop length rmpv_stream.rmpv_misc.clib.strlen get rmpv_stream.rmpv_misc.clib.cstr_at put rmpv_stream.stream.url_put
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_c.mp_url_unescape` and `rmpv_stream.stream.mp_url_unescape`. Shape: C string and talloc parent arguments, C string result. -/
 theorem mp_url_unescape (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) :

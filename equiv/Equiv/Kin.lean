@@ -40,19 +40,19 @@ def AllKin (par : Option Nat) (k : Nat) (M : Mem) : Prop :=
   ∀ i blk, k ≤ i → M.blocks[i]? = some blk → blk.live = true → blk.kind = .talloc →
     blk.parent = par
 
-/-- No live talloc allocation from block `k` on has a destructor. -/
-def AllBare (k : Nat) (M : Mem) : Prop :=
-  ∀ i blk, k ≤ i → M.blocks[i]? = some blk → blk.live = true → blk.kind = .talloc →
-    blk.dtor = none
+/-- No live block from `k` on has a destructor. -/
+def NoDtorFrom (k : Nat) (M : Mem) : Prop :=
+  ∀ i blk, k ≤ i → M.blocks[i]? = some blk → blk.live = true → blk.dtor = none
 
 /-- What a run from `M` to `M'` does to the blocks: none goes, none that
-ended is live again, and `AllKin` and `AllBare` hold after if they held
-before, where no block before `k` ended. -/
+ended is live again, and `AllKin` holds after if it held before, where no
+block before `k` ended. So does `NoDtorFrom`: a function that sets a destructor
+has no rule. -/
 structure KinStep (par : Option Nat) (k : Nat) (M M' : Mem) : Prop where
   size : M.blocks.size ≤ M'.blocks.size
   dead : ∀ i, i < M.blocks.size → LiveAt M' i → LiveAt M i
   kin : (∀ i, i < k → LiveAt M i → LiveAt M' i) → AllKin par k M → AllKin par k M'
-  bare : (∀ i, i < k → LiveAt M i → LiveAt M' i) → AllBare k M → AllBare k M'
+  plain : (∀ i, i < k → LiveAt M i → LiveAt M' i) → NoDtorFrom k M → NoDtorFrom k M'
 
 section
 variable {par : Option Nat} {k : Nat} {M M' : Mem}
@@ -67,7 +67,8 @@ theorem KinStep.trans {M1 M2 : Mem} (hk : k ≤ M.blocks.size) (h1 : KinStep par
     fun hl ha => ?_, fun hl ha => ?_⟩
   · refine h2.kin (fun i hi h => hl i hi (h1.dead i (by omega) h)) (h1.kin (fun i hi h => ?_) ha)
     exact h2.dead i (by omega) (hl i hi h)
-  · refine h2.bare (fun i hi h => hl i hi (h1.dead i (by omega) h)) (h1.bare (fun i hi h => ?_) ha)
+  · refine h2.plain (fun i hi h => hl i hi (h1.dead i (by omega) h))
+      (h1.plain (fun i hi h => ?_) ha)
     exact h2.dead i (by omega) (hl i hi h)
 
 /-- A block changed in place that keeps its kind, its parent and its
@@ -89,23 +90,23 @@ theorem KinStep.modify {b : Nat} {f : Block → Block} (h : M'.blocks = M.blocks
         exact ⟨blk, rfl, hf blk⟩
     · exact ⟨blk', hi, rfl, rfl, fun h => h, rfl⟩
   refine ⟨by rw [h, Array.size_modify], fun i _ hl => ?_, fun _ ha i blk' hi hb hl hk => ?_,
-    fun _ ha i blk' hi hb hl hk => ?_⟩
+    fun _ ha i blk' hi hb hl => ?_⟩
   · obtain ⟨blk', hi, hl⟩ := hl
     obtain ⟨blk, hb, -, -, h3, -⟩ := hg i blk' hi
     exact ⟨blk, hb, h3 hl⟩
   · obtain ⟨blk, hb', h1, h2, h3, -⟩ := hg i blk' hb
     rw [h2]
     exact ha i blk hi hb' (h3 hl) (h1 ▸ hk)
-  · obtain ⟨blk, hb', h1, -, h3, h4⟩ := hg i blk' hb
+  · obtain ⟨blk, hb', -, -, h3, h4⟩ := hg i blk' hb
     rw [h4]
-    exact ha i blk hi hb' (h3 hl) (h1 ▸ hk)
+    exact ha i blk hi hb' (h3 hl)
 
 /-- A new block, which is no talloc allocation or has the parent `par`, and
-no destructor. -/
+has no destructor. -/
 theorem KinStep.push {x : Block} (h : M'.blocks = M.blocks.push x)
     (hx : x.kind = .talloc → x.parent = par) (hd : x.dtor = none) : KinStep par k M M' := by
   refine ⟨by rw [h, Array.size_push]; omega, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_,
-    fun _ ha i blk hi hb hl hk => ?_⟩
+    fun _ ha i blk hi hb hl => ?_⟩
   · obtain ⟨blk, hb, hl⟩ := hl
     rw [h, Array.getElem?_push, ite_eq_right (by omega)] at hb
     exact ⟨blk, hb, hl⟩
@@ -118,13 +119,12 @@ theorem KinStep.push {x : Block} (h : M'.blocks = M.blocks.push x)
     split at hb
     · cases hb
       exact hd
-    · exact ha i blk hi hb hl hk
+    · exact ha i blk hi hb hl
 
 /-- A callee that leaves its caller's memory as it is. -/
 theorem KinStep.unchanged (hU : Unchanged M M') : KinStep par k M M' := by
   obtain ⟨h1, h2, h3⟩ := hU
-  refine ⟨h1, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_,
-    fun _ ha i blk hi hb hl hk => ?_⟩
+  refine ⟨h1, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_, fun _ ha i blk hi hb hl => ?_⟩
   · obtain ⟨blk, hb, hl⟩ := hl
     rw [h2 i hi] at hb
     exact ⟨blk, by rw [Array.getElem?_eq_getElem hi]; exact hb, hl⟩
@@ -136,7 +136,7 @@ theorem KinStep.unchanged (hU : Unchanged M M') : KinStep par k M M' := by
       cases hl
   · by_cases hlt : i < M.blocks.size
     · rw [h2 i hlt] at hb
-      exact ha i blk hi (by rw [Array.getElem?_eq_getElem hlt]; exact hb) hl hk
+      exact ha i blk hi (by rw [Array.getElem?_eq_getElem hlt]; exact hb) hl
     · obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
       rw [h3 i hlt' (by omega)] at hl
       cases hl
@@ -160,7 +160,7 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
     · rename_i hne
       exact ⟨fun h => hne h.symm, _, rfl, (Option.some.inj hb').symm⟩
   refine ⟨by simp only [regrown_size]; omega, fun i hi h => ?_,
-    fun hlive ha i blk hi hb' hl' hk' => ?_, fun hlive ha i blk hi hb' hl' hk' => ?_⟩
+    fun hlive ha i blk hi hb' hl' hk' => ?_, fun hlive ha i blk hi hb' hl' => ?_⟩
   · obtain ⟨blk, hb', hl'⟩ := h
     obtain ⟨-, blk0, h0, rfl⟩ := hg i blk hi hb' hl'
     exact ⟨blk0, h0, by rwa [reparent_live] at hl'⟩
@@ -194,23 +194,18 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
       by_contra hlt
       obtain ⟨blk', hb2, hl2⟩ := hlive b (by omega) ⟨old, hb, hl⟩
       exact (hg b blk' hbl hb2 hl2).1 rfl
-    have hd : ∀ blk0 : Block, (reparent b M.blocks.size blk0).dtor = blk0.dtor := by
-      intro blk0
-      unfold reparent
-      split <;> rfl
     by_cases hlt : i < M.blocks.size
     · obtain ⟨-, blk0, h0, rfl⟩ := hg i blk hlt hb' hl'
       rw [reparent_live] at hl'
-      rw [reparent_kind] at hk'
-      rw [hd]
-      exact ha i blk0 hi h0 hl' hk'
+      rw [reparent_dtor]
+      exact ha i blk0 hi h0 hl'
     · have hb2 : (Equiv.regrown M.blocks b old n)[i]? = some blk := hb'
       have hi' := (Array.getElem?_eq_some_iff.mp hb2).1
       rw [regrown_size] at hi'
       rw [regrown_getElem?, ite_eq_left (by omega)] at hb2
       obtain rfl := Option.some.inj hb2
-      rw [hd]
-      exact ha b old hbk hb hl hk
+      rw [reparent_dtor]
+      exact ha b old hbk hb hl
 
 end
 
@@ -379,7 +374,7 @@ theorem KeepsKin.popFrame (ps : List Ptr) : KeepsKin par k (Mem.popFrame ps) := 
     cases p with
     | obj b off =>
       have h1 : KinStep par k M { M with blocks := M.blocks.modify b kill } :=
-        KinStep.modify rfl fun _ => ⟨rfl, rfl, fun h => (by cases h), rfl⟩
+        KinStep.modify rfl fun _ => ⟨rfl, rfl, (fun h => by cases h), rfl⟩
       exact h1.trans hM (ih { M with blocks := M.blocks.modify b kill } (Nat.le_trans hM h1.size))
     | _ => exact ih M hM
 
@@ -441,7 +436,19 @@ def kinRules : List (Name × Name) := [
   (``Achates.Libc.strlen, `Equiv.KeepsKin.strlen), (``Achates.Libc.strchr, `Equiv.KeepsKin.strchr),
   (``Achates.Libc.memcmp, `Equiv.KeepsKin.memcmp),
   (``Achates.Talloc.ta_alloc_size, `Equiv.KeepsKin.ta_alloc_size),
-  (``Achates.Talloc.ta_realloc_size, `Equiv.KeepsKin.ta_realloc_size)]
+  (``Achates.Talloc.ta_realloc_size, `Equiv.KeepsKin.ta_realloc_size),
+  -- `Equiv/KinVa.lean`, which a script with a variadic call imports.
+  (``modify, `Equiv.KeepsKin.beside), (``Achates.VaList.enter, `Equiv.KeepsKin.vaEnter),
+  (``Achates.VaList.leave, `Equiv.KeepsKin.vaLeave),
+  (``Achates.VaList.call, `Equiv.KeepsKin.vaCall),
+  (``Achates.VaList.checkEnded, `Equiv.KeepsKin.vaCheckEnded),
+  (``Achates.VaList.start, `Equiv.KeepsKin.vaStart),
+  (``Achates.VaList.copy, `Equiv.KeepsKin.vaCopy),
+  (``Achates.VaList.end, `Equiv.KeepsKin.vaEnd),
+  (``Achates.VaList.passing, `Equiv.KeepsKin.vaPassing),
+  -- `Equiv/KinCopy.lean`, which a script with a copy of a string imports.
+  (``Achates.Libc.cstr, `Equiv.KeepsKin.cstr), (``Achates.Libc.bytesAt, `Equiv.KeepsKin.bytesAt),
+  (``Achates.Talloc.ta_xstrndup, `Equiv.KeepsKin.ta_xstrndup)]
 
 /-- `f s ..` for the projection `f` of an instance written out as `s`: the
 function that `s` holds. -/
@@ -459,51 +466,55 @@ def heldFn? (e : Expr) : MetaM (Option Expr) := do
 /-- Proves `KeepsKin par k f` by the steps of `f`: a rule for the operation
 at its head (`kinRules`), a branch, a loop, a hypothesis about a function
 from outside the selection (`Ext.f.call`), what an instance of one holds, or
-the body of a function. -/
-partial def kinRun : TacticM Unit := withMainContext do
+the body of a function. Another predicate of a computation, with as many
+arguments as `arity`, the computation the last, may have such rules
+(`Equiv/KinParents.lean`). -/
+partial def kinRun (pred : Name := ``Equiv.KeepsKin) (arity : Nat := 4)
+    (rules : List (Name × Name) := kinRules) : TacticM Unit := withMainContext do
+  let again := kinRun pred arity rules
   let g ← getMainGoal
   let t := (← instantiateMVars (← g.getType)).consumeMData
   let t := if t.isForall then t else t.headBeta
   if t.isForall then
     evalTactic (← `(tactic| intro _))
-    kinRun
+    again
     return
-  unless t.isAppOfArity ``Equiv.KeepsKin 4 do
+  unless t.isAppOfArity pred arity do
     -- What a rule asks beside its steps: that the parent is the one meant.
     evalTactic (← `(tactic| first | rfl | assumption))
     return
-  let f := t.getArg! 3
+  let f := t.getArg! (arity - 1)
   let f' := Equiv.fuelZeta f
   let set (e : Expr) : TacticM MVarId := do
     let g ← getMainGoal
-    let g' ← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! 3 e))
+    let g' ← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! (arity - 1) e))
     replaceMainGoal [g']
     return g'
   if f' != f then
     let _ ← set f'
-    kinRun
+    again
     return
   let split : TacticM Unit := focus do
     evalTactic (← `(tactic| split))
-    allGoals kinRun
+    allGoals again
   if f.isAppOf ``dite || (← isMatcherApp f) then split; return
   if f.isAppOf ``ForIn.forIn then
     focus do
       evalTactic (← `(tactic| first
-        | refine Equiv.KeepsKin.forIn_fuel (fun _ _ => ?_)
-        | refine Equiv.KeepsKin.forIn_once (fun _ _ => ?_)))
-      allGoals kinRun
+        | refine $(mkIdent (pred ++ `forIn_fuel)):ident (fun _ _ => ?_)
+        | refine $(mkIdent (pred ++ `forIn_once)):ident (fun _ _ => ?_)))
+      allGoals again
     return
   let some op := f.getAppFn.constName? | throwError "kin_run: no step for{indentExpr f}"
-  if let some (_, rule) := kinRules.find? (·.1 == op) then
+  if let some (_, rule) := rules.find? (·.1 == op) then
     let gs ← g.apply (← mkConstWithFreshMVarLevels rule)
     replaceMainGoal gs
-    allGoals kinRun
+    allGoals again
     return
   if (← getEnv).isProjectionFn op then
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
-      if (← instantiateMVars d.type).getForallBody.isAppOf ``Equiv.KeepsKin then
+      if (← instantiateMVars d.type).getForallBody.isAppOf pred then
         let s ← saveState
         try
           replaceMainGoal (← g.apply d.toExpr)
@@ -513,12 +524,12 @@ partial def kinRun : TacticM Unit := withMainContext do
     -- The function that an instance written out holds.
     if let some f' ← heldFn? f then
       let _ ← set f'
-      kinRun
+      again
       return
     throwError "kin_run: no hypothesis about{indentExpr f}"
   let some f' ← delta? f | throwError "kin_run: {op} has no body"
   let _ ← set f'.headBeta
-  kinRun
+  again
 
 /-- `KeepsKin` of a C function given its arguments. -/
 elab "kin_run" : tactic => focus kinRun

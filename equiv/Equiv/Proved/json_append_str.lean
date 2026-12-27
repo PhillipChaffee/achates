@@ -36,19 +36,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `json_append_str`. -/
 theorem json_append_str.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `json_append`, for the proof of `json_append_str`. -/
 theorem json_append_str.callee_json_append (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (src : Achates.Ptr) (v_src : rmpv_misc.node.MpvNode) (indent : Achates.I32) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_b_room : ∃ y, (rmpv_misc.json.json_append v_b v_src (Equiv.i32 indent)) = .ok y ∧ Equiv.TaRoom y.2.val) (h_src : Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node Equiv.Json.Printed) (Equiv.memWithout m b q_b) src v_src) (h_src_small : ∀ y, (rmpv_misc.json.json_append v_b v_src (Equiv.i32 indent)) = .ok y → y.2.val.length < v_b.val.length + Equiv.allocBound) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) (inst_vsnprintf : Misc.Ext.vsnprintf) (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q') (fun fuel => Misc.Misc.Json_c.json_append fuel b src indent) m (rmpv_misc.json.json_append v_b v_src (Equiv.i32 indent)) := by
   apply Equiv.Gen.json_append <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Json_c.json_append_str` and `rmpv_misc.json.json_append_str`. Shape: scalar and tagged tree and talloc string arguments, scalar result, talloc buffer given back.
 Assumed, each a hypothesis `contract_..`:

@@ -26,13 +26,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `hex2dec`, for the proof of `mp_url_unescape_inplace`. -/
 theorem mp_url_unescape_inplace.callee_hex2dec (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Stream.Stream_c.hex2dec fuel c) m (rmpv_stream.stream.hex2dec (Equiv.charU8 c)) := by
   equiv_enum [Stream.Stream.Stream_c.hex2dec, rmpv_stream.stream.hex2dec]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_c.mp_url_unescape_inplace` and `rmpv_stream.stream.mp_url_unescape_inplace`. Shape: C string arguments, no result, C string given back. -/
 theorem mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) :

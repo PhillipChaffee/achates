@@ -391,13 +391,13 @@ theorem HeapGrew.unchanged (hU : Unchanged M M') : HeapGrew b (fun _ => False) M
       cases hl
 
 /-- A callee that allocated under `p`, and gave nothing a destructor. -/
-theorem HeapGrew.grown {p : Nat} (hg : Grown M M' (.obj p 0)) (hB : AllBare M.blocks.size M')
+theorem HeapGrew.grown {p : Nat} (hg : Grown M M' (.obj p 0)) (hB : NoDtorFrom M.blocks.size M')
     (hp : InTree M b p) : HeapGrew b (fun _ => False) M M' :=
   HeapGrew.of_same hg.1 (fun i hi => by rw [hg.2.1 i hi, Array.getElem?_eq_getElem hi])
     fun i blk hi hb hl => by
       obtain ⟨h1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
       obtain ⟨h2, h3⟩ := hg.2.2 i h1 hi hl
-      exact .inr ⟨h2, hB i _ hi hb hl h2, p, h3, hp⟩
+      exact .inr ⟨h2, hB i _ hi hb hl, p, h3, hp⟩
 
 /-- A callee of the world's that made memory of the world's alone. -/
 theorem HeapGrew.world (hsz : M.blocks.size ≤ M'.blocks.size)

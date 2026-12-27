@@ -57,7 +57,7 @@ variable {par : Option Nat} {m M M' : Mem} {n : Nat} {q : Ptr} {fr : List Slot} 
 /-- `Filling`, and no allocation of the function's own has a destructor. -/
 structure FileFilled (par : Option Nat) (m : Mem) (n : Nat) (q : Ptr) (v : List Aeneas.Std.U8) (M : Mem) : Prop where
   filling : Filling par m n q v M
-  bare : AllBare (m.blocks.size + n) M
+  bare : NoDtorFrom (m.blocks.size + n) M
 
 theorem FileFilled.modify {v : List Aeneas.Std.U8} {j : Nat} (h : FileFilled par m n q v M) (hj : j < n)
     (f : Block → Block) : FileFilled par m n q v { M with blocks := M.blocks.modify (m.blocks.size + j) f } :=
@@ -66,7 +66,7 @@ theorem FileFilled.modify {v : List Aeneas.Std.U8} {j : Nat} (h : FileFilled par
     exact hb)⟩
 
 theorem St.filled {v : List Aeneas.Std.U8} (hS : St (Filling par m n q v) m.blocks.size fr M) (hn : fr.length = n)
-    (hB : AllBare (m.blocks.size + n) M) : St (FileFilled par m n q v) m.blocks.size fr M :=
+    (hB : NoDtorFrom (m.blocks.size + n) M) : St (FileFilled par m n q v) m.blocks.size fr M :=
   ⟨⟨hS.world, hB⟩, hS.slots, fun _ _ f hj _ hW => hW.modify (hn ▸ hj) f⟩
 
 theorem St.filling_of {v : List Aeneas.Std.U8} (hS : St (FileFilled par m n q v) m.blocks.size fr M)
@@ -125,7 +125,7 @@ theorem St.grow_filled {v w : List Aeneas.Std.U8} {q' : Ptr} {j : Nat} {p0 : Opt
     St (FileFilled par m n q' w) m.blocks.size
       (fr.set j (bstrS (some q') (some (UInt.ofNat 64 w.length)))) M' := by
   have h := (hS.filling_of hn).grow hn hj hL hm hG hB hF hQ hK
-  refine h.filled (by simpa using hn) (hK.bare (fun i hi => ?_) hS.world.bare)
+  refine h.filled (by simpa using hn) (hK.plain (fun i hi => ?_) hS.world.bare)
   rintro ⟨b, hb, hl⟩
   have hlt := (Array.getElem?_eq_some_iff.mp hb).1
   obtain ⟨b', h1, h2, -⟩ := hG.2.1 i hlt fun hq => by
@@ -148,7 +148,7 @@ theorem St.cut_file {v : List Aeneas.Std.U8} (hS : St (FileFilled par m n q (v +
     refine ⟨d, rfl, ⟨⟨Nat.le_refl _, hS.world.past d rfl, hd, hS.world.world.old, hr, rfl, fun i b h1 h2 hb hl => ?_⟩,
       hS.slots, fun M1 j f hj _ hW => Cookies.Loaded.modify hW (hn ▸ hj) f⟩⟩
     obtain ⟨g1, g2⟩ := hS.world.world.past i b h1 hb hl
-    exact ⟨g1, hB i b h1 hb hl g1, .inl g2⟩
+    exact ⟨g1, hB i b h1 hb hl, .inl g2⟩
 
 end
 
