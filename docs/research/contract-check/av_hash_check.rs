@@ -38,7 +38,7 @@
 //! digest's input of 64 bytes, a whole block (a planted bug: 3 digests of each
 //! algorithm differ). It makes it exit with 1. Add `--check-cfg 'cfg(plant)'`.
 
-use std::ffi::{c_char, c_int, c_void};
+use std::ffi::{CStr, c_char, c_int, c_void};
 
 use rmpv_misc::hash::{md5, sha256};
 
@@ -72,52 +72,56 @@ fn port(is_md5: bool, data: &[u8]) -> Vec<u8> {
     if is_md5 { md5(&data[..n]).to_vec() } else { sha256(&data[..n]).to_vec() }
 }
 
-fn main() {
-    let mut ok = true;
+/// The digest of `data` by the library, in pieces that end where `cut` says,
+/// with the guard bytes around it.
+fn library(ctx: *mut c_void, size: usize, data: &[u8], cut: &dyn Fn(usize) -> usize) -> Vec<u8> {
+    let mut room = vec![0xa5_u8; size + 2 * GUARD];
+    unsafe {
+        av_hash_init(ctx);
+        if data.is_empty() {
+            av_hash_update(ctx, std::ptr::null(), 0);
+        }
+        let mut at = 0;
+        while at < data.len() {
+            let end = cut(at).clamp(at + 1, data.len());
+            av_hash_update(ctx, data[at..].as_ptr(), end - at);
+            at = end;
+        }
+        av_hash_final(ctx, room[GUARD..].as_mut_ptr());
+    }
+    room
+}
+
+/// How many of the three digests of `n` bytes differ from the port's.
+fn differ_at(ctx: *mut c_void, size: usize, is_md5: bool, n: usize) -> u32 {
+    let data: Vec<u8> = (0..n).map(|i| (i * 7 + i / 251) as u8).collect();
+    let kept = data.clone();
+    let mut want = vec![0xa5_u8; GUARD];
+    want.extend(port(is_md5, &data));
+    want.resize(size + 2 * GUARD, 0xa5);
+    let cuts: [&dyn Fn(usize) -> usize; 3] =
+        [&|_| n, &|at| if at == 0 { n / 2 } else { n }, &|at| at + 1 + at % 97];
+    let same = |cut| library(ctx, size, &data, cut) == want && data == kept;
+    cuts.into_iter().map(|cut| u32::from(!same(cut))).sum()
+}
+
+fn digests(is_md5: bool, name: &CStr) -> bool {
+    let kept_name = name.to_owned();
     let mut lengths: Vec<usize> = (0..=300).collect();
     lengths.extend([1000, 4096, 5001, 65535, 65536, 1_000_003, 1 << 20]);
-    for (is_md5, name) in [(true, c"MD5"), (false, c"SHA256")] {
-        let kept_name = name.to_owned();
-        let mut ctx: *mut c_void = std::ptr::null_mut();
-        let made = unsafe { av_hash_alloc(&raw mut ctx, name.as_ptr()) };
-        assert!(made == 0 && !ctx.is_null());
-        let size = unsafe { av_hash_get_size(ctx) } as usize;
-        assert_eq!(size, if is_md5 { 16 } else { 32 });
-        let (mut cases, mut differ) = (0, 0);
-        for &n in &lengths {
-            let data: Vec<u8> = (0..n).map(|i| (i * 7 + i / 251) as u8).collect();
-            let kept = data.clone();
-            let want = port(is_md5, &data);
-            let cuts: [&dyn Fn(usize) -> usize; 3] =
-                [&|_| n, &|at| if at == 0 { n / 2 } else { n }, &|at| at + 1 + at % 97];
-            for cut in cuts {
-                let mut room = vec![0xa5_u8; size + 2 * GUARD];
-                unsafe {
-                    av_hash_init(ctx);
-                    if n == 0 {
-                        av_hash_update(ctx, std::ptr::null(), 0);
-                    }
-                    let mut at = 0;
-                    while at < n {
-                        let end = cut(at).clamp(at + 1, n);
-                        av_hash_update(ctx, data[at..].as_ptr(), end - at);
-                        at = end;
-                    }
-                    av_hash_final(ctx, room[GUARD..].as_mut_ptr());
-                }
-                let guards = room[..GUARD].iter().chain(&room[GUARD + size..]);
-                let same = room[GUARD..GUARD + size] == want[..]
-                    && guards.copied().all(|b| b == 0xa5)
-                    && data == kept;
-                cases += 1;
-                differ += u32::from(!same);
-            }
-        }
-        unsafe { av_hash_freep(&raw mut ctx) };
-        ok &= differ == 0 && ctx.is_null() && *name == *kept_name;
-        println!("{}: {cases} digests of {size} bytes, {differ} differ", name.to_str().unwrap());
-    }
+    let mut ctx: *mut c_void = std::ptr::null_mut();
+    let made = unsafe { av_hash_alloc(&raw mut ctx, name.as_ptr()) };
+    assert!(made == 0 && !ctx.is_null());
+    let size = unsafe { av_hash_get_size(ctx) } as usize;
+    assert_eq!(size, if is_md5 { 16 } else { 32 });
+    let differ: u32 = lengths.iter().map(|&n| differ_at(ctx, size, is_md5, n)).sum();
+    unsafe { av_hash_freep(&raw mut ctx) };
+    let cases = 3 * lengths.len();
+    println!("{}: {cases} digests of {size} bytes, {differ} differ", name.to_str().unwrap());
+    differ == 0 && ctx.is_null() && *name == *kept_name
+}
 
+fn memory() -> bool {
     let text = std::ffi::CString::new("t".repeat(3000)).unwrap();
     let mut buf = vec![0 as c_char; 200_000];
     let mut kept = 0;
@@ -143,6 +147,10 @@ fn main() {
         }
     }
     println!("vsnprintf: {calls} calls, memory kept after {kept} of the 5 widths");
-    ok &= kept == 0;
+    kept == 0
+}
+
+fn main() {
+    let ok = digests(true, c"MD5") & digests(false, c"SHA256") & memory();
     std::process::exit(i32::from(!ok));
 }

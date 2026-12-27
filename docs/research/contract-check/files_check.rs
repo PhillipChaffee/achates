@@ -174,68 +174,76 @@ fn limit(bytes: u64) {
     unsafe { assert_eq!(setrlimit(1, &[bytes, u64::MAX]), 0) };
 }
 
-fn main() {
-    let root = std::env::temp_dir().join(format!("files-check-{}", std::process::id()));
-    let (a, b) = (root.join("c"), root.join("p"));
-    let anew = || {
-        let _ = std::fs::remove_dir_all(&root);
-        for d in [&a, &b] {
+/// The directory of each side.
+struct Dirs {
+    root: PathBuf,
+    a: PathBuf,
+    b: PathBuf,
+}
+
+impl Dirs {
+    /// The files that each case starts with, on both sides.
+    fn anew(&self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+        for d in [&self.a, &self.b] {
             std::fs::create_dir_all(d.join("dir")).unwrap();
             std::fs::create_dir_all(d.join("full/in")).unwrap();
             std::fs::write(d.join("file"), b"bytes").unwrap();
             std::fs::write(d.join("other"), b"more").unwrap();
             std::os::unix::fs::symlink("file", d.join("link")).unwrap();
         }
-    };
-    unsafe {
-        signal(13, 1); // SIGPIPE ignored, as mpv does
-        signal(25, 1); // SIGXFSZ ignored, so that a write past the limit fails
     }
-    let mut host = RealHost::new();
-    let mut ok = true;
-    let mode = cstr(b"wb");
+}
 
+fn descriptors(dirs: &Dirs, host: &mut RealHost) -> bool {
     // The two sides must not take each other's descriptors: each side opens,
     // calls and closes before the other.
     let (mut opened, mut closed) = (Count::default(), Count::default());
     for kind in 0..5 {
-        anew();
+        dirs.anew();
         let c = unsafe {
-            let f = fdopen(descriptor(kind, &a), mode.as_ptr());
+            let f = fdopen(descriptor(kind, &dirs.a), c"wb".as_ptr());
             if !f.is_null() {
                 fclose(f);
             }
             !f.is_null()
         };
-        let p = host.fdopen(descriptor(kind, &b), b"wb");
+        let p = host.fdopen(descriptor(kind, &dirs.b), b"wb");
         if let Some(fs) = p {
             host.fclose(fs);
         }
         opened.add(!c, c == p.is_some());
-        let c = unsafe { close(descriptor(kind, &a)) };
-        let p = host.close(descriptor(kind, &b));
+        let c = unsafe { close(descriptor(kind, &dirs.a)) };
+        let p = host.close(descriptor(kind, &dirs.b));
         closed.add(c != 0, c == p);
     }
-    ok &= opened.print("fdopen") & closed.print("close");
+    opened.print("fdopen") & closed.print("close")
+}
 
+/// The sizes of the writes to one stream.
+fn runs() -> Vec<Vec<usize>> {
+    let few = [1, 100, 4096, 5000, 8193, 20000];
+    let mut runs: Vec<Vec<usize>> = [4095, 4097, 5001, 8191, 8192].map(|n| vec![n]).to_vec();
+    for x in few {
+        runs.push(vec![x]);
+        for y in few {
+            runs.push(vec![x, y]);
+            runs.extend(few.map(|z| vec![x, y, z]));
+        }
+    }
+    runs
+}
+
+fn writes(dirs: &Dirs, host: &mut RealHost) -> bool {
     let (mut written, mut ended) = (Count::default(), Count::default());
     for to in [To::File, To::Full, To::Pipe, To::Short] {
-        let few = [1, 100, 4096, 5000, 8193, 20000];
-        let mut runs: Vec<Vec<usize>> = [4095, 4097, 5001, 8191, 8192].map(|n| vec![n]).to_vec();
-        for x in few {
-            runs.push(vec![x]);
-            for y in few {
-                runs.push(vec![x, y]);
-                runs.extend(few.map(|z| vec![x, y, z]));
-            }
-        }
-        for run in runs {
-            anew();
+        for run in runs() {
+            dirs.anew();
             let data: Vec<u8> = (0..20000).map(|i| (i % 251) as u8).collect();
             let kept = data.clone();
             limit(if to == To::Short { 5000 } else { u64::MAX });
             unsafe {
-                let f = fdopen(target(to, &a), mode.as_ptr());
+                let f = fdopen(target(to, &dirs.a), c"wb".as_ptr());
                 assert!(!f.is_null());
                 if cfg!(plant_buffer) {
                     setvbuf(f, std::ptr::null_mut(), 2, 0);
@@ -243,54 +251,79 @@ fn main() {
                 let c: Vec<usize> =
                     run.iter().map(|n| fwrite(data.as_ptr().cast(), *n, 1, f)).collect();
                 let end = fclose(f);
-                let fs = host.fdopen(target(to, &b), b"wb").unwrap();
+                let fs = host.fdopen(target(to, &dirs.b), b"wb").unwrap();
                 let p: Vec<usize> = run.iter().map(|n| host.fwrite(&data[..*n], fs)).collect();
                 let port_end = host.fclose(fs);
                 limit(u64::MAX);
                 for (x, y) in c.iter().zip(&p) {
                     written.add(*x == 0, x == y && data == kept);
                 }
-                ended.add(end != 0, end == port_end && listing(&a) == listing(&b));
+                ended.add(end != 0, end == port_end && listing(&dirs.a) == listing(&dirs.b));
             }
         }
     }
-    ok &= written.print("fwrite") & ended.print("fclose");
+    written.print("fwrite") & ended.print("fclose")
+}
 
-    let long = "n".repeat(300);
-    let names = [
-        "file", "missing", "dir", "full", "link", "file/x", "", long.as_str(), "other", "dir/new",
-    ];
-    // The empty name is the empty path.
-    let at = |d: &Path, n: &str| if n.is_empty() { PathBuf::new() } else { d.join(n) };
+/// The names in a side's directory; `LONG` stands for one of 300 bytes.
+const NAMES: [&str; 10] =
+    ["file", "missing", "dir", "full", "link", "file/x", "", "LONG", "other", "dir/new"];
+
+/// The empty name is the empty path.
+fn at(d: &Path, n: &str) -> PathBuf {
+    match n {
+        "" => PathBuf::new(),
+        "LONG" => d.join("n".repeat(300)),
+        _ => d.join(n),
+    }
+}
+
+fn unlinks(dirs: &Dirs, host: &mut RealHost) -> bool {
     let mut unlinked = Count::default();
-    for n in names {
-        anew();
-        let (x, y) = (of(&at(&a, n)), of(&at(&b, n)));
+    for n in NAMES {
+        dirs.anew();
+        let (x, y) = (of(&at(&dirs.a, n)), of(&at(&dirs.b, n)));
         let kept = x.clone();
         let c = unsafe {
             if cfg!(plant_remove) { remove(x.as_ptr()) } else { unlink(x.as_ptr()) }
         };
         let p = host.unlink(y.to_bytes());
-        unlinked.add(c != 0, c == p && x == kept && listing(&a) == listing(&b));
+        unlinked.add(c != 0, c == p && x == kept && listing(&dirs.a) == listing(&dirs.b));
     }
-    ok &= unlinked.print("unlink");
+    unlinked.print("unlink")
+}
 
+fn renames(dirs: &Dirs, host: &mut RealHost) -> bool {
     let elsewhere = PathBuf::from(format!("/dev/shm/files-check-{}", std::process::id()));
     let mut renamed = Count::default();
-    for from in names {
-        for to in names.iter().copied().chain(["ELSEWHERE"]) {
-            anew();
+    for from in NAMES {
+        for to in NAMES.iter().copied().chain(["ELSEWHERE"]) {
+            dirs.anew();
             let target = |d: &Path, side: &str| {
                 if to == "ELSEWHERE" { elsewhere.with_extension(side) } else { at(d, to) }
             };
-            let (x, y) = (of(&at(&a, from)), of(&at(&b, from)));
-            let (s, t) = (of(&target(&a, "c")), of(&target(&b, "p")));
+            let (x, y) = (of(&at(&dirs.a, from)), of(&at(&dirs.b, from)));
+            let (s, t) = (of(&target(&dirs.a, "c")), of(&target(&dirs.b, "p")));
             let c = unsafe { rename(x.as_ptr(), s.as_ptr()) };
             let p = host.rename(y.to_bytes(), t.to_bytes());
-            renamed.add(c != 0, c == p && listing(&a) == listing(&b));
+            renamed.add(c != 0, c == p && listing(&dirs.a) == listing(&dirs.b));
         }
     }
-    ok &= renamed.print("rename");
-    let _ = std::fs::remove_dir_all(&root);
+    renamed.print("rename")
+}
+
+fn main() {
+    let root = std::env::temp_dir().join(format!("files-check-{}", std::process::id()));
+    let dirs = Dirs { a: root.join("c"), b: root.join("p"), root };
+    unsafe {
+        signal(13, 1); // SIGPIPE ignored, as mpv does
+        signal(25, 1); // SIGXFSZ ignored, so that a write past the limit fails
+    }
+    let mut host = RealHost::new();
+    let ok = descriptors(&dirs, &mut host)
+        & writes(&dirs, &mut host)
+        & unlinks(&dirs, &mut host)
+        & renames(&dirs, &mut host);
+    let _ = std::fs::remove_dir_all(&dirs.root);
     std::process::exit(i32::from(!ok));
 }
