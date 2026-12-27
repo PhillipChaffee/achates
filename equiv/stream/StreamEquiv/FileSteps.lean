@@ -292,6 +292,16 @@ theorem errno_kept {loc : M Ptr} {m' M : Mem} {e : I32} (h : Host.ErrnoAfter loc
   obtain ⟨q, blk, hb, -, hw, h⟩ := h
   exact ⟨_, h M hk.1 (hk.2 q blk hb hw.2.1)⟩
 
+/-- A store in a local that says nothing of its bytes. -/
+theorem _root_.Equiv.St.raw_store {W : Mem → Prop} {k j n al : Nat} {fr : List Slot} {M : Mem}
+    {Q : Array MByte → Prop} (hS : St W k fr M) (hj : fr[j]? = some (slotS n al Q)) (o : Nat) (bs : Array MByte)
+    (hz : o + bs.size ≤ n) :
+    ∃ M', (Mem.storeBytes (.obj (k + j) o) bs 1).run M = .ok ((), M') ∧ St W k (fr.set j (rawS n al)) M' ∧
+      KeepsWorld M M' := by
+  obtain ⟨M', h1, h2⟩ := hS.store (Q' := fun _ => True) hj (off := o) (bs := bs) (a := 1) (by omega) (by omega)
+    (.inl (Nat.le_refl _)) fun _ _ _ => trivial
+  exact ⟨M', h1, h2, keeps_bytes h1⟩
+
 /-! ## The size of the file -/
 
 theorem fieldIs_lt {α : Type} [CVal α] {m : Mem} {b : Nat} {o : Int} {x : α} (h : FieldIs m (.obj b 0) o α x) :
@@ -644,16 +654,6 @@ theorem FileSt.url (hS : FileSt m b c ip gp q E0 pp y s p k fr M) :
     (Mem.load Ptr (.obj b 88)).run M = .ok (c.url, M) :=
   hS.obj_load (j := 0) (j' := 11) (o := 88) rfl rfl (by decide) (by decide)
 
-/-- `get_size`'s facts of the stream and its `priv`. -/
-theorem FileSt.for_size (hS : FileSt m b c ip gp q E0 pp y s p k fr M) {f : Bool}
-    (hy : (y.toNat >>> 1) % 2 = f.toNat) :
-    FieldIs M (.obj b 0) 80 Ptr (.obj q 0) ∧ FieldIs M (.obj q 0) 0 I32 ⟨p.fd.bv⟩ ∧
-      BitsAre M (.obj b 0) 144 1 1 f.toNat := by
-  obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 0) rfl
-  obtain ⟨blk', hb', h2⟩ := hS.world.ent (j := 1) rfl
-  exact ⟨h1.field hb (j := 10) rfl (by decide) (by decide), h2.field hb' (j := 0) rfl (by decide) (by decide),
-    (h1.bits_iff hb (j := 18) rfl (by decide) (by decide)).mpr hy⟩
-
 theorem FileSt.keep (hS : FileSt m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) (hU : Unchanged M M') :
     FileSt m b c ip gp q E0 pp y s p k fr M' := hS.heap_grew hn (.unchanged hU)
 
@@ -697,6 +697,56 @@ theorem neg_test (x : I32) : decide ((⟨(i32 x).bv⟩ : I32) < (0 : I32)) = dec
 theorem bad_test (x : Aeneas.Std.U8) (p : Prop) [Decidable p] : decide (x ≠ 0#u8 ∨ p) = ((x != 0#u8) || decide p) := by
   by_cases h : x = 0#u8 <;> by_cases h' : p <;> simp [h, h']
 
+/-- The flags a second `fcntl` sets. -/
+theorem blocking (x : I32) : (Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.IScalar.hcast .U32 (i32 x) &&&
+    ~~~ (Aeneas.Std.IScalar.hcast .U32 2048#i32)) : Aeneas.Std.I32) =
+      i32 (UInt.toS 32 ((SInt.toU 32 x).band (SInt.toU 32 (2048 : I32)).bnot)) := rfl
+
+/-- The `struct stat` that `fstat` wrote. -/
+theorem FileSt.stat {s0 s1 s2 : Slot} {Q : Array MByte → Prop}
+    (hS : FileSt m b c ip gp q E0 pp y s p k [s0, slotS 144 8 Q, s1, s2] M)
+    (hU : UnchangedIn M M' [(.obj (m.blocks.size + 1) 0, 144)]) :
+    FileSt m b c ip gp q E0 pp y s p k [s0, rawS 144 8, s1, s2] M' := by
+  have h0 := unchangedIn_slot hU (hS.slots 1 _ rfl)
+  refine hS.heap_many (fr' := [s0, rawS 144 8, s1, s2]) hU [1] (by decide) (fun r hr => ?_) rfl ?_
+  · obtain rfl := List.mem_singleton.mp hr
+    exact ⟨1, by simp, 0, rfl⟩
+  · rintro (_ | _ | _ | _ | j) s' hs' <;> cases hs'
+    exacts [.inl ⟨by simp, rfl⟩, .inr h0, .inl ⟨by simp, rfl⟩, .inl ⟨by simp, rfl⟩]
+
+theorem run_strcmp {M : Mem} {p q : Ptr} {s t : Aeneas.Std.Slice Aeneas.Std.U8} (hp : IsCStr M p s)
+    (hq : IsCStr M q t) : ∃ y, rmpv_stream.rmpv_misc.clib.strcmp s t = .ok y ∧
+      (Libc.strcmp p q).run M = .ok (Loop.cI32 y, M) := by
+  with_unfolding_all exact Tree.strcmp_eq hp hq
+
+/-- `char buf[80] = {0}`. -/
+theorem FileSt.buf_new {s0 s1 s2 : Slot} (hS : FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M) :
+    ∃ M', (Mem.undefine (.obj (m.blocks.size + 3) 0) 80).run M = .ok ((), M') ∧
+      FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M' ∧ KeepsWorld M M' :=
+  hS.raw_store (j := 3) rfl 0 (Array.replicate 80 .undef) (by simp)
+
+theorem FileSt.buf_first {s0 s1 s2 : Slot} (hS : FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M) :
+    ∃ M', (Mem.storeList (.obj (m.blocks.size + 3) 0) [SInt.toS 8 (0 : I32)]).run M = .ok ((), M') ∧
+      FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M' ∧ KeepsWorld M M' :=
+  hS.raw_store (j := 3) rfl 0 (CVal.encode (SInt.toS 8 (0 : I32))) (by decide)
+
+theorem FileSt.buf_rest {s0 s1 s2 : Slot} (hS : FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M) :
+    ∃ M', (Mem.zero (.obj (m.blocks.size + 3) 1) 79).run M = .ok ((), M') ∧
+      FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M' ∧ KeepsWorld M M' :=
+  hS.raw_store (j := 3) rfl 1 (Array.replicate 79 (.byte 0)) (by simp)
+
+/-- The buffer that `mp_strerror_buf` wrote. -/
+theorem FileSt.told {s0 s1 s2 : Slot} {Q : Array MByte → Prop}
+    (hS : FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, slotS 80 1 Q] M)
+    (hU : UnchangedIn M M' [(.obj (m.blocks.size + 3) 0, 80)]) :
+    FileSt m b c ip gp q E0 pp y s p k [s0, s1, s2, rawS 80 1] M' := by
+  have h0 := unchangedIn_slot hU (hS.slots 3 _ rfl)
+  refine hS.heap_many (fr' := [s0, s1, s2, rawS 80 1]) hU [3] (by decide) (fun r hr => ?_) rfl ?_
+  · obtain rfl := List.mem_singleton.mp hr
+    exact ⟨3, by simp, 0, rfl⟩
+  · rintro (_ | _ | _ | _ | j) s' hs' <;> cases hs'
+    exacts [.inl ⟨by simp, rfl⟩, .inl ⟨by simp, rfl⟩, .inl ⟨by simp, rfl⟩, .inr h0]
+
 /-- The `v_end` that `strtol` wrote. -/
 theorem FileSt.ended {s1 s2 s3 : Slot} {x : Ptr} {Q : Array MByte → Prop}
     (hS : FileSt m b c ip gp q E0 pp y s p k [slotS 8 8 Q, s1, s2, s3] M)
@@ -709,6 +759,105 @@ theorem FileSt.ended {s1 s2 s3 : Slot} {x : Ptr} {Q : Array MByte → Prop}
     exact ⟨0, by simp, 0, rfl⟩
   · rintro (_ | _ | _ | _ | j) s' hs' <;> cases hs'
     exacts [.inr (ptr_slot h0 hx), .inl ⟨by simp, rfl⟩, .inl ⟨by simp, rfl⟩, .inl ⟨by simp, rfl⟩]
+
+theorem seek_test (x : I64) :
+    (x != SInt.toS 64 (SInt.ofInt 32 (-1))) = decide (i64 x ≠ (-1)#i64) := by
+  rw [show SInt.toS 64 (SInt.ofInt 32 (-1)) = (⟨((-1)#i64 : Aeneas.Std.I64).bv⟩ : I64) by decide]
+  by_cases h : i64 x = (-1)#i64
+  · rw [decide_eq_false (not_not.mpr h), bne_eq_false_iff_eq]
+    exact congrArg (fun y : Aeneas.Std.I64 => (⟨y.bv⟩ : I64)) h
+  · rw [decide_eq_true h, bne_iff_ne]
+    exact fun hc => h (congrArg i64 hc)
+
+theorem FileSt.put_seek (hS : FileSt m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) :
+    ∃ M', (Mem.store (.obj b 24) (Ptr.fn "Stream.Stream_file_c.seek")).run M = .ok ((), M') ∧
+      FileSt m b c ip gp q E0 pp y true p k fr M' :=
+  hS.stream_ptr hn (j := 0) (j' := 2) (c' := fileC c q pp y true) rfl 24 (decode_encode_fn _) rfl rfl rfl (by decide)
+
+/-- The state once the callbacks are set. -/
+abbrev FileEnd (m : Mem) (b : Nat) (c : CStream) (ip gp : Ptr) (q : Nat) (E : List (Nat × Slot)) (pp : Ptr)
+    (y : UInt8) (s : Bool) (p : stream_file.Priv) (k : Ptr) (fr : List Slot) (M : Mem) : Prop :=
+  St (Heap m 4 b (openRim b) ((b, streamS (fileD c q pp y s) (headCells ip gp)) ::
+    (q, objS (some b) 24 (privCells p k)) :: E)) m.blocks.size fr M
+
+/-- The four callbacks, stored one by one. -/
+theorem FileSt.put_calls (hS : FileSt m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) :
+    ∃ M1, (Mem.store (.obj b 8) (Ptr.fn "Stream.Stream_file_c.fill_buffer")).run M = .ok ((), M1) ∧
+      (Ptr.add (.obj b 0) 1 16).run M1 = .ok (.obj b 16, M1) ∧
+      ∃ M2, (Mem.store (.obj b 16) (Ptr.fn "Stream.Stream_file_c.write_buffer")).run M1 = .ok ((), M2) ∧
+        (Ptr.add (.obj b 0) 1 32).run M2 = .ok (.obj b 32, M2) ∧
+        ∃ M3, (Mem.store (.obj b 32) (Ptr.fn "Stream.Stream_file_c.get_size")).run M2 = .ok ((), M3) ∧
+          (Ptr.add (.obj b 0) 1 48).run M3 = .ok (.obj b 48, M3) ∧
+          ∃ M4, (Mem.store (.obj b 48) (Ptr.fn "Stream.Stream_file_c.s_close")).run M3 = .ok ((), M4) ∧
+            FileEnd m b c ip gp q E0 pp y s p k fr M4 := by
+  obtain ⟨M1, h1, hS1⟩ := hS.stream_ptr hn (j := 0) (j' := 0)
+    (c' := { fileC c q pp y s with fill := fn_backend_FillBufferFn .FileFillBuffer }) rfl 8 (decode_encode_fn _) rfl
+    rfl rfl (by decide)
+  obtain ⟨M2, h2, hS2⟩ := hS1.stream_ptr hn (j := 0) (j' := 1)
+    (c' := { fileC c q pp y s with
+      fill := fn_backend_FillBufferFn .FileFillBuffer, write := fn_backend_WriteBufferFn .FileWriteBuffer }) rfl 16
+    (decode_encode_fn _) rfl rfl rfl (by decide)
+  obtain ⟨M3, h3, hS3⟩ := hS2.stream_ptr hn (j := 0) (j' := 3)
+    (c' := { fileC c q pp y s with
+      fill := fn_backend_FillBufferFn .FileFillBuffer, write := fn_backend_WriteBufferFn .FileWriteBuffer
+      size := fn_backend_GetSizeFn .FileGetSize }) rfl 32 (decode_encode_fn _) rfl rfl rfl (by decide)
+  obtain ⟨M4, h4, hS4⟩ := hS3.stream_ptr hn (j := 0) (j' := 5) (c' := fileD c q pp y s) rfl 48 (decode_encode_fn _)
+    rfl rfl rfl (by decide)
+  exact ⟨M1, h1, hS1.obj_add (j := 0) rfl (by decide) (by decide), M2, h2,
+    hS2.obj_add (j := 0) rfl (by decide) (by decide), M3, h3, hS3.obj_add (j := 0) rfl (by decide) (by decide),
+    M4, h4, hS4⟩
+
+theorem FileEnd.keep (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) (hU : Unchanged M M') :
+    FileEnd m b c ip gp q E0 pp y s p k fr M' := hS.heap_grew hn (.unchanged hU)
+
+theorem FileEnd.add (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) {o : Int} (h0 : 0 ≤ o) (h1 : o ≤ 224) :
+    (Ptr.add (.obj b 0) 1 o).run M = .ok (.obj b o, M) := hS.obj_add (j := 0) rfl h0 h1
+
+theorem FileEnd.add_priv (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) {o : Int} (h0 : 0 ≤ o) (h1 : o ≤ 24) :
+    (Ptr.add (.obj q 0) 1 o).run M = .ok (.obj q o, M) := hS.obj_add (j := 1) rfl h0 h1
+
+theorem FileEnd.fd (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) :
+    (Mem.load I32 (.obj q 0)).run M = .ok (⟨p.fd.bv⟩, M) :=
+  hS.obj_load (j := 1) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+
+theorem FileEnd.own_cancel (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) :
+    (Mem.load Ptr (.obj q 16)).run M = .ok (k, M) :=
+  hS.obj_load (j := 1) (j' := 6) (o := 16) rfl rfl (by decide) (by decide)
+
+theorem FileEnd.cancel (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) :
+    (Mem.load Ptr (.obj b 168)).run M = .ok (c.cancel, M) :=
+  hS.obj_load (j := 0) (j' := 21) (o := 168) rfl rfl (by decide) (by decide)
+
+theorem FileEnd.flag (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) {fs : List Bool}
+    (hy : FlagsAre y fs) (hl : fs.length ≤ 8) (i : Nat) (hi : i < 8) {t : Nat} (f : Bool) (hv : t % 2 = f.toNat) :
+    ∃ a M', (Mem.storeBits (.obj b 144) i 1 t).run M = .ok (a, M') ∧
+      ∃ y', FlagsAre y' (fs.set i f) ∧ FileEnd m b c ip gp q E0 pp y' s p k fr M' := by
+  obtain ⟨M', hrun, h⟩ := hS.stream_bit hn (j := 0) (j' := 18) (y := y) (s := i) (v := t)
+    (c' := fileD c q pp (UInt8.ofNat (setBitsNat y.toNat i 1 t)) s) rfl 144 rfl hi rfl rfl (by decide)
+  exact ⟨_, M', hrun, _, flagsAre_set hy hi hl hv, h⟩
+
+theorem FileEnd.put_size (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) (x : I64) :
+    ∃ M', (Mem.store (.obj q 8) x).run M = .ok ((), M') ∧
+      FileEnd m b c ip gp q E0 pp y s { p with orig_size := i64 x } k fr M' :=
+  hS.obj_store hn (j := 1) (j' := 5) rfl (c := valC 8 (⟨p.orig_size.bv⟩ : I64)) (o := 8) (x := x) rfl rfl rfl rfl
+    (Loop.decode_encode_sint rfl x) rfl (by decide) (.inr ⟨rfl, rfl⟩)
+
+theorem FileEnd.put_cancel (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) (hn : fr.length = 4) {x : Ptr}
+    (hx : KeptPtr x) (cp : rmpv_stream.cancel.Cancel) :
+    ∃ M', (Mem.store (.obj q 16) x).run M = .ok ((), M') ∧
+      FileEnd m b c ip gp q E0 pp y s { p with cancel := cp } x fr M' :=
+  hS.obj_store hn (j := 1) (j' := 6) rfl (c := valC 16 k) (o := 16) (x := x) rfl rfl rfl (CStr.size_encode_ptr x)
+    hx rfl (by decide) (.inr ⟨rfl, rfl⟩)
+
+/-- `get_size`'s facts of the stream and its `priv`. -/
+theorem FileEnd.for_size (hS : FileEnd m b c ip gp q E0 pp y s p k fr M) {v : stream_h.Stream}
+    (hy : FlagsAre y (flags0 v)) :
+    FieldIs M (.obj b 0) 80 Ptr (.obj q 0) ∧ FieldIs M (.obj q 0) 0 I32 ⟨p.fd.bv⟩ ∧
+      BitsAre M (.obj b 0) 144 1 1 v.seekable.toNat := by
+  obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 0) rfl
+  obtain ⟨blk', hb', h2⟩ := hS.world.ent (j := 1) rfl
+  exact ⟨h1.field hb (j := 10) rfl (by decide) (by decide), h2.field hb' (j := 0) rfl (by decide) (by decide),
+    (h1.bits_iff hb (j := 18) rfl (by decide) (by decide)).mpr (hy 1 _ rfl)⟩
 
 end
 

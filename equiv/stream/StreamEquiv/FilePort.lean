@@ -485,6 +485,14 @@ theorem open_file_port (h : H) (v : stream_h.Stream) (a : stream_h.StreamOpenArg
         exact step_congr _ fun z => returned rfl
   · rw [if_pos (by simpa using hr), if_pos hr]
 
+theorem next_error (a : stream_h.StreamOpenArgs) (h : H) (v : stream_h.Stream) (p : stream_file.Priv) :
+    fileNext inst a (stream_h.STREAM_ERROR, h, v, p) = .ok (stream_h.STREAM_ERROR, h, v, a) :=
+  if_pos (by unfold stream_h.STREAM_ERROR stream_h.STREAM_OK; dsimp only; decide)
+
+theorem next_ok (a : stream_h.StreamOpenArgs) (h : H) (v : stream_h.Stream) (p : stream_file.Priv) :
+    fileNext inst a (stream_h.STREAM_OK, h, v, p) = fileStat inst v p a h :=
+  if_neg fun hn => hn rfl
+
 theorem fdNamed_bad {β : Type} (h : H) (v : stream_h.Stream) (w : FText) (c : Bool) (x : Aeneas.Std.I32)
     (k : Aeneas.Std.I32 × H × stream_h.Stream × stream_file.Priv → Aeneas.Std.Result β) :
     Aeneas.Std.bind (fdNamed inst h v w c x true) k =
