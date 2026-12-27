@@ -11,8 +11,7 @@ cases hc : v_s.control with
     rw [hc]
     exact (Aeneas.Std.bind_ok _ _).trans (ite_eq_right Bool.false_ne_true)
   rw [hp]
-  refine Equiv.Sim.ite (fun h => absurd h (by decide)) (fun _ => ?_)
-  exact Equiv.Sim.leaf ⟨_, rfl, by rfl, fun _ => ⟨rfl, rfl, rfl⟩, fun h => absurd rfl h⟩
+  exact Equiv.Sim.leaf ⟨_, rfl, by show @RR@.stream_h.STREAM_UNSUPPORTED = _; unfold @RR@.stream_h.STREAM_UNSUPPORTED; rfl, fun _ => ⟨rfl, rfl, rfl⟩, fun h => absurd rfl h⟩
 | LavfControl =>
   rw [hc] at h_s_control
   have hn : v_s.control ≠ .Null := by rw [hc]; exact nofun
@@ -24,7 +23,6 @@ cases hc : v_s.control with
   rw [hp]
   sim_by h_s_control.reads.1
   sim_by h_s_control.reads.2
-  refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
   sim_by h_s_control.reads.1
   sim_by h_s_control.reads.2
   dsimp only [@NS@.fn_backend_ControlFn]

@@ -962,6 +962,20 @@
       ],
       "axioms": "'Equiv.StreamGen.normalize_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "open_cb": {
+      "key": "3d2d75be71b31dee3758733a5fbf8ec134c207f73649272209efcfb88857ce86",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 489697,
+          "seconds": 76.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.open_cb' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "open_mpv": {
       "key": "e9d3eb5c635d04f72c53e8ed37d66b83a9e9b44cb1ee5a1bc554ba8a0b9b2746",
       "proved": 9,
