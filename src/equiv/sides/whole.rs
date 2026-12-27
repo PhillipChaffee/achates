@@ -61,7 +61,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 23] = [
+const WHOLES: [Whole; 24] = [
     avio::WRITE,
     create::INSTANCE,
     create::WITH_ARGS,
@@ -78,6 +78,7 @@ const WHOLES: [Whole; 23] = [
     made::MEMORY_OPEN,
     made::CONCAT_OPEN,
     made::READ_FILE2,
+    made::READ_FILE,
     meta::GET,
     meta::PARSE,
     open::CLIENT,

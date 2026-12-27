@@ -1690,6 +1690,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_read_complete' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_read_file": {
+      "key": "a4146d392979e76ab67fe920b68c5fb814523101bd8da5d6946a8f72c93c4e59",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 4586,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_read_file' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_read_file2": {
       "key": "bca5b7020f30b996dcda8d5c1f6a5ed496bbd86700c5c60d35f389dbfe6bfac1",
       "proved": 5,
