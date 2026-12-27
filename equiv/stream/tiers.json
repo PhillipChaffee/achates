@@ -1019,19 +1019,18 @@
       "axioms": "'Equiv.StreamGen.parse_line' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_slice_range": {
-      "key": "f71487e0846f31eb05df6dc4088ce22f8b9f3bdbd64e3bdc018c6bce0d96252a",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "be0236d8201a5e7c2003d422590c6d6a6bfae12e92c662c0b4bc454837c9d827",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 294291,
-          "seconds": 31.5,
-          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
-          "first_error": "`simp` failed: maximum number of steps exceeded\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2811702,
+          "seconds": 207.9,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "read_icy": {
       "key": "186c39ff7eaf9e9f3529502bef643e3e000caa59e8705b4c4d78be4ca33ad214",
