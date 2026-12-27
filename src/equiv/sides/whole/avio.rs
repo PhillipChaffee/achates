@@ -18,6 +18,7 @@ pub(super) const WRITE: Whole = Whole {
     structs: true,
     adjacency: false,
     named_only: false,
+    given: &[],
     shape: "struct pointer, read-only bytes and scalar arguments and the outside world, scalar \
             result, struct given back",
     preconditions: &[

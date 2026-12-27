@@ -28,6 +28,7 @@ pub(super) const SET: Whole = Whole {
     structs: false,
     adjacency: false,
     named_only: false,
+    given: &[],
     shape: "struct pointer and two bstr arguments, no result, struct given back",
     preconditions: &[
         "the struct is a talloc allocation of its own whose `keys` and `values` are NULL or \

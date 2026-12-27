@@ -27,6 +27,7 @@ pub(super) const ADD_HEADER: Whole = Whole {
     structs: false,
     adjacency: false,
     named_only: false,
+    given: &[],
     shape: "struct pointer and bstr arguments, no result, struct given back",
     preconditions: &[
         "the struct is a talloc allocation of its size, with two talloc buffers of its own \
@@ -74,6 +75,7 @@ pub(super) const PROCESS: Whole = Whole {
     structs: false,
     adjacency: false,
     named_only: false,
+    given: &[],
     shape: "struct pointer, read-only bytes, a length and a callback with its context, no result, \
             struct and context given back",
     preconditions: &[

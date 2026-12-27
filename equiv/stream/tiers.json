@@ -1326,6 +1326,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_control' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_create_instance": {
+      "key": "79628a345e8b7e9f40582206cd004985cf581afba034279900eea8251b6ee5fe",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 330683,
+          "seconds": 43.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_create_instance' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_drop_buffers": {
       "key": "31663d6d6fcf4632d3ac1e7b55b298d4b4a00374a9378da817ae0d434ccae80f",
       "proved": 11,

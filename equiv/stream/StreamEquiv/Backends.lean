@@ -29,9 +29,12 @@ abbrev Open2Fns := backend.Open2Fn → Nat → Ptr → Ptr → M I32
 
 /-- The `special_arg` that mpv hands to the `open2` `f`: `stream_memory.c`
 is never handed the list of `stream_concat.c`, and `stream_concat.c` never a
-`struct bstr`. -/
+`struct bstr`. The two that open the stream under them, `stream_slice.c` and
+`stream_aes_ctr.c`, hand their arguments on, and mpv only ever finds them by
+the URL: they are given no `sinfo` and no `special_arg`. -/
 def SpecialFits (f : backend.Open2Fn) (a : stream_h.StreamOpenArgs) : Prop :=
-  (f = .MemoryOpen2 → ∀ ss, a.special_arg ≠ .Concat ss) ∧ (f = .ConcatOpen2 → ∀ w, a.special_arg ≠ .Bstr w)
+  (f = .MemoryOpen2 → ∀ ss, a.special_arg ≠ .Concat ss) ∧ (f = .ConcatOpen2 → ∀ w, a.special_arg ≠ .Bstr w) ∧
+    ((f = .SliceOpen2 ∨ f = .AesCtrOpen2) → a.sinfo = none ∧ a.special_arg = .Null)
 
 /-- As `OpenSpec`, for an `open`, which is handed the stream alone. -/
 def OpenSpec1 {H : Type} (init : M Unit) (wd : World) (K : Nat → Prop) (f : Nat → Ptr → M I32)

@@ -20,6 +20,7 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree_map_add;
 
 mod avio;
+mod create;
 mod ctr;
 mod file;
 mod icy;
@@ -46,6 +47,9 @@ pub(super) struct Whole {
     /// The library has its own theorems of functions the C side calls: only
     /// the callees' theorems the text names are made.
     named_only: bool,
+    /// The C functions, by the names of their Lean definitions, that the
+    /// statement gives terms of its own binders, each a function of the fuel.
+    given: &'static [(&'static str, &'static str)],
     /// What the row says of the arguments and the result.
     shape: &'static str,
     /// What the theorem asks of its arguments, in words.
@@ -56,8 +60,9 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 16] = [
+const WHOLES: [Whole; 17] = [
     avio::WRITE,
+    create::INSTANCE,
     ctr::APPLY,
     ctr::PARSE_URL,
     file::FILE,
@@ -88,7 +93,7 @@ const WHOLES: [Whole; 16] = [
 /// functions of the first selection it calls, in that order too (`@E0.0@` ..
 /// those that the first function it calls calls), and
 /// `@T0@`, `@T1@` .. the C side's string literals, in the order of their
-/// first use, and `@L0@`, `@L1@` .. the theorems of this selection's functions
+/// first use, `@K0@` .. the facts that they are strings, and `@L0@`, `@L1@` .. the theorems of this selection's functions
 /// that the C side calls through a pointer.
 struct Marks(Vec<(String, String)>);
 
@@ -153,9 +158,10 @@ impl Whole {
     }
 }
 
-/// Whether one of these goals may take the C side `c_def`.
-pub(super) fn may_take(c_def: &Def) -> bool {
-    WHOLES.iter().any(|w| w.takes(c_def))
+/// The terms the statement of the goal that may take the C side `c_def`
+/// gives functions it calls ([`Whole::given`]), if one may take it.
+pub(super) fn given(c_def: &Def) -> Option<&'static [(&'static str, &'static str)]> {
+    WHOLES.iter().find(|w| w.takes(c_def)).map(|w| w.given)
 }
 
 /// The goal that takes the two functions, if one does.
@@ -231,7 +237,7 @@ impl Sides {
             called.extend(
                 c_def
                     .body
-                    .find(&format!("Ext.{class}.call "))
+                    .find(&format!("Ext.{class}.call"))
                     .map(|i| (i, n)),
             );
         }
@@ -378,6 +384,8 @@ impl Sides {
         );
         for (i, n) in literals(&c_def.body).iter().enumerate() {
             marks.push((format!("T{i}"), format!("{}.{n}", self.own.root)));
+            let is_text = n.replace("str_", "cstr_");
+            marks.push((format!("K{i}"), format!("{}.{is_text}", self.own.root)));
         }
         let contracts = linked.host.iter().chain(&linked.libc);
         marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));

@@ -25,6 +25,7 @@ pub(super) const READ_ICY: Whole = Whole {
     structs: false,
     adjacency: true,
     named_only: false,
+    given: &[],
     shape: "struct pointer and the outside world, a new struct or NULL returned, struct given back",
     preconditions: &[
         "the stream's `priv` is the `AVIOContext` that the port's handle names, `global` is what \
@@ -64,6 +65,7 @@ pub(super) const CONTROL: Whole = Whole {
     structs: true,
     adjacency: true,
     named_only: false,
+    given: &[],
     shape: "struct pointer, a command and what its argument points to, and the outside world, \
             scalar result, struct and argument given back",
     preconditions: &[
@@ -99,6 +101,7 @@ pub(super) const STREAM_CONTROL: Whole = Whole {
     structs: true,
     adjacency: true,
     named_only: true,
+    given: &[],
     shape: CONTROL.shape,
     preconditions: &[
         "the stream at `s` is the port's, with its ring and its backend (`Tree`)",

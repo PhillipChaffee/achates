@@ -305,6 +305,9 @@ pub(crate) struct Linker<'a> {
     net: bool,
     /// Whether the statement relates a cipher's states to the port's keys.
     ciphers: bool,
+    /// The C functions the statement gives values of its own, each with its
+    /// term.
+    given: &'static [(&'static str, &'static str)],
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -328,6 +331,7 @@ impl<'a> Linker<'a> {
             errno: false,
             net: false,
             ciphers: false,
+            given: &[],
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -346,17 +350,19 @@ impl<'a> Linker<'a> {
         self
     }
 
-    /// The linker for a theorem that takes the contracts of calls that
-    /// change an object of the world's in the model's memory, or not.
-    pub(crate) const fn with_net(mut self, net: bool) -> Self {
-        self.net = net;
-        self
-    }
-
     /// The linker for a theorem that relates a cipher's states to the
     /// port's keys, or not.
     pub(crate) const fn with_ciphers(mut self, ciphers: bool) -> Self {
         self.ciphers = ciphers;
+        self
+    }
+
+    /// The linker for a theorem whose statement is written out whole, if it
+    /// is: it takes the contracts of calls that change an object of the
+    /// world's, and gives the C functions `given` names the terms there.
+    pub(crate) fn with_whole(mut self, given: Option<&'static [(&'static str, &'static str)]>) -> Self {
+        self.net = given.is_some();
+        self.given = given.unwrap_or_default();
         self
     }
 
@@ -442,6 +448,12 @@ impl<'a> Linker<'a> {
             .classes
             .get(binder)
             .ok_or_else(|| format!("no class `{binder}` among the externals"))?;
+        if let Some((_, term)) = self.given.iter().find(|(c, _)| c == c_name) {
+            return Ok(Value {
+                term: format!("⟨{term} fuel⟩"),
+                ..Value::default()
+            });
+        }
         let class = format!("{}.{binder}", lib.root);
         let leaf = |v: Leaf| Value {
             leaves: vec![v],
@@ -483,7 +495,9 @@ impl<'a> Linker<'a> {
                 idx,
             }));
         }
-        if let Some(idx) = calleefn::find(c_name, self.net) {
+        // A function that takes others' as its own terms reaches `av_free`
+        // through a talloc destructor alone, as one of no such statement does.
+        if let Some(idx) = calleefn::find(c_name, self.net && self.given.is_empty()) {
             return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),

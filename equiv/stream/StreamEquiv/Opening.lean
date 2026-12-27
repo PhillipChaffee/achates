@@ -134,7 +134,7 @@ def OpenLeft (init : M Unit) (wd : World) (K : Nat → Prop) (G : List Nat) (m :
 /-- The arguments a backend gives back: as they were, but for the list of
 `stream_concat.c`, which goes to the stream. -/
 def ArgsBack (a a' : stream_h.StreamOpenArgs) : Prop :=
-  (∃ ss, a.special_arg = .Concat ss) ∨ a' = a
+  { a' with special_arg := a.special_arg } = a ∧ ((∃ ss, a.special_arg = .Concat ss) ∨ a' = a)
 
 /-- The backend's `open` `f` against the port's `g`, for the arguments that
 `ok` holds of. -/

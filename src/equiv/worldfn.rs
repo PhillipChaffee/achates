@@ -17,7 +17,7 @@
 //! the port has its own `aes.rs` for). The state such a callee keeps behind
 //! a pointer is its library's own memory, so only a theorem whose statement
 //! relates the two states takes the contract
-//! ([`super::links::Linker::with_net`]).
+//! ([`super::links::Linker::with_whole`]).
 
 use super::links::Linked;
 

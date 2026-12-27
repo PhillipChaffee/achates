@@ -21,7 +21,7 @@ pub(crate) struct CalleeFn {
     /// statement binds.
     pub(crate) args: &'static str,
     /// Only a theorem whose statement is written out whole takes the
-    /// contract ([`super::links::Linker::with_net`]), and takes it before
+    /// contract ([`super::links::Linker::with_whole`]), and takes it before
     /// one that any theorem may take.
     pub(crate) whole: bool,
     /// What it claims, in words.

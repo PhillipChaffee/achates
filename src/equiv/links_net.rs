@@ -3,7 +3,7 @@
 //! (`Equiv/AvOpt.lean`):
 //! more of [`super::HOST`]. The other contracts say that a callee writes
 //! nothing but the buffers it is handed; a theorem takes these only where
-//! its frame names the context ([`super::Linker::with_net`]).
+//! its frame names the context ([`super::Linker::with_whole`]).
 
 use super::{HostCall, HostContract};
 

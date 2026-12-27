@@ -1058,7 +1058,7 @@ impl Sides {
             &stated,
         )
         .with_errno(errno::kept(world.as_ref(), c_def))
-        .with_net(whole::may_take(c_def))
+        .with_whole(whole::given(c_def))
         .with_ciphers(self.owned_shape(&c_def.name).is_some())
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)

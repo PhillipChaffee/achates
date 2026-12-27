@@ -19,9 +19,12 @@ import Equiv.Bits
 import Equiv.Dispatch
 import Equiv.Dtor
 import Equiv.Env
+import Equiv.FileHost
 import Equiv.Host
 import Equiv.Locals
+import Equiv.MadeHost
 import Equiv.Open2
+import Equiv.OpenHost
 import Equiv.Parents
 import Equiv.PtrArray
 import Equiv.Ring
@@ -33,8 +36,11 @@ import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_get_size
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.close_f
+import StreamEquiv.Proved.free_stream
+import StreamEquiv.Proved.parse_slice_range
 import StreamEquiv.Proved.stream_concat_fill_buffer
 import StreamEquiv.Proved.stream_concat_get_size
+import StreamEquiv.Proved.stream_concat_s_close
 import StreamEquiv.Proved.stream_concat_seek
 import StreamEquiv.Proved.stream_file_fill_buffer
 import StreamEquiv.Proved.stream_file_get_size
@@ -45,6 +51,7 @@ import StreamEquiv.Proved.stream_lavf_fill_buffer
 import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.stream_lavf_seek
 import StreamEquiv.Proved.stream_slice_fill_buffer
+import StreamEquiv.Proved.stream_slice_s_close
 import StreamEquiv.Proved.stream_slice_seek
 import StreamEquiv.Strings
 import StreamEquiv.Structs
@@ -81,10 +88,6 @@ def stream_slice_open2.contract_Stream_Stream_aes_ctr_c_s_close (H : Type) (inst
 def stream_slice_open2.contract_Stream_Stream_aes_ctr_c_seek (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_aes_ctr_c_seek] : Prop :=
   ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backends_write_buffer : Equiv.StreamGen.Backends_stream_write_buffer names m s v_s) (h_s_backends_seek : Equiv.StreamGen.Backends_stream_seek names m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_backends_fill_buffer : Equiv.StreamGen.Backends_stream_fill_buffer names m s v_s) (newpos : Achates.I64) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_seek.call s newpos) m (rmpv_stream.stream_aes_ctr.seek inst h v_s (Equiv.i64 newpos))
 
-/-- The hypothesis `contract_Stream_Stream_cb_c_open_cb` of `stream_slice_open2`. -/
-def stream_slice_open2.contract_Stream_Stream_cb_c_open_cb (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_cb_c_open_cb] : Prop :=
-  ∀ (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_log : Equiv.StreamGen.Handle_stream_log m stream v_stream) (h_stream_own : Equiv.StreamGen.Own_stream m stream v_stream), Equiv.Equal (fun r m' y => Equiv.Opened m m' stream [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2.2) (fun _ => Stream.Ext.Stream_Stream_cb_c_open_cb.call stream) m (rmpv_stream.stream_cb.open_cb inst h v_stream)
-
 /-- The hypothesis `contract_Stream_Stream_concat_c_fill_buffer` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_concat_c_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_concat_c_fill_buffer] : Prop :=
   ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_concat_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_concat.fill_buffer inst h v_s s_buffer (Equiv.i32 len))
@@ -100,10 +103,6 @@ def stream_slice_open2.contract_Stream_Stream_concat_c_s_close (H : Type) (inst 
 /-- The hypothesis `contract_Stream_Stream_concat_c_seek` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_concat_c_seek (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_concat_c_seek] : Prop :=
   ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) (newpos : Achates.I64) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_concat_c_seek.call s newpos) m (rmpv_stream.stream_concat.seek inst h v_s (Equiv.i64 newpos))
-
-/-- The hypothesis `contract_Stream_Stream_file_c_open_f` of `stream_slice_open2`. -/
-def stream_slice_open2.contract_Stream_Stream_file_c_open_f (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_file_c_open_f] : Prop :=
-  ∀ (h : H) (inst_Adjacency : Achates.Adjacency) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_log : Equiv.StreamGen.Handle_stream_log m stream v_stream) (h_stream_cancel : Equiv.StreamGen.Handle_stream_cancel names m stream v_stream) (args : Achates.Ptr) (v_args : rmpv_stream.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.Rel_stream_open_args m args v_args) (h_stream_own : Equiv.StreamGen.Own_stream m stream v_stream) (h_stream_args : Equiv.StreamGen.Apart_stream_open_args m args v_args stream 224), Equiv.Equal (fun r m' y => Equiv.Opened m m' stream [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2.2.1 ∧ Equiv.StreamGen.Rel_stream_open_args m' args y.2.2.2 ∧ (y.1 = rmpv_stream.stream_h.STREAM_OK → Equiv.StreamGen.Backend_stream_file m' stream y.2.2.1)) (fun _ => Stream.Ext.Stream_Stream_file_c_open_f.call stream args) m (rmpv_stream.stream_file.open_f inst h v_stream v_args)
 
 /-- The hypothesis `contract_Stream_Stream_lavf_c_open_f` of `stream_slice_open2`. -/
 def stream_slice_open2.contract_Stream_Stream_lavf_c_open_f (H : Type) (inst : rmpv_stream.host.Host H) [Stream.Ext.Stream_Stream_lavf_c_open_f] : Prop :=

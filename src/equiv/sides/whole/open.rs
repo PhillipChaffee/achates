@@ -29,6 +29,7 @@ pub(super) const MEMORY: Whole = Whole {
     structs: false,
     adjacency: false,
     named_only: true,
+    given: &[],
     shape: SHAPE,
     preconditions: &[STREAM, ARGS, NO_LIST],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (wd : Equiv.StreamGen.World) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init wd K m @P0@ c ip gp v_s) (@P1@ : Achates.Ptr) (v_a : @RR@.stream_h.StreamOpenArgs) (G : List Nat) (h_args : Equiv.StreamGen.ArgsAt wd K G m @P0@ @P1@ v_a) (h_special : ∀ ss, v_a.special_arg ≠ .Concat ss) :
