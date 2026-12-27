@@ -42,11 +42,16 @@ pub(crate) const MODULE: &str = "Equiv.Closing";
 /// The module of the predicates the definitions name (`Equiv.Wraps`).
 pub(crate) const WRAPS: &str = "Equiv.Wraps";
 
+/// The module of the world whose freeing method returns (`Equiv.frees`),
+/// which the statements name.
+pub(crate) const FREES_WORLD: &str = "Equiv.Frees";
+
 /// The files of [`MODULE`], [`WRAPS`] and the modules they alone import:
 /// their text is in the key of each theorem of this kind.
-pub(crate) const FILES: [&str; 5] = [
+pub(crate) const FILES: [&str; 6] = [
     "Equiv/Dtor.lean",
     "Equiv/Freed.lean",
+    "Equiv/Frees.lean",
     "Equiv/Wraps.lean",
     "Equiv/Keeps.lean",
     "Equiv/Closing.lean",
@@ -80,14 +85,9 @@ pub(crate) enum Keeps {
     /// In one pointer member, NULL where the port keeps none.
     One,
     /// In an array whose pointer is the record's first member and whose
-    /// length is its `int` member at the byte `count`; the port's loop over
-    /// its vector gives the state with a vector in its place (`put`) and
-    /// what it returns at its end (`out`), as Lean functions.
-    Each {
-        count: u64,
-        put: String,
-        out: String,
-    },
+    /// length is its `int` member at the byte `count`; the port's function
+    /// has a loop over the vector it takes from its state.
+    Each { count: u64 },
 }
 
 /// A function that closes a struct on a backend that keeps no other.
@@ -177,21 +177,8 @@ pub(crate) fn array(
         .iter()
         .find(|(n, t)| *n == inner.name && *t == want)?;
     let payload = format!("{}.{payload}", port.root);
-    let kept: Vec<String> = fields
-        .iter()
-        .map(|(n, _)| {
-            if *n == inner.name {
-                "l".to_owned()
-            } else {
-                format!("p.{n}")
-            }
-        })
-        .collect();
-    let keeps = Keeps::Each {
-        count: count.byte,
-        put: format!("fun p l => {payload}.mk {}", kept.join(" ")),
-        out: loop_end(port, &format!("{rust}_loop"))?,
-    };
+    takes_each(port, &format!("{rust}_loop"), host_ty)?;
+    let keeps = Keeps::Each { count: count.byte };
     let wrapper = Wrapper {
         stem,
         ctor: format!("{}.{en}.{var}", port.root),
@@ -205,19 +192,16 @@ pub(crate) fn array(
     Some((wrapper, keeps))
 }
 
-/// What the port's loop `name` over a vector returns at its end, as a
-/// function of its state and its record: `else ok (h, p.size)` of
-/// `(h : H) (p : ..) (n : Std.Usize)` gives `fun h p => (h, p.size)`.
-fn loop_end(port: &Port<'_>, name: &str) -> Option<String> {
+/// The port's loop `name` gives back the world's state alone, from an
+/// iterator over a vector of `host_ty` that it is given and that state.
+fn takes_each(port: &Port<'_>, name: &str, host_ty: &str) -> Option<()> {
     let d = port.defs.get(name)?;
-    let [_, (h, _), (p, _), (_, n)] = d.params.as_slice() else {
+    let [_, (_, iter), (_, state)] = d.params.as_slice() else {
         return None;
     };
-    let (_, end) = d.body.split_once("\n  else ok (")?;
-    let (end, _) = end.split_once(')')?;
-    let end: Vec<&str> = end.split_whitespace().collect();
-    let end = end.join(" ");
-    (n == "Std.Usize" && !end.contains('(')).then(|| format!("fun {h} {p} => ({end})"))
+    (*iter == format!("alloc.vec.into_iter.IntoIter {host_ty}")
+        && d.ret == format!("Result {state}"))
+    .then_some(())
 }
 
 /// The module of the definitions of `closings`, in the namespace `ns`.
@@ -258,9 +242,11 @@ pub(crate) fn port_side(
     }
     // match s with | none => ok h | some s1 =>
     //   let (h1, s2) ← <close> inst h s1
-    //   inst.<free> h1 s2
+    //   inst.<free> h1 s2 partial_fixpoint
     let words: Vec<&str> = r.body.split_whitespace().collect();
     let body = words.join(" ");
+    // It is one of a group of functions that call each other.
+    let body = body.strip_suffix(" partial_fixpoint").unwrap_or(&body);
     let (_, some) = body.split_once(&format!("match {s} with | none => ok {h} | some "))?;
     let (given, rest) = some.split_once(" => let (")?;
     let (next, rest) = rest.split_once(", ")?;
@@ -339,13 +325,12 @@ def @CHAIN@ @TAKES@(m : Achates.Mem) (p : Achates.Ptr)
 ";
 
 /// The freeing function's statement. The port frees with the world's method,
-/// so its return is a hypothesis (`h_free`).
+/// so that no call of it fails in the run is a hypothesis (`h_free`).
 const FREE: &str = "\
 /-- `@C@` and `@R@`. Shape: @SHAPE@. -/
 theorem @THM@ @WORLD@(m : Achates.Mem) (@S@ : Achates.Ptr) \
 (v_@S@ : Option @T@) (rs : List Nat) (h_@S@ : @CHAIN@@A@ m @S@ v_@S@ rs) \
-(h_free : ∀ v h1 v1, v_@S@ = some v → @CLOSE@ inst h v = .ok (h1, v1) → \
-∃ h2, inst.@DROP@ h1 v1 = .ok h2) :
+(h_free : @R@ inst h v_@S@ = @R@ (Equiv.frees inst) h v_@S@) :
     Equiv.Equal (fun r m' y => Equiv.Freed m m' rs)
       (fun fuel => @C@ fuel @S@) m
       (@R@ inst h v_@S@) := by
@@ -358,7 +343,8 @@ const KEEPER: &str = "\
 /-- `@C@` and `@R@`. Shape: @SHAPE@. -/
 theorem @THM@ @WORLD@(m : Achates.Mem) (@S@ : Achates.Ptr) \
 (v_@S@ : @T@) (rs : List Nat) (h_@S@ : @CHAIN@@A@ m @S@ (some v_@S@) rs) \
-(h_@S@_@F@ : v_@S@.@F@ = .@V@) :
+(h_@S@_@F@ : v_@S@.@F@ = .@V@) \
+(h_free : @R@ inst h v_@S@ = @R@ (Equiv.frees inst) h v_@S@) :
     Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ @REL@ m' @S@ y.2)
       (fun fuel => @C@ fuel @S@) m
       (@R@ inst h v_@S@) := by
@@ -451,6 +437,7 @@ impl Closing {
             ("TAKES", self.takes_binders()),
             ("A", self.takes_args()),
             ("CLOSE", self.port.close.clone()),
+            ("FREE", self.rust.clone()),
             ("CALL", self.port.call.clone()),
             ("DROP", self.port.free.clone()),
             ("HOST", self.port.host.clone()),
@@ -559,20 +546,20 @@ impl Closing {
              between them and the destructors on mpv's streams)",
             self.cycle.member.field
         )];
-        match link {
-            Some(l) => out.push(format!(
+        if let Some(l) = link {
+            out.push(format!(
                 "`v_{arg}.{}` is `{}`",
                 self.cycle.member.field, l.variant
-            )),
-            None => out.push(format!(
-                "where the port's `{}` returns, the world's `{}` returns on the struct it gives \
-                 back (`h_free`): the real one drops the entries of its tables that the struct's \
-                 handles name, and panics on a handle with no entry \
-                 (`docs/research/contract-check/stream_free_check.rs` checks that it returns)",
-                short(&self.port.close),
-                self.port.free
-            )),
+            ));
         }
+        out.push(format!(
+            "no call of the world's `{}` fails in the port's run (`h_free`: the run is the same in \
+             `Equiv.frees inst`, whose `{0}` returns the state it was given where that of `inst` \
+             fails): the real one drops the entries of its tables that a struct's handles name, \
+             and panics on a handle with no entry \
+             (`docs/research/contract-check/stream_free_check.rs` checks that it returns)",
+            self.port.free
+        ));
         out
     }
 }

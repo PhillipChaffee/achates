@@ -6,8 +6,8 @@
 //!   it, and the freeing function at one fuel;
 //! * `<theorem>.code`: the emitted code of each function of the cycle is one
 //!   of `Equiv/Closing.lean`'s, by definition;
-//! * `<theorem>.port_<variant>`, `.kid_<stem>`, `.kids_<stem>`: what the
-//!   port's functions do;
+//! * `<theorem>.port_free`, `.port_<variant>`, `.kid_<stem>`,
+//!   `.kids_<stem>`: what the port's functions do;
 //! * `<theorem>.member`: one struct, from what the calls on those it keeps
 //!   do; `<theorem>.all`: all of them, by the induction of
 //!   `Equiv.wraps_agree`.
@@ -131,13 +131,24 @@ theorem @P@.port_@V@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@) (hc : v.@F@ 
   rfl
 ";
 
+/// The port's freeing function on a struct: its closing function, and the
+/// world's method on what that gives back.
+const PORT_FREE: &str = "
+@BUDGET@/-- The port's `@FREE@` on a struct. -/
+theorem @P@.port_free (H : Type) (inst : @HOST@ H) (h : H) (v : @T@) :
+    @FREE@ inst h (some v) =
+      (@CLOSE@ inst h v >>= fun y => inst.@DROP@ y.1 y.2) := by
+  rw [@FREE@]
+  exact congrArg _ (funext fun ⟨_, _⟩ => rfl)
+";
+
 /// What the port's function of a backend that keeps one struct returns.
 const KID: &str = "
-@BUDGET@/-- What the port's `@RUST@` returns, from what `@CLOSE@` gives for the
+@BUDGET@/-- What the port's `@RUST@` returns, from what `@FREE@` gives for the
 struct its state keeps. -/
 theorem @P@.kid_@STEM@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@)
     (w : @PAYLOAD@) (hw : v.@FIELD@ = @CTOR@ w) :
-    Equiv.OneClosed (@CLOSE@ inst) h w.@INNER@ (@RUST@ inst h v)
+    Equiv.OneClosed (fun h v => @FREE@ inst h (some v)) h w.@INNER@ (@RUST@ inst h v)
       (fun y => ∀ m p, @REL@ m p v → @REL@ m p y.2) := by
   rw [@RUST@]
   simp only [hw]
@@ -148,13 +159,12 @@ theorem @P@.kid_@STEM@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@)
 
 /// The port's loop over a vector of structs.
 const KIDS: &str = "
-@BUDGET@/-- The port's loop `@RUST@_loop` closes each struct of its state's vector in
+@BUDGET@/-- The port's loop `@RUST@_loop` frees each struct of the vector it is given in
 turn. -/
 theorem @P@.kids_@STEM@ (H : Type) (inst : @HOST@ H) :
-    Equiv.EachLoop (@CLOSE@ inst) (@RUST@_loop inst)
-      (fun (p : @PAYLOAD@) => p.@INNER@.val) (fun _ => True) :=
-  Equiv.EachLoop.of_eq (vec := fun (p : @PAYLOAD@) => p.@INNER@) (put := @PUT@) (out := @OUT@)
-    (fun h p n => @RUST@_loop.eq_1 inst h p n) (fun _ _ => rfl) (fun _ _ => trivial)
+    Equiv.EachLoop (fun h v => @FREE@ inst h (some v)) (@RUST@_loop inst)
+      Equiv.toCome (fun _ => True) :=
+  Equiv.EachLoop.of_eq fun it h => @RUST@_loop.eq_1 inst it h
 ";
 
 /// One struct, from what the calls on those it keeps do.
@@ -170,11 +180,14 @@ theorem @P@.member @WORLD@
     (ks : List (Achates.Ptr × @T@)) (rss : Nat → List Nat)
     (hn : @CLOSES@@A@ m b v own) (hkids : @KEPT@ m own (.obj b 0) v ks)
     (hK : Equiv.KeepsIn m M own) (hlen : ks.length < fuel)
-    (calls : Equiv.KidCalls m M own ks rss (@P@.at fuel) (@CLOSE@ inst))
+    (calls : Equiv.KidCalls m M own ks rss (@P@.at fuel)
+      fun h v => @FREE@ inst h (some v))
     (hd : ∀ i, Equiv.InTree M b i → ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r i)
     (h : H) :
     Equiv.Agree (fun _ m' _ => Equiv.Freed M m' (b :: Equiv.rootsTo rss ks.length))
-      ((@P@.at (fuel + 1) (.obj b 0)).run M) (@CLOSE@ inst h v) := by
+      ((@P@.at (fuel + 1) (.obj b 0)).run M) (@FREE@ inst h (some v)) := by
+  rw [@P@.port_free]
+  refine Equiv.agree_freed ?_ fun y _ => h_free y.1 y.2
   obtain ⟨hrel, hown, hap, htree, htin, hpriv@BACKENDS@⟩ := hn
   obtain ⟨call, run, hat, hrun@CALLS@⟩ := @P@.code fuel
   have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
@@ -217,7 +230,7 @@ const MEMBER_EACH: &str = "  | @V@ =>
     simp only [hw]
     exact Equiv.agree_mono (Equiv.closeEach_agree (Q' := fun _ => True)
       (fun _ _ => ⟨_, rfl, trivial⟩) hK hp hq (hpriv q hq) hk calls hlen
-      (@P@.kids_@STEM@ H inst) rfl rfl) fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt hroot
+      (@P@.kids_@STEM@ H inst) rfl) fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt hroot
 ";
 
 /// The struct's member holds a function that keeps no struct, which has a
@@ -245,27 +258,29 @@ theorem @P@.all @WORLD@
     (h : Equiv.Wraps (@CLOSES@@A@) @KEPT@ m p v rs us) :
     ∀ M, Equiv.KeepsIn m M us → ∀ fuel, rs.length < fuel → ∀ h : H,
       Equiv.Agree (fun _ m' _ => Equiv.Freed M m' rs) ((@P@.at fuel p).run M)
-        (@CLOSE@ inst h v) :=
+        (@FREE@ inst h (some v)) :=
   Equiv.wraps_agree (@P@.tree@A@) (@P@.member @ARGS@) h
 ";
 
-/// The freeing function's script.
+/// The freeing function's script: the run is that of a world whose method
+/// always returns.
 const FREE_SCRIPT: &str = "\
+rw [h_free]
 cases v_@S@ with
 | none =>
   obtain ⟨rfl, rfl⟩ := h_@S@
   exact ⟨0, fun _ _ => .inl ⟨(), m, rfl, h, rfl, Equiv.freed_refl m⟩⟩
 | some v =>
   obtain ⟨us, hw⟩ := h_@S@
-  exact ⟨rs.length + 1, fun fuel hf => Equiv.agree_freed
-    (@P@.all @ARGS@ hw m (Equiv.keeps_refl m us) fuel hf h)
-    fun y hy => h_free v y.1 y.2 rfl hy⟩";
+  exact ⟨rs.length + 1, fun fuel hf =>
+    @P@.all @FREED@ hw m (Equiv.keeps_refl m us) fuel hf h⟩";
 
 /// The script of a closing function that calls the freeing one back.
 const KEEPER_SCRIPT: &str = "\
+rw [h_free]
 obtain ⟨us, hw⟩ := h_@S@
 obtain ⟨b, own, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer
-  (@P@.tree@A@) (fun h => @P@.all @ARGS@ h) hw
+  (@P@.tree@A@) (fun h => @P@.all @FREED@ h) hw
 obtain ⟨hrel, hown, hap, htree, htin, hpriv, -⟩ := hn
 have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
 obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
@@ -279,7 +294,7 @@ rel_keeps @REL@ @APART@ hK hp hap hrel";
 /// Its call on the one struct it keeps.
 const CLOSED_ONE: &str = "\
 refine Equiv.agree_mono (Equiv.@CLOSER@ (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
-  calls (fun _ => rfl) (@P@.kid_@STEM@ H inst h v_@S@ w hw))";
+  calls (fun _ => rfl) (@P@.kid_@STEM@ H (Equiv.frees inst) h v_@S@ w hw))";
 
 /// Its loop over the array it keeps.
 const CLOSED_EACH: &str = "\
@@ -288,7 +303,7 @@ simp only [hw]
 refine Equiv.agree_mono (Equiv.closeEach_agree
   (Q' := fun z => ∀ m p, @REL@ m p v_@S@ → @REL@ m p z.2)
   (fun _ _ => ⟨_, rfl, fun _ _ h => h⟩) (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
-  calls hlen (@P@.kids_@STEM@ H inst) rfl rfl)";
+  calls hlen (@P@.kids_@STEM@ H (Equiv.frees inst)) rfl)";
 
 impl Steps {
     /// The steps of `closing`, from the freeing function's values `linked`
@@ -339,7 +354,7 @@ impl Steps {
             .map_or("", |(h, _)| h);
         let groups = chain::binder_groups(head);
         let bound: Vec<&str> = groups.iter().filter_map(|g| chain::bound(g)).collect();
-        self.args()
+        self.args(false)
             .split_whitespace()
             .find(|a| !bound.contains(a))
             .map(str::to_owned)
@@ -349,12 +364,27 @@ impl Steps {
     /// binds itself, and its contracts.
     fn binders(&self) -> String {
         let world = self.closing.world().replacen("(h : H) ", "", 1);
-        format!("{world}{}", self.world.join(" "))
+        format!(
+            "{world}(h_free : ∀ h1 v1, ∃ h2, inst.@DROP@ h1 v1 = .ok h2) {}",
+            self.world.join(" ")
+        )
     }
 
-    /// The arguments for [`Self::binders`].
-    fn args(&self) -> String {
-        let mut out = format!("H inst{}", self.closing.takes_args());
+    /// The arguments for [`Self::binders`]: those of the step itself, or,
+    /// where the world's freeing method is made to return (`freed`), of the
+    /// theorem's script.
+    fn args(&self, freed: bool) -> String {
+        let world = if freed {
+            ["(Equiv.frees inst)", "(Equiv.frees_ok inst)"]
+        } else {
+            ["inst", "h_free"]
+        };
+        let mut out = format!(
+            "H {}{} {}",
+            world[0],
+            self.closing.takes_args(),
+            world[1]
+        );
         for n in self.world.iter().filter_map(|g| chain::bound(g)) {
             out.push(' ');
             out.push_str(n);
@@ -368,7 +398,8 @@ impl Steps {
         let cyc = format!("{prefix}.cyc");
         let mut out = vec![
             ("WORLD", self.binders()),
-            ("ARGS", self.args()),
+            ("ARGS", self.args(false)),
+            ("FREED", self.args(true)),
             ("CLASSES", chain::classes(&self.world)),
             ("HEAD", self.head.replace("CYC", &cyc)),
             ("AVFREE", self.freer.1.clone()),
@@ -389,6 +420,7 @@ impl Steps {
         let mut s = chain::closure(&c.cycle, &self.world, &self.heads, prefix);
         s.push_str(AT);
         s.push_str(&self.code());
+        s.push_str(PORT_FREE);
         s.push_str(PORT_NULL);
         for a in &c.arms {
             s.push_str(&fill(PORT, &arm_vars(a)));
@@ -486,7 +518,7 @@ impl Steps {
                 kept_by(link, keeps, "(.obj b 0)", &format!("v_{arg}")),
             ),
         ];
-        vars.extend(keeper_vars(link, keeps));
+        vars.extend(keeper_vars(link));
         vars.push(("S", arg.to_owned()));
         vars.extend(self.vars(prefix, ""));
         fill(KEEPER_SCRIPT, &vars)
@@ -514,12 +546,8 @@ fn arm_vars(a: &Arm) -> Vec<(&'static str, String)> {
 
 /// The values the templates of a closing function that calls the freeing one
 /// back take.
-fn keeper_vars(l: &Link, k: &Keeps) -> Vec<(&'static str, String)> {
+fn keeper_vars(l: &Link) -> Vec<(&'static str, String)> {
     let w = &l.wrapper;
-    let (put, out) = match k {
-        Keeps::One => (String::new(), String::new()),
-        Keeps::Each { put, out, .. } => (put.clone(), out.clone()),
-    };
     let closer = if w.byte == 0 {
         "closeFirst_agree"
     } else {
@@ -533,8 +561,6 @@ fn keeper_vars(l: &Link, k: &Keeps) -> Vec<(&'static str, String)> {
         ("FIELD", w.field.clone()),
         ("CTOR", w.ctor.clone()),
         ("INNER", w.inner.clone()),
-        ("PUT", put),
-        ("OUT", out),
         ("CLOSER", closer.to_owned()),
     ]
 }
@@ -547,7 +573,7 @@ fn kid(a: &Arm) -> String {
                 Keeps::One => KID,
                 Keeps::Each { .. } => KIDS,
             };
-            fill(template, &keeper_vars(l, k))
+            fill(template, &keeper_vars(l))
         }
         Arm::Leaf(_) => String::new(),
     }
@@ -560,7 +586,7 @@ fn member_keeper(l: &Link, k: &Keeps, a: &Arm) -> String {
         Keeps::Each { .. } => MEMBER_EACH,
     };
     let mut vars = vec![("KEPTBY", kept_by(l, k, "(.obj b 0)", "v"))];
-    vars.extend(keeper_vars(l, k));
+    vars.extend(keeper_vars(l));
     vars.extend(arm_vars(a));
     fill(template, &vars)
 }

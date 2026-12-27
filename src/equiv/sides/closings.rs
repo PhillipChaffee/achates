@@ -171,7 +171,11 @@ impl Sides {
     /// The module of the closings' definitions, if there are any.
     fn closings_text(&self) -> Option<String> {
         (!self.closings.is_empty()).then(|| {
-            let imports = [self.project.structs_module(), closing::WRAPS.to_owned()];
+            let imports = [
+                self.project.structs_module(),
+                closing::FREES_WORLD.to_owned(),
+                closing::WRAPS.to_owned(),
+            ];
             closing::module(&imports, &self.project.namespace(), &self.closings)
         })
     }

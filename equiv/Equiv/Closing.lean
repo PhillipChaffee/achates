@@ -1,3 +1,4 @@
+import Equiv.Frees
 import Equiv.Keeps
 import Equiv.Host
 import Equiv.Loop
@@ -436,69 +437,66 @@ theorem fieldIs_scale {m : Mem} {p q : Ptr} {k : Nat} (h : FieldIs m p (8 * k) P
   rw [he] at hl
   exact ⟨_, s_add hok', hl⟩
 
-/-- The port's loop over the structs of a vector, from the place its counter
-holds: `go s v n`, where `elems v` is the vector and `next` the state the call
-on one struct leaves. -/
-structure EachLoop {σ P V β γ : Type} (close : σ → V → Aeneas.Std.Result β)
-    (go : σ → P → Aeneas.Std.Usize → Aeneas.Std.Result γ) (elems : P → List V)
-    (Q : γ → Prop) : Prop where
-  step : ∀ s v (n : Aeneas.Std.Usize) (h : n.val < (elems v).length),
-    ∃ (n' : Aeneas.Std.Usize) (next : β → σ) (rest : β → P), n'.val = n.val + 1 ∧
-      (∀ y, (elems (rest y)).length = (elems v).length ∧
-        ∀ i, n.val < i → (elems (rest y))[i]? = (elems v)[i]?) ∧
-      go s v n = (close s ((elems v)[n.val]'h) >>= fun y => go (next y) (rest y) n')
-  stop : ∀ s v (n : Aeneas.Std.Usize), ¬ n.val < (elems v).length → ∃ y, go s v n = .ok y ∧ Q y
+/-- The port's loop over the structs of a vector it was given: `go it s`,
+where `elems it` are the ones to come and `s` is the state of the world. -/
+structure EachLoop {σ I V γ : Type} (free : σ → V → Aeneas.Std.Result σ)
+    (go : I → σ → Aeneas.Std.Result γ) (elems : I → List V) (Q : γ → Prop) : Prop where
+  step : ∀ s it x l, elems it = x :: l →
+    ∃ it1, elems it1 = l ∧ go it s = (free s x >>= fun s1 => go it1 s1)
+  stop : ∀ s it, elems it = [] → ∃ y, go it s = .ok y ∧ Q y
 
-/-- `&mut v[n]` of the port, below the vector's length: the element, and the
-vector with another in its place. -/
-theorem vec_index_mut {V : Type} (v : Aeneas.Std.alloc.vec.Vec V) (n : Aeneas.Std.Usize)
-    (h : n.val < v.val.length) :
-    Aeneas.Std.alloc.vec.Vec.index_mut (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice V) v n =
-      .ok (v.val[n.val], v.set n) := by
-  rw [Aeneas.Std.alloc.vec.Vec.index_mut_slice_index]
-  unfold Aeneas.Std.alloc.vec.Vec.index_mut_usize Aeneas.Std.alloc.vec.Vec.index_usize
-  rw [Aeneas.Std.alloc.vec.Vec.getElem?_Nat_eq, List.getElem?_eq_getElem h]
-  exact result_bind_ok _ _
+/-- The structs a vector's own iterator has still to give. -/
+def toCome {V : Type} (it : Aeneas.Std.alloc.vec.into_iter.IntoIter V) : List V :=
+  Aeneas.Std.alloc.vec.Vec.val (α := V) it
+
+/-- `next` of a vector's own iterator, when a struct is left. -/
+theorem intoIter_next {V : Type} {it : Aeneas.Std.alloc.vec.into_iter.IntoIter V} {x : V}
+    {l : List V} (h : toCome it = x :: l) :
+    ∃ it1 : Aeneas.Std.alloc.vec.into_iter.IntoIter V, toCome it1 = l ∧
+      Aeneas.Std.alloc.vec.into_iter.IteratorIntoIter.next it = .ok (some x, it1) := by
+  unfold Aeneas.Std.alloc.vec.into_iter.IteratorIntoIter.next
+  split
+  · rename_i hn
+    cases h.symm.trans hn
+  · rename_i hd tl hn
+    obtain ⟨rfl, rfl⟩ := List.cons.inj (h.symm.trans hn)
+    exact ⟨_, Aeneas.Std.alloc.vec.Vec.from_val _ _, rfl⟩
 
 /-- The port's loop over the structs of a vector as Aeneas writes it, from its
-equation (`h`): `vec v` is the vector, `put v l` the state with the vector `l`,
-and `out` what the loop returns at its end. -/
-theorem EachLoop.of_eq {σ P V γ : Type} {close : σ → V → Aeneas.Std.Result (σ × V)}
-    {go : σ → P → Aeneas.Std.Usize → Aeneas.Std.Result γ} {vec : P → Aeneas.Std.alloc.vec.Vec V}
-    {put : P → Aeneas.Std.alloc.vec.Vec V → P} {out : σ → P → γ} {Q : γ → Prop}
-    (h : ∀ s v (n : Aeneas.Std.Usize), go s v n =
-      if n < Aeneas.Std.alloc.vec.Vec.len (vec v) then do
-        let (x, back) ← Aeneas.Std.alloc.vec.Vec.index_mut
-          (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice V) (vec v) n
-        let (s1, x1) ← close s x
-        let n1 ← n + 1#usize
-        go s1 (put v (back x1)) n1
-      else .ok (out s v))
-    (hput : ∀ v l, vec (put v l) = l) (hQ : ∀ s v, Q (out s v)) :
-    EachLoop close go (fun v => (vec v).val) Q where
+equation (`h`). -/
+theorem EachLoop.of_eq {σ V : Type} {free : σ → Option V → Aeneas.Std.Result σ}
+    {go : Aeneas.Std.alloc.vec.into_iter.IntoIter V → σ → Aeneas.Std.Result σ}
+    (h : ∀ it s, go it s = do
+      let (o, it1) ← Aeneas.Std.alloc.vec.into_iter.IteratorIntoIter.next it
+      match o with
+      | none => .ok s
+      | some _ =>
+        let s1 ← free s o
+        go it1 s1) :
+    EachLoop (fun s x => free s (some x)) go toCome (fun _ => True) where
   step := by
-    intro s v n hn
-    obtain ⟨n', hn', hnv⟩ := succ_ok n (Nat.le_trans hn (vec v).len_ineq)
-    refine ⟨n', Prod.fst, fun y => put v ((vec v).set n y.2), hnv, fun y => ?_, ?_⟩
-    · simp only [hput, Aeneas.Std.alloc.vec.Vec.set_val_eq, List.length_set, true_and]
-      intro i hi
-      rw [List.getElem?_set_ne (Nat.ne_of_lt hi)]
-    · rw [h, if_pos (by
-        rw [Aeneas.Std.UScalar.lt_equiv, Aeneas.Std.alloc.vec.Vec.len_val]; exact hn),
-        vec_index_mut (vec v) n hn]
-      simp only [hn', Aeneas.Std.bind_ok]
-      rfl
+    intro s it x l hl
+    obtain ⟨it1, h1, hn⟩ := intoIter_next hl
+    refine ⟨it1, h1, ?_⟩
+    rw [h, hn, Aeneas.Std.bind_ok]
+    rfl
   stop := by
-    intro s v n hn
-    refine ⟨out s v, ?_, hQ s v⟩
-    rw [h, if_neg (by
-      rw [Aeneas.Std.UScalar.lt_equiv, Aeneas.Std.alloc.vec.Vec.len_val]; exact hn)]
+    intro s it hl
+    refine ⟨s, ?_, trivial⟩
+    have hn : Aeneas.Std.alloc.vec.into_iter.IteratorIntoIter.next it = .ok (none, it) := by
+      unfold Aeneas.Std.alloc.vec.into_iter.IteratorIntoIter.next
+      split
+      · rfl
+      · rename_i hd tl hn
+        cases hl.symm.trans hn
+    rw [h, hn, Aeneas.Std.bind_ok]
+    rfl
 
 section
-variable {σ P V β γ : Type} {m M : Mem} {own : Nat → Prop} {p q : Ptr} {slot count : Int}
+variable {σ I V γ : Type} {m M : Mem} {own : Nat → Prop} {p q : Ptr} {slot count : Int}
   {l : List V} {ks : List (Ptr × V)} {rss : Nat → List Nat} {free : Ptr → Achates.M Unit}
-  {close : σ → V → Aeneas.Std.Result β}
-  {go : σ → P → Aeneas.Std.Usize → Aeneas.Std.Result γ} {elems : P → List V} {Q : γ → Prop}
+  {close : σ → V → Aeneas.Std.Result σ}
+  {go : I → σ → Aeneas.Std.Result γ} {elems : I → List V} {Q : γ → Prop}
 
 /-- One turn of the emitted loop, at the counter `n_2`. -/
 def eachBody (count : Int) (free : Ptr → Achates.M Unit) (p_1 : Ptr) (n_2 : I32) :
@@ -545,43 +543,39 @@ theorem run_eachBody_yield {k : Nat} {t : I32} {a i : Ptr} (hc : FieldIs M q cou
     close_add hk]
   rcases (free i).run M with e | ⟨u, m1⟩ <;> rfl
 
-/-- The loop from place `k`: the structs before it are freed, and `v` has
-those from it on as they were. -/
+/-- The loop from place `k`: the structs before it are freed, and `it` has
+those from it on. -/
 theorem eachLoop_agree (hk : ArrayKids m own q 0 count l ks) (hq : PtrIn own q)
     (calls : KidCalls m M own ks rss free close) (hgo : EachLoop close go elems Q) :
     ∀ (j k : Nat), k + j = ks.length → ∀ (fuel : Nat), j < fuel → ∀ (M' : Mem),
-      Freed M M' (rootsTo rss k) → ∀ (s : σ) (v : P) (n : Aeneas.Std.Usize), n.val = k →
-      (elems v).length = ks.length → (∀ i, k ≤ i → (elems v)[i]? = l[i]?) →
+      Freed M M' (rootsTo rss k) → ∀ (s : σ) (it : I), elems it = l.drop k →
       Agree (fun _ m1 y => Freed M m1 (rootsTo rss ks.length) ∧ Q y)
-        ((Fuel.loop (eachBody count free q) fuel (SInt.ofInt 32 (k : Int))).run M') (go s v n) := by
+        ((Fuel.loop (eachBody count free q) fuel (SInt.ofInt 32 (k : Int))).run M') (go it s) := by
   obtain ⟨hl, hlt, hcount, a, harr, hain, helem⟩ := hk
   have hlen : l.length = ks.length := by rw [← hl, List.length_map]
   intro j
   induction j with
   | zero =>
-    intro k hkj fuel hf M' hF s v n hn hv _
+    intro k hkj fuel hf M' hF s it hit
     obtain rfl : k = ks.length := by omega
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     have hK := calls.keep _ (Nat.le_refl _) M' hF
-    obtain ⟨y, hy, hq'⟩ := hgo.stop s v n (by omega)
+    obtain ⟨y, hy, hq'⟩ := hgo.stop s it (by rw [hit]; exact List.drop_of_length_le (by omega))
     refine .inl ⟨SInt.ofInt 32 (ks.length : Int), M', ?_, y, hy, hF, hq'⟩
     unfold Fuel.loop
     rw [StateT.run_bind, run_eachBody_done (fieldIs_keeps hK hq hcount) (by
       change ¬ (SInt.ofInt 32 _).toInt < (SInt.ofInt 32 _).toInt; omega), except_bind_ok]
     rfl
   | succ j ih =>
-    intro k hkj fuel hf M' hF s v n hn hv hall
+    intro k hkj fuel hf M' hF s it hit
     have hklt : k < ks.length := by omega
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     have hK := calls.keep k (Nat.le_of_lt hklt) M' hF
-    obtain ⟨n', next, rest, hn', hrest, hgo'⟩ := hgo.step s v n (by omega)
-    have hx : (elems v)[n.val]'(by omega) = (ks[k]'hklt).2 := by
-      have h1 := hall k (Nat.le_refl k)
-      rw [← hl, List.getElem?_map, List.getElem?_eq_getElem hklt, Option.map_some,
-        List.getElem?_eq_getElem (by omega)] at h1
-      have h2 := Option.some.inj h1
-      simp only [hn]
-      exact h2
+    rw [List.drop_eq_getElem_cons (by omega)] at hit
+    obtain ⟨it1, hit1, hgo'⟩ := hgo.step s it _ _ hit
+    have hx : l[k]'(by omega) = (ks[k]'hklt).2 := by
+      subst hl
+      rw [List.getElem_map]
     rw [hgo', hx]
     unfold Fuel.loop
     rw [StateT.run_bind, run_eachBody_yield (fieldIs_keeps hK hq hcount) (fieldIs_keeps hK hq harr)
@@ -594,20 +588,15 @@ theorem eachLoop_agree (hk : ArrayKids m own q 0 count l ks) (hq : PtrIn own q)
       from fun x f g => by cases x <;> rfl]
     refine agree_bind hc fun _ m1 y hF1 => ?_
     rw [except_bind_ok]
-    refine ih (k + 1) (by omega) fuel (by omega) m1 hF1 (next y) (rest y) n' (by omega)
-      ((hrest y).1.trans hv) fun i hi => ?_
-    rw [(hrest y).2 i (by omega)]
-    exact hall i (by omega)
+    exact ih (k + 1) (by omega) fuel (by omega) m1 hF1 y it1 hit1
 
-theorem closeEach_agree {fuel : Nat} {s : σ} {v : P} {n : Aeneas.Std.Usize} {ρ : Type}
+theorem closeEach_agree {fuel : Nat} {s : σ} {it : I} {ρ : Type}
     {f : γ → Aeneas.Std.Result ρ} {Q' : ρ → Prop} (hf : ∀ y, Q y → ∃ z, f y = .ok z ∧ Q' z)
     (hM : KeepsIn m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q) (hq : PtrIn own q)
     (hk : ArrayKids m own q 0 count l ks) (calls : KidCalls m M own ks rss free close)
-    (hfuel : ks.length < fuel) (hgo : EachLoop close go elems Q) (hn : n.val = 0)
-    (hv : elems v = l) :
+    (hfuel : ks.length < fuel) (hgo : EachLoop close go elems Q) (hv : elems it = l) :
     Agree (fun _ m1 z => Freed M m1 (rootsTo rss ks.length) ∧ Q' z)
-      ((closeEach slot count fuel free p).run M) (go s v n >>= f) := by
-  have hlen : l.length = ks.length := by rw [← hk.1, List.length_map]
+      ((closeEach slot count fuel free p).run M) (go it s >>= f) := by
   obtain ⟨a, ha, hla⟩ := fieldIs_keeps hM hp hslot
   have h : (closeEach slot count fuel free p).run M =
       ((Fuel.loop (eachBody count free q) fuel (0 : I32)).run M >>= fun r => .ok ((), r.2)) := by
@@ -615,8 +604,8 @@ theorem closeEach_agree {fuel : Nat} {s : σ} {v : P} {n : Aeneas.Std.Usize} {ρ
     simp only [StateT.run_bind, ha, hla, except_bind_ok]
     rfl
   rw [h]
-  have hloop := eachLoop_agree hk hq calls hgo ks.length 0 (by omega) fuel hfuel M (freed_refl M) s v
-    n hn (by rw [hv]; exact hlen) (fun i _ => by rw [hv])
+  have hloop := eachLoop_agree hk hq calls hgo ks.length 0 (by omega) fuel hfuel M (freed_refl M) s it
+    (by rw [hv]; rfl)
   exact agree_bind hloop fun _ m1 y ⟨hF, hy⟩ => by
     obtain ⟨z, hz, hq'⟩ := hf y hy
     exact .inl ⟨(), m1, rfl, z, hz, hF, hq'⟩
