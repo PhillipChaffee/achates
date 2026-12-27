@@ -437,6 +437,9 @@ def kinRules : List (Name × Name) := [
   (``Achates.Mem.alloca, `Equiv.KeepsKin.alloca),
   (``Achates.Mem.popFrame, `Equiv.KeepsKin.popFrame), (``Achates.Ptr.live, `Equiv.KeepsKin.live),
   (``Achates.Talloc.block, `Equiv.KeepsKin.block),
+  -- These read strings and buffers (`Equiv/RunEnds.lean`).
+  (``Achates.Libc.strlen, `Equiv.KeepsKin.strlen), (``Achates.Libc.strchr, `Equiv.KeepsKin.strchr),
+  (``Achates.Libc.memcmp, `Equiv.KeepsKin.memcmp),
   (``Achates.Talloc.ta_alloc_size, `Equiv.KeepsKin.ta_alloc_size),
   (``Achates.Talloc.ta_realloc_size, `Equiv.KeepsKin.ta_realloc_size)]
 
