@@ -47,6 +47,7 @@ import StreamEquiv.Proved.stream_file_write_buffer
 import StreamEquiv.Proved.stream_lavf_fill_buffer
 import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.stream_lavf_seek
+import StreamEquiv.Proved.stream_lavf_write_buffer
 import StreamEquiv.Proved.stream_slice_fill_buffer
 import StreamEquiv.Proved.stream_slice_s_close
 import StreamEquiv.Proved.stream_slice_seek

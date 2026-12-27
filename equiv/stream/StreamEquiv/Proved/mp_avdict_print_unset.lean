@@ -51,7 +51,7 @@ theorem mp_avdict_print_unset (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     obtain ⟨r, M1, a1, a2, a3, a4⟩ := contract_av_dict_get M dict v_dict Stream.Statics.str_62 _ t n.val h_dict (Equiv.region_frame h_static_0 hfr) rfl ht
     refine Equiv.Sim.step a1 ?_
     have hW1 := hW.trans a2
-    rcases Nat.lt_or_ge n.val v_dict.elems.val.length with hlt | hge
+    rcases Nat.lt_or_ge n.val v_dict.elems.val.length with hlt | h_ge
     · obtain ⟨hr, he, pk, pv, ⟨q1, b1, b2⟩, ⟨q2, b3, b4⟩, b5, b6⟩ := a4 hlt
       refine Equiv.Sim.ite (fun hc => absurd hc (by simp [hr])) (fun _ => ?_)
       obtain ⟨n1, hn1, heq⟩ := Equiv.Avdict.print_round (inst := inst) (h := h1) (lg := v_log) (lv := Equiv.i32 msgl) hlt
@@ -72,9 +72,9 @@ theorem mp_avdict_print_unset (H : Type) (inst : rmpv_stream.host.Host H) (h : H
       rintro _ M2 h2 - hU
       sim_norm
       exact Equiv.Sim.leaf (Equiv.Round.yield (h2, n1) rfl ⟨.inr ⟨n.val, hn1, he⟩, by rw [hn1]; omega, hW1.trans (.of_unchanged hU)⟩ (by rw [hn1]; omega))
-    · rw [a3 hge]
+    · rw [a3 h_ge]
       refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
-      exact Equiv.Sim.leaf (Equiv.Round.done ⟨h1, Equiv.Avdict.print_end hge, hW1⟩)
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨h1, Equiv.Avdict.print_end h_ge, hW1⟩)
   · rintro t M ⟨h1, h, hW⟩
     rw [h]
     exact Equiv.Sim.leaf ⟨h1, rfl, hW⟩

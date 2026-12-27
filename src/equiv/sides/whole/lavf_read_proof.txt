@@ -8,7 +8,7 @@ have h_b0 : ∀ (M : Achates.Mem) (p : Achates.Ptr) (L : List (Nat × Aeneas.Std
   cases o with
   | some v =>
     obtain ⟨b, rfl, rfl⟩ := hp
-    exact (@B0@ _ _ _ (hT _ (List.mem_singleton.mpr rfl)).cstr).imp fun _ _ _ h => ⟨h.1, h.2.1.or_empty, fun _ => by
+    exact (@B0@ _ _ _ (hT _ (List.mem_singleton.mpr rfl)).cstr).weakened fun _ _ _ h => ⟨h.1, h.2.1.or_empty, fun _ => by
       obtain ⟨c, o, o', hc, hr⟩ := h.2.2
       cases List.mem_singleton.mp hc
       exact ⟨_, _, hr, List.mem_singleton.mpr rfl⟩⟩

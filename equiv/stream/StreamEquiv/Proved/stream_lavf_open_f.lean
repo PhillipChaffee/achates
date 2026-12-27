@@ -57,7 +57,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `stream_lavf_open_f`. -/
 theorem stream_lavf_open_f.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -65,25 +65,25 @@ theorem stream_lavf_open_f.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_setup_av_network_options`, for the proof of `stream_lavf_open_f`. -/
 theorem stream_lavf_open_f.callee_mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (dicts : Achates.Ptr → Equiv.Dict → Prop) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (dict target_fmt global log : Achates.Ptr) (v_dict : rmpv_stream.av_common.AvDictionary) (h_dict : Equiv.DictAt dicts m dict v_dict) (h_dict_heap : Equiv.NotStatic Stream.Statics.init dict) (s_target_fmt : Option (Aeneas.Std.Slice Aeneas.Std.U8)) (h_target_fmt : Equiv.OptTextIn (fun i => ∀ o, dict ≠ .obj i o) m target_fmt s_target_fmt) (v_global : rmpv_stream.global.MpvGlobal) (h_global : names global v_global.id) (h_global_log : ∃ b lg, global = .obj b 0 ∧ (∀ o, dict ≠ .obj b o) ∧ Equiv.FieldIs m global 0 Achates.Ptr lg) (v_log : rmpv_stream.msg.MpLog) (h_doubles : Equiv.Doubles inst) (h_lines : ∀ (h h' : H) (o : rmpv_stream.network.MpNetworkOpts), inst.get_network_opts h v_global = .ok (o, h') → (Equiv.NetPort.refLine o.referrer).length + Equiv.NetPort.linesLen o.http_header_fields.val + 1 < Achates.Mem.allocLimit) (inst_Stream_Stream_aes_ctr_c_fill_buffer : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer) (inst_Stream_Stream_aes_ctr_c_get_size : Stream.Ext.Stream_Stream_aes_ctr_c_get_size) (inst_Stream_Stream_aes_ctr_c_open2 : Stream.Ext.Stream_Stream_aes_ctr_c_open2) (inst_Stream_Stream_aes_ctr_c_priv_destructor : Stream.Ext.Stream_Stream_aes_ctr_c_priv_destructor) (inst_Stream_Stream_aes_ctr_c_s_close : Stream.Ext.Stream_Stream_aes_ctr_c_s_close) (inst_Stream_Stream_avdevice_c_open_f : Stream.Ext.Stream_Stream_avdevice_c_open_f) (inst_Stream_Stream_bstr_c_bs_fill_buffer : Stream.Ext.Stream_Stream_bstr_c_bs_fill_buffer) (inst_Stream_Stream_bstr_c_bs_get_size : Stream.Ext.Stream_Stream_bstr_c_bs_get_size) (inst_Stream_Stream_cb_c_fill_buffer : Stream.Ext.Stream_Stream_cb_c_fill_buffer) (inst_Stream_Stream_cb_c_get_size : Stream.Ext.Stream_Stream_cb_c_get_size) (inst_Stream_Stream_cb_c_open_cb : Stream.Ext.Stream_Stream_cb_c_open_cb) (inst_Stream_Stream_cb_c_s_close : Stream.Ext.Stream_Stream_cb_c_s_close) (inst_Stream_Stream_concat_c_fill_buffer : Stream.Ext.Stream_Stream_concat_c_fill_buffer) (inst_Stream_Stream_concat_c_get_size : Stream.Ext.Stream_Stream_concat_c_get_size) (inst_Stream_Stream_concat_c_open2 : Stream.Ext.Stream_Stream_concat_c_open2) (inst_Stream_Stream_concat_c_s_close : Stream.Ext.Stream_Stream_concat_c_s_close) (inst_Stream_Stream_edl_c_s_open : Stream.Ext.Stream_Stream_edl_c_s_open) (inst_Stream_Stream_env_c_open2 : Stream.Ext.Stream_Stream_env_c_open2) (inst_Stream_Stream_file_c_fill_buffer : Stream.Ext.Stream_Stream_file_c_fill_buffer) (inst_Stream_Stream_file_c_get_size : Stream.Ext.Stream_Stream_file_c_get_size) (inst_Stream_Stream_file_c_open_f : Stream.Ext.Stream_Stream_file_c_open_f) (inst_Stream_Stream_file_c_s_close : Stream.Ext.Stream_Stream_file_c_s_close) (inst_Stream_Stream_file_c_write_buffer : Stream.Ext.Stream_Stream_file_c_write_buffer) (inst_Stream_Stream_lavf_c_close_f : Stream.Ext.Stream_Stream_lavf_c_close_f) (inst_Stream_Stream_lavf_c_fill_buffer : Stream.Ext.Stream_Stream_lavf_c_fill_buffer) (inst_Stream_Stream_lavf_c_get_safe_protocols : Stream.Ext.Stream_Stream_lavf_c_get_safe_protocols) (inst_Stream_Stream_lavf_c_get_size : Stream.Ext.Stream_Stream_lavf_c_get_size) (inst_Stream_Stream_lavf_c_get_unsafe_protocols : Stream.Ext.Stream_Stream_lavf_c_get_unsafe_protocols) (inst_Stream_Stream_lavf_c_open_f : Stream.Ext.Stream_Stream_lavf_c_open_f) (inst_Stream_Stream_lavf_c_write_buffer : Stream.Ext.Stream_Stream_lavf_c_write_buffer) (inst_Stream_Stream_memory_c_open2 : Stream.Ext.Stream_Stream_memory_c_open2) (inst_Stream_Stream_mf_c_mf_stream_open : Stream.Ext.Stream_Stream_mf_c_mf_stream_open) (inst_Stream_Stream_mpv_c_open_mpv : Stream.Ext.Stream_Stream_mpv_c_open_mpv) (inst_Stream_Stream_null_c_open_s : Stream.Ext.Stream_Stream_null_c_open_s) (inst_Stream_Stream_slice_c_fill_buffer : Stream.Ext.Stream_Stream_slice_c_fill_buffer) (inst_Stream_Stream_slice_c_get_size : Stream.Ext.Stream_Stream_slice_c_get_size) (inst_Stream_Stream_slice_c_open2 : Stream.Ext.Stream_Stream_slice_c_open2) (inst_Stream_Stream_slice_c_s_close : Stream.Ext.Stream_Stream_slice_c_s_close) (inst_av_dict_set : Stream.Ext.av_dict_set) (inst_charvoid : Stream.Ext.«char**(*)(void)») (inst_intstruct_stream : Stream.Ext.«int(*)(struct_stream*)») (inst_intstruct_streamconst_struct_stream_open_args : Stream.Ext.«int(*)(struct_stream*,const_struct_stream_open_args*)») (inst_intstruct_streamvoidint : Stream.Ext.«int(*)(struct_stream*,void*,int)») (inst_longstruct_stream : Stream.Ext.«long(*)(struct_stream*)») (inst_mp_cancel_test : Stream.Ext.mp_cancel_test) (inst_mp_get_config_group : Stream.Ext.mp_get_config_group) (inst_mp_get_user_path : Stream.Ext.mp_get_user_path) (inst_mp_log_new : Stream.Ext.mp_log_new) (inst_mp_msg : Stream.Ext.mp_msg) (inst_mp_msg_set_max_level : Stream.Ext.mp_msg_set_max_level) (inst_mp_round_next_power_of_2 : Stream.Ext.mp_round_next_power_of_2) (inst_snprintf : Stream.Ext.snprintf) (inst_strncasecmp : Stream.Ext.strncasecmp) (inst_ta_talloc_asprintf_append : Stream.Ext.ta_talloc_asprintf_append) (inst_ta_talloc_asprintf_append_buffer : Stream.Ext.ta_talloc_asprintf_append_buffer) (inst_voidstruct_stream : Stream.Ext.«void(*)(struct_stream*)») (h_read : Equiv.Contract.readFile Stream.Statics.init names Stream.Stream.Stream_c.stream_read_file2 (rmpv_stream.stream.stream_read_file2 inst)) (contract_av_dict_set : Equiv.Contract.avDictSet dicts Stream.Ext.av_dict_set.call) (contract_mp_get_config_group_get_stream_opts : Equiv.Host.configStream Stream.Statics.g_stream_conf names Stream.Ext.mp_get_config_group.call inst.get_stream_opts) (contract_mp_get_config_group_get_access_references : Equiv.Host.configAccessReferences Stream.Statics.x_demux_conf names Stream.Ext.mp_get_config_group.call inst.get_access_references) (contract_mp_get_config_group_get_network_opts : Equiv.Host.configNetwork Stream.Statics.g_mp_network_conf names Stream.Ext.mp_get_config_group.call inst.get_network_opts) (contract_mp_get_config_group_get_stream_lavf_avopts : Equiv.Host.configAvopts Stream.Statics.g_stream_lavf_conf names Stream.Ext.mp_get_config_group.call inst.get_stream_lavf_avopts) (contract_mp_get_user_path : Equiv.Host.userPath names Stream.Ext.mp_get_user_path.call inst.mp_get_user_path) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (contract_snprintf : Equiv.Contract.snprintfLld Stream.Ext.snprintf.call) (contract_ta_talloc_asprintf_append : Equiv.Contract.taAppend Stream.Ext.ta_talloc_asprintf_append.call) (contract_ta_talloc_asprintf_append_buffer : Equiv.Contract.taAppend Stream.Ext.ta_talloc_asprintf_append_buffer.call) : Equiv.Equal (fun _ m' y => Equiv.DictPut dicts m m' dict y.2) (fun fuel => Stream.Stream.Stream_lavf_c.mp_setup_av_network_options fuel dict target_fmt global log) m (rmpv_stream.stream_lavf.mp_setup_av_network_options inst h v_dict s_target_fmt v_global v_log) := by
   apply Equiv.StreamGen.mp_setup_av_network_options <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_avdict_print_unset`, for the proof of `stream_lavf_open_f`. -/
 theorem stream_lavf_open_f.callee_mp_avdict_print_unset (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (dicts : Achates.Ptr → Equiv.Dict → Prop) (ents : Achates.Ptr → Equiv.Dict → Nat → Achates.Ptr → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (log : Achates.Ptr) (v_log : rmpv_stream.msg.MpLog) (msgl : Achates.I32) (dict : Achates.Ptr) (v_dict : rmpv_stream.av_common.AvDictionary) (h_dict : dicts dict v_dict) (inst_av_dict_get : Stream.Ext.av_dict_get) (contract_av_dict_get : Equiv.Contract.avDictGet dicts ents Stream.Ext.av_dict_get.call) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) : Equiv.Equal (fun _ m' _ => Equiv.WorldGrew m m') (fun fuel => Stream.Common.Av_common_c.mp_avdict_print_unset fuel log msgl dict) m (rmpv_stream.av_common.mp_avdict_print_unset inst h v_log (Equiv.i32 msgl) v_dict) := by
   apply Equiv.StreamGen.mp_avdict_print_unset <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `normalize_url`, for the proof of `stream_lavf_open_f`. -/
 theorem stream_lavf_open_f.callee_normalize_url (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (filename : Achates.Ptr) (s_filename : Aeneas.Std.Slice Aeneas.Std.U8) (h_filename : Equiv.IsCStr m filename s_filename) (h_filename_small : s_filename.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' ta_parent ∧ Equiv.IsCStr m' r y.slice) (fun fuel => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ fuel ta_parent filename) m (rmpv_stream.stream_lavf.normalize_url s_filename) := by
   apply Equiv.StreamGen.normalize_url <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_lavf_c.open_f` and `rmpv_stream.stream_lavf.open_f`. Shape: the stream just made and the outside world, scalar result, struct filled.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_eatstart`, `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstrcmp`.
@@ -114,9 +114,9 @@ theorem stream_lavf_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   have h_normalize_url := @stream_lavf_open_f.callee_normalize_url
   refine Equiv.Sim.equal ?_
   sim_unfold
-  obtain ⟨i0, si, rfl, hKi, hsi, h_origin⟩ := h_info
+  obtain ⟨i0, si, rfl, hKi, h_si, h_origin⟩ := h_info
   sim_begin_as h_new.begin
-  rw [Equiv.LavfOpen.open_port inst h v_s si hsi]
+  rw [Equiv.LavfOpen.open_port inst h v_s si h_si]
   have h_all : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       (Equiv.IsCStr M Stream.Statics.str_272 Equiv.LavfOpen.pRtsp) ∧
       (Equiv.IsCStr M Stream.Statics.str_273 Equiv.LavfOpen.pRtsps) ∧
@@ -847,7 +847,7 @@ theorem stream_lavf_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
         · refine Equiv.Sim.ite (fun h => absurd h hc) (fun _ => ?_)
           exact hJ _ _ ⟨c.effective, c.mime, v_s.effective_url, v_s.mime_type, [], h6, if_neg hc, he0, ht0, hlive, hsk, hS⟩
       clear hS hsk hlive
-      rintro M _ ⟨pe, pt, e, t', T, h8, rfl, hpe, hpt, hlive, hsk, hS⟩
+      rintro M _ ⟨pe, pt, e, t', T, h8, rfl, h_pe, hpt, hlive, hsk, hS⟩
       beta_reduce
       obtain ⟨h9, hskb⟩ := h_live.seekable hlive
       unfold Equiv.LavfOpen.finished
@@ -962,12 +962,12 @@ theorem stream_lavf_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
         rename' hy2 => hy1
         obtain ⟨M5, hrun, hS5⟩ := hS.store_val (x := (1 : Achates.I32)) (j := 1) rfl rfl rfl (Equiv.decode_encode_i32 _)
         refine Equiv.Sim.step hrun ?_
-        exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y4) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc10, hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 hpe hpt hpd hpl nofun hnm)
+        exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y4) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc10, hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 h_pe hpt hpd hpl nofun hnm)
       · refine Equiv.Sim.ite (fun h => absurd (of_decide_eq_true h) ho) (fun _ => ?_)
         rw [show Equiv.LavfOpen.netOf si v_s.is_network = v_s.is_network from if_neg ho]
         obtain ⟨M5, hrun, hS5⟩ := hS.store_val (x := (1 : Achates.I32)) (j := 1) rfl rfl rfl (Equiv.decode_encode_i32 _)
         refine Equiv.Sim.step hrun ?_
-        exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y3) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 hpe hpt hpd hpl nofun hnm)
+        exact Equiv.Sim.leaf (Equiv.LavfOpen.done_leaf (y := y3) (p := .obj iA 0) h_new hS5 rfl rfl rfl rfl hq5 (by rw [hc9, hc8, hc7, hc6, hc5, hc4, hc3, hc2, hc1]; rfl) hy1 h_pe hpt hpd hpl nofun hnm)
   
 
 /-- info: 'Equiv.StreamGen.stream_lavf_open_f' depends on axioms: [propext, Classical.choice, Quot.sound] -/

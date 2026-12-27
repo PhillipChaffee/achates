@@ -61,7 +61,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_endswith0`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_endswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Ptr) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsCStr m suffix s_suffix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Bstr_h.bstr_endswith0 fuel str suffix) m (rmpv_stream.rmpv_misc.bstr.bstr_endswith0 s_str s_suffix) := by
@@ -69,7 +69,7 @@ theorem mp_parse_icy_metadata.callee_bstr_endswith0 (m : Achates.Mem) (str : Ach
     show @rmpv_stream.rmpv_misc.bstr.bstr_endswith0 = @rmpv_misc.bstr.bstr_endswith0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_endswith0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Stream.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_stream.rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
@@ -77,7 +77,7 @@ theorem mp_parse_icy_metadata.callee_bstr_splice (m : Achates.Mem) (str : Achate
     show @rmpv_stream.rmpv_misc.bstr.bstr_splice = @rmpv_misc.bstr.bstr_splice by with_unfolding_all rfl]
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_strip_linebreaks`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Stream.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m (rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by
@@ -88,7 +88,7 @@ theorem mp_parse_icy_metadata.callee_bstr_strip_linebreaks (m : Achates.Mem) (h_
   ev_run [Stream.Misc.Bstr_c.bstr_strip_linebreaks, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks] 0
   calls_run
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -96,13 +96,13 @@ theorem mp_parse_icy_metadata.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_c.bstr_find fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
   apply Equiv.StreamGen.bstr_find <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Stream.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_stream.rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
@@ -110,13 +110,13 @@ theorem mp_parse_icy_metadata.callee_bstr_cut (m : Achates.Mem) (str : Achates.A
     show @rmpv_stream.rmpv_misc.bstr.bstr_cut = @rmpv_misc.bstr.bstr_cut by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_charset_is_utf8`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_mp_charset_is_utf8 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (user_cp : Achates.Ptr) (s_user_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Charset_conv_c.mp_charset_is_utf8 fuel user_cp) m (rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8 s_user_cp) := by
   apply Equiv.StreamGen.mp_charset_is_utf8 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splitchar`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_splitchar (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (c : Achates.I8) (h_rest_str : Equiv.OtherView rest str) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.SameBlock [str] r ∧ Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_splitchar fuel str rest c) m (rmpv_stream.rmpv_misc.bstr.bstr_splitchar s_str (Equiv.charU8 c)) := by
@@ -126,7 +126,7 @@ theorem mp_parse_icy_metadata.callee_bstr_splitchar (m : Achates.Mem) (str : Ach
   have h_bstr_splice := @Equiv.Gen.bstr_splitchar.callee_bstr_splice
   sim_split_char h_str s_str out h_rest other h_rest_str find h_bstrchr cut h_bstr_cut splice h_bstr_splice port rmpv_misc.bstr.bstr_splitchar
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_getline`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_getline (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (h_rest_str : Equiv.OtherView rest str) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.SameBlock [str] r ∧ Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str]) (fun fuel => @Stream.Misc.Bstr_h.bstr_getline ⟨Misc.Misc.Bstr_c.bstr_splitchar fuel⟩ fuel str rest) m (rmpv_stream.rmpv_misc.bstr.bstr_getline s_str) := by
@@ -139,29 +139,29 @@ theorem mp_parse_icy_metadata.callee_bstr_getline (m : Achates.Mem) (str : Achat
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_tags_set_bstr`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_mp_tags_set_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (ρ : Nat → Option Equiv.Tags.Role) (tags : Nat) (v_t : rmpv_stream.tags.MpTags) (h_t : Equiv.Tags.Holds m ρ tags v_t) (h_t_heap : ∀ b, ρ b ≠ none → Equiv.NotStatic Stream.Statics.init (.obj b 0)) (h_t_small : v_t.keys.val.length < Equiv.allocBound) (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsBstr m key s_key) (h_key_t : Equiv.Tags.Outside ρ key) (h_key_small : s_key.length < Equiv.allocBound) (value : Achates.Agg) (s_value : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_value : Equiv.IsBstr m value s_value) (h_value_t : Equiv.Tags.Outside ρ value) (h_value_small : s_value.length < Equiv.allocBound) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun _ m' y => Equiv.Tags.Changed m ρ tags y m') (fun fuel => @Stream.Common.Tags_c.mp_tags_set_bstr ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ fuel (.obj tags 0) key value) m (rmpv_stream.tags.mp_tags_set_bstr v_t s_key s_value) := by
   apply Equiv.StreamGen.mp_tags_set_bstr <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_charset_guess`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_mp_charset_guess (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (log : Achates.Ptr) (v_log : rmpv_stream.msg.MpLog) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (user_cp : Achates.Ptr) (s_user_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp) (flags : Achates.I32) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.1) (fun fuel => @Stream.Misc.Charset_conv_c.mp_charset_guess ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ _ _ fuel talloc_ctx log buf user_cp flags) m (rmpv_stream.network.charset_guess inst h v_log s_buf s_user_cp (Equiv.i32 flags)) := by
   apply Equiv.StreamGen.mp_charset_guess <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_iconv_to_utf8`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_mp_iconv_to_utf8 (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (log : Achates.Ptr) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (flags : Achates.I32) (h_buf_small : s_buf.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y) (fun fuel => @Stream.Misc.Charset_conv_c.mp_iconv_to_utf8 _ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel log buf cp flags) m (rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 s_buf s_cp (Equiv.i32 flags)) := by
   apply Equiv.StreamGen.mp_iconv_to_utf8 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `mp_parse_icy_metadata`. -/
 theorem mp_parse_icy_metadata.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
-  own_rules [Equiv.SimMade, Equiv.MetaPort, Equiv.SimPair, Equiv.SanitizeLen, Equiv.StaticOnce] =>
+  own_rules [Equiv.Host, Equiv.Locals, Equiv.MetaPort, Equiv.NullView, Equiv.OwnRules, Equiv.Proved.bstr0, Equiv.Proved.bstr_cut, Equiv.Proved.bstr_decode_utf8, Equiv.Proved.bstr_endswith0, Equiv.Proved.bstr_find, Equiv.Proved.bstr_splice, Equiv.Proved.bstr_splitchar, Equiv.Proved.bstr_startswith, Equiv.Proved.bstr_startswith0, Equiv.Proved.bstr_validate_utf8, Equiv.Proved.bstrcasecmp0, Equiv.SanitizeLen, Equiv.SimFill, Equiv.SimGuess, Equiv.SimMade, Equiv.SimPair, Equiv.SimUtf8, Equiv.SlotLoop, Equiv.SlotView, Equiv.StaticOnce, StreamEquiv.Proved.bstr_find, StreamEquiv.Proved.mp_charset_guess, StreamEquiv.Proved.mp_charset_is_utf8, StreamEquiv.Proved.mp_iconv_to_utf8, StreamEquiv.Proved.mp_tags_set_bstr] =>
     rw [show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl]
     have h_bstr0 := @Equiv.Gen.bstr_split_tok.callee_bstr0
     have h_bstr_find := @Equiv.Gen.bstr_split_tok.callee_bstr_find
@@ -176,7 +176,7 @@ theorem mp_parse_icy_metadata.callee_bstr_split_tok (m : Achates.Mem) (str : Ach
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Network_c.mp_parse_icy_metadata` and `rmpv_stream.network.mp_parse_icy_metadata`. Shape: struct pointer and two bstr arguments and the outside world, a new struct or NULL returned.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstr_splitchar`, `Misc.Misc.Bstr_c.bstr_validate_utf8`, `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Common.Common_c.mp_log2`.
@@ -227,8 +227,8 @@ theorem mp_parse_icy_metadata (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     intro M a b n ha hb hsz hl
     by_cases hz : s_packet.length = 0
     · rw [Equiv.MetaPort.find_empty hz]
-      exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).imp fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
-    · exact (h_bstr_find _ _ _ (ha hz) _ _ hb).imp fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
+      exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).weakened fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
+    · exact (h_bstr_find _ _ _ (ha hz) _ _ hb).weakened fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
   clear h_find0
   obtain ⟨hsz, hhl, hhr⟩ := id h_headers
   obtain ⟨hszp, hpl, hpr⟩ := id h_packet
@@ -241,7 +241,7 @@ theorem mp_parse_icy_metadata (H : Type) (inst : rmpv_stream.host.Host H) (h : H
   beta_reduce
   have hh64 : s_headers.length < 2 ^ 64 := h_headers_small.trans (by decide)
   have hp64 : s_packet.length < 2 ^ 64 := (show s_packet.length < 2 ^ 64 by unfold Equiv.allocBound at h_packet_small; omega)
-  sim_join (decide (s_headers.length = 0 ∧ s_packet.length = 0))
+  sim_join_ways (decide (s_headers.length = 0 ∧ s_packet.length = 0))
   · intro J hJ
     beta_reduce
     refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)

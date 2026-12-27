@@ -35,19 +35,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `cookies_lavf`, for the proof of `mp_setup_av_network_options`. -/
 theorem mp_setup_av_network_options.callee_cookies_lavf (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (talloc_ctx global log file : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (v_global : rmpv_stream.global.MpvGlobal) (h_global : names global v_global.id) (h_global_log : ∃ b lg, global = .obj b 0 ∧ Equiv.FieldIs m global 0 Achates.Ptr lg) (v_log : rmpv_stream.msg.MpLog) (s_file : Aeneas.Std.Slice Aeneas.Std.U8) (h_file : Equiv.Cookies.FileAt m file s_file) (inst_Stream_Stream_aes_ctr_c_fill_buffer : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer) (inst_Stream_Stream_aes_ctr_c_get_size : Stream.Ext.Stream_Stream_aes_ctr_c_get_size) (inst_Stream_Stream_aes_ctr_c_open2 : Stream.Ext.Stream_Stream_aes_ctr_c_open2) (inst_Stream_Stream_aes_ctr_c_priv_destructor : Stream.Ext.Stream_Stream_aes_ctr_c_priv_destructor) (inst_Stream_Stream_aes_ctr_c_s_close : Stream.Ext.Stream_Stream_aes_ctr_c_s_close) (inst_Stream_Stream_avdevice_c_open_f : Stream.Ext.Stream_Stream_avdevice_c_open_f) (inst_Stream_Stream_bstr_c_bs_fill_buffer : Stream.Ext.Stream_Stream_bstr_c_bs_fill_buffer) (inst_Stream_Stream_bstr_c_bs_get_size : Stream.Ext.Stream_Stream_bstr_c_bs_get_size) (inst_Stream_Stream_cb_c_fill_buffer : Stream.Ext.Stream_Stream_cb_c_fill_buffer) (inst_Stream_Stream_cb_c_get_size : Stream.Ext.Stream_Stream_cb_c_get_size) (inst_Stream_Stream_cb_c_open_cb : Stream.Ext.Stream_Stream_cb_c_open_cb) (inst_Stream_Stream_cb_c_s_close : Stream.Ext.Stream_Stream_cb_c_s_close) (inst_Stream_Stream_concat_c_fill_buffer : Stream.Ext.Stream_Stream_concat_c_fill_buffer) (inst_Stream_Stream_concat_c_get_size : Stream.Ext.Stream_Stream_concat_c_get_size) (inst_Stream_Stream_concat_c_open2 : Stream.Ext.Stream_Stream_concat_c_open2) (inst_Stream_Stream_concat_c_s_close : Stream.Ext.Stream_Stream_concat_c_s_close) (inst_Stream_Stream_edl_c_s_open : Stream.Ext.Stream_Stream_edl_c_s_open) (inst_Stream_Stream_env_c_open2 : Stream.Ext.Stream_Stream_env_c_open2) (inst_Stream_Stream_file_c_fill_buffer : Stream.Ext.Stream_Stream_file_c_fill_buffer) (inst_Stream_Stream_file_c_get_size : Stream.Ext.Stream_Stream_file_c_get_size) (inst_Stream_Stream_file_c_open_f : Stream.Ext.Stream_Stream_file_c_open_f) (inst_Stream_Stream_file_c_s_close : Stream.Ext.Stream_Stream_file_c_s_close) (inst_Stream_Stream_file_c_write_buffer : Stream.Ext.Stream_Stream_file_c_write_buffer) (inst_Stream_Stream_lavf_c_close_f : Stream.Ext.Stream_Stream_lavf_c_close_f) (inst_Stream_Stream_lavf_c_fill_buffer : Stream.Ext.Stream_Stream_lavf_c_fill_buffer) (inst_Stream_Stream_lavf_c_get_safe_protocols : Stream.Ext.Stream_Stream_lavf_c_get_safe_protocols) (inst_Stream_Stream_lavf_c_get_size : Stream.Ext.Stream_Stream_lavf_c_get_size) (inst_Stream_Stream_lavf_c_get_unsafe_protocols : Stream.Ext.Stream_Stream_lavf_c_get_unsafe_protocols) (inst_Stream_Stream_lavf_c_open_f : Stream.Ext.Stream_Stream_lavf_c_open_f) (inst_Stream_Stream_lavf_c_write_buffer : Stream.Ext.Stream_Stream_lavf_c_write_buffer) (inst_Stream_Stream_memory_c_open2 : Stream.Ext.Stream_Stream_memory_c_open2) (inst_Stream_Stream_mf_c_mf_stream_open : Stream.Ext.Stream_Stream_mf_c_mf_stream_open) (inst_Stream_Stream_mpv_c_open_mpv : Stream.Ext.Stream_Stream_mpv_c_open_mpv) (inst_Stream_Stream_null_c_open_s : Stream.Ext.Stream_Stream_null_c_open_s) (inst_Stream_Stream_slice_c_fill_buffer : Stream.Ext.Stream_Stream_slice_c_fill_buffer) (inst_Stream_Stream_slice_c_get_size : Stream.Ext.Stream_Stream_slice_c_get_size) (inst_Stream_Stream_slice_c_open2 : Stream.Ext.Stream_Stream_slice_c_open2) (inst_Stream_Stream_slice_c_s_close : Stream.Ext.Stream_Stream_slice_c_s_close) (inst_charvoid : Stream.Ext.«char**(*)(void)») (inst_intstruct_stream : Stream.Ext.«int(*)(struct_stream*)») (inst_intstruct_streamconst_struct_stream_open_args : Stream.Ext.«int(*)(struct_stream*,const_struct_stream_open_args*)») (inst_intstruct_streamvoidint : Stream.Ext.«int(*)(struct_stream*,void*,int)») (inst_longstruct_stream : Stream.Ext.«long(*)(struct_stream*)») (inst_mp_cancel_test : Stream.Ext.mp_cancel_test) (inst_mp_get_config_group : Stream.Ext.mp_get_config_group) (inst_mp_log_new : Stream.Ext.mp_log_new) (inst_mp_msg : Stream.Ext.mp_msg) (inst_mp_msg_set_max_level : Stream.Ext.mp_msg_set_max_level) (inst_mp_round_next_power_of_2 : Stream.Ext.mp_round_next_power_of_2) (inst_strncasecmp : Stream.Ext.strncasecmp) (inst_ta_talloc_asprintf_append_buffer : Stream.Ext.ta_talloc_asprintf_append_buffer) (inst_voidstruct_stream : Stream.Ext.«void(*)(struct_stream*)») (h_read : Equiv.Contract.readFile Stream.Statics.init names Stream.Stream.Stream_c.stream_read_file2 (rmpv_stream.stream.stream_read_file2 inst)) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (contract_ta_talloc_asprintf_append_buffer : Equiv.Contract.taAppend Stream.Ext.ta_talloc_asprintf_append_buffer.call) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ (∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true → blk.dtor = none) ∧ Equiv.IsCStr m' r y.1.slice ∧ ∀ x ∈ y.1.val, x ≠ 0#u8) (fun fuel => Stream.Stream.Cookies_c.cookies_lavf fuel talloc_ctx global log file) m (rmpv_stream.cookies.cookies_lavf inst h v_global v_log s_file) := by
   apply Equiv.StreamGen.cookies_lavf <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_set_avdict`, for the proof of `mp_setup_av_network_options`. -/
 theorem mp_setup_av_network_options.callee_mp_set_avdict (dicts : Achates.Ptr → Equiv.Dict → Prop) (m : Achates.Mem) (dict kv : Achates.Ptr) (v_dict : rmpv_stream.av_common.AvDictionary) (s_kv : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_dict : Equiv.DictAt dicts m dict v_dict) (h_kv : Equiv.StrsIn (fun i => ∀ o, dict ≠ .obj i o) m kv s_kv.val) (h_kv_even : s_kv.val.length % 2 = 0) (inst_av_dict_set : Stream.Ext.av_dict_set) (contract_av_dict_set : Equiv.Contract.avDictSet dicts Stream.Ext.av_dict_set.call) : Equiv.Equal (fun _ m' y => Equiv.DictPut dicts m m' dict y) (fun fuel => Stream.Common.Av_common_c.mp_set_avdict fuel dict kv) m (rmpv_stream.av_common.mp_set_avdict v_dict s_kv) := by
   apply Equiv.StreamGen.mp_set_avdict <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_lavf_c.mp_setup_av_network_options` and `rmpv_stream.stream_lavf.mp_setup_av_network_options`. Shape: pointer to a dictionary, a C string or NULL and two pointers the outside world keeps, no result, dictionary given back.
 Assumed, each a hypothesis `contract_..`:
@@ -70,7 +70,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
   refine Equiv.Sim.equal ?_
   sim_unfold
   rw [Equiv.NetPort.eq_stages]
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M → Equiv.IsCStr M Stream.Statics.str_243 Equiv.NetPort.kAgent ∧ Equiv.IsCStr M Stream.Statics.str_7 Equiv.NetPort.kCookies ∧ Equiv.IsCStr M Stream.Statics.str_244 Equiv.NetPort.kVerify ∧ Equiv.IsCStr M Stream.Statics.str_245 Equiv.NetPort.kOne ∧ Equiv.IsCStr M Stream.Statics.str_246 Equiv.NetPort.kZero ∧ Equiv.IsCStr M Stream.Statics.str_247 Equiv.NetPort.kCa ∧ Equiv.IsCStr M Stream.Statics.str_248 Equiv.NetPort.kCert ∧ Equiv.IsCStr M Stream.Statics.str_249 Equiv.NetPort.kKey ∧ Equiv.IsCStr M Stream.Statics.str_62 Equiv.Cookies.empty ∧ Equiv.IsCStr M Stream.Statics.str_250 Equiv.NetPort.fReferer ∧ Equiv.IsCStr M Stream.Statics.str_251 Equiv.NetPort.fLine ∧ Equiv.IsCStr M Stream.Statics.str_252 Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M Stream.Statics.str_253 Equiv.NetPort.kIcy ∧ Equiv.IsCStr M Stream.Statics.str_254 Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M Stream.Statics.str_255 Equiv.NetPort.kBroken ∧ Equiv.IsCStr M Stream.Statics.str_257 Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M Stream.Statics.str_258 Equiv.NetPort.kProxy ∧ Equiv.IsCStr M Stream.Statics.str_256 Equiv.NetPort.fLld := by
+  have h_nums : ∀ M, Equiv.StaticsReady Stream.Statics.init M → Equiv.IsCStr M Stream.Statics.str_243 Equiv.NetPort.kAgent ∧ Equiv.IsCStr M Stream.Statics.str_7 Equiv.NetPort.kCookies ∧ Equiv.IsCStr M Stream.Statics.str_244 Equiv.NetPort.kVerify ∧ Equiv.IsCStr M Stream.Statics.str_245 Equiv.NetPort.kOne ∧ Equiv.IsCStr M Stream.Statics.str_246 Equiv.NetPort.kZero ∧ Equiv.IsCStr M Stream.Statics.str_247 Equiv.NetPort.kCa ∧ Equiv.IsCStr M Stream.Statics.str_248 Equiv.NetPort.kCert ∧ Equiv.IsCStr M Stream.Statics.str_249 Equiv.NetPort.kKey ∧ Equiv.IsCStr M Stream.Statics.str_62 Equiv.Cookies.empty ∧ Equiv.IsCStr M Stream.Statics.str_250 Equiv.NetPort.fReferer ∧ Equiv.IsCStr M Stream.Statics.str_251 Equiv.NetPort.fLine ∧ Equiv.IsCStr M Stream.Statics.str_252 Equiv.NetPort.kHeaders ∧ Equiv.IsCStr M Stream.Statics.str_253 Equiv.NetPort.kIcy ∧ Equiv.IsCStr M Stream.Statics.str_254 Equiv.NetPort.kRtsp ∧ Equiv.IsCStr M Stream.Statics.str_255 Equiv.NetPort.kBroken ∧ Equiv.IsCStr M Stream.Statics.str_257 Equiv.NetPort.kTimeout ∧ Equiv.IsCStr M Stream.Statics.str_258 Equiv.NetPort.kProxy ∧ Equiv.IsCStr M Stream.Statics.str_256 Equiv.NetPort.fLld := by
     intro M h_statics
     have h_static_0 : Equiv.IsCStr M Stream.Statics.str_243 Equiv.NetPort.kAgent := by
       clear * - h_statics
@@ -187,7 +187,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
   have hr : ∀ {d M}, Equiv.Net dicts m dict hi (.obj c 0) o d M → Equiv.NetOptsAt (Equiv.Mid (m.blocks.size + 2) hi) M (.obj c 0) o := fun h => by
     obtain ⟨_, e, -, h⟩ := h.opts
     exact e ▸ h
-  have hl : ∀ {d M}, Equiv.Net dicts m dict hi (.obj c 0) o d M → _ := fun h => h_lits _ (h.setup.statics h_statics h_dict_heap)
+  have hl : ∀ {d M}, Equiv.Net dicts m dict hi (.obj c 0) o d M → _ := fun h => h_nums _ (h.setup.statics h_statics h_dict_heap)
   clear hO
   beta_reduce
   sim_head
@@ -225,7 +225,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
       obtain ⟨q, a1, a2, a3⟩ := Equiv.opt_read (hr hN).cookies_file
       sim_by a1
       refine Equiv.Sim.step a2 ?_
-      sim_join (match o.cookies_file with | none => false | some s => Equiv.Loop.cat s.val 0 != 0#u8)
+      sim_join_ways (match o.cookies_file with | none => false | some s => Equiv.Loop.cat s.val 0 != 0#u8)
       · intro J1 hJ1
         rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, _, _, -, -, hs, hz⟩
         · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
@@ -270,7 +270,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
       replace hN := hN.grown hG hd
       obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
       beta_reduce
-      sim_join (Equiv.Loop.cat y.val 0 != 0#u8)
+      sim_join_ways (Equiv.Loop.cat y.val 0 != 0#u8)
       · intro J1 hJ1
         refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd b1 hc)
         sim_head
@@ -406,7 +406,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
       sim_head
       sim_by a1
       sim_by a2
-      obtain ⟨M2, b1, hL2, -⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_lits _ (hL.head.drop h_statics h_dict_heap)).2.2.2.2.2.2.2.2.2.1
+      obtain ⟨M2, b1, hL2, -⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_nums _ (hL.head.drop h_statics h_dict_heap)).2.2.2.2.2.2.2.2.2.1
         ⟨bs, os, hqs, hbs, hs, hz⟩ (fun M hM => Equiv.spelled_ref hM hz) (by rw [Equiv.refLine_some]; simp) (Equiv.refLine_nz hz) (by
           rw [List.nil_append, ← e]
           omega)
@@ -460,7 +460,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
         obtain ⟨q, c1, c2, c3, c4⟩ := Equiv.strs_at hq hk
         sim_by c1
         sim_by c2
-        rcases Nat.lt_or_ge k.val o.http_header_fields.val.length with hlt | hge
+        rcases Nat.lt_or_ge k.val o.http_header_fields.val.length with hlt | h_ge
         · obtain ⟨hs, hq0⟩ := c3 hlt
           have hs' := hs
           obtain ⟨_, _, -, -, -, hz⟩ := hs'
@@ -474,7 +474,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
           sim_by (Equiv.field_read hf).2
           sim_by c1
           sim_by c2
-          obtain ⟨M2, b1, hL2, hkeep⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_lits _ (hL.head.drop h_statics h_dict_heap)).2.2.2.2.2.2.2.2.2.2.1
+          obtain ⟨M2, b1, hL2, hkeep⟩ := hL.append h_parents contract_ta_talloc_asprintf_append (ty := "char") (h_nums _ (hL.head.drop h_statics h_dict_heap)).2.2.2.2.2.2.2.2.2.2.1
             hs (fun M hM => Equiv.spelled_text hM hz) (by simp) (Equiv.line_nz hz) (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
           sim_by b1
           refine Equiv.Sim.lift Equiv.sadd_undef fun t60 h60 => ?_
@@ -486,7 +486,7 @@ theorem mp_setup_av_network_options (H : Type) (inst : rmpv_stream.host.Host H) 
           omega
         · rw [c4 (by omega)]
           refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
-          exact Equiv.Sim.leaf (Equiv.Round.done ⟨w, Equiv.NetPort.lines_end hge, b, rfl, hL⟩)
+          exact Equiv.Sim.leaf (Equiv.Round.done ⟨w, Equiv.NetPort.lines_end h_ge, b, rfl, hL⟩)
       · rintro ⟨x, n⟩ M y - ⟨b, rfl, hL⟩
         rw [Equiv.NetPort.headed_eq hL.head.nz]
         exact hJ _ _ _ ⟨_, _, rfl, rfl, hL⟩

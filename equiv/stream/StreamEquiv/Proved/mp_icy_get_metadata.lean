@@ -52,13 +52,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_parse_icy_metadata`, for the proof of `mp_icy_get_metadata`. -/
 theorem mp_icy_get_metadata.callee_mp_parse_icy_metadata (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (s : Nat) (v_s : rmpv_stream.stream_h.Stream) (log gp : Achates.Ptr) (h_s_log : Equiv.FieldIs m (.obj s 0) 152 Achates.Ptr log) (h_s_global : Equiv.FieldIs m (.obj s 0) 160 Achates.Ptr gp) (h_s_names : names gp v_s.global.id) (headers : Achates.Agg) (s_headers : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_headers : Equiv.BstrOrEmpty m headers s_headers) (h_headers_small : s_headers.length < Equiv.allocBound) (packet : Achates.Agg) (s_packet : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_packet : Equiv.BstrOrEmpty m packet s_packet) (h_packet_small : 2 * s_packet.length < Equiv.allocBound) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) (inst_mp_get_config_group : Stream.Ext.mp_get_config_group) (contract_mp_get_config_group_get_meta_cp : Equiv.Host.configMetaCp Stream.Statics.x_demux_conf names Stream.Ext.mp_get_config_group.call inst.get_meta_cp) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Tags.NewTags m r y.1 m') (fun fuel => @Stream.Stream.Network_c.mp_parse_icy_metadata _ _ ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ ⟨Misc.Misc.Bstr_c.bstr_splitchar fuel⟩ ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ _ _ fuel (.obj s 0) headers packet) m (rmpv_stream.network.mp_parse_icy_metadata inst h v_s s_headers s_packet) := by
   apply Equiv.StreamGen.mp_parse_icy_metadata <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Network_c.mp_icy_get_metadata` and `rmpv_stream.network.mp_icy_get_metadata`. Shape: two struct pointers and the outside world, a new struct or NULL returned, struct given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstr_splitchar`, `Misc.Misc.Bstr_c.bstr_validate_utf8`, `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Common.Common_c.mp_log2`.

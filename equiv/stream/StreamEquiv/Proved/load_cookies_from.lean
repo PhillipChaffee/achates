@@ -36,25 +36,25 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `load_cookies_from`. -/
 theorem load_cookies_from.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Stream.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Stream.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   apply Equiv.StreamGen.bstr_xappend <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `parse_line`, for the proof of `load_cookies_from`. -/
 theorem load_cookies_from.callee_parse_line (m : Achates.Mem) (ptr : Achates.Ptr) (b_ptr : Nat) (o_ptr : Int) (s_ptr : Aeneas.Std.Slice Aeneas.Std.U8) (pos_ptr : Aeneas.Std.Usize) (h_ptr_str : Equiv.IsCStr m (.obj b_ptr o_ptr) s_ptr) (h_ptr_pos : pos_ptr.val ≤ s_ptr.length) (h_ptr_fits : s_ptr.length < Aeneas.Std.Usize.max) (h_ptr : Equiv.FieldIs m ptr 0 Achates.Ptr (.obj b_ptr (o_ptr + (pos_ptr.val : Int)))) (cols : Achates.Ptr) (x_cols : Aeneas.Std.Array Aeneas.Std.Usize 7#usize) (h_cols : Equiv.PtrSlots m cols 7) (h_ptr_cols : Equiv.ApartAt ptr 8 cols 56) (h_cols_away : Equiv.ApartAt cols 56 (.obj b_ptr o_ptr) (s_ptr.length + 1)) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(ptr, 8), (cols, 56)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' ptr 0 Achates.Ptr (.obj b_ptr (o_ptr + (y.2.1.val : Int))) ∧ Equiv.ColumnsAre m m' cols b_ptr o_ptr x_cols.val y.2.2.val) (fun fuel => Stream.Stream.Cookies_c.parse_line fuel ptr cols) m (rmpv_stream.cookies.parse_line s_ptr pos_ptr x_cols) := by
   apply Equiv.StreamGen.parse_line <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `col_dup`, for the proof of `load_cookies_from`. -/
 theorem load_cookies_from.callee_col_dup (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.IsCStr m src s_src) (h_src_small : s_src.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice) (fun fuel => Stream.Stream.Cookies_c.col_dup fuel talloc_ctx src) m (rmpv_stream.cookies.col_dup s_src) := by
   apply Equiv.StreamGen.col_dup <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Cookies_c.load_cookies_from` and `rmpv_stream.cookies.load_cookies_from`. Shape: talloc parent, two pointers the outside world keeps and a C string, list of structs returned.
 Assumed, each a hypothesis `contract_..`:

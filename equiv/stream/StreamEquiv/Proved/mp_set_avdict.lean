@@ -72,7 +72,7 @@ theorem mp_set_avdict (dicts : Achates.Ptr → Equiv.Dict → Prop) (m : Achates
     obtain ⟨q, a1, a2, a3, a4⟩ := Equiv.strs_at hS hk
     refine Equiv.Sim.step a1 ?_
     refine Equiv.Sim.step a2 ?_
-    rcases Nat.lt_or_ge (2 * k.val) s_kv.val.length with hlt | hge
+    rcases Nat.lt_or_ge (2 * k.val) s_kv.val.length with hlt | h_ge
     · obtain ⟨hq, hq0⟩ := a3 hlt
       refine Equiv.Sim.ite (fun hc => absurd hc (by simp [hq0])) (fun _ => ?_)
       have hlt2 : 2 * k.val + 1 < s_kv.val.length := by omega
