@@ -46,7 +46,7 @@ equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_decode_hex` and `rmpv_misc.bstr.bstr_decode_hex`. Shape: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true. -/
 theorem bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (hex : Achates.Agg) (s_hex : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_hex : Equiv.IsBstr m hex s_hex) (out : Achates.Ptr) (h_out : Equiv.BstrSlot m out) (h_out_hex : Equiv.OtherView out hex) (h_hex_small : s_hex.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) :
-    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice) r y)
+    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice ∧ Equiv.StartNew m m' out) r y)
       (fun fuel => Misc.Misc.Bstr_c.bstr_decode_hex fuel talloc_ctx hex out) m
       (rmpv_misc.bstr.bstr_decode_hex s_hex) := by
   have h_h_to_i := @bstr_decode_hex.callee_h_to_i
