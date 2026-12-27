@@ -702,7 +702,7 @@ macro "sim_mkostemps " tp:ident suf:ident fl:ident &" text " tx:ident ht:ident &
     obtain ⟨b, o, rfl, hacc⟩ := id hw
     have hb := Equiv.accessOk_lt hacc
     refine Equiv.Sim.call_ok ($hb _ _ _ (hS1.writable_mb hw)
-      (hS1.writable rfl rfl) (Or.inl (by omega))) (Equiv.FuelMono.of_const fun _ _ => rfl) hv ?_
+      (hS1.writable8 rfl rfl) (Or.inl (by omega))) (Equiv.FuelMono.of_const fun _ _ => rfl) hv ?_
     rintro r M2 ⟨hU, rfl, h0, h1, h2, h3⟩
     obtain ⟨mb, hS2, hU2, -⟩ := hS1.call_both rfl rfl (j := 1) rfl hU (by omega)
       (List.mem_singleton_self _) (Q' := fun d => ∀ i x, (Equiv.wordsOf v 4)[i]? = some x →

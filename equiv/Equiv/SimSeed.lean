@@ -143,7 +143,7 @@ macro "sim_seed " m:ident sd:ident &" random " hr:ident &" bytes " hb:ident &" n
   refine Equiv.Sim.ite_same (Equiv.u64_zero_test $sd) (fun hc hq => ?_) (fun hc hq => ?_)
   · obtain ⟨v, h', hv⟩ := $hr (congrArg (fun x : Aeneas.Std.U64 => x.bv.toNat) hq)
     rw [hv, Aeneas.Std.bind_ok]
-    refine Equiv.Sim.call_ok ($hb _ _ _ (hS.writable rfl rfl))
+    refine Equiv.Sim.call_ok ($hb _ _ _ (hS.writable8 rfl rfl))
       (Equiv.FuelMono.of_const fun _ _ => rfl) hv ?_
     rintro r M ⟨hU, rfl, h0, h1, h2, h3⟩
     replace hS := hS.words_in (n := 4) (l := Equiv.wordsOf v 4) rfl hU

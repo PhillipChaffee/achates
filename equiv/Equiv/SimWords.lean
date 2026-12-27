@@ -57,7 +57,7 @@ theorem field_get {b sz o : Nat} {blk : Block} {x : U64} (hb : M.blocks[b]? = so
   exact h1
 
 /-- The local as a place for a callee to write the array in. -/
-theorem St.writable {sz al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
+theorem St.writable8 {sz al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
     (hj : fr[j]? = some (slotS sz al Q)) (ha : al = 8) :
     Host.Writable M (.obj (k + j) 0) sz 8 :=
   ⟨_, _, rfl, hS.access hj (le_refl _) (by simp) (Or.inr ⟨rfl, by rw [ha]⟩)⟩

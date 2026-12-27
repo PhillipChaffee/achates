@@ -24,7 +24,7 @@ section
 variable {α γ δ σ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
   {jp : Nat → σ → M α} {c : Nat → (σ → M α) → M α}
 
-theorem Sim.join {r : Aeneas.Std.Result γ} (Q : σ → Mem → Prop)
+theorem Sim.join_here {r : Aeneas.Std.Result γ} (Q : σ → Mem → Prop)
     (h : ∀ k : Nat → σ → M α, (∀ a M', Q a M' → Sim P (fun f => k f a) M' r) →
       Sim P (fun f => c f (k f)) m r)
     (hk : ∀ a M', Q a M' → Sim P (fun f => jp f a) M' r) : Sim P (fun f => c f (jp f)) m r :=
@@ -39,7 +39,7 @@ theorem Sim.join_both {rc : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result
     Sim P (fun f => c f (jp f)) m (Aeneas.Std.bind rc rk) :=
   h jp rk hk
 
-/-- `Sim.join` where the branches are at different places of the port. -/
+/-- `Sim.join_here` where the branches are at different places of the port. -/
 theorem Sim.join_at {r : Aeneas.Std.Result γ} (J : σ → Mem → Aeneas.Std.Result γ → Prop)
     (h : ∀ k : Nat → σ → M α, (∀ a M' r', J a M' r' → Sim P (fun f => k f a) M' r') →
       Sim P (fun f => c f (k f)) m r)
@@ -81,8 +81,8 @@ private partial def splitJoin (b : Expr) : MetaM (Expr × Expr) := do
     else splitJoin (body.instantiate1 v)
   | _ => throwError "sim_join: no function that the branches end in{indentExpr b}"
 
-/-- `Equiv.Sim.join` or `join_both` (`rule`) at the C side's next `__do_jp`,
-with the relation `q`. -/
+/-- `Equiv.Sim.join_here` or `join_both` (`rule`) at the C side's next
+`__do_jp`, with the relation `q`. -/
 def simJoin (rule : Name) (q : Term) : TacticM Unit := withMainContext do
   let c := (← goalArgs)[3]!
   let (jp, body) ← lambdaBoundedTelescope (fuelFun c) 1 fun xs b => do
@@ -112,7 +112,7 @@ def simJoin (rule : Name) (q : Term) : TacticM Unit := withMainContext do
 
 /-- The next `if` of the C side, up to where its branches meet, where the
 port does nothing: `q` relates the values handed on and the memory. -/
-elab "sim_join " q:term : tactic => simJoin ``Equiv.Sim.join q
+elab "sim_join " q:term : tactic => simJoin ``Equiv.Sim.join_here q
 
 /-- The next `if` of the C side, up to where its branches meet, against the
 port's next step: `q` relates the values handed on, the memory and the

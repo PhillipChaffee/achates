@@ -297,7 +297,7 @@ structure ScanIs (s : Aeneas.Std.Slice Aeneas.Std.U8) (len i suf : I32) (x : U32
   fit : SInt.toInt i + SInt.toInt len < s.val.length
 
 /-- C's loop and the port's at the head of a round. -/
-def ScanInv (G : U32 → Mem → Prop) (s : Aeneas.Std.Slice Aeneas.Std.U8)
+def LangScanInv (G : U32 → Mem → Prop) (s : Aeneas.Std.Slice Aeneas.Std.U8)
     (x : Option Agg × I32 × I32 × I32) (M : Mem)
     (q : rmpv_misc.language.LangScan × Bool) : Prop :=
   q.2 = true ∧ x.1 = none ∧ ∃ fl, G fl M ∧ ScanIs s x.2.1 x.2.2.1 x.2.2.2 fl q.1
@@ -869,7 +869,7 @@ theorem dashAt_no {s : Aeneas.Std.Slice Aeneas.Std.U8} {i : I32} {len suf : Aene
   · have e0 : ¬ i32 i ≥ 0#i32 := h0
     simp only [e0, ite_false]
 
-theorem scan_stop (s : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.U8)
+theorem lang_scan_stop (s : Aeneas.Std.Slice Aeneas.Std.U8) (e : Aeneas.Std.U8)
     (scan : rmpv_misc.language.LangScan) :
     rmpv_misc.language.mp_guess_lang_from_filename_loop s e scan false = .ok scan := by
   rw [rmpv_misc.language.mp_guess_lang_from_filename_loop]

@@ -50,7 +50,7 @@ theorem St.hash_alloc {f : Ptr → Ptr → Achates.M I32} (hc : hashAlloc H f)
   have hjn : j < fr.length := (List.getElem?_eq_some_iff.mp hj).1
   have hp' : IsCStr M p s := region_frame hp hS.world.old
   obtain ⟨blk, M', ⟨hl, hro, -, hpar, hH⟩, hst, hrun⟩ :=
-    hc M (.obj (k + j) 0) p s is_md5 (hS.writable hj rfl) hp' hs
+    hc M (.obj (k + j) 0) p s is_md5 (hS.writable8 hj rfl) hp' hs
   have hS2 := hS.push hk hn (blk := blk) (s := contextS H is_md5 none) ⟨hl, hro, hH⟩ hpar []
   have hj2 : (fr ++ [contextS H is_md5 none])[j]? = some (slotS 8 8 Q) := by
     rw [List.getElem?_append_left hjn]
@@ -170,7 +170,7 @@ theorem St.hash_free {f : Ptr → Achates.M Unit} (hc : hashFreep H f)
     ∃ M', (f (.obj (k + j) 0)).run M = .ok ((), M') ∧
       St (Still m n) k ((fr.set j (valS Ptr (some .null))).take n) M' := by
   have hne : j ≠ n := by omega
-  obtain ⟨m', h1, h2⟩ := hc M (.obj (k + j) 0) (k + n) is_md5 d (hS.writable hj rfl)
+  obtain ⟨m', h1, h2⟩ := hc M (.obj (k + j) 0) (k + n) is_md5 d (hS.writable8 hj rfl)
     (hS.load_val hj) (hS.hashAt hx) fun o e => by
       injection e
       omega

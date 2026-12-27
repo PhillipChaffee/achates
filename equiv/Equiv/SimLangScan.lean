@@ -453,7 +453,7 @@ macro "sim_lang_dash " rl:ident : tactic =>
       subst hM
       cases hd1 : Equiv.dashed z I1
       · rw [Equiv.dashAt_no hd1 (by omega)]
-        sim_port_keep [Equiv.scan_stop]
+        sim_port_keep [Equiv.lang_scan_stop]
         refine Equiv.Sim.ite (fun h => by cases h) fun _ => ?_
         exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, fl, ⟨mb, hS, hO⟩, .inr ⟨rfl, rfl,
             hlow1, hfit1⟩⟩)
@@ -472,7 +472,7 @@ macro "sim_lang_dash " rl:ident : tactic =>
           ⟨rfl, rfl, fl, ⟨mb, hS, hO⟩, rfl, by dsimp only; omega, by dsimp only; omega⟩ (by
             show (Achates.SInt.toInt i2 + 1).toNat < (Achates.SInt.toInt I + 1).toNat
             omega))
-    · sim_port_keep [ite_true, Equiv.scan_stop]
+    · sim_port_keep [ite_true, Equiv.lang_scan_stop]
       refine Equiv.Sim.ite (fun _ => ?_) fun h => absurd rfl h
       sim_lines
       exact Equiv.Round.done ⟨_, rfl, fl, ⟨mb, hS.forget (j := 4) rfl, hO⟩, .inl ⟨v, rfl,
@@ -626,7 +626,7 @@ macro "sim_lang " m:ident ppSpace nm:ident ls:ident fs:ident
     sim_lang_delimiter $cl
     refine Equiv.Sim.loop_both (rf := fun q => $rl z e2 q.1 q.2)
       (s := (⟨Equiv.i32 n2, 0#i32, 0#i32, 0#u32, false⟩, true))
-      (Equiv.ScanInv (Equiv.GuessMem init m lang_start flags v z) z)
+      (Equiv.LangScanInv (Equiv.GuessMem init m lang_start flags v z) z)
       (fun q => (q.1.i.val + 1).toNat)
       (Equiv.ScanEnd (Equiv.GuessMem init m lang_start flags v z) z none1)
       ⟨rfl, rfl, 0, hG, rfl, Int.le_refl 0, by
