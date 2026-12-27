@@ -1,5 +1,24 @@
 [
   {
+    "file": "av_common.c",
+    "function": "mp_avdict_print_unset",
+    "params": [
+      "ptr<struct mp_log>",
+      "int:i32",
+      "ptr<struct AVDictionary>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "av_common.c",
+    "function": "mp_set_avdict",
+    "params": [
+      "ptr<ptr<struct AVDictionary>>",
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "void"
+  },
+  {
     "file": "bstr.c",
     "function": "bstr_decode_hex",
     "params": [
@@ -1390,5 +1409,15 @@
       "ptr<char:i8>"
     ],
     "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "tags.c",
+    "function": "mp_tags_set_bstr",
+    "params": [
+      "ptr<struct mp_tags>",
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "void"
   }
 ]

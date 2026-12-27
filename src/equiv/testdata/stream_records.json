@@ -69,6 +69,28 @@
     ]
   },
   {
+    "tag": "mp_tags",
+    "size": 24,
+    "align": 8,
+    "members": [
+      {
+        "name": "keys",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 0
+      },
+      {
+        "name": "values",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 8
+      },
+      {
+        "name": "num_keys",
+        "ty": "int:i32",
+        "byte": 16
+      }
+    ]
+  },
+  {
     "tag": "mpv_global",
     "size": 56,
     "align": 8,
