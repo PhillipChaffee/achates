@@ -1061,14 +1061,14 @@
       "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_url": {
-      "key": "d45405677d18182eb852db76063cfc5cec5d32f26b679439bae5ff6fc6664659",
+      "key": "043191bf4efb7225fd35ca7a5ab9302e6da16c9a78dbf45b10cfbd9eb9176bed",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2027282,
-          "seconds": 222.6,
+          "heartbeats": 2056848,
+          "seconds": 244.9,
           "result": "proved"
         }
       ],

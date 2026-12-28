@@ -194,7 +194,7 @@ all_goals
   refine Equiv.Sim.step (hS.addr ha96) ?_
   sim_steps
   have hou : Equiv.OtherView (.obj pb 0) ul := Equiv.otherView_same hub hab h_path_priv
-  refine Equiv.Sim.call (Equiv.Equal.kin (par := some stream) (@S2@ _ (hS.statics (Equiv.staticsReady_wr (Equiv.staticsReady_wr h_statics h_priv_heap _ _) h_priv_heap _ _)) _ (hS.tallocParent (Equiv.tallocParent_wr (Equiv.tallocParent_wr h_stream _ _ _) _ _ _)) _ _ (hS.bstr (Equiv.isBstr_wr (Equiv.isBstr_wr hu hou _ _) hou _ _)) hu1) (fun f => Equiv.KeepsKin.bstrto0 rfl f _) (fun c hc => Nat.lt_of_lt_of_le (by simpa only [Equiv.wr_size] using hP c hc) (Equiv.Quiet.size hS.world)) (Nat.le_refl _)) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (Equiv.Equal.kin (par := some stream) (@S2@ _ (hS.statics (Equiv.staticsReady_wr (Equiv.staticsReady_wr h_statics h_priv_heap _ _) h_priv_heap _ _)) _ (hS.tallocParent (Equiv.tallocParent_wr (Equiv.tallocParent_wr h_stream _ _ _) _ _ _)) _ _ (hS.bstr (Equiv.isBstr_wr (Equiv.isBstr_wr hu hou _ _) hou _ _)) hu1) (fun f => Equiv.KeepsKin.bstrto0 (ctx := Achates.Ptr.obj stream 0) rfl f _) (fun c hc => Nat.lt_of_lt_of_le (by simpa only [Equiv.wr_size] using hP c hc) (Equiv.Quiet.size hS.world)) (Nat.le_refl _)) (by sim_fuel_mono) ?_
   rintro q M9 v h_dup ⟨⟨hG, hq, qb, qo, rfl, hqb⟩, hN1⟩
   have hqb2 := hS.world.world.size
   have hqb3 : m.blocks.size + 4 ≤ qb := by
