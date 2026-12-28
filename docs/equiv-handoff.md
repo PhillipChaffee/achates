@@ -123,8 +123,9 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 133 of 137 (report, "Status now": the net round proves
-the ICY and `Content-Disposition` functions, the cookies, the five
+`equiv/stream/`) 151 of 151 (report, "Status now": the opens round proves the
+functions that make a stream, by goals written out whole; "Status after the
+net round": the net round proves the ICY and `Content-Disposition` functions, the cookies, the five
 functions of `stream_lavf.c` that talk to FFmpeg and the AES helpers, by
 goals written out whole; "Status after the fourth ring round": the ring
 round proves
@@ -1840,6 +1841,10 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - An `open` that calls `stream_create_with_args` again takes `AllOpen`, and
     its closes tied by fuel (`CloseFuel.lean`), so its statement does not
     grow with the backends.
+  - `stream_get_size` and the two that wrap it: a chain ends in a leaf or
+    in a stream that holds a context (`src/equiv/chain/held.rs`), whose
+    bytes the call may change. Another object of the outside world is one
+    more row of `world::HANDLES`.
   - Many literals: `StaticWalk.lean` walks `init` once.
   - A module of `StreamEquiv/Proved/` that is older than a merge can name
     literals by numbers that moved. `--only NAME --keep` builds the

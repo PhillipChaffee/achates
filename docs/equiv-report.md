@@ -24,7 +24,325 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 127 of 127 proved in `misc/`, 133 of 137 in `stream/`
+## Status now: 127 of 127 proved in `misc/`, 151 of 151 in `stream/`
+
+This round, opens (`equiv-opens`; an earlier round had the same name,
+"Status after the opens round"; from main at the fourth ring round,
+ff0eeeb, merged with main at the net round, 7affcb5, before its last
+searches), took the last 18 paired functions of `stream/` that had no owner: the
+functions that make a stream. All 18 are proved, so every function of
+`misc/` and `stream/` that is paired with a Rust function has a proved
+theorem. `stream/` is at 151
+of 151 generated theorems (151 of the 151 functions
+paired with a Rust function, three of them `common/`'s); `misc/` is as main
+left it. No theorem
+proved before is lost, and no proof depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`.
+
+The port changed (rmpv, branch `equiv-opens`): the `close` of a slice, an
+AES stream and a concatenation dropped the streams it wraps without the
+world's `talloc_free`, so a client's registration leaked. The C code frees
+them. The port now does too, with a difftest that fails without the fix.
+The outputs belong to that port.
+
+| Selection | Main | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 127 of 127 | 127 of 127 | 127 of 127 |
+| `stream/` | 133 of 137 | 151 of 151 | 151 of 151 |
+
+**Calls that mpv makes and the theorems leave out.** Read these first;
+they stay on the list of open work:
+
+| Theorem | Left out | Calls of mpv's |
+| --- | --- | --- |
+| `stream_create_instance`, `stream_create_with_args`, `stream_create`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_memory_open`, `stream_concat_open`, and the `open2` of slice, AES and concatenation | a run in which the option `stream-buffer-size` is above 16 MiB (`RingOption`) | none by default (128 KiB). The option allows 512 MiB |
+| `stream_memory_open` | data of 1 MiB or more | 1 of 4: `demux_lavf.c`, for a subtitle file of 1 MiB or more whose text it had to convert to UTF-8. The other three hand over 8 KiB (`demux_playlist.c`), 200 KiB (`demux_libarchive.c`) and 1,000,000 bytes at most (`demux.c`, the `init` fragment that `demux_edl.c` read) |
+| `load_cookies_from`, `cookies_lavf`, `mp_setup_av_network_options`, and the `open_f` of `stream_lavf.c` | a cookies' file whose name is 1 MiB long or more (`h_path`), or whose reading asks for 64 MiB or more (`AsksRoom`), and the row on `stream-buffer-size` | none of the last two: the file is read with a limit of 1,000,000 bytes, and the option is 128 KiB by default. Nothing bounds the name but the option that gives it |
+| all that take a URL | a URL of 1 MiB or more; for `parse_slice_range` 512 KiB | a URL comes from the user or a playlist, so there is no bound. The one that is long in practice is `memory://` and `hex://`, whose URL is the data |
+| `stream_env.c`'s `open2` | a variable of the environment of 1 MiB or more | Linux allows 128 KiB for one string of the environment |
+| `stream_create_with_args` | a `special_arg` that is not what the backend takes (`SpecialOk`) | 1 of 6: `stream_curl.c` hands its own struct to its own backend, which the port does not have |
+| `stream_read_file`, `stream_read_file2` | a file whose reading asks for an allocation of 64 MiB or more (`AsksRoom`), and the partial reads of `stream_read_complete` (`LeftOver`) | as `stream_read_complete`'s, in "Status after the fourth ring round" |
+| `stream_concat_open` | nothing of its inputs. Where no stream is made, the C code leaves the caller's list to the caller, and the theorem does not compare the list the port hands back | 1 caller, `demux.c`, which hands over 2 streams |
+
+The bounds on sizes are limits of the C model: it refuses an allocation of
+64 MiB or more.
+
+**What closed.** The heartbeats are the sum over the theorem's file, whose
+hoisted theorems have a budget of 3,000,000 each. The figures are those of
+this round's full search:
+
+| Function | Heartbeats | Seconds | Template |
+| --- | ---: | ---: | --- |
+| `open2` (`stream_memory.c`) | 558,700 | 51.7 | `open::MEMORY` |
+| `open2` (`stream_env.c`) | 46,978 | 10.0 | `open::ENVIRON` |
+| `open_cb` (`stream_cb.c`) | 487,430 | 54.6 | `open::CLIENT` |
+| `open_f` (`stream_file.c`) | 774,737 | 59.5 | `file::FILE` |
+| `stream_control` (`stream.c`) | 373,707 | 39.6 | `lavf::STREAM_CONTROL` |
+| `parse_slice_range` (`stream_slice.c`) | 2,807,782 | 199.6 | `open::RANGE` |
+| `open2` (`stream_slice.c`) | 58,811 | 10.0 | `wraps::SLICE` |
+| `open2` (`stream_aes_ctr.c`) | 78,028 | 9.1 | `wraps::AES_CTR` |
+| `open2` (`stream_concat.c`) | 37,528 | 6.3 | `wraps::CONCAT` |
+| `fill_buffer` (`stream_aes_ctr.c`) | 392,462 | 20.7 | the chain tier (`owned/change.lean`) |
+| `stream_create_instance` (`stream.c`) | 330,292 | 40.8 | `create::INSTANCE` |
+| `stream_create_with_args` (`stream.c`) | 284,875 | 36.9 | `create::WITH_ARGS` |
+| `stream_create` (`stream.c`) | 5,616 | 2.7 | `made::CREATE` |
+| `open_output_stream` (`stream.c`) | 1,922 | 2.4 | `made::OUTPUT` |
+| `stream_memory_open` (`stream_memory.c`) | 66,648 | 9.1 | `made::MEMORY_OPEN` |
+| `stream_concat_open` (`stream_concat.c`) | 66,165 | 8.8 | `made::CONCAT_OPEN` |
+| `stream_read_file2` (`stream.c`) | 61,624 | 9.4 | `made::READ_FILE2` |
+| `stream_read_file` (`stream.c`) | 5,713 | 2.7 | `made::READ_FILE` |
+
+Proved again, because what they stand on or say changed:
+
+| Function | Heartbeats | Seconds |
+| --- | ---: | ---: |
+| `stream_read_complete` (`stream.c`) | 196,892 | 19.2 |
+| `load_cookies_from` (`cookies.c`) | 171,417 | 20.1 |
+| `cookies_lavf` (`cookies.c`) | 71,468 | 11.6 |
+| `mp_setup_av_network_options` (`stream_lavf.c`) | 317,429 | 46.9 |
+| `open_f` (`stream_lavf.c`) | 169,688 | 18.6 |
+| `fill_buffer` (`stream_lavf.c`) | 10,547 | 3.0 |
+| `write_buffer` (`stream_lavf.c`) | 104 | 2.1 |
+| `seek` (`stream_lavf.c`) | 60 | 2.1 |
+| `get_size` (`stream_lavf.c`) | 63 | 2.1 |
+| `control` (`stream_lavf.c`) | 406,414 | 43.2 |
+| `parse_url` (`stream_aes_ctr.c`) | 2,050,591 | 211.9 |
+| `stream_get_size` (`stream.c`) | 1,800,429 | 148.7 |
+| `get_size` (`stream_slice.c`) | 2,415,832 | 194.4 |
+| `get_size` (`stream_aes_ctr.c`) | 1,962,810 | 164.7 |
+
+**Each of these templates takes exactly one function.** They are chosen by
+the types of both sides and the whole list of the C side's operations,
+never by name, but only one function has such a list. What is shared is
+the library (below).
+
+**What the theorems say.** A stream that was made is a new `struct stream`
+under NULL that owns every block made with it: the relation `Tree` holds
+of it, with its ring, its backend's record and the streams it wraps. The
+backends' functions, `free_stream` and the reads and seeks of the fourth
+ring round take it from there. Where no stream was made, nothing new is
+left but memory of the world's (below). In both cases each byte that was
+there before is as it was.
+
+* `OpenLeft` (`StreamEquiv/Backends.lean`) is what a backend's `open`
+  leaves: the stream with its backend, or a failure with the stream as
+  `stream_create_instance` made it, ready to be freed.
+* `Created` is what the functions that make a stream leave, and `FileGot`
+  (`StreamEquiv/ReadMade.lean`) what `stream_read_file2` leaves: one new
+  allocation under `talloc_ctx` with the bytes and a NUL, or
+  `{NULL, 0}`.
+* `stream_read_complete`, `stream_read_file2` and `stream_read_file` also
+  say that the text is no longer than `max_size` where that is 999 or
+  more (`ShortOf`). For less it is false, below.
+
+**The memory of the world.** The C library, FFmpeg and `open` may leave
+memory of their own in the model (`WorldGrown`): blocks that no talloc
+function made and that have no parent. So a theorem says that every
+*other* new live block is such a block, not that there is none. The
+theorems of the net round say it too now (`GrownOr`, `DictPutOr`,
+`KinOr`), since `stream_read_file2` is below them.
+
+**Two things of mpv's that the work showed.**
+
+* `stream_read_complete` does not keep to `max_size` for a stream of
+  unknown size: its first buffer has 1,000 bytes whatever the limit is, so
+  up to 999 bytes come back. `stream_read_file2` of `/proc/version` with
+  `max_size` 0 gives all 125 bytes. It does no harm in mpv: every caller
+  asks for 4,096 bytes or more but `mp.utils.read_file` of a script, and
+  that allows a partial read, which does keep to the limit. The port does
+  the same.
+* `open_cb` leaves `priv->cancel` as `talloc` gave it, which is not
+  zeroed, where the stream has no cancel object. Nothing reads it. The
+  theorem claims nothing of those 8 bytes.
+
+**`stream_read_file2` is no assumption any more.** The net round took it
+as the hypothesis `h_read` of four theorems. Its theorem stands there
+now, and the four are proved again with what it takes and what it says:
+`AllOpen`, `AllFill`, `AllSize`, the bounds above, and new blocks of the
+world's. `Contract.readFile` is gone. `read_file_check.rs` still compares
+the function with the port's.
+
+**Theorems of earlier rounds whose statement changed.** "Assumes more"
+and "says less" are the two ways a theorem gets weaker.
+
+| Theorem | Assumes now | Says now |
+| --- | --- | --- |
+| `load_cookies_from`, `cookies_lavf` | not `h_read` any more. In its place: `AllOpen`, `AllFill`, `AllSize`, `RingOption`, that `global_log`, `mp_null_log` and `talloc_free` return (`h_free`, `h_global_log`, `h_null_log`), that a name reads back as itself (`h_names_kept`), that `global->log` is not NULL, and a file name shorter than 1 MiB | less, by one point: a new live block may be the world's own (`GrownOr`). It was under the caller's context |
+| `mp_setup_av_network_options`, `open_f` of `stream_lavf.c` | the same, and that the path the world gives for a user's file is shorter than 1 MiB (`h_path`) | less, by the same point (`DictPutOr`, `KinOr`). `open_f` says more of a stream that opened: what hangs under it, and the backend its `close` and `write_buffer` are of (`Housed` in `OpenLeft`). It also takes that the stream's path is shorter than 1 MiB and that `global->log` is not NULL (`Newborn`) |
+| `write_buffer` of `stream_lavf.c` | less: not the context apart from the stream (`h_c_off`), and not a `priv` that is a context. That `write_buffer` is this function gives it (`WriteFits`) | the context's bytes that change are the stream's own now. What the program holds is as before |
+| `seek`, `get_size` of `stream_lavf.c` | the whole stream (`Tree`), where they took the struct, its `priv` and its ring (`Rel_stream`, `Backend_stream_lavf`, `Own_stream`) | more: all the stream owns and nothing else changes, in the form that `AllSeek` and `AllSize` ask for. They said that no byte outside the struct changes, which is false of the context at a seek |
+| `stream_get_size`, and the `get_size` of `stream_slice.c` and `stream_aes_ctr.c` | where the innermost stream is `stream_lavf.c`'s: that its context's 208 bytes are apart from the stream and from what its members point to (`Chain_stream_get_size`) | less there: those 208 bytes may change too. They said that no byte outside the streams changes. Libavformat 60.16 changed none in the calls the checker made; its interface does not promise it |
+| `fill_buffer` of `stream_lavf.c`, and each function over `Tree` | `Tree` asks more: the allocations of a stream hang under it (`Clan`), `write_buffer` is of the backend its `priv` is, and the `priv` of a libavformat stream is a live block of the world's own that nothing hangs under (`CtxAt`) | the same more of the stream they leave. For a libavformat stream the context is among the blocks that may change |
+| `control` | less: not the context apart from the stream (`h_c_out`), and not a `fill_buffer` of `stream_lavf.c` (`h_fill`) | the same, with the context among the stream's own blocks |
+| `parse_url` | the same | more: no new block has a destructor, the key is no block of the model's, and the new path is shorter than 1 MiB |
+| `stream_read_complete` | less: `AsksRoom` is asked for only where the limit does not give it, and `LeftOver` only for a partial read | more: the text is no longer than `max_size` where that is 999 or more (`ShortOf`) |
+| `free_stream` | that the world's `talloc_free` returns wherever the port calls it (`h_free`, now with `Equiv.frees`). It was asked for the stream itself only: the port now calls it for the wrapped streams too | the same |
+| the `s_close` of `stream_slice.c`, `stream_aes_ctr.c` and `stream_concat.c` | the same `h_free`, which is new for them | the same |
+
+The three contracts of `avio_read_partial`, `avio_seek` and `avio_size` ask
+less of FFmpeg than before (below). `getenvWorld` asks more of `getenv`:
+that the string lies in memory of the C library's, in no allocation of
+the program. Only `stream_env.c`'s `open2` takes it.
+
+The checkers of the contracts and hypotheses that changed ran again on the
+merged tree, their planted bugs too: `avio_context_check.c`,
+`read_prefix_check.c`, `config_check.c`, `stream_tree_check.c`,
+`stream_free_check.rs`, `read_file_check.rs`, `lavf_state_check.c`,
+`getenv_check.c`, `strtoll_check.c`, `aes_check.rs`,
+`file_host_check.c`, `open_host_check.c`, `open_state_check.c`.
+
+**The `AVIOContext` is one of the stream's own blocks.** `avio_open2`
+leaves the context in the model's memory (`Host.avioOpen2`), and
+libavformat keeps its state there. The contracts for `avio_read_partial`,
+`avio_seek` and `avio_size` said that a call leaves it as it was. That was
+false of every stream that `stream_lavf.c` opened: with libavformat 60.16,
+a read changes up to 9 bytes of it and a seek up to 12. So a theorem that
+took these contracts and one for `open_f` together was about no real run.
+
+* The contracts now let the context's 208 bytes change, as `avio_write`'s
+  did. `avio_read_partial` asks for a buffer in another block.
+* `Leaf` (`StreamEquiv/Tree.lean`) lists the context among the stream's own
+  blocks: live, of the world's, with no parent and nothing under it
+  (`CtxAt`). A call on the stream may change its own blocks, so no
+  statement about reads, seeks or the ring had to change its form. What
+  the program holds beside the stream, and the texts and static objects of
+  `K`, stay as they were, byte for byte.
+* `write_buffer`, `seek`, `get_size`, `control` and `stream_control` no
+  longer assume that the context is outside the stream. `write_buffer`,
+  `seek` and `get_size` of `stream_lavf.c` are stated in the form that
+  `AllWrite`, `AllSeek` and `AllSize` ask for.
+* The four `All` contracts are about streams whose `priv` is of the backend
+  the function belongs to. For `fill_buffer`, `seek` and `get_size`
+  `Leaf` says so. For `write_buffer` nothing did: the new `WriteFits` does.
+
+`contract-check/avio_context_check.c` runs 237 calls on a file, a cached
+file and a `data:` URL, and finds no byte changed but the context's and
+those read. With the old claim, 71 of them fail. That only a stream of
+`stream_file.c` or `stream_lavf.c` has a `write_buffer`, and that the
+context is none of the talloc allocations of the stream, is T3 of
+`stream-check/stream_tree_check.c` (19,204 checks, 0 differ; planted:
+671). That checker's F3, S1 and S2 did not see the context change: it
+tracks what the program allocates, and libavformat's memory is not.
+
+**Contracts that cannot all hold of mpv at once.** Each theorem with more
+than one contract was read with this question: can they all be true of the
+same mpv, with one naming of its objects and one memory?
+
+* `Host.avioClose` with `Host.avioOpen2`: no. The real `avio_close` frees
+  the context, and the contract leaves its block live and as it was. The
+  theorems that take both are those that open a stream and free it. In them
+  a use of the context after its close would not be undefined, and
+  `Freed` counts the context as still there. No statement says that the
+  block is dead, so none claims it. To close this, `free_stream`'s theorem
+  (`Wraps`) needs the context as one more root that it frees.
+* All contracts with one `names`: yes, if the numbers of the world's
+  objects are apart. `names` relates contexts, cancel objects and globals
+  alike, so a world that gave a context and a global one number would make
+  `avioSize` speak of `avio_size` called on a global. rmpv's world numbers
+  them apart.
+* Any contract with itself: a contract holds for every state of the world
+  (the frozen world of `Equiv/Host.lean`), so two calls with the same
+  arguments and the same memory answer the same. `stream_file.c`'s loop
+  that reads again at the end of a growing file, and two reads of one
+  context into one buffer, are covered only where they do. The context is
+  part of the memory now, so two reads that move it may answer differently.
+* `Host.avFree` with `Host.avFreeText`: yes. One is about pointers outside
+  the memory, the other about live blocks of the C library's.
+* A client's callbacks (`readFn`, `seekFn`, `sizeFn`, `closeFn`) with
+  `OpensRo`: yes. A client's open function leaves nothing live in the
+  model's memory but the `info` it fills, so the `cookie` it hands out is
+  a pointer outside the model, as a file descriptor is a number. What the
+  callbacks do to the client's own memory is no write of the model's.
+
+**The contracts of mpv's own functions through pointers.**
+
+* `AllOpen` (`StreamEquiv/Backends.lean`): each `open` and `open2` does
+  with a new stream what the port's does. It has the form of the opens'
+  own theorems, for any memory, any set of blocks that are only read, and
+  a stream of any depth, so an induction over the depth can close it. A
+  stream wraps streams, so the opens of slice, AES and concatenation call
+  `stream_create_with_args` again, and take it by the same form.
+  **That induction is not written**, so the 14 theorems that take
+  `AllOpen` say nothing by themselves of a stream whose backend's `open`
+  does not do this. Five backends' opens (`null`, `mpv`,
+  `avdevice`, `mf`, `edl`) have theorems from an older template that
+  relates less than `OpenLeft`, and would have to be stated again first.
+* `AllStill` (`StreamEquiv/ConcatSize.lean`): each `get_size` changes no
+  block that was in use. `stream_concat.c`'s `open2` asks each stream it was
+  given for its size while it holds the list. For a stream that holds an
+  `AVIOContext` this says more than the contract of `avio_size`: the
+  checker saw `avio_size` change no byte of the context, but
+  libavformat's interface does not promise it.
+* `closeFns` (`StreamEquiv/CloseFuel.lean`) is no hypothesis: a stream's
+  `close` functions are the emitted ones, tied by their fuel. What is
+  taken is that more fuel changes no run of them (`h_close`), which no run
+  can check.
+
+**Why the cancel objects are not linked.** `mp_cancel_new` and its like
+are mpv's own (`misc/thread_tools.c`). They work with mutexes, condition
+variables and a pipe, which the C model does not have, and the port asks
+its world for them. So they are contracts, and so is
+`mp_streamcb_lookup`, which reads the client API's table under a lock.
+`mp_null_log` is linked now: the emitter takes one object of a file given
+beside (`--with FILE:NAME`).
+
+**The new hypotheses and contracts, and their checks.** Each checker is in
+`docs/research/`, ran on mpv's compiled code or the real library, also at
+the edges of the arguments (0, negative, NULL, empty, an unknown size),
+and finds its planted bugs:
+
+| Contract or hypothesis | In plain words | Checker |
+| --- | --- | --- |
+| `Newborn`, `ArgsAt`, `SpecialAt`, `SpecialOk`, `AllStill` | the stream an `open` gets is one just made; the arguments are the port's, none written; `special_arg` is what the backend takes; `get_size` writes nothing | `contract-check/open_state_check.c`: 73 checks, 0 differ. Planted: 4 |
+| `AllOpen` | above | none in C alone: it compares C with Rust. rmpv's difftest (`crates/stream-difftest`, `tests/difftest/open.rs`, `aes.rs`, `small.rs`) opens right and wrong URLs of every backend but `stream_lavf.c`'s on both. `OpenLeft`'s claims on the shape of the memory are checked by `stream-check/stream_tree_check.c` for the streams that opened, not for those that failed |
+| `configMade`, `referencesMade`, `logMade` | the option group or the log is one new allocation under the parent given. The log's own parent is not NULL (mpv asserts it) | `contract-check/config_check.c`: 62 checks, 0 differ. Planted: 6 |
+| `RingOption` | `stream-buffer-size` is from 4 KiB to 16 MiB | the same: what the option's table takes, and the default |
+| `streamCbLookup`, `OpensRo`, `cancelNewChild`, `cancelChildParent`, `cancelChildCb` | a client's protocol is found where it was registered; its open function gets a zeroed `info`; the cancel functions return and write nothing of the caller's | `contract-check/open_host_check.c`: 28 checks, 0 differ. Planted: 2 |
+| `openPath`, `errnoReturns`, `strerrorBuf`, `fcntlGetfd`, `fcntlGetfl`, `fcntlSetfl`, `cancelNew`, `cancelSetParent`, `strstr` | what `stream_file.c` asks of the system | `contract-check/file_host_check.c`: 55,344 checks, 0 differ. Planted: 8,115 |
+| `strtol` | glibc's, beside `strtoll` | `contract-check/strtoll_check.c`: 3,271,294 cases in each locale, 0 differ. Planted: 84, and 503,276 |
+| `aesAlloc`, `aesInit` | the net round's; here also with negative key lengths | `contract-check/aes_check.rs`: 9 refused lengths, 0 differ |
+| `h_free`, `h_global_log`, `h_null_log` | the world's `talloc_free`, `global_log` and `mp_null_log` return | `contract-check/stream_free_check.rs` for the first: 112 checks, 0 differ. Planted: 80. The others hand back a member and a constant in rmpv |
+| `EnvFits` | a string of the environment is shorter than 1 MiB | none: a limit |
+
+*No run can check these*, so the theorems rest on them as written:
+
+* `h_names_kept`, `h_null`, `h_keyed`, `h_ciphers`: how the statement names
+  the objects of the world. A pointer to one reads back as itself, none is
+  named by NULL, and one that names a cipher with a key names the object.
+* `h_close`, and the fuel clause of `AllOpen` and `AllStill`: more fuel
+  changes no run. It is a fact about the emitted C.
+* `HeldBy`: a stream's texts, log and options hang under the stream. ta
+  hands out no list of children. `stream.c`'s calls name the stream as the
+  parent.
+* `AsksRoom`: the run asks for less than 64 MiB at a time.
+
+**`young`, a premise of the cancel functions.** `mp_cancel_set_parent` and
+`mp_cancel_set_cb` crash for a NULL object, and a triggered object that is
+put under itself never returns. So their contracts are for an object that
+`mp_cancel_new` just returned (`young`), which is what mpv hands them. The
+contracts of earlier rounds for `mp_msg`, `mp_log_new` (`logNew`),
+`mp_msg_set_max_level`, `mp_cancel_get_fd` and `mp_cancel_wait` do not say
+that the log or the object is not NULL. mpv crashes or stops there, so
+they are false for NULL, and should get such a premise too. No theorem
+uses them for NULL.
+
+**The library.**
+
+| Module | Content |
+| --- | --- |
+| `Equiv/HeapBorn.lean` | a struct that a function makes itself, its children, and `talloc_free` of it where it fails |
+| `Equiv/MadeHost.lean`, `OpenHost.lean`, `FileHost.lean` | the contracts above |
+| `Equiv/StaticWalk.lean` | the literals of a function by one walk over the static objects: a tenth of the memory for a function with 20 messages |
+| `StreamEquiv/Opening.lean`, `Backends.lean`, `Infos.lean` | the new stream, the arguments, what an open leaves, and the table of backends |
+| `StreamEquiv/Create*.lean` | the steps of `stream_create_instance` and `stream_create_with_args` |
+| `StreamEquiv/CallArgs.lean`, `LocalArgs.lean`, `CloseFuel.lean`, `FreeMade.lean`, `ReadMade.lean` | a caller that makes a stream with arguments of its own, frees it, or reads it |
+| `StreamEquiv/Wrapped.lean`, `SlicePort.lean`, `Aes*.lean`, `Concat*.lean`, `Range*.lean` | the opens that wrap streams |
+
+## Status after the net round: 127 of 127 proved in `misc/`, 133 of 137 in `stream/`
+
+Three things that this section leaves open are closed by the opens round
+("Status now"): the hypothesis `h_read`, why `write_buffer` does not give
+`AllWrite`, and the two older contracts that do not fit the new ones.
 
 This round, net (`equiv-net`, from c816b37, merged with main at the
 last round, 2d81c71), took 14 functions of `stream/`: the ICY tags and the
@@ -10368,7 +10686,7 @@ of the port, so the contract takes its two fields as arguments
 on every string of one and two bytes, 27 words (prefixes, signs, the
 limits of `long long` and one past them) and 60000 random strings of
 digits, letters, signs and prefixes, each with 13 bases (some invalid):
-1635647 cases, none differs in the value, the end pointer or the bytes
+1635647 cases (3,271,294 with `strtol`, since the opens round), none differs in the value, the end pointer or the bytes
 around it, in the C locale and in `C.UTF-8`. A planted change (no `0b`
 prefix, as before C23) differs on 42, and a planted libc that stores
 `p` at `e` for a base it does not take differs on 503276, in each
@@ -11004,10 +11322,11 @@ memory: the log is the world's, as for `mp_msg`.
 with the four options set, one with the defaults), checks each member at
 the offsets the contracts name, the copy's talloc parent (`ta_parent` and
 NULL), that a canary under the same parent is unchanged after all five
-calls, and that the block of `meta_cp` ends when the copy does (net
-round): 18 checks, none differs. Two planted offsets (byte 9 for
-`load_unsafe_playlists`, 73 for `access_references`) and the free of
-another copy differ on 4.
+calls, that the block of `meta_cp` ends when the copy does (net
+round), and what the option's table takes and which blocks are new (opens
+round): 62 checks, none differs. Planted offsets (byte 9 for
+`load_unsafe_playlists`, 73 for `access_references`), the free of another
+copy and a wrong parent differ on 6.
 
 The choices behind them:
 
