@@ -557,7 +557,7 @@ impl Form<'_> {
             let (head, most) = (self.head(), self.most());
             let _ = write!(
                 out,
-                " (h_alloc : v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt {most} + 2 → \
+                " (h_alloc : v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ Achates.SInt.toInt {most} + 2 → \
                  AsksRoom (fun fuel => {head}) m)"
             );
         }
