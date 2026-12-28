@@ -28,7 +28,7 @@ So the induction is by the number of opens inside one another, and is about runs
 behaviour in the place of running out of fuel (`ending`): `Equal` holds of undefined behaviour, so `AllOpen` holds of that as it
 stands, and the theorem of each open gives `opAt (n + 1)`.
 
-`op_closed` is what the closed theorems are proved from: a function whose run ends at some fuel (`Ends`) does what the port's does,
+`op_closed` is what the closed theorems are proved from: a function whose run ends at some fuel (`RunEnds`) does what the port's does,
 with mpv's own functions behind every pointer, and what is left are contracts of libc, FFmpeg and mpv's functions outside `misc/` and
 `stream/` (`OpHost`).
 -/
@@ -42,7 +42,7 @@ namespace Equiv
 open Achates
 
 /-- The C run ends, whatever its outcome: some fuel is enough for it. -/
-def Ends {α : Type} (c : Nat → M α) (m : Mem) : Prop := ∃ n, (c n).run m ≠ .error .outOfFuel
+def RunEnds {α : Type} (c : Nat → M α) (m : Mem) : Prop := ∃ n, (c n).run m ≠ .error .outOfFuel
 
 /-- `x`, undefined where it runs out of fuel. -/
 def ending {α : Type} (x : M α) : M α := fun m =>
@@ -108,7 +108,7 @@ theorem AsksRoom.of_runs {B : Prop} {c c' : Nat → M α} (h : B → AsksRoom c 
   · exact h hb j n (h2.symm.trans h1)
 
 /-- A run that ends at some fuel, and that agrees wherever it ends. -/
-theorem EndsAs.equal {c : Nat → M α} (h : ∀ n, EndsAs R (c n) m r) (hm : FuelMono c) (he : Ends c m) : Equal R c m r := by
+theorem EndsAs.equal {c : Nat → M α} (h : ∀ n, EndsAs R (c n) m r) (hm : FuelMono c) (he : RunEnds c m) : Equal R c m r := by
   obtain ⟨n, hn⟩ := he
   exact ⟨n, fun f hf => (h f).resolve_left (by rw [hm.run_eq hf hn]; exact hn)⟩
 
@@ -156,10 +156,10 @@ structure OpHost {H : Type} (wd : World) (inst : host.Host H) (dicts : Ptr → D
   doubles : Doubles inst
   lines : ∀ (h h' : H) (g : global.MpvGlobal) (o : network.MpNetworkOpts), inst.get_network_opts h g = .ok (o, h') →
     (NetPort.refLine o.referrer).length + NetPort.linesLen o.http_header_fields.val + 1 < Mem.allocLimit
-  path : ∀ (h h' : H) (g : global.MpvGlobal) (s : Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+  path : ∀ (h h' : H) (g : global.MpvGlobal) (s : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
     inst.mp_get_user_path h g s = .ok (v, h') → v.val.length + 8 < allocBound
   live : Equiv.Host.AvioAnswers inst Live
-  texts : ∀ (h h' : H) (pb : avio.AvioContext) (n : Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
+  texts : ∀ (h h' : H) (pb : avio.AvioContext) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),
     inst.av_opt_get h pb n = .ok (some v, h') → NulFree v.val ∧ v.val.length < allocBound
   c_mp_cancel_new_mp_cancel_new_child : Equiv.Host.cancelNewChild young wd.names Stream.Ext.mp_cancel_new.call inst.mp_cancel_new_child
   c_mp_cancel_set_cb : Equiv.Host.cancelChildCb young wd.cbs wd.names Stream.Ext.mp_cancel_set_cb.call inst.mp_cancel_new_child
@@ -273,6 +273,8 @@ theorem ArgsBack.of_eq {a a' : stream_h.StreamOpenArgs} (h : a' = a) : ArgsBack 
 
 /-! ## Each open, over opens that agree where they end -/
 
+attribute [local instance] fileWrite lavfWrite
+
 set_option maxHeartbeats 1000000 in
 theorem null_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {x : OpFns} (ho : AllOpen Stream.Statics.init wd inst (endOpens x) (endOpens2 x)) (K : Nat → Prop) :
     OpenSpec1 Stream.Statics.init wd K (fun n => (opOver n (io n) (closesAt n) (endOp x)).opens .NullOpenS) (fun h v => backend.call_open inst h .NullOpenS v) := by
@@ -327,7 +329,7 @@ theorem lavf_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {x 
   intro m h b c ip gp v hn
   beta_reduce
   rw [backend.call_open]
-  exact stream_lavf_open_f H inst h dicts ents wd.names wd.cbs wd.keys hc.names_kept hc.global_log hc.null_log hc.free hc.ring (endOpens x) (endOpens2 x) ho ioFill (fun K d => (io_all hc.io K d).fill) ioSize (fun K d => (io_all hc.io K d).size.size inst) K m b c ip gp v hn hc.no_opts hc.doubles (fun h h' => hc.lines h h' _) (fun h h' => hc.path h h' _) Live hc.live hc.texts hc.c_av_free hc.c_close hc.c_avio_close hc.c_mp_get_lavf_demuxers hc.c_mp_get_lavf_protocols hc.c_av_dict_free hc.c_av_dict_get hc.c_av_dict_set hc.c_av_opt_get hc.c_avio_open2 hc.io.mp_cancel_test hc.c_mp_get_config_group_get_stream_opts hc.c_mp_get_config_group_get_access_references hc.c_mp_get_config_group_get_network_opts hc.c_mp_get_config_group_get_stream_lavf_avopts hc.c_mp_get_user_path hc.c_mp_log_new hc.io.mp_msg hc.c_mp_msg_set_max_level hc.c_snprintf hc.c_strncasecmp hc.c_ta_asprintf hc.c_ta_talloc_asprintf_append hc.c_ta_talloc_asprintf_append_buffer hc.c_close_fn
+  exact stream_lavf_open_f H inst h dicts ents wd.names wd.cbs wd.keys hc.names_kept hc.global_log hc.null_log hc.free hc.ring (endOpens x) (endOpens2 x) ho ioFill (fun K d => (io_all _ hc.io K d).fill) ioSize (fun K d => (io_all _ hc.io K d).size.size inst) K m b c ip gp v hn hc.no_opts hc.doubles (fun h h' => hc.lines h h' _) (fun h h' => hc.path h h' _) Live hc.live hc.texts hc.c_av_free hc.c_close hc.c_avio_close hc.c_mp_get_lavf_demuxers hc.c_mp_get_lavf_protocols hc.c_av_dict_free hc.c_av_dict_get hc.c_av_dict_set hc.c_av_opt_get hc.c_avio_open2 hc.io.mp_cancel_test hc.c_mp_get_config_group_get_stream_opts hc.c_mp_get_config_group_get_access_references hc.c_mp_get_config_group_get_network_opts hc.c_mp_get_config_group_get_stream_lavf_avopts hc.c_mp_get_user_path hc.c_mp_log_new hc.io.mp_msg hc.c_mp_msg_set_max_level hc.c_snprintf hc.c_strncasecmp hc.c_ta_asprintf hc.c_ta_talloc_asprintf_append hc.c_ta_talloc_asprintf_append_buffer hc.c_close_fn
 
 set_option maxHeartbeats 1000000 in
 theorem memory_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {x : OpFns} (ho : AllOpen Stream.Statics.init wd inst (endOpens x) (endOpens2 x)) (K : Nat → Prop) :
@@ -343,7 +345,7 @@ theorem concat_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {
   intro G m h b c ip gp v ap a hn ha hs
   beta_reduce
   rw [backend.call_open2]
-  exact stream_concat_open2 H inst h wd.names wd.cbs wd.keys ioSize (fun K d => (io_all hc.io K d).size.still inst) K m b c ip gp v hn ap a G ha (hs.2.1 rfl) hc.io.mp_msg
+  exact stream_concat_open2 H inst h wd.names wd.cbs wd.keys ioSize (fun K d => (io_all _ hc.io K d).size.still inst) K m b c ip gp v hn ap a G ha (hs.2.1 rfl) hc.io.mp_msg
 
 set_option maxHeartbeats 1000000 in
 theorem slice_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {x : OpFns} (ho : AllOpen Stream.Statics.init wd inst (endOpens x) (endOpens2 x)) (K : Nat → Prop) :
@@ -351,7 +353,7 @@ theorem slice_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {x
   intro G m h b c ip gp v ap a hn ha hs
   beta_reduce
   rw [backend.call_open2]
-  exact (stream_slice_open2 H inst h wd.names wd.cbs wd.keys hc.names_kept hc.global_log hc.null_log hc.free hc.ring (endOpens x) (endOpens2 x) ho ioFill (fun K d => (io_all hc.io K d).fill) ioSize (fun K d => (io_all hc.io K d).size.size inst) ioSeek (fun K d => (io_all hc.io K d).seek) K m b c ip gp v hn ap a G ha (hs.2.2 (.inl rfl)) hc.c_av_free.1 hc.c_close hc.c_avio_close hc.c_mp_get_lavf_demuxers hc.c_mp_get_lavf_protocols hc.c_m_option_parse hc.io.mp_cancel_test hc.c_mp_get_config_group_get_stream_opts hc.c_mp_get_config_group_get_access_references hc.c_mp_log_new hc.io.mp_msg hc.c_mp_msg_set_max_level hc.c_strncasecmp hc.c_close_fn).weaken fun _ _ _ hy => ⟨hy.1, .of_eq hy.2.1, hy.2.2⟩
+  exact (stream_slice_open2 H inst h wd.names wd.cbs wd.keys hc.names_kept hc.global_log hc.null_log hc.free hc.ring (endOpens x) (endOpens2 x) ho ioFill (fun K d => (io_all _ hc.io K d).fill) ioSize (fun K d => (io_all _ hc.io K d).size.size inst) ioSeek (fun K d => (io_all _ hc.io K d).seek) K m b c ip gp v hn ap a G ha (hs.2.2 (.inl rfl)) hc.c_av_free.1 hc.c_close hc.c_avio_close hc.c_mp_get_lavf_demuxers hc.c_mp_get_lavf_protocols hc.c_m_option_parse hc.io.mp_cancel_test hc.c_mp_get_config_group_get_stream_opts hc.c_mp_get_config_group_get_access_references hc.c_mp_log_new hc.io.mp_msg hc.c_mp_msg_set_max_level hc.c_strncasecmp hc.c_close_fn).weaken fun _ _ _ hy => ⟨hy.1, .of_eq hy.2.1, hy.2.2⟩
 
 set_option maxHeartbeats 1000000 in
 theorem file_opens (hc : OpHost wd inst dicts ents young blank ciphers Live) {x : OpFns} (ho : AllOpen Stream.Statics.init wd inst (endOpens x) (endOpens2 x)) (K : Nat → Prop) :
@@ -434,7 +436,7 @@ theorem op_closed {α β : Type} (hc : OpHost wd inst dicts ents young blank cip
     (h : ∀ c1 c2, AllOpen Stream.Statics.init wd inst c1 c2 →
       RunsAs (fun n => F (io n) (closesAt n) ⟨fun f => c1 f n, fun f => c2 f n⟩ n) (fun n => F (io n) (closesAt n) (opAt n) n) m →
       Equal R (fun n => F (io n) (closesAt n) ⟨fun f => c1 f n, fun f => c2 f n⟩ n) m r)
-    (he : Ends (fun n => F (io n) (closesAt n) (opAt n) n) m) : Equal R (fun n => F (io n) (closesAt n) (opAt n) n) m r := by
+    (he : RunEnds (fun n => F (io n) (closesAt n) (opAt n) n) m) : Equal R (fun n => F (io n) (closesAt n) (opAt n) n) m r := by
   refine EndsAs.equal (fun n => ?_) (fun n => hF n _ _ _ _ _ _ (io_le n) (closesAt_le n) (opAt_le n)) he
   by_cases hn : (F (io n) (closesAt n) (opAt n) n).run m = .error .outOfFuel
   · exact .inl hn

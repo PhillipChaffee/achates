@@ -228,10 +228,11 @@ Next, the opens (`AllOpen`), by fuel and not by depth, because one setting of mp
 - `Newborn` (`Opening.lean`) now says what `stream_lavf_open_f` asks: `info`, `no_nul`, `url_room`, `path_room` (8 bytes of room).
   `NewSt.newborn` gives them, and the theorems of `create`, `made`, `cookies` and `net` ask for the 8 bytes. All theorems over
   `Newborn` have to be proved again (`keep`); `stream_create_instance` and `stream_create_with_args` are.
-- `StreamEquiv/Op.lean`: `op n` and `op_le`, proved. `StreamEquiv/OpAll.lean`: `OpHost` (the contracts), `op_ends` (the
-  induction) and `op_closed` (the lemma the closed theorems of functions that open streams come from), written, not yet built.
+- `StreamEquiv/Op.lean`: `op n` and `op_le`. `StreamEquiv/OpAll.lean`: `OpHost` (the contracts), `op_ends` (the induction) and
+  `op_closed` (the lemma the closed theorems of functions that open streams come from). All proved.
 - The generator writes the closed theorems (`src/equiv/closed.rs`): `Proved/<name>_closed.lean`, from the open theorem. One alone:
-  `--only <name>_closed --prove --keep`, once the open one is on disk. Not yet tried on Lean.
+  `--only <name>_closed --prove --keep`, once the open one is on disk. The reads' ones are proved; it says why where an open
+  theorem gives none (`OpHost` has no such contract).
 - The world in which all contracts hold (item 7) is a draft: `StreamEquiv/World.lean`, not yet on the branch.
 
 The closed theorems. Two forms, told apart by the binders of the open statement and not by names:
@@ -244,6 +245,44 @@ The closed theorems. Two forms, told apart by the binders of the open statement 
 
 Then: the generator writes the closed theorems (`Closed/`), each from its open one, `io_all` and the opens; one world in which all
 hypotheses hold; checkers for the hypotheses without one; the final searches, report and gates.
+
+## A plan to lift the frozen world (not started)
+
+What is wrong: a contract of `Equiv/Host.lean` holds for every state `h`, so a C callee answers by its arguments alone, whatever
+happened before. `read` of 131,072 bytes from descriptor 3 gives the same count and the same bytes each time. A theorem of a
+function that reads in a loop says nothing of a run in which that call is answered in another way, as in a file of 1,000,003 bytes
+(8 reads, 1 repeated with other bytes), at the end of any file whose last two reads ask for the same length, or when a cancel comes
+in the middle. `docs/research/contract-check/repeat_calls.py` lists the 47 of 151 theorems whose C function can do so.
+
+**Where the C side's state lives: a counter in `Mem`**, `calls : Nat`, beside `vaCalls`, which is a counter of the same kind. The
+C callee is a function of its arguments and `Mem`, so with the number of the call in `Mem` it can answer each call in its own way.
+That gives every run, since a run makes its calls one after another. A block of the world's is worse: every frame (`Unchanged`,
+`UnchangedIn`, `Moved` and some ten more) says that each old block is as it was, so each contract and frame would need an exception
+for one block. The frames speak of `blocks` only, so a field is out of their way.
+
+**The contracts.** A theorem takes `sees : Nat -> H -> Prop`, any relation. A contract becomes: if `sees m.calls h`, then what it
+says now, and `sees m'.calls h'`. By kind:
+
+- those that answer from the world (`read`, `poll`, `avio_*`, the cancel object, `open`, a client's callbacks, some 30): changed so;
+- those that answer nothing (`mp_msg`, `close`, the setters): they keep their text. One line for all: the state that they leave is
+  seen where the state before was;
+- those without a state (strings, dictionaries, `printf`): untouched. The AES contracts have a problem of their own (one key for
+  one object) and need the key in the memory, as the 208 bytes of an `AVIOContext` are.
+
+**What carries the relation by itself.** The emitted functions that call nothing outside (most of `misc/`) keep the counter. That
+is one lemma for each, of the shape and by the tactic of `FuelMono` (`fuel_mono`, `tree_fuel`), and one rule puts it beside
+`Equal`, so their theorems keep their statements and proofs. In the step logic, a step in memory writes `{ m with blocks := .. }`
+and keeps the counter by `rfl`. The rules that call a contract (`Sim` bind of an `Equal`) get `sees` with the rest of the
+postcondition. What does not come by itself: the invariants of the loops around such calls, the relations that hide the memory
+behind a frame (`Held`, `After`, `Created`), which need the counter as one more index, and scripts that name conjuncts by place.
+
+**What has to be proved again.** The 90 theorems with a state (81 of `stream/`, 9 of `misc/`), each with one more hypothesis and
+one more conclusion; `IoAll.lean` and `OpAll.lean` (`AllFill` to `AllOpen` have a state too); and every module once, since `Mem`
+changes. The induction itself does not change. Item 7's world becomes one with a real history, which also makes it a better test.
+
+**Size, honestly.** A round as large as the close round. The contracts and `FuelMono`'s twin are a small part of it, and `Held` with the ring's loops is the large one. Do it on the smallest case first: `fill_buffer` of
+`stream_file.c` alone (it loops around `read`), then `stream_read_partial`, then the rest. If `Held` cannot take the counter
+without new proofs of its 35 lemmas, stop there and say so.
 
 ## Run it
 

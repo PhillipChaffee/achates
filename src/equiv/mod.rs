@@ -371,9 +371,17 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         .as_ref()
         .map_or_else(Vec::new, |c| c.close(&goals));
     if !opts.only.is_empty() {
-        for g in closed.into_iter().filter_map(|c| c.goal.ok()) {
-            goals.push(g);
-            reach.push(closed::reach());
+        for c in closed {
+            match c.goal {
+                Ok(g) => {
+                    goals.push(g);
+                    reach.push(closed::reach());
+                }
+                Err(why) if opts.only.contains(&closed::name(&c.open)) => {
+                    anyhow::bail!("--only {}: {why}", closed::name(&c.open));
+                }
+                Err(_) => {}
+            }
         }
         return search_only(opts, project, &goals, &reach, &tiers);
     }

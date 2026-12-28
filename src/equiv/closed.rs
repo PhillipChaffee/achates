@@ -14,7 +14,7 @@
 //! * no family of `open`s: mpv's functions are `ioFill`, `ioSeek`, `ioSize`
 //!   and `ioWrite`, and the contracts are those of `IoHost`;
 //! * with one: mpv's opens are `mpvOpens` and `mpvOpens2`, the contracts are
-//!   those of `OpHost`, and the theorem takes that the C run ends (`Ends`),
+//!   those of `OpHost`, and the theorem takes that the C run ends (`RunEnds`),
 //!   since with some options mpv's `open` does not.
 
 use std::collections::BTreeSet;
@@ -35,6 +35,11 @@ const SUFFIX: &str = "_closed";
 /// The hypotheses a closed theorem takes in place of the families'.
 const HOST: &str = "h_host";
 const ENDS: &str = "h_ends";
+
+/// The name of the closed theorem of `open`.
+pub(super) fn name(open: &str) -> String {
+    format!("{open}{SUFFIX}")
+}
 
 /// Whether `theorem` is the name of a closed theorem.
 pub(super) fn is_closed(theorem: &str) -> bool {
@@ -300,9 +305,9 @@ impl<'a> Closer<'a> {
         binders.extend(late);
         let run = own(st.run);
         if form == Form::Op {
-            binders.push(format!("({ENDS} : Ends {run} {})", st.mem));
+            binders.push(format!("({ENDS} : RunEnds {run} {})", st.mem));
         }
-        let name = format!("{}{SUFFIX}", open.name);
+        let name = name(&open.name);
         let text = format!(
             "theorem {name} {} :\n    {} := by\n  TACTIC\n",
             binders.join(" "),
@@ -335,7 +340,7 @@ impl<'a> Closer<'a> {
             transport: None,
             imports,
             prelude: None,
-            aux: Some("attribute [local instance] fileWrite lavfWrite".to_owned()),
+            aux: Some(format!("{}attribute [local instance] fileWrite lavfWrite", crate::equiv::owned::OPEN)),
         })
     }
 
@@ -446,7 +451,7 @@ fn family_proof(t: &str, form: Form) -> Option<Option<String>> {
         Form::Op => format!("{HOST}.io"),
     };
     let (k, d) = (words.get(3)?, words.get(4)?);
-    let proof = format!("(io_all {host} {k} {d}).{field}");
+    let proof = format!("(io_all _ {host} {k} {d}).{field}");
     Some(Some(if all {
         format!("(fun K d => {proof})")
     } else {
@@ -639,7 +644,7 @@ mod tests {
             g.script.as_deref(),
             Some(
                 "exact f inst m wd K d (by host_fact h_host.read) ioFill \
-                 ((io_all h_host K d).fill) h_alloc"
+                 ((io_all _ h_host K d).fill) h_alloc"
             )
         );
     }
@@ -660,7 +665,7 @@ mod tests {
         let g = c.goal.expect("a closed theorem");
         assert!(g.text.contains(
             "[Adjacency] [Stream.Ext.av_free] (h_host : OpHost ⟨names, cbs, keys⟩ inst dicts ents young blank ciphers Live) \
-             (h_ends : Ends (fun fuel => @g ⟨mpvOpens .NullOpenS fuel⟩ ⟨mpvCloses .CbClose fuel⟩ fuel) m) :\n"
+             (h_ends : RunEnds (fun fuel => @g ⟨mpvOpens .NullOpenS fuel⟩ ⟨mpvCloses .CbClose fuel⟩ fuel) m) :\n"
         ));
         let script = g.script.unwrap_or_default();
         assert!(script.contains("(fun xIo xCl xOp => (fun fuel => @g ⟨xOp.opens .NullOpenS⟩ ⟨xCl .CbClose⟩ fuel))"));

@@ -316,6 +316,7 @@ macro "host_fact " e:term : tactic =>
     | (intros; apply $e <;> assumption)
     | (intros; exact Nat.lt_of_le_of_lt (Nat.le_add_right _ 8) (by apply $e <;> assumption)))
 
+omit hc in
 /-- mpv's own functions do what the port's do, however deep the stream wraps
 others. -/
 theorem io_all (hc : IoHost wd inst) (K : Nat → Prop) : ∀ d, IoAll wd K d inst
