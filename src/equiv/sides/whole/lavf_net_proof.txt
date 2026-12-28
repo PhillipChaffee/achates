@@ -170,19 +170,19 @@ sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1
         rw [e] at hJ1
         rw [b4]
         exact hJ1
-    sim_meet fun f M r => ∃ (h2 : H) (v : Equiv.NetPort.Text), r = Equiv.NetPort.filed inst v_global v_log s_@P1@ o d (v, h2) ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M ∧ Equiv.Cookies.FileAt M f v.slice ∧ v.slice.val.length < Equiv.allocBound
+    sim_meet fun f M r => ∃ (h2 : H) (v : Equiv.NetPort.Text), r = Equiv.NetPort.filed inst v_global v_log s_@P1@ o d (v, h2) ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M ∧ Equiv.Cookies.FileAt M f v.slice ∧ v.slice.val.length + 8 < Equiv.allocBound
     · intro J1 hJ1
       rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, bs, os, hqs, hbs, hs, hz⟩
       · rw [e]
         refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
         rw [Equiv.NetPort.s1_none hce e]
-        exact hJ1 _ _ _ ⟨_, _, rfl, hN, .inr ⟨rfl, Equiv.NetPort.new_val⟩, by show (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).val.length < Equiv.allocBound; rw [Equiv.NetPort.new_val]; decide⟩
+        exact hJ1 _ _ _ ⟨_, _, rfl, hN, .inr ⟨rfl, Equiv.NetPort.new_val⟩, by show (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).val.length + 8 < Equiv.allocBound; rw [Equiv.NetPort.new_val]; decide⟩
       · rw [e]
         dsimp only
         by_cases e2 : Equiv.Loop.cat s.val 0 = 0#u8
         · refine Equiv.Sim.ite (fun hc => absurd e2 (bne_iff_ne.mp hc)) (fun _ => ?_)
           rw [Equiv.NetPort.s1_empty hce e e2]
-          refine hJ1 _ _ _ ⟨_, _, rfl, hN, .inl ?_, by show (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).val.length < Equiv.allocBound; rw [Equiv.NetPort.new_val]; decide⟩
+          refine hJ1 _ _ _ ⟨_, _, rfl, hN, .inl ?_, by show (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).val.length + 8 < Equiv.allocBound; rw [Equiv.NetPort.new_val]; decide⟩
           have h0 : s.val = [] := Equiv.NetPort.empty_of_cat hz e2
           have h3 : (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).slice = s.slice :=
             Aeneas.Std.Slice.ext _ _ (Equiv.NetPort.new_val.trans h0.symm)

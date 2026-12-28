@@ -49,10 +49,10 @@ swap
 · rcases List.mem_cons.mp hi with rfl | hi
   · exact .inl (List.mem_singleton.mpr rfl)
   · exact .inr (List.mem_singleton.mp hi ▸ hq0)
-have hw : w.val.length < allocBound := by
-  have := range_path inst hx (v := sliceV v) h_new.url_len h_new.path_len
+have hw : w.val.length + 8 < allocBound := by
+  have := range_path inst hx (v := sliceV v) (n := allocBound - 8) (Nat.lt_sub_of_add_lt h_new.url_room) (Nat.lt_sub_of_add_lt h_new.path_room)
   rw [hv] at this
-  exact this
+  exact Nat.add_lt_of_lt_sub this
 clear hx
 subst hr hv
 have hK0 : ∀ i, K i → i < m.blocks.size := h_new.kept.1

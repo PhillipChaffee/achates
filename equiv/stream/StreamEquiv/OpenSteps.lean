@@ -50,6 +50,30 @@ theorem Newborn.ready (h : Newborn init wd K m b c ip gp v) : StaticsReady init 
   let ⟨_, m0, h0, h1, _⟩ := h.kept
   ⟨m0, h0, h1⟩
 
+theorem fieldIs_lt {α : Type} [CVal α] {m : Mem} {b : Nat} {o : Int} {x : α} (h : FieldIs m (.obj b 0) o α x) :
+    b < m.blocks.size := by
+  obtain ⟨i, o', he, hok⟩ := fieldIs_block h
+  cases he
+  exact addOk_lt hok
+
+/-- The stream's `info`: an object that the call does not write, whose `stream_origin` is the port's. -/
+theorem Newborn.info_at (h : Newborn Stream.Statics.init wd K m b c ip gp v) :
+    ∃ i si, ip = .obj i 0 ∧ K i ∧ backend.stream_info v.info = .ok si ∧ FieldIs m ip (44 : Nat) I32 (imI32 si.stream_origin) := by
+  obtain ⟨-, m0, h0, -, h2⟩ := h.kept
+  obtain ⟨i, hi⟩ := infoPtr_obj v.info
+  obtain ⟨si, h3, h4⟩ := info_is h.ready v.info
+  obtain ⟨_, -, h5⟩ := info_is ⟨m0, h0, Nat.le_refl _, fun i hi => Array.getElem?_eq_getElem hi⟩ v.info
+  refine ⟨i, si, h.info.trans hi, h2 i ?_, h3, by rw [h.info]; exact h4.origin⟩
+  have h6 := h5.origin
+  rw [hi] at h6
+  exact fieldIs_lt h6
+
+theorem Newborn.url_len (h : Newborn init wd K m b c ip gp v) : v.url.val.length < allocBound :=
+  Nat.lt_of_le_of_lt (Nat.le_add_right _ 8) h.url_room
+
+theorem Newborn.path_len (h : Newborn init wd K m b c ip gp v) : v.path.val.length < allocBound :=
+  Nat.lt_of_le_of_lt (Nat.le_add_right _ 8) h.path_room
+
 /-- The stream's URL at the call. -/
 theorem Newborn.url0 (h : Newborn init wd K m b c ip gp v) :
     IsCStr m c.url (Aeneas.Std.alloc.vec.Vec.deref v.url) := by

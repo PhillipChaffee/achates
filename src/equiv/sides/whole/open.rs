@@ -13,7 +13,7 @@ const TEXTS: (&str, &str) = ("Equiv.SimTexts", "Equiv/SimTexts.lean");
 /// What every open takes.
 pub(super) const STREAM: &str = "the stream is the block `stream_create_instance` made (`Newborn`): its \
                       strings, flags and handles are the port's stream's, it has no backend and \
-                      no ring yet, and its URL is shorter than 1 MiB";
+                      no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend";
 pub(super) const ARGS: &str = "the arguments are a `struct stream_open_args` in another block, whose \
                     members are the port's (`ArgsAt`), `global` with a log that is not NULL";
 const NO_LIST: &str = "`special_arg` is not the list of `stream_concat.c`: only its own open is \

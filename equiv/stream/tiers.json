@@ -1494,28 +1494,28 @@
       "axioms": "'Equiv.StreamGen.stream_create' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_create_instance": {
-      "key": "dc3a0e82de4500da7763205f55d96695ec75bbc894783324f580643bb51f6798",
+      "key": "e95f632be29c70b9186bf05671159634983c6960a86d8d484e82ddbd3a1edd1f",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 330292,
-          "seconds": 40.8,
+          "heartbeats": 331409,
+          "seconds": 49.9,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_create_instance' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_create_with_args": {
-      "key": "8cb6acecbd982e6b995f080d027e32c977d37eb4fc7c0387ac4975771c44d822",
+      "key": "3a922203233ac49a7a5e19bcc556c8552057c2502247d71ff00d11871d043a4a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 284875,
-          "seconds": 44.1,
+          "heartbeats": 285086,
+          "seconds": 42.1,
           "result": "proved"
         }
       ],

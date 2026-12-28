@@ -148,7 +148,8 @@ theorem NewSt.newborn {lp cq : Ptr} {a : stream_h.StreamOpenArgs} {si : backend.
     (hg : GlobalArg wd K m gp a.global) (hcq : Host.Named wd.names cq a.cancel.ptr)
     (h0 : FlagsAre y0 [false, false, false, false, false, false, false, refs])
     (h1 : FlagsAre y1 [a.flags &&& 128#i32 != 0#i32, a.sinfo.isNone])
-    (h_ask : 2 ^ 12 ≤ ask.val ∧ ask.val ≤ 2 ^ 24) (hu : u.val.length < allocBound) (hpl : pv.val.length < allocBound) :
+    (h_ask : 2 ^ 12 ≤ ask.val ∧ ask.val ≤ 2 ^ 24) (hu : u.val.length + 8 < allocBound) (hpl : pv.val.length + 8 < allocBound)
+    (hip : ip = infoPtr si) (huz : ∀ x ∈ u.val, x ≠ 0#u8) :
     Newborn init wd (withTexts K ub pb) M b c ip gp v := by
   obtain ⟨⟨k1, k2, k3⟩, k4, k5, k6⟩ := h.texts
   have hb : m.blocks.size ≤ b := by simpa using h.world.root.1
@@ -156,7 +157,7 @@ theorem NewSt.newborn {lp cq : Ptr} {a : stream_h.StreamOpenArgs} {si : backend.
   have r2 : Region M (.obj pb 0) (pv.val ++ [⟨0⟩]) := by obtain ⟨x, hx, hs⟩ := k6; exact hs.region hx
   subst hc hv
   refine ⟨h.kept_texts hK, h.world.parents, h.world.ent (j := 0) rfl, ?_, ?_, ?_, hu, hpl,
-    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, hip, huz⟩
   · rintro (h | h | h)
     · have := hK.1 _ h; omega
     · exact k2 h.symm

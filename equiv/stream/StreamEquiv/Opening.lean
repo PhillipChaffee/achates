@@ -1,4 +1,5 @@
 import StreamEquiv.TreeBorn
+import StreamEquiv.Infos
 
 /-!
 # The open of a backend
@@ -28,7 +29,9 @@ def Unopened (v : stream_h.Stream) : Prop :=
 
 /-- The block `b` is the `struct stream` `c` that `stream_create_instance`
 hands to an `open`: an allocation of its own, whose members are the port's
-`v`, with no backend and no ring yet. -/
+`v`, with no backend and no ring yet. Its `info` is the static object of its
+backend. Its URL is a C string's text, and leaves 8 bytes for a scheme in
+front of it (`stream_lavf.c` writes `https://` for `davs://`). -/
 structure Newborn (init : M Unit) (wd : World) (K : Nat → Prop) (m : Mem) (b : Nat) (c : CStream)
     (ip gp : Ptr) (v : stream_h.Stream) : Prop where
   kept : KeptIn init K m
@@ -37,11 +40,13 @@ structure Newborn (init : M Unit) (wd : World) (K : Nat → Prop) (m : Mem) (b :
   apart : ¬ K b
   fits : StreamFits wd.names K m b c v
   global : GlobalArg wd K m gp v.global
-  url_len : v.url.val.length < allocBound
-  path_len : v.path.val.length < allocBound
+  url_room : v.url.val.length + 8 < allocBound
+  path_room : v.path.val.length + 8 < allocBound
   plain : Unopened v
   no_priv : c.priv = .null
   no_ring : c.buffer = .null
+  info : ip = infoPtr v.info
+  no_nul : ∀ x ∈ v.url.val, x ≠ 0#u8
 
 /-- `{list, num}` at the start of the block `i`, the `struct` that
 `stream_concat_open` passes: the array of the streams `ss`, whose own blocks

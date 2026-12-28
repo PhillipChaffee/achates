@@ -304,12 +304,6 @@ theorem _root_.Equiv.St.raw_store {W : Mem → Prop} {k j n al : Nat} {fr : List
 
 /-! ## The size of the file -/
 
-theorem fieldIs_lt {α : Type} [CVal α] {m : Mem} {b : Nat} {o : Int} {x : α} (h : FieldIs m (.obj b 0) o α x) :
-    b < m.blocks.size := by
-  obtain ⟨i, o', he, hok⟩ := fieldIs_block h
-  cases he
-  exact addOk_lt hok
-
 set_option maxRecDepth 8192 in
 /-- C's test of the file type bits, and the port's. -/
 theorem mode_test (md : Aeneas.Std.U32) {k : I32} {k' : Aeneas.Std.U32} (hk : SInt.toU 32 k = ⟨k'.bv⟩) :

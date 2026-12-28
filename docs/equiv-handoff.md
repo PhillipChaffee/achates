@@ -223,9 +223,22 @@ Next, the opens (`AllOpen`), by fuel and not by depth, because one setting of mp
 - The closed theorems of functions that open streams then take "the C run ends": some fuel at which it is not `outOfFuel`.
   What that leaves out: cookies on and a cookies file whose URL leads to `stream_lavf.c`, wrapped (`slice://`, `aes-ctr://`) or not.
   mpv's `open_f` then reads the cookies file by `open_f`, without end (9,800 nested calls, then a stack overflow).
-  To do: a checker for it under `docs/research`, from the coordinator's test, with a cap on the depth.
-- `stream_lavf_open_f` asks more than `Newborn` says: the static `stream_info` of the stream, a URL without NUL, and 8 bytes of
-  room after the URL. `Newborn` has to say it, and `NewSt.newborn` (`CreateTail.lean`) to give it.
+  `docs/research/contract-check/cookies_loop_check.c` shows it with a cap on the depth (a local file, a network URL, a wrapped
+  one, cookies off).
+- `Newborn` (`Opening.lean`) now says what `stream_lavf_open_f` asks: `info`, `no_nul`, `url_room`, `path_room` (8 bytes of room).
+  `NewSt.newborn` gives them, and the theorems of `create`, `made`, `cookies` and `net` ask for the 8 bytes. All theorems over
+  `Newborn` have to be proved again (`keep`); `stream_create_instance` and `stream_create_with_args` are.
+- `StreamEquiv/Op.lean`: `op n` and `op_le`, proved. `StreamEquiv/OpAll.lean`: `OpHost` (the contracts), `op_ends` (the
+  induction) and `op_closed` (the lemma the closed theorems of functions that open streams come from), written, not yet built. It
+  needs the new modules of `stream_lavf_open_f`, `stream_slice_open2` and `stream_aes_ctr_open2`.
+
+The closed theorems, as planned. Two forms, told apart by the binders of the open statement and not by names:
+
+- Reads (the families `FillFns`, `SeekFns`, `SizeFns`, `WriteFns` for one `wd K d`): in place of the families and contracts one
+  hypothesis `h_host : IoHost wd inst`; the emitted functions are `ioFill`, `ioSeek`, `ioSize`, `ioWrite`; proved by the open
+  theorem and `io_all`.
+- Opens (the families `OpenFns`, `Open2Fns`, `CloseFns` as well): `h_host : OpHost ..` and "the C run ends"; `mpvOpens`,
+  `mpvOpens2`, `mpvCloses`; proved by `op_closed`.
 
 Then: the generator writes the closed theorems (`Closed/`), each from its open one, `io_all` and the opens; one world in which all
 hypotheses hold; checkers for the hypotheses without one; the final searches, report and gates.

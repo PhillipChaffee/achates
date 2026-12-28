@@ -1,6 +1,8 @@
 refine Equiv.Sim.equal ?_
 sim_unfold
-obtain ⟨i0, si, rfl, hKi, h_si, h_origin⟩ := h_info
+have h_url : Equiv.NulFree v_s.url.val := h_new.no_nul
+have h_url_small : v_s.url.val.length + 8 < Equiv.allocBound := h_new.url_room
+obtain ⟨i0, si, rfl, hKi, h_si, h_origin⟩ := h_new.info_at
 sim_begin_as h_new.begin
 rw [Equiv.LavfOpen.open_port inst h v_s si h_si]
 have h_all : ∀ M, Equiv.StaticsReady @CR@.Statics.init M →

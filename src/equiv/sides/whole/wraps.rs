@@ -30,7 +30,7 @@ pub(super) const SLICE: Whole = Whole {
     preconditions: &[
         "`stream` is a stream that `stream_create_instance` just made, with no `priv` and no buffer, and what hangs under it is its own (`Newborn`)",
         "`args` holds what the port's arguments hold, with no `sinfo` and a NULL `special_arg`: a `slice://` stream is opened by its URL alone",
-        "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+        "the URL has no NUL and with 8 bytes more is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
         "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -69,7 +69,7 @@ pub(super) const AES_CTR: Whole = Whole {
     preconditions: &[
         "`stream` is a stream that `stream_create_instance` just made, with no `priv` and no buffer, and what hangs under it is its own (`Newborn`)",
         "`args` holds what the port's arguments hold, with no `sinfo` and a NULL `special_arg`: a `aes-ctr://` stream is opened by its URL alone",
-        "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+        "the URL has no NUL and with 8 bytes more is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
         "the world's `global_log`, `mp_null_log` and `talloc_free` return",
