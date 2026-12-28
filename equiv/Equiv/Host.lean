@@ -281,16 +281,16 @@ def read {H : Type} (f : I32 → Ptr → U64 → M I64)
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
 /-- `write (fd, buf, len)` against the world's: from a memory where `buf`
-holds the bytes of the port's buffer `s` and `len` is at least 0 and at
-most their number, the C callee returns what the world's returns (the C
-`ssize_t` as the `int` the C side keeps) and writes no byte of the model's
-memory. -/
+holds the first `len` bytes of the port's buffer `s` and `len` is at least 0
+and at most their number, the C callee returns what the world's returns (the
+C `ssize_t` as the `int` the C side keeps), which is -1 or a count of at most
+`len`, and writes no byte of the model's memory. -/
 def write {H : Type} (f : I32 → Ptr → U64 → M I64)
     (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
-    Region m buf s.val → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
-    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 (SInt.toS 32 r))
+    Region m buf (s.val.take (SInt.toInt len).toNat) → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 (SInt.toS 32 r) ∧ -1 ≤ SInt.toInt r ∧ SInt.toInt r ≤ SInt.toInt len)
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
 /-- `lseek (fd, off, SEEK_SET)` against the world's `lseek_set`: the same
@@ -320,12 +320,12 @@ bytes, and mpv reads three of its members. -/
 abbrev avioSizeof : Nat := 208
 
 /-- `avio_size (s)` against the world's, for the context both name: the
-same result, and no byte of the model's memory written but the context's
-own. -/
+same result, and no byte of the model's memory written, the context's own
+among them: it asks the protocol, which keeps its state elsewhere. -/
 def avioSize {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I64)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), names c k.id →
-    Equal (fun r m' y => UnchangedIn m m' [(c, avioSizeof)] ∧ y.1 = i64 r) (fun _ => f c) m (g h k)
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c) m (g h k)
 
 /-- `avio_seek (s, off, SEEK_SET)` against the world's, for the context
 both name: the same result, and no byte of the model's memory written but

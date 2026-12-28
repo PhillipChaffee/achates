@@ -211,28 +211,41 @@ theorem stream_aes_ctr_s_close.kid_stream_aes_ctr (H : Type) (inst : rmpv_stream
   · exact ⟨_, rfl, fun _ _ h => h⟩
   · exact ⟨_, rfl, fun _ => ⟨_, rfl, fun _ _ h => h⟩⟩
 
-/-- The blocks of a struct's own talloc tree are among those `Equiv.StreamGen.Closes_stream` names. -/
-theorem stream_aes_ctr_s_close.tree (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) {m : Achates.Mem} {b : Nat} {v : rmpv_stream.stream_h.Stream} {own : Nat → Prop}
-    (h : Equiv.StreamGen.Closes_stream names cbs m b v own) : ∀ i, Equiv.InTree m b i → own i := h.2.2.2.2.1
+/-- The blocks of a struct's own talloc tree, and those its closing function
+frees, are among those `Equiv.StreamGen.Closes_stream` names. -/
+theorem stream_aes_ctr_s_close.tree (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) {m : Achates.Mem} {b : Nat} {v : rmpv_stream.stream_h.Stream} {own : Nat → Prop} {xs : List Nat}
+    (h : Equiv.StreamGen.Closes_stream names cbs m b v own xs) : ∀ r ∈ b :: xs, ∀ i, Equiv.InTree m r i → own i := by
+  obtain ⟨-, -, -, -, htin, hpriv, hctx, hb_CbClose, hb_FileClose, hb_LavfCloseF, hends⟩ := h
+  intro r hr i hi
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact htin i hi
+  · obtain rfl := (hctx r hr).alone hi
+    by_cases hc_LavfCloseF : v.close = .LavfCloseF
+    · obtain ⟨c, rfl, hq, -⟩ := hb_LavfCloseF hc_LavfCloseF
+      obtain rfl := List.mem_singleton.mp hr
+      exact hpriv _ hq _ _ rfl
+    rw [hends hc_LavfCloseF] at hr
+    cases hr
 
 equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- `free_stream` on one struct at one call more, from what the calls on those it keeps
 do (`calls`). -/
 theorem stream_aes_ctr_s_close.member (H : Type) (inst : rmpv_stream.host.Host H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) [Stream.Ext.av_free] (contract_av_free : Equiv.Host.avFree Stream.Ext.av_free.call) [Stream.Ext.«void(*)(void*)»] [Stream.Ext.close] (contract_close : Equiv.Host.close Stream.Ext.close.call inst.close) [Stream.Ext.avio_close] (contract_avio_close : Equiv.Host.avioClose names Stream.Ext.avio_close.call inst.avio_close) [Stream.Ext.«void(*)(struct_stream*)»] (contract_close_fn : Equiv.Host.closeFn cbs Stream.Ext.«void(*)(void*)».call inst.close_fn)
-    (m M : Achates.Mem) (fuel b : Nat) (v : rmpv_stream.stream_h.Stream) (own : Nat → Prop)
+    (m M : Achates.Mem) (fuel b : Nat) (v : rmpv_stream.stream_h.Stream) (own : Nat → Prop) (xs : List Nat)
     (ks : List (Achates.Ptr × rmpv_stream.stream_h.Stream)) (rss : Nat → List Nat)
-    (hn : Equiv.StreamGen.Closes_stream names cbs m b v own) (hkids : Equiv.StreamGen.Kept_stream m own (.obj b 0) v ks)
+    (hn : Equiv.StreamGen.Closes_stream names cbs m b v own xs) (hkids : Equiv.StreamGen.Kept_stream m own (.obj b 0) v ks)
     (hK : Equiv.KeepsIn m M own) (hlen : ks.length < fuel)
     (calls : Equiv.KidCalls m M own ks rss (stream_aes_ctr_s_close.at fuel)
       fun h v => rmpv_stream.stream.free_stream inst h (some v))
     (hd : ∀ i, Equiv.InTree M b i → ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r i)
     (h : H) :
-    Equiv.Agree (fun _ m' _ => Equiv.Freed M m' (b :: Equiv.rootsTo rss ks.length))
+    Equiv.Agree (fun _ m' _ => Equiv.Freed M m' (b :: (xs ++ Equiv.rootsTo rss ks.length)))
       ((stream_aes_ctr_s_close.at (fuel + 1) (.obj b 0)).run M) (rmpv_stream.stream.free_stream inst h (some v)) := by
   rw [stream_aes_ctr_s_close.port_free]
   refine Equiv.agree_freed ?_ fun y _ => h_free y.1 y.2
-  obtain ⟨hrel, hown, hap, htree, htin, hpriv, hb_CbClose, hb_FileClose, hb_LavfCloseF⟩ := hn
+  have hins := stream_aes_ctr_s_close.tree names cbs hn
+  obtain ⟨hrel, hown, hap, htree, htin, hpriv, hctx, hb_CbClose, hb_FileClose, hb_LavfCloseF, hends⟩ := hn
   obtain ⟨call, run, hat, hrun, hcode_CbClose, hcode_ConcatClose, hcode_SliceClose, hcode_FileClose, hcode_AesCtrClose, hcode_LavfCloseF⟩ := stream_aes_ctr_s_close.code fuel
   have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
   have hrel' : Equiv.StreamGen.Rel_stream M (.obj b 0) v := by
@@ -240,22 +253,26 @@ theorem stream_aes_ctr_s_close.member (H : Type) (inst : rmpv_stream.host.Host H
   have hown' : Equiv.StreamGen.Own_stream M (.obj b 0) v := by
     own_keeps Equiv.StreamGen.Own_stream hK hown
   have htree' := Equiv.taTree_keeps hK htin htree
+  have hx : ∀ x ∈ xs, Equiv.CtxAt M x := fun x h' => by
+    exact (hctx x h').keeps hK (hins x (List.mem_cons_of_mem _ h') x .root)
   have hlt := Equiv.taTree_lt htree'
   have hroot : ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r b := hd b .root
   have hnull : ∀ M', (stream_aes_ctr_s_close.at fuel .null).run M' = .ok ((), M') := fun _ => rfl
   have hmem : Equiv.FieldIs M (.obj b 0) 48 Achates.Ptr (Equiv.StreamGen.fn_backend_CloseFn v.close) := by
     rel_get Equiv.StreamGen.Rel_stream hrel'
   rw [hat]
-  refine Equiv.freeStruct_agree hmem htree' hd
+  refine Equiv.freeStruct_agree hmem htree' (Equiv.apart_contexts htree' hx hd)
     (fun M' i hx => by rw [hrun]; exact Equiv.run_freeField contract_av_free hx) ?_
   cases hc : v.close with
   | Null =>
     have hk0 : ks = [] := by simpa only [Equiv.StreamGen.Kept_stream, hc] using hkids
-    subst hk0
+    have hx0 : xs = [] := hends (by rw [hc]; exact nofun)
+    subst hk0 hx0
     exact .inl ⟨rfl, rfl, stream_aes_ctr_s_close.port_Null H inst h v hc⟩
   | CbClose =>
     have hk0 : ks = [] := by simpa only [Equiv.StreamGen.Kept_stream, hc] using hkids
-    subst hk0
+    have hx0 : xs = [] := hends (by rw [hc]; exact nofun)
+    subst hk0 hx0
     refine .inr ⟨by simp [Equiv.StreamGen.fn_backend_CloseFn], ?_⟩
     rw [hcode_CbClose, stream_aes_ctr_s_close.port_CbClose H inst h v hc]
     have hb : Equiv.StreamGen.Backend_stream_cb cbs M (.obj b 0) v := by
@@ -269,6 +286,8 @@ theorem stream_aes_ctr_s_close.member (H : Type) (inst : rmpv_stream.host.Host H
     obtain ⟨q, w, hw, hq, hk⟩ : ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Concat w ∧
       Equiv.FieldIs m (.obj b 0) 80 Achates.Ptr q ∧ Equiv.ArrayKids m own q 0 8 w.streams.val ks := by
       simpa only [Equiv.StreamGen.Kept_stream, hc] using hkids
+    have hx0 : xs = [] := hends (by rw [hc]; exact nofun)
+    subst hx0
     refine .inr ⟨by simp [Equiv.StreamGen.fn_backend_CloseFn], ?_⟩
     obtain ⟨g, hg, hz⟩ := stream_aes_ctr_s_close.taken_stream_concat H inst h v w hw
     rw [hcode_ConcatClose, stream_aes_ctr_s_close.port_ConcatClose H inst h v hc, hg]
@@ -278,13 +297,16 @@ theorem stream_aes_ctr_s_close.member (H : Type) (inst : rmpv_stream.host.Host H
     obtain ⟨q, w, hw, hq, hk⟩ : ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Slicing w ∧
       Equiv.FieldIs m (.obj b 0) 80 Achates.Ptr q ∧ Equiv.OneKid m q 16 w.inner ks := by
       simpa only [Equiv.StreamGen.Kept_stream, hc] using hkids
+    have hx0 : xs = [] := hends (by rw [hc]; exact nofun)
+    subst hx0
     refine .inr ⟨by simp [Equiv.StreamGen.fn_backend_CloseFn], ?_⟩
     rw [hcode_SliceClose, stream_aes_ctr_s_close.port_SliceClose H inst h v hc]
     exact Equiv.agree_mono (Equiv.closeAt_agree hK hp hq (hpriv q hq) hk calls hnull
       (stream_aes_ctr_s_close.kid_stream_slice H inst h v w hw)) fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt hroot
   | FileClose =>
     have hk0 : ks = [] := by simpa only [Equiv.StreamGen.Kept_stream, hc] using hkids
-    subst hk0
+    have hx0 : xs = [] := hends (by rw [hc]; exact nofun)
+    subst hk0 hx0
     refine .inr ⟨by simp [Equiv.StreamGen.fn_backend_CloseFn], ?_⟩
     rw [hcode_FileClose, stream_aes_ctr_s_close.port_FileClose H inst h v hc]
     have hb : Equiv.StreamGen.Backend_stream_file M (.obj b 0) v := by
@@ -298,6 +320,8 @@ theorem stream_aes_ctr_s_close.member (H : Type) (inst : rmpv_stream.host.Host H
     obtain ⟨q, w, hw, hq, hk⟩ : ∃ q w, v.priv_ = rmpv_stream.backend.Priv.AesCtr w ∧
       Equiv.FieldIs m (.obj b 0) 80 Achates.Ptr q ∧ Equiv.OneKid m q 0 w.inner ks := by
       simpa only [Equiv.StreamGen.Kept_stream, hc] using hkids
+    have hx0 : xs = [] := hends (by rw [hc]; exact nofun)
+    subst hx0
     refine .inr ⟨by simp [Equiv.StreamGen.fn_backend_CloseFn], ?_⟩
     rw [hcode_AesCtrClose, stream_aes_ctr_s_close.port_AesCtrClose H inst h v hc]
     exact Equiv.agree_mono (Equiv.closeFirst_agree hK hp hq (hpriv q hq) hk calls hnull
@@ -307,13 +331,15 @@ theorem stream_aes_ctr_s_close.member (H : Type) (inst : rmpv_stream.host.Host H
     subst hk0
     refine .inr ⟨by simp [Equiv.StreamGen.fn_backend_CloseFn], ?_⟩
     rw [hcode_LavfCloseF, stream_aes_ctr_s_close.port_LavfCloseF H inst h v hc]
+    obtain ⟨c, rfl, hq, hb⟩ := hb_LavfCloseF hc
+    have hq' := Equiv.fieldIs_keeps hK hp hq
     have hb : Equiv.StreamGen.Backend_stream_lavf names M (.obj b 0) v := by
-      obtain ⟨q, w, hw, hq, hr⟩ := hb_LavfCloseF hc
-      refine ⟨q, w, hw, Equiv.fieldIs_keeps hK hp hq, ?_⟩
-      exact hr
+      obtain ⟨q, w, hw, hq, hr⟩ := hb
+      exact ⟨q, w, hw, Equiv.fieldIs_keeps hK hp hq, hr⟩
     exact Equiv.agree_mono (Equiv.agree_of_equal_const (Equiv.equal_at_fuel (fun _ _ => rfl)
-      (close_f H inst h names M (.obj b 0) v hrel' hb hown' contract_avio_close) (fuel + 1)))
-      fun _ _ _ hy => Equiv.closed_of_unchangedIn hy.1 hlt
+      (close_f H inst h names M (.obj b 0) v hb c hq' (hx c (by simp)) contract_avio_close) (fuel + 1)))
+      fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt fun r hr =>
+        Equiv.apart_contexts htree' hx hd b .root r (List.mem_append_left _ hr)
 
 /-- `free_stream` on a struct and each one it keeps, and those they keep, at any fuel
 above their number: by induction over them. -/
@@ -333,7 +359,7 @@ For every function the selection does not define, called through a pointer of: `
 Assumed, each a hypothesis `contract_..`:
 * `av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate
 * `close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared
-* `avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory
+* `avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory
 * the call through a pointer of C type `void(*)(void*)` (a client's callback, `contract_close_fn`, `Equiv.Host.closeFn`) called with the `close_fn` and the cookie of a client's registration (`cbs`), returns where the world's `close_fn` returns for that registration, and writes no byte of the model's memory -/
 theorem stream_aes_ctr_s_close (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (rs : List Nat) (h_s : Equiv.StreamGen.Chain_free_stream names cbs m s (some v_s) rs) (h_s_close : v_s.close = .AesCtrClose) (h_free : rmpv_stream.stream_aes_ctr.s_close inst h v_s = rmpv_stream.stream_aes_ctr.s_close (Equiv.frees inst) h v_s) [Stream.Ext.av_free] (contract_av_free : Equiv.Host.avFree Stream.Ext.av_free.call) [Stream.Ext.«void(*)(void*)»] [Stream.Ext.close] (contract_close : Equiv.Host.close Stream.Ext.close.call inst.close) [Stream.Ext.avio_close] (contract_avio_close : Equiv.Host.avioClose names Stream.Ext.avio_close.call inst.avio_close) [Stream.Ext.«void(*)(struct_stream*)»] (contract_close_fn : Equiv.Host.closeFn cbs Stream.Ext.«void(*)(void*)».call inst.close_fn) :
     Equiv.Equal (fun r m' y => Equiv.Freed m m' rs.tail ∧ Equiv.StreamGen.Rel_stream m' s y.2)
@@ -341,9 +367,10 @@ theorem stream_aes_ctr_s_close (H : Type) (inst : rmpv_stream.host.Host H) (h : 
       (rmpv_stream.stream_aes_ctr.s_close inst h v_s) := by
   rw [h_free]
   obtain ⟨us, hw⟩ := h_s
-  obtain ⟨b, own, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer
+  obtain ⟨b, own, xs, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer
     (stream_aes_ctr_s_close.tree names cbs) (fun h => stream_aes_ctr_s_close.all H (Equiv.frees inst) names cbs (Equiv.frees_ok inst) contract_av_free contract_close contract_avio_close contract_close_fn h) hw
-  obtain ⟨hrel, hown, hap, htree, htin, hpriv, -⟩ := hn
+  obtain ⟨hrel, hown, hap, htree, htin, hpriv, -, hb_CbClose, hb_FileClose, hb_LavfCloseF, hends⟩ := hn
+  obtain rfl : xs = [] := hends (by rw [h_s_close]; exact nofun)
   have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
   obtain ⟨q, w, hw, hq, hk⟩ : ∃ q w, v_s.priv_ = rmpv_stream.backend.Priv.AesCtr w ∧
         Equiv.FieldIs m (.obj b 0) 80 Achates.Ptr q ∧ Equiv.OneKid m q 0 w.inner ks := by

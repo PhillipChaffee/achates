@@ -230,9 +230,10 @@ pub(crate) const HOST: &[HostCall] = &[
             def: "Equiv.Host.write",
             method: "write",
             args: "",
-            words: "for a `len` from 0 to the length of the port's buffer, returns what the \
-                    world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the \
-                    same bytes, and writes no byte of the model's memory",
+            words: "for a `len` from 0 to the length of the port's buffer, whose first `len` bytes \
+                    are at the pointer, returns what the world's `write` returns (the C `ssize_t` \
+                    as the `int` the C side keeps), which is -1 or at most `len`, and writes no \
+                    byte of the model's memory",
         }],
         named: false,
     },
@@ -274,8 +275,8 @@ pub(crate) const HOST: &[HostCall] = &[
             method: "avio_size",
             args: "",
             words: "returns what the world's `avio_size` returns for the context the pointer and \
-                    the port's handle name (`names`), and writes no byte of the model's memory \
-                    but the context's own 208",
+                    the port's handle name (`names`), and writes no byte of the model's memory, \
+                    the context's own among them",
         }],
         named: true,
     },

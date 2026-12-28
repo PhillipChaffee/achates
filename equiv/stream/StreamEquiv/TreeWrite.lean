@@ -7,9 +7,10 @@ import Stream
 /-!
 # The calls of `stream_lavf.c` on its `AVIOContext`
 
-`write_buffer`, `seek` and `get_size` against the port's, in the form of
-`Writes`, `Seeks` and `Sizes` (`StreamEquiv/TreeSeek.lean`): what each asks
-of the stream and of the bytes, and what it leaves. libavformat keeps its
+`write_buffer` and `seek` against the port's, in the form of `Writes` and
+`Seeks` (`StreamEquiv/TreeSeek.lean`): what each asks of the stream and of
+the bytes, and what it leaves (`get_size`, which writes nothing, is in
+`StreamEquiv/TreeStill.lean`). libavformat keeps its
 state in the context, so each call changes its bytes: a block of the
 stream's own (`CtxAt`).
 -/
@@ -76,26 +77,5 @@ theorem lavf_seeks [Stream.Ext.avio_seek] (hc : Host.avioSeek wd.names Stream.Ex
   obtain ⟨g1, -, g2⟩ := hT m1 _ hU
   refine Sim.ite_same (show _ from by rw [decide_eq_true_iff]; exact Iff.rfl) (fun _ _ => Sim.leaf ⟨_, rfl, rfl, _, g1, g2⟩)
     fun _ _ => Sim.leaf ⟨_, rfl, rfl, _, g1, g2⟩
-
-/-- `get_size` of `stream_lavf.c`. -/
-theorem lavf_sizes [Stream.Ext.avio_size] (hc : Host.avioSize wd.names Stream.Ext.avio_size.call inst.avio_size)
-    (m : Mem) (h : H) (s : Ptr) (v : stream_h.Stream) (N : List Nat) (hk : KeptIn init K m)
-    (hs : Tree wd K d m s v N) (hv : v.get_size = .LavfGetSize) :
-    Equal (fun r m' y => (y.1 = i64 r ∧ OnlyPriv v y.2.2 ∧ SameBlock m m' s) ∧ After wd K d m s N Nowhere m' y.2.2)
-      (fun fuel => Stream.Stream.Stream_lavf_c.get_size fuel s) m (stream_lavf.get_size inst h v) := by
-  obtain ⟨pb, hp⟩ := hs.lavf (.inr (.inr hv))
-  obtain ⟨b, i, rfl, hb, -, -, hbi, -, ⟨q, h1, h2⟩, hn, hT⟩ := hs.context hk hp
-  unfold Stream.Stream.Stream_lavf_c.get_size stream_lavf.get_size
-  simp only [lavf_back]
-  rw [hp]
-  refine Sim.equal (Sim.step h1 (Sim.step h2 ?_))
-  rw [show (fun _ : Nat => Stream.Ext.avio_size.call (.obj i 0)) = fun _ => Stream.Ext.avio_size.call (.obj i 0) >>= pure
-    from funext fun _ => (bind_pure _).symm]
-  refine Sim.call (hc m h _ pb hn) (FuelMono.of_const fun _ _ => rfl) fun r m1 y _ ⟨hU, hy⟩ => ?_
-  obtain ⟨x, h'⟩ := y
-  dsimp only at hy
-  subst hy
-  obtain ⟨g1, -, g2⟩ := hT m1 _ hU
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, OnlyPriv.refl v, fun _ _ he => by cases he; exact (moved_context hU).same hb (by simp) fun j hj => hbi hj.1⟩, _, g1, g2⟩
 
 end Equiv.StreamGen

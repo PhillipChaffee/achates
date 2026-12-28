@@ -1,7 +1,9 @@
 /* What a read, a seek and the size of a context write (equiv/Equiv/Host.lean,
    `Equiv.Host.avioReadPartial`, `avioSeek` and `avioSize`, the C side's
    part): no byte but the context's own `sizeof(AVIOContext)` and, for a
-   read, the bytes at the buffer that it counts. `avio_open2` leaves the
+   read, the bytes at the buffer that it counts. The size writes no byte of
+   the context either, also where the protocol knows no size and
+   libavformat seeks to the end and back for it. `avio_open2` leaves the
    context in the model's memory (`Equiv.Host.avioOpen2`), so a contract
    that says it stays as it was is false.
 
@@ -27,7 +29,8 @@
    A run with `-DPLANT` asks for the contracts as they were, that no byte
    of the context changes. That run must fail. One with `-DPLANT_CLOSE`
    asks for the contract of `avio_close` as it was, that the context's block
-   stays; it must fail too.
+   stays; it must fail too. One with `-DPLANT_SIZE` puts a seek to byte 1 in
+   the place of the size, which does write to the context, and must fail.
 
    Build and run:
      cc -std=c11 -O2 -o avio_context_check avio_context_check.c \
@@ -36,17 +39,23 @@
        $(pkg-config --cflags --libs libavformat libavutil) && ! ./avio_context_plant
      cc -std=c11 -O2 -DPLANT_CLOSE -o avio_context_plant2 avio_context_check.c \
        $(pkg-config --cflags --libs libavformat libavutil) && ! ./avio_context_plant2
+     cc -std=c11 -O2 -DPLANT_SIZE -o avio_context_plant3 avio_context_check.c \
+       $(pkg-config --cflags --libs libavformat libavutil) && ! ./avio_context_plant3
    It prints, with libavformat 60.16 on x86-64:
      AVIOContext of 208 bytes
-     read: 57 calls changed the context, by at most 9 bytes
+     read: 57 calls changed the context, by at most 7 bytes
      seek: 14 calls changed the context, by at most 12 bytes
      size: 0 calls changed the context, by at most 0 bytes
      close: 10 contexts closed
-     247 calls, 0 against the contract
-   and with -DPLANT "247 calls, 71 against the contract", with -DPLANT_CLOSE
-   "247 calls, 10 against the contract", and exit status 1. */
+     249 calls, 0 against the contract
+   and with -DPLANT "249 calls, 71 against the contract", with -DPLANT_CLOSE
+   "249 calls, 10 against the contract", with -DPLANT_SIZE "258 calls, 104
+   against the contract", and exit status 1. How many bytes a read or a
+   seek changes differs from run to run, as a pointer is among them. */
 #define _GNU_SOURCE
 #include <libavformat/avio.h>
+#include <libavutil/error.h>
+#include <libavutil/mem.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,8 +107,54 @@ static void after(const AVIOContext *c, int k, long n) {
 #ifdef PLANT
     ok = ok && diff == 0;
 #endif
+    if (k == 2)
+        ok = ok && diff == 0;
     calls++;
     faults += !ok;
+}
+
+static void size(AVIOContext *c) {
+    before(c);
+#ifdef PLANT_SIZE
+    avio_seek(c, 1, SEEK_SET);
+#else
+    avio_size(c);
+#endif
+    after(c, 2, 0);
+}
+
+/* A protocol of the program's own that does not know AVSEEK_SIZE: libavformat
+   asks it for the last byte and seeks back. */
+static int64_t at, back;
+static int own_read(void *o, uint8_t *b, int n) {
+    (void)o;
+    int64_t left = 5000 - at;
+    if (left <= 0)
+        return AVERROR_EOF;
+    if (n > left)
+        n = left;
+    memset(b, 1, n);
+    at += n;
+    return n;
+}
+static int64_t own_seek(void *o, int64_t to, int whence) {
+    (void)o;
+    if (whence == AVSEEK_SIZE)
+        return -1;
+    back++;
+    return at = whence == SEEK_END ? 5000 + to : to;
+}
+static void unsized(void) {
+    AVIOContext *c = avio_alloc_context(av_malloc(4096), 4096, 0, NULL, own_read, NULL, own_seek);
+    if (!c)
+        exit(2);
+    size(c);
+    avio_read_partial(c, room + PAD, 16);
+    size(c);
+    if (avio_size(c) != 5000 || back < 2)
+        exit(2);
+    av_freep(&c->buffer);
+    avio_context_free(&c);
 }
 
 /* Closes the context, whose block must be freed once and nothing written. */
@@ -144,9 +199,7 @@ static void run(const char *url) {
         for (int i = 0; i < 5; i++) {
             before(c);
             after(c, 0, avio_read_partial(c, room + PAD, asks[i]));
-            before(c);
-            avio_size(c);
-            after(c, 2, 0);
+            size(c);
         }
         before(c);
         avio_seek(c, to[round], SEEK_SET);
@@ -183,6 +236,7 @@ int main(void) {
     run(url[0]);
     run(url[1]);
     run("data:text/plain,0123456789");
+    unsized();
     /* written to and not flushed */
     AVIOContext *w = open_or_stop(url[0], AVIO_FLAG_WRITE);
     avio_write(w, heap, 100);

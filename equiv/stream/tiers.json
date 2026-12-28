@@ -1270,14 +1270,14 @@
       "axioms": "'Equiv.StreamGen.stream_aes_ctr_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_s_close": {
-      "key": "0d94344c52a4bf69e95815ee7eb0cea6a1d2369cd7e05bb879e4e95150f0dbad",
+      "key": "5d3981899d34fcc9cd6f2f46d0abf89e815af0432d03f0387719b957823758e1",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 62507,
-          "seconds": 6.7,
+          "heartbeats": 63407,
+          "seconds": 7.6,
           "result": "proved"
         }
       ],
@@ -1438,14 +1438,14 @@
       "axioms": "'Equiv.StreamGen.stream_concat_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_concat_s_close": {
-      "key": "6535843d509c57f998437f08a6d68d793860e3b041f8d6cbb156c03e613603b0",
+      "key": "8c9545d5a9fac6678d945d6d79a6e5c4458e03d18aa1c530f0e197081ea9dbf3",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 62549,
-          "seconds": 6.6,
+          "heartbeats": 63452,
+          "seconds": 7.7,
           "result": "proved"
         }
       ],
@@ -2068,14 +2068,14 @@
       "axioms": "'Equiv.StreamGen.stream_slice_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_s_close": {
-      "key": "3eadbdcdad0c8d843dc9889c7b024eb948cc4697c15f68092d7c4d60430df294",
+      "key": "a45485523796463664db9e4097316c443e8a48f023255f142fa5124c9707abee",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 62508,
-          "seconds": 6.7,
+          "heartbeats": 63409,
+          "seconds": 7.3,
           "result": "proved"
         }
       ],

@@ -1,4 +1,7 @@
 import StreamEquiv.ConcatSize
+import StreamEquiv.TreeInner
+import StreamEquiv.RangeSteps
+import StreamEquiv.TreeFuel
 import StreamEquiv.TreeWrite
 import StreamEquiv.FileSteps
 
@@ -6,8 +9,8 @@ import StreamEquiv.FileSteps
 # A backend's other functions, for a stream that wraps none
 
 `seek`, `get_size` and `write_buffer` of `stream_bstr.c`, `stream_cb.c` and
-`stream_file.c`, and `get_size` of `stream_concat.c`, against the port's, in
-the form of `Seeks`, `Still` and `Writes`. None of them writes a byte of the
+`stream_file.c`, and `get_size` of `stream_concat.c` and `stream_lavf.c`,
+against the port's, in the form of `Seeks`, `Stays` and `Writes`. None of them writes a byte of the
 memory it was called with.
 -/
 
@@ -15,14 +18,6 @@ set_option maxRecDepth 8192
 
 namespace Equiv.StreamGen
 open Achates Equiv rmpv_stream
-
-def Host.writeN {H : Type} (f : I32 → Ptr → U64 → Achates.M I64)
-    (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
-      Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
-  ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
-    Region m buf (s.val.take (SInt.toInt len).toNat) → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
-    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 (SInt.toS 32 r) ∧ -1 ≤ SInt.toInt r ∧ SInt.toInt r ≤ SInt.toInt len)
-      (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
 variable {H : Type} (inst : host.Host H) {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m m' : Mem}
   {N : List Nat} {p : Ptr} {v : stream_h.Stream}
@@ -255,7 +250,7 @@ theorem file_seeks [Stream.Ext.lseek] (hc : Host.lseekSet Stream.Ext.lseek.call 
     rfl
 
 /-- `write_buffer` of `stream_file.c`. -/
-theorem file_writes [Stream.Ext.write] (hc : Host.writeN Stream.Ext.write.call inst.write)
+theorem file_writes [Stream.Ext.write] (hc : Host.write Stream.Ext.write.call inst.write)
     (m : Mem) (h : H) (s : Ptr) (v : stream_h.Stream) (N : List Nat) (buf : Ptr)
     (t : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32) (hk : KeptIn init K m) (hs : Tree wd K d m s v N)
     (hv : v.write_buffer = .FileWriteBuffer)
@@ -281,6 +276,26 @@ theorem file_writes [Stream.Ext.write] (hc : Host.writeN Stream.Ext.write.call i
     simp only [SInt.toS, SInt.ofInt, SInt.toInt, BitVec.toInt_ofInt]
   rw [h5, Int.bmod_eq_of_le (by omega) (by omega)]
   exact hr2
+
+/-- `get_size` of `stream_lavf.c`. -/
+theorem lavf_stays [Stream.Ext.avio_size] (hc : Host.avioSize wd.names Stream.Ext.avio_size.call inst.avio_size)
+    (m : Mem) (h : H) (s : Ptr) (v : stream_h.Stream) (N : List Nat) (hk : KeptIn init K m)
+    (hs : Tree wd K d m s v N) (hv : v.get_size = .LavfGetSize) :
+    Equal (fun r m' y => Stays wd K d m s v N r m' y.1 y.2.2)
+      (fun fuel => Stream.Stream.Stream_lavf_c.get_size fuel s) m (stream_lavf.get_size inst h v) := by
+  obtain ⟨pb, hp⟩ := hs.lavf (.inr (.inr hv))
+  obtain ⟨b, i, rfl, -, -, -, -, -, ⟨q, h1, h2⟩, hn, -⟩ := hs.context hk hp
+  unfold Stream.Stream.Stream_lavf_c.get_size stream_lavf.get_size
+  simp only [lavf_back]
+  rw [hp]
+  refine Sim.equal (Sim.step h1 (Sim.step h2 ?_))
+  rw [show (fun _ : Nat => Stream.Ext.avio_size.call (.obj i 0)) = fun _ => Stream.Ext.avio_size.call (.obj i 0) >>= pure
+    from funext fun _ => (bind_pure _).symm]
+  refine Sim.call (hc m h _ pb hn) (FuelMono.of_const fun _ _ => rfl) fun r m1 y _ ⟨hU, hy⟩ => ?_
+  obtain ⟨x, h'⟩ := y
+  dsimp only at hy
+  subst hy
+  exact Sim.leaf ⟨_, rfl, ⟨rfl, OnlyPriv.refl v⟩, hU, (hs.still hk hU).1⟩
 
 /-- `get_size` of `stream_cb.c`. -/
 theorem cb_stays [Stream.Ext.«long(*)(void*)»] (hc : Host.sizeFn wd.cbs Stream.Ext.«long(*)(void*)».call inst.size_fn)
@@ -351,5 +366,124 @@ theorem cb_seeks [Stream.Ext.«long(*)(void*,long)»] (hc : Host.seekFn wd.cbs S
       dsimp only
       rw [Bool.eq_false_iff.mpr fun h => hr ((i64_nonneg r).mp h)]
       rfl
+
+/-! ## The functions of the streams that wrap another -/
+
+section
+variable {b0 r0 : Nat} {q pp ip : Ptr} {P A B Ni : List Nat} {iv iv' : stream_h.Stream} {put : stream_h.Stream → backend.Priv} {n : Nums}
+
+/-- The wrapper after a call that changed no memory and only what the port
+keeps of the stream it wraps. -/
+theorem Tree.rewrap (hs : Tree wd K (d + 1) m (.obj b0 0) v (b0 :: r0 :: P)) (hk : KeptIn init K m) (hU : Unchanged m m')
+    (hL : Loose init wd K (d + 1) m (b0 :: P) Nowhere b0 (.obj r0 0) pp P v (numsOf v) m)
+    (hI : Inner wd K d m b0 pp P v.fill_buffer v.seek v.get_size v.priv_ ip iv A Ni B put)
+    (hT : Tree wd K d m' ip iv' Ni) : Tree wd K (d + 1) m' (.obj b0 0) (withPriv v (put iv')) (b0 :: r0 :: P) := by
+  have hw := hL.wrap hI (moved_unchanged hU Ni Nowhere) (fun _ _ h => h.elim) hT
+  obtain ⟨⟨h1, h2, h3⟩, -, -⟩ := hs.still hk hU
+  obtain ⟨b, r, pp', P', e1, e2, hA, hR, -⟩ := h1
+  cases e1; cases e2
+  rw [hI.split] at h2 h3 ⊢
+  exact ⟨⟨b0, r0, pp, _, rfl, rfl, hw.struct, hR, hw.back⟩, h2, h3⟩
+
+variable [Stream.Ext.«long(*)(struct_stream*)»]
+
+/-- What each `get_size` does, with the stream's kind left open: what the
+wrapper's `get_size` takes of the stream it wraps. -/
+theorem AllStays.inner {c : SizeFns} (h : AllStays Stream.Statics.init wd K d inst c) (m : Mem) (h1 : H) (s : Ptr)
+    (v : stream_h.Stream) (N : List Nat) (hk : KeptIn Stream.Statics.init K m) (hs : Tree wd K d m s v N) :
+    Equal (fun r m' y => Stays wd K d m s v N r m' y.1 y.2.2)
+      (fun fuel => @Stream.Stream.Stream_c.stream_get_size ⟨c .AesCtrGetSize fuel⟩ ⟨c .BsGetSize fuel⟩ ⟨c .CbGetSize fuel⟩ ⟨c .ConcatGetSize fuel⟩ ⟨c .FileGetSize fuel⟩ ⟨c .LavfGetSize fuel⟩ ⟨c .SliceGetSize fuel⟩ _ fuel s) m
+      (stream.stream_get_size inst h1 v) :=
+  stream_get_size_by inst h1 hs c (fun h0 => h.does _ h0 m h1 s v N hk hs rfl) (h.mono _ s)
+    ⟨⟨(by decide : (-1)#i64 = i64 (SInt.toS 64 (SInt.ofInt 32 (-1)))), OnlyPriv.refl v⟩, unchanged_refl _, hs⟩
+
+/-- More fuel changes no run of `stream_get_size`, if of no backend's. -/
+theorem get_size_mono {init : Achates.M Unit} {c : SizeFns} (h_size : AllStays init wd K d inst c) (s : Ptr) :
+    FuelMono (fun fuel => @Stream.Stream.Stream_c.stream_get_size ⟨c .AesCtrGetSize fuel⟩ ⟨c .BsGetSize fuel⟩ ⟨c .CbGetSize fuel⟩ ⟨c .ConcatGetSize fuel⟩ ⟨c .FileGetSize fuel⟩ ⟨c .LavfGetSize fuel⟩ ⟨c .SliceGetSize fuel⟩ _ fuel s) := by
+  intro fuel
+  unfold Stream.Stream.Stream_c.stream_get_size
+  tree_fuel
+
+/-- `get_size` of `stream_aes_ctr.c`. -/
+theorem aes_stays {c : SizeFns} (hc : AllStays Stream.Statics.init wd K d inst c)
+    (m : Mem) (h : H) (s : Ptr) (v : stream_h.Stream) (N : List Nat) (hk : KeptIn Stream.Statics.init K m) (hs : Tree wd K (d + 1) m s v N)
+    (hv : v.get_size = .AesCtrGetSize) :
+    Equal (fun r m' y => Stays wd K (d + 1) m s v N r m' y.1 y.2.2)
+      (fun fuel => @Stream.Stream.Stream_aes_ctr_c.get_size ⟨c .AesCtrGetSize fuel⟩ ⟨c .BsGetSize fuel⟩ ⟨c .CbGetSize fuel⟩ ⟨c .ConcatGetSize fuel⟩ ⟨c .FileGetSize fuel⟩ ⟨c .LavfGetSize fuel⟩ ⟨c .SliceGetSize fuel⟩ _ fuel s) m
+      (stream_aes_ctr.get_size inst h v) := by
+  obtain ⟨b, r, pp, P, rfl, rfl, hL, -⟩ := hs.loose hk
+  obtain ⟨q, h1, h2⟩ := hL.struct.priv
+  obtain ⟨c', w, ip, iv, Ni, hp, hin, rfl, -, h3, hI⟩ := hL.aes (.inr (.inr hv))
+  unfold Stream.Stream.Stream_aes_ctr_c.get_size stream_aes_ctr.get_size
+  rw [hp]
+  dsimp only
+  rw [hin]
+  dsimp only
+  rw [show ∀ (g : Nat → Ptr → Achates.M I64), (fun fuel => ((Ptr.obj b 0).add 1 80 >>= fun t => Mem.load Ptr t >>= fun p => Mem.load Ptr p >>= fun i => g fuel i)) =
+    (fun fuel => ((Ptr.obj b 0).add 1 80 >>= fun t => Mem.load Ptr t >>= fun p => Mem.load Ptr p >>= fun i => g fuel i >>= pure)) from
+      fun g => by simp only [bind_pure]]
+  refine Sim.equal (Sim.step h1 (Sim.step h2 (Sim.step h3.load0 ?_)))
+  refine Sim.call (hc.inner inst m h ip iv Ni hk hI.tree) (get_size_mono inst hc ip) fun x m1 y _ hy => ?_
+  obtain ⟨x', h', iv'⟩ := y
+  obtain ⟨⟨hx, -⟩, hU, hT⟩ := hy
+  exact Sim.leaf ⟨_, rfl, ⟨hx, rfl⟩, hU, hs.rewrap hk hU hL hI hT⟩
+
+/-- `get_size` of `stream_slice.c`. -/
+theorem slice_stays {c : SizeFns} (hc : AllStays Stream.Statics.init wd K d inst c)
+    (m : Mem) (h : H) (s : Ptr) (v : stream_h.Stream) (N : List Nat) (hk : KeptIn Stream.Statics.init K m) (hs : Tree wd K (d + 1) m s v N)
+    (hv : v.get_size = .SliceGetSize) :
+    Equal (fun r m' y => Stays wd K (d + 1) m s v N r m' y.1 y.2.2)
+      (fun fuel => @Stream.Stream.Stream_slice_c.get_size ⟨c .AesCtrGetSize fuel⟩ ⟨c .BsGetSize fuel⟩ ⟨c .CbGetSize fuel⟩ ⟨c .ConcatGetSize fuel⟩ ⟨c .FileGetSize fuel⟩ ⟨c .LavfGetSize fuel⟩ ⟨c .SliceGetSize fuel⟩ _ fuel s) m
+      (stream_slice.get_size inst h v) := by
+  obtain ⟨b, r, pp, P, rfl, rfl, hL, -⟩ := hs.loose hk
+  obtain ⟨q, h1, h2⟩ := hL.struct.priv
+  obtain ⟨c', start, stop, ip, iv, Ni, hp, rfl, h0, g1, g2, ⟨q', h3, h4⟩, hI⟩ := hL.slice (.inr (.inr hv))
+  unfold Stream.Stream.Stream_slice_c.get_size
+  rw [stream_slice.get_size, hp]
+  dsimp only
+  refine Sim.equal (Sim.step h1 (Sim.step h2 (Sim.step h3 (Sim.step h4 ?_))))
+  refine Sim.call (hc.inner inst m h ip iv Ni hk hI.tree) (get_size_mono inst hc ip) fun x m1 y _ hy => ?_
+  obtain ⟨x', h', iv'⟩ := y
+  obtain ⟨⟨hx, -⟩, hU, hT⟩ := hy
+  have hw := hs.rewrap hk hU hL hI hT
+  have e : m1.blocks[c']? = m.blocks[c']? := (hU.2.1 c' h0.lt).trans (Array.getElem?_eq_getElem h0.lt).symm
+  replace g1 := fieldIs_of_block e g1
+  replace g2 := fieldIs_of_block e g2
+  dsimp only at hx ⊢
+  subst hx
+  refine Sim.ite_same (by rw [decide_eq_true_iff]; exact Iff.rfl) (fun _ _ => Sim.leaf ⟨_, rfl, ⟨rfl, rfl⟩, hU, hw⟩) fun _ _ => ?_
+  refine Sim.step g1.load0 ?_
+  refine Sim.ite_same (by rw [decide_eq_true_iff]; exact Iff.rfl) (fun _ _ => Sim.leaf ⟨_, rfl, ⟨rfl, rfl⟩, hU, hw⟩) fun _ _ => ?_
+  obtain ⟨q2, h5, h6⟩ := g2
+  refine Sim.step h5 (Sim.step h6 ?_)
+  have hend : ∀ z : I64, Sim (Ret fun r' m' y => Stays wd K (d + 1) m (.obj b 0) v (b :: r :: P) r' m' y.1 y.2.2)
+      (fun _ => Mem.load I64 (.obj c' 0) >>= fun t => (liftM (SInt.sub z t) : Achates.M I64)) m1
+      (Aeneas.Std.bind (i64 z - start) fun size2 => .ok (size2, h', withPriv v (.Slicing ⟨start, stop, some iv'⟩))) := by
+    intro z
+    refine Sim.step g1.load0 ?_
+    rcases sub64 z (imI64 start) with ⟨e, he, hu⟩ | ⟨r', he, hr⟩
+    · exact .inr (.inl ⟨0, fun _ _ => ⟨e, by rw [he]; rfl, hu⟩⟩)
+    · refine .inl ⟨0, r', m1, fun _ _ => by rw [he]; rfl, ?_⟩
+      rw [show (i64 z - start : Aeneas.Std.Result Aeneas.Std.I64) = _ from hr, Aeneas.Std.bind_ok]
+      exact ⟨(i64 r', h', withPriv v (.Slicing ⟨start, stop, some iv'⟩)), rfl, ⟨rfl, rfl⟩, hU, hw⟩
+  have hne : (imI64 stop != 0) = true ↔ (stop != 0#i64) = true := by
+    rw [bne_iff_ne, bne_iff_ne]
+    exact not_congr ⟨fun h => congrArg i64 h, fun h => by rw [h]; rfl⟩
+  rw [show (stream_slice.Priv.mk start stop (some iv)).slice_max_end = stop from rfl,
+    show (stream_slice.Priv.mk start stop (some iv)).slice_start = start from rfl]
+  refine Sim.ite (fun h0 => ?_) fun h0 => ?_
+  · rw [if_pos (hne.mp h0)]
+    refine Sim.step h5 (Sim.step h6 ?_)
+    refine Sim.ite (fun h7 => ?_) fun h7 => ?_
+    · rw [if_pos (show i64 x > stop from of_decide_eq_true h7)]
+      simp only [Aeneas.Std.bind_ok]
+      exact Sim.step h5 (Sim.step h6 (hend (imI64 stop)))
+    · rw [if_neg (show ¬ i64 x > stop from fun h => h7 (decide_eq_true h))]
+      simp only [Aeneas.Std.bind_ok]
+      exact hend x
+  · rw [if_neg (mt hne.mpr h0)]
+    simp only [Aeneas.Std.bind_ok]
+    exact hend x
+end
 
 end Equiv.StreamGen
