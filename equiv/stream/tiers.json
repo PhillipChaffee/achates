@@ -1929,14 +1929,14 @@
       "axioms": "'Equiv.StreamGen.stream_slice_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_open2": {
-      "key": "f67f1661a44b1d0bb001a2ae63d74edc1d9ff419e076c30ed6c973838f9da4d8",
+      "key": "8c15acec0a8093401045258135c0c656f387512d5af0a585870fd41f8109709e",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 59188,
-          "seconds": 9.3,
+          "heartbeats": 59205,
+          "seconds": 12.2,
           "result": "proved"
         }
       ],

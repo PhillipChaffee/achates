@@ -8,17 +8,20 @@
    mpv's build calls `__isoc23_strtoll` (`nm` on misc/bstr.c's object:
    glibc 2.38 and later rename `strtoll` so under `_GNU_SOURCE`, which
    also takes a `0b` prefix), so this check calls that symbol by name.
+   `strtol` has the same contract, for a `long` is a `long long` here
+   (stream_file.c reads the number of an fd:// URL with it): each case runs
+   `__isoc23_strtol` too, in the same way.
    Build and run:
      cc -std=c11 -O2 -fno-builtin -o strtoll_check strtoll_check.c
      ./strtoll_check
    It prints, with glibc 2.39 (Ubuntu 2.39-0ubuntu8.12) on x86-64:
-     locale C: 1635647 cases, 0 differ
-     locale C.UTF-8: 1635647 cases, 0 differ
+     locale C: 3271294 cases, 0 differ
+     locale C.UTF-8: 3271294 cases, 0 differ
    Each case also checks that glibc wrote no byte of the string's buffer
    and nothing next to `*e`. Two planted bugs show the check can fail.
    Built with -DPLANT, the model takes no `0b` prefix (glibc's `strtoll`
-   before C23): 42 cases differ in each locale. Built with -DPLANT_END,
-   the libc called stores `p` at `e` for a base it does not take, as a
+   before C23): 84 cases differ in each locale. Built with -DPLANT_END,
+   the strtoll called stores `p` at `e` for a base it does not take, as a
    libc that ends every call by setting `*endptr` would: 503276
    cases differ in each locale. */
 #define _GNU_SOURCE
@@ -30,6 +33,8 @@
 #include <string.h>
 
 long long __isoc23_strtoll(const char *nptr, char **endptr, int base);
+long __isoc23_strtol(const char *nptr, char **endptr, int base);
+_Static_assert(sizeof(long) == sizeof(long long), "a long is a long long");
 
 /* The libc under check: glibc's, or with -DPLANT_END one that also stores
    `nptr` at `*endptr` for a base it does not take. */
@@ -43,6 +48,10 @@ static long long libc_strtoll(const char *nptr, char **endptr, int base) {
 #endif
     return __isoc23_strtoll(nptr, endptr, base);
 }
+static long long libc_strtol(const char *nptr, char **endptr, int base) {
+    return __isoc23_strtol(nptr, endptr, base);
+}
+typedef long long number(const char *nptr, char **endptr, int base);
 
 /* rmpv crates/misc/src/clib.rs, as it is. */
 static unsigned char cstr_at(const unsigned char *s, size_t len, size_t i) {
@@ -139,7 +148,7 @@ static const int bases[] = {0, 2, 8, 10, 16, 36, 1, -1, 37, 3, 7, 35, 0x10000};
 
 /* One string of `len` bytes, with a NUL after it, in a buffer between
    two guard bytes, and `endptr` in a buffer of its own. */
-static void one(const unsigned char *str, size_t len) {
+static void with(number *f, const unsigned char *str, size_t len) {
     unsigned char buf[96];
     memset(buf, 0xa5, sizeof buf);
     memcpy(buf + 8, str, len);
@@ -152,7 +161,7 @@ static void one(const unsigned char *str, size_t len) {
         ends[0] = ends[2] = 0;
         ends[1] = sentinel;
         memcpy(before, buf, sizeof buf);
-        long long v = libc_strtoll((char *)buf + 8, &ends[1], base);
+        long long v = f((char *)buf + 8, &ends[1], base);
         struct strtoll_r r = port(buf + 8, len, base);
         int ok_base = base == 0 || (base >= 2 && base <= 36);
         int bad = v != r.value || memcmp(before, buf, sizeof buf) != 0 || ends[0] || ends[2];
@@ -170,6 +179,11 @@ static void one(const unsigned char *str, size_t len) {
             differ++;
         }
     }
+}
+
+static void one(const unsigned char *str, size_t len) {
+    with(libc_strtoll, str, len);
+    with(libc_strtol, str, len);
 }
 
 static uint32_t seed = 12345;

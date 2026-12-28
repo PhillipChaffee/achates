@@ -29,15 +29,13 @@ has a destructor, so they hold only of a call that opens no other stream.
 `docs/research/destructor-check/destructor_check.py` checks these claims on
 mpv's C and on the emitted Lean. The destructors it finds and the emitted
 code does not have are those of `mp_log_new`, of the option cache
-`mp_get_config_group` makes, and of `mp_cancel_new`. The contracts of the
-first two say that what they make with a destructor is no block of the
-model's memory (`Host.logNew`: the memory is unchanged; `Host.NewCopy`: the
-copy has no destructor and no live block under it; `Host.NewTree`: the
-strings of the copy, which end with it, are under it, with no destructor).
-`mp_cancel_new` has no
-contract yet (`stream_cb.c`'s `open_cb` and `stream_file.c`'s `open_f` call
-it, and neither has a theorem); a contract for it must say the same, as the
-contracts of the `mp_cancel` calls already take the object as the world's.
+`mp_get_config_group` makes, and of `mp_cancel_new`. The contracts say that
+what those make with a destructor is no block of the model's memory
+(`Host.logMade`, `Host.configMade` and `Host.referencesMade`: one allocation
+under the parent, with no destructor and no live block under it;
+`Host.NewTree`: the strings of the copy, which end with it, are under it, with
+no destructor; `Host.cancelNew` and `Host.cancelNewChild`: the object is the
+world's, and the memory is unchanged).
 -/
 
 namespace Equiv

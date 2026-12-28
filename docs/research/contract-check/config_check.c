@@ -1,7 +1,9 @@
 /* The contracts `Equiv.Host.configStream`, `Equiv.Host.configAccessReferences`,
    `Equiv.Host.configMetaCp`, `Equiv.Host.logNew` and
-   `Equiv.Host.msgSetMaxLevel` (equiv/Equiv/Host.lean) against mpv's
-   compiled C (libmpv.a of rmpv's formal/.mpv-build, the build the emitted
+   `Equiv.Host.msgSetMaxLevel` (equiv/Equiv/Host.lean), and
+   `Equiv.Host.configMade`, `Equiv.Host.referencesMade`,
+   `Equiv.Host.logMade` and `Equiv.Host.RingOption`
+   (equiv/Equiv/MadeHost.lean) against mpv's compiled C (libmpv.a of rmpv's formal/.mpv-build, the build the emitted
    C is checked against).
 
    mp_get_config_group (ta_parent, global, group) returns a copy of the
@@ -14,7 +16,12 @@
    m_option_free; its own talloc parent is NULL, and the contract, which
    does not hold the cache, says that the copy is); no byte of the caller's objects is
    written. mp_log_new and mp_msg_set_max_level write no byte of the
-   caller's objects.
+   caller's objects. The contracts of MadeHost.lean also say that each of
+   the three objects is one allocation under ta_parent, as large as the C
+   code reads it, and that it ends with its parent. RingOption is no fact of
+   mpv's: its table takes 4 KiB to 512 MiB for `stream-buffer-size`, and the
+   theorems take 4 KiB to 16 MiB. The check shows what the table takes, and
+   that the default, 128 KiB, is in the smaller range.
 
    The check makes two mpv handles, one with the options set and one with
    the defaults, and on each: prints the offsets the contracts name,
@@ -32,11 +39,11 @@
    It prints, with mpv's build of formal/.mpv (libavutil 58.29.100,
    glibc 2.39) on x86-64:
      layout: stream_opts 16 (buffer_size 0, load_unsafe_playlists 8), demux_opts access_references 72, meta_cp 152
-     config: 18 checks, 0 differ
+     config: 40 checks, 0 differ
    Built with -DPLANT, the check reads `load_unsafe_playlists` at byte 9
-   and `access_references` at byte 73, two planted bugs, and frees a copy
-   other than the one it reads `meta_cp` of, a third: 4 of the 18
-   differ. */
+   and `access_references` at byte 73, two planted bugs, frees a copy
+   other than the one it reads `meta_cp` of, a third, and makes the log under
+   another parent, a fourth: 6 of the 40 differ. */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -126,9 +133,43 @@ static void check_one(mpv_handle *h, int64_t buffer_size, bool unsafe, bool refs
     char *cp = *(char **)(d + OFF_META_CP);
     expect(cp && strcmp(cp, meta_cp) == 0, "demux_conf: meta_cp");
 
-    struct mp_log *log = mp_log_new(tp, global->log, "check");
+    /* The objects a stream keeps, made as stream_create_instance does. */
+    void *st = talloc_new(NULL);
+    unsigned char *c2 = canary(st);
+    parent = ta_get_parent(c2);
+    char *so = mp_get_config_group(st, global, &stream_conf);
+    expect(so && ta_get_parent(so) == parent && ta_get_size(so) >= 16, "stream_conf: one allocation under the stream");
+    char *sd = mp_get_config_group(st, global, &demux_conf);
+    expect(sd && ta_get_parent(sd) == parent && ta_get_size(sd) >= 73, "demux_conf: one allocation under the stream");
+#ifdef PLANT
+    void *lp = tp;
+#else
+    void *lp = st;
+#endif
+    struct mp_log *log = mp_log_new(lp, global->log, "check");
     mp_msg_set_max_level(log, MSGL_WARN);
     expect(intact(c), "canary after the calls");
+    expect(intact(c2), "the parent's other child after the calls");
+    expect(log && ta_get_parent(log) == parent, "the log: one allocation under the stream");
+    /* The copy of the options may end before the stream does. */
+    watched = sd;
+    talloc_free(sd);
+    expect(freed == 1, "demux_conf: freed by itself");
+    char *left[2] = {so, (char *)log};
+    void *old = st;
+    for (int i = 0; i < 2; i++) {
+        /* one parent for each: `free` is watched for one block at a time */
+        st = talloc_new(NULL);
+        void *x = i ? (void *)mp_log_new(st, global->log, "check") : mp_get_config_group(st, global, &stream_conf);
+        watched = x;
+        freed = 0;
+        talloc_free(st);
+        expect(freed == 1, i ? "the log ends with the stream" : "stream_conf ends with the stream");
+    }
+    watched = NULL;
+    freed = 0;
+    expect(left[0] && left[1], "both are still there");
+    talloc_free(old);
 
 #ifdef PLANT
     char *other = mp_get_config_group(NULL, global, &demux_conf);
@@ -165,6 +206,17 @@ int main(void) {
     mpv_handle *dflt = mpv_create();
     check_one(dflt, 128 * 1024, false, true, "auto");
     mpv_destroy(dflt);
+
+    /* RingOption: what the option's table takes. */
+    static const struct {
+        const char *size;
+        bool ok;
+    } sizes[] = {{"0", false}, {"4095", false}, {"4096", true}, {"16MiB", true}, {"512MiB", true}, {"513MiB", false}};
+    for (size_t i = 0; i < sizeof sizes / sizeof *sizes; i++) {
+        mpv_handle *h = mpv_create();
+        expect((mpv_set_option_string(h, "stream-buffer-size", sizes[i].size) >= 0) == sizes[i].ok, sizes[i].size);
+        mpv_destroy(h);
+    }
 
     printf("config: %d checks, %d differ\n", checks, differ);
     return 0;

@@ -343,7 +343,7 @@ theorem stream_slice_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
           y.1 = i32 r ∧ y.2.2.2 = a ∧ OpenLeft Stream.Statics.init ⟨names, cbs, keys⟩ K G m stream c ip gp v r m' y.2.2.1) 1 M'
         (.ok (rmpv_stream.stream_h.STREAM_OK, h', sliceDone (withPath (sliceV v) w) iv.stream_origin iv' (i64 s0) (i64 e0), a)) := by
     intro M' iv' d' N' h' hS' hT' hk' hN' hf'
-    exact h_new.opened_over hS' rfl (fun i hi => hi)
+    exact h_new.opened_over hS' (fun _ h => ⟨h.2.2.2.2.1, h.2.2.2.2.2.2.1⟩) rfl (fun i hi => hi)
       (fun M2 hW => ⟨fun i j hi => by simp [Equiv.Rim.and] at hi, by simp [Equiv.Rim.and], fun i _ _ hi => by simp [Equiv.Rim.and] at hi⟩)
       hT' hk' hKK1 hKn1 (fun i hi => by have := hN' i hi; omega) (fun h => by have := hN' _ h; omega) hqK
       (fun M2 h1 h2 => slice_backing (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl rfl rfl h1 h2)
