@@ -15,9 +15,10 @@
    - `cancelChildParent`, `cancelChildCb`: mp_cancel_set_parent and
      mp_cancel_set_cb return, write neither, and give the object the parent
      of the stream and the client's cancel_fn with its cookie. They return
-     for a new object, whose parent may be NULL or triggered and whose
-     cancel_fn may be NULL. What the premise `young` leaves out does not
-     return: a NULL object, and an object under itself that is triggered.
+     for a new object, whose parent may be NULL, triggered or the object
+     itself, and whose cancel_fn may be NULL. What the premise `young`
+     leaves out does not return: a NULL object, and a triggered one under
+     itself.
    open_cb's theorem also takes that no object of the world's is named by
    NULL (`h_null`): the stream's `global` is never NULL, and its `cancel` is
    NULL exactly where the caller gave none.
@@ -147,6 +148,10 @@ static void own_parent(void) {
     mp_cancel_trigger(c);
     mp_cancel_set_parent(c, c);
 }
+static void own_parent_new(void) {
+    struct mp_cancel *c = mp_cancel_new(NULL);
+    mp_cancel_set_parent(c, c);
+}
 static void null_parent(void) { mp_cancel_set_parent(mp_cancel_new(NULL), NULL); }
 static void triggered_parent(void) {
     struct mp_cancel *c = mp_cancel_new(NULL);
@@ -242,9 +247,9 @@ int main(void) {
     expect(!late.cancels, "the object goes with its parent");
     talloc_free(master);
 
-    expect(returns(null_parent) && returns(triggered_parent) && returns(null_cb), "a parent or a cancel_fn may be NULL");
+    expect(returns(null_parent) && returns(triggered_parent) && returns(own_parent_new) && returns(null_cb), "a parent or a cancel_fn may be NULL");
     expect(!returns(null_slave) && !returns(null_object), "the object may not");
-    expect(!returns(own_parent), "nor may it be its own parent");
+    expect(!returns(own_parent), "nor may one that is triggered be its own parent");
 
     printf("open host: %d checks, %d differ\n", checks, differ);
     mpv_terminate_destroy(h);

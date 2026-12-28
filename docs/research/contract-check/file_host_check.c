@@ -21,9 +21,9 @@
      NULL, for a parent that talloc accepts; neither call writes a byte of
      the parent or of what hangs under it, and what triggers the parent
      object triggers the new one. mp_cancel_set_parent returns for a new
-     object under NULL, under an older one, and under one triggered before.
-     What the premise `young` leaves out does not return: a NULL object,
-     and an object under itself that is triggered.
+     object under NULL, under an older one, under one triggered before, and
+     even under itself. What the premise `young` leaves out does not return:
+     a NULL object, and a triggered one under itself.
    Each is also run at the edges of its arguments: open with no flags, with
    flags it does not know, and with a path longer than the system takes;
    fcntl on descriptors that are none (-1, INT_MIN, INT_MAX);
@@ -34,10 +34,10 @@
      cc -std=gnu11 -O1 -fno-builtin @$B/harness.rsp -o file_host_check \
         file_host_check.c $B/libmpv.a @$B/harness-link.rsp
      ./file_host_check
-   It prints "file host: 55343 checks, 0 differ" and exits 0. Built with
+   It prints "file host: 55344 checks, 0 differ" and exits 0. Built with
    -DPLANT, the model of strstr takes the last place, not the first, and the
-   errno of a failed open is read as ENOENT whatever it is: 8116 of the
-   55343 differ, and it exits 1. */
+   errno of a failed open is read as ENOENT whatever it is: 8115 of the
+   55344 differ, and it exits 1. */
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -143,6 +143,10 @@ static void own_parent(void) {
     mp_cancel_trigger(c);
     mp_cancel_set_parent(c, c);
 }
+static void own_parent_new(void) {
+    struct mp_cancel *c = mp_cancel_new(NULL);
+    mp_cancel_set_parent(c, c);
+}
 static void null_parent(void) { mp_cancel_set_parent(mp_cancel_new(NULL), NULL); }
 static void triggered_parent(void) {
     struct mp_cancel *c = mp_cancel_new(NULL);
@@ -229,8 +233,9 @@ int main(void) {
     /* mp_cancel_new and mp_cancel_set_parent beside canaries */
     expect(returns(null_parent), "mp_cancel_set_parent returns for no parent");
     expect(returns(triggered_parent), "and for one triggered before");
+    expect(returns(own_parent_new), "and for a new object under itself");
     expect(!returns(null_slave), "not for a NULL object, which is not `young`");
-    expect(!returns(own_parent), "nor for an object under itself");
+    expect(!returns(own_parent), "nor for a triggered object under itself");
     unsigned char *priv = talloc_size(NULL, 40), *kid = talloc_size(priv, 64);
     memset(priv, 0xAA, 40);
     memset(kid, 0xBB, 64);
