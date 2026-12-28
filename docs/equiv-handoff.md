@@ -229,10 +229,12 @@ Next, the opens (`AllOpen`), by fuel and not by depth, because one setting of mp
   `NewSt.newborn` gives them, and the theorems of `create`, `made`, `cookies` and `net` ask for the 8 bytes. All theorems over
   `Newborn` have to be proved again (`keep`); `stream_create_instance` and `stream_create_with_args` are.
 - `StreamEquiv/Op.lean`: `op n` and `op_le`, proved. `StreamEquiv/OpAll.lean`: `OpHost` (the contracts), `op_ends` (the
-  induction) and `op_closed` (the lemma the closed theorems of functions that open streams come from), written, not yet built. It
-  needs the new modules of `stream_lavf_open_f`, `stream_slice_open2` and `stream_aes_ctr_open2`.
+  induction) and `op_closed` (the lemma the closed theorems of functions that open streams come from), written, not yet built.
+- The generator writes the closed theorems (`src/equiv/closed.rs`): `Proved/<name>_closed.lean`, from the open theorem. One alone:
+  `--only <name>_closed --prove --keep`, once the open one is on disk. Not yet tried on Lean.
+- The world in which all contracts hold (item 7) is a draft: `StreamEquiv/World.lean`, not yet on the branch.
 
-The closed theorems, as planned. Two forms, told apart by the binders of the open statement and not by names:
+The closed theorems. Two forms, told apart by the binders of the open statement and not by names:
 
 - Reads (the families `FillFns`, `SeekFns`, `SizeFns`, `WriteFns` for one `wd K d`): in place of the families and contracts one
   hypothesis `h_host : IoHost wd inst`; the emitted functions are `ioFill`, `ioSeek`, `ioSize`, `ioWrite`; proved by the open

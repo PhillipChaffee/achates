@@ -424,10 +424,11 @@ fn a_libc_function_with_two_contracts_takes_the_one_the_port_can_name() {
 fn every_contract_with_the_world_is_defined() {
     // The modules that define contracts with the world: `Host`, and those
     // only the theorems that take one of theirs import.
-    const MODULES: [&str; 12] = [
+    const MODULES: [&str; 13] = [
         include_str!("../../equiv/Equiv/Host.lean"),
         include_str!("../../equiv/Equiv/NetHost.lean"),
         include_str!("../../equiv/Equiv/AvioOpen.lean"),
+        include_str!("../../equiv/Equiv/AvioClose.lean"),
         include_str!("../../equiv/Equiv/Avio.lean"),
         include_str!("../../equiv/Equiv/AvOpt.lean"),
         include_str!("../../equiv/Equiv/AvioSeek.lean"),
@@ -441,9 +442,10 @@ fn every_contract_with_the_world_is_defined() {
     for k in HOST.iter().chain(net::CALLS).flat_map(|h| h.contracts) {
         let short = k.def.strip_prefix("Equiv.Host.").expect(k.def);
         assert!(
-            MODULES
-                .iter()
-                .any(|m| m.contains(&format!("\ndef {short} "))),
+            ["", "Host."].iter().any(|ns| {
+                let def = format!("\ndef {ns}{short} ");
+                MODULES.iter().any(|m| m.contains(&def))
+            }),
             "no `{}` in the modules of the world's contracts",
             k.def
         );

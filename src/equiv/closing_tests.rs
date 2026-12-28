@@ -177,6 +177,7 @@ fn closing() -> Closing {
         link("co", "CoClose", "Ext.B", "C.b", co),
     ];
     let leaf = Leaf {
+        ends: false,
         variant: "FiClose".into(),
         c: "C.f_close".into(),
         rust: "k.fi.s_close".into(),
@@ -251,7 +252,9 @@ fn the_definitions_say_what_a_struct_holds_and_which_it_keeps() {
             "def Closes_host (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (b : Nat)\n",
             "  Equiv.TaTree m b ∧\n",
             "  (∀ q, Equiv.FieldIs m (.obj b 0) 80 Achates.Ptr q → Equiv.PtrIn own q) ∧\n  \
-             (v.close = .FiClose → k.Backend_fi names m (.obj b 0) v)\n",
+             (∀ x ∈ xs, Equiv.CtxAt m x) ∧\n  \
+             (v.close = .FiClose → k.Backend_fi names m (.obj b 0) v) ∧\n  \
+             (xs = [])\n",
             "  match v.close with\n  \
              | .SlClose => ∃ q w, v.priv_ = k.m.Priv.Sl w ∧\n      \
              Equiv.FieldIs m p 80 Achates.Ptr q ∧ Equiv.OneKid m q 16 w.inner ks\n  \
@@ -267,6 +270,24 @@ fn the_definitions_say_what_a_struct_holds_and_which_it_keeps() {
     );
     assert!(closing().named_in(" k.Chain_frees names m s v rs"));
     assert!(!closing().named_in(" k.Chain_other names m s v rs"));
+}
+
+#[test]
+fn a_closing_function_that_ends_a_context_frees_one_block_more() {
+    let mut c = closing();
+    for a in &mut c.arms {
+        if let Arm::Leaf(l) = a {
+            l.ends = true;
+        }
+    }
+    let text = module(&[], "k", &[c]);
+    holds(
+        &text,
+        &["  (v.close = .FiClose → ∃ c, xs = [c] ∧\n    \
+             Equiv.FieldIs m (.obj b 0) 80 Achates.Ptr (.obj c 0) ∧ \
+             k.Backend_fi names m (.obj b 0) v) ∧\n  \
+             (v.close ≠ .FiClose → xs = [])\n"],
+    );
 }
 
 #[test]

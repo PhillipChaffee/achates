@@ -19,6 +19,7 @@ mod calleefn;
 mod calls;
 mod carry;
 mod chain;
+mod closed;
 mod closing;
 mod cstr_views;
 mod dispatch;
@@ -84,6 +85,7 @@ use crate::compdb::Entry;
 use crate::frontend;
 use crate::ir::TranslationUnit;
 use cache::TryRecord;
+use closed::{Closed, Closer};
 use lean::Def;
 use outputs::{summary, write_outputs};
 use project::Project;
@@ -147,6 +149,18 @@ struct Row {
     /// A contract it assumes is a callee's own theorem.
     #[serde(skip)]
     stated: bool,
+    #[serde(flatten)]
+    found: Found,
+    /// The closed theorem (`closed`), for a theorem that assumes that
+    /// functions of mpv's do what the port's do. Its absence says that the
+    /// theorem assumes no such thing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    closed: Option<ClosedRow>,
+}
+
+/// What the search found for one theorem.
+#[derive(Debug, Clone, Default, Serialize)]
+struct Found {
     proved: Option<String>,
     open_reason: Option<String>,
     first_error: Option<String>,
@@ -154,6 +168,18 @@ struct Row {
     tries: Vec<TryRecord>,
     /// The outcome is the cache's: nothing was run for it this time.
     cached: bool,
+}
+
+/// The closed theorem of a row's function.
+#[derive(Debug, Clone, Serialize)]
+struct ClosedRow {
+    theorem: String,
+    /// The structure of contracts it assumes.
+    contracts: &'static str,
+    /// It takes that the C run ends.
+    ends: bool,
+    #[serde(flatten)]
+    found: Found,
 }
 
 impl Row {
@@ -177,11 +203,8 @@ impl Row {
             contracts: vec![],
             linked: vec![],
             stated: false,
-            proved: None,
-            open_reason: None,
-            first_error: None,
-            tries: vec![],
-            cached: false,
+            found: Found::default(),
+            closed: None,
         }
     }
 }
@@ -342,23 +365,79 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     sides.state_contracts(&mut goals);
     sides.write_stated()?;
     let tiers = search::tiers();
+    let project = &sides.project;
+    let closer = Closer::load(project)?;
+    let mut closed = closer
+        .as_ref()
+        .map_or_else(Vec::new, |c| c.close(&goals));
     if !opts.only.is_empty() {
-        return search_only(opts, &sides.project, &goals, &reach, &tiers);
+        for g in closed.into_iter().filter_map(|c| c.goal.ok()) {
+            goals.push(g);
+            reach.push(closed::reach());
+        }
+        return search_only(opts, project, &goals, &reach, &tiers);
     }
-    let outcomes = if opts.prove {
-        Some(search_all(opts, &sides.project, &goals, &reach, &tiers)?)
-    } else {
-        None
-    };
-    write_outputs(
+    add_closed(&mut rows, &closed);
+    if !opts.prove {
+        write_outputs(opts, project, &goals, &tiers, None, &mut rows)?;
+        return Ok(summary(&rows, &tiers));
+    }
+    clear_attempts(&project.out.join("attempts"));
+    let mut outcomes = search_all(
         opts,
-        &sides.project,
-        &goals,
+        project,
+        (&goals, &reach),
         &tiers,
-        outcomes.as_ref(),
-        &mut rows,
+        &closed::is_closed,
     )?;
+    write_outputs(opts, project, &goals, &tiers, Some(&outcomes), &mut rows)?;
+    // The closed theorems' proofs import the open ones' modules, so they
+    // are searched once those are written, and only where there is one.
+    closed.retain(|c| {
+        rows.iter()
+            .any(|r| r.found.proved.is_some() && r.theorem.as_ref() == Some(&c.open))
+    });
+    let own: Vec<Goal> = closer
+        .iter()
+        .flat_map(|c| c.close(&goals))
+        .filter(|c| closed.iter().any(|d| d.open == c.open))
+        .filter_map(|c| c.goal.ok())
+        .collect();
+    if !own.is_empty() {
+        let carried = |n: &str| goals.iter().any(|g| g.name == n);
+        let reach = vec![closed::reach(); own.len()];
+        let more = search_all(opts, project, (&own, &reach), &tiers, &carried)?;
+        outcomes.extend(more);
+        goals.extend(own);
+        write_outputs(opts, project, &goals, &tiers, Some(&outcomes), &mut rows)?;
+    }
     Ok(summary(&rows, &tiers))
+}
+
+/// Notes in each row the closed theorem its function has, before anything
+/// is known of its proof.
+fn add_closed(rows: &mut [Row], closed: &[Closed]) {
+    for c in closed {
+        let Some(row) = rows
+            .iter_mut()
+            .find(|r| r.theorem.as_ref() == Some(&c.open))
+        else {
+            continue;
+        };
+        let (theorem, why) = match &c.goal {
+            Ok(g) => (g.name.clone(), None),
+            Err(why) => (String::new(), Some(why.clone())),
+        };
+        row.closed = Some(ClosedRow {
+            theorem,
+            contracts: c.host,
+            ends: c.ends,
+            found: Found {
+                open_reason: why,
+                ..Found::default()
+            },
+        });
+    }
 }
 
 /// What became of one theorem in a run.
@@ -531,21 +610,27 @@ fn keep_proved(
 
 /// The search: theorems whose cache entry holds for their key now are
 /// not run; the rest start at their predicted tier, the longest expected
-/// first.
+/// first. The cache keeps the entries of the theorems searched, and those
+/// whose names `carried` takes.
 fn search_all(
     opts: &Options,
     project: &Project,
-    goals: &[Goal],
-    reach: &[Reach],
+    (goals, reach): (&[Goal], &[Reach]),
     tiers: &[Tier],
+    carried: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<Outcome>> {
     prove::build_imports(project, goals)?;
     let cache_path = project.out.join("tiers.json");
-    let old = if opts.no_cache {
-        cache::Cache::default()
-    } else {
-        cache::load(&cache_path)
-    };
+    let mut old = cache::load(&cache_path);
+    let mut new_cache = cache::Cache::default();
+    for (name, e) in &old.theorems {
+        if carried(name) {
+            new_cache.theorems.insert(name.clone(), e.clone());
+        }
+    }
+    if opts.no_cache {
+        old.theorems.retain(|n, _| carried(n));
+    }
     let global = cache::global_key(project, tiers, &toolchain(&opts.lake_dir)?)?;
     let keys: Vec<String> = goals.iter().map(|g| cache::key(&global, g)).collect();
     let mut out: Vec<Option<Outcome>> = vec![None; goals.len()];
@@ -574,7 +659,6 @@ fn search_all(
         first.len()
     ));
     let work = project.out.join("attempts");
-    clear_attempts(&work);
     // Each theorem's entry is saved as its search ends, so that a run
     // stopped part way leaves what it found to the next.
     let running = cache::Running::new(&cache_path, &old);
@@ -587,7 +671,6 @@ fn search_all(
         n
     };
     let tries = prove::run(goals, tiers, &first, &next, project, &work, opts.jobs)?;
-    let mut new_cache = cache::Cache::default();
     for (i, g) in goals.iter().enumerate() {
         let (Some(slot), Some(k)) = (out.get_mut(i), keys.get(i)) else {
             continue;

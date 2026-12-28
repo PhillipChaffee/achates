@@ -218,6 +218,11 @@ impl Project {
         self.out.join(self.proved_lib()).join("Proved")
     }
 
+    /// The directory of the library the proofs belong to.
+    pub(crate) fn library_of_proofs(&self) -> PathBuf {
+        self.out.join(self.proved_lib())
+    }
+
     /// The module of the proved theorem `name`.
     pub(crate) fn module(&self, name: &str) -> String {
         format!("{}.Proved.{name}", self.proved_lib())

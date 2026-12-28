@@ -8,6 +8,9 @@ use crate::equiv::links::AVIO;
 /// The two calls on a stream by the blocks it owns, and their file.
 const STEPS: (&str, &str) = ("StreamEquiv.TreeWrite", "stream/StreamEquiv/TreeWrite.lean");
 
+/// What leaves a stream's memory as it was, and its file.
+const STILL: (&str, &str) = ("StreamEquiv.TreeStill", "stream/StreamEquiv/TreeStill.lean");
+
 /// Where the context is.
 const LAVF: &str = "the stream is the port's with what it wraps (`Tree`) and has this function: \
                     so its `priv` is the `AVIOContext` that the port's handle names, one of the \
@@ -57,18 +60,20 @@ pub(super) const SEEK: Whole = Whole {
     ..WRITE
 };
 
-/// The size the context has.
+/// The size the context has. No byte of memory that was in use changes
+/// (`Stays`).
 pub(super) const SIZE: Whole = Whole {
+    modules: &[AVIO, STILL],
     ops: "let Ptr.add Mem.load let Ext.avio_size.call return",
     c: &["Ptr"],
     rust: &["host.Host H", "H", "stream_h.Stream"],
     shape: "a stream by the blocks it owns and the outside world, scalar result, struct given back",
     preconditions: &[LAVF],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (d : Nat) (m : Achates.Mem) (h_statics : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (@P0@ : Achates.Ptr) (v_@P0@ : @RR@.stream_h.Stream) (N : List Nat) (h_@P0@ : Equiv.StreamGen.Tree ⟨names, cbs, keys⟩ K d m @P0@ v_@P0@ N) (h_@P0@_size : v_@P0@.get_size = .LavfGetSize) :
-    Equiv.Equal (fun r m' y => (y.1 = Equiv.i64 r ∧ Equiv.StreamGen.OnlyPriv v_@P0@ y.2.2 ∧ Equiv.StreamGen.SameBlock m m' @P0@) ∧ Equiv.StreamGen.After ⟨names, cbs, keys⟩ K d m @P0@ N Equiv.Nowhere m' y.2.2)
+    Equiv.Equal (fun r m' y => Equiv.StreamGen.Stays ⟨names, cbs, keys⟩ K d m @P0@ v_@P0@ N r m' y.1 y.2.2)
       (fun fuel => @C@ fuel @P0@) m
       (@R@ inst h v_@P0@)",
-    tactic: "exact Equiv.StreamGen.lavf_sizes inst @Equiv.Host.avioSize@ m h @P0@ v_@P0@ N \
+    tactic: "exact Equiv.StreamGen.lavf_stays inst @Equiv.Host.avioSize@ m h @P0@ v_@P0@ N \
              h_statics h_@P0@ h_@P0@_size\n",
     ..WRITE
 };

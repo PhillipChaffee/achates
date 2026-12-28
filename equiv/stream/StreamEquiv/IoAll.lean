@@ -306,6 +306,16 @@ theorem io_write : AllWrite Stream.Statics.init wd K d inst ioWrite := by
     | FileWriteBuffer => rw [port_file_write_buffer inst h v _ _ hv]; exact file_writes inst hc.write m h s v N buf t len hk hs hv hb h0 hl
     | LavfWriteBuffer => rw [port_lavf_write_buffer inst h v _ _ hv]; exact lavf_writes inst hc.avio_write hc.avio_flush m h s v N buf t len hk hs hv hb h0 hl
 
+/-- A hypothesis of an open theorem from `e`, the field that says it of
+every object: `e` as it stands, its first half, or `e` of the hypothesis's
+own objects, with room to spare or not. -/
+macro "host_fact " e:term : tactic =>
+  `(tactic| first
+    | exact $e
+    | exact ($e).1
+    | (intros; apply $e <;> assumption)
+    | (intros; exact Nat.lt_of_le_of_lt (Nat.le_add_right _ 8) (by apply $e <;> assumption)))
+
 /-- mpv's own functions do what the port's do, however deep the stream wraps
 others. -/
 theorem io_all (hc : IoHost wd inst) (K : Nat → Prop) : ∀ d, IoAll wd K d inst

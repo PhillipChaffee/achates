@@ -1,0 +1,702 @@
+//! The closed theorems. The theorem of a function that calls a backend
+//! through a stream's pointers takes a family of C functions for each
+//! pointer (`FillFns`, `OpenFns` and the like) and assumes that each does
+//! what the port's does (`AllFill`, `AllOpen`): the open theorem. The
+//! library proves that of mpv's own functions (`io_all` in
+//! `StreamEquiv/IoAll.lean`, `op_ends` in `StreamEquiv/OpAll.lean`) from
+//! the contracts with libc, `FFmpeg` and the host. So each open theorem gives
+//! one with mpv's functions in the families' place, which assumes only the
+//! contracts: the closed theorem.
+//!
+//! What a closed theorem says and how it follows is read off the open one's
+//! binders. There are two forms:
+//!
+//! * no family of `open`s: mpv's functions are `ioFill`, `ioSeek`, `ioSize`
+//!   and `ioWrite`, and the contracts are those of `IoHost`;
+//! * with one: mpv's opens are `mpvOpens` and `mpvOpens2`, the contracts are
+//!   those of `OpHost`, and the theorem takes that the C run ends (`Ends`),
+//!   since with some options mpv's `open` does not.
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::path::Path;
+
+use anyhow::Result;
+
+use super::chain::{binder_groups, bound};
+use super::project::Project;
+use super::prove::Goal;
+use super::search::{CLoop, Reach};
+use super::{cache, sha256};
+
+/// What the name of a closed theorem adds to its open one's.
+const SUFFIX: &str = "_closed";
+
+/// The hypotheses a closed theorem takes in place of the families'.
+const HOST: &str = "h_host";
+const ENDS: &str = "h_ends";
+
+/// Whether `theorem` is the name of a closed theorem.
+pub(super) fn is_closed(theorem: &str) -> bool {
+    theorem.ends_with(SUFFIX)
+}
+
+/// Which contracts a closed theorem assumes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// Those of the functions that read, seek and write.
+    Io,
+    /// Those of the functions that open a stream as well.
+    Op,
+}
+
+impl Form {
+    /// The structure that holds the contracts.
+    fn host(self) -> &'static str {
+        match self {
+            Self::Io => "IoHost",
+            Self::Op => "OpHost",
+        }
+    }
+
+    /// The module that declares it, in the proofs' library.
+    fn module(self) -> &'static str {
+        match self {
+            Self::Io => "IoAll",
+            Self::Op => "OpAll",
+        }
+    }
+}
+
+/// A closed theorem to prove.
+#[derive(Debug, Clone)]
+pub(super) struct Closed {
+    /// The name of the theorem it closes.
+    pub(super) open: String,
+    /// The structure of contracts it assumes.
+    pub(super) host: &'static str,
+    /// It takes that the C run ends.
+    pub(super) ends: bool,
+    /// The theorem, or why the open one's binders do not give one.
+    pub(super) goal: Result<Goal, String>,
+}
+
+/// One family of an open theorem: a C function for each backend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Family {
+    Fill,
+    Seek,
+    Size,
+    Write,
+    Open,
+    Open2,
+    Close,
+}
+
+impl Family {
+    /// The family that a binder of the type `ty` stands for.
+    fn of(ty: &str) -> Option<Self> {
+        Some(match last(ty) {
+            "FillFns" => Self::Fill,
+            "SeekFns" => Self::Seek,
+            "SizeFns" => Self::Size,
+            "WriteFns" => Self::Write,
+            "OpenFns" => Self::Open,
+            "Open2Fns" => Self::Open2,
+            "CloseFns" => Self::Close,
+            _ => return None,
+        })
+    }
+
+    /// mpv's own functions of this family.
+    fn own(self) -> &'static str {
+        match self {
+            Self::Fill => "ioFill",
+            Self::Seek => "ioSeek",
+            Self::Size => "ioSize",
+            Self::Write => "ioWrite",
+            Self::Open => "mpvOpens",
+            Self::Open2 => "mpvOpens2",
+            Self::Close => "mpvCloses",
+        }
+    }
+
+    /// The instance of its member `f` that a run with the functions `xIo`,
+    /// `xCl` and `xOp` behind the pointers calls.
+    fn member(self, f: &str) -> String {
+        match self {
+            Self::Fill => {
+                let mut c = f.chars();
+                let head = c.next().map(char::to_uppercase).into_iter().flatten();
+                format!("xIo.fill{}{}", head.collect::<String>(), c.as_str())
+            }
+            Self::Seek => format!("⟨xIo.seek .{f}⟩"),
+            Self::Size => format!("⟨xIo.size .{f}⟩"),
+            Self::Write => format!("⟨ioWrite .{f} fuel⟩"),
+            Self::Open => format!("⟨xOp.opens .{f}⟩"),
+            Self::Open2 => format!("⟨xOp.opens2 .{f}⟩"),
+            Self::Close => format!("⟨xCl .{f}⟩"),
+        }
+    }
+}
+
+/// The last component of a dotted name.
+fn last(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
+}
+
+/// The type of the binder `(x : T)`.
+fn ty(binder: &str) -> Option<&str> {
+    binder.strip_suffix(')')?.split_once(" : ").map(|(_, t)| t)
+}
+
+/// What the library file of a form declares: the classes of external
+/// functions its theorems take, and the fields of its structure.
+#[derive(Debug, Default)]
+struct Declared {
+    classes: Vec<String>,
+    fields: BTreeSet<String>,
+}
+
+impl Declared {
+    fn read(text: &str, structure: &str) -> Self {
+        let mut out = Self::default();
+        let mut variables = String::new();
+        let mut taken = false;
+        for l in text.lines() {
+            taken = l.starts_with("variable ") || (taken && l.starts_with(' '));
+            if taken {
+                variables.push_str(l);
+                variables.push('\n');
+            }
+        }
+        for g in binder_groups(&variables) {
+            if g.starts_with('[') && !out.classes.contains(&g) {
+                out.classes.push(g);
+            }
+        }
+        let Some((_, body)) = text
+            .split_once(&format!("\nstructure {structure} "))
+            .and_then(|(_, r)| r.split_once(" where\n"))
+        else {
+            return out;
+        };
+        for l in body.lines().take_while(|l| l.starts_with(' ')) {
+            let field = l
+                .strip_prefix("  ")
+                .filter(|l| !l.starts_with(' '))
+                .and_then(|l| l.split_once(" : "));
+            if let Some((name, _)) = field {
+                out.fields.insert(name.to_owned());
+            }
+        }
+        out
+    }
+}
+
+/// The closed theorems of a project whose library proves the families'
+/// assumptions of mpv's functions.
+#[derive(Debug)]
+pub(super) struct Closer<'a> {
+    project: &'a Project,
+    io: Declared,
+    op: Declared,
+}
+
+impl<'a> Closer<'a> {
+    /// `None` for a project whose library has no such theorem.
+    pub(super) fn load(project: &'a Project) -> Result<Option<Self>> {
+        let dir = project.library_of_proofs();
+        let read = |form: Form| -> Result<Option<Declared>> {
+            let p = dir.join(form.module()).with_extension("lean");
+            if !p.is_file() {
+                return Ok(None);
+            }
+            Ok(Some(Declared::read(
+                &crate::fsx::read_to_string(&p)?,
+                form.host(),
+            )))
+        };
+        let (Some(io), Some(op)) = (read(Form::Io)?, read(Form::Op)?) else {
+            return Ok(None);
+        };
+        Ok(Some(Self { project, io, op }))
+    }
+
+    /// The closed theorems of those of `goals` that take a family.
+    pub(super) fn close(&self, goals: &[Goal]) -> Vec<Closed> {
+        goals.iter().filter_map(|g| self.closed(g)).collect()
+    }
+
+    fn closed(&self, open: &Goal) -> Option<Closed> {
+        let st = Statement::read(open)?;
+        let families = st.families();
+        if families.is_empty() {
+            return None;
+        }
+        let form = if families.iter().any(|(_, f)| *f == Family::Open) {
+            Form::Op
+        } else {
+            Form::Io
+        };
+        Some(Closed {
+            open: open.name.clone(),
+            host: form.host(),
+            ends: form == Form::Op,
+            goal: self.goal(open, &st, &families, form),
+        })
+    }
+
+    fn goal(
+        &self,
+        open: &Goal,
+        st: &Statement<'_>,
+        families: &[(&str, Family)],
+        form: Form,
+    ) -> Result<Goal, String> {
+        let own = |t: &str| with_own(t, families);
+        let world = st.world().ok_or("no hypothesis names the world")?;
+        let mut binders = Vec::new();
+        let mut late = Vec::new();
+        let mut args = Vec::new();
+        for b in &st.binders {
+            let (Some(name), Some(t)) = (bound(b), ty(b)) else {
+                continue;
+            };
+            let arg = if let Some((_, f)) = families.iter().find(|(n, _)| *n == name) {
+                match (f, form) {
+                    (Family::Open | Family::Open2, _) => name.to_owned(),
+                    _ => f.own().to_owned(),
+                }
+            } else if let Some(proof) = family_proof(t, form) {
+                proof.unwrap_or_else(|| name.to_owned())
+            } else if let Some(fact) = self.fact(name, form) {
+                format!("(by host_fact {fact})")
+            } else if name.starts_with("contract_") {
+                return Err(format!("`{}` has no `{name}`", form.host()));
+            } else if own(b) == *b {
+                binders.push(b.clone());
+                name.to_owned()
+            } else {
+                late.push(own(b));
+                match form {
+                    Form::Io => name.to_owned(),
+                    Form::Op => format!("(AsksRoom.of_runs {name} h_runs)"),
+                }
+            };
+            args.push(arg);
+        }
+        let mut host = format!("{} {world} inst", form.host());
+        if form == Form::Op {
+            for (name, t) in OP_PARAMS {
+                if !binders.iter().any(|b| bound(b) == Some(name)) {
+                    binders.push(format!("({name} : {t})"));
+                }
+                let _ = write!(host, " {name}");
+            }
+        }
+        binders.extend(self.classes(st, form));
+        binders.push(format!("({HOST} : {host})"));
+        binders.extend(late);
+        let run = own(st.run);
+        if form == Form::Op {
+            binders.push(format!("({ENDS} : Ends {run} {})", st.mem));
+        }
+        let name = format!("{}{SUFFIX}", open.name);
+        let text = format!(
+            "theorem {name} {} :\n    {} := by\n  TACTIC\n",
+            binders.join(" "),
+            own(st.claim)
+        );
+        let applied = format!("exact {} {}", open.name, args.join(" "));
+        let script = match form {
+            Form::Io => applied,
+            Form::Op => format!(
+                "refine op_closed {HOST} (fun xIo xCl xOp => {}) ?_ ?_ {ENDS}\n\
+                 · intro n a a' b b' e e' ha hb he\n  \
+                 obtain ⟨hf, hs, hz⟩ := ha\n  \
+                 obtain ⟨h1, h2⟩ := he\n  \
+                 tree_fuel\n\
+                 · intro c1 c2 h_open h_runs\n  {applied}",
+                over(&run),
+            ),
+        };
+        let lib = self.project.proved_lib();
+        let imports = vec![
+            format!("{lib}.{}", form.module()),
+            self.project.module(&open.name),
+        ];
+        Ok(Goal {
+            name,
+            text,
+            unfold: Vec::new(),
+            sources: self.sources(open, &imports),
+            script: Some(script),
+            transport: None,
+            imports,
+            prelude: None,
+            aux: Some("attribute [local instance] fileWrite lavfWrite".to_owned()),
+        })
+    }
+
+    /// The field of the form's structure that gives the hypothesis `name`.
+    fn fact(&self, name: &str, form: Form) -> Option<String> {
+        let (io, op) = (&self.io.fields, &self.op.fields);
+        let (short, prefix) = match name.strip_prefix("contract_") {
+            Some(s) => (s, "c_"),
+            None => (name.strip_prefix("h_")?, ""),
+        };
+        let short = ALIASES
+            .iter()
+            .find(|(n, _)| *n == short)
+            .map_or(short, |(_, f)| f);
+        let own = format!("{prefix}{short}");
+        match form {
+            Form::Io => io.contains(short).then(|| format!("{HOST}.{short}")),
+            Form::Op if op.contains(&own) => Some(format!("{HOST}.{own}")),
+            Form::Op => io.contains(short).then(|| format!("{HOST}.io.{short}")),
+        }
+    }
+
+    /// The classes of external functions the closed theorem of `st` takes:
+    /// the ones the form's theorems do, and the open theorem's others but
+    /// for the `write_buffer`s, which are mpv's own.
+    fn classes(&self, st: &Statement<'_>, form: Form) -> Vec<String> {
+        let mut out = match form {
+            Form::Io => self.io.classes.clone(),
+            Form::Op => self.op.classes.clone(),
+        };
+        for b in &st.binders {
+            let own = b.ends_with("_c_write_buffer]");
+            let short = b.replace("[Achates.", "[");
+            if b.starts_with('[') && !own && !out.contains(&short) {
+                out.push(short);
+            }
+        }
+        out
+    }
+
+    /// The digest of what the proof depends on besides its statement: the
+    /// modules it imports, with the open theorem as it will be written.
+    fn sources(&self, open: &Goal, imports: &[String]) -> String {
+        let lib = self.project.proved_lib();
+        let dir = self.project.library_of_proofs();
+        let mut text = open.sources.clone();
+        for p in cache::imported(&dir, &lib, imports).unwrap_or_default() {
+            let name = p.strip_prefix(&dir).unwrap_or_else(|_| Path::new(""));
+            let body = crate::fsx::read_to_string(&p).unwrap_or_default();
+            let _ = writeln!(text, "{}\n{body}", name.display());
+        }
+        sha256::hex(text.as_bytes())
+    }
+}
+
+/// How the search treats a closed theorem: its own script, at the loop
+/// tier.
+pub(super) fn reach() -> Reach {
+    Reach {
+        c_loop: CLoop::Template,
+        ..Reach::default()
+    }
+}
+
+/// The parameters of `OpHost` after the world and the host.
+const OP_PARAMS: [(&str, &str); 6] = [
+    ("dicts", "Ptr → Dict → Prop"),
+    ("ents", "Ptr → Dict → Nat → Ptr → Prop"),
+    ("young", "Ptr → Prop"),
+    ("blank", "Ptr → Prop"),
+    ("ciphers", "Ptr → rmpv_stream.aes.AvAes → Prop"),
+    (
+        "Live",
+        "H → rmpv_stream.avio.AvioContext → Bool → I32 → Prop",
+    ),
+];
+
+/// The hypotheses whose fields have another name.
+const ALIASES: [(&str, &str); 3] = [
+    ("ciphers", "ciphers_kept"),
+    ("dicts", "no_opts"),
+    ("lseek_lseek_set", "lseek"),
+];
+
+/// The proof of a hypothesis about a family, of the type `t`; `Some(None)`
+/// for the one the script gets from `op_closed`, and `None` for a
+/// hypothesis about anything else.
+fn family_proof(t: &str, form: Form) -> Option<Option<String>> {
+    let (all, claim) = match t.strip_prefix("∀ K d, ") {
+        Some(c) => (true, c),
+        None => (false, t),
+    };
+    if t.starts_with("∀ f s, ") && t.contains("FuelMono") {
+        return Some(Some("mpvCloses_mono".to_owned()));
+    }
+    let words = binder_groups(claim);
+    let field = match last(words.first()?) {
+        "AllOpen" => return Some(None),
+        "AllFill" => "fill",
+        "AllSeek" => "seek",
+        "AllSize" => "size.size inst",
+        "AllStill" => "size.still inst",
+        "AllWrite" => "write",
+        _ => return None,
+    };
+    let host = match form {
+        Form::Io => HOST.to_owned(),
+        Form::Op => format!("{HOST}.io"),
+    };
+    let (k, d) = (words.get(3)?, words.get(4)?);
+    let proof = format!("(io_all {host} {k} {d}).{field}");
+    Some(Some(if all {
+        format!("(fun K d => {proof})")
+    } else {
+        format!("({proof})")
+    }))
+}
+
+/// `text` with mpv's own functions in place of the families.
+fn with_own(text: &str, families: &[(&str, Family)]) -> String {
+    let mut out = text.to_owned();
+    for (name, f) in families {
+        for sep in [" .", "."] {
+            out = out.replace(&format!("⟨{name}{sep}"), &format!("⟨{}{sep}", f.own()));
+        }
+    }
+    out.replace("⟨closeFns free_stream.cyc .", "⟨mpvCloses .")
+}
+
+/// The run `run` (by its fuel) with the functions behind its pointers taken
+/// from `xIo`, `xCl` and `xOp`.
+fn over(run: &str) -> String {
+    let mut out = run.to_owned();
+    for f in [
+        Family::Fill,
+        Family::Seek,
+        Family::Size,
+        Family::Open,
+        Family::Open2,
+        Family::Close,
+    ] {
+        let sep = if f == Family::Fill { "." } else { " ." };
+        let head = format!("⟨{}{sep}", f.own());
+        let mut next = String::new();
+        let mut rest = out.as_str();
+        while let Some((before, after)) = rest.split_once(&head) {
+            next.push_str(before);
+            let Some((member, tail)) = after.split_once(" fuel⟩") else {
+                next.push_str(&head);
+                rest = after;
+                continue;
+            };
+            next.push_str(&f.member(member));
+            rest = tail;
+        }
+        next.push_str(rest);
+        out = next;
+    }
+    out
+}
+
+/// An open theorem's statement, taken apart.
+#[derive(Debug)]
+struct Statement<'g> {
+    binders: Vec<String>,
+    /// `Equiv.Equal (relation) (run) memory (port)`.
+    claim: &'g str,
+    /// The C run, a function of the fuel, in its parentheses.
+    run: &'g str,
+    /// The memory it starts from.
+    mem: &'g str,
+}
+
+impl<'g> Statement<'g> {
+    fn read(goal: &'g Goal) -> Option<Self> {
+        let head = format!("theorem {} ", goal.name);
+        let (st, _) = goal.text.trim_start().split_once(" := by\n")?;
+        let (binders, claim) = st.strip_prefix(head.as_str())?.split_once(" :\n")?;
+        let claim = claim.trim();
+        let args = claim.strip_prefix("Equiv.Equal ")?;
+        let (_, after) = group(args)?;
+        let (run, after) = group(after)?;
+        let mem = after.split_whitespace().next()?;
+        Some(Self {
+            binders: binder_groups(binders),
+            claim,
+            run,
+            mem,
+        })
+    }
+
+    /// The binders that are families, by name.
+    fn families(&self) -> Vec<(&str, Family)> {
+        self.binders
+            .iter()
+            .filter_map(|b| Some((bound(b)?, Family::of(ty(b)?)?)))
+            .collect()
+    }
+
+    /// The world the families' hypotheses name.
+    fn world(&self) -> Option<String> {
+        self.binders.iter().find_map(|b| {
+            let t = ty(b)?;
+            let words = binder_groups(t.strip_prefix("∀ K d, ").unwrap_or(t));
+            last(words.first()?)
+                .starts_with("All")
+                .then(|| words.get(2).cloned())
+                .flatten()
+        })
+    }
+}
+
+/// The group in parentheses at the start of `s`, and what follows it.
+fn group(s: &str) -> Option<(&str, &str)> {
+    let s = s.trim_start();
+    let mut depth = 0usize;
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return s.split_at_checked(i + 1);
+                }
+            }
+            _ if depth == 0 => return None,
+            _ => {}
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Closer, Declared, Form, Statement, over, with_own};
+    use crate::equiv::project::Project;
+    use crate::equiv::prove::Goal;
+    use std::path::Path;
+
+    const IO: &str = "\nstructure IoHost {H : Type} (wd : World)\n  [Stream.Ext.read] : Prop where\n  \
+                      read : A Stream.Ext.read.call\n  /-- No key. -/\n  keyed : ∀ a,\n    B a\n\n\
+                      section\nvariable [Stream.Ext.read] [Stream.Ext.poll]\n  [Stream.Ext.lseek]\n\
+                      theorem f : True := trivial\n";
+    const OP: &str = "\nstructure OpHost (wd : World) : Prop where\n  io : IoHost wd inst\n  \
+                      free : F inst\n  c_av_free : Either\n\nvariable [Adjacency] [Stream.Ext.av_free]\n";
+
+    fn goal(text: &str) -> Goal {
+        Goal {
+            name: "f".into(),
+            text: text.into(),
+            unfold: Vec::new(),
+            sources: String::new(),
+            script: None,
+            transport: None,
+            imports: Vec::new(),
+            prelude: None,
+            aux: None,
+        }
+    }
+
+    fn closer(project: &Project) -> Closer<'_> {
+        Closer {
+            project,
+            io: Declared::read(IO, "IoHost"),
+            op: Declared::read(OP, "OpHost"),
+        }
+    }
+
+    #[test]
+    fn a_librarys_classes_and_fields_are_read() {
+        let d = Declared::read(IO, "IoHost");
+        assert_eq!(
+            d.classes,
+            ["[Stream.Ext.read]", "[Stream.Ext.poll]", "[Stream.Ext.lseek]"]
+        );
+        assert_eq!(d.fields.into_iter().collect::<Vec<_>>(), ["keyed", "read"]);
+    }
+
+    #[test]
+    fn a_reader_takes_mpvs_functions_and_the_contracts() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
+        let project = Project::sample(&dir);
+        let g = goal(
+            "theorem f (inst : Host H) (m : Mem) (wd : World) (K : Nat → Prop) (d : Nat) \
+             [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.read] (contract_read : A x) \
+             (c_fill : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill) \
+             (h_alloc : Room (fun fuel => @g ⟨c_fill.bs fuel⟩ fuel) m) :\n    \
+             Equiv.Equal (fun r m' y => P r) (fun fuel => @g ⟨c_fill.bs fuel⟩ fuel) m\n    (port inst) := by\n  TACTIC\n",
+        );
+        let c = closer(&project).close(&[g]).remove(0);
+        assert_eq!((c.host, c.ends), ("IoHost", false));
+        let g = c.goal.expect("a closed theorem");
+        assert_eq!(
+            g.text,
+            "theorem f_closed (inst : Host H) (m : Mem) (wd : World) (K : Nat → Prop) (d : Nat) \
+             [Stream.Ext.read] [Stream.Ext.poll] [Stream.Ext.lseek] (h_host : IoHost wd inst) \
+             (h_alloc : Room (fun fuel => @g ⟨ioFill.bs fuel⟩ fuel) m) :\n    \
+             Equiv.Equal (fun r m' y => P r) (fun fuel => @g ⟨ioFill.bs fuel⟩ fuel) m\n    (port inst) := by\n  TACTIC\n"
+        );
+        assert_eq!(
+            g.script.as_deref(),
+            Some(
+                "exact f inst m wd K d (by host_fact h_host.read) ioFill \
+                 ((io_all h_host K d).fill) h_alloc"
+            )
+        );
+    }
+
+    #[test]
+    fn an_opener_takes_that_the_run_ends() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
+        let project = Project::sample(&dir);
+        let g = goal(
+            "theorem f (inst : Host H) (names : N) (h_free : F inst) (c1 : OpenFns) (c2 : Open2Fns) \
+             (h_open : AllOpen Stream.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (m : Mem) \
+             (contract_av_free : A y) :\n    \
+             Equiv.Equal (fun r m' y => P r) (fun fuel => @g ⟨c1 .NullOpenS fuel⟩ ⟨closeFns free_stream.cyc .CbClose fuel⟩ fuel) m\n    \
+             (port inst) := by\n  TACTIC\n",
+        );
+        let c = closer(&project).close(&[g]).remove(0);
+        assert_eq!((c.host, c.ends), ("OpHost", true));
+        let g = c.goal.expect("a closed theorem");
+        assert!(g.text.contains(
+            "[Adjacency] [Stream.Ext.av_free] (h_host : OpHost ⟨names, cbs, keys⟩ inst dicts ents young blank ciphers Live) \
+             (h_ends : Ends (fun fuel => @g ⟨mpvOpens .NullOpenS fuel⟩ ⟨mpvCloses .CbClose fuel⟩ fuel) m) :\n"
+        ));
+        let script = g.script.unwrap_or_default();
+        assert!(script.contains("(fun xIo xCl xOp => (fun fuel => @g ⟨xOp.opens .NullOpenS⟩ ⟨xCl .CbClose⟩ fuel))"));
+        assert!(script.ends_with(
+            "exact f inst names (by host_fact h_host.free) c1 c2 h_open m (by host_fact h_host.c_av_free)"
+        ));
+    }
+
+    #[test]
+    fn a_contract_the_library_lacks_is_named() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
+        let project = Project::sample(&dir);
+        let g = goal(
+            "theorem f (c_get : SizeFns) (h_size : AllSize Stream.Statics.init wd K d inst c_get) \
+             (contract_open : A) :\n    Equiv.Equal (R) (C) m (r) := by\n  TACTIC\n",
+        );
+        let c = closer(&project).close(&[g]).remove(0);
+        assert_eq!(
+            c.goal.err().as_deref(),
+            Some("`IoHost` has no `contract_open`")
+        );
+        // A theorem without a family has nothing to close.
+        let g = goal("theorem f (m : Mem) :\n    Equiv.Equal (R) (C) m (r) := by\n  TACTIC\n");
+        assert!(Statement::read(&g).is_some());
+        assert!(closer(&project).close(&[g]).is_empty());
+    }
+
+    #[test]
+    fn a_family_gives_way_to_mpvs_functions_and_these_to_any() {
+        use super::Family;
+        let own = with_own(
+            "⟨cf.aesCtr fuel⟩ ⟨cz .BsGetSize fuel⟩ cf cz",
+            &[("cf", Family::Fill), ("cz", Family::Size)],
+        );
+        assert_eq!(own, "⟨ioFill.aesCtr fuel⟩ ⟨ioSize .BsGetSize fuel⟩ cf cz");
+        assert_eq!(over(&own), "xIo.fillAesCtr ⟨xIo.size .BsGetSize⟩ cf cz");
+        assert_eq!(Form::Op.host(), "OpHost");
+    }
+}

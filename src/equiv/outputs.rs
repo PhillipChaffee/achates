@@ -9,7 +9,7 @@ use anyhow::Result;
 
 use super::project::Project;
 use super::prove::{self, Goal, Tier};
-use super::{Options, Outcome, Row};
+use super::{Found, Options, Outcome, Row};
 
 /// The budget line and the statement with `tier`'s script. A file with
 /// more than one theorem (a chain's steps, or the theorems of the callees
@@ -50,16 +50,14 @@ pub(super) fn write_outputs(
     };
     for (i, g) in goals.iter().enumerate() {
         let o = outcomes.and_then(|o| o.get(i));
-        let row = rows
-            .iter_mut()
-            .find(|r| r.theorem.as_deref() == Some(g.name.as_str()));
+        let found = found_of(rows, &g.name);
         if let Some((t, o)) = o.and_then(|o| Some((o.entry.proved?, o))) {
             let tier = tiers.get(t).unwrap_or(&fallback);
             modules.push((
                 g.name.clone(),
                 module_text(project, g, tier, o.entry.axioms.as_deref()),
             ));
-            if let Some(r) = row {
+            if let Some(r) = found {
                 r.proved = Some(tier.label.clone());
                 r.tries.clone_from(&o.entry.tries);
                 r.cached = o.cached;
@@ -70,14 +68,15 @@ pub(super) fn write_outputs(
                 &mut open,
                 g,
                 o,
-                row,
+                found,
                 tiers.first().unwrap_or(&fallback),
                 tiers,
             );
         }
     }
     for r in rows.iter_mut() {
-        for t in &mut r.tries {
+        let closed = r.closed.iter_mut().flat_map(|c| &mut c.found.tries);
+        for t in r.found.tries.iter_mut().chain(closed) {
             t.first_error = None;
         }
     }
@@ -96,6 +95,20 @@ pub(super) fn write_outputs(
         serde_json::to_string_pretty(&rows)? + "\n",
     )?;
     Ok(())
+}
+
+/// Where the rows say what became of the theorem `name`: a function's own
+/// or its closed one.
+fn found_of<'r>(rows: &'r mut [Row], name: &str) -> Option<&'r mut Found> {
+    for r in rows {
+        if r.theorem.as_deref() == Some(name) {
+            return Some(&mut r.found);
+        }
+        if let Some(c) = r.closed.as_mut().filter(|c| c.theorem == name) {
+            return Some(&mut c.found);
+        }
+    }
+    None
 }
 
 /// The module of the theorem `g`, proved at `tier`: the header, the
@@ -168,7 +181,7 @@ fn write_open(
     open: &mut String,
     g: &Goal,
     o: Option<&Outcome>,
-    row: Option<&mut Row>,
+    found: Option<&mut Found>,
     first_tier: &Tier,
     tiers: &[Tier],
 ) {
@@ -177,7 +190,7 @@ fn write_open(
     let err = last.and_then(|t| t.first_error.clone()).unwrap_or_default();
     let _ = writeln!(open, "/- First error of {}:\n{err}-/", tier.label);
     let _ = writeln!(open, "{}", with_budget(g, tier));
-    if let (Some(r), Some(o)) = (row, o) {
+    if let (Some(r), Some(o)) = (found, o) {
         r.open_reason.clone_from(&o.entry.reason);
         r.first_error = Some(err);
         r.tries.clone_from(&o.entry.tries);
@@ -187,7 +200,7 @@ fn write_open(
 
 /// How a row's outcome was reached, for the summary: the tiers tried and
 /// whether the cache supplied it.
-fn tried(r: &Row, tiers: &[Tier]) -> String {
+fn tried(r: &Found, tiers: &[Tier]) -> String {
     let labels: Vec<&str> = r
         .tries
         .iter()
@@ -264,6 +277,15 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         "theorems that assume contracts about callees: {}",
         count(&|r| r.status == "generated" && !r.contracts.is_empty())
     );
+    let _ = writeln!(
+        s,
+        "theorems that assume that functions of mpv's do what the port's do: {}, closed: {}",
+        count(&|r| r.closed.is_some()),
+        count(&|r| r
+            .closed
+            .as_ref()
+            .is_some_and(|c| c.found.proved.is_some()))
+    );
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {
         let key = r
@@ -280,25 +302,25 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
             s,
             "proved at {}: {}",
             t.label,
-            count(&|r| r.proved.as_deref() == Some(t.label.as_str()))
+            count(&|r| r.found.proved.as_deref() == Some(t.label.as_str()))
         );
     }
-    let fresh = || rows.iter().filter(|r| !r.cached);
+    let fresh = || rows.iter().filter(|r| !r.found.cached);
     let _ = writeln!(
         s,
         "outcomes from the cache, not run again: {}",
-        count(&|r| r.cached)
+        count(&|r| r.found.cached)
     );
     let _ = writeln!(
         s,
         "tries this run: {} ({} theorems with one, {} with two)",
-        fresh().map(|r| r.tries.len()).sum::<usize>(),
-        fresh().filter(|r| r.tries.len() == 1).count(),
-        fresh().filter(|r| r.tries.len() == 2).count()
+        fresh().map(|r| r.found.tries.len()).sum::<usize>(),
+        fresh().filter(|r| r.found.tries.len() == 1).count(),
+        fresh().filter(|r| r.found.tries.len() == 2).count()
     );
     let mut open: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {
-        if let Some(o) = &r.open_reason {
+        if let Some(o) = &r.found.open_reason {
             *open.entry(o.clone()).or_default() += 1;
         }
     }
@@ -340,17 +362,37 @@ fn rows_text(s: &mut String, rows: &[Row], tiers: &[Tier]) {
             r.c,
             r.rust.as_deref().unwrap_or("-"),
             r.status,
-            r.proved
-                .as_ref()
-                .map(|p| format!(", proved at {p}, {}", tried(r, tiers)))
-                .or_else(|| r
-                    .open_reason
-                    .as_ref()
-                    .map(|o| format!(", open after {}: {o}", tried(r, tiers))))
-                .unwrap_or_default(),
+            outcome(&r.found, tiers),
             assumed(r)
         );
+        if let Some(c) = &r.closed {
+            let _ = writeln!(
+                s,
+                "  over mpv's own functions, with the contracts of {}{}: {}{}",
+                c.contracts,
+                if c.ends {
+                    " and where the C run ends"
+                } else {
+                    ""
+                },
+                c.theorem,
+                outcome(&c.found, tiers)
+            );
+        }
     }
+}
+
+/// What the search found for a theorem, for its line of the summary.
+fn outcome(f: &Found, tiers: &[Tier]) -> String {
+    let proved = f
+        .proved
+        .as_ref()
+        .map(|p| format!(", proved at {p}, {}", tried(f, tiers)));
+    let open = || {
+        let o = f.open_reason.as_ref()?;
+        Some(format!(", open after {}: {o}", tried(f, tiers)))
+    };
+    proved.or_else(open).unwrap_or_default()
 }
 
 /// The contracts a row's theorem assumes, by their hypotheses, for its
