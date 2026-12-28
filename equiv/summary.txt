@@ -88,8 +88,8 @@ proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 88
-tries this run: 39 (39 theorems with one, 0 with two)
+outcomes from the cache, not run again: 127
+tries this run: 0 (0 theorems with one, 0 with two)
 
 bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2), cached
 bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
@@ -105,7 +105,7 @@ bstr_split_tok -> rmpv_misc.bstr.bstr_split_tok: generated, proved at loop, 1 tr
 bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 1 try (tier 2m), cached
 bstrtoll -> rmpv_misc.bstr.bstrtoll: generated, proved at loop, 1 try (loop), cached; assumes contract_strtoll
 bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
-bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: generated, proved at loop, 1 try (loop)
+bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: generated, proved at loop, 1 try (loop), cached
 bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop), cached
 bstr_eatstart -> rmpv_misc.bstr.bstr_eatstart: generated, proved at loop, 1 try (loop), cached
 bstr_eatend -> rmpv_misc.bstr.bstr_eatend: generated, proved at loop, 1 try (loop), cached
@@ -114,9 +114,9 @@ bstr_sscanf -> -: not matched: no `rmpv_misc.bstr.bstr_sscanf` in the Aeneas out
 bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at enum, 1 try (enum), cached
 bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: generated, proved at loop, 1 try (loop), cached
 bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: generated, proved at loop, 1 try (loop), cached
-bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: generated, proved at loop, 1 try (loop)
+bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: generated, proved at loop, 1 try (loop), cached
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, proved at loop, 1 try (loop), cached
-bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, proved at loop, 1 try (loop); assumes contract_av_log2
+bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
 resize_append -> rmpv_misc.bstr.resize_append: generated, proved at alloc, 1 try (alloc), cached
 bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
@@ -142,15 +142,15 @@ ta_oom_p -> -: not matched: no `rmpv_misc.ta.ta_oom_p` in the Aeneas output
 mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_strcasecmp
 mp_charset_is_utf16 -> rmpv_misc.charset_conv.mp_charset_is_utf16: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: generated, proved at loop, 1 try (loop), cached
-mp_charset_guess -> rmpv_misc.charset_conv.mp_charset_guess: generated, proved at loop, 1 try (loop); assumes contract_mp_msg, contract_strcasecmp
-mp_iconv_to_utf8 -> rmpv_misc.charset_conv.mp_iconv_to_utf8: generated, proved at loop, 1 try (loop); assumes contract_av_log2
+mp_charset_guess -> rmpv_misc.charset_conv.mp_charset_guess: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_msg, contract_strcasecmp
+mp_iconv_to_utf8 -> rmpv_misc.charset_conv.mp_iconv_to_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
 bstr_startswith0 -> rmpv_misc.bstr.bstr_startswith0: generated, proved at tier 2, 1 try (tier 2), cached
 ucdLookup -> rmpv_misc.codepoint_width.ucd_lookup: generated, proved at tables, 1 try (tables), cached
 ucdGraphemeJoins -> rmpv_misc.codepoint_width.ucd_grapheme_joins: generated, proved at tables, 1 try (tables), cached
 ucdGraphemeDone -> rmpv_misc.codepoint_width.ucd_grapheme_done: generated, proved at tier 0, 1 try (tier 0), cached
 ucdToCharacterWidth -> rmpv_misc.codepoint_width.ucd_to_character_width: generated, proved at tier 1, 1 try (tier 1), cached
 is_valid_partial_sequence -> rmpv_misc.codepoint_width.is_valid_partial_sequence: generated, proved at tier 2, 1 try (tier 2), cached
-term_disp_width -> rmpv_misc.codepoint_width.term_disp_width: generated, proved at loop, 1 try (loop)
+term_disp_width -> rmpv_misc.codepoint_width.term_disp_width: generated, proved at loop, 1 try (loop), cached
 bstr_eatstart0 -> rmpv_misc.bstr.bstr_eatstart0: generated, proved at loop, 1 try (loop), cached
 queue_dtor -> -: not matched: no `rmpv_misc.dispatch.queue_dtor` in the Aeneas output
 mp_dispatch_create -> -: not matched: no `rmpv_misc.dispatch.mp_dispatch_create` in the Aeneas output
@@ -174,42 +174,42 @@ mp_cond_timedwait_until -> -: not matched: no `rmpv_misc.threads_posix.mp_cond_t
 mp_cond_timedwait -> -: not matched: no `rmpv_misc.threads_posix.mp_cond_timedwait` in the Aeneas output
 mp_cond_wait -> -: not matched: no `rmpv_misc.threads_posix.mp_cond_wait` in the Aeneas output
 mp_mutex_init -> -: not matched: no `rmpv_misc.threads_posix.mp_mutex_init` in the Aeneas output
-mp_hash_to_bstr -> rmpv_misc.hash.mp_hash_to_bstr: generated, proved at loop, 1 try (loop); assumes contract_av_hash_alloc, contract_av_hash_final, contract_av_hash_freep, contract_av_hash_get_size, contract_av_hash_init, contract_av_hash_update, contract_vsnprintf, contract_vsnprintf_va, contract_vsnprintf_blocks
-mp_mkostemps -> rmpv_misc.io_utils.mp_mkostemps: generated, proved at loop, 1 try (loop); assumes contract___errno_location_errno, contract___errno_location_set_errno, contract_av_random_bytes, contract_mp_raw_time_ns, contract_mp_tprintf_buf, contract_open
-mp_save_to_file -> rmpv_misc.io_utils.mp_save_to_file: generated, proved at loop, 1 try (loop); assumes contract___errno_location_errno, contract___errno_location_set_errno, contract_av_random_bytes, contract_close, contract_fclose, contract_fdopen, contract_fwrite, contract_mp_raw_time_ns, contract_mp_tprintf_buf, contract_open, contract_rename, contract_ta_asprintf, contract_unlink
+mp_hash_to_bstr -> rmpv_misc.hash.mp_hash_to_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_av_hash_alloc, contract_av_hash_final, contract_av_hash_freep, contract_av_hash_get_size, contract_av_hash_init, contract_av_hash_update, contract_vsnprintf, contract_vsnprintf_va, contract_vsnprintf_blocks
+mp_mkostemps -> rmpv_misc.io_utils.mp_mkostemps: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location_errno, contract___errno_location_set_errno, contract_av_random_bytes, contract_mp_raw_time_ns, contract_mp_tprintf_buf, contract_open
+mp_save_to_file -> rmpv_misc.io_utils.mp_save_to_file: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location_errno, contract___errno_location_set_errno, contract_av_random_bytes, contract_close, contract_fclose, contract_fdopen, contract_fwrite, contract_mp_raw_time_ns, contract_mp_tprintf_buf, contract_open, contract_rename, contract_ta_asprintf, contract_unlink
 ta_oom_s -> -: not matched: no `rmpv_misc.ta.ta_oom_s` in the Aeneas output
 eat_c -> rmpv_misc.json.eat_c: generated, proved at struct, 1 try (struct), cached
 eat_ws -> rmpv_misc.json.eat_ws: generated, proved at loop, 1 try (loop), cached
 json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: generated, proved at loop, 1 try (loop), cached
-read_id -> rmpv_misc.json.read_id: generated, proved at loop, 1 try (loop)
-read_str -> rmpv_misc.json.read_str: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll
-read_sub -> rmpv_misc.json.read_sub: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
-json_parse -> rmpv_misc.json.json_parse: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
-write_json_str -> rmpv_misc.json.write_json_str: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+read_id -> rmpv_misc.json.read_id: generated, proved at loop, 1 try (loop), cached
+read_str -> rmpv_misc.json.read_str: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
+read_sub -> rmpv_misc.json.read_sub: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
+json_parse -> rmpv_misc.json.json_parse: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll, contract_errno, contract_strtoll_errno, contract_strtod_errno
+write_json_str -> rmpv_misc.json.write_json_str: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
-json_append -> rmpv_misc.json.json_append: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
-json_append_str -> rmpv_misc.json.json_append_str: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
-json_write -> rmpv_misc.json.json_write: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
-json_write_pretty -> rmpv_misc.json.json_write_pretty: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+json_append -> rmpv_misc.json.json_append: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+json_append_str -> rmpv_misc.json.json_append_str: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+json_write -> rmpv_misc.json.json_write: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+json_write_pretty -> rmpv_misc.json.json_write_pretty: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
 mp_isalnum -> rmpv_misc.ctype.mp_isalnum: generated, proved at enum, 1 try (enum), cached
 mp_isalpha -> rmpv_misc.ctype.mp_isalpha: generated, proved at enum, 1 try (enum), cached
 mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum), cached
 mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum), cached
 lang_compare -> rmpv_misc.language.lang_compare: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 canonicalize -> rmpv_misc.language.canonicalize: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
-mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
-mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: generated, proved at loop, 1 try (loop); assumes contract_memrchr, contract_strncasecmp
+mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
+mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: generated, proved at loop, 1 try (loop), cached; assumes contract_memrchr, contract_strncasecmp
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop)
-node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop)
-node_map_add -> rmpv_misc.node.node_map_add: generated, proved at loop, 1 try (loop)
-node_map_badd -> rmpv_misc.node.node_map_badd: generated, proved at loop, 1 try (loop)
-node_map_add_string -> rmpv_misc.node.node_map_add_string: generated, proved at loop, 1 try (loop)
-node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: generated, proved at loop, 1 try (loop)
-node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: generated, proved at loop, 1 try (loop)
-node_map_add_double -> rmpv_misc.node.node_map_add_double: generated, proved at loop, 1 try (loop)
-node_map_add_flag -> rmpv_misc.node.node_map_add_flag: generated, proved at loop, 1 try (loop)
+node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop), cached
+node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop), cached
+node_map_add -> rmpv_misc.node.node_map_add: generated, proved at loop, 1 try (loop), cached
+node_map_badd -> rmpv_misc.node.node_map_badd: generated, proved at loop, 1 try (loop), cached
+node_map_add_string -> rmpv_misc.node.node_map_add_string: generated, proved at loop, 1 try (loop), cached
+node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: generated, proved at loop, 1 try (loop), cached
+node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: generated, proved at loop, 1 try (loop), cached
+node_map_add_double -> rmpv_misc.node.node_map_add_double: generated, proved at loop, 1 try (loop), cached
+node_map_add_flag -> rmpv_misc.node.node_map_add_flag: generated, proved at loop, 1 try (loop), cached
 node_map_get -> rmpv_misc.node.node_map_get: generated, proved at loop, 1 try (loop), cached
 node_map_bget -> rmpv_misc.node.node_map_bget: generated, proved at loop, 1 try (loop), cached
 equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop), cached
@@ -227,20 +227,20 @@ mp_get_ext -> rmpv_misc.path_utils.mp_get_ext: generated, proved at loop, 1 try 
 mp_path_is_absolute -> rmpv_misc.path_utils.mp_path_is_absolute: generated, proved at tier 3, 1 try (tier 3), cached
 mp_path_join_bstr -> rmpv_misc.path_utils.mp_path_join_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_ta_asprintf
 mp_path_join -> rmpv_misc.path_utils.mp_path_join: generated, proved at loop, 1 try (loop), cached; assumes contract_ta_asprintf
-mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: generated, proved at loop, 1 try (loop); assumes contract___errno_location_errno, contract_getcwd, contract_getenv, contract_stat
-mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: generated, proved at loop, 1 try (loop); assumes contract___errno_location_errno, contract_getcwd, contract_getcwd_blocks, contract_getenv, contract_getenv_blocks, contract_realpath, contract_stat, contract_stat_blocks, contract_ta_asprintf, contract_ta_asprintf_blocks, contract_ta_talloc_strdup_append_buffer, contract_ta_talloc_strndup_append_buffer
-mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, proved at struct, 1 try (struct); assumes contract_stat
-mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, proved at struct, 1 try (struct); assumes contract_stat
+mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location_errno, contract_getcwd, contract_getenv, contract_stat
+mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location_errno, contract_getcwd, contract_getcwd_blocks, contract_getenv, contract_getenv_blocks, contract_realpath, contract_stat, contract_stat_blocks, contract_ta_asprintf, contract_ta_asprintf_blocks, contract_ta_talloc_strdup_append_buffer, contract_ta_talloc_strndup_append_buffer
+mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
+mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
 mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop), cached
-mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, proved at loop, 1 try (loop); assumes contract_mkdir, contract_stat
+mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, proved at loop, 1 try (loop), cached; assumes contract_mkdir, contract_stat
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
 splitmix64 -> rmpv_misc.random.splitmix64: generated, proved at struct, 1 try (struct), cached
-mp_rand_seed -> rmpv_misc.random.mp_rand_seed: generated, proved at loop, 1 try (loop); assumes contract_av_random_bytes, contract_mp_raw_time_ns
-mp_rand_next -> rmpv_misc.random.mp_rand_next: generated, proved at struct, 1 try (struct)
+mp_rand_seed -> rmpv_misc.random.mp_rand_seed: generated, proved at loop, 1 try (loop), cached; assumes contract_av_random_bytes, contract_mp_raw_time_ns
+mp_rand_next -> rmpv_misc.random.mp_rand_next: generated, proved at struct, 1 try (struct), cached
 mp_rand_next_double -> -: not matched: no `rmpv_misc.random.mp_rand_next_double` in the Aeneas output
-mp_rand_in_range32 -> rmpv_misc.random.mp_rand_in_range32: generated, proved at loop, 1 try (loop)
+mp_rand_in_range32 -> rmpv_misc.random.mp_rand_in_range32: generated, proved at loop, 1 try (loop), cached
 mp_rendezvous -> -: not matched: no `rmpv_misc.rendezvous.mp_rendezvous` in the Aeneas output
 worker_thread -> -: not matched: no `rmpv_misc.thread_pool.worker_thread` in the Aeneas output
 thread_pool_dtor -> -: not matched: no `rmpv_misc.thread_pool.thread_pool_dtor` in the Aeneas output
@@ -266,9 +266,9 @@ mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb`
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
 mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
-mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll
+mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
 mp_append_escaped_string_noalloc -> -: not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output
-mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, proved at loop, 1 try (loop); assumes contract_av_log2, contract_strtoll
+mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
 mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached
 mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1), cached
 
