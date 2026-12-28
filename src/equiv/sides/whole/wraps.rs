@@ -44,7 +44,7 @@ pub(super) const SLICE: Whole = Whole {
     tactic: include_str!("wraps_slice_proof.txt"),
 };
 
-/// `crypto://` with a key and an IV in the URL: the cipher, and the stream of the
+/// `aes-ctr://` with a key and an IV in the URL: the cipher, and the stream of the
 /// rest of the URL.
 pub(super) const AES_CTR: Whole = Whole {
     ops: "Mem.alloca do let let Talloc.ta_zalloc_size Talloc.ta_dbg_set_loc call let Talloc.ta_set_destructor Ptr.add Mem.store Ptr.add let Mem.store Ptr.add let Mem.store Ptr.add let Mem.store call let if!= return Mem.loadAgg Mem.storeAgg Ptr.add Ptr.add Mem.load Mem.store call let if!= return Mem.load Ptr.add Mem.loadBits if!= Ptr.add Mem.load Mem.load Ptr.add Mem.load Ext.mp_msg.call Mem.load call return Mem.load Ptr.add Mem.loadBits if!= Ptr.add let Mem.store Ptr.add let Mem.storeBits pure Ptr.add Mem.load Ptr.add Mem.loadBits let Mem.storeBits Ptr.add Mem.load Ptr.add Mem.loadBits let Mem.storeBits Ptr.add Mem.load Ptr.add Mem.loadBits let Mem.storeBits Ptr.add Mem.load Ptr.add Mem.load Mem.store return Mem.popFrame pure",
@@ -68,7 +68,7 @@ pub(super) const AES_CTR: Whole = Whole {
     shape: "a new stream, the arguments of its open and the outside world, a status, the stream over the one it wraps",
     preconditions: &[
         "`stream` is a stream that `stream_create_instance` just made, with no `priv` and no buffer, and what hangs under it is its own (`Newborn`)",
-        "`args` holds what the port's arguments hold, with no `sinfo` and a NULL `special_arg`: a `crypto://` stream is opened by its URL alone",
+        "`args` holds what the port's arguments hold, with no `sinfo` and a NULL `special_arg`: a `aes-ctr://` stream is opened by its URL alone",
         "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
