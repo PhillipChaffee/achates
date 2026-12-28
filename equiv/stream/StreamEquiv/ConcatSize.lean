@@ -25,11 +25,15 @@ structure AllStill {H : Type} (init : Achates.M Unit) (wd : World) (K : Nat → 
 
 variable [Stream.Ext.«long(*)(struct_stream*)»]
 
-/-- `stream_get_size` on both sides, of a stream that the caller holds. -/
-theorem stream_get_size_still (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat)
-    (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N)
-    (csz : SizeFns) (h_size : AllStill Stream.Statics.init wd K d inst csz) :
-    Equal (fun r m' y => y.1 = i64 r ∧ Unchanged m m' ∧ Tree wd K d m' s y.2.2 N)
+/-- `stream_get_size` on both sides, of a stream that the caller holds: what
+is left is what the backend's `get_size` leaves (`R`), or the stream as it
+was where it has none. -/
+theorem stream_get_size_by {H : Type} (inst : rmpv_stream.host.Host H) (h : H) {m : Achates.Mem} {wd : World} {K : Nat → Prop} {d : Nat}
+    {s : Achates.Ptr} {v_s : rmpv_stream.stream_h.Stream} {N : List Nat} (h_s : Tree wd K d m s v_s N) (csz : SizeFns)
+    {R : Achates.I64 → Achates.Mem → Aeneas.Std.I64 × H × rmpv_stream.stream_h.Stream → Prop}
+    (hcall : v_s.get_size ≠ .Null → Equal R (fun fuel => csz v_s.get_size fuel s) m (rmpv_stream.backend.call_get_size inst h v_s))
+    (hmono : FuelMono (fun fu => csz v_s.get_size fu s)) (hnull : R (SInt.toS 64 (SInt.ofInt 32 (-1))) m ((-1)#i64, h, v_s)) :
+    Equal R
       (fun fuel => @Stream.Stream.Stream_c.stream_get_size ⟨csz .AesCtrGetSize fuel⟩ ⟨csz .BsGetSize fuel⟩ ⟨csz .CbGetSize fuel⟩ ⟨csz .ConcatGetSize fuel⟩ ⟨csz .FileGetSize fuel⟩ ⟨csz .LavfGetSize fuel⟩ ⟨csz .SliceGetSize fuel⟩ _ fuel s) m
       (rmpv_stream.stream.stream_get_size inst h v_s) := by
   obtain ⟨b, r, pp, P, rfl, -, hA, -, -⟩ := id h_s.node
@@ -42,8 +46,6 @@ theorem stream_get_size_still (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     rw [hadd] at e
     cases e
     exact hl
-  have hcall := fun h0 => h_size.does v_s.get_size h0 m h (.obj b 0) v_s N h_statics h_s rfl
-  have hmono := h_size.mono v_s.get_size (.obj b 0)
   refine Sim.equal ?_
   rw [port_get_size]
   sim_unfold
@@ -53,7 +55,7 @@ theorem stream_get_size_still (H : Type) (inst : rmpv_stream.host.Host H) (h : H
   cases f
   case Null =>
     simp only [fn_backend_GetSizeFn, bne_self_eq_false, Bool.false_eq_true, ite_false, ite_true]
-    exact Sim.leaf ⟨_, rfl, (by decide : (-1)#i64 = i64 (SInt.toS 64 (SInt.ofInt 32 (-1)))), unchanged_refl _, h_s⟩
+    exact Sim.leaf ⟨_, rfl, hnull⟩
   all_goals
     simp only [fn_backend_GetSizeFn, reduceCtorEq, ite_false]
     refine (sim_cond true (by decide)).mpr ?_
@@ -63,5 +65,15 @@ theorem stream_get_size_still (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     refine Sim.call_end (hcall nofun) hmono rfl ?_
     rintro a m' y - hy
     exact Sim.leaf ⟨y, rfl, hy⟩
+
+/-- `stream_get_size` with functions that change no memory. -/
+theorem stream_get_size_still (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat)
+    (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N)
+    (csz : SizeFns) (h_size : AllStill Stream.Statics.init wd K d inst csz) :
+    Equal (fun r m' y => y.1 = i64 r ∧ Unchanged m m' ∧ Tree wd K d m' s y.2.2 N)
+      (fun fuel => @Stream.Stream.Stream_c.stream_get_size ⟨csz .AesCtrGetSize fuel⟩ ⟨csz .BsGetSize fuel⟩ ⟨csz .CbGetSize fuel⟩ ⟨csz .ConcatGetSize fuel⟩ ⟨csz .FileGetSize fuel⟩ ⟨csz .LavfGetSize fuel⟩ ⟨csz .SliceGetSize fuel⟩ _ fuel s) m
+      (rmpv_stream.stream.stream_get_size inst h v_s) :=
+  stream_get_size_by inst h h_s csz (fun h0 => h_size.does _ h0 m h s v_s N h_statics h_s rfl) (h_size.mono _ s)
+    ⟨(by decide : (-1)#i64 = i64 (SInt.toS 64 (SInt.ofInt 32 (-1)))), unchanged_refl _, h_s⟩
 
 end Equiv.StreamGen

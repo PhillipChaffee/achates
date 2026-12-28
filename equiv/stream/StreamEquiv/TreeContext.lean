@@ -26,7 +26,7 @@ theorem moved_own {o : Int} (h : UnchangedIn m m' [(.obj b o, k)]) (hN : b ∈ N
   (moved_context h).widen (by simp) (by simp) (fun _ h => .inr h) (fun _ h hn => absurd h hn)
     fun _ _ ⟨h, _⟩ => .inl (h ▸ hN)
 
-theorem CtxAt.wrote {o : Int} (h : CtxAt m i) (hU : UnchangedIn m m' [(.obj b o, k)]) : CtxAt m' i := by
+theorem _root_.Equiv.CtxAt.wrote {o : Int} (h : CtxAt m i) (hU : UnchangedIn m m' [(.obj b o, k)]) : CtxAt m' i := by
   refine h.keep (moved_context hU) (by simp) ?_
   obtain ⟨⟨blk, h1, h2, h3, h4⟩, -⟩ := h
   obtain ⟨hi, rfl⟩ := Array.getElem?_eq_some_iff.mp h1

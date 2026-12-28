@@ -1,5 +1,6 @@
 import Equiv.Frees
 import Equiv.Keeps
+import Equiv.AvioClose
 import Equiv.Host
 import Equiv.Loop
 import Equiv.Chain
@@ -47,6 +48,26 @@ theorem run_freeField {free : Ptr → M Unit} {byte : Int} {M : Mem} {p : Ptr} (
   · exact .inl ⟨M', by rw [hM']; rfl, hu⟩
   · exact .inr ⟨e, by rw [he]; rfl, hue⟩
 
+/-! ## The contexts of the world that closing functions free -/
+
+/-- An open context that is kept is still one. -/
+theorem CtxAt.keeps {m M : Mem} {U : Nat → Prop} {i : Nat} (h : CtxAt m i) (hK : KeepsIn m M U) (hi : U i) :
+    CtxAt M i :=
+  ⟨by rw [hK.2.1 i h.lt hi]; exact h.1, fun j blk hb hl => h.2 j blk (hK.2.2 j blk hb hl) hl⟩
+
+/-- A context is in no talloc tree. -/
+theorem apart_contexts {M : Mem} {b : Nat} {xs rs : List Nat} (ht : TaTree M b) (hx : ∀ x ∈ xs, CtxAt M x)
+    (hd : ∀ i, InTree M b i → ∀ r ∈ rs, ¬ InTree M r i) :
+    ∀ i, InTree M b i → ∀ r ∈ xs ++ rs, ¬ InTree M r i := by
+  intro i hi r hr h
+  rcases List.mem_append.mp hr with hr | hr
+  · obtain rfl := (hx r hr).alone h
+    obtain ⟨x, h1, -, h2⟩ := inTree_block ht.1 hi
+    obtain ⟨⟨y, h1', -, h3, -⟩, -⟩ := hx i hr
+    obtain rfl := Option.some.inj (h1.symm.trans h1')
+    rw [h3.1] at h2; cases h2
+  · exact hd i hi r hr h
+
 /-! ## A stream and the streams it keeps -/
 
 /-- The roots of the structs `ks` before place `k`. -/
@@ -74,22 +95,23 @@ structure KidCalls {V β σ : Type} (m M : Mem) (own : Nat → Prop) (ks : List 
       (close s (ks[k]'h).2)
 
 section
-variable {V β σ : Type} {Node : Mem → Nat → V → (Nat → Prop) → Prop}
+variable {V β σ : Type} {Node : Mem → Nat → V → (Nat → Prop) → List Nat → Prop}
   {Kids : Mem → (Nat → Prop) → Ptr → V → List (Ptr × V) → Prop}
 
 theorem wraps_pos {m : Mem} {p : Ptr} {v : V} {rs : List Nat} {us : Nat → Prop}
     (h : Wraps Node Kids m p v rs us) : 0 < rs.length := by
   cases h; exact Nat.succ_pos _
 
-/-- Every tree the structs are the roots of is in what they read. -/
-theorem wraps_tree (tree : ∀ {m b v own}, Node m b v own → ∀ i, InTree m b i → own i)
+/-- Every tree the calls free is in what the structs read. -/
+theorem wraps_tree (tree : ∀ {m b v own xs}, Node m b v own xs → ∀ r ∈ b :: xs, ∀ i, InTree m r i → own i)
     {m : Mem} {p : Ptr} {v : V} {rs : List Nat} {us : Nat → Prop}
     (h : Wraps Node Kids m p v rs us) : ∀ r ∈ rs, ∀ i, InTree m r i → us i := by
   induction h with
   | mk hn _ _ _ ho hu ih =>
     intro r hr i hi
-    rcases List.mem_cons.mp hr with rfl | hr
-    · exact ho i (tree hn i hi)
+    rw [← List.cons_append] at hr
+    rcases List.mem_append.mp hr with hr | hr
+    · exact ho i (tree hn r hr i hi)
     · obtain ⟨j, hj, hr⟩ := mem_rootsTo.mp hr
       exact hu j hj i (ih j hj r hr i hi)
 
@@ -116,7 +138,7 @@ theorem le_length_rootsTo {rss : Nat → List Nat} {n : Nat} (h : ∀ k, k < n �
 /-- What the calls on the structs one struct keeps do, from what the theorem
 says of each (`ih`). -/
 theorem wraps_calls {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas.Std.Result β}
-    (tree : ∀ {m b v own}, Node m b v own → ∀ i, InTree m b i → own i)
+    (tree : ∀ {m b v own xs}, Node m b v own xs → ∀ r ∈ b :: xs, ∀ i, InTree m r i → own i)
     {m : Mem} {own us : Nat → Prop} {ks : List (Ptr × V)} {rss : Nat → List Nat}
     {uss : Nat → Nat → Prop}
     (hw : ∀ k (h : k < ks.length), Wraps Node Kids m (ks[k]'h).1 (ks[k]'h).2 (rss k) (uss k))
@@ -153,48 +175,50 @@ theorem wraps_calls {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas
 /-- `free` on a struct and each it keeps, by induction: `step` is one struct's
 call at one more fuel, with what the calls on those it keeps do. -/
 theorem wraps_agree {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas.Std.Result β}
-    (tree : ∀ {m b v own}, Node m b v own → ∀ i, InTree m b i → own i)
-    (step : ∀ (m M : Mem) (fuel b : Nat) (v : V) (own : Nat → Prop) (ks : List (Ptr × V))
-      (rss : Nat → List Nat), Node m b v own → Kids m own (.obj b 0) v ks → KeepsIn m M own →
+    (tree : ∀ {m b v own xs}, Node m b v own xs → ∀ r ∈ b :: xs, ∀ i, InTree m r i → own i)
+    (step : ∀ (m M : Mem) (fuel b : Nat) (v : V) (own : Nat → Prop) (xs : List Nat)
+      (ks : List (Ptr × V)) (rss : Nat → List Nat), Node m b v own xs → Kids m own (.obj b 0) v ks → KeepsIn m M own →
       ks.length < fuel → KidCalls m M own ks rss (free fuel) close →
       (∀ i, InTree M b i → ∀ r ∈ rootsTo rss ks.length, ¬ InTree M r i) → ∀ s,
-      Agree (fun _ m' _ => Freed M m' (b :: rootsTo rss ks.length))
+      Agree (fun _ m' _ => Freed M m' (b :: (xs ++ rootsTo rss ks.length)))
         ((free (fuel + 1) (.obj b 0)).run M) (close s v))
     {m : Mem} {p : Ptr} {v : V} {rs : List Nat} {us : Nat → Prop}
     (h : Wraps Node Kids m p v rs us) :
     ∀ M, KeepsIn m M us → ∀ fuel, rs.length < fuel → ∀ s,
       Agree (fun _ m' _ => Freed M m' rs) ((free fuel p).run M) (close s v) := by
   induction h with
-  | @mk b v own us ks rss uss hn hk hw hs ho hu ih =>
+  | @mk b v own us xs ks rss uss hn hk hw hs ho hu ih =>
     intro M hK fuel hf s
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    rw [List.length_cons] at hf
-    change (rootsTo rss ks.length).length + 1 < fuel + 1 at hf
+    have hf : xs.length + (rootsTo rss ks.length).length + 1 < fuel + 1 := by
+      rw [List.length_cons, List.length_append] at hf
+      exact hf
     obtain ⟨hc, hl, hown, hT⟩ := wraps_calls (free := free) (close := close) tree hw hs ho hu ih hK
       (fuel := fuel) (by omega)
-    refine step m M fuel b v own ks rss hn hk hown hl hc (fun i hi r hr ht => ?_) s
+    refine step m M fuel b v own xs ks rss hn hk hown hl hc (fun i hi r hr ht => ?_) s
     obtain ⟨j, hj, hr⟩ := mem_rootsTo.mp hr
     exact (hs j hj r hr i ((hT j hj r hr i).mp ht)).1
-      (tree hn i ((inTree_keeps hown (tree hn) i).mp hi))
+      (tree hn b (by simp) i ((inTree_keeps hown (tree hn b (by simp)) i).mp hi))
 
 /-- What the theorem of a closing function takes of `Wraps`: the struct's own
 part, those it keeps, and what the calls on them do. -/
 theorem wraps_closer {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas.Std.Result β}
-    (tree : ∀ {m b v own}, Node m b v own → ∀ i, InTree m b i → own i)
+    (tree : ∀ {m b v own xs}, Node m b v own xs → ∀ r ∈ b :: xs, ∀ i, InTree m r i → own i)
     {m : Mem}
     (all : ∀ {p v rs us}, Wraps Node Kids m p v rs us → ∀ M, KeepsIn m M us →
       ∀ fuel, rs.length < fuel → ∀ s,
       Agree (fun _ m' _ => Freed M m' rs) ((free fuel p).run M) (close s v))
     {p : Ptr} {v : V} {rs : List Nat} {us : Nat → Prop}
     (h : Wraps Node Kids m p v rs us) :
-    ∃ b own ks rss, p = .obj b 0 ∧ rs = b :: rootsTo rss ks.length ∧ Node m b v own ∧
+    ∃ b own xs ks rss, p = .obj b 0 ∧ rs = b :: (xs ++ rootsTo rss ks.length) ∧ Node m b v own xs ∧
       Kids m own (.obj b 0) v ks ∧ ∀ fuel, rs.length ≤ fuel →
         ks.length < fuel ∧ KidCalls m m own ks rss (free fuel) close := by
   cases h with
-  | @mk b v own us ks rss uss hn hk hw hs ho hu =>
-    refine ⟨b, own, ks, rss, rfl, rfl, hn, hk, fun fuel hf => ?_⟩
-    rw [List.length_cons] at hf
-    change (rootsTo rss ks.length).length + 1 ≤ fuel at hf
+  | @mk b v own us xs ks rss uss hn hk hw hs ho hu =>
+    refine ⟨b, own, xs, ks, rss, rfl, rfl, hn, hk, fun fuel hf => ?_⟩
+    have hf : xs.length + (rootsTo rss ks.length).length + 1 ≤ fuel := by
+      rw [List.length_cons, List.length_append] at hf
+      exact hf
     obtain ⟨hc, hl, -, -⟩ := wraps_calls (free := free) (close := close) tree hw hs ho hu
       (fun k hk M hK fuel hf s => all (hw k hk) M hK fuel hf s) (keeps_refl m us)
       (fuel := fuel) (by omega)

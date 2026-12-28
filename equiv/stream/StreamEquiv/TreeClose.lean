@@ -108,11 +108,17 @@ namespace StreamGen
 open rmpv_stream
 
 section
-variable {wd : World} {K : Nat → Prop} {m : Mem} {d b i : Nat} {p pp q : Ptr} {v : stream_h.Stream} {N : List Nat}
+variable {wd : World} {K : Nat → Prop} {m : Mem} {d b i : Nat} {p pp q : Ptr} {v : stream_h.Stream} {N xs : List Nat}
 
-/-- What closing the stream in the block `b` may read: its talloc tree, and
-what is no live talloc allocation. -/
-def OwnOf (m : Mem) (b i : Nat) : Prop := InTree m b i ∨ ¬ Tal m i
+/-- The block `i` is one no call here frees: it is of `K` (the program's
+strings) or freed already, and no live talloc allocation. -/
+def Inert (K : Nat → Prop) (m : Mem) (i : Nat) : Prop :=
+  (K i ∨ ∃ blk, m.blocks[i]? = some blk ∧ blk.live = false) ∧ ¬ Tal m i
+
+/-- What closing the stream in the block `b` may read: its talloc tree, what
+no call here frees, and the context it frees, in `xs`. -/
+def OwnOf (K : Nat → Prop) (m : Mem) (b : Nat) (xs : List Nat) (i : Nat) : Prop :=
+  InTree m b i ∨ Inert K m i ∨ i ∈ xs
 
 theorem Clan.is_root (h : Clan m b v q pp) (hs : StructAt m b 224) : Root m b := by
   obtain ⟨blk, h1, h2, h3, -⟩ := h.root
@@ -120,7 +126,7 @@ theorem Clan.is_root (h : Clan m b v q pp) (hs : StructAt m b 224) : Root m b :=
   cases h1.symm.trans h1'
   exact ⟨blk, h1, h2, h4, h3⟩
 
-theorem HeldBy.own {c : Nat} (h : HeldBy m (.obj c 0) i) (hc : InTree m b c) : OwnOf m b i := by
+theorem HeldBy.under {c : Nat} (h : HeldBy m (.obj c 0) i) (hc : InTree m b c) : InTree m b i ∨ ¬ Tal m i := by
   by_cases ht : Tal m i
   · obtain ⟨blk, h1, h2⟩ := h
     obtain ⟨blk', h1', h3, h4⟩ := ht
@@ -130,12 +136,19 @@ theorem HeldBy.own {c : Nat} (h : HeldBy m (.obj c 0) i) (hc : InTree m b c) : O
     exact .inl (.child h1 h3 h4 h5 hc)
   · exact .inr ht
 
-theorem Kid.own (h : Kid m b i) : OwnOf m b i := (h.held 0).own .root
+/-- A block right under the struct is in its tree, or freed. -/
+theorem Kid.inert (h : Kid m b i) : InTree m b i ∨ Inert K m i := by
+  obtain ⟨blk, h1, h2⟩ := h
+  by_cases hl : blk.live = true
+  · exact .inl (.child h1 hl (h2 hl).1 (h2 hl).2 .root)
+  · refine .inr ⟨.inr ⟨blk, h1, by simpa using hl⟩, fun ⟨x, g1, g2, _⟩ => ?_⟩
+    cases h1.symm.trans g1
+    exact hl g2
 
 /-- A live block right under the struct is in its tree. -/
 theorem Kid.under {n : Nat} (h : Kid m b i) (hs : StructAt m i n) : InTree m b i := by
   obtain ⟨blk, h1, h2, -, -, -, h3⟩ := hs
-  exact h.own.resolve_right fun hn => hn ⟨blk, h1, h2, h3⟩
+  exact ((h.held 0).under .root).resolve_right fun hn => hn ⟨blk, h1, h2, h3⟩
 
 theorem StrIn.field {o : Int} {s : List Aeneas.Std.U8} (h : StrIn K m p o s) : CStrField m p o s := by
   obtain ⟨b, i, h1, h2, -⟩ := h
@@ -148,15 +161,15 @@ theorem OptStrIn.field {o : Int} {s : Option (List Aeneas.Std.U8)} (h : OptStrIn
   | some s => exact StrIn.field h
 
 /-- A text's bytes are none of a block that is not the stream's own. -/
-theorem StrIn.off {o : Int} {s : List Aeneas.Std.U8} (h : StrIn K m (.obj b 0) o s) (hi : ¬ OwnOf m b i)
+theorem StrIn.off {o : Int} {s : List Aeneas.Std.U8} (h : StrIn K m (.obj b 0) o s) (hi : ¬ OwnOf K m b xs i)
     (n : Nat) (o' : Int) (k : Nat) : FieldApart m (.obj b 0) o n (.obj i o') k := by
-  obtain ⟨c, j, h1, -, -, h2⟩ := h
+  obtain ⟨c, j, h1, -, hK, h2⟩ := h
   intro r hr
   obtain rfl := member_inj hr h1
-  exact .inl fun hc => hi (hc ▸ h2.own .root)
+  exact .inl fun hc => hi (hc ▸ (h2.under .root).imp_right fun hn => .inl ⟨.inl hK, hn⟩)
 
 theorem OptStrIn.off {o : Int} {s : Option (List Aeneas.Std.U8)} (h : OptStrIn K m (.obj b 0) o s)
-    (hi : ¬ OwnOf m b i) (n : Nat) (o' : Int) (k : Nat) : FieldApart m (.obj b 0) o n (.obj i o') k := by
+    (hi : ¬ OwnOf K m b xs i) (n : Nat) (o' : Int) (k : Nat) : FieldApart m (.obj b 0) o n (.obj i o') k := by
   cases s with
   | none =>
     intro r hr
@@ -190,11 +203,15 @@ theorem apart_ring {o : Int} {n k r : Nat} (h : FieldApart m p o n (.obj r 0) k)
 /-- What `free_stream` takes of the stream itself. -/
 theorem At.closes {r : Nat} (h : At wd.names K m b v (numsOf v) (.obj r 0) pp)
     (hR : Ring m r v.buffer.val v.buf_end.val v.buffer_mask.val) (hb : ¬ K b) (hr : ¬ K r) (hbr : b ≠ r)
+    (hrt : InTree m b r) (hpt : ∀ c j, pp = .obj c j → InTree m b c ∨ Inert K m c ∨ c ∈ xs)
     (haes : ∀ w, v.priv_ = .AesCtr w → ∃ a, FieldIs m pp 8 Ptr a ∧ Equiv.Outside a)
     (hcb : v.close = .CbClose → Backend_stream_cb wd.cbs m (.obj b 0) v)
     (hfile : v.close = .FileClose → Backend_stream_file m (.obj b 0) v)
-    (hlavf : v.close = .LavfCloseF → Backend_stream_lavf wd.names m (.obj b 0) v) :
-    Closes_stream wd.names wd.cbs m b v (OwnOf m b) := by
+    (hctx : ∀ x ∈ xs, CtxAt m x)
+    (hlavf : v.close = .LavfCloseF → ∃ c, xs = [c] ∧ FieldIs m (.obj b 0) 80 Ptr (.obj c 0) ∧
+      Backend_stream_lavf wd.names m (.obj b 0) v)
+    (hxs : v.close ≠ .LavfCloseF → xs = []) :
+    Closes_stream wd.names wd.cbs m b v (OwnOf K m b xs) xs := by
   have hC := h.clan
   have hroot := hC.is_root h.struct
   obtain ⟨-, ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, b1, b2, b3, b4, b5,
@@ -202,7 +219,7 @@ theorem At.closes {r : Nat} (h : At wd.names K m b v (numsOf v) (.obj r 0) pp)
   refine ⟨⟨h1, h2, h3, h4, h5, h6, n1, n2, h7, h8, h9.field, h10.field, h11.field, h12.field, h13.field,
       h14.field, h15.field, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, n3, n4, h16, n5, n6, n7, n8, r, hq, hR.1⟩,
     ?_, fun i hi o k => ?_, ⟨hroot.tal, fun i j bi bj hi hj hbi hbj di dj => ?_, fun i blk e hi hbi he => ?_⟩,
-    fun i hi => .inl hi, fun x hx => ?_, hcb, hfile, hlavf⟩
+    fun i hi => .inl hi, fun x hx => ?_, hctx, hcb, hfile, hlavf, hxs⟩
   · exact ⟨h9.apart hb _ _ _, h10.apart hb _ _ _, h11.apart hb _ _ _, h12.apart hb _ _ _, h13.apart hb _ _ _,
       h14.apart hb _ _ _, h15.apart hb _ _ _,
       fun x hx => by obtain rfl := member_inj hx hq; exact .inl (Ne.symm hbr),
@@ -213,7 +230,7 @@ theorem At.closes {r : Nat} (h : At wd.names K m b v (numsOf v) (.obj r 0) pp)
       h12.off hi _ _ _, h13.off hi _ _ _, h14.off hi _ _ _, h15.off hi _ _ _,
       fun x hx => by
         obtain rfl := member_inj hx hq
-        exact .inl fun hc => hi (hc ▸ (hC.ring r 0 rfl).own)⟩
+        exact .inl fun hc => hi (hc ▸ .inl hrt)⟩
   · obtain ⟨e1, he1⟩ := Option.isSome_iff_exists.mp di
     obtain ⟨e2, he2⟩ := Option.isSome_iff_exists.mp dj
     have k1 := (hC.heirs i bi e1 hi hbi he1).2.1
@@ -230,64 +247,104 @@ theorem At.closes {r : Nat} (h : At wd.names K m b v (numsOf v) (.obj r 0) pp)
     · obtain ⟨a, g1, g2⟩ := haes w k3
       exact ⟨a, k2 ▸ g1, g2⟩
   · obtain rfl := member_inj hx hp
-    exact fun c j hc => (hC.priv c j hc).held.own .root
+    exact hpt
 
 /-- What `free_stream` may read of the streams with the roots `rs`. -/
-def UsOf (m : Mem) (rs : List Nat) (i : Nat) : Prop := (∃ r ∈ rs, InTree m r i) ∨ ¬ Tal m i
+def UsOf (K : Nat → Prop) (m : Mem) (rs : List Nat) (i : Nat) : Prop := (∃ r ∈ rs, InTree m r i) ∨ Inert K m i
 
-/-- A stream and those it keeps, as `free_stream` takes them, and the roots
-of their talloc trees. -/
-def Closable (wd : World) (m : Mem) (p : Ptr) (v : stream_h.Stream) (N rs : List Nat) : Prop :=
-  (∀ r ∈ rs, r ∈ N ∧ Root m r) ∧ (∀ i ∈ N, Tal m i → ∃ r ∈ rs, InTree m r i) ∧
-    Wraps (Closes_stream wd.names wd.cbs) Kept_stream m p v rs (UsOf m rs)
+/-- A stream and those it keeps, as `free_stream` takes them, and what it
+frees: the roots of their talloc trees, and the open contexts. Every live
+block of `N` that is a talloc allocation or a context is in one of them. -/
+def Closable (wd : World) (K : Nat → Prop) (m : Mem) (p : Ptr) (v : stream_h.Stream) (N rs : List Nat) : Prop :=
+  (∀ r ∈ rs, r ∈ N ∧ (Root m r ∨ CtxAt m r)) ∧ (∀ i ∈ N, Tal m i ∨ CtxAt m i → ∃ r ∈ rs, InTree m r i) ∧
+    Wraps (Closes_stream wd.names wd.cbs) Kept_stream m p v rs (UsOf K m rs)
 
-/-- A stream, from those its record keeps. -/
+theorem _root_.Equiv.CtxAt.not_tal (h : CtxAt m i) : ¬ Tal m i := by
+  obtain ⟨⟨x, h1, -, h2, -⟩, -⟩ := h
+  rintro ⟨y, h1', -, h3⟩
+  obtain rfl := Option.some.inj (h1.symm.trans h1')
+  rw [h2.1] at h3; cases h3
+
+/-- A block is in the tree of one of the blocks a call frees. -/
+theorem freed_unique {r r' : Nat} (hr : Root m r ∨ CtxAt m r) (hr' : Root m r' ∨ CtxAt m r') (h : InTree m r i)
+    (h' : InTree m r' i) : r = r' := by
+  rcases hr with hr | hr <;> rcases hr' with hr' | hr'
+  · exact h.root_eq hr hr' h'
+  · obtain rfl := hr'.alone h'; exact absurd (h.tal hr) hr'.not_tal
+  · obtain rfl := hr.alone h; exact absurd (h'.tal hr') hr.not_tal
+  · exact (hr.alone h).symm.trans (hr'.alone h')
+
+/-- A stream, from those its record keeps, and the context it frees. -/
 theorem Closable.wrap {r : Nat} {P : List Nat} {ks : List (Ptr × stream_h.Stream)} {Ns : Nat → List Nat}
-    (hn : Closes_stream wd.names wd.cbs m b v (OwnOf m b)) (hroot : Root m b)
-    (hk : Kept_stream m (OwnOf m b) (.obj b 0) v ks) (hr : OwnOf m b r)
-    (hks : ∀ k (h : k < ks.length), ∃ rs, Closable wd m ks[k].1 ks[k].2 (Ns k) rs)
+    (hn : Closes_stream wd.names wd.cbs m b v (OwnOf K m b xs) xs) (hroot : Root m b)
+    (hk : Kept_stream m (OwnOf K m b xs) (.obj b 0) v ks) (hr : InTree m b r)
+    (hks : ∀ k (h : k < ks.length), ∃ rs, Closable wd K m ks[k].1 ks[k].2 (Ns k) rs)
     (hN : ∀ k, k < ks.length → ∀ i ∈ Ns k, i ∈ P)
-    (hP : ∀ i ∈ P, OwnOf m b i ∨ ∃ k, k < ks.length ∧ i ∈ Ns k)
-    (hb : b ∉ P) (hdis : ∀ j k, j < ks.length → k < ks.length → j ≠ k → ∀ i ∈ Ns j, i ∉ Ns k) :
-    ∃ rs, Closable wd m (.obj b 0) v (b :: r :: P) rs := by
+    (hxs : ∀ x ∈ xs, x ∈ P ∧ CtxAt m x ∧ ∀ k, k < ks.length → x ∉ Ns k)
+    (hP : ∀ i ∈ P, InTree m b i ∨ i ∈ xs ∨ ∃ k, k < ks.length ∧ i ∈ Ns k)
+    (hb : b ∉ P) (hKP : ∀ i ∈ P, ¬ K i) (hdis : ∀ j k, j < ks.length → k < ks.length → j ≠ k → ∀ i ∈ Ns j, i ∉ Ns k) :
+    ∃ rs, Closable wd K m (.obj b 0) v (b :: r :: P) rs := by
   classical
   let rss : Nat → List Nat := fun k => if h : k < ks.length then (hks k h).choose else []
-  have hrss : ∀ k (h : k < ks.length), Closable wd m ks[k].1 ks[k].2 (Ns k) (rss k) := fun k h => by
+  have hrss : ∀ k (h : k < ks.length), Closable wd K m ks[k].1 ks[k].2 (Ns k) (rss k) := fun k h => by
     simp only [rss, h, dif_pos]
     exact (hks k h).choose_spec
-  refine ⟨b :: (List.range ks.length).flatMap rss, ?_, ?_, ?_⟩
+  -- what is in the tree of a block a kept stream's close frees is not inert
+  have hout : ∀ {x i}, x ∈ P → Root m x ∨ CtxAt m x → InTree m x i → ¬ Inert K m i := by
+    intro x i hx hR hxi hK
+    rcases hR with hR | hR
+    · exact hK.2 (hxi.tal hR)
+    · obtain rfl := hR.alone hxi
+      rcases hK.1 with hK | ⟨blk, h1, h2⟩
+      · exact hKP _ hx hK
+      · obtain ⟨⟨blk', h1', h2', -⟩, -⟩ := hR
+        cases h1.symm.trans h1'
+        rw [h2] at h2'; cases h2'
+  refine ⟨b :: (xs ++ (List.range ks.length).flatMap rss), ?_, ?_, ?_⟩
   · intro x hx
     rcases List.mem_cons.mp hx with rfl | hx
-    · exact ⟨by simp, hroot⟩
+    · exact ⟨by simp, .inl hroot⟩
+    rcases List.mem_append.mp hx with hx | hx
+    · exact ⟨by simp [(hxs x hx).1], .inr (hxs x hx).2.1⟩
     · obtain ⟨k, hk1, hk2⟩ := List.mem_flatMap.mp hx
       have hk1 := List.mem_range.mp hk1
       have := (hrss k hk1).1 x hk2
       exact ⟨by simp [hN k hk1 x this.1], this.2⟩
   · intro i hi ht
-    have hown : OwnOf m b i → ∃ r ∈ b :: (List.range ks.length).flatMap rss, InTree m r i := fun h =>
-      ⟨b, by simp, h.resolve_right fun hn => hn ht⟩
+    have hown : InTree m b i → ∃ r ∈ b :: (xs ++ (List.range ks.length).flatMap rss), InTree m r i := fun h =>
+      ⟨b, by simp, h⟩
     rcases List.mem_cons.mp hi with rfl | hi
     · exact ⟨i, by simp, .root⟩
     · rcases List.mem_cons.mp hi with rfl | hi
       · exact hown hr
-      · rcases hP i hi with h | ⟨k, hk1, hk2⟩
+      · rcases hP i hi with h | h | ⟨k, hk1, hk2⟩
         · exact hown h
+        · exact ⟨i, by simp [h], .root⟩
         · obtain ⟨x, hx, hxi⟩ := (hrss k hk1).2.1 i hk2 ht
-          exact ⟨x, List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨k, List.mem_range.mpr hk1, hx⟩), hxi⟩
-  · refine .mk (own := OwnOf m b) (uss := fun k => UsOf m (rss k)) hn hk (fun k h => (hrss k h).2.2) ?_ ?_ ?_
+          exact ⟨x, List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_flatMap.mpr ⟨k, List.mem_range.mpr hk1, hx⟩)), hxi⟩
+  · refine .mk (own := OwnOf K m b xs) (uss := fun k => UsOf K m (rss k)) hn hk (fun k h => (hrss k h).2.2) ?_ ?_ ?_
     · intro k hk1 x hx i hxi
       obtain ⟨hxN, hxR⟩ := (hrss k hk1).1 x hx
-      have ht := hxi.tal hxR
+      have hxP := hN k hk1 _ hxN
       refine ⟨fun ho => ?_, fun j hj hjk hu => ?_⟩
-      · obtain rfl := (ho.resolve_right fun hn => hn ht).root_eq hroot hxR hxi
-        exact hb (hN k hk1 _ hxN)
-      · obtain ⟨y, hy, hyi⟩ := hu.resolve_right fun hn => hn ht
-        obtain ⟨hyN, hyR⟩ := (hrss j hj).1 y hy
-        obtain rfl := hyi.root_eq hyR hxR hxi
-        exact hdis j k hj hk1 hjk _ hyN hxN
-    · exact fun i hi => hi.imp (fun h => ⟨b, by simp, h⟩) id
+      · rcases ho with ho | ho | ho
+        · obtain rfl := freed_unique (.inl hroot) hxR ho hxi
+          exact hb hxP
+        · exact hout hxP hxR hxi ho
+        · obtain ⟨-, h1, h2⟩ := hxs i ho
+          obtain rfl := freed_unique (.inr h1) hxR .root hxi
+          exact h2 k hk1 hxN
+      · rcases hu with ⟨y, hy, hyi⟩ | hu
+        · obtain ⟨hyN, hyR⟩ := (hrss j hj).1 y hy
+          obtain rfl := freed_unique hyR hxR hyi hxi
+          exact hdis j k hj hk1 hjk _ hyN hxN
+        · exact hout hxP hxR hxi hu
+    · rintro i (h | h | h)
+      · exact .inl ⟨b, by simp, h⟩
+      · exact .inr h
+      · exact .inl ⟨i, by simp [h], .root⟩
     · rintro k hk1 i (⟨x, hx, hxi⟩ | hi)
-      · exact .inl ⟨x, List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨k, List.mem_range.mpr hk1, hx⟩), hxi⟩
+      · exact .inl ⟨x, List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_flatMap.mpr ⟨k, List.mem_range.mpr hk1, hx⟩)), hxi⟩
       · exact .inr hi
 
 /-- The `close` of a stream whose record keeps no other. -/
@@ -299,40 +356,74 @@ theorem kept_none {own : Nat → Prop} (hf : CloseFits v.close v.priv_)
   cases v.close <;> cases hv : v.priv_ <;> intro hf <;>
     first | exact hf.elim | rfl | exact absurd hv (hs _) | exact absurd hv (ha _) | exact absurd hv (hc _)
 
+theorem _root_.Equiv.StructAt.tal {n : Nat} (h : StructAt m b n) : Tal m b := by
+  obtain ⟨blk, h1, h2, -, -, -, h3⟩ := h
+  exact ⟨blk, h1, h2, h3⟩
+
+theorem Ring.tal {r : Nat} {s : List Aeneas.Std.U8} {n k : Nat} (h : Ring m r s n k) : Tal m r := by
+  obtain ⟨⟨⟨_, _, blk, he, h1, h2, -⟩, -, -, -, h3, -⟩, -⟩ := h
+  cases he
+  rw [blockOf_eq h1] at h3
+  exact ⟨blk, h1, h2, h3⟩
+
+/-- The ring is in the stream's tree. -/
+theorem Clan.ring_in {r j : Nat} (h : Clan m b v (.obj r j) pp) (ht : Tal m r) : InTree m b r :=
+  (((h.ring r j rfl).held 0).under .root).resolve_right fun hn => hn ht
+
+/-- So is the record, where it is an allocation of talloc's. -/
+theorem Clan.priv_in {c j : Nat} (h : Clan m b v q (.obj c j)) (ht : Tal m c) : InTree m b c :=
+  ((h.priv c j rfl).held.under .root).resolve_right fun hn => hn ht
+
 theorem Leaf.closable {r : Nat} {P : List Nat} (hA : At wd.names K m b v (numsOf v) (.obj r 0) pp)
     (hR : Ring m r v.buffer.val v.buf_end.val v.buffer_mask.val)
     (hB : Leaf wd K m pp v.fill_buffer v.seek v.get_size v.priv_ P) (hnd : (b :: r :: P).Nodup)
-    (hK : ∀ i ∈ b :: r :: P, ¬ K i) : ∃ rs, Closable wd m (.obj b 0) v (b :: r :: P) rs := by
+    (hK : ∀ i ∈ b :: r :: P, ¬ K i) : ∃ rs, Closable wd K m (.obj b 0) v (b :: r :: P) rs := by
   have hC := hA.clan
   have hbr : b ≠ r := fun hc => by simp [hc] at hnd
-  have hno : (∀ w, v.priv_ ≠ .Slicing w) ∧ (∀ w, v.priv_ ≠ .AesCtr w) ∧ (∀ w, v.priv_ ≠ .Concat w) ∧
-      ∀ i ∈ P, OwnOf m b i := by
-    rcases hB with ⟨-, -, -, rfl, h⟩ | ⟨_, _, _, _, rfl, rfl, h, -⟩ | ⟨_, _, _, rfl, rfl, h, -⟩ |
-      ⟨_, _, rfl, rfl, h, -⟩ | ⟨_, _, rfl, rfl, h, -⟩ <;>
-    · rw [h]
-      refine ⟨nofun, nofun, nofun, fun i hi => ?_⟩
-      first
-        | (obtain rfl := List.mem_singleton.mp hi; exact (hC.priv i 0 rfl).held.own .root)
-        | cases hi
+  have hbP : b ∉ P := fun hc => by simp [hc] at hnd
   have hfits := hC.fits
-  refine Closable.wrap (ks := []) (Ns := fun _ => [])
-    (hA.closes hR (hK b (by simp)) (hK r (by simp)) hbr (fun w h => absurd h (hno.2.1 w)) (fun h => ?_)
-      (fun h => ?_) (fun h => ?_)) (hC.is_root hA.struct)
-    (kept_none hfits hno.1 hno.2.1 hno.2.2.1) (hC.ring r 0 rfl).own (fun k hk => nomatch hk)
-    (fun k hk => nomatch hk) (fun i hi => .inl (hno.2.2.2 i hi)) (fun hc => by simp [hc] at hnd)
-    (fun j k hj => nomatch hj)
+  have hrt := hC.ring_in hR.tal
+  have hroot := hC.is_root hA.struct
+  have hb := hK b (by simp)
+  have hr := hK r (by simp)
+  have hKP : ∀ i ∈ P, ¬ K i := fun i hi => hK i (by simp [hi])
+  have hKept : ∀ {own}, (∀ w, v.priv_ ≠ .Slicing w) → (∀ w, v.priv_ ≠ .AesCtr w) → (∀ w, v.priv_ ≠ .Concat w) →
+      Kept_stream m own (.obj b 0) v [] := kept_none hfits
+  rcases hB with ⟨-, -, -, rfl, h⟩ | ⟨c, _, _, w, rfl, rfl, h, -, -, -, h1, -⟩ | ⟨c, _, w, rfl, rfl, h, -, -, -, h1, h2, -⟩ |
+    ⟨c, k, rfl, rfl, h, -, -, -, h1, h2⟩ | ⟨c, w, rfl, rfl, h, -, -, -, h1, h2⟩
+  case inr.inr.inr.inl =>
+    have hcl : v.close = .LavfCloseF := by
+      rw [h] at hfits
+      revert hfits
+      cases v.close <;> first | exact fun h => h.elim | exact fun _ => rfl
+    refine Closable.wrap (xs := [c]) (ks := []) (Ns := fun _ => [])
+      (hA.closes hR hb hr hbr hrt (fun _ _ he => by cases he; exact .inr (.inr (by simp))) (fun w' h' => by rw [h] at h'; cases h')
+        (fun h' => by rw [hcl] at h'; cases h') (fun h' => by rw [hcl] at h'; cases h')
+        (fun x hx => by cases List.mem_singleton.mp hx; exact h1)
+        (fun _ => ⟨c, rfl, hA.priv, _, k, h, hA.priv, nofun, h2⟩) (fun hn => absurd hcl hn)) hroot
+      (hKept (by rw [h]; exact nofun) (by rw [h]; exact nofun) (by rw [h]; exact nofun)) hrt (fun k hk => nomatch hk)
+      (fun k hk => nomatch hk) (fun x hx => ⟨hx, by cases List.mem_singleton.mp hx; exact h1, fun k hk => nomatch hk⟩)
+      (fun i hi => .inr (.inl hi)) hbP hKP (fun j k hj => nomatch hj)
   all_goals
-    rw [h] at hfits
-    rcases hB with ⟨-, -, -, -, h'⟩ | ⟨_, _, _, _, -, -, h', -⟩ | ⟨_, _, w, -, -, h', -, -, -, -, h1, -⟩ |
-      ⟨_, k, rfl, -, h', -, -, -, -, h2⟩ | ⟨_, w, -, -, h', -, -, -, -, h1⟩ <;> rw [h'] at hfits <;>
-    first
-      | exact hfits.elim
-      | exact ⟨_, w, h', hA.priv, h1⟩
-      | exact ⟨_, k, h', hA.priv, nofun, h2⟩
+    have hncl : v.close ≠ .LavfCloseF := fun hc => by rw [h, hc] at hfits; exact hfits
+    refine Closable.wrap (xs := []) (ks := []) (Ns := fun _ => [])
+      (hA.closes hR hb hr hbr hrt (fun _ _ he => ?_) (fun w' h' => by rw [h] at h'; cases h')
+        (fun hc => ?_) (fun hc => ?_) (fun x hx => nomatch hx) (fun hc => absurd hc hncl) (fun _ => rfl)) hroot
+      (hKept (by rw [h]; exact nofun) (by rw [h]; exact nofun) (by rw [h]; exact nofun)) hrt (fun k hk => nomatch hk)
+      (fun k hk => nomatch hk) (fun x hx => nomatch hx)
+      (fun i hi => ?_) hbP hKP (fun j k hj => nomatch hj)
+    all_goals
+      first
+        | (cases List.mem_singleton.mp hi; exact .inl (hC.priv_in h1.tal))
+        | (cases he; exact .inl (hC.priv_in h1.tal))
+        | exact absurd hi List.not_mem_nil
+        | (rw [h, hc] at hfits; exact hfits.elim)
+        | exact ⟨_, w, h, hA.priv, h2⟩
+        | exact ((hA.clan.priv _ _ he).kid hncl).inert.imp_right .inl
 
 theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List Nat},
     Node (Backing wd K m d) wd K m p v N → N.Nodup → (∀ i ∈ N, ¬ K i) →
-      ∃ rs, Closable wd m p v N rs := by
+      ∃ rs, Closable wd K m p v N rs := by
   intro d
   induction d with
   | zero =>
@@ -345,22 +436,25 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
     have hb := hK b (by simp)
     have hr := hK r (by simp)
     have hbr : b ≠ r := fun hc => by simp [hc] at hnd
+    have hrt := hC.ring_in hR.tal
     have hbP : b ∉ P := fun hc => by simp [hc] at hnd
     have hfits := hC.fits
     rcases hB with hB | ⟨c, w, ip, iv, Ni, rfl, rfl, h1, -, -, -, h5, h6, h7, h8, h9⟩ |
       ⟨c, w, ip, a, iv, Ni, rfl, rfl, h1, -, -, -, h5, h6, h7, h8, -, h10, h11⟩ |
       ⟨c, w, ab, ps, Ns, rfl, rfl, h1, -, -, -, h5, -, h7, h8, -, -, h11, h12, h13, h14, h15⟩
     · exact Leaf.closable hA hR hB hnd hK
-    · have hcl : v.close = .SliceClose := by
+    · have hin := hC.priv_in h5.tal
+      have hcl : v.close = .SliceClose := by
         rw [h1] at hfits
         revert hfits
         cases v.close <;> first | exact fun h => h.elim | exact fun _ => rfl
-      have hki : ∃ rs, Closable wd m ip iv Ni rs :=
+      have hki : ∃ rs, Closable wd K m ip iv Ni rs :=
         ih h9 (by simp at hnd; tauto) fun i hi => hK i (by simp [hi])
       refine Closable.wrap (ks := [(ip, iv)]) (Ns := fun _ => Ni)
-        (hA.closes hR hb hr hbr (fun w' h => by rw [h1] at h; cases h) (fun h => by rw [hcl] at h; cases h)
-          (fun h => by rw [hcl] at h; cases h) (fun h => by rw [hcl] at h; cases h)) hroot ?_
-        (hC.ring r 0 rfl).own (fun k hk => ?_) (fun k _ i hi => by simp [hi]) (fun i hi => ?_) hbP
+        (hA.closes (xs := []) hR hb hr hbr hrt (fun _ _ he => by cases he; exact .inl hin) (fun w' h => by rw [h1] at h; cases h) (fun h => by rw [hcl] at h; cases h)
+          (fun h => by rw [hcl] at h; cases h) (fun x hx => nomatch hx) (fun h => by rw [hcl] at h; cases h) (fun _ => rfl)) hroot ?_
+        hrt (fun k hk => ?_) (fun k _ i hi => by simp [hi]) (fun x hx => nomatch hx) (fun i hi => ?_) hbP
+        (fun i hi => hK i (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hi)))
         (fun j k hj hk hjk => absurd (by simp at hj hk; omega) hjk)
       · unfold Kept_stream
         rw [hcl]
@@ -370,18 +464,20 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
       · obtain rfl : k = 0 := by simpa using hk
         exact hki
       · rcases List.mem_cons.mp hi with rfl | hi
-        · exact .inl ((hC.priv i 0 rfl).held.own .root)
-        · exact .inr ⟨0, by simp, hi⟩
-    · have hcl : v.close = .AesCtrClose := by
+        · exact .inl hin
+        · exact .inr (.inr ⟨0, by simp, hi⟩)
+    · have hin := hC.priv_in h5.tal
+      have hcl : v.close = .AesCtrClose := by
         rw [h1] at hfits
         revert hfits
         cases v.close <;> first | exact fun h => h.elim | exact fun _ => rfl
-      have hki : ∃ rs, Closable wd m ip iv Ni rs :=
+      have hki : ∃ rs, Closable wd K m ip iv Ni rs :=
         ih h11 (by simp at hnd; tauto) fun i hi => hK i (by simp [hi])
       refine Closable.wrap (ks := [(ip, iv)]) (Ns := fun _ => Ni)
-        (hA.closes hR hb hr hbr (fun w' h => ⟨a, h7, h8.2⟩) (fun h => by rw [hcl] at h; cases h)
-          (fun h => by rw [hcl] at h; cases h) (fun h => by rw [hcl] at h; cases h)) hroot ?_
-        (hC.ring r 0 rfl).own (fun k hk => ?_) (fun k _ i hi => by simp [hi]) (fun i hi => ?_) hbP
+        (hA.closes (xs := []) hR hb hr hbr hrt (fun _ _ he => by cases he; exact .inl hin) (fun w' h => ⟨a, h7, h8.2⟩) (fun h => by rw [hcl] at h; cases h)
+          (fun h => by rw [hcl] at h; cases h) (fun x hx => nomatch hx) (fun h => by rw [hcl] at h; cases h) (fun _ => rfl)) hroot ?_
+        hrt (fun k hk => ?_) (fun k _ i hi => by simp [hi]) (fun x hx => nomatch hx) (fun i hi => ?_) hbP
+        (fun i hi => hK i (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hi)))
         (fun j k hj hk hjk => absurd (by simp at hj hk; omega) hjk)
       · unfold Kept_stream
         rw [hcl]
@@ -391,9 +487,10 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
       · obtain rfl : k = 0 := by simpa using hk
         exact hki
       · rcases List.mem_cons.mp hi with rfl | hi
-        · exact .inl ((hC.priv i 0 rfl).held.own .root)
-        · exact .inr ⟨0, by simp, hi⟩
-    · have hcl : v.close = .ConcatClose := by
+        · exact .inl hin
+        · exact .inr (.inr ⟨0, by simp, hi⟩)
+    · have hin := hC.priv_in h5.tal
+      have hcl : v.close = .ConcatClose := by
         rw [h1] at hfits
         revert hfits
         cases v.close <;> first | exact fun h => h.elim | exact fun _ => rfl
@@ -403,9 +500,10 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
         List.mem_flatten.mpr ⟨_, List.getElem_mem hk, hi⟩
       have hNk : ∀ k, k < Ns.length → (Ns[k]?).getD [] = Ns[k]?.getD [] := fun _ _ => rfl
       refine Closable.wrap (ks := ps.zip w.streams.val) (Ns := fun k => Ns[k]?.getD [])
-        (hA.closes hR hb hr hbr (fun w' h => by rw [h1] at h; cases h) (fun h => by rw [hcl] at h; cases h)
-          (fun h => by rw [hcl] at h; cases h) (fun h => by rw [hcl] at h; cases h)) hroot ?_
-        (hC.ring r 0 rfl).own (fun k hk => ?_) (fun k hk i hi => ?_) (fun i hi => ?_) hbP
+        (hA.closes (xs := []) hR hb hr hbr hrt (fun _ _ he => by cases he; exact .inl hin) (fun w' h => by rw [h1] at h; cases h) (fun h => by rw [hcl] at h; cases h)
+          (fun h => by rw [hcl] at h; cases h) (fun x hx => nomatch hx) (fun h => by rw [hcl] at h; cases h) (fun _ => rfl)) hroot ?_
+        hrt (fun k hk => ?_) (fun k hk i hi => ?_) (fun x hx => nomatch hx) (fun i hi => ?_) hbP
+        (fun i hi => hK i (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hi)))
         (fun j k hj hk hjk i hi hi' => ?_)
       · unfold Kept_stream
         rw [hcl]
@@ -413,7 +511,7 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
         · rw [List.map_snd_zip (by omega)]
         · intro x o hx
           cases hx
-          exact h8.2.own (((hC.priv c 0 rfl).kid (by rw [hcl]; exact nofun)).under h5)
+          exact (h8.2.under hin).imp_right fun hn => .inl ⟨.inl h8.1, hn⟩
         · rw [hlen] at hk
           rw [List.getElem_zip]
           exact (h15 k hk (by omega) (by omega)).1
@@ -428,10 +526,10 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
         simp only [List.getElem?_eq_getElem hk', Option.getD_some] at hi
         exact List.mem_cons_of_mem _ (hmem k hk' i hi)
       · rcases List.mem_cons.mp hi with rfl | hi
-        · exact .inl ((hC.priv i 0 rfl).held.own .root)
+        · exact .inl hin
         · obtain ⟨l, hl, hi⟩ := List.mem_flatten.mp hi
           obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hl
-          exact .inr ⟨k, by rw [hlen]; omega, by simpa only [List.getElem?_eq_getElem hk, Option.getD_some] using hi⟩
+          exact .inr (.inr ⟨k, by rw [hlen]; omega, by simpa only [List.getElem?_eq_getElem hk, Option.getD_some] using hi⟩)
       · rw [hlen] at hj hk
         have hj' : j < Ns.length := by omega
         have hk' : k < Ns.length := by omega
@@ -444,10 +542,11 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
         · exact this k j hk' hj' hl hi' hi
 
 /-- A stream that a read or a seek gives back is one that `free_stream` can
-free: `rs` are the first blocks of it and of each stream it keeps, and every
-live block of `N` is in the talloc tree of one of them. -/
+free: `rs` are the first blocks of it and of each stream it keeps, with the
+open contexts, and every live talloc allocation and context of `N` is in one
+of their trees. -/
 theorem Tree.closable (h : Tree wd K d m p v N) :
-    ∃ rs, (∀ r ∈ rs, r ∈ N ∧ Root m r) ∧ (∀ i ∈ N, Tal m i → ∃ r ∈ rs, InTree m r i) ∧
+    ∃ rs, (∀ r ∈ rs, r ∈ N ∧ (Root m r ∨ CtxAt m r)) ∧ (∀ i ∈ N, Tal m i ∨ CtxAt m i → ∃ r ∈ rs, InTree m r i) ∧
       Chain_free_stream wd.names wd.cbs m p (some v) rs := by
   obtain ⟨rs, h1, h2, h3⟩ := h.node.closable h.nodup fun i hi => (h.apart i hi).2
   exact ⟨rs, h1, h2, _, h3⟩

@@ -1,0 +1,7 @@
+unfold @R@ @RR@.stream_h.STREAM_OK
+simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.LavfOpen.to_vec_eq]
+refine Equiv.StreamGen.Newborn.opens_named h_new ?_ rfl
+rintro M ⟨m0, hm0, hx⟩
+clear * - hm0 hx
+snapshot hm0 as h_walk
+exact Equiv.LavfOpen.LitAt.of_block (Equiv.Walk.init h_walk hm0 _ (by block_of)) hx (by decide +kernel) (by decide)

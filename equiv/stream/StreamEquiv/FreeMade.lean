@@ -27,16 +27,6 @@ open Achates Equiv rmpv_stream
 section
 variable {wd : World} {K : Nat → Prop} {m : Mem} {b r : Nat}
 
-theorem _root_.Equiv.StructAt.tal {n : Nat} (h : StructAt m b n) : Tal m b := by
-  obtain ⟨blk, h1, h2, -, -, -, h3⟩ := h
-  exact ⟨blk, h1, h2, h3⟩
-
-theorem Ring.tal {s : List Aeneas.Std.U8} {n k : Nat} (h : Ring m r s n k) : Tal m r := by
-  obtain ⟨⟨⟨_, _, blk, he, h1, h2, -⟩, -, -, -, h3, -⟩, -⟩ := h
-  cases he
-  rw [blockOf_eq h1] at h3
-  exact ⟨blk, h1, h2, h3⟩
-
 /-- A block of a stream: a live talloc allocation, or an `AVIOContext`. -/
 def Owned (m : Mem) (i : Nat) : Prop := Tal m i ∨ CtxAt m i
 
@@ -53,7 +43,7 @@ theorem Leaf.tals {pp : Ptr} {f : backend.FillBufferFn} {s : backend.SeekFn} {g 
 theorem Owned.alone {i : Nat} (h : Owned m i) : Tal m i ∨ ∀ j, InTree m i j → j = i := h.imp_right fun h _ => h.alone
 
 /-- What is in the tree of a context is the world's. -/
-theorem CtxAt.world_own {r i : Nat} {blk : Block} (h : CtxAt m r) (ht : InTree m r i) (hb : m.blocks[i]? = some blk) :
+theorem _root_.Equiv.CtxAt.world_own {r i : Nat} {blk : Block} (h : CtxAt m r) (ht : InTree m r i) (hb : m.blocks[i]? = some blk) :
     WorldBlock blk ∧ blk.parent = none := by
   obtain rfl := h.alone ht
   obtain ⟨⟨x, h1, -, h2⟩, -⟩ := h
@@ -145,10 +135,8 @@ theorem Made.freed {init : M Unit} {m m' : Mem} {p : Ptr} {o : Option stream_h.S
     refine ⟨rs, g3, key rs (fun r hr => (hN r (g1 r hr).1).resolve_right (by simp)) fun i blk hi hb hl => ?_⟩
     refine (hO i blk hi hb hl).elim .inl ?_
     rintro ⟨r, hr, ht⟩
-    rcases hT.node.tals r hr with h | h
-    · obtain ⟨r', hr', ht'⟩ := g2 r hr h
-      exact .inr ⟨r', hr', inTree_trans ht' ht⟩
-    · exact .inl (h.world_own ht hb)
+    obtain ⟨r', hr', ht'⟩ := g2 r hr (hT.node.tals r hr)
+    exact .inr ⟨r', hr', inTree_trans ht' ht⟩
 
 /-- The bit `is_directory` of a stream. -/
 theorem Made.directory {init : M Unit} {m m' : Mem} {p : Ptr} {v : stream_h.Stream} (h : Made init wd K [] m m' p (some v)) :

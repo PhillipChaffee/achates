@@ -66,10 +66,10 @@ theorem tree_up (hT : Tree wd K d M p v N) {i q : Nat} {blk : Block} (hi : farOf
     (hq : blk.parent = some q) : farOf M N q := by
   obtain ⟨r, hr, ht⟩ := hi
   obtain ⟨rs, g1, g2, -⟩ := hT.closable
-  rcases (hT.node.tals r hr).symm with h | h
-  · rw [(h.world_own ht hb).2] at hq; cases hq
-  obtain ⟨r', hr', ht'⟩ := g2 r hr h
-  obtain ⟨g3, x, g4, -, -, g5⟩ := g1 r' hr'
+  obtain ⟨r', hr', ht'⟩ := g2 r hr (hT.node.tals r hr)
+  obtain ⟨g3, g1⟩ := g1 r' hr'
+  rcases g1.symm with h | ⟨x, g4, -, -, g5⟩
+  · rw [(h.world_own (inTree_trans ht' ht) hb).2] at hq; cases hq
   cases inTree_trans ht' ht with
   | root =>
     obtain rfl := Option.some.inj (g4.symm.trans hb)

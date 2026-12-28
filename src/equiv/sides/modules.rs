@@ -102,7 +102,7 @@ const KIN_VA_MODULE: (&str, &str) = ("Equiv.KinVa", "Equiv/KinVa.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 45] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 46] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -124,6 +124,8 @@ const NAMED_MODULES: [(&str, (&str, &str)); 45] = [
     ),
     // The walk over a dictionary, its end, and what opens a context.
     ("Equiv.Host.avioOpen2 ", links::OPEN_MODULE),
+    // What frees it.
+    ("Equiv.Host.avioClose ", crate::equiv::closing::CONTEXT),
     ("Equiv.Contract.avDictGet ", links::OPEN_MODULE),
     ("Equiv.Contract.avDictFree ", links::OPEN_MODULE),
     // What the network's options are read and written with.

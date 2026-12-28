@@ -85,6 +85,33 @@ pub(super) const CLIENT: Whole = Whole {
     ..MEMORY
 };
 
+/// The opens that set no backend.
+const PLAIN_OPEN: (&str, &str) = ("StreamEquiv.PlainOpen", "stream/StreamEquiv/PlainOpen.lean");
+
+/// An open that does nothing: the stream has nothing to read.
+pub(super) const NOTHING: Whole = Whole {
+    ops: "let return",
+    c: &["Ptr"],
+    rust: &["stream_h.Stream"],
+    modules: &[PLAIN_OPEN],
+    shape: "a new stream, a status returned, the stream given back",
+    preconditions: &[STREAM],
+    statement: "(names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) :
+    Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K [] m @P0@ c ip gp v_s r m' y.2)
+      (fun fuel => @C@ fuel (.obj @P0@ 0)) m
+      (@R@ v_s)",
+    tactic: "exact h_new.opens_plain\n",
+    ..MEMORY
+};
+
+/// An open that names the demuxer, which opens the URL itself.
+pub(super) const NAMED: Whole = Whole {
+    ops: "let Ptr.add let Mem.store return",
+    modules: &[PLAIN_OPEN, WALKED],
+    tactic: include_str!("open_named_proof.txt"),
+    ..NOTHING
+};
+
 /// The range in a `slice://` URL (`parse_slice_range`), which the backend's
 /// open parses into the `priv` it has just made: the port returns the two
 /// ends with the status.

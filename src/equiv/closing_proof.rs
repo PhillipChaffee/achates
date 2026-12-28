@@ -20,8 +20,8 @@ use crate::equiv::chain::{self, Link};
 use crate::equiv::links::Linked;
 
 /// The names the steps bind, which no C parameter may have.
-const NAMES: [&str; 14] = [
-    "b", "calls", "h", "hn", "hw", "inst", "ks", "m", "own", "q", "rs", "rss", "us", "w",
+const NAMES: [&str; 16] = [
+    "b", "c", "calls", "h", "hn", "hw", "inst", "ks", "m", "own", "q", "rs", "rss", "us", "w", "xs",
 ];
 
 /// The theorem of a closing function that keeps no struct, and its
@@ -52,6 +52,10 @@ impl LeafProof {
                     _ if n == format!("h_{arg}") => "hrel'",
                     _ if n == format!("h_{arg}_backend") => "hb",
                     _ if n == format!("h_{arg}_own") => "hown'",
+                    // The block that a function that ends a context frees.
+                    "c" => "c",
+                    "h_c" => "hq'",
+                    "h_c_open" => "(hx c (by simp))",
                     _ if world.contains(g) => n,
                     _ => return None,
                 };
@@ -181,26 +185,35 @@ theorem @P@.taken_@STEM@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@)
 
 /// One struct, from what the calls on those it keeps do.
 const MEMBER: &str = "
-/-- The blocks of a struct's own talloc tree are among those `@CLOSES@` names. -/
-theorem @P@.tree @TAKES@{m : Achates.Mem} {b : Nat} {v : @T@} {own : Nat → Prop}
-    (h : @CLOSES@@A@ m b v own) : ∀ i, Equiv.InTree m b i → own i := h.2.2.2.2.1
+/-- The blocks of a struct's own talloc tree, and those its closing function
+frees, are among those `@CLOSES@` names. -/
+theorem @P@.tree @TAKES@{m : Achates.Mem} {b : Nat} {v : @T@} {own : Nat → Prop} {xs : List Nat}
+    (h : @CLOSES@@A@ m b v own xs) : ∀ r ∈ b :: xs, ∀ i, Equiv.InTree m r i → own i := by
+  obtain ⟨-, -, -, -, htin, hpriv, hctx@BACKENDS@, hends⟩ := h
+  intro r hr i hi
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact htin i hi
+  · obtain rfl := (hctx r hr).alone hi
+@ENDSIN@    rw [hends@NOTC@] at hr
+    cases hr
 
 @BUDGET@/-- `@D@` on one struct at one call more, from what the calls on those it keeps
 do (`calls`). -/
 theorem @P@.member @WORLD@
-    (m M : Achates.Mem) (fuel b : Nat) (v : @T@) (own : Nat → Prop)
+    (m M : Achates.Mem) (fuel b : Nat) (v : @T@) (own : Nat → Prop) (xs : List Nat)
     (ks : List (Achates.Ptr × @T@)) (rss : Nat → List Nat)
-    (hn : @CLOSES@@A@ m b v own) (hkids : @KEPT@ m own (.obj b 0) v ks)
+    (hn : @CLOSES@@A@ m b v own xs) (hkids : @KEPT@ m own (.obj b 0) v ks)
     (hK : Equiv.KeepsIn m M own) (hlen : ks.length < fuel)
     (calls : Equiv.KidCalls m M own ks rss (@P@.at fuel)
       fun h v => @FREE@ inst h (some v))
     (hd : ∀ i, Equiv.InTree M b i → ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r i)
     (h : H) :
-    Equiv.Agree (fun _ m' _ => Equiv.Freed M m' (b :: Equiv.rootsTo rss ks.length))
+    Equiv.Agree (fun _ m' _ => Equiv.Freed M m' (b :: (xs ++ Equiv.rootsTo rss ks.length)))
       ((@P@.at (fuel + 1) (.obj b 0)).run M) (@FREE@ inst h (some v)) := by
   rw [@P@.port_free]
   refine Equiv.agree_freed ?_ fun y _ => h_free y.1 y.2
-  obtain ⟨hrel, hown, hap, htree, htin, hpriv@BACKENDS@⟩ := hn
+  have hins := @P@.tree@A@ hn
+  obtain ⟨hrel, hown, hap, htree, htin, hpriv, hctx@BACKENDS@, hends⟩ := hn
   obtain ⟨call, run, hat, hrun@CALLS@⟩ := @P@.code fuel
   have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
   have hrel' : @REL@ M (.obj b 0) v := by
@@ -208,18 +221,21 @@ theorem @P@.member @WORLD@
   have hown' : @OWN@ M (.obj b 0) v := by
     own_keeps @OWN@ hK hown
   have htree' := Equiv.taTree_keeps hK htin htree
+  have hx : ∀ x ∈ xs, Equiv.CtxAt M x := fun x h' => by
+    exact (hctx x h').keeps hK (hins x (List.mem_cons_of_mem _ h') x .root)
   have hlt := Equiv.taTree_lt htree'
   have hroot : ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r b := hd b .root
   have hnull : ∀ M', (@P@.at fuel .null).run M' = .ok ((), M') := fun _ => rfl
   have hmem : Equiv.FieldIs M (.obj b 0) @BYTE@ Achates.Ptr (@MAP@ v.@F@) := by
     rel_get @REL@ hrel'
   rw [hat]
-  refine Equiv.freeStruct_agree hmem htree' hd
+  refine Equiv.freeStruct_agree hmem htree' (Equiv.apart_contexts htree' hx hd)
     (fun M' i hx => by rw [hrun]; exact Equiv.run_freeField @FREER@ hx) ?_
   cases hc : v.@F@ with
   | Null =>
     have hk0 : ks = [] := by simpa only [@KEPT@, hc] using hkids
-    subst hk0
+    have hx0 : xs = [] := hends@NOTEND@
+    subst hk0 hx0
     exact .inl ⟨rfl, rfl, @P@.port_Null H inst h v hc⟩
 ";
 
@@ -227,6 +243,8 @@ theorem @P@.member @WORLD@
 const MEMBER_ONE: &str = "  | @V@ =>
     obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
       simpa only [@KEPT@, hc] using hkids
+    have hx0 : xs = [] := hends@NOTEND@
+    subst hx0
     refine .inr ⟨by simp [@MAP@], ?_⟩
     rw [hcode_@V@, @P@.port_@V@ H inst h v hc]
     exact Equiv.agree_mono (Equiv.@CLOSER@ hK hp hq (hpriv q hq) hk calls hnull
@@ -237,6 +255,8 @@ const MEMBER_ONE: &str = "  | @V@ =>
 const MEMBER_EACH: &str = "  | @V@ =>
     obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
       simpa only [@KEPT@, hc] using hkids
+    have hx0 : xs = [] := hends@NOTEND@
+    subst hx0
     refine .inr ⟨by simp [@MAP@], ?_⟩
     obtain ⟨g, hg, hz⟩ := @P@.taken_@STEM@ H inst h v w hw
     rw [hcode_@V@, @P@.port_@V@ H inst h v hc, hg]
@@ -248,7 +268,8 @@ const MEMBER_EACH: &str = "  | @V@ =>
 /// theorem of its own.
 const MEMBER_LEAF: &str = "  | @V@ =>
     have hk0 : ks = [] := by simpa only [@KEPT@, hc] using hkids
-    subst hk0
+    have hx0 : xs = [] := hends@NOTEND@
+    subst hk0 hx0
     refine .inr ⟨by simp [@MAP@], ?_⟩
     rw [hcode_@V@, @P@.port_@V@ H inst h v hc]
     have hb : @PRED@ M (.obj b 0) v := by
@@ -258,6 +279,24 @@ const MEMBER_LEAF: &str = "  | @V@ =>
     exact Equiv.agree_mono (Equiv.agree_of_equal_const (Equiv.equal_at_fuel (fun _ _ => rfl)
       (@THM@ @ARGS@) (fuel + 1)))
       fun _ _ _ hy => Equiv.closed_of_unchangedIn hy.1 hlt
+";
+
+/// The struct's member holds a function that keeps no struct and frees the
+/// context its record is.
+const MEMBER_ENDS: &str = "  | @V@ =>
+    have hk0 : ks = [] := by simpa only [@KEPT@, hc] using hkids
+    subst hk0
+    refine .inr ⟨by simp [@MAP@], ?_⟩
+    rw [hcode_@V@, @P@.port_@V@ H inst h v hc]
+    obtain ⟨c, rfl, hq, hb⟩ := hb_@V@ hc
+    have hq' := Equiv.fieldIs_keeps hK hp hq
+    have hb : @PRED@ M (.obj b 0) v := by
+      obtain ⟨q, w, hw, hq, hr⟩ := hb
+      exact ⟨q, w, hw, Equiv.fieldIs_keeps hK hp hq, hr⟩
+    exact Equiv.agree_mono (Equiv.agree_of_equal_const (Equiv.equal_at_fuel (fun _ _ => rfl)
+      (@THM@ @ARGS@) (fuel + 1)))
+      fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt fun r hr =>
+        Equiv.apart_contexts htree' hx hd b .root r (List.mem_append_left _ hr)
 ";
 
 /// Every struct, by the induction over the ones kept.
@@ -290,9 +329,10 @@ cases v_@S@ with
 const KEEPER_SCRIPT: &str = "\
 rw [h_free]
 obtain ⟨us, hw⟩ := h_@S@
-obtain ⟨b, own, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer
+obtain ⟨b, own, xs, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer
   (@P@.tree@A@) (fun h => @P@.all @FREED@ h) hw
-obtain ⟨hrel, hown, hap, htree, htin, hpriv, -⟩ := hn
+obtain ⟨hrel, hown, hap, htree, htin, hpriv, -@BACKENDS@, hends⟩ := hn
+obtain rfl : xs = [] := hends@NOTENDS@
 have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
 obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
   simpa only [@KEPT@, h_@S@_@F@] using hkids
@@ -411,6 +451,7 @@ impl Steps {
             ("BUDGET", budget.to_owned()),
             ("D", self.closing.c_name().to_owned()),
         ];
+        out.extend(self.leaf_vars());
         out.extend(self.closing.vars());
         // Last: the values above name it.
         out.push(("P", prefix.to_owned()));
@@ -435,6 +476,38 @@ impl Steps {
         s.push_str(&self.member());
         s.push_str(ALL);
         fill(&s, &self.vars(prefix, budget))
+    }
+
+    /// What the templates say of the closing functions that keep no struct:
+    /// the names of their backends' facts, and of the ones among them that
+    /// free a context, by which the others free none.
+    fn leaf_vars(&self) -> Vec<(&'static str, String)> {
+        let leaves: Vec<&Leaf> = self.closing.leaves().collect();
+        let ends: Vec<&str> = leaves
+            .iter()
+            .filter(|l| l.ends)
+            .map(|l| l.variant.as_str())
+            .collect();
+        let backends = leaves.iter().map(|l| format!(", hb_{}", l.variant));
+        // A struct on the backend of one frees the context its record is.
+        let within = ends.iter().map(|v| {
+            format!(
+                "    by_cases hc_{v} : v.@F@ = .{v}
+    · obtain ⟨c, rfl, hq, -⟩ := hb_{v} hc_{v}
+      obtain rfl := List.mem_singleton.mp hr
+      exact hpriv _ hq _ _ rfl\n"
+            )
+        });
+        vec![
+            ("BACKENDS", backends.collect()),
+            ("ENDSIN", within.collect()),
+            ("NOTC", ends.iter().map(|v| format!(" hc_{v}")).collect()),
+            ("NOTEND", " (by rw [hc]; exact nofun)".repeat(ends.len())),
+            (
+                "NOTENDS",
+                " (by rw [h_@S@_@F@]; exact nofun)".repeat(ends.len()),
+            ),
+        ]
     }
 
     /// What each function of the cycle is, by definition.
@@ -469,17 +542,11 @@ impl Steps {
     /// One struct's step.
     fn member(&self) -> String {
         let arms = &self.closing.arms;
-        let mut backends = String::new();
-        for l in self.closing.leaves() {
-            let _ = write!(backends, ", hb_{}", l.variant);
-        }
         let mut calls = String::new();
         for a in arms {
             let _ = write!(calls, ", hcode_{}", a.variant());
         }
-        let mut s = MEMBER
-            .replace("@BACKENDS@", &backends)
-            .replace("@CALLS@", &calls);
+        let mut s = MEMBER.replace("@CALLS@", &calls);
         let mut proofs = self.leaves.iter();
         for a in arms {
             match a {
@@ -523,8 +590,8 @@ impl Steps {
             ),
         ];
         vars.extend(keeper_vars(link));
-        vars.push(("S", arg.to_owned()));
         vars.extend(self.vars(prefix, ""));
+        vars.push(("S", arg.to_owned()));
         fill(KEEPER_SCRIPT, &vars)
     }
 }
@@ -614,5 +681,5 @@ fn member_leaf(l: &Leaf, p: &LeafProof, a: &Arm) -> String {
         ("ARGS", p.args.clone()),
     ];
     vars.extend(arm_vars(a));
-    fill(MEMBER_LEAF, &vars)
+    fill(if l.ends { MEMBER_ENDS } else { MEMBER_LEAF }, &vars)
 }

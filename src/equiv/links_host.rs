@@ -297,8 +297,9 @@ pub(crate) const HOST: &[HostCall] = &[
             def: "Equiv.Host.avioClose",
             method: "avio_close",
             args: "",
-            words: "returns what the world's `avio_close` returns for the context the pointer and \
-                    the port's handle name (`names`), and writes no byte of the model's memory",
+            words: "returns what the world's `avio_close` returns for the open context the pointer \
+                    and the port's handle name (`names`), frees the context's block, and writes no \
+                    other byte of the model's memory",
         }],
         named: true,
     },

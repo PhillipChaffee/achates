@@ -70,9 +70,10 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 36] = [
+const WHOLES: [Whole; 39] = [
     av::PRINT_UNSET,
     av::SET_AVDICT,
+    avio::CLOSE,
     avio::WRITE,
     avio::SEEK,
     avio::SIZE,
@@ -100,6 +101,8 @@ const WHOLES: [Whole; 36] = [
     meta::PARSE,
     net::DISPOSITION,
     open::CLIENT,
+    open::NAMED,
+    open::NOTHING,
     open::RANGE,
     open::MEMORY,
     open::ENVIRON,

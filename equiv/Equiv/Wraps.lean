@@ -25,24 +25,27 @@ open Achates
 def PtrIn (U : Nat → Prop) (q : Ptr) : Prop := ∀ b off, q = .obj b off → U b
 
 /-- The struct at the pointer `p` of `m`, against the port's `v`, and each
-struct it keeps and closes with itself. `Node m b v own` says what the closing
+struct it keeps and closes with itself. `Node m b v own xs` says what the closing
 function and `talloc_free` take of the struct at the start of the block `b`,
-all of it in the blocks `own`; `Kids m own p v ks` that it keeps the structs
-`ks`, each a pointer and the port's value, in order. `rs` lists the first
-blocks of all of them, each the root of its own talloc tree, the outermost
-first; `us` holds the blocks they read. No block of a kept struct's trees is
-one that the outer struct reads, or that another struct kept beside it does. -/
-inductive Wraps {V : Type} (Node : Mem → Nat → V → (Nat → Prop) → Prop)
+all of it in the blocks `own`, and that the closing function frees the blocks
+`xs`, which are no talloc allocations (an `AVIOContext`); `Kids m own p v ks`
+that it keeps the structs `ks`, each a pointer and the port's value, in order.
+`rs` lists the first blocks of all of them, each the root of its own talloc
+tree, the outermost first, and after each the blocks its closing function
+frees; `us` holds the blocks they read. No block that closing a kept struct
+frees is one that the outer struct reads, or that another struct kept beside
+it does. -/
+inductive Wraps {V : Type} (Node : Mem → Nat → V → (Nat → Prop) → List Nat → Prop)
     (Kids : Mem → (Nat → Prop) → Ptr → V → List (Ptr × V) → Prop) (m : Mem) :
     Ptr → V → List Nat → (Nat → Prop) → Prop
-  | mk {b : Nat} {v : V} {own us : Nat → Prop} {ks : List (Ptr × V)} {rss : Nat → List Nat}
-      {uss : Nat → Nat → Prop}
-      (hn : Node m b v own) (hk : Kids m own (.obj b 0) v ks)
+  | mk {b : Nat} {v : V} {own us : Nat → Prop} {xs : List Nat} {ks : List (Ptr × V)}
+      {rss : Nat → List Nat} {uss : Nat → Nat → Prop}
+      (hn : Node m b v own xs) (hk : Kids m own (.obj b 0) v ks)
       (hw : ∀ k (h : k < ks.length), Wraps Node Kids m (ks[k]'h).1 (ks[k]'h).2 (rss k) (uss k))
       (hs : ∀ k, k < ks.length → ∀ r ∈ rss k, ∀ i, InTree m r i →
         ¬ own i ∧ ∀ j, j < ks.length → j ≠ k → ¬ uss j i)
       (ho : ∀ i, own i → us i) (hu : ∀ k, k < ks.length → ∀ i, uss k i → us i) :
-      Wraps Node Kids m (.obj b 0) v (b :: (List.range ks.length).flatMap rss) us
+      Wraps Node Kids m (.obj b 0) v (b :: (xs ++ (List.range ks.length).flatMap rss)) us
 
 /-- The pointer member at byte `byte` of the record at `q` points to the one
 struct the record keeps, `x`: NULL where the port has none. -/

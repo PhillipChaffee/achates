@@ -2,6 +2,7 @@
 //! (`StreamEquiv/TreeWrite.lean`).
 
 use super::Whole;
+use crate::equiv::closing::CONTEXT;
 use crate::equiv::links::AVIO;
 
 /// The two calls on a stream by the blocks it owns, and their file.
@@ -69,5 +70,28 @@ pub(super) const SIZE: Whole = Whole {
       (@R@ inst h v_@P0@)",
     tactic: "exact Equiv.StreamGen.lavf_sizes inst @Equiv.Host.avioSize@ m h @P0@ v_@P0@ N \
              h_statics h_@P0@ h_@P0@_size\n",
+    ..WRITE
+};
+
+/// The end of the context, which is freed; the stream keeps a pointer to it,
+/// and the port's stream no handle.
+pub(super) const CLOSE: Whole = Whole {
+    ops: "let Ptr.add Mem.load let if!= Ext.avio_close.call pure pure",
+    c: &["Ptr"],
+    rust: &["host.Host H", "H", "stream_h.Stream"],
+    modules: &[CONTEXT],
+    structs: true,
+    shape: "struct pointer and the outside world, no result, the context freed, struct given back",
+    preconditions: &[
+        "the stream runs on `stream_lavf.c`'s backend (`Backend_stream_lavf`): its `priv` is the \
+         `AVIOContext` that the port's handle names",
+        "that context is open: a block of the world's in the model's memory, `c`, with nothing \
+         under it (`CtxAt`)",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (@P0@ : Achates.Ptr) (v_@P0@ : @RR@.stream_h.Stream) (h_@P0@_backend : @NS@.Backend_stream_lavf names m @P0@ v_@P0@) (c : Nat) (h_c : Equiv.FieldIs m @P0@ 80 Achates.Ptr (.obj c 0)) (h_c_open : Equiv.CtxAt m c) :
+    Equiv.Equal (fun r m' y => Equiv.Freed m m' [c] ∧ y.2.priv_ = .Null ∧ ∀ m p, @NS@.Rel_stream m p v_@P0@ → @NS@.Rel_stream m p y.2)
+      (fun fuel => @C@ fuel @P0@) m
+      (@R@ inst h v_@P0@)",
+    tactic: include_str!("avio_close_proof.txt"),
     ..WRITE
 };

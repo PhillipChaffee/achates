@@ -152,6 +152,7 @@ impl Sides {
                 c: t.lean.clone(),
                 rust,
                 backend: s.arg.backends.get(&t.stem)?.clone(),
+                ends: w.body.contains(closing::ENDS),
             }));
         }
         let (wrapper, keeps) = kept(s, around, &t.stem, &rust)?;
@@ -176,6 +177,7 @@ impl Sides {
             let imports = [
                 self.project.structs_module(),
                 closing::FREES_WORLD.to_owned(),
+                closing::CONTEXT.0.to_owned(),
                 closing::WRAPS.to_owned(),
             ];
             closing::module(&imports, &self.project.namespace(), &self.closings)

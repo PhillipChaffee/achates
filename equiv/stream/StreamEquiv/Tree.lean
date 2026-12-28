@@ -1,6 +1,7 @@
 import Equiv.Owned
 import Equiv.Keeps
 import Equiv.Env
+import Equiv.AvioClose
 import StreamEquiv.Structs
 import StreamEquiv.Clan
 
@@ -161,13 +162,6 @@ def Node (B : Ptr → backend.FillBufferFn → backend.SeekFn → backend.GetSiz
   ∃ b r pp P, p = .obj b 0 ∧ N = b :: r :: P ∧ At wd.names K m b v (numsOf v) (.obj r 0) pp ∧
     Ring m r v.buffer.val v.buf_end.val v.buffer_mask.val ∧
     B pp v.fill_buffer v.seek v.get_size v.priv_ P
-
-/-- The block `i` is an open `AVIOContext`: memory of the world's (`avio_open2`
-made it), in no talloc tree and with nothing under it. libavformat writes it
-in each call on the context. -/
-def CtxAt (m : Mem) (i : Nat) : Prop :=
-  (∃ blk, m.blocks[i]? = some blk ∧ blk.live = true ∧ WorldBlock blk ∧ blk.parent = none) ∧
-  ∀ (j : Nat) (blk : Block), m.blocks[j]? = some blk → blk.live = true → blk.kind = .talloc → blk.parent ≠ some i
 
 /-- The backend of a stream that wraps none, whose `priv` is `pp`, against
 the port's value: no backend yet, or `stream_bstr.c`, `stream_file.c`,
@@ -333,13 +327,9 @@ theorem Node.moved (h : Moved m m' A A' W) (hK : Off K m A W)
   exact ⟨b, r, pp, P, rfl, rfl, h1.moved h hK hb.1 hb.2, h2.moved h hr.1 hr.2,
     hB (fun i hi => hN i (by simp [hi])) h3⟩
 
-theorem CtxAt.lt {i : Nat} (h : CtxAt m i) : i < m.blocks.size := by
-  obtain ⟨⟨blk, h, -⟩, -⟩ := h
-  exact (Array.getElem?_eq_some_iff.mp h).1
-
 /-- A call that changed no block's kind, parent or liveness, but for those it
 made or ended, leaves a context that it did not end. -/
-theorem CtxAt.keep {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i ∉ A)
+theorem _root_.Equiv.CtxAt.keep {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i ∉ A)
     (hs : ∃ blk, m'.blocks[i]? = some blk ∧ blk.live = true ∧ WorldBlock blk ∧ blk.parent = none) : CtxAt m' i := by
   refine ⟨hs, fun j blk hj hl hk hp => ?_⟩
   obtain ⟨hj', rfl⟩ := Array.getElem?_eq_some_iff.mp hj
@@ -348,15 +338,9 @@ theorem CtxAt.keep {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i �
   · have := h.lt
     exact (g i hp).2.elim hA (by omega)
 
-theorem CtxAt.moved {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i ∉ A) (hW : ∀ j, ¬ W i j) :
+theorem _root_.Equiv.CtxAt.moved {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i ∉ A) (hW : ∀ j, ¬ W i j) :
     CtxAt m' i :=
   h.keep hm hA (by rw [hm.same h.lt hA hW]; exact h.1)
-
-/-- Nothing is in the tree of a context but itself. -/
-theorem CtxAt.alone {i r : Nat} (h : CtxAt m r) (hi : InTree m r i) : i = r := by
-  induction hi with
-  | root => rfl
-  | child hb hl hk hp _ ih => exact absurd (ih ▸ hp) (h.2 _ _ hb hl hk)
 
 theorem Leaf.moved (h : Moved m m' A A' W) (hK : Off K m A W) {pp : Ptr}
     {f : backend.FillBufferFn} {s : backend.SeekFn} {g : backend.GetSizeFn} {pv : backend.Priv}

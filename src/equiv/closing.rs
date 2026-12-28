@@ -46,16 +46,25 @@ pub(crate) const WRAPS: &str = "Equiv.Wraps";
 /// which the statements name.
 pub(crate) const FREES_WORLD: &str = "Equiv.Frees";
 
+/// The module of an open context and of the call that frees it.
+pub(crate) const CONTEXT: (&str, &str) = ("Equiv.AvioClose", "Equiv/AvioClose.lean");
+
 /// The files of [`MODULE`], [`WRAPS`] and the modules they alone import:
 /// their text is in the key of each theorem of this kind.
-pub(crate) const FILES: [&str; 6] = [
+pub(crate) const FILES: [&str; 7] = [
     "Equiv/Dtor.lean",
     "Equiv/Freed.lean",
     "Equiv/Frees.lean",
+    "Equiv/AvioClose.lean",
     "Equiv/Wraps.lean",
     "Equiv/Keeps.lean",
     "Equiv/Closing.lean",
 ];
+
+/// The call that ends an object of the world whose block the model's memory
+/// has (`Equiv.Host.avioClose`): a closing function that makes it frees that
+/// block with the struct's tree.
+pub(crate) const ENDS: &str = "Ext.avio_close.call ";
 
 /// The run of a freed tree's destructor in the emitted C, which the freeing
 /// function ends with.
@@ -100,6 +109,9 @@ pub(crate) struct Leaf {
     pub(crate) rust: String,
     /// The backend its struct runs on.
     pub(crate) backend: BackendArg,
+    /// It frees the block the struct's pointer to its backend's record
+    /// points to ([`ENDS`]).
+    pub(crate) ends: bool,
 }
 
 /// A function the closing member may hold.
@@ -290,16 +302,19 @@ const CLOSES: &str = "\
 /-- What `@C@` takes of one @NAMED@ `v`, at the start of the block
 `b`: the relation, whose regions all lie in the blocks `own`; a talloc tree
 that `talloc_free` can free (`Equiv.TaTree`), in those blocks too, as is the
-backend's record; and, where `@F@` is a function of a backend that keeps no
-other @NAMED@, that backend's state. -/
+backend's record; the blocks `xs`, each an open context of the world's
+(`Equiv.CtxAt`), that its closing function frees; and, where `@F@` is a
+function of a backend that keeps no other @NAMED@, that backend's state. -/
 def @CLOSES@ @TAKES@(m : Achates.Mem) (b : Nat)
-    (v : @T@) (own : Nat → Prop) : Prop :=
+    (v : @T@) (own : Nat → Prop) (xs : List Nat) : Prop :=
   @REL@ m (.obj b 0) v ∧
   @OWN@ m (.obj b 0) v ∧
   (∀ i, ¬ own i → ∀ (o : Int) (k : Nat), @APART@ m (.obj b 0) v (.obj i o) k) ∧
   Equiv.TaTree m b ∧
   (∀ i, Equiv.InTree m b i → own i) ∧
-  (∀ q, Equiv.FieldIs m (.obj b 0) @SLOT@ Achates.Ptr q → Equiv.PtrIn own q)@LEAVES@
+  (∀ q, Equiv.FieldIs m (.obj b 0) @SLOT@ Achates.Ptr q → Equiv.PtrIn own q) ∧
+  (∀ x ∈ xs, Equiv.CtxAt m x)@LEAVES@ ∧
+  (@NOENDS@xs = [])
 ";
 
 /// The structs a struct's backend keeps.
@@ -316,7 +331,8 @@ def @KEPT@ (m : Achates.Mem) (own : Nat → Prop) (p : Achates.Ptr)
 const CHAIN: &str = "
 /-- The @NAMED@ at `p` and each one it keeps, and those they keep, as
 `@C@` frees them (`Equiv.Wraps`), or NULL for none. `rs` lists the first
-block of each, the root of its talloc tree, the outermost first. -/
+block of each, the root of its talloc tree, the outermost first, and after
+each the context its closing function frees. -/
 def @CHAIN@ @TAKES@(m : Achates.Mem) (p : Achates.Ptr)
     (v : Option @T@) (rs : List Nat) : Prop :=
   match v with
@@ -452,18 +468,24 @@ impl Closing {
     /// The text of the three definitions.
     fn definitions(&self) -> String {
         let [closes, kept, chain] = self.names();
-        let mut leaves = String::new();
+        let (mut leaves, mut no_ends) = (String::new(), String::new());
         for l in self.leaves() {
             let arg = l
                 .backend
                 .takes
                 .map(|t| format!(" {}", t.arg()))
                 .unwrap_or_default();
-            let _ = write!(
-                leaves,
-                " ∧\n  (v.@F@ = .{} → {}{arg} m (.obj b 0) v)",
-                l.variant, l.backend.pred
-            );
+            let pred = format!("{}{arg} m (.obj b 0) v", l.backend.pred);
+            let state = if l.ends {
+                let _ = write!(no_ends, "v.@F@ ≠ .{} → ", l.variant);
+                format!(
+                    "∃ c, xs = [c] ∧\n    \
+                     Equiv.FieldIs m (.obj b 0) @SLOT@ Achates.Ptr (.obj c 0) ∧ {pred}"
+                )
+            } else {
+                pred
+            };
+            let _ = write!(leaves, " ∧\n  (v.@F@ = .{} → {state})", l.variant);
         }
         let mut keepers = String::new();
         for a in &self.arms {
@@ -474,6 +496,7 @@ impl Closing {
         }
         let mut vars = vec![
             ("LEAVES", leaves),
+            ("NOENDS", no_ends),
             ("KEEPERS", keepers),
             ("C", self.c_name().to_owned()),
         ];
@@ -541,7 +564,9 @@ impl Closing {
              most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, \
              with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `{}` is of \
              (`{closes}`), and reads no block of the trees of the ones it keeps, nor does one of \
-             two kept side by side read the other's; `rs` lists their first blocks \
+             two kept side by side read the other's; the `AVIOContext` of one on \
+             `stream_lavf.c`'s backend is a block of the world's that only it points to \
+             (`Equiv.CtxAt`), and is freed too; `rs` lists their first blocks and the contexts' \
              (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers \
              between them and the destructors on mpv's streams)",
             self.cycle.member.field

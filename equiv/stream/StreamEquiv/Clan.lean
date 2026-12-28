@@ -56,11 +56,12 @@ def HeldBy (m : Mem) (p : Ptr) (i : Nat) : Prop :=
     (blk.live = true → blk.kind = .talloc → ∃ b o, p = .obj b o ∧ blk.parent = some b)
 
 /-- The member `close` is of the backend whose record `priv` is; or null, for
-a backend that keeps no other stream. -/
+a backend that keeps no other stream and no `AVIOContext`. -/
 def CloseFits : backend.CloseFn → backend.Priv → Prop
   | .Null, .Slicing _ => False
   | .Null, .AesCtr _ => False
   | .Null, .Concat _ => False
+  | .Null, .Lavf _ => False
   | .Null, _ => True
   | .CbClose, .Cb _ => True
   | .FileClose, .File _ => True

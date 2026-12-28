@@ -339,16 +339,6 @@ def avioSeek {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → I
     Equal (fun r m' y => UnchangedIn m m' [(c, avioSizeof)] ∧ y.1 = i64 r) (fun _ => f c off 0) m
       (g h k (i64 off) 0#i32)
 
-/-- `avio_close (s)` against the world's, for the context both name: the
-same result, and no byte of the model's memory written. The real function
-frees the context. Here its block stays, live and as it was, and a use of
-the context after its close is not undefined: that mpv has none is not
-shown (`docs/equiv-report.md`). -/
-def avioClose {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I32)
-    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
-  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), names c k.id →
-    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 r) (fun _ => f c) m (g h k)
-
 /-- `avio_read_partial (s, buf, size)` against the world's, for the
 context both name, as `read` is against the world's `read`, for a buffer
 in another block than the context: the call writes the bytes of the context

@@ -1,0 +1,23 @@
+obtain ⟨q, k, h_priv, h_q, -, h_names⟩ := h_@P0@_backend
+have h_run : ∀ fuel, (@C@ fuel @P0@).run m = (@CR@.Ext.avio_close.call (.obj c 0)).run m >>= fun r => .ok ((), r.2) := by
+  intro fuel
+  obtain ⟨a, ha, hl⟩ := h_c
+  unfold @C@
+  simp only [StateT.run_bind, ha, hl, Equiv.except_bind_ok]
+  rfl
+obtain ⟨a1, ha1, hl1⟩ := h_q
+obtain ⟨a2, ha2, hl2⟩ := id h_c
+cases ha1.symm.trans ha2
+cases hl1.symm.trans hl2
+obtain ⟨n, h_close⟩ := @Equiv.Host.avioClose@ m h c k h_names h_c_open
+refine ⟨n, fun fuel hf => ?_⟩
+have h_port : ∃ g : _ → _, @R@ inst h v_@P0@ = (inst.avio_close h k >>= g) ∧ ∀ z, ∃ y, g z = .ok y ∧
+    y.2.priv_ = .Null ∧ ∀ m p, @NS@.Rel_stream m p v_@P0@ → @NS@.Rel_stream m p y.2 := by
+  rw [@R@]
+  simp only [h_priv, Aeneas.Std.core.mem.replace]
+  exact ⟨_, rfl, fun _ => ⟨_, rfl, rfl, fun _ _ h => h⟩⟩
+obtain ⟨g, h_eq, h_g⟩ := h_port
+rw [h_eq, h_run]
+refine Equiv.agree_bind (h_close fuel hf) fun r m1 y hy => ?_
+obtain ⟨z, h1, h2⟩ := h_g y
+exact .inl ⟨(), m1, rfl, z, h1, hy.1, h2⟩

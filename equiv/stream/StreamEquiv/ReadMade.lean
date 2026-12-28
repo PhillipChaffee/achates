@@ -429,10 +429,8 @@ theorem MadeOver.freed (hS : St (MadeOver init wd K' d m n ctx o p v N) m.blocks
       exact k3.alone i hi' (by rw [hb']; exact hl) (by rw [hb']; exact hq)
   · obtain ⟨hb', hn'⟩ := freed_live hF hb hl
     rcases hO.rest i blk hi hb' hl with ⟨r0, h0, ht0⟩ | h | h
-    · rcases hW.tree.node.tals r0 h0 with h | h
-      · obtain ⟨r, hr, ht⟩ := g2 r0 h0 h
-        exact absurd (inTree_trans ht ht0) (hn' r hr)
-      · exact .inr (.inr (h.world_own ht0 hb'))
+    · obtain ⟨r, hr, ht⟩ := g2 r0 h0 (hW.tree.node.tals r0 h0)
+      exact absurd (inTree_trans ht ht0) (hn' r hr)
     · exact .inr (.inl h)
     · exact .inr (.inr h)
 
