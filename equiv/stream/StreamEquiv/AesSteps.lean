@@ -224,7 +224,7 @@ theorem grownIn_else {ctx : Ptr} {ws : List (Ptr × Nat)} (h : GrownIn M M' ctx 
 `priv`, and the path in the stream. -/
 theorem _root_.Equiv.St.heap_parsed {a a0 p : Ptr} {iv w0 : List Aeneas.Std.U8}
     (hS : St (Heap m n b (heirRim b q) [(b, streamS c (headCells ip gp)), (q, heirS (some b) 32 [valC 0 Ptr.null, aesC a0 w0])]) m.blocks.size fr M)
-    (hn : fr.length = n) (hG : GrownIn M M' (.obj b 0) [(.obj b 96, 8), (.obj q 8, 24)]) (hB : AllBare M.blocks.size M')
+    (hn : fr.length = n) (hG : GrownIn M M' (.obj b 0) [(.obj b 96, 8), (.obj q 8, 24)]) (hB : NoDtorFrom M.blocks.size M')
     (h8 : FieldIs M' (.obj q 0) 8 Ptr a) (h16 : Region M' (.obj q 16) iv) (hiv : iv.length = 16) (h96 : FieldIs M' (.obj b 0) 96 Ptr p) :
     St (Heap m n b (heirRim b q) [(b, streamS { c with path := p } (headCells ip gp)), (q, heirS (some b) 32 [valC 0 Ptr.null, aesC a iv])])
       m.blocks.size fr M' := by
@@ -296,7 +296,7 @@ theorem _root_.Equiv.St.heap_parsed {a a0 p : Ptr} {iv w0 : List Aeneas.Std.U8}
     · exact ⟨hiq, h2⟩
   · obtain ⟨h1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     obtain ⟨h2, h3⟩ := hG.2.2 i h1 hi hl
-    exact .inr ⟨h2, hB i _ hi hb hl h2, b, h3, .root⟩
+    exact .inr ⟨h2, hB i _ hi hb hl, b, h3, .root⟩
 
 /-! ## The open stream -/
 

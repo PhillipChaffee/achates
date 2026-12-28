@@ -14,7 +14,7 @@ use crate::equiv::lean::Def;
 /// predicates name.
 fn bytes_of(p: &Param<'_>) -> Option<String> {
     match p.arg {
-        Arg::Buffer => Some(format!("s_{}.length", p.name)),
+        Arg::Buffer | Arg::Bytes => Some(format!("s_{}.length", p.name)),
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
         Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
         Arg::Cursor => Some("8".to_owned()),
@@ -24,10 +24,11 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
 }
 
 /// What a statement assumes of `errno`'s word, where the C side `c`
-/// reaches it ([`errno::held`]): among others that it is apart from the
-/// bytes of every pointer argument, or why no predicate says so yet.
+/// (with the port's root namespace) reaches it
+/// ([`errno::held`]): among others that it is apart from the bytes of every
+/// pointer argument, or why no predicate says so yet.
 pub(super) fn errno_word(
-    c: &Def,
+    (c, rust): (&Def, &Def),
     sig: &Signature<'_>,
     statics: Option<&str>,
 ) -> Result<Vec<(String, String)>, String> {
@@ -36,7 +37,10 @@ pub(super) fn errno_word(
     }
     let mut regions = Vec::new();
     for p in &sig.params {
-        if matches!(p.arg, Arg::Scalar(_) | Arg::Parent | Arg::Dropped) {
+        if matches!(
+            p.arg,
+            Arg::Scalar(_) | Arg::Count(_) | Arg::Parent | Arg::Dropped
+        ) {
             continue;
         }
         let Some(len) = bytes_of(p) else {
@@ -47,7 +51,8 @@ pub(super) fn errno_word(
         };
         regions.push((p.name.to_owned(), format!("{} {len}", p.name)));
     }
-    Ok(errno::held(c, statics, &regions))
+    let root = rust.name.split('.').next().unwrap_or_default();
+    Ok(errno::held((c, root), statics, &regions))
 }
 
 /// That the bytes of the parameter `gp` are apart from those that what it

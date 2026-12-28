@@ -430,7 +430,7 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
       (ρ p = none ∨ ρ p = some .root) ∧ p < M.blocks.size)
     (hbt : ∀ blk : Block, M1.blocks[b]? = some blk → blk.parent = some t)
     (hroom : 8 * ((xs s).length + 1) ≤ (blockOf M1 b).data.size)
-    (hel : ∀ i x, (xs s)[i]? = some (some x) → ∃ c, ρ c = some (.str s i) ∧
+    (h_el : ∀ i x, (xs s)[i]? = some (some x) → ∃ c, ρ c = some (.str s i) ∧
       FieldIs M1 (.obj b 0) ((8 * i : Nat) : Int) Ptr (.obj c 0) ∧ IsCStr M (.obj c 0) x.slice) :
     ∃ M', (Mem.store (.obj t (off s)) (Ptr.obj b 0)).run M1 = .ok ((), M') ∧
       Owns m ρ₀ E n t q (put xs s (xs s ++ [none])) M' ∧
@@ -603,7 +603,7 @@ theorem Owns.rearr (h1 : m.blocks.size + n ≤ M.blocks.size)
             · exact hi
             · rw [List.getElem?_singleton] at hi
               split at hi <;> cases hi
-          obtain ⟨c, k1, k2, k3⟩ := hel i x hi'
+          obtain ⟨c, k1, k2, k3⟩ := h_el i x hi'
           have hcb : c ≠ b := hρ c (by rw [k1]; simp) (by rw [k1]; simp)
           have hct : c ≠ t := fun e => by rw [e, h7.root] at k1; cases k1
           refine ⟨c, by simp [hcb, k1], Tree.fieldIs_local (hget b (Ne.symm htb)) k2, ?_⟩

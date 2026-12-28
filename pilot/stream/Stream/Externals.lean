@@ -212,6 +212,10 @@ class Ext.av_aes_init where
 class Ext.av_dict_free where
   call : Ptr → M Unit
 
+/-- C function `av_dict_get`. -/
+class Ext.av_dict_get where
+  call : Ptr → Ptr → Ptr → I32 → M Ptr
+
 /-- C function `av_dict_set`. -/
 class Ext.av_dict_set where
   call : Ptr → Ptr → Ptr → I32 → M I32
@@ -388,10 +392,6 @@ class Ext.m_option_parse where
 class Ext.memrchr where
   call : Ptr → I32 → U64 → M Ptr
 
-/-- C function `mp_avdict_print_unset`. -/
-class Ext.mp_avdict_print_unset where
-  call : Ptr → I32 → Ptr → M Unit
-
 /-- C function `mp_cancel_get_fd`. -/
 class Ext.mp_cancel_get_fd where
   call : Ptr → M I32
@@ -451,10 +451,6 @@ class Ext.mp_msg_set_max_level where
 /-- C function `mp_round_next_power_of_2`. -/
 class Ext.mp_round_next_power_of_2 where
   call : U32 → M U32
-
-/-- C function `mp_set_avdict`. -/
-class Ext.mp_set_avdict where
-  call : Ptr → Ptr → M Unit
 
 /-- C function `mp_streamcb_lookup`. -/
 class Ext.mp_streamcb_lookup where

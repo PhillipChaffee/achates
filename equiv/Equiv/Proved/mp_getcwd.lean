@@ -45,19 +45,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_getcwd`. -/
 theorem mp_getcwd.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_path_is_absolute`, for the proof of `mp_getcwd`. -/
 theorem mp_getcwd.callee_mp_path_is_absolute (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Path_utils_c.mp_path_is_absolute fuel path) m (rmpv_misc.path_utils.mp_path_is_absolute s_path) := by
   equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_is_absolute, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_is_absolute]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `name`, for the proof of `mp_getcwd`. -/
 theorem mp_getcwd.callee_name (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.IsCStr m Misc.Statics.str_139 (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [ 80#u8, 87#u8, 68#u8 ])) := by
@@ -65,7 +65,7 @@ theorem mp_getcwd.callee_name (m : Achates.Mem) (h_statics : Equiv.StaticsReady 
     static_region h_statics
   regrow_literal h_bytes []
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `dot`, for the proof of `mp_getcwd`. -/
 theorem mp_getcwd.callee_dot (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.IsCStr m Misc.Statics.str_136 (Aeneas.Std.Array.to_slice rmpv_misc.path_utils.DOT) := by
@@ -73,7 +73,7 @@ theorem mp_getcwd.callee_dot (m : Achates.Mem) (h_statics : Equiv.StaticsReady M
     static_region h_statics
   regrow_literal h_bytes [rmpv_misc.path_utils.DOT]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_getcwd` and `rmpv_misc.path_utils.mp_getcwd`. Shape: talloc parent arguments and the outside world, optional C string result.
 Assumed, each a hypothesis `contract_..`:

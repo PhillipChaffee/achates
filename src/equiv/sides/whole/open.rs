@@ -15,7 +15,7 @@ pub(super) const STREAM: &str = "the stream is the block `stream_create_instance
                       strings, flags and handles are the port's stream's, it has no backend and \
                       no ring yet, and its URL is shorter than 1 MiB";
 pub(super) const ARGS: &str = "the arguments are a `struct stream_open_args` in another block, whose \
-                    members are the port's (`ArgsAt`)";
+                    members are the port's (`ArgsAt`), `global` with a log that is not NULL";
 const NO_LIST: &str = "`special_arg` is not the list of `stream_concat.c`: only its own open is \
                        given one, and the port panics here";
 
@@ -77,7 +77,7 @@ pub(super) const CLIENT: Whole = Whole {
     shape: "a new stream and the outside world with a client's callbacks, a status returned, the \
             stream given back",
     preconditions: &[STREAM, NO_NULL],
-    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) :
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (young : Achates.Ptr → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K [] m @P0@ c ip gp v_s r m' y.2.2)
       (fun fuel => @C@ fuel (.obj @P0@ 0)) m
       (@R@ inst h v_s)",

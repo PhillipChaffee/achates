@@ -213,13 +213,13 @@ theorem bstr_decode_hex_made
     sim_by hS.load_len_agg (j := 0) rfl hv3
     have hxl : hx.length = hx.val.length := by simp
     have hx20 : hx.val.length < 2 ^ 20 := by omega
-    have hge : (hx.len ≥ 2#usize) = (2 ≤ hx.val.length) := by
+    have h_ge : (hx.len ≥ 2#usize) = (2 ≤ hx.val.length) := by
       rw [← hxl]
       exact propext ⟨fun h => by scalar_tac, fun h => by scalar_tac⟩
-    have hgeC : (UInt.ofNat 64 hx.val.length ≥ SInt.toU 64 (2 : I32)) = (2 ≤ hx.val.length) := by
+    have h_geC : (UInt.ofNat 64 hx.val.length ≥ SInt.toU 64 (2 : I32)) = (2 ≤ hx.val.length) := by
       show ((SInt.toU 64 (2 : I32)).toNat ≤ (UInt.ofNat 64 hx.val.length).toNat) = _
       rw [toU64_two, uofNat_toNat_lt (by omega)]
-    simp only [hge, hgeC]
+    simp only [h_ge, h_geC]
     refine Sim.ite (fun hc => ?_) (fun hc => ?_)
     · have h2 : ¬ 2 ≤ hx.val.length := by simpa using hc
       refine Sim.leaf (Round.done ⟨v, .inl ⟨arr, ite_eq_right h2, rfl, by omega, hS⟩⟩)

@@ -15,7 +15,7 @@ const SPLIT: Case = Case {
         SPLICE,
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]
@@ -64,4 +64,47 @@ fn another_c_side_is_not_the_template_s() {
         ..SPLIT
     };
     assert_eq!(edited(&fewer, str::to_owned, str::to_owned), None);
+}
+
+const CHAR: Case = Case {
+    c_text: BSTR_C,
+    c: "Misc.Misc.Bstr_c.bstr_splitchar",
+    rust: "rmpv_misc.bstr.bstr_splitchar",
+    passed: &[
+        ("str", Passed::Bstr),
+        ("rest", Passed::BstrOut),
+        ("c", Passed::Scalar),
+    ],
+    callees: &[
+        (
+            "bstrchr",
+            "(str : Achates.Agg) (s_str : T) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32)",
+            "y = (Equiv.i32 r)",
+        ),
+        (
+            "bstr_cut",
+            "(str : Achates.Agg) (s_str : T) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32)",
+            "Equiv.IsBstr m' r y",
+        ),
+        SPLICE,
+    ],
+    statics: &[],
+    texts: &[],
+};
+
+#[test]
+fn a_split_past_a_character_calls_the_search_the_cut_and_the_splice() {
+    let s = of(&CHAR);
+    let end = "sim_split_char h_str s_str out h_rest other h_rest_str find h_bstrchr \
+               cut h_bstr_cut splice h_bstr_splice port rmpv_misc.bstr.bstr_splitchar";
+    assert!(s.ends_with(&format!("\n{end}")), "{s}");
+    // The search told apart from a function that stores the rest first.
+    let first = |t: &str| {
+        t.replacen(
+            "if (decide (pos_1 < (0 : I32))) then",
+            "if (pos_1 != (0 : I32)) then",
+            1,
+        )
+    };
+    assert_eq!(edited(&CHAR, first, str::to_owned), None);
 }

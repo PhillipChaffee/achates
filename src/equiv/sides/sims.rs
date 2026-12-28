@@ -7,14 +7,14 @@
 //! Each template is a tactic of a module under `equiv/Equiv` that has a
 //! step for each operation of the C side, in order. So a template takes
 //! the functions whose arguments pass as it says and whose C side does
-//! that list of operations ([`ops`]); the locals' names, the constants and
+//! that list of operations ([`ops()`]); the locals' names, the constants and
 //! the functions called may be any. A function called is a step by its
 //! theorem.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use super::{Row, Scripted, Sides, asprintf, cache, loops, sha256};
+use super::{Row, Scripted, Sides, asprintf, cache, sha256};
 use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
@@ -26,11 +26,18 @@ use crate::equiv::shape::entry::RowTable;
 use crate::equiv::shape::strlist;
 use crate::equiv::shape::{Passed, Statement};
 
+#[path = "sims_ops.rs"]
+mod ops;
+pub(super) use ops::ops;
+
 #[path = "sims_match.rs"]
 pub(super) mod parts;
 
 #[path = "sims_rows.rs"]
 pub(super) mod rows;
+
+#[path = "sims_ends.rs"]
+mod ends;
 
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
@@ -67,6 +74,23 @@ pub(super) mod guess;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
 
+#[path = "sims_hash.rs"]
+pub(super) mod hash;
+
+#[path = "sims_lang.rs"]
+pub(super) mod lang;
+
+#[path = "sims_name.rs"]
+pub(super) mod name;
+
+#[path = "sims_normal.rs"]
+pub(super) mod normal;
+
+#[path = "sims_save.rs"]
+pub(super) mod save;
+
+#[path = "sims_seed.rs"]
+pub(super) mod seed;
 #[path = "sims_stolen.rs"]
 pub(super) mod stolen;
 
@@ -75,6 +99,9 @@ pub(super) mod split;
 
 #[path = "sims_unescape.rs"]
 pub(super) mod unescape;
+
+#[path = "sims_width.rs"]
+pub(super) mod width;
 
 /// The module of the templates that look for the parts of a path in
 /// place.
@@ -94,7 +121,7 @@ pub(super) const FILL: &str = "Equiv.SimFill";
 /// Which functions a template takes.
 enum Takes {
     /// Those whose arguments pass so, in order, and whose C side does
-    /// these operations, a word for each ([`ops`]).
+    /// these operations, a word for each ([`ops()`]).
     Exact(&'static [Passed], &'static str),
     /// Those it says, from how the arguments pass and the C side's
     /// operations.
@@ -151,7 +178,7 @@ impl Template {
     }
 }
 
-const TEMPLATES: [Template; 30] = [
+const TEMPLATES: [Template; 37] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -420,16 +447,7 @@ const TEMPLATES: [Template; 30] = [
     },
     Template {
         module: guess::MODULE,
-        takes: Takes::Exact(
-            &[
-                Passed::Dropped,
-                Passed::Dropped,
-                Passed::Bstr,
-                Passed::CStr,
-                Passed::Scalar,
-            ],
-            guess::OPS,
-        ),
+        takes: Takes::Class(guess::takes),
         layout: false,
         tails: false,
         facts: with_block,
@@ -506,6 +524,79 @@ const TEMPLATES: [Template; 30] = [
         unfolded: &["ta_oom_p"],
         tactic: parts::matched,
     },
+    Template {
+        module: seed::MODULE,
+        takes: Takes::Exact(&[Passed::Scalar], seed::OPS),
+        layout: false,
+        tails: false,
+        texts: false,
+        facts: Summary::clone,
+        unfolded: &[],
+        tactic: seed::seed,
+    },
+    Template {
+        module: width::MODULE,
+        takes: Takes::Exact(&[Passed::Bstr, Passed::Scalar, Passed::ViewPos], width::OPS),
+        layout: false,
+        tails: false,
+        texts: false,
+        facts: Summary::clone,
+        unfolded: &[],
+        tactic: width::width,
+    },
+    Template {
+        module: lang::MODULE,
+        takes: Takes::Exact(&[Passed::Bstr, Passed::IntOut, Passed::IntOut], lang::OPS),
+        layout: false,
+        tails: false,
+        texts: false,
+        facts: with_block,
+        unfolded: &[],
+        tactic: lang::lang,
+    },
+    Template {
+        module: name::MODULE,
+        takes: Takes::Exact(&[Passed::CStr, Passed::Scalar, Passed::Scalar], name::OPS),
+        layout: false,
+        tails: false,
+        texts: false,
+        facts: Summary::clone,
+        unfolded: &[name::SEED],
+        tactic: name::name,
+    },
+    Template {
+        module: save::MODULE,
+        takes: Takes::Exact(&[Passed::CStr, Passed::Bytes, Passed::Count], save::OPS),
+        layout: false,
+        tails: false,
+        texts: false,
+        facts: Summary::clone,
+        unfolded: &[save::CHECKED],
+        tactic: save::save,
+    },
+    Template {
+        module: hash::MODULE,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::Bytes, Passed::Count, Passed::CStr],
+            hash::OPS,
+        ),
+        layout: false,
+        tails: false,
+        texts: false,
+        facts: Summary::clone,
+        unfolded: &[],
+        tactic: hash::hash,
+    },
+    Template {
+        module: normal::MODULE,
+        takes: Takes::Exact(&[Passed::Parent, Passed::CStr], normal::OPS),
+        layout: false,
+        tails: false,
+        texts: true,
+        facts: Summary::clone,
+        unfolded: &[normal::CHECKED],
+        tactic: normal::normal,
+    },
 ];
 
 /// A callee's theorem with where the view it returns lies, and where it
@@ -538,6 +629,11 @@ struct Site<'a> {
     /// The hypotheses of the contracts that name a function of the port,
     /// each with that function.
     contracts: &'a [(String, String)],
+    /// The hypotheses of the contracts with libc and mpv's allocator, each
+    /// with the definition of its contract.
+    libc: &'a [(String, String)],
+    /// The static objects the C side names, but for the arrays of structs.
+    statics: &'a [String],
     /// The first selection has a theorem of its copy of the port's
     /// function: the lemmas of the template's module are about that copy.
     moved: bool,
@@ -858,6 +954,16 @@ impl Sides {
             return None;
         }
         let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
+        if t.module == width::MODULE {
+            // The script follows a pointer through what every callee that
+            // moves the string on leaves.
+            summaries = self.all_with_ends(c_def, &summaries, &linked.emitted);
+        }
+        if t.module == name::MODULE {
+            // Its theorem says nothing of `errno`, which this caller's asks
+            // for; the script unfolds it.
+            summaries.retain(|h| h.name != name::SEED);
+        }
         summaries.splice(..0, self.work(c_def, rust, st, linked));
         summaries.extend(self.search(c_def, rust, linked));
         // The functions a static table points to are values of `c_def`'s
@@ -872,6 +978,9 @@ impl Sides {
         let tables = &self.structs.tables;
         let mut statics = self.statics(c_def);
         statics.retain(|n| !tables.values().any(|t| t.c == *n));
+        if t.module == lang::MODULE {
+            lang::with_elements(&mut statics, c_def, &self.c_defs);
+        }
         let site = Site {
             c_def,
             passed,
@@ -883,17 +992,29 @@ impl Sides {
             init: &self.project.statics_init(),
             host: &linked.host,
             contracts: &linked.rust,
+            libc: &linked.libc,
+            statics: &statics,
             moved: self.moved(rust),
             texts: &asprintf::literals(&self.c_defs, c_def),
             guess,
         };
-        let script = script(t, &site, &statics)?;
+        let script = script(t, &site)?;
         let more = site.guess.iter().flat_map(guess::Guess::steps);
         let more: Vec<Summary> = more.collect();
         summaries.extend(more);
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
+        // A callee's theorem that relates structs, or that of a callee of
+        // its own, names the relation.
+        let relation = format!("{}.Rel_", self.project.namespace());
+        let related = |h: &Summary| {
+            let texts = [&h.binders, &h.statement, &h.tactic];
+            texts.iter().any(|t| t.contains(&relation))
+        };
+        if summaries.iter().any(related) {
+            s.imports.insert(self.project.structs_module());
+        }
         reach.c_loop = CLoop::Template;
         Some(s)
     }
@@ -992,6 +1113,13 @@ impl Sides {
             split::CHAR_MODULE,
             unescape::MODULE.0,
             parts::MODULE,
+            seed::MODULE,
+            width::MODULE,
+            lang::MODULE,
+            name::MODULE,
+            save::MODULE,
+            hash::MODULE,
+            normal::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -1013,7 +1141,7 @@ fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
 
 /// The script of the template `t`: the callees' theorems, the string
 /// literals of both sides, and the tactic.
-fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
+fn script(t: &Template, site: &Site<'_>) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
     // The template states what the first callee does itself.
@@ -1030,78 +1158,22 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             out.push('\n');
         }
     }
-    if !statics.is_empty() && !t.texts {
+    // A tactic that names a string literal proves itself what the static
+    // objects hold; one that names only a table does not.
+    let named = site
+        .statics
+        .iter()
+        .any(|n| super::short_name(n).starts_with("str_") && tactic.contains(n));
+    if !site.statics.is_empty() && !named && !t.texts {
         let _ = writeln!(
             out,
             "static_strings [{}, {}]",
-            statics.join(", "),
+            site.statics.join(", "),
             site.literals().join(", ")
         );
     }
     out.push_str(&site.placed(&tactic));
     Some(out)
-}
-
-/// The operations of the C side's `body` in order, a word for each: the
-/// name of an operation of the runtime, `call` for a call of an emitted
-/// function, `let` and `set` for a variable made and set, `if` with the
-/// comparison it makes, and the loops and jumps by their own names. An
-/// `if` that only leaves the loop is `break-if`.
-pub(super) fn ops(body: &str) -> Vec<String> {
-    body.lines().map(str::trim).filter_map(op).collect()
-}
-
-/// The comparisons of a condition, the longer spellings first.
-const COMPARISONS: [&str; 6] = ["==", "!=", "≤", "≥", "<", ">"];
-
-/// `word` with the comparison the condition or value `e` makes, if any.
-fn compared(word: &str, e: &str) -> String {
-    let found = COMPARISONS.iter().find(|c| e.contains(&format!(" {c} ")));
-    format!("{word}{}", found.unwrap_or(&""))
-}
-
-/// The operation of one line of a body ([`ops`]); none for a line that
-/// only closes a block, or that starts or ends a group of functions that
-/// call each other, which the parser leaves in the body before it.
-fn op(line: &str) -> Option<String> {
-    if matches!(line, "" | "mutual" | "end") || line.starts_with(": M ") {
-        return None;
-    }
-    if line == loops::FUEL_LOOP {
-        return Some("loop".to_owned());
-    }
-    if line == "for _ in Once.mk do" {
-        return Some("once".to_owned());
-    }
-    if let Some(cond) = line.strip_prefix("if ") {
-        let word = if cond.ends_with(" then break") {
-            "break-if"
-        } else {
-            "if"
-        };
-        return Some(compared(word, cond));
-    }
-    if let Some((_, value)) = line.split_once(" ← ") {
-        return Some(value_op(value));
-    }
-    if line.starts_with("let ") {
-        return Some("let".to_owned());
-    }
-    if let Some((_, value)) = line.split_once(" := ") {
-        return Some(compared("set", value));
-    }
-    Some(value_op(line))
-}
-
-/// The operation at the head of `e`.
-fn value_op(e: &str) -> String {
-    if e.split_whitespace()
-        .any(|w| w.trim_end_matches(')') == "fuel")
-    {
-        return "call".to_owned();
-    }
-    let head = e.split_whitespace().next().unwrap_or(e);
-    head.trim_start_matches('(').to_owned()
 }
 
 #[cfg(test)]

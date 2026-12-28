@@ -53,6 +53,8 @@ fn scripted(t: &Writer, params: &[&str], callees: &[&str], objects: &[&str]) -> 
         init: "S.init",
         host: &linked.host,
         contracts: &linked.rust,
+        libc: &linked.libc,
+        statics: &[],
         moved: false,
         texts: &[],
         guess: None,

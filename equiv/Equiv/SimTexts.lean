@@ -388,7 +388,7 @@ theorem St.load_first {α : Type} [CVal α] {x : α} {W : Mem → Prop} {k : Nat
     · rename_i blk hb
       exact (Array.getElem?_eq_some_iff.mp hb).1
     · exact hok.elim
-  exact (Past.of_eq (Quiet.old hS.world b hb) : Past [] b m M).load (fun _ h => by cases h) hl
+  exact (PastIn.of_eq (Quiet.old hS.world b hb) : PastIn [] b m M).load (fun _ h => by cases h) hl
 
 /-! ## A pointer to a text, or NULL -/
 

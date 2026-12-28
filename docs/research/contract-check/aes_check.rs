@@ -7,6 +7,9 @@
 //! `stream_aes_ctr.c` calls them):
 //! * `av_aes_alloc()` returns NULL, or a new block of `av_aes_size` (288)
 //!   bytes that no other pointer reaches.
+//!   The theorem of `parse_url` takes that it does not return NULL
+//!   (`Equiv.Host.aesAlloc`), as every allocation of the C model succeeds,
+//!   and that the pointer, stored into a member and read back, is the same.
 //! * `av_aes_init(a, key, key_bits, 0)`, with `a` such a block and
 //!   `key_bits / 8` bytes at `key`, returns a negative value where the
 //!   port's `av_aes_init(key, key_bits)` is `None`. Where it is

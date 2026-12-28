@@ -25,7 +25,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_lstrip`, for the proof of `bstrtoll`. -/
 theorem bstrtoll.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m (rmpv_misc.bstr.bstr_lstrip s_str) := by
@@ -40,13 +40,13 @@ theorem bstrtoll.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str
   loop_run
   all_goals view_block_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `bstrtoll`. -/
 theorem bstrtoll.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstrtoll` and `rmpv_misc.bstr.bstrtoll`. Shape: bstr and bstr output and scalar arguments, scalar result, bstr given back.
 Assumed, each a hypothesis `contract_..`:

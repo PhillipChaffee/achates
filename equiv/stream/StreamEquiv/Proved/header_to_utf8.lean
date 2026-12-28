@@ -28,6 +28,7 @@ import Equiv.Proved.bstr_validate_utf8
 import Equiv.PtrArray
 import Equiv.Ring
 import Equiv.SimFill
+import Equiv.SimGrow
 import Equiv.SimGuess
 import Equiv.SimStolen
 import Equiv.SimUtf8
@@ -47,7 +48,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_charset_is_utf8`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_mp_charset_is_utf8 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (user_cp : Achates.Ptr) (s_user_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Charset_conv_c.mp_charset_is_utf8 fuel user_cp) m (rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8 s_user_cp) := by
@@ -59,7 +60,7 @@ theorem header_to_utf8.callee_mp_charset_is_utf8 (m : Achates.Mem) (h_statics : 
   calls_run
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith0`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Bstr_h.bstr_startswith0 fuel str v_prefix) m (rmpv_stream.rmpv_misc.bstr.bstr_startswith0 s_str s_v_prefix) := by
@@ -67,7 +68,7 @@ theorem header_to_utf8.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.
     show @rmpv_stream.rmpv_misc.bstr.bstr_startswith0 = @rmpv_misc.bstr.bstr_startswith0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_startswith0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_validate_utf8`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_bstr_validate_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_validate_utf8 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr_validate_utf8 s_s) := by
@@ -76,67 +77,67 @@ theorem header_to_utf8.callee_bstr_validate_utf8 (m : Achates.Mem) (s : Achates.
   have h_bstr_parse_utf8_code_length := @Equiv.Gen.bstr_validate_utf8.callee_bstr_parse_utf8_code_length
   sim_validate h_s s_s decode h_bstr_decode_utf8 length h_bstr_parse_utf8_code_length port rmpv_misc.bstr.bstr_validate_utf8_loop cutoff rmpv_misc.bstr.validate_cutoff_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_315`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_315 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_315 (Aeneas.Std.Array.make 5#usize [117#u8, 116#u8, 102#u8, 45#u8, 56#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_326`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_326 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_326 (Aeneas.Std.Array.make 22#usize [70#u8, 111#u8, 114#u8, 99#u8, 105#u8, 110#u8, 103#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 39#u8, 37#u8, 115#u8, 39#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_327`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_327 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_327 (Aeneas.Std.Array.make 40#usize [68#u8, 97#u8, 116#u8, 97#u8, 32#u8, 104#u8, 97#u8, 115#u8, 32#u8, 97#u8, 32#u8, 66#u8, 79#u8, 77#u8, 44#u8, 32#u8, 97#u8, 115#u8, 115#u8, 117#u8, 109#u8, 105#u8, 110#u8, 103#u8, 32#u8, 37#u8, 115#u8, 32#u8, 97#u8, 115#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_328`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_328 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_328 (Aeneas.Std.Array.make 4#usize [97#u8, 117#u8, 116#u8, 111#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_329`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_329 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_329 (Aeneas.Std.Array.make 55#usize [68#u8, 97#u8, 116#u8, 97#u8, 32#u8, 108#u8, 111#u8, 111#u8, 107#u8, 115#u8, 32#u8, 108#u8, 105#u8, 107#u8, 101#u8, 32#u8, 85#u8, 84#u8, 70#u8, 45#u8, 56#u8, 44#u8, 32#u8, 105#u8, 103#u8, 110#u8, 111#u8, 114#u8, 105#u8, 110#u8, 103#u8, 32#u8, 117#u8, 115#u8, 101#u8, 114#u8, 45#u8, 112#u8, 114#u8, 111#u8, 118#u8, 105#u8, 100#u8, 101#u8, 100#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_330`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_330 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_330 (Aeneas.Std.Array.make 31#usize [67#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 97#u8, 117#u8, 116#u8, 111#u8, 45#u8, 100#u8, 101#u8, 116#u8, 101#u8, 99#u8, 116#u8, 105#u8, 111#u8, 110#u8, 32#u8, 102#u8, 97#u8, 105#u8, 108#u8, 101#u8, 100#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_331`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_331 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_331 (Aeneas.Std.Array.make 12#usize [85#u8, 84#u8, 70#u8, 45#u8, 56#u8, 45#u8, 66#u8, 82#u8, 79#u8, 75#u8, 69#u8, 78#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_332`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_str_332 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_332 (Aeneas.Std.Array.make 20#usize [85#u8, 115#u8, 105#u8, 110#u8, 103#u8, 32#u8, 99#u8, 104#u8, 97#u8, 114#u8, 115#u8, 101#u8, 116#u8, 32#u8, 39#u8, 37#u8, 115#u8, 39#u8, 46#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `g_Misc_Charset_conv_c_utf_bom`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_g_Misc_Charset_conv_c_utf_bom (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.StrTable m Stream.Statics.g_Misc_Charset_conv_c_utf_bom 3 rmpv_stream.rmpv_misc.charset_conv.utf_bom := by
   static_global h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `g_Misc_Charset_conv_c_utf_enc`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_g_Misc_Charset_conv_c_utf_enc (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.StrTable m Stream.Statics.g_Misc_Charset_conv_c_utf_enc 3 rmpv_stream.rmpv_misc.charset_conv.utf_enc := by
   static_global h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_charset_guess`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_mp_charset_guess (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (log : Achates.Ptr) (v_log : rmpv_stream.msg.MpLog) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (user_cp : Achates.Ptr) (s_user_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp) (flags : Achates.I32) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.1) (fun fuel => @Stream.Misc.Charset_conv_c.mp_charset_guess ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ _ _ fuel talloc_ctx log buf user_cp flags) m (rmpv_stream.network.charset_guess inst h v_log s_buf s_user_cp (Equiv.i32 flags)) := by
@@ -164,9 +165,9 @@ theorem header_to_utf8.callee_mp_charset_guess (H : Type) (inst : rmpv_stream.ho
   have h_g_Misc_Charset_conv_c_utf_enc := @header_to_utf8.callee_g_Misc_Charset_conv_c_utf_enc
   specialize h_g_Misc_Charset_conv_c_utf_enc m h_statics
   static_first h_ms_bom_guess_first of buf s_buf fun Stream.Misc.Charset_conv_c.ms_bom_guess port rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess loop rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess_loop length 3 keys h_g_Misc_Charset_conv_c_utf_bom values h_g_Misc_Charset_conv_c_utf_enc test h_bstr_startswith0
-  sim_guess text h_buf buf s_buf name h_user_cp s_user_cp flags flags rmpv_stream.rmpv_misc.charset_conv.MP_ICONV_ALLOW_CUTOFF first h_ms_bom_guess_first utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port rmpv_stream.network.charset_guess inner rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess content rmpv_stream.rmpv_misc.bstr.bstr0 get rmpv_stream.rmpv_misc.clib.cstr_at compare rmpv_stream.rmpv_misc.clib.strcmp names rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8 rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8_BROKEN one rmpv_stream.network.verbose none rmpv_stream.network.verbose0 log contract_mp_msg case contract_strcasecmp texts h_str_315 h_str_326 h_str_327 h_str_328 h_str_329 h_str_330 h_str_331 h_str_332
+  sim_guess text h_buf buf s_buf name h_user_cp s_user_cp flags flags rmpv_stream.rmpv_misc.charset_conv.MP_ICONV_ALLOW_CUTOFF first h_ms_bom_guess_first utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port rmpv_stream.network.charset_guess inner rmpv_stream.rmpv_misc.charset_conv.guess_charset content rmpv_stream.rmpv_misc.bstr.bstr0 get rmpv_stream.rmpv_misc.clib.cstr_at compare rmpv_stream.rmpv_misc.clib.strcmp names rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8 rmpv_stream.rmpv_misc.charset_conv.ENC_UTF8_BROKEN one rmpv_stream.network.verbose none rmpv_stream.network.verbose0 log contract_mp_msg case contract_strcasecmp texts h_str_326 h_str_327 h_str_328 h_str_329 h_str_315 h_str_330 h_str_331 h_str_332
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_decode_utf8`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_bstr_decode_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) (h_out_next : Equiv.BstrSlot m out_next) (h_out_next_s : Equiv.OtherView out_next s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_next, 16)] ∧ y.1 = (Equiv.i32 r) ∧ (0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2 ∧ Equiv.SlotView m' out_next [s] ∧ Equiv.SlotEnds m' out_next s) ∧ (Achates.SInt.toInt r < 0 → Equiv.Unchanged m m' ∧ y.2 = s_s)) (fun fuel => @Stream.Misc.Bstr_c.bstr_decode_utf8 ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel s out_next) m (rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8 s_s) := by
@@ -180,13 +181,13 @@ theorem header_to_utf8.callee_bstr_decode_utf8 (m : Achates.Mem) (s : Achates.Ag
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Stream.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Stream.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   equiv_alloc [Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.resize_append]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_append_utf8_bstr`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_mp_append_utf8_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (buf : Achates.Ptr) (q_buf : Achates.Ptr) (v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_buf : Equiv.TaBstr m buf q_buf v_buf.val) (codepoint : Achates.U32) (h_buf_fits : Equiv.TaFits m q_buf v_buf.val.length) (h_buf_short : Equiv.TaRoom v_buf.val) (h_buf_room : ∃ y, (rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) = .ok y ∧ Equiv.TaRoom y.val) (h_buf_heap : Equiv.NotStatic Stream.Statics.init buf) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' buf q_buf ∧ ∃ q', Equiv.TaBstr m' buf q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_buf q') (fun fuel => Stream.Common.Common_c.mp_append_utf8_bstr fuel talloc_ctx buf codepoint) m (rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) := by
@@ -194,7 +195,7 @@ theorem header_to_utf8.callee_mp_append_utf8_bstr (m : Achates.Mem) (h_statics :
   loop_intro [Stream.Common.Common_c.mp_append_utf8_bstr, rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr] 10
   utf8_append talloc_ctx buf codepoint h_bstr_xappend contract_av_log2 rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr_loop rmpv_stream.rmpv_misc.common.mp_log2
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_sanitize_utf8_latin1`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_bstr_sanitize_utf8_latin1 (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (h_s_small : s_s.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y) (fun fuel => @Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1 _ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel talloc_ctx s) m (rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
@@ -208,7 +209,7 @@ theorem header_to_utf8.callee_bstr_sanitize_utf8_latin1 (inst_Adjacency : Achate
   rw [show @rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1 = @rmpv_misc.bstr.bstr_sanitize_utf8_latin1 by with_unfolding_all rfl]
   sim_fill h_s s_s short h_s_small parent talloc_ctx h_talloc_ctx parents h_parents statics h_statics mem m arg s decode h_bstr_decode_utf8 append h_bstr_xappend put h_mp_append_utf8_bstr port rmpv_misc.bstr.bstr_sanitize_utf8_latin1 loop rmpv_misc.bstr.bstr_sanitize_utf8_latin1_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_iconv_to_utf8`, for the proof of `header_to_utf8`. -/
 theorem header_to_utf8.callee_mp_iconv_to_utf8 (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (log : Achates.Ptr) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (flags : Achates.I32) (h_buf_small : s_buf.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y) (fun fuel => @Stream.Misc.Charset_conv_c.mp_iconv_to_utf8 _ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel log buf cp flags) m (rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 s_buf s_cp (Equiv.i32 flags)) := by
@@ -218,7 +219,7 @@ theorem header_to_utf8.callee_mp_iconv_to_utf8 (inst_Adjacency : Achates.Adjacen
   rw [show @rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 = @rmpv_misc.charset_conv.mp_iconv_to_utf8 by with_unfolding_all rfl]
   sim_hand_on h_buf parents h_parents mem m parent Achates.Ptr.null call h_bstr_sanitize_utf8_latin1 port [rmpv_misc.charset_conv.mp_iconv_to_utf8, rmpv_misc.charset_conv.MP_NO_LATIN1_FALLBACK]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Network_c.header_to_utf8` and `rmpv_stream.network.header_to_utf8`. Shape: C string and bstr and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_validate_utf8`, `Misc.Common.Common_c.mp_log2`.
@@ -227,7 +228,7 @@ Assumed, each a hypothesis `contract_..`:
 * `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related
 * `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
 theorem header_to_utf8 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (tmp : Achates.Ptr) (h_tmp : Equiv.TallocParent m tmp) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (text : Achates.Agg) (s_text : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_text : Equiv.IsBstr m text s_text) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (h_text_small : s_text.length < Equiv.allocBound) (h_cp_small : s_cp.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) [Stream.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.strcasecmp] (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) :
-    Equiv.Equal (fun r m' y => Equiv.GrownOrLoose m m' tmp ∧ Equiv.OrNull (· = text) (fun r v => Equiv.IsBstr m' r v.slice) r y.1)
+    Equiv.Equal (fun r m' y => Equiv.GrownOrLoose m m' tmp ∧ Equiv.OrNull (· = text) (fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y.1)
       (fun fuel => @Stream.Stream.Network_c.header_to_utf8 _ _ ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ _ _ fuel tmp s text cp) m
       (rmpv_stream.network.header_to_utf8 inst h v_s s_text s_cp) := by
   have h_mp_charset_guess := @header_to_utf8.callee_mp_charset_guess H inst

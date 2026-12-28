@@ -34,12 +34,30 @@ const ANY_CLOSES: Terms = &[
 
 /// The `close` functions the theorem of `free_stream` speaks of.
 const CLOSES: Terms = &[
-    ("Stream.Stream_aes_ctr_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .AesCtrClose"),
-    ("Stream.Stream_cb_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .CbClose"),
-    ("Stream.Stream_concat_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .ConcatClose"),
-    ("Stream.Stream_file_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .FileClose"),
-    ("Stream.Stream_lavf_c.close_f", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .LavfCloseF"),
-    ("Stream.Stream_slice_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .SliceClose"),
+    (
+        "Stream.Stream_aes_ctr_c.s_close",
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .AesCtrClose",
+    ),
+    (
+        "Stream.Stream_cb_c.s_close",
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .CbClose",
+    ),
+    (
+        "Stream.Stream_concat_c.s_close",
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .ConcatClose",
+    ),
+    (
+        "Stream.Stream_file_c.s_close",
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .FileClose",
+    ),
+    (
+        "Stream.Stream_lavf_c.close_f",
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .LavfCloseF",
+    ),
+    (
+        "Stream.Stream_slice_c.s_close",
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .SliceClose",
+    ),
 ];
 
 /// The `fill_buffer` functions (`AllFill`), and nothing for the

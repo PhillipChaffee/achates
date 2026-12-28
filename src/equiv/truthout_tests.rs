@@ -4,6 +4,7 @@
 use super::super::{Passed, Proto, StructArgs, statement};
 use super::uses;
 use crate::equiv::lean::Def;
+use crate::equiv::shape::truthout::OrView;
 
 fn def(name: &str, params: &[(&str, &str)], ret: &str, body: &str) -> Def {
     Def {
@@ -182,7 +183,7 @@ fn a_bstr_moved_against_a_pair_beside_a_talloc_buffer() {
     ));
     // Each pair of pointers once: from the buffer's side.
     assert!(!st.text.contains("h_other_dst"));
-    assert!(!st.text.contains("_held"));
+    assert!(!st.text.contains("FirstView"));
     // Where the C side reads the static objects, neither `struct bstr` is
     // one of them: it may write the second before it grows the first.
     assert!(!st.text.contains("NotStatic"));
@@ -207,17 +208,22 @@ fn a_bstr_moved_where_true_against_an_option_beside_a_talloc_buffer() {
     assert!(st.text.contains(
         "(fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(other, 16)] ∧ Equiv.OrNull \
          (fun r => r = false ∧ Equiv.BstrIn m' other s_other) (fun r v => r = true ∧ \
-         Equiv.BstrIn m' other v) r y.1 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val"
+         Equiv.BstrIn m' other v) r y.1 ∧ ((∃ q', Equiv.TaBstr m' dst q' y.2.val"
     ));
-    assert!(st.text.contains(
-        "(h_dst_ctx : Equiv.OtherBlock talloc_ctx q_dst) \
-         (h_dst_held : q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_other.val)"
-    ));
-    assert!(
-        st.preconditions
-            .iter()
-            .any(|w| w.starts_with("`dst` holds a talloc allocation already"))
+    // Or the C side leaves the buffer's `struct bstr` a view of the string.
+    let v = OrView::of(&st.text).unwrap();
+    assert_eq!(
+        v.held,
+        "∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ \
+         Equiv.TaFresh m q_dst q'"
     );
+    assert_eq!(v.buf, "dst");
+    assert_eq!(v.view, "Equiv.FirstView m m' dst other y.2.slice");
+    assert_eq!(
+        v.copied(),
+        "q_dst ≠ Achates.Ptr.null ∨ Equiv.EscapeFirst s_other.val"
+    );
+    assert!(OrView::of(&st.text.replace("FirstView", "Other")).is_none());
 }
 
 #[test]

@@ -99,7 +99,7 @@ theorem Scan.opened (h : Newborn init wd K m b c ip gp v) (hL : Lent K m b ps Ns
       have := hmem i hi
       exact ⟨.inr hi, by omega, fun hc => hc.elim (hGK i hi) fun hc => by omega⟩
   · rw [hcl, hw]; trivial
-  · rw [hp] at he; cases he; exact hkid hq
+  · rw [hp] at he; cases he; exact .inl (hkid hq)
 
 /-! ## The struct while the list is read -/
 

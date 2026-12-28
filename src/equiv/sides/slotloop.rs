@@ -74,6 +74,26 @@ pub(super) fn restated(mut s: Scripted) -> Scripted {
     s
 }
 
+/// The theorem `h` of a callee with where its `bstr`'s view points after,
+/// as [`restated`] says it; `h` as it is where the template does not prove
+/// it.
+pub(super) fn stays(h: &Summary) -> Summary {
+    let text = h.have(&[]);
+    let lines: Vec<&str> = text.lines().collect();
+    let line = lines
+        .split_first()
+        .and_then(|(first, rest)| stays_have(first, rest));
+    let head = format!("have h_{} {} : ", h.name, h.binders);
+    let stated = line
+        .as_deref()
+        .and_then(|l| l.strip_prefix(&head)?.strip_suffix(" := by"));
+    let mut out = h.clone();
+    if let Some(s) = stated {
+        s.clone_into(&mut out.statement);
+    }
+    out
+}
+
 /// `script` with `Equiv.ViewStays` of the `bstr` added to each `have` of a
 /// theorem whose steps, a level in, are the template's ([`INTRO`]).
 fn restate(script: &str) -> String {

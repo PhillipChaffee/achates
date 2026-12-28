@@ -4,7 +4,7 @@
 //! returned that it is the port's stream, or NULL (`Made` in
 //! `StreamEquiv/CallArgs.lean`).
 
-use super::{given, Whole};
+use super::{Whole, given};
 
 /// A stream for a URL, asked of each backend.
 pub(super) const CREATE: Whole = Whole {
@@ -22,7 +22,7 @@ pub(super) const CREATE: Whole = Whole {
     shape: "a URL, the open flags and the outside world, a new stream or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
-        "`c` and `global` are the objects of the world's that the port names",
+        "`c` and `global` are the objects of the world's that the port names, and the log of `global` is not NULL",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
         "more fuel changes no run of a stream's `close` function",
@@ -53,7 +53,7 @@ pub(super) const OUTPUT: Whole = Whole {
     shape: "the name of a file and the outside world, a new stream or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
-        "`global` is the object of the world's that the port names",
+        "`global` is the object of the world's that the port names, and its log is not NULL",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
         "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -82,7 +82,7 @@ pub(super) const MEMORY_OPEN: Whole = Whole {
     given: given::MAKES,
     shape: "bytes and their number, and the outside world, a new stream",
     preconditions: &[
-        "the calls only read the static objects and `global`, the object of the world's that the port names",
+        "the calls only read the static objects and `global`, the object of the world's that the port names, whose log is not NULL",
         "`data` points to the bytes the port is given, `len` of them or more, and `len` is less than 1 MiB: the C model refuses to allocate 64 MiB or more",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -115,7 +115,7 @@ pub(super) const CONCAT_OPEN: Whole = Whole {
     given: given::MAKES,
     shape: "a list of streams, a cancel object and the outside world, a new stream or none, the list given back",
     preconditions: &[
-        "the calls only read the static objects and `global`, the object of the world's that the port names, as it does `c`",
+        "the calls only read the static objects and `global`, the object of the world's that the port names, as it does `c`, and whose log is not NULL",
         "`streams` points to an array of the pointers of the port's streams, fewer than 2^20, no two of which share a block (`StreamList`), and `num_streams` is their number",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -148,7 +148,7 @@ pub(super) const READ_FILE2: Whole = Whole {
     shape: "the name of a file and the outside world, the bytes of the file or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
-        "`global` is the object of the world's that the port names",
+        "`global` is the object of the world's that the port names, and its log is not NULL",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
         "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -159,7 +159,7 @@ pub(super) const READ_FILE2: Whole = Whole {
         "the run asks for no allocation the C model refuses (`AsksRoom`)",
     ],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (cf : Equiv.StreamGen.FillFns) (h_fill : ∀ K d, Equiv.StreamGen.AllFill @CR@.Statics.init ⟨names, cbs, keys⟩ K d inst cf) (cz : Equiv.StreamGen.SizeFns) (h_size : ∀ K d, Equiv.StreamGen.AllSize @CR@.Statics.init ⟨names, cbs, keys⟩ K d inst cz) (K : Nat → Prop) (m : Achates.Mem) (up : Achates.Ptr) (ctx : Achates.Ptr) (fl : Aeneas.Std.I32) (gp : Achates.Ptr) (mx : Aeneas.Std.I32) (url : Aeneas.Std.Slice Aeneas.Std.U8) (g : @RR@.global.MpvGlobal) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_url : Equiv.StreamGen.StrAt K m up url.val) (h_global : Equiv.StreamGen.GlobalArg ⟨names, cbs, keys⟩ K m gp g) (h_url_short : url.val.length < Equiv.allocBound) (h_ctx : Equiv.TallocParent m ctx) (h_ctx_off : Equiv.StreamGen.Outside K [] ctx) (h_left : ∀ h1 v, @RR@.stream.stream_create inst h url fl ⟨none⟩ g = .ok (some v, h1) → v.is_directory = false → Equiv.StreamGen.LeftOver inst h1 v) (h_alloc : Equiv.AsksRoom (fun fuel => @C@ fuel up ctx (Equiv.imI32 fl) gp (Equiv.imI32 mx)) m) :
-    Equiv.Equal (fun r m' y => Equiv.StreamGen.FileGot m ctx r y.1 m')
+    Equiv.Equal (fun r m' y => Equiv.StreamGen.FileGot m ctx r y.1 m' ∧ Equiv.StreamGen.ShortOf mx y.1)
       (fun fuel => @C@ fuel up ctx (Equiv.imI32 fl) gp (Equiv.imI32 mx)) m
       (@R@ inst h url fl g mx)",
     tactic: include_str!("made_read_file2_proof.txt"),
@@ -182,7 +182,7 @@ pub(super) const READ_FILE: Whole = Whole {
     shape: "the name of a file and the outside world, the bytes of the file or none",
     preconditions: &[
         "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
-        "`global` is the object of the world's that the port names",
+        "`global` is the object of the world's that the port names, and its log is not NULL",
         "an object of the world's is a pointer that reads back as itself from the member it is stored in",
         "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
         "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -193,7 +193,7 @@ pub(super) const READ_FILE: Whole = Whole {
         "the run asks for no allocation the C model refuses (`AsksRoom`)",
     ],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen @CR@.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (cf : Equiv.StreamGen.FillFns) (h_fill : ∀ K d, Equiv.StreamGen.AllFill @CR@.Statics.init ⟨names, cbs, keys⟩ K d inst cf) (cz : Equiv.StreamGen.SizeFns) (h_size : ∀ K d, Equiv.StreamGen.AllSize @CR@.Statics.init ⟨names, cbs, keys⟩ K d inst cz) (K : Nat → Prop) (m : Achates.Mem) (up : Achates.Ptr) (ctx : Achates.Ptr) (gp : Achates.Ptr) (mx : Aeneas.Std.I32) (url : Aeneas.Std.Slice Aeneas.Std.U8) (g : @RR@.global.MpvGlobal) (h_kept : Equiv.StreamGen.KeptIn @CR@.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_url : Equiv.StreamGen.StrAt K m up url.val) (h_global : Equiv.StreamGen.GlobalArg ⟨names, cbs, keys⟩ K m gp g) (h_url_short : url.val.length < Equiv.allocBound) (h_ctx : Equiv.TallocParent m ctx) (h_ctx_off : Equiv.StreamGen.Outside K [] ctx) (h_left : ∀ h1 v, @RR@.stream.stream_create inst h url 100#i32 ⟨none⟩ g = .ok (some v, h1) → v.is_directory = false → Equiv.StreamGen.LeftOver inst h1 v) (h_alloc : Equiv.AsksRoom (fun fuel => @C@ fuel up ctx gp (Equiv.imI32 mx)) m) :
-    Equiv.Equal (fun r m' y => Equiv.StreamGen.FileGot m ctx r y.1 m')
+    Equiv.Equal (fun r m' y => Equiv.StreamGen.FileGot m ctx r y.1 m' ∧ Equiv.StreamGen.ShortOf mx y.1)
       (fun fuel => @C@ fuel up ctx gp (Equiv.imI32 mx)) m
       (@R@ inst h url g mx)",
     tactic: include_str!("made_read_file_proof.txt"),

@@ -235,7 +235,7 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     rw [h.plain.2.2.2.2.2.1]
     trivial
   · cases he
-    exact kid_of_objS ⟨blk2, hb2, hs2⟩
+    exact .inl (kid_of_objS ⟨blk2, hb2, hs2⟩)
 
 /-- An open that failed and left the stream's struct. -/
 theorem Newborn.opened_failed (h : Newborn init wd K m b c ip gp v) {r : I32} (hr : r ≠ 1)

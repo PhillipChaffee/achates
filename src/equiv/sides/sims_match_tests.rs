@@ -29,7 +29,7 @@ const MATCHED: Case = Case {
         ),
     ],
     statics: &["Misc.Statics.str_105"],
-    texts: 0,
+    texts: &[],
 };
 
 /// The C side with the definition of a function it calls that the port

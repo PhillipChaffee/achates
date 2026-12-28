@@ -123,8 +123,8 @@ pub(crate) fn binders(def: &Def) -> Vec<String> {
 mod host;
 
 pub(crate) use host::{
-    CANCEL_CHILD, CB_LOOKUP, CONFIG_MADE, GETENV, HOST, HostCall, HostContract, LOG_MADE, NAMES_BINDER, OPEN_PATH, REFERENCES_MADE,
-    RANDOM_BYTES, RAW_TIME, STR_LIST,
+    CANCEL_CHILD, CB_LOOKUP, CONFIG_MADE, GETENV, HOST, HostCall, HostContract, LOG_MADE,
+    NAMES_BINDER, OPEN_PATH, RANDOM_BYTES, RAW_TIME, REFERENCES_MADE, STR_LIST,
 };
 
 /// A callee's own theorem, as a contract states it.
@@ -163,6 +163,9 @@ pub(crate) struct Linked {
     pub(crate) adjacency: bool,
     /// The relations of struct arguments the contracts name.
     pub(crate) relations: Vec<String>,
+    /// Which clauses of its contracts the theorem takes beside those
+    /// every theorem takes.
+    pub(crate) clauses: Vec<clause::When>,
     /// The hypotheses of the libc contracts, each with the definition of
     /// its contract, which a proof unfolds.
     pub(crate) libc: Vec<(String, String)>,
@@ -231,6 +234,9 @@ enum Leaf {
     },
     /// The class of calls through a pointer of the C type `key`.
     Pointer { class: String, key: String },
+    /// A callee only a function reaches that the statement has a contract
+    /// for: the theorem holds for every one.
+    Free { class: String },
     /// A callee only the arms of a call through a pointer for functions of
     /// the selection reach, which has no value (`why`).
     Unreached { class: String, why: String },
@@ -312,6 +318,8 @@ pub(crate) struct Linker<'a> {
     /// The C functions the statement gives values of its own, each with its
     /// term.
     given: &'static [Terms],
+    /// The binders the theorem holds for every value of.
+    free: BTreeSet<String>,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -336,6 +344,7 @@ impl<'a> Linker<'a> {
             net: false,
             ciphers: false,
             given: &[],
+            free: BTreeSet::new(),
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -364,9 +373,15 @@ impl<'a> Linker<'a> {
     /// The linker for a theorem whose statement is written out whole, if it
     /// is: it takes the contracts of calls that change an object of the
     /// world's, and gives the C functions `given` names the terms there.
-    pub(crate) fn with_whole(mut self, given: Option<&'static [Terms]>) -> Self {
+    /// It holds for every value of the binders `free`.
+    pub(crate) fn with_whole(
+        mut self,
+        given: Option<&'static [Terms]>,
+        free: BTreeSet<String>,
+    ) -> Self {
         self.net = given.is_some();
         self.given = given.unwrap_or_default();
+        self.free = free;
         self
     }
 
@@ -392,6 +407,12 @@ impl<'a> Linker<'a> {
         let mut args = Vec::new();
         let mut arm_only = None;
         for b in binders(def) {
+            if self.free.contains(&b) {
+                let class = format!("{}.{b}", self.own.root);
+                all.leaves.push(Leaf::Free { class });
+                args.push("_".to_owned());
+                continue;
+            }
             let v = match (self.value(&b, self.own), &b) {
                 (Ok(v), _) if !v.is_callee() => v,
                 (got, b) => {
@@ -417,6 +438,7 @@ impl<'a> Linker<'a> {
             },
             emitted: all.linked,
             adjacency: all.adjacency,
+            clauses: clause::taken(def),
             ..Linked::default()
         };
         for leaf in &all.leaves {
@@ -452,27 +474,8 @@ impl<'a> Linker<'a> {
             .classes
             .get(binder)
             .ok_or_else(|| format!("no class `{binder}` among the externals"))?;
-        if let Some((_, term)) = self.given.iter().copied().flatten().find(|(c, _)| c == c_name) {
-            // One the statement says nothing of: any function of its type.
-            if *term == "_" {
-                return Ok(Value {
-                    leaves: vec![Leaf::Pointer {
-                        class: format!("{}.{binder}", lib.root),
-                        key: c_name.clone(),
-                    }],
-                    ..Value::hole()
-                });
-            }
-            // A term of the library's stands for the emitted definition, so
-            // the statement takes what that one's own callees need.
-            let own = self.find(c_name, lib).filter(|(d, l)| {
-                term.starts_with("Equiv.") && !self.recursive(d, l)
-            });
-            let own = own.and_then(|(d, l)| self.instance(d, l).ok());
-            return Ok(Value {
-                term: format!("⟨{term} fuel⟩"),
-                ..own.unwrap_or_default()
-            });
+        if let Some(v) = self.given_term(binder, c_name, lib) {
+            return Ok(v);
         }
         let class = format!("{}.{binder}", lib.root);
         let leaf = |v: Leaf| Value {
@@ -535,8 +538,21 @@ impl<'a> Linker<'a> {
                 host,
             }));
         }
+        self.emitted_or_stated(binder, c_name, lib, host.is_some())
+    }
+
+    /// The value of `binder`, the C function `c_name`: its emitted definition,
+    /// or the contract the theorem states for it. `host`: the port calls it
+    /// through its outside world.
+    fn emitted_or_stated(
+        &self,
+        binder: &str,
+        c_name: &str,
+        lib: &Library,
+        host: bool,
+    ) -> Result<Value, String> {
         let Some((callee, clib)) = self.find(c_name, lib) else {
-            return Err(if host.is_some() {
+            return Err(if host {
                 format!(
                     "the port calls {c_name} through its outside world, which the Rust side does not take"
                 )
@@ -564,12 +580,42 @@ impl<'a> Linker<'a> {
                 "callees with neither a definition nor a contract ({c_name})"
             ));
         }
-        Ok(leaf(Leaf::Stated {
-            class,
-            binder: binder.to_owned(),
-            root: lib.root.clone(),
-            callee: callee.name.clone(),
-        }))
+        Ok(Value {
+            leaves: vec![Leaf::Stated {
+                class: format!("{}.{binder}", lib.root),
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                callee: callee.name.clone(),
+            }],
+            ..Value::hole()
+        })
+    }
+
+    /// The value of `binder`, the C function `c_name`, where the statement
+    /// gives it a term.
+    fn given_term(&self, binder: &str, c_name: &str, lib: &Library) -> Option<Value> {
+        let mut given = self.given.iter().copied().flatten();
+        let (_, term) = given.find(|(c, _)| *c == c_name)?;
+        // One the statement says nothing of: any function of its type.
+        if *term == "_" {
+            return Some(Value {
+                leaves: vec![Leaf::Pointer {
+                    class: format!("{}.{binder}", lib.root),
+                    key: c_name.to_owned(),
+                }],
+                ..Value::hole()
+            });
+        }
+        // A term of the library's stands for the emitted definition, so
+        // the statement takes what that one's own callees need.
+        let own = self
+            .find(c_name, lib)
+            .filter(|(d, l)| term.starts_with("Equiv.") && !self.recursive(d, l));
+        let own = own.and_then(|(d, l)| self.instance(d, l).ok());
+        Some(Value {
+            term: format!("⟨{term} fuel⟩"),
+            ..own.unwrap_or_default()
+        })
     }
 
     /// `callee` with the values of its own binders, once per callee.
@@ -755,6 +801,7 @@ impl<'a> Linker<'a> {
                     None => out.free.push(callbacks::free_label(class, key)),
                 }
             }
+            Leaf::Free { class } => out.binders.push(format!("[{class}]")),
             Leaf::Unreached { class, why } => {
                 out.binders.push(format!("[{class}]"));
                 out.unreached.push(why.clone());
@@ -795,9 +842,13 @@ pub(crate) use apply::apply;
 mod clause;
 pub(crate) use clause::clause_name;
 
+#[path = "links_config.rs"]
+mod config;
+pub(crate) use config::NET_MODULE;
+
 #[path = "links_net.rs"]
 mod net;
-pub(crate) use net::MODULE as AVIO;
+pub(crate) use net::{MODULE as AVIO, OPEN_MODULE};
 
 #[path = "links_libc.rs"]
 mod libc;

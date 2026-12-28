@@ -46,6 +46,7 @@ import Equiv.Proved.mp_isupper
 import Equiv.Proved.mp_charset_is_utf8
 import Equiv.Proved.mp_charset_is_utf16
 import Equiv.Proved.ms_bom_guess
+import Equiv.Proved.mp_charset_guess
 import Equiv.Proved.mp_iconv_to_utf8
 import Equiv.Proved.bstr_startswith0
 import Equiv.Proved.ucdLookup
@@ -53,7 +54,11 @@ import Equiv.Proved.ucdGraphemeJoins
 import Equiv.Proved.ucdGraphemeDone
 import Equiv.Proved.ucdToCharacterWidth
 import Equiv.Proved.is_valid_partial_sequence
+import Equiv.Proved.term_disp_width
 import Equiv.Proved.bstr_eatstart0
+import Equiv.Proved.mp_hash_to_bstr
+import Equiv.Proved.mp_mkostemps
+import Equiv.Proved.mp_save_to_file
 import Equiv.Proved.eat_c
 import Equiv.Proved.eat_ws
 import Equiv.Proved.json_skip_whitespace
@@ -74,6 +79,7 @@ import Equiv.Proved.mp_islower
 import Equiv.Proved.lang_compare
 import Equiv.Proved.canonicalize
 import Equiv.Proved.mp_match_lang
+import Equiv.Proved.mp_guess_lang_from_filename
 import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.node_init
 import Equiv.Proved.node_array_add
@@ -102,6 +108,7 @@ import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_path_join_bstr
 import Equiv.Proved.mp_path_join
 import Equiv.Proved.mp_getcwd
+import Equiv.Proved.mp_normalize_path
 import Equiv.Proved.mp_path_exists
 import Equiv.Proved.mp_path_isdir
 import Equiv.Proved.mp_is_url
@@ -110,6 +117,7 @@ import Equiv.Proved.mp_mkdirp
 import Equiv.Proved.bstr_find0
 import Equiv.Proved.rotl_u64
 import Equiv.Proved.splitmix64
+import Equiv.Proved.mp_rand_seed
 import Equiv.Proved.mp_rand_next
 import Equiv.Proved.mp_rand_in_range32
 import Equiv.Proved.mp_append_utf8_bstr

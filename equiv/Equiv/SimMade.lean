@@ -218,7 +218,7 @@ theorem _root_.Equiv.St.still (hS : St (Pristine m n) m.blocks.size fr M) (hn : 
     omega, fun _ h => h⟩, hS.slots, fun _ _ f hj hd hW => hW.modify (hn ▸ hj) f⟩
 
 /-- What a theorem says of a call, and what follows from it. -/
-theorem _root_.Equiv.Equal.weaken {α β : Type} {R R' : α → Mem → β → Prop} {c : Nat → Achates.M α}
+theorem _root_.Equiv.Equal.weakened {α β : Type} {R R' : α → Mem → β → Prop} {c : Nat → Achates.M α}
     {r : Aeneas.Std.Result β} (h : Equal R c m r) (hi : ∀ a m' y, R a m' y → R' a m' y) :
     Equal R' c m r := by
   obtain ⟨n, hn⟩ := h
@@ -245,7 +245,7 @@ theorem _root_.Equiv.IsBstr.or_empty {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.
 
 /-- C's `if (a && b) return ..`: the ways past it meet in `J`, with the test
 `b` that the state gives. -/
-theorem _root_.Equiv.Sim.join_at {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
+theorem _root_.Equiv.Sim.join_tested {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
     {r : Aeneas.Std.Result γ} {J : Nat → Unit → β → Achates.M α}
     {B : Nat → (Unit → β → Achates.M α) → Achates.M α} (b : β)
     (hJ : Sim P (fun f => J f () b) M r)
@@ -261,7 +261,7 @@ theorem _root_.Equiv.Sim.step_all {α β γ : Type} {P : α → Mem → Aeneas.S
   Sim.cut (Q := fun a2 m2 _ => a2 = a ∧ m2 = M') (.inl ⟨0, a, M', fun f _ => hx f, rfl, rfl⟩)
     (by rintro _ _ ⟨rfl, rfl⟩; exact hk)
 
-/-- `Sim.join_at` for the ways that leave different states, each with `Q`. -/
+/-- `Sim.join_tested` for the ways that leave different states, each with `Q`. -/
 theorem _root_.Equiv.Sim.meet {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop}
     {r : Aeneas.Std.Result γ} {J : Nat → Unit → β → Achates.M α}
     {B : Nat → (Unit → β → Achates.M α) → Achates.M α} (Q : β → Mem → Aeneas.Std.Result γ → Prop)
@@ -291,15 +291,15 @@ partial def joinParts (xs : Array Expr) : Expr → MetaM (Option (Expr × Expr))
   | _ => return none
 
 open Lean Elab Tactic Meta Equiv.SimTactic in
-/-- `sim_join b`: the goal's next `do` block is an `if (a && b) return`, with
-`b` the test that the state gives: `Sim.join_at`, the ways to it first. -/
-elab "sim_join " b:term : tactic => withMainContext do
+/-- `sim_join_ways b`: the goal's next `do` block is an `if (a && b) return`, with
+`b` the test that the state gives: `Sim.join_tested`, the ways to it first. -/
+elab "sim_join_ways " b:term : tactic => withMainContext do
   let args ← goalArgs
   let some (jF, bF) ← lambdaBoundedTelescope args[3]! 1 fun xs c => joinParts xs c.headBeta
-    | throwError "sim_join: no place where two ways meet"
+    | throwError "sim_join_ways: no place where two ways meet"
   let bJ ← Term.exprToSyntax jF
   let bB ← Term.exprToSyntax bF
-  evalTactic (← `(tactic| refine Equiv.Sim.join_at (J := $bJ) (B := $bB) $b ?_ ?_))
+  evalTactic (← `(tactic| refine Equiv.Sim.join_tested (J := $bJ) (B := $bB) $b ?_ ?_))
   evalTactic (← `(tactic| rotate_left))
 
 open Lean Elab Tactic Meta Equiv.SimTactic in
@@ -527,8 +527,8 @@ theorem _root_.Equiv.St.made_grown {b : Nat} (hS : St (Made m E n t v) m.blocks.
       blk'.kind = .talloc ∧ blk'.parent = none ∧ blk'.dtor = none := fun i blk' hi hb hl => by
     obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     obtain ⟨k1, k2⟩ := hG.2.2 i hlt hi hl
-    refine ⟨k1, k2, hK.bare (fun j hj ⟨x, hx, hxl⟩ => ⟨x, (hold j hj).trans hx, hxl⟩)
-      (fun j x hj hx => ?_) i _ hi hb hl k1⟩
+    refine ⟨k1, k2, hK.plain (fun j hj ⟨x, hx, hxl⟩ => ⟨x, (hold j hj).trans hx, hxl⟩)
+      (fun j x hj hx => ?_) i _ hi hb hl⟩
     have := (Array.getElem?_eq_some_iff.mp hx).1
     omega
   refine ⟨hS.made hn (hS.world.step hG.1 (fun i hi => ?_) (fun i hi _ _ => hold i hi)

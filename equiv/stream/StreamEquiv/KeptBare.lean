@@ -20,29 +20,29 @@ open Achates
 /-- `Keeping`, and no allocation made since the call has a destructor. -/
 structure Bred (par : Option Nat) (rs : List (Nat × List Aeneas.Std.U8)) (m : Mem) (n : Nat) (M : Mem) : Prop
     extends Keeping par rs m n M where
-  bare : AllBare (m.blocks.size + n) M
+  bare : NoDtorFrom (m.blocks.size + n) M
 
 section
 variable {par : Option Nat} {m M M' : Mem} {n j k : Nat} {rs : List (Nat × List Aeneas.Std.U8)} {fr : List Slot}
 
-theorem AllBare.after (hB : AllBare k M) (h : AllBare M.blocks.size M')
-    (hs : ∀ i, k ≤ i → i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?) : AllBare k M' := fun i blk hi hb hl hk => by
+theorem NoDtorFrom.after (hB : NoDtorFrom k M) (h : NoDtorFrom M.blocks.size M')
+    (hs : ∀ i, k ≤ i → i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?) : NoDtorFrom k M' := fun i blk hi hb hl => by
   by_cases hM : i < M.blocks.size
-  · exact hB i blk hi ((hs i hi hM).symm.trans hb) hl hk
-  · exact h i blk (Nat.le_of_not_lt hM) hb hl hk
+  · exact hB i blk hi ((hs i hi hM).symm.trans hb) hl
+  · exact h i blk (Nat.le_of_not_lt hM) hb hl
 
-theorem AllBare.none (M : Mem) : AllBare M.blocks.size M := fun i _ hi hb _ _ => by
+theorem NoDtorFrom.none (M : Mem) : NoDtorFrom M.blocks.size M := fun i _ hi hb _ => by
   have := (Array.getElem?_eq_some_iff.mp hb).1; omega
 
-theorem AllBare.quiet (hB : AllBare k M) (hU : Unchanged M M') : AllBare k M' :=
-  hB.after (fun i blk hi hb hl _ => by
+theorem NoDtorFrom.quiet (hB : NoDtorFrom k M) (hU : Unchanged M M') : NoDtorFrom k M' :=
+  hB.after (fun i blk hi hb hl => by
       obtain ⟨h1, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
       rw [hU.2.2 i h1 hi] at hl; cases hl)
     fun i _ hM => (hU.2.1 i hM).trans (Array.getElem?_eq_getElem hM).symm
 
 /-- A callee whose allocations have no destructor, with a run that ended no block. -/
 theorem KinStep.bred (h : KinStep par M.blocks.size M M') (hl : ∀ i, i < M.blocks.size → LiveAt M i → LiveAt M' i) :
-    AllBare M.blocks.size M' := h.bare hl (.none M)
+    NoDtorFrom M.blocks.size M' := h.plain hl (.none M)
 
 theorem Grown.live {ctx : Ptr} (h : Grown M M' ctx) : ∀ i, i < M.blocks.size → LiveAt M i → LiveAt M' i := fun i hi ⟨blk, hb, hl⟩ => by
   rw [Array.getElem?_eq_getElem hi] at hb; cases hb
@@ -61,12 +61,12 @@ theorem St.unbred (hS : St (Bred par rs m n) k fr M) (hk : k = m.blocks.size) (h
   ⟨hS.world.toKeeping, hS.slots, fun _ _ _ hj hd hW => by subst hk; exact hW.modify (hn ▸ hj) hd⟩
 
 theorem St.bred (hS : St (Keeping par rs m n) k fr M) (hk : k = m.blocks.size) (hn : fr.length = n)
-    (hB : AllBare (m.blocks.size + n) M) : St (Bred par rs m n) k fr M :=
+    (hB : NoDtorFrom (m.blocks.size + n) M) : St (Bred par rs m n) k fr M :=
   ⟨⟨hS.world, hB⟩, hS.slots, fun M1 j f hj hd hW => by
     subst hk
-    refine ⟨hW.toKeeping.modify (hn ▸ hj) hd, fun i blk hi hb hl hk => ?_⟩
+    refine ⟨hW.toKeeping.modify (hn ▸ hj) hd, fun i blk hi hb hl => ?_⟩
     rw [Array.getElem?_modify, ite_eq_right (by omega)] at hb
-    exact hW.bare i blk hi hb hl hk⟩
+    exact hW.bare i blk hi hb hl⟩
 
 theorem St.breeding (hS : St (Pristine m n) m.blocks.size fr M) (hn : fr.length = n) (hm : ParentsIn m) (par : Option Nat) :
     St (Bred par [] m n) m.blocks.size fr M :=
@@ -93,12 +93,12 @@ theorem St.bred_new {Q : Array MByte → Prop} {ctx : Ptr} {y : Aeneas.Std.Slice
     exact Or.inl (by omega))
   rw [hb', Array.getElem?_eq_getElem hM, ← he, ← hdata]
 
-theorem AllBare.wr (h : AllBare k M) (b : Nat) (off : Int) (bs : Array MByte) : AllBare k (wr M b off bs) := fun i blk hi hb hl hk => by
+theorem NoDtorFrom.wr (h : NoDtorFrom k M) (b : Nat) (off : Int) (bs : Array MByte) : NoDtorFrom k (wr M b off bs) := fun i blk hi hb hl => by
   rw [wr_getElem?] at hb
   split at hb
   · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp hb
-    exact h i x hi hx hl hk
-  · exact h i blk hi hb hl hk
+    exact h i x hi hx hl
+  · exact h i blk hi hb hl
 
 theorem St.bred_ptr (hS : St (Bred par rs m n) k fr M) (hk : k = m.blocks.size) (hn : fr.length = n) {b : Nat}
     {off : Int} (ha : AccessOk m b off 8 8 true) (x : Ptr) :
@@ -121,13 +121,13 @@ theorem St.bred_copy (hS : St (Bred par rs m n) k fr M) (hk : k = m.blocks.size)
 theorem St.left_bred {α γ : Type} {R : α → Mem → γ → Prop} {a : α} {r : Aeneas.Std.Result γ} {y : γ}
     {ps : List Ptr} (hS : St (Bred par rs m n) k fr M) (hk : k = m.blocks.size) (hn : fr.length = n) {ctx : Ptr}
     (hc : parentOf ctx = par) (hps : ps = localsOf k n) (hr : r = .ok y)
-    (h : ∀ M', Grown m M' ctx → AllBare m.blocks.size M' →
+    (h : ∀ M', Grown m M' ctx → NoDtorFrom m.blocks.size M' →
       (∀ i, i < m.blocks.size ∨ m.blocks.size + n ≤ i → M'.blocks[i]? = M.blocks[i]?) → R a M' y) : Left ps R a M r := by
   subst hps hk
   obtain ⟨M', hrun, hG, hsame⟩ := (hS.unbred rfl hn).pop_kept rfl hc
-  refine ⟨y, hr, M', hrun, h M' hG (fun i blk hi hb hl hk => ?_) hsame⟩
+  refine ⟨y, hr, M', hrun, h M' hG (fun i blk hi hb hl => ?_) hsame⟩
   by_cases hi2 : m.blocks.size + n ≤ i
-  · exact hS.world.bare i blk hi2 ((hsame i (.inr hi2)).symm.trans hb) hl hk
+  · exact hS.world.bare i blk hi2 ((hsame i (.inr hi2)).symm.trans hb) hl
   · obtain ⟨M1, hrun', -, hget⟩ := run_popFrame M m.blocks.size n
     rw [hrun] at hrun'; cases hrun'
     rw [hget, ite_eq_left (by omega)] at hb

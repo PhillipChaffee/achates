@@ -452,7 +452,7 @@ theorem Newborn.opened_over {K1 : Nat → Prop} {H : Type} {h1 : H} {a : stream_
     · obtain ⟨blk, hb, -⟩ := hent
       exact ⟨.inl hq0, (Array.getElem?_eq_some_iff.mp hb).1, hq1⟩
     · exact ⟨.inl (by have := hN i hi; omega), hT'.apart i hi⟩
-  · rw [hp] at he; cases he; obtain ⟨blk, hb, hs⟩ := hent; exact ⟨blk, hb, fun _ => hkid blk hs⟩
+  · rw [hp] at he; cases he; obtain ⟨blk, hb, hs⟩ := hent; exact .inl ⟨blk, hb, fun _ => hkid blk hs⟩
   · obtain ⟨rfl, hw⟩ := hheir i hi
     exact ⟨hp, hw⟩
   · obtain ⟨r, hr, ht⟩ := farOf.ended (M' := M') hS.world hN (fun i hlt hi => hsame i hlt fun hc => hi (hmem i hc)) (hf i hi)

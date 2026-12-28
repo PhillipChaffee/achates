@@ -45,6 +45,8 @@ mod products;
 pub(crate) mod results;
 #[path = "short.rs"]
 mod short;
+#[path = "sized.rs"]
+pub(crate) mod sized;
 #[path = "stolen.rs"]
 pub(crate) mod stolen;
 #[path = "strlist.rs"]
@@ -125,6 +127,12 @@ enum Arg<'a> {
     TaRoom,
     /// A `size_t`; Rust takes the same number as a `usize` (`taroom`).
     Size,
+    /// Bytes, or NULL where there are none, whose number follows; Rust
+    /// takes a slice (`sized`).
+    Bytes,
+    /// The number of the bytes at the parameter it names; Rust takes
+    /// nothing for it (`sized`).
+    Count(&'a str),
     /// A logger the C side never reads; Rust takes nothing for it
     /// (`dropped`).
     Dropped,
@@ -265,6 +273,10 @@ pub(crate) enum Passed {
     VaArgs,
     /// A `size_t` against a `usize` of the same number.
     Size,
+    /// Bytes at a pointer that may be NULL (`Equiv.BytesAt`).
+    Bytes,
+    /// The number of the bytes before it.
+    Count,
     /// A `struct bstr` whose bytes the C side writes.
     BstrBytes,
     /// A pointer the C side never reads.
@@ -633,8 +645,9 @@ fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
 /// The parameters `named` (names and C types) the Rust side takes nothing
 /// for and the C side writes, by their indices, where the C side has
 /// `extra` more than the port: a `struct bstr` or a talloc buffer through
-/// a pointer, or integers.
-fn outputs(c: &Def, named: &[(&str, &str)], extra: usize) -> Vec<(usize, Arg<'static>)> {
+/// a pointer, or integers; or the number of the bytes the port takes as a
+/// slice.
+fn outputs<'a>(c: &Def, named: &[(&'a str, &'a str)], extra: usize) -> Vec<(usize, Arg<'a>)> {
     let irs: Vec<&str> = named.iter().map(|(_, ir)| *ir).collect();
     let room = |k: usize| {
         named
@@ -649,6 +662,7 @@ fn outputs(c: &Def, named: &[(&str, &str)], extra: usize) -> Vec<(usize, Arg<'st
                 .collect()
         })
         .or_else(|| intout::outputs(c, named, extra))
+        .or_else(|| sized::outputs(named, extra))
         .unwrap_or_default()
 }
 
@@ -722,6 +736,7 @@ fn signature<'a>(
             backend,
         });
     }
+    sized::pair(&mut params);
     taroom::check(&params)?;
     treearg::check(&params)?;
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
@@ -1043,10 +1058,11 @@ pub(crate) fn statement_of(
         .chain(tabuf::rooms(&sig, &call))
         .chain(treearg::held(params, &call))
         .chain(draws::held(c, params, &call))
+        .chain(sized::named(c, params))
         .chain(printf::modelled(params)?)
         .chain(tabuf::heaps(params, statics))
-        .chain(truthout::held(params, &sig.back, sig.carried))
-        .chain(apart::errno_word(c, &sig, statics)?)
+        .chain(truthout::beside(params, &sig.back, sig.carried))
+        .chain(apart::errno_word((c, rust), &sig, statics)?)
     {
         let _ = write!(binders, " {binder}");
         pre.push(why);
@@ -1118,6 +1134,8 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::TaBstr | Arg::TaRoom => Passed::TaBstr,
         Arg::TaStr => Passed::TaStr,
         Arg::Size => Passed::Size,
+        Arg::Bytes => Passed::Bytes,
+        Arg::Count(_) => Passed::Count,
         Arg::StrList => Passed::StrList,
         Arg::OptStr => Passed::OptStr,
         Arg::VaList(_) => Passed::VaList,
@@ -1230,6 +1248,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::TaBstr | Arg::TaStr => tabuf::param_text(p),
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
+        Arg::Bytes | Arg::Count(_) => sized::param_text(p),
         Arg::Dropped | Arg::NoParent | Arg::Logger(_) => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
@@ -1245,7 +1264,8 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
 /// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
 /// more, which no Rust result agrees with. Where only its result says that
 /// it does (`results::owned`), a slice the C side never reads has no
-/// bound.
+/// bound. Nor have bytes with their count (`Arg::Bytes`), which the C side
+/// hands to a library and copies nowhere.
 fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)> {
     let allocates = params
         .iter()

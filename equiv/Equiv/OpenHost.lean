@@ -70,39 +70,41 @@ def streamCbLookup {H : Type} (opn : Ptr → Ptr → Ptr → Ptr → M I32)
 `mp_cancel_set_parent` and `mp_cancel_set_cb`. The first is related to the
 world's call; the other two return, and like the first write no byte of the
 model's memory: the object is the world's, as a log is, and its destructor
-with it. -/
+with it. `young p` says that `p` is an object `mp_cancel_new` just returned:
+never NULL, not triggered, with no object under it, which is all that the other two may be
+called for (`FileHost.lean` says why). -/
 
 /-- `mp_cancel_new (ta_parent)`, for a parent talloc accepts, against the
 world's `mp_cancel_new_child`: the C callee returns a pointer that names the
-world's new object where the world's call returns, and writes no byte of the
-model's memory. -/
-def cancelNewChild {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M Ptr)
+world's new object (`young`) where the world's call returns, and writes no
+byte of the model's memory. -/
+def cancelNewChild {H : Type} (young : Ptr → Prop) (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M Ptr)
     (g : H → rmpv_stream.cancel.Cancel → rmpv_stream.client.StreamCbInfo →
       Aeneas.Std.Result (rmpv_stream.cancel.Cancel × H)) : Prop :=
   ∀ (m : Mem) (h : H) (tp : Ptr) (c : rmpv_stream.cancel.Cancel)
     (info : rmpv_stream.client.StreamCbInfo), TallocParent m tp →
-    Equal (fun r m' y => Unchanged m m' ∧ KeptPtr r ∧ Named names r y.1.ptr) (fun _ => f tp) m
+    Equal (fun r m' y => Unchanged m m' ∧ KeptPtr r ∧ Named names r y.1.ptr ∧ young r) (fun _ => f tp) m
       (g h c info)
 
-/-- `mp_cancel_set_parent (c, parent)`, for two objects of the world's: it
-returns, and writes no byte of the model's memory. What it does to the two
+/-- `mp_cancel_set_parent (c, parent)`, for a new object (`young`) and a
+parent or NULL: it returns, and writes no byte of the model's memory. What it does to the two
 is a part of the world's `mp_cancel_new_child`. -/
-def cancelChildParent {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → M Unit)
+def cancelChildParent {H : Type} (young : Ptr → Prop) (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → M Unit)
     (_ : H → rmpv_stream.cancel.Cancel → rmpv_stream.client.StreamCbInfo →
       Aeneas.Std.Result (rmpv_stream.cancel.Cancel × H)) : Prop :=
-  ∀ (m : Mem) (cp pp : Ptr) (c p : rmpv_stream.cancel.Cancel), Named names cp c.ptr →
+  ∀ (m : Mem) (cp pp : Ptr) (c p : rmpv_stream.cancel.Cancel), young cp → Named names cp c.ptr →
     Named names pp p.ptr → ∃ m', (f cp pp).run m = .ok ((), m') ∧ Unchanged m m'
 
-/-- `mp_cancel_set_cb (c, cancel_fn, cookie)`, for an object of the world's and
+/-- `mp_cancel_set_cb (c, cancel_fn, cookie)`, for a new object (`young`) and
 the `cancel_fn` and cookie of the client's registration `k`: it returns, and
 writes no byte of the model's memory (nor does the client's function, which
 it calls where the object is already triggered). What it does is a part of
 the world's `mp_cancel_new_child`. -/
-def cancelChildCb {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (names : Ptr → Aeneas.Std.U64 → Prop)
+def cancelChildCb {H : Type} (young : Ptr → Prop) (cbs : Aeneas.Std.U64 → Callbacks) (names : Ptr → Aeneas.Std.U64 → Prop)
     (f : Ptr → Ptr → Ptr → M Unit)
     (_ : H → rmpv_stream.cancel.Cancel → rmpv_stream.client.StreamCbInfo →
       Aeneas.Std.Result (rmpv_stream.cancel.Cancel × H)) : Prop :=
-  ∀ (m : Mem) (cp : Ptr) (c : rmpv_stream.cancel.Cancel) (k : Aeneas.Std.U64), Named names cp c.ptr →
+  ∀ (m : Mem) (cp : Ptr) (c : rmpv_stream.cancel.Cancel) (k : Aeneas.Std.U64), young cp → Named names cp c.ptr →
     ∃ m', (f cp (cbs k).cancel (cbs k).cookie).run m = .ok ((), m') ∧ Unchanged m m'
 
 end Host

@@ -24,13 +24,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `bstr_split`. -/
 theorem bstr_split.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcspn`, for the proof of `bstr_split`. -/
 theorem bstr_split.callee_bstrcspn (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (reject : Achates.Ptr) (s_reject : Aeneas.Std.Slice Aeneas.Std.U8) (h_reject : Equiv.IsCStr m reject s_reject) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcspn fuel str reject) m (rmpv_misc.bstr.bstrcspn s_str s_reject) := by
@@ -45,13 +45,13 @@ theorem bstr_split.callee_bstrcspn (m : Achates.Mem) (str : Achates.Agg) (s_str 
     (eq := rmpv_misc.bstr.bstrcspn_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstrcspn, rmpv_misc.bstr.bstrcspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
   loop_run
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `bstr_split`. -/
 theorem bstr_split.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_split` and `rmpv_misc.bstr.bstr_split`. Shape: C string and bstr and bstr output arguments, bstr view result, bstr given back. -/
 theorem bstr_split (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (sep : Achates.Ptr) (s_sep : Aeneas.Std.Slice Aeneas.Std.U8) (h_sep : Equiv.IsCStr m sep s_sep) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (h_rest_str : Equiv.OtherView rest str) (h_rest_sep : Equiv.OtherBlock rest sep) :

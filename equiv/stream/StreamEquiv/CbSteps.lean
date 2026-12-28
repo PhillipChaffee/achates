@@ -286,7 +286,7 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
   refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
     fun _ => hf, fun _ => ⟨h1, h2, h3, K, 0, [p], ?_, fun i hi => hi, fun i hi => .inl hi,
     h4.mono (fun i hi => hi) hsame, h5, by simp, fun i hi => ?_,
-    ⟨h8, fun i o he => by rw [h6] at he; cases he; exact h7, fun i hi => absurd hi (hd i)⟩,
+    ⟨h8, fun i o he => by rw [h6] at he; cases he; exact .inl h7, fun i hi => absurd hi (hd i)⟩,
     fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)

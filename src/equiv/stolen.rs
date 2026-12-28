@@ -5,8 +5,8 @@
 //! The callee that made the allocation did so without a parent, and its
 //! theorem does not say that it made one alone. So the caller's says of
 //! every live block it leaves that it is a talloc allocation under its
-//! parent, or without one (`Equiv.GrownOrLoose`): an allocation the
-//! function forgot to move is not ruled out.
+//! parent, or without one, and has no destructor (`Equiv.GrownOrLoose`): an
+//! allocation the function forgot to move is not ruled out.
 //!
 //! Such a function knows an allocation from its argument by their pointers
 //! (`if (conv.start != text.start)`), so its result may be that argument

@@ -69,11 +69,13 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
         init: INIT,
         host: &[],
         contracts: &[],
+        libc: &[],
+        statics: &[],
         moved: false,
         texts: &[],
         guess: None,
     };
-    script(template(c, &passed)?, &site, &[])
+    script(template(c, &passed)?, &site)
 }
 
 /// The theorem of the search `canonicalize` makes, with the caller's body

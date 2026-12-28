@@ -1,8 +1,8 @@
 //! Tests of the goals written out whole.
 
-use super::{Marks, WHOLES, literals, own_rules, whole};
+use super::{Library, Marks, WHOLES, literals, needed_by, own_rules, whole};
 use crate::equiv::calls::Summary;
-use crate::equiv::lean::Def;
+use crate::equiv::lean::{self, Def};
 
 fn def(name: &str, params: &[(&str, &str)], body: &str) -> Def {
     Def {
@@ -35,7 +35,7 @@ fn a_goal_takes_a_function_by_its_types_and_operations() {
         ("len", "Std.I32"),
     ];
     let (c_def, r_def) = (def("S.put", &c, body), def("r.put", &r, ""));
-    assert!(whole(&c_def, &r_def).is_some_and(|w| w.tactic.starts_with("sim_avio_write ")));
+    assert!(whole(&c_def, &r_def).is_some_and(|w| w.tactic.contains("lavf_writes")));
     // One operation more, or another type, is another function.
     let more = def("S.put", &c, &format!("{body}  Ext.avio_flush.call c\n"));
     assert!(whole(&more, &r_def).is_none());
@@ -57,32 +57,74 @@ fn every_goal_names_a_module_that_is_there() {
     assert!(WHOLES.iter().all(|w| !w.preconditions.is_empty()));
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
     for (module, file) in WHOLES.iter().flat_map(|w| w.modules) {
-        let own = file.strip_prefix("stream/").unwrap_or(file);
-        assert_eq!(format!("{}.lean", module.replace('.', "/")), own);
+        // The relations of a stream are in the folder of `stream/`'s proofs.
+        let from = if module.starts_with("StreamEquiv.") {
+            "stream/"
+        } else {
+            ""
+        };
+        assert_eq!(format!("{from}{}.lean", module.replace('.', "/")), *file);
         assert!(root.join(file).is_file(), "{file}");
     }
 }
 
 #[test]
-fn the_string_literals_are_named_once_in_the_order_of_their_use() {
-    let body = "f (Statics.str_12 st) (Statics.str_3)\n  g (Statics.str_12 st) Statics.str_30\n";
+fn leans_own_at_sign_is_no_mark() {
+    let marks = Marks(vec![("S0".to_owned(), "h_g".to_owned())]);
     assert_eq!(
-        literals(body),
-        ["Statics.str_12", "Statics.str_3", "Statics.str_30"]
+        marks.fill("exact @Equiv.f _ (@h_x a) @S0@"),
+        Ok("exact @Equiv.f _ (@h_x a) h_g".to_owned())
     );
 }
 
 #[test]
-fn a_script_made_elsewhere_runs_without_the_goals_own_rules() {
-    let text = "theorem f (m : Achates.Mem) :\n    P m := by\n  TACTIC\n";
-    let h = Summary::of("f", text, "simp\nomega".to_owned(), vec![], "r.f");
-    let h = h.expect("a summary");
-    let h = own_rules(h, &[("Equiv.A", "Equiv/A.lean"), ("Equiv.B", "Equiv/B.lean")]);
+fn the_literals_are_in_the_order_of_their_first_use() {
+    let body =
+        "  let t1 : Ptr ← f Statics.str_12 Statics.str_3\n  g Statics.str_12 Statics.str_1\n";
     assert_eq!(
-        h.tactic,
-        "own_rules [Equiv.A, Equiv.B] =>\n  simp\n  omega"
+        literals(body),
+        ["Statics.str_12", "Statics.str_3", "Statics.str_1"]
     );
+}
+
+#[test]
+fn a_script_runs_without_the_rules_of_the_goals_modules() {
+    let text = "theorem g (m : Achates.Mem) :\n    Equiv.Equal (fun r m' y => y = r)\n      \
+                (fun fuel => C fuel) m\n      (r.g) := by\n  TACTIC\n";
+    let h = Summary::of("g", text, "one\ntwo".to_owned(), Vec::new(), "r.g").expect("a theorem");
+    let h = own_rules(
+        h,
+        &[("Equiv.A", "Equiv/A.lean"), ("Equiv.B", "Equiv/B.lean")],
+    );
+    assert_eq!(h.tactic, "own_rules [Equiv.A, Equiv.B] =>\n  one\n  two");
     assert_eq!(h.imports, ["Equiv.OwnRules"]);
+}
+
+#[test]
+fn a_binder_that_only_a_function_with_a_hypothesis_needs_is_free() {
+    let text = "namespace S.S_x_c\n\n\
+                def read [Ext.open] [Ext.close] (fuel : Nat) (p : Ptr) : M Ptr := do\n  \
+                Ext.open.call p\n  Ext.close.call p\n  return p\n\n\
+                def cb [Ext.poll] (fuel : Nat) (p : Ptr) : M I32 := do\n  \
+                Ext.poll.call p\n\n\
+                def helper [Ext.close] (fuel : Nat) (p : Ptr) : M Unit := do\n  \
+                Ext.close.call p\n\n\
+                def top [Ext.open] [Ext.close] [Ext.poll] (fuel : Nat) (p : Ptr) : M Ptr := do\n  \
+                helper fuel p\n  let t1 : Ptr ← Ptr.fn \"S.S_x_c.cb\"\n  read fuel p\n\n\
+                end S.S_x_c\n";
+    let defs = lean::parse(text);
+    let defs = defs.into_iter().map(|d| (d.name.clone(), d)).collect();
+    let lib = Library::new("S", defs, "");
+    let top = lib.defs.get("S.S_x_c.top").expect("top");
+    let free =
+        |given: &[&str]| -> Vec<String> { needed_by(given, top, &lib).into_iter().collect() };
+    // `helper` closes too, and the address of `cb` is no call of it.
+    assert_eq!(free(&[".S_x_c.read"]), ["Ext.open", "Ext.poll"]);
+    assert_eq!(
+        free(&[".S_x_c.read", ".S_x_c.helper"]),
+        ["Ext.close", "Ext.open", "Ext.poll"]
+    );
+    assert!(free(&[]).is_empty());
 }
 
 #[test]

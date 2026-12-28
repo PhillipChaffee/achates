@@ -31,12 +31,13 @@ STREAM_WITH = --with misc/path_utils.c:mp_is_url,mp_split_proto \
 	--with misc/bstr.c:bstr_find,bstrrchr,bstr_xappend,bstr_xappend_asprintf,bstr_strip_linebreaks,bstr_decode_hex,bstr_sanitize_utf8_latin1 \
 	--with misc/charset_conv.c:mp_charset_guess,mp_iconv_to_utf8 \
 	--with common/common.c:mp_append_utf8_bstr --with common/tags.c:mp_tags_set_bstr \
-	--with common/msg.c:mp_null_log
+	--with common/msg.c:mp_null_log --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
 	--with misc/ --with common/common.c:mp_round_next_power_of_2 \
 	--with common/common.c:mp_append_utf8_bstr --with common/common.c:mp_append_escaped_string \
+	--with common/tags.c:mp_tags_set_bstr --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset \
 	--name Stream \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 

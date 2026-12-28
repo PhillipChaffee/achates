@@ -1,5 +1,6 @@
 /* The callers of `mp_append_escaped_string`, run on random strings, each
-   call checked against two hypotheses of that function's theorem. Built and
+   call checked against a hypothesis of that function's theorem and against
+   what the theorem says of a buffer that is left a view. Built and
    run by held_check.py, which says what is checked and copies the callers'
    text out of mpv's sources: `json.inc` is misc/json.c, and `expand.inc` is
    `expand_escaped_string` of player/command.c. */
@@ -12,7 +13,7 @@
 #include <string.h>
 
 static jmp_buf out;
-static int n_calls, n_not_held, n_is_parent;
+static int n_calls, n_views, n_empty, n_wrong, n_is_parent;
 
 /* `Equiv.EscapeFirst`: a backslash with no quote before it. */
 static bool escape_first(bstr s)
@@ -26,18 +27,45 @@ static bool escape_first(bstr s)
     return false;
 }
 
-/* The function, for the callers below: a call outside a hypothesis is
-   counted, and its caller left there. */
+/* `Equiv.FirstView`: after the call, `dst` holds the bytes `src` had
+   before its first quote, in the place where they are. */
+static bool first_view(bstr dst, bstr src)
+{
+    size_t n = 0;
+    while (n < src.len && src.start[n] != '"')
+        n++;
+    return dst.len == n && dst.start == src.start;
+}
+
+/* The function, for the callers below: a call outside the hypothesis is
+   counted, and its caller left there. The caller is also left after a call
+   that makes a view: where it goes on to append, that is undefined in C. */
 static bool checked(void *ctx, bstr *dst, bstr *src)
 {
     n_calls++;
     bool held = dst->start || escape_first(*src);
     bool is_parent = ctx && ctx == (void *)dst->start;
-    n_not_held += !held;
     n_is_parent += is_parent;
-    if (!held || is_parent)
+    if (is_parent)
         longjmp(out, 1);
-    return mp_append_escaped_string(ctx, dst, src);
+    bstr before = *src;
+    bool r = mp_append_escaped_string(ctx, dst, src);
+    if (held) {
+        n_wrong += dst->start && ta_get_size(dst->start) < dst->len;
+        return r;
+    }
+#ifdef PLANT_COPY
+    if (dst->start)
+        *dst = bstrdup(ctx, *dst);
+#endif
+    if (!before.len || before.start[0] == '"') {
+        n_empty++;
+        n_wrong += !r || dst->start || dst->len;
+    } else {
+        n_views++;
+        n_wrong += !r || !first_view(*dst, before);
+    }
+    longjmp(out, 1);
 }
 #define mp_append_escaped_string checked
 
@@ -74,9 +102,10 @@ static void random_bytes(char *s)
 
 static void report(const char *caller)
 {
-    printf("%s: %d calls, %d with no allocation and no escape ahead, %d with the buffer as "
-           "the parent\n", caller, n_calls, n_not_held, n_is_parent);
-    n_calls = n_not_held = n_is_parent = 0;
+    printf("%s: %d calls, %d leave a view, %d leave no bytes, %d differ, "
+           "%d with the buffer as the parent\n",
+           caller, n_calls, n_views, n_empty, n_wrong, n_is_parent);
+    n_calls = n_views = n_empty = n_wrong = n_is_parent = 0;
 }
 
 int main(void)
@@ -95,14 +124,14 @@ int main(void)
             read_str(tmp, &node, &src);
         talloc_free(tmp);
     }
-    int json = n_not_held + n_is_parent;
+    int json = n_views + n_empty + n_wrong + n_is_parent;
     report("misc/json.c read_str");
     for (int i = 0; i < 200000; i++) {
         random_bytes(text);
         if (!setjmp(out))
             talloc_free(expand_escaped_string(&mpctx, text, 0));
     }
-    int parent = n_is_parent;
+    int expand = n_wrong + n_is_parent;
     report("player/command.c expand_escaped_string");
-    return json || parent;
+    return json || expand;
 }

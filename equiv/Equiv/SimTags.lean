@@ -503,7 +503,7 @@ end Equiv
 open Lean Elab Tactic Meta Equiv.SimTactic in
 /-- The C side with its next operation at its head, out of the binds it is
 nested in. -/
-elab "sim_head" : tactic => do
+elab (name := simHeadBinds) "sim_head" : tactic => do
   simNorm
   for _ in [0:8] do
     let some x ← nextOp | return

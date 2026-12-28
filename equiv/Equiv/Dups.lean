@@ -1,3 +1,4 @@
+import Equiv.KinCopy
 import Equiv.Tags
 
 /-!
@@ -21,19 +22,6 @@ open Achates
 section
 variable {α β : Type}
 
-theorem Reads.pure (a : α) : Reads (Pure.pure a : M α) := fun _ _ _ h => by cases h; rfl
-
-theorem Reads.bind {f : M α} {g : α → M β} (hf : Reads f) (hg : ∀ a, Reads (g a)) :
-    Reads (f >>= g) := by
-  intro M b M2 h
-  simp only [StateT.run_bind] at h
-  cases hfm : f.run M with
-  | error e => rw [hfm] at h; cases h
-  | ok p =>
-    obtain ⟨a, M1⟩ := p
-    rw [hfm] at h
-    exact (hg a M1 b M2 h).trans (hf M a M1 hfm)
-
 theorem Reads.ite {p : Prop} [Decidable p] {f g : M α} (hf : Reads f) (hg : Reads g) :
     Reads (if p then f else g) := by
   split
@@ -47,9 +35,6 @@ theorem Reads.lift (e : Except Err α) : Reads (liftM e : M α) := fun _ _ _ h =
 
 theorem Reads.load [CVal α] (p : Ptr) : Reads (Mem.load α p) :=
   Reads.bind (reads_loadBytes _ _ _) fun _ => Reads.lift _
-
-theorem Reads.never {f : M α} (h : ∀ M x, f.run M ≠ .ok x) : Reads f :=
-  fun M a M' hr => absurd hr (h M (a, M'))
 
 theorem Reads.loop {body : β → M (ForInStep β)} (h : ∀ b, Reads (body b)) :
     ∀ n b, Reads (Fuel.loop body n b) := by
@@ -66,44 +51,6 @@ theorem Reads.loop {body : β → M (ForInStep β)} (h : ∀ b, Reads (body b)) 
 theorem Reads.forIn_fuel {n : Nat} {init : β} {f : Unit → β → M (ForInStep β)}
     (h : ∀ u b, Reads (f u b)) : Reads (forIn (Fuel.mk n) init f) :=
   Reads.loop (h ()) n init
-
-theorem Reads.add (p : Ptr) (es : Nat) (i : Int) : Reads (Ptr.add p es i) := by
-  intro M a M' h
-  cases p with
-  | obj b off =>
-    unfold Ptr.add at h
-    simp only [StateT.run_bind] at h
-    cases hl : (Ptr.live (.obj b off)).run M with
-    | error e => rw [hl] at h; cases h
-    | ok x =>
-      obtain ⟨o, M1⟩ := x
-      rw [hl] at h
-      obtain rfl : M1 = M := (live_ok hl).1
-      cases o with
-      | none => cases h
-      | some t =>
-        simp only [except_bind_ok] at h
-        split at h
-        · cases h
-        · cases h
-          rfl
-  | _ => cases h
-
-theorem Reads.loadByte (p : Ptr) : Reads (Mem.loadByte p) := by
-  unfold Mem.loadByte
-  refine Reads.bind (reads_loadBytes _ _ _) fun bs => ?_
-  split
-  · exact Reads.pure _
-  all_goals exact Reads.never fun _ _ h => by cases h
-
-theorem Reads.strnBytes (s : Ptr) (n i : Nat) (acc : List UInt8) :
-    Reads (Talloc.strnBytes s n i acc) := by
-  induction n generalizing i acc with
-  | zero => exact Reads.pure _
-  | succ n ih =>
-    unfold Talloc.strnBytes
-    refine Reads.bind (Reads.add _ _ _) fun q => Reads.bind ?_ fun c => Reads.ite (Reads.pure _) (ih _ _)
-    exact Reads.loadByte q
 
 /-- Every run of `f` that returns gives NULL, or the start of the one block
 it added, which has no destructor. -/
@@ -122,16 +69,25 @@ theorem Dups.bind {f : M α} {g : α → M Ptr} (hf : Reads f) (hg : ∀ a, Dups
     cases hf M a M1 hfm
     exact hg a M b M2 h
 
-theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx s n) := by
+/-- What a run of `ta_xstrndup` does. -/
+theorem ta_xstrndup_ok (ctx s : Ptr) (n : U64) : ∀ M a M', (Talloc.ta_xstrndup ctx s n).run M = .ok (a, M') →
+    (a = .null ∧ M' = M) ∨ (a = .obj M.blocks.size 0 ∧ ∃ blk, M'.blocks = M.blocks.push blk ∧
+      blk.dtor = none ∧ blk.parent = parentOf ctx) := by
   unfold Talloc.ta_xstrndup
   split
   · intro M a M' h
     cases h
-    exact .inl rfl
-  refine Dups.bind (Reads.strnBytes _ _ _ _) fun bs => ?_
+    exact .inl ⟨rfl, rfl⟩
   intro M a M' h
   right
   simp only [StateT.run_bind] at h
+  cases hb : (Talloc.strnBytes s n.toNat 0 []).run M with
+  | error e => rw [hb] at h; cases h
+  | ok p =>
+  obtain ⟨bs, M0⟩ := p
+  rw [hb] at h
+  cases Reads.strnBytes _ _ _ _ M _ _ hb
+  simp only [except_bind_ok] at h
   by_cases hs : (UInt.ofNat 64 (bs.length + 1)).toNat < Mem.allocLimit
   · rw [run_ta_alloc_size (tallocParent_null M) _ hs] at h
     simp only [except_bind_ok] at h
@@ -157,7 +113,7 @@ theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx 
         cases h
         exact ⟨rfl, { y with parent := parentOf ctx }, by
           simp only [h2, push_modify_size]
-          rfl, hyd.1⟩
+          rfl, hyd.1, rfl⟩
       · obtain ⟨e, he⟩ := run_block_ub hc "ta_set_parent"
         simp only [parentOf, StateT.run_bind, he] at h
         cases h
@@ -166,6 +122,9 @@ theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx 
     unfold Mem.alloc at h
     rw [ite_eq_left (Nat.le_of_not_lt hs)] at h
     cases h
+
+theorem Dups.ta_xstrndup (ctx s : Ptr) (n : U64) : Dups (Talloc.ta_xstrndup ctx s n) := fun M a M' h =>
+  (ta_xstrndup_ok ctx s n M a M' h).imp (·.1) fun ⟨h1, blk, h2, h3, _⟩ => ⟨h1, blk, h2, h3⟩
 
 theorem Dups.done {f : M Ptr} (h : Dups f) : Dups (f >>= Pure.pure) := by
   rw [bind_pure]

@@ -884,8 +884,8 @@ impl Sides {
             let goal = self.owned_pair(&thm, (c_def, r_def), shape, &reached, &linked, &mut row);
             return (row, goal);
         }
-        if let Some(goal) = self.whole_goal(&thm, (c_def, r_def), &reached, &linked, &mut row) {
-            return (row, goal);
+        if let Some(made) = self.whole_goal(&thm, (c_def, r_def), &reached, &linked, &mut row) {
+            return whole::said(row, made);
         }
         let init = self.project.statics_init();
         let mut st = match self.statement(
@@ -1058,7 +1058,10 @@ impl Sides {
             &stated,
         )
         .with_errno(errno::kept(world.as_ref(), c_def))
-        .with_whole(whole::given(c_def))
+        .with_whole(
+            whole::given(c_def),
+            whole::left_free(c_def, &self.own).unwrap_or_default(),
+        )
         .with_ciphers(self.owned_shape(&c_def.name).is_some())
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)

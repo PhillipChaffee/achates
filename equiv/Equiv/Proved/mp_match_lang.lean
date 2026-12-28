@@ -34,19 +34,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcspn`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bstrcspn (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (reject : Achates.Ptr) (s_reject : Aeneas.Std.Slice Aeneas.Std.U8) (h_reject : Equiv.IsCStr m reject s_reject) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcspn fuel str reject) m (rmpv_misc.bstr.bstrcspn s_str s_reject) := by
@@ -61,13 +61,13 @@ theorem mp_match_lang.callee_bstrcspn (m : Achates.Mem) (str : Achates.Agg) (s_s
     (eq := rmpv_misc.bstr.bstrcspn_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstrcspn, rmpv_misc.bstr.bstrcspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
   loop_run
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bstr_split (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (sep : Achates.Ptr) (s_sep : Aeneas.Std.Slice Aeneas.Std.U8) (h_sep : Equiv.IsCStr m sep s_sep) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (h_rest_str : Equiv.OtherView rest str) (h_rest_sep : Equiv.OtherBlock rest sep) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.SameBlock [str] r ∧ Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split fuel str sep rest) m (rmpv_misc.bstr.bstr_split s_str s_sep) := by
@@ -91,7 +91,7 @@ theorem mp_match_lang.callee_bstr_split (m : Achates.Mem) (str : Achates.Agg) (s
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
@@ -103,13 +103,13 @@ theorem mp_match_lang.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) 
   calls_run
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `rows`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_rows (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.IsRows m Misc.Statics.g_Misc_Language_c_langmap 8 206 (fun (a : rmpv_misc.language.Lang) => a.match_s.val ++ [a.match_l] ++ a.canonical_s.val ++ [a.canonical_l]) rmpv_misc.language.tables.LANGMAP.val := by
   static_rows h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `lang_compare`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_lang_compare (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (key : Achates.Ptr) (s_key : Aeneas.Std.Slice Aeneas.Std.U8) (h_key : Equiv.BstrIn m key s_key) (lang : Achates.Ptr) (i_lang : Aeneas.Std.Usize) (h_lang : Equiv.Entry Misc.Statics.g_Misc_Language_c_langmap 8 206 lang i_lang) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Language_c.lang_compare fuel key lang) m (rmpv_misc.language.lang_compare s_key i_lang) := by
@@ -120,7 +120,7 @@ theorem mp_match_lang.callee_lang_compare (m : Achates.Mem) (h_statics : Equiv.S
     decide +kernel
   sim_row_compare h_key h_lang rows h_rows text h_text compare h_bstrcasecmp port rmpv_misc.language.lang_compare
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bsearch`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_bsearch (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (key : Achates.Ptr) (s_key : Aeneas.Std.Slice Aeneas.Std.U8) (h_key : Equiv.BstrIn m key s_key) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) (inst_intconst_voidconst_void : Misc.Ext.«int(*)(const_void*,const_void*)») : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ (Equiv.Found Misc.Statics.g_Misc_Language_c_langmap 8 206 rmpv_misc.language.tables.LANGMAP.val (fun a => a.canonical_s.val) (fun a => a.canonical_l) s_key) r y) (fun fuel => @Misc.Sys.Stdlib_bsearch_h.bsearch ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ fuel key Misc.Statics.g_Misc_Language_c_langmap (206 : Achates.U64) (8 : Achates.U64) (Achates.Ptr.fn "Misc.Language_c.lang_compare")) m (rmpv_misc.language.canonicalize_loop s_key 0#usize 206#usize) := by
@@ -131,7 +131,7 @@ theorem mp_match_lang.callee_bsearch (m : Achates.Mem) (h_statics : Equiv.Static
     decide +kernel
   sim_bsearch h_key s_key rows h_rows 8 206 text h_text compare h_lang_compare found (Equiv.Found Misc.Statics.g_Misc_Language_c_langmap 8 206 rmpv_misc.language.tables.LANGMAP.val (fun a => a.canonical_s.val) (fun a => a.canonical_l) s_key) port rmpv_misc.language.canonicalize_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `canonicalize`, for the proof of `mp_match_lang`. -/
 theorem mp_match_lang.callee_canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (lang : Achates.Agg) (s_lang : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_lang : Equiv.IsBstr m lang s_lang) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) (inst_intconst_voidconst_void : Misc.Ext.«int(*)(const_void*,const_void*)») : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => @Misc.Misc.Language_c.canonicalize ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ fuel lang) m (rmpv_misc.language.canonicalize s_lang) := by
@@ -142,7 +142,7 @@ theorem mp_match_lang.callee_canonicalize (m : Achates.Mem) (h_statics : Equiv.S
     decide +kernel
   sim_find_row h_lang rows h_rows 8 206 text h_text search h_bsearch port rmpv_misc.language.canonicalize
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Language_c.mp_match_lang` and `rmpv_misc.language.mp_match_lang`. Shape: C string and list of C strings arguments, scalar result.
 Callees given their emitted definitions: `Misc.Misc.Language_c.lang_compare`.

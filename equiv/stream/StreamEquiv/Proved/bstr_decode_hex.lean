@@ -34,7 +34,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `h_to_i`, for the proof of `bstr_decode_hex`. -/
 theorem bstr_decode_hex.callee_h_to_i (m : Achates.Mem) (c : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_c.h_to_i fuel c) m (rmpv_stream.rmpv_misc.bstr.h_to_i (Equiv.u8 c)) := by
@@ -42,7 +42,7 @@ theorem bstr_decode_hex.callee_h_to_i (m : Achates.Mem) (c : Achates.U8) : Equiv
     show @rmpv_stream.rmpv_misc.bstr.h_to_i = @rmpv_misc.bstr.h_to_i by with_unfolding_all rfl]
   apply Equiv.Gen.h_to_i <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `bstr_decode_hex`. -/
 theorem bstr_decode_hex.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Stream.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_stream.rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
@@ -50,11 +50,11 @@ theorem bstr_decode_hex.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg)
     show @rmpv_stream.rmpv_misc.bstr.bstr_splice = @rmpv_misc.bstr.bstr_splice by with_unfolding_all rfl]
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Misc.Bstr_c.bstr_decode_hex` and `rmpv_stream.rmpv_misc.bstr.bstr_decode_hex`. Shape: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true. -/
 theorem bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (hex : Achates.Agg) (s_hex : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_hex : Equiv.IsBstr m hex s_hex) (out : Achates.Ptr) (h_out : Equiv.BstrSlot m out) (h_out_hex : Equiv.OtherView out hex) (h_hex_small : s_hex.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) :
-    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice) r y)
+    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice ∧ Equiv.StartNew m m' out) r y)
       (fun fuel => Stream.Misc.Bstr_c.bstr_decode_hex fuel talloc_ctx hex out) m
       (rmpv_stream.rmpv_misc.bstr.bstr_decode_hex s_hex) := by
   have h_h_to_i := @bstr_decode_hex.callee_h_to_i

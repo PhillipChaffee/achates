@@ -55,7 +55,7 @@ cases o with
   join_by e
   obtain ⟨M6, e, hG⟩ := Over.pop hS (a := a) (ob := none) ⟨ha, hq.1 _ rfl, hq.2 _ rfl⟩ rfl
   refine Sim.step e ?_
-  exact Sim.leaf ⟨_, rfl, hG⟩
+  exact Sim.leaf ⟨_, rfl, hG, nofun⟩
 | some v =>
   obtain ⟨b, rfl, hadd, hdir⟩ := hM.directory
   obtain ⟨d, K', N, hK', hS⟩ := Made.over (ctx := ctx) hS rfl h_parents h_kept.1 hM
@@ -101,7 +101,7 @@ cases o with
     join_by e
     obtain ⟨M7, e, hG⟩ := Over.pop hS (a := a) (ob := none) ⟨ha, hq.1 _ rfl, hq.2 _ rfl⟩ rfl
     refine Sim.step e ?_
-    exact Sim.leaf ⟨_, rfl, hG⟩
+    exact Sim.leaf ⟨_, rfl, hG, nofun⟩
   | false =>
     refine Sim.false_in (by decide) ?_
     port_no (by decide)
@@ -119,7 +119,7 @@ cases o with
       · exact .inr ⟨c, blk, rfl, (hS.world.over.old c (hc c rfl)).trans hb, h⟩
     refine Sim.call (@S1@ h1 M4 ⟨names, cbs, keys⟩ K' d hK0 _ v N hS.world.tree ctx (imI32 mx) hS.world.over.parents hcM hcK
       (h_left h1 v hcr hd) inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.mpMsg@ cf h_fill cz h_size h_room) (by tree_mono) ?_
-    rintro a M5 ⟨ob, h2, v2⟩ - hR
+    rintro a M5 ⟨ob, h2, v2⟩ - ⟨hR, h_short⟩
     obtain ⟨N', o, ho, ha, hS⟩ := MadeOver.read hS rfl hR
     tree_port
     join_head
@@ -134,4 +134,4 @@ cases o with
     join_by (hS.loadAgg (j := 0) rfl)
     obtain ⟨M8, e, hG⟩ := Over.pop hS ha ho
     refine Sim.step e ?_
-    exact Sim.leaf ⟨_, rfl, hG⟩
+    exact Sim.leaf ⟨_, rfl, hG, by rwa [i32_imI32] at h_short⟩

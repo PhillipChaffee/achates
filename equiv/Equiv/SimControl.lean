@@ -171,9 +171,9 @@ theorem fieldIs_before {α : Type} [CVal α] {rs : List (Ptr × Nat)} (hu : Unch
     {b n : Nat} (hb : b < m.blocks.size) (ha : ∀ r ∈ rs, ApartAt (.obj b 0) n r.1 r.2) {o : Int}
     (h0 : 0 ≤ o) (hn : o + CVal.size α ≤ n) {x : α} (h : FieldIs m' (.obj b 0) o α x) :
     FieldIs m (.obj b 0) o α x := by
-  have hp : Past rs b m' m := by
+  have hp : PastIn rs b m' m := by
     intro b' hb'
-    obtain ⟨b2, h2, hi⟩ := Past.of_unchangedIn hu b _ (Array.getElem?_eq_getElem hb)
+    obtain ⟨b2, h2, hi⟩ := PastIn.of_unchangedIn hu b _ (Array.getElem?_eq_getElem hb)
     cases Option.some.inj (h2.symm.trans hb')
     exact ⟨_, Array.getElem?_eq_getElem hb, hi.live.symm, hi.readonly.symm, hi.align.symm,
       hi.kind.symm, hi.dtor.symm, hi.size.symm, fun j hj => (hi.data j hj).symm⟩

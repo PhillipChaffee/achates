@@ -135,12 +135,12 @@ theorem opened_ring (hp : ParentsIn m) (h0 : ∀ i, R.dt i → R'.dt i) (h1 : �
     · have hkid := hH.kid r j he
       have hrb : r ≠ b := by
         rintro rfl
-        obtain ⟨x, h2, h3⟩ := hkid
+        obtain ⟨x, h2, h3⟩ := hkid.held
         obtain rfl := Option.some.inj (hb0.symm.trans h2)
-        have := (h3 hs0.1).2
-        rw [hs0.2.2.2.2.2.2.1] at this
-        cases this
-      exact hkid.same (hsame r hkid.lt hrb)
+        obtain ⟨_, _, -, h4⟩ := h3 hs0.1 hs0.2.2.2.2.1
+        rw [hs0.2.2.2.2.2.2.1] at h4
+        cases h4
+      exact hkid.same (hsame r hkid.held.lt hrb)
     · have hin : i ≠ nb ∧ i ≠ b := by
         constructor <;> rintro rfl
         · obtain rfl := Option.some.inj (hb'.symm.trans hx)

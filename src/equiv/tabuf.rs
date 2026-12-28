@@ -14,7 +14,7 @@
 //! and the buffer after is the one before or a block the call made
 //! (`Equiv.TaFresh`), as `Equiv.taGrown_trans` needs to chain two frames.
 
-use super::{Arg, Param, tastr};
+use super::{Arg, Param, intout, tastr};
 
 /// The C type of such a parameter.
 const IR: &str = "ptr<struct bstr>";
@@ -188,7 +188,8 @@ pub(super) fn back_text(p: &Param<'_>, yk: &str) -> String {
 /// the buffer's `struct bstr` is not one of them ([`heap`]); and the
 /// same for a `struct bstr` the C side writes through a pointer beside
 /// one, which it may write before it grows the buffer
-/// (`Equiv.St.regrow_store`).
+/// (`Equiv.St.regrow_store`). The same for an integer the C side writes
+/// through a pointer ([`intout::heap`]).
 pub(super) fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
     let Some(init) = statics else {
         return Vec::new();
@@ -197,8 +198,11 @@ pub(super) fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String,
     let beside = params.iter().any(buffer);
     params
         .iter()
-        .filter(|p| buffer(p) || (beside && p.arg == Arg::BstrRef))
-        .map(|p| heap(p, init))
+        .filter_map(|p| match p.arg {
+            Arg::IntOut(_) => Some(intout::heap(p, init)),
+            Arg::BstrRef if beside => Some(heap(p, init)),
+            _ => buffer(p).then(|| heap(p, init)),
+        })
         .collect()
 }
 

@@ -520,11 +520,17 @@ theorem wholeRest_apart {H : Type} (inst : host.Host H) (max_size : Aeneas.Std.I
           i9 i10 i11 i12 i13 i14 v2)) :=
   congrArg (Aeneas.Std.bind _) (funext fun _ => bind_under fun _ => Aeneas.Std.bind_ok _ _)
 
+/-- The text is no longer than the caller asked for, where it asked for 999
+bytes or more. Of a stream whose size is not known, the C code reads up to
+999 bytes at first, whatever `max_size` is, and hands them all back. -/
+def ShortOf (max_size : Aeneas.Std.I32) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) : Prop :=
+  ∀ t, o = some t → 999 ≤ max_size.val → ((t.val.length : Nat) : Int) ≤ max_size.val
+
 /-- The function's own objects end where it returns. -/
 theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M Agg}
     {g : Aeneas.Std.Result γ} {o : γ → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {f : γ → stream_h.Stream}
-    (hb : Sim (Ret fun x m' y => Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y)) body M g) :
-    Sim (Ret fun x m' y => Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y))
+    {Q : γ → Prop} (hb : Sim (Ret fun x m' y => Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y) ∧ Q y) body M g) :
+    Sim (Ret fun x m' y => Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y) ∧ Q y)
       (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
   have hN : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → ∀ i ∈ N', i ∉ L := by
     intro m' N' hm i hi hl
@@ -555,8 +561,8 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
   have kept : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → KeptIn init K m' := fun hm =>
     h.kept.moved hm (fun i hi => (h.tree.apart i hi).2) (fun i j hi => (h.apart i hi).2.1)
   refine Sim.cut hb ?_
-  rintro x m' ⟨y, hy, hq⟩
-  refine Sim.step (run_popFrame_map m' L) (Sim.leaf ⟨y, hy, ?_⟩)
+  rintro x m' ⟨y, hy, hq, hQ⟩
+  refine Sim.step (run_popFrame_map m' L) (Sim.leaf ⟨y, hy, ?_, hQ⟩)
   cases he : o y with
   | none =>
     rw [he] at hq

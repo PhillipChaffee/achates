@@ -24,7 +24,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp`, for the proof of `canonicalize`. -/
 theorem canonicalize.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
@@ -36,13 +36,13 @@ theorem canonicalize.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (
   calls_run
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `rows`, for the proof of `canonicalize`. -/
 theorem canonicalize.callee_rows (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.IsRows m Misc.Statics.g_Misc_Language_c_langmap 8 206 (fun (a : rmpv_misc.language.Lang) => a.match_s.val ++ [a.match_l] ++ a.canonical_s.val ++ [a.canonical_l]) rmpv_misc.language.tables.LANGMAP.val := by
   static_rows h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `lang_compare`, for the proof of `canonicalize`. -/
 theorem canonicalize.callee_lang_compare (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (key : Achates.Ptr) (s_key : Aeneas.Std.Slice Aeneas.Std.U8) (h_key : Equiv.BstrIn m key s_key) (lang : Achates.Ptr) (i_lang : Aeneas.Std.Usize) (h_lang : Equiv.Entry Misc.Statics.g_Misc_Language_c_langmap 8 206 lang i_lang) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Language_c.lang_compare fuel key lang) m (rmpv_misc.language.lang_compare s_key i_lang) := by
@@ -53,7 +53,7 @@ theorem canonicalize.callee_lang_compare (m : Achates.Mem) (h_statics : Equiv.St
     decide +kernel
   sim_row_compare h_key h_lang rows h_rows text h_text compare h_bstrcasecmp port rmpv_misc.language.lang_compare
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bsearch`, for the proof of `canonicalize`. -/
 theorem canonicalize.callee_bsearch (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (key : Achates.Ptr) (s_key : Aeneas.Std.Slice Aeneas.Std.U8) (h_key : Equiv.BstrIn m key s_key) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) (inst_intconst_voidconst_void : Misc.Ext.«int(*)(const_void*,const_void*)») : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ (Equiv.Found Misc.Statics.g_Misc_Language_c_langmap 8 206 rmpv_misc.language.tables.LANGMAP.val (fun a => a.canonical_s.val) (fun a => a.canonical_l) s_key) r y) (fun fuel => @Misc.Sys.Stdlib_bsearch_h.bsearch ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ fuel key Misc.Statics.g_Misc_Language_c_langmap (206 : Achates.U64) (8 : Achates.U64) (Achates.Ptr.fn "Misc.Language_c.lang_compare")) m (rmpv_misc.language.canonicalize_loop s_key 0#usize 206#usize) := by
@@ -64,7 +64,7 @@ theorem canonicalize.callee_bsearch (m : Achates.Mem) (h_statics : Equiv.Statics
     decide +kernel
   sim_bsearch h_key s_key rows h_rows 8 206 text h_text compare h_lang_compare found (Equiv.Found Misc.Statics.g_Misc_Language_c_langmap 8 206 rmpv_misc.language.tables.LANGMAP.val (fun a => a.canonical_s.val) (fun a => a.canonical_l) s_key) port rmpv_misc.language.canonicalize_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Language_c.canonicalize` and `rmpv_misc.language.canonicalize`. Shape: bstr arguments, bstr view result.
 Callees given their emitted definitions: `Misc.Misc.Language_c.lang_compare`.

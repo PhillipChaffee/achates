@@ -5,7 +5,7 @@
 //! [`given::MAKES`]): the theorems of the opens, whose callees are streams one
 //! level down, are of that form.
 
-use super::{given, Whole};
+use super::{Whole, given};
 
 /// One backend asked: the path of the URL for it, the stream it is handed,
 /// its options, the checks of the origin, the open and the first ring.
@@ -26,8 +26,8 @@ pub(super) const INSTANCE: Whole = Whole {
     shape: "the arguments of an open, the place for its stream and the outside world, a status \
             returned, a new stream or none, the arguments given back",
     preconditions: &[
-        "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), and `*ret` \
-         a pointer to write, apart from it and from what is only read",
+        "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), \
+         `global` with a log that is not NULL, and `*ret` a pointer to write, apart from it and from what is only read",
         "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
         "`special_arg` is what mpv hands to that backend (`SpecialFits`): `stream_memory.c` is \
          never handed the list of `stream_concat.c` nor that a `struct bstr`, and the two \
@@ -64,8 +64,8 @@ pub(super) const WITH_ARGS: Whole = Whole {
     shape: "the arguments of an open, the place for its stream and the outside world, a status \
             returned, a new stream or none, the arguments given back",
     preconditions: &[
-        "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), and `*ret` \
-         a pointer to write, apart from it and from what is only read",
+        "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), \
+         `global` with a log that is not NULL, and `*ret` a pointer to write, apart from it and from what is only read",
         "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
         "`special_arg` is what mpv hands to the backend asked for (`SpecialOk`): `stream_memory.c` \
          is never handed the list of `stream_concat.c` nor that a `struct bstr`, the two \

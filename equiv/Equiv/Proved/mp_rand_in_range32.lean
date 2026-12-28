@@ -34,13 +34,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_log2`, for the proof of `mp_rand_in_range32`. -/
 theorem mp_rand_in_range32.callee_mp_log2 (m : Achates.Mem) (v : Achates.U32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r)) (fun fuel => Misc.Common.Common_c.mp_log2 fuel v) m (rmpv_misc.common.mp_log2 (Equiv.u32 v)) := by
   first | equiv_tier1 [Misc.Common.Common_c.mp_log2, rmpv_misc.common.mp_log2] | equiv_tier2 [Misc.Common.Common_c.mp_log2, rmpv_misc.common.mp_log2]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_round_next_power_of_2`, for the proof of `mp_rand_in_range32`. -/
 theorem mp_rand_in_range32.callee_mp_round_next_power_of_2 (m : Achates.Mem) (v : Achates.U32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r)) (fun fuel => Misc.Common.Common_c.mp_round_next_power_of_2 fuel v) m (rmpv_misc.common.mp_round_next_power_of_2 (Equiv.u32 v)) := by
@@ -51,13 +51,13 @@ theorem mp_rand_in_range32.callee_mp_round_next_power_of_2 (m : Achates.Mem) (v 
        done)
     | equiv_tier1 [Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, rmpv_misc.common.mp_log2, rmpv_misc.common.mp_round_next_power_of_2] | equiv_tier2 [Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, rmpv_misc.common.mp_log2, rmpv_misc.common.mp_round_next_power_of_2]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_rand_next`, for the proof of `mp_rand_in_range32`. -/
 theorem mp_rand_in_range32.callee_mp_rand_next (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_misc.random.MpRandState) (h_s : Equiv.Gen.Rel_mp_rand_state m s v_s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 32)] ∧ y.1 = (Equiv.u64 r) ∧ Equiv.Gen.Rel_mp_rand_state m' s y.2) (fun fuel => Misc.Misc.Random_c.mp_rand_next fuel s) m (rmpv_misc.random.mp_rand_next v_s) := by
   equiv_struct [Misc.Misc.Random_c.mp_rand_next, Misc.Misc.Random_c.rotl_u64, rmpv_misc.random.mp_rand_next, rmpv_misc.random.rotl_u64, Equiv.Gen.Rel_mp_rand_state, Equiv.Gen.Apart_mp_rand_state]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Random_c.mp_rand_in_range32` and `rmpv_misc.random.mp_rand_in_range32`. Shape: scalar and struct pointer arguments, scalar result, struct given back. -/
 theorem mp_rand_in_range32 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_misc.random.MpRandState) (h_s : Equiv.Gen.Rel_mp_rand_state m s v_s) (min : Achates.U32) (max : Achates.U32) (h_ends : (rmpv_misc.random.mp_rand_in_range32 v_s (Equiv.u32 min) (Equiv.u32 max)) ≠ .div) :

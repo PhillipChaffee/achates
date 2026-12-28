@@ -3,11 +3,16 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::equiv::lean;
 
+#[path = "sims_ends_tests.rs"]
+mod ends;
+
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
 #[path = "sims_guess_tests.rs"]
 mod guess_tests;
+#[path = "sims_lang_tests.rs"]
+mod lang_tests;
 
 #[path = "sims_stolen_tests.rs"]
 mod stolen_tests;
@@ -20,11 +25,29 @@ mod parts;
 #[path = "sims_text_tests.rs"]
 mod text;
 
+#[path = "sims_save_tests.rs"]
+mod save;
+
+#[path = "sims_hash_tests.rs"]
+mod hash;
+
+#[path = "sims_name_tests.rs"]
+mod name;
+
+#[path = "sims_normal_tests.rs"]
+mod normal;
+
+#[path = "sims_seed_tests.rs"]
+mod seed;
+
 #[path = "sims_split_tests.rs"]
 mod split;
 
 #[path = "sims_unescape_tests.rs"]
 mod unescape;
+
+#[path = "sims_width_tests.rs"]
+mod width;
 
 #[path = "sims_hand_on_tests.rs"]
 mod hand_on;
@@ -56,8 +79,8 @@ struct Case {
     /// and the end of the relation of its theorem.
     callees: &'static [(&'static str, &'static str, &'static str)],
     statics: &'static [&'static str],
-    /// How many string literals the C side names.
-    texts: usize,
+    /// The string literals the C side names, in the order of their names.
+    texts: &'static [&'static str],
 }
 
 const FIND: (&str, &str, &str) = (
@@ -84,7 +107,7 @@ const AFTER_LAST: Case = Case {
     passed: &[("path", Passed::Bstr)],
     callees: &[FIND, SPLICE],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const START_OF: Case = Case {
     c_text: PATH_C,
@@ -100,7 +123,7 @@ const START_OF: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const MEASURED: Case = Case {
     c_text: PATH_C,
@@ -116,7 +139,7 @@ const MEASURED: Case = Case {
         BSTR0,
     ],
     statics: &["Misc.Statics.str_136"],
-    texts: 0,
+    texts: &[],
 };
 const DIRECTORIES: Case = Case {
     c_text: PATH_C,
@@ -129,7 +152,7 @@ const DIRECTORIES: Case = Case {
         "y.1 = r",
     )],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const DECODE: (&str, &str, &str) = (
     "bstr_decode_utf8",
@@ -151,7 +174,7 @@ const VALIDATED: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 const FILLED: Case = Case {
@@ -176,7 +199,7 @@ const FILLED: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 /// [`summary_of`] for a callee whose port the script does not name.
@@ -234,18 +257,56 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         init: "Misc.Statics.init",
         host: &[
             ("mkdir", "mkdir"),
+            ("av_random_bytes", "randomBytes"),
+            ("random_errno", "WithErrno.randomBytes"),
+            ("errno", "errnoLocation"),
+            ("set_errno", "errnoSet"),
+            ("open", "WithErrno.«open»"),
+            ("fdopen", "Files.fdopen"),
+            ("fwrite", "Files.fwrite"),
+            ("fclose", "Files.fclose"),
+            ("close", "Files.close"),
+            ("rename", "Files.rename"),
+            ("unlink", "Files.unlink"),
             ("fstatfs", "fstatfs"),
             ("protocols", "strList"),
             ("mp_msg", "mpMsg"),
+            ("getcwd", "WithErrno.getcwd"),
+            ("getenv", "WithErrno.getenv"),
+            ("realpath", "Files.realpath"),
+            ("stat", "WithErrno.stat"),
         ]
         .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
-        contracts: &[(
-            "contract_strcasecmp".to_owned(),
-            "rmpv_stream.rmpv_misc.clib.strcasecmp".to_owned(),
-        )],
+        contracts: &[
+            (
+                "contract_mp_tprintf_buf",
+                "rmpv_misc.io_utils.mkostemps_name",
+            ),
+            (
+                "contract_strcasecmp",
+                "rmpv_stream.rmpv_misc.clib.strcasecmp",
+            ),
+        ]
+        .map(|(n, of)| (n.to_owned(), of.to_owned())),
+        libc: &[
+            ("ta_asprintf", "taAsprintf"),
+            ("vsnprintf", "vsnprintf"),
+            ("av_hash_alloc", "hashAlloc"),
+            ("av_hash_get_size", "hashGetSize"),
+            ("av_hash_init", "hashInit"),
+            ("av_hash_update", "hashUpdate"),
+            ("av_hash_final", "hashFinal"),
+            ("av_hash_freep", "hashFreep"),
+            ("ta_talloc_strdup_append_buffer", "strdupAppendBuffer"),
+            ("ta_talloc_strndup_append_buffer", "strndupAppendBuffer"),
+        ]
+        .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Contract.{of}"))),
+        statics: &statics,
         moved: false,
-        texts: &(0..case.texts)
-            .map(|i| (format!("Stream.Statics.str_{i}"), b"hi".to_vec()))
+        texts: &case
+            .texts
+            .iter()
+            .map(|n| ((*n).to_owned(), b"hi".to_vec()))
             .collect::<Vec<_>>(),
         guess: (t.module == guess::MODULE).then(|| {
             let step = |name| summary_of(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);
@@ -253,11 +314,12 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
                 test: step("bstr_startswith0"),
                 tables: String::new(),
                 first: "LOOKUP".to_owned(),
-                valid: step("bstr_validate_utf8"),
+                valid: (!case.callees.iter().any(|c| c.0 == "bstr_validate_utf8"))
+                    .then(|| step("bstr_validate_utf8")),
             }
         }),
     };
-    script(t, &site, &statics)
+    script(t, &site)
 }
 
 fn of(case: &Case) -> String {
@@ -454,6 +516,8 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         init: "Stream.Statics.init",
         host: &[],
         contracts: &contracts,
+        libc: &[],
+        statics: &[],
         moved: true,
         texts: &[],
         guess: None,

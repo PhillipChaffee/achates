@@ -6,6 +6,12 @@ use std::collections::BTreeSet;
 use super::libc::Libc;
 use super::{HostCall, HostContract, Linked, NAMES_BINDER, Stated, clause};
 
+/// What the contracts of `FFmpeg`'s hash functions take first, a predicate
+/// that says which contexts stand for which bytes, and its binder, one for
+/// all of them: a theorem holds for every such predicate.
+const HASHES: &str = "hashes";
+const HASHES_BINDER: &str = "(hashes : Equiv.Contract.HashState)";
+
 /// A contract's hypothesis: the callee's statement with the callee's
 /// call replaced by the variable's (`call`).
 fn contract_text(h: &str, call: &str, s: &Stated) -> String {
@@ -24,6 +30,9 @@ pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut L
     let model = rust
         .as_deref()
         .map_or_else(String::new, |r| format!(" {r}"));
+    if l.args.starts_with(HASHES) && !out.binders.iter().any(|b| b == HASHES_BINDER) {
+        out.binders.push(HASHES_BINDER.to_owned());
+    }
     out.binders.push(format!("[{class}]"));
     let args = l.args.replace("{misc}", misc_crate);
     let head = if args.is_empty() {
@@ -37,7 +46,7 @@ pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut L
         "`{}` ({}, `{h}`, `{}`) {}",
         l.c, l.of, l.contract, l.words
     ));
-    clause::assume(l.c, h, class, out);
+    clause::assume((l.c, "libc"), h, class, out);
     out.libc.push((h.to_owned(), l.contract.to_owned()));
     out.rust.extend(rust.map(|r| (h.to_owned(), r)));
 }
@@ -104,4 +113,5 @@ pub(super) fn host(
             hc.c, k.def, k.words
         ));
     }
+    clause::assume((hc.c, "libc"), h, class, out);
 }

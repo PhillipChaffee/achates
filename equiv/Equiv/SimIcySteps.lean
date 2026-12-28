@@ -19,7 +19,7 @@ variable {W : Mem → Prop} {m M M' : Mem} {n k i : Nat} {fr : List Slot} {qh qp
 /-- The struct, where neither its block nor a buffer's changed. -/
 theorem IcyAt.same (h : IcyAt m i qh qp v)
     (hs : ∀ j, j < m.blocks.size → M.blocks[j]? = m.blocks[j]?) : IcyAt M i qh qp v := by
-  refine h.past (rs := []) (fun j hj => Past.of_eq (hs j ?_)) (fun _ h => nomatch h)
+  refine h.past (rs := []) (fun j hj => PastIn.of_eq (hs j ?_)) (fun _ h => nomatch h)
   rcases hj with rfl | hj | hj
   · obtain ⟨blk, hb, -⟩ := h.blk
     exact (Array.getElem?_eq_some_iff.mp hb).1
@@ -88,7 +88,7 @@ theorem IcyAt.finish {qs : List Ptr} {qp' : Ptr} (hH : HeldAt m n rs qs M)
     ∃ M', (Mem.popFrame (localsOf m.blocks.size n)).run M = .ok ((), M') ∧ HeldAt m 0 rs qs M' ∧
       IcyAt M' i q' qp' v := by
   obtain ⟨M', hrun, hH', hsame⟩ := hH.pop
-  refine ⟨M', hrun, hH', h.past (rs := []) (fun j hj => Past.of_eq (hsame j ?_))
+  refine ⟨M', hrun, hH', h.past (rs := []) (fun j hj => PastIn.of_eq (hsame j ?_))
     (fun _ h => nomatch h)⟩
   rcases hj with rfl | hj | hj
   · exact .inl hi
@@ -115,7 +115,7 @@ theorem IcyAt.put_metaint (h : IcyAt M i qh qp v) (x : Aeneas.Std.U64) :
       UnchangedIn M M' [(.obj i 0, 8)] ∧ IcyAt M' i qh qp { v with metaint := x } := by
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := U64) 0 ⟨x.bv⟩ (by decide) (by decide) (by decide) rfl
     (CStr.size_encode_uint _) (Loop.decode_encode_uint (by decide) _)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   exact ⟨M', hrun, hU, h.step (hP i) (.inl hf) (.inr ⟨.inl (by decide), rfl⟩)
     (.inr ⟨.inl (by decide), rfl⟩) (.inr ⟨.inl (by decide), rfl⟩) (.inr ⟨.inl (by decide), rfl⟩)
     (.inr ⟨.inl (by decide), rfl⟩) (.inr ⟨.inl (by decide), rfl, rfl, fun j _ => hP j⟩)
@@ -126,7 +126,7 @@ theorem IcyAt.put_dirty (h : IcyAt M i qh qp v) (x : Bool) :
       UnchangedIn M M' [(.obj i 4160, 1)] ∧ IcyAt M' i qh qp { v with dirty := x } := by
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := Bool) 4160 x (by decide) (by decide) (by decide) rfl
     (by cases x <;> rfl) (by cases x <;> rfl)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   exact ⟨M', hrun, hU, h.step (hP i) (.inr ⟨by decide, rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
     (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
     (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl, rfl, fun j _ => hP j⟩)
@@ -151,10 +151,10 @@ theorem IcyAt.grow_headers {s : List Aeneas.Std.U8} (h : IcyAt M i qh qp v)
       have := hq _ _ h1
       have := h.packet.1.lt (j := b) rfl
       omega
-  refine h.step (Past.of_taGrown hg hne) (.inr ⟨by decide, rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
+  refine h.step (PastIn.of_taGrown hg hne) (.inr ⟨by decide, rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
     (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
     (.inr ⟨.inr (by decide), rfl⟩) (.inl ⟨hb, hf⟩)
-    (.inr ⟨.inl (by decide), rfl, rfl, fun j hj => Past.of_taGrown hg fun he => ?_⟩)
+    (.inr ⟨.inl (by decide), rfl, rfl, fun j hj => PastIn.of_taGrown hg fun he => ?_⟩)
     (.inr ⟨.inl (by decide), rfl⟩) h2
   cases qh with
   | obj qb qo =>

@@ -16,9 +16,10 @@ open Achates Equiv rmpv_stream
 /-- The members `info` and `global` of a C `struct stream`. -/
 def headCells (ip gp : Ptr) : List Cell := [valC 0 ip, valC 160 gp]
 
-/-- `p` is the `struct mpv_global` the port's handle names. -/
+/-- `p` is the `struct mpv_global` the port's handle names. Its first member,
+the log, is not NULL: mpv makes it with the global. -/
 def GlobalArg (wd : World) (K : Nat → Prop) (m : Mem) (p : Ptr) (g : global.MpvGlobal) : Prop :=
-  wd.names p g.id ∧ ∃ i lg, p = .obj i 0 ∧ K i ∧ FieldIs m p 0 Ptr lg
+  wd.names p g.id ∧ ∃ i lg, p = .obj i 0 ∧ K i ∧ FieldIs m p 0 Ptr lg ∧ lg ≠ .null
 
 /-- The backend members of a stream that no backend has opened. -/
 def Unopened (v : stream_h.Stream) : Prop :=
@@ -88,7 +89,7 @@ under the struct, of the backend whose `close` the stream has, and the only
 allocation that may have a destructor, where it is `stream_aes_ctr.c`'s. -/
 structure Housed (R : Rim) (m : Mem) (b : Nat) (pp : Ptr) (v : stream_h.Stream) : Prop where
   fits : CloseFits v.close v.priv_
-  kid : ∀ i o, pp = .obj i o → Kid m b i
+  kid : ∀ i o, pp = .obj i o → Stowed m b v.close i
   heir : ∀ i, R.dt i → pp = .obj i 0 ∧ ∃ w, v.priv_ = .AesCtr w
 
 /-- An allocation right under the struct. -/

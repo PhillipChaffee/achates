@@ -24,15 +24,16 @@ open Achates
 abbrev avioSizeof : Nat := 208
 
 /-- `avio_write (s, buf, size)` against the world's, for the context both
-name: from a memory where `buf` holds the bytes of the port's buffer and
-`size` is at least 0 and at most their number, the C callee returns where
-the world's returns, and writes no byte of the model's memory but the
+name: from a memory where `buf` holds the first `size` bytes of the port's
+buffer, `size` being at least 0 and at most their number, the C callee
+returns where the world's returns, and writes no byte of the model's memory but the
 context's own. -/
 def avioWrite {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → I32 → M Unit)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result H) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (buf : Ptr)
-    (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), names c k.id → Region m buf s.val →
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), names c k.id →
+    Region m buf (s.val.take (SInt.toInt len).toNat) →
     0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
     Equal (fun _ m' _ => UnchangedIn m m' [(c, avioSizeof)]) (fun _ => f c buf len) m
       (g h k s (i32 len))

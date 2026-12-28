@@ -396,11 +396,38 @@ fn a_libc_contract_needs_the_ports_model_in_the_translation() {
 }
 
 #[test]
+fn a_libc_function_with_two_contracts_takes_the_one_the_port_can_name() {
+    let own = own();
+    let class = "namespace O\n\n/-- C function `vsnprintf`. -/\nclass Ext.vsnprintf where\n  \
+                 call : Ptr → U64 → Ptr → VaList → M I32\n";
+    let other = lib("O", "", class);
+    let of_name: Vec<&libc::Libc> = LIBC.iter().filter(|l| l.c == "vsnprintf").collect();
+    assert_eq!(of_name.len(), 2);
+    let model = of_name.iter().find_map(|l| l.rust).expect("the port's own");
+    // Where the translation has the port's model, the contract is by it;
+    // where not, it says what the C function does alone.
+    let (all, none) = (|_: &str| true, |_: &str| false);
+    let taken = |has: &dyn Fn(&str) -> bool| match linker(&own, &other)
+        .with_rust(has, "r")
+        .value("Ext.vsnprintf", &other)
+        .map(|v| v.leaves)
+        .as_deref()
+    {
+        Ok([Leaf::Libc { libc, .. }]) => LIBC.get(*libc).and_then(|l| l.rust),
+        _ => Some("no contract"),
+    };
+    assert_eq!(taken(&all), Some(model));
+    assert_eq!(taken(&none), None);
+}
+
+#[test]
 fn every_contract_with_the_world_is_defined() {
     // The modules that define contracts with the world: `Host`, and those
     // only the theorems that take one of theirs import.
-    const MODULES: [&str; 10] = [
+    const MODULES: [&str; 12] = [
         include_str!("../../equiv/Equiv/Host.lean"),
+        include_str!("../../equiv/Equiv/NetHost.lean"),
+        include_str!("../../equiv/Equiv/AvioOpen.lean"),
         include_str!("../../equiv/Equiv/Avio.lean"),
         include_str!("../../equiv/Equiv/AvOpt.lean"),
         include_str!("../../equiv/Equiv/AvioSeek.lean"),
@@ -535,7 +562,7 @@ fn a_callee_the_statement_gives_a_term_is_that_term() {
     let (own, other) = (own(), other());
     let top = own.defs.get("S.S_x_c.top").expect("top");
     let head = |given: &'static [Terms]| {
-        let l = linker(&own, &other).with_whole(Some(given)).link(top);
+        let l = linker(&own, &other).with_whole(Some(given), BTreeSet::new()).link(top);
         let l = l.expect("linked");
         (l.head.clone(), l.emitted.clone(), l.binders.join(" "))
     };
@@ -555,7 +582,7 @@ fn a_term_of_the_librarys_takes_the_contracts_of_what_it_stands_for() {
     let (own, other) = (own(), other());
     let top = own.defs.get("S.S_x_c.top").expect("top");
     let given: &'static [Terms] = &[&[("cmp", "Equiv.fns .Cmp")]];
-    let l = linker(&own, &other).with_whole(Some(given)).link(top);
+    let l = linker(&own, &other).with_whole(Some(given), BTreeSet::new()).link(top);
     let l = l.expect("linked");
     assert_eq!(
         l.head,
@@ -577,7 +604,10 @@ fn a_statement_on_the_c_sides_own_run_names_it_with_its_values() {
         ..Linked::default()
     };
     let out = apply(text, "S.f", &l);
-    assert_eq!(out.matches("(fun fuel => @S.f ⟨g fuel⟩ fuel s) m").count(), 2);
+    assert_eq!(
+        out.matches("(fun fuel => @S.f ⟨g fuel⟩ fuel s) m").count(),
+        2
+    );
     // The contracts come first: the run is of the function they speak of.
     assert!(out.contains("(m : Achates.Mem) (contract_h : P) (h_alloc : "));
 }

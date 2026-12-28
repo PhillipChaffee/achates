@@ -186,13 +186,13 @@ cases o with
       have hu1 : ∀ i, i < M.blocks.size → M1.blocks[i]? = M.blocks[i]? := fun i hi => by
         rw [hU1.2.1 i hi, Array.getElem?_eq_getElem hi]
       join_by (fieldIs_of_block (hu1 _ (fieldIs_lt f2)) f2).load
-      obtain ⟨-, gi, gl, rfl, -, a4⟩ := id f3
+      obtain ⟨-, gi, gl, rfl, -, a4, h_gl⟩ := id f3
       join_by (fieldIs_of_block (hu1 _ (fieldIs_lt a4)) a4).load
       rw [q4]
       obtain ⟨⟨lg, h3⟩, hgl⟩ := h_global_log h2 a.global
       port_ok hgl
       have hK1 : KeptIn @CR@.Statics.init K M1 := hK.moved (moved_unchanged hU1 [rb] Nowhere) (by simpa using h_ret_k) (fun _ _ h => h.elim)
-      refine Sim.call (@Equiv.Host.logMade@ M1 h3 .null gl _ lg _ (.inl rfl) (by have h_statics := hK1.ready; static_region h_statics)) (fun _ => FuelLe.refl _) ?_
+      refine Sim.call (@Equiv.Host.logMade@ M1 h3 .null gl _ lg _ (.inl rfl) h_gl (by have h_statics := hK1.ready; static_region h_statics)) (fun _ => FuelLe.refl _) ?_
       rintro lp M2 ⟨lg2, h4⟩ - hL
       obtain ⟨nb, rfl, hR1⟩ := oneRoot_of hL
       have hfin : ∀ (M3 : Mem) (h5 : H), OneRoot M1 nb M3 →

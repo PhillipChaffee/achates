@@ -173,15 +173,15 @@ no model of, so the check drives them up to that call.
 
 ## The check
 
-`make check-stream` emits `misc/` and `mp_round_next_power_of_2` of
-`common/common.c` beside `stream/` (`--with`), so what `stream/` calls there
-(`bstr_*`, `mp_split_proto`, `mp_round_next_power_of_2`) is the emitted
-definition, not a model. Seed 1, 2,000 inputs per function, up to 8
-planted bugs per function, `--jobs 2`, 980 seconds on four shared cores,
-of which 363 build the Lean driver (one module at a time).
+`make check-stream` emits `misc/` and the helpers of `common/` that the
+Makefile names beside `stream/` (`--with`), so what `stream/` calls there
+(`bstr_*`, `mp_split_proto`, `mp_round_next_power_of_2`,
+`mp_tags_set_bstr`) is the emitted definition, not a model. Seed 1, 2,000 inputs per function, up to 8
+planted bugs per function, `--jobs 2`, 906 seconds on four shared cores,
+of which 435 build the Lean driver (one module at a time).
 
-- 144 functions run: 288,000 inputs, 181,564 compared with compiled C,
-  4,558 aborts confirmed, 41,515 undefined in the model, 60,363
+- 144 functions run: 288,000 inputs, 181,667 compared with compiled C,
+  4,558 aborts confirmed, 41,502 undefined in the model, 60,273
   unsupported, 0 disagreements.
 - 573 planted bugs compiled, 343 caught, 230 survived; 13 set aside as
   equivalent (the preprocessed text did not change).

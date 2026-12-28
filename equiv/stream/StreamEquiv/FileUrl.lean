@@ -1,5 +1,7 @@
 import StreamEquiv.BstrMade
-import StreamEquiv.CtrPrefix
+import Equiv.LavfPort
+import Equiv.Regrow
+import Equiv.CStrMoved
 import StreamEquiv.OpenSteps
 import StreamEquiv.CbSteps
 import Equiv.SimGrown

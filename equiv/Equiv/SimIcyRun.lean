@@ -42,7 +42,7 @@ theorem IcyAt.put_dataRead (h : IcyAt M i qh qp v) (x : Aeneas.Std.U64) {y : U64
   subst hy
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := U64) 8 ⟨x.bv⟩ (by decide) (by decide) (by decide) rfl
     (CStr.size_encode_uint _) (Loop.decode_encode_uint (by decide) _)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   exact ⟨M', hrun, hU, by icy_step h hP hf⟩
 
 theorem IcyAt.put_state (h : IcyAt M i qh qp v) (n : Nat) {y : U32}
@@ -51,7 +51,7 @@ theorem IcyAt.put_state (h : IcyAt M i qh qp v) (n : Nat) {y : U32}
   subst hy
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := U32) 16 (UInt.ofNat 32 n) (by decide) (by decide)
     (by decide) rfl (CStr.size_encode_uint _) (Loop.decode_encode_uint (by decide) _)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   exact ⟨M', hrun, hU, by icy_step h hP hf⟩
 
 theorem IcyAt.put_pending (h : IcyAt M i qh qp v) (n : Aeneas.Std.Usize) {y : U64}
@@ -60,7 +60,7 @@ theorem IcyAt.put_pending (h : IcyAt M i qh qp v) (n : Aeneas.Std.Usize) {y : U6
   subst hy
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := U64) 24 (UInt.ofNat 64 n.val) (by decide) (by decide)
     (by decide) rfl (CStr.size_encode_uint _) (Loop.decode_encode_uint (by decide) _)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   exact ⟨M', hrun, hU, by icy_step h hP hf⟩
 
 theorem IcyAt.put_pos (h : IcyAt M i qh qp v) (n : Aeneas.Std.Usize) {y : U64}
@@ -69,7 +69,7 @@ theorem IcyAt.put_pos (h : IcyAt M i qh qp v) (n : Aeneas.Std.Usize) {y : U64}
   subst hy
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := U64) 32 (UInt.ofNat 64 n.val) (by decide) (by decide)
     (by decide) rfl (CStr.size_encode_uint _) (Loop.decode_encode_uint (by decide) _)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   exact ⟨M', hrun, hU, by icy_step h hP hf⟩
 
 /-- `packet.len = 0`. -/
@@ -79,7 +79,7 @@ theorem IcyAt.empty_packet (h : IcyAt M i qh qp v) {y : U64} (hy : y = UInt.ofNa
   subst hy
   obtain ⟨M', hrun, hU, hf⟩ := h.put (α := U64) 4152 (UInt.ofNat 64 0) (by decide) (by decide)
     (by decide) rfl (CStr.size_encode_uint _) (Loop.decode_encode_uint (by decide) _)
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   obtain ⟨⟨hslot, hptr, -, hbuf, hob⟩, hfit⟩ := h.packet
   have hslot' : BstrSlot M' (.obj i 4144) := by
     obtain ⟨b, o, he, hs⟩ := hslot
@@ -100,7 +100,7 @@ theorem IcyAt.empty_packet (h : IcyAt M i qh qp v) {y : U64} (hy : y = UInt.ofNa
         exact ⟨hs.1, by omega, by have := hs.2.2.1; omega⟩
       · exact hs.elim)
   have hbuf' : TaBuf M' qp [] := by
-    rcases Past.taBuf (rs := [(.obj i 4152, 8)]) (fun j _ => hP j) (fun r hr => by
+    rcases PastIn.taBuf (rs := [(.obj i 4152, 8)]) (fun j _ => hP j) (fun r hr => by
       rw [List.mem_singleton.mp hr]
       intro b1 o1 b2 o2 h1 h2
       cases h2
@@ -111,7 +111,7 @@ theorem IcyAt.empty_packet (h : IcyAt M i qh qp v) {y : U64} (hy : y = UInt.ofNa
       exact Loop.region_take hr 0
   have hpk : TaBstr M' (.obj i 4144) qp [] ∧ TaFits M' qp 0 := by
     refine ⟨⟨hslot', (hP i).fieldIs (fun r hr => ?_) hptr, hlen, hbuf', hob⟩,
-      Past.taFits (rs := [(.obj i 4152, 8)]) (fun j _ => hP j) (fun j hj => h.packet.1.lt hj) hfit⟩
+      PastIn.taFits (rs := [(.obj i 4152, 8)]) (fun j _ => hP j) (fun j hj => h.packet.1.lt hj) hfit⟩
     rw [List.mem_singleton.mp hr]
     exact .inr (.inl (by rw [size_ptr]; decide))
   exact ⟨M', hrun, hU, by icy_step h hP hpk⟩
@@ -161,7 +161,7 @@ theorem IcyAt.copy (h : IcyAt M i qh qp v) {s : List Aeneas.Std.U8} {b : Nat} {o
       refine unchangedIn_wr (unchangedIn_refl _ _) (List.mem_singleton.mpr rfl) (by omega) ?_
       rw [size_bytesAt hsrc]
       omega
-    have hP := fun j => Past.of_unchangedIn hU j
+    have hP := fun j => PastIn.of_unchangedIn hU j
     have hr := region_wr_copy hreg hs (o := 40 + k) rfl (os := o + a) (n := t) (i := a) (j := a + t)
       rfl (by omega) ha (by omega) (by omega)
     have hf := And.intro hr (show (v.buf.setSlice! k (s.slice a (a + t))).length = 4081 by
@@ -185,7 +185,7 @@ theorem IcyAt.end_buf (h : IcyAt M i qh qp v) {k : Nat} (hk : k < 4081) {y : I8}
     simp only [List.size_toArray, List.length_cons, List.length_nil]
     omega
   refine ⟨_, by rw [run_store_if _ _ _ _ hn, hy]; exact if_pos hdst, hU, ?_⟩
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   have hr := region_wr_in (ds := [0#u8]) (o := 40 + k) k hreg rfl (by simp only [List.length_singleton]; omega)
   have hf := And.intro hr (show (v.buf.setSlice! k [0#u8]).length = 4081 by
     rw [List.length_setSlice!]; exact hlen)
@@ -211,10 +211,10 @@ theorem IcyAt.grow_packet {s : List Aeneas.Std.U8} (h : IcyAt M i qh qp v)
       have := hq _ _ h1
       have := h.headers.1.lt (j := b) rfl
       omega
-  refine h.step (Past.of_taGrown hg hne) (.inr ⟨by decide, rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
+  refine h.step (PastIn.of_taGrown hg hne) (.inr ⟨by decide, rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
     (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl⟩) (.inr ⟨.inr (by decide), rfl⟩)
     (.inr ⟨.inr (by decide), rfl⟩)
-    (.inr ⟨.inr (by decide), rfl, rfl, fun j hj => Past.of_taGrown hg fun he => ?_⟩)
+    (.inr ⟨.inr (by decide), rfl, rfl, fun j hj => PastIn.of_taGrown hg fun he => ?_⟩)
     (.inl ⟨hb, hf⟩) (.inr ⟨.inl (by decide), rfl⟩) h2
   cases qh with
   | obj qb qo =>
@@ -307,7 +307,7 @@ theorem stay_member {i : Nat} {o o' : Int} {q : Ptr} {ty : String} {f t : List A
       obtain ⟨b, o, blk, he, hb, -⟩ := h1
       cases he
       exact (Array.getElem?_eq_some_iff.mp hb).1
-    refine (Past.of_taGrown hg hq).region (fun r hr => ?_) (M := framed m fr) (by
+    refine (PastIn.of_taGrown hg hq).region (fun r hr => ?_) (M := framed m fr) (by
       obtain ⟨b, o, blk, he, hb, hr⟩ := h1
       cases he
       exact ⟨_, _, blk, rfl, (framed_old hlt).trans hb, hr⟩)
@@ -383,10 +383,10 @@ theorem IcyRun.keep {call : Ptr → Ptr → U64 → Achates.M Unit}
     {put : C → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result C} {ctx : Ptr} {n : Nat}
     (h : IcyRun rel rs m i qh qp buf fmt data sf q M v c) (ha : IcyApart m i qh qp buf fmt rs)
     (hs : Sink call put rel ctx n rs)
-    (hP : ∀ j, j ≠ i → parentOf q ≠ some j → Past [] j M M') :
+    (hP : ∀ j, j ≠ i → parentOf q ≠ some j → PastIn [] j M M') :
     Region M' buf data ∧ Region M' fmt sf ∧ rel M' c := by
   have hk : ∀ p, (p = buf ∨ p = fmt ∨ ∃ r ∈ rs, p = r.1) → ∀ j, parentOf p = some j →
-      Past [] j M M' := by
+      PastIn [] j M M' := by
     intro p hp j hj
     obtain ⟨hin, h1, h3⟩ := ha.old p hp
     cases p with
@@ -413,7 +413,7 @@ theorem IcyRun.write {call : Ptr → Ptr → U64 → Achates.M Unit}
     (ho : (8 ≤ o ∧ o + k ≤ 4121) ∨ (4144 ≤ o ∧ o + k ≤ 4161)) :
     IcyRun rel rs m i qh qp buf fmt data sf q M' v' c := by
   obtain ⟨h1, h2, h3⟩ := h.keep ha hs fun j hj _ =>
-    (Past.of_unchangedIn hU j).other fun r hr b o' he => by
+    (PastIn.of_unchangedIn hU j).other fun r hr b o' he => by
       rw [List.mem_singleton.mp hr] at he
       cases he
       exact fun h => hj h.symm
@@ -431,7 +431,7 @@ theorem IcyRun.append {call : Ptr → Ptr → U64 → Achates.M Unit}
     (hf : TaFits M' q' 0) (hq : TaFresh M q q') :
     IcyRun rel rs m i qh qp buf fmt data sf q' M' { v with packet := s } c := by
   obtain ⟨h1, h2, h3⟩ := h.keep ha hs fun j hj hne =>
-    (Past.of_taGrown hg hne).other fun r hr b o' he => by
+    (PastIn.of_taGrown hg hne).other fun r hr b o' he => by
       rw [List.mem_singleton.mp hr] at he
       cases he
       exact fun h => hj h.symm
@@ -479,7 +479,7 @@ theorem IcyRun.sink {call : Ptr → Ptr → U64 → Achates.M Unit}
       cases h2
       exact this _ _ _ _ h1 rfl) (by omega)
   rw [hl] at hrun
-  have hP := fun j => Past.of_unchangedIn hU j
+  have hP := fun j => PastIn.of_unchangedIn hU j
   have hold := fun r (hr : r ∈ rs) => ha.old r.1 (.inr (.inr ⟨r, hr, rfl⟩))
   refine ⟨c', M', hput, hrun, h.held.write hU (fun j _ x hx r hr => hx r (List.mem_append_left _ hr)),
     h.fresh, h.icy.past (rs := rs) (fun j _ => hP j) (fun r hr => ⟨(hold r hr).2.1,

@@ -24,8 +24,8 @@ have h_find : ∀ (M : Achates.Mem) (a b : Achates.Agg) (n : Aeneas.Std.Slice Ae
   intro M a b n ha hb hsz hl
   by_cases hz : s_packet.length = 0
   · rw [Equiv.MetaPort.find_empty hz]
-    exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).weaken fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
-  · exact (@B5@ _ _ _ (ha hz) _ _ hb).weaken fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
+    exact (h_find0 M a b hsz hb.1 (hz ▸ hl)).weakened fun _ _ _ h => ⟨h.1, h.2.1, fun _ => h.2.2⟩
+  · exact (@B5@ _ _ _ (ha hz) _ _ hb).weakened fun _ _ _ h => ⟨h.1, h.2, fun h => absurd h hz⟩
 clear h_find0
 obtain ⟨hsz, hhl, hhr⟩ := id h_headers
 obtain ⟨hszp, hpl, hpr⟩ := id h_packet
@@ -38,7 +38,7 @@ refine Equiv.Sim.step (hS.load_len_agg rfl hhl) ?_
 beta_reduce
 have hh64 : s_headers.length < 2 ^ 64 := h_headers_small.trans (by decide)
 have hp64 : s_packet.length < 2 ^ 64 := (show s_packet.length < 2 ^ 64 by unfold Equiv.allocBound at h_packet_small; omega)
-sim_join (decide (s_headers.length = 0 ∧ s_packet.length = 0))
+sim_join_ways (decide (s_headers.length = 0 ∧ s_packet.length = 0))
 · intro J hJ
   beta_reduce
   refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)

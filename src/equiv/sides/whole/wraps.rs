@@ -4,7 +4,7 @@
 //! functions of the fuel for all that the inner stream may be
 //! ([`given::WRAPS`]), so that an induction over the depth closes it.
 
-use super::{given, Whole};
+use super::{Whole, given};
 
 /// `slice://start-end@url`: the range, the stream of the rest of the URL, and
 /// where the slice starts.

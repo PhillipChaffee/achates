@@ -224,7 +224,7 @@ theorem At.closes {r : Nat} (h : At wd.names K m b v (numsOf v) (.obj r 0) pp)
     · obtain ⟨a, g1, g2⟩ := haes w k3
       exact ⟨a, k2 ▸ g1, g2⟩
   · obtain rfl := member_inj hx hp
-    exact fun c j hc => (hC.priv c j hc).own
+    exact fun c j hc => (hC.priv c j hc).held.own .root
 
 /-- What `free_stream` may read of the streams with the roots `rs`. -/
 def UsOf (m : Mem) (rs : List Nat) (i : Nat) : Prop := (∃ r ∈ rs, InTree m r i) ∨ ¬ Tal m i
@@ -306,7 +306,7 @@ theorem Leaf.closable {r : Nat} {P : List Nat} (hA : At wd.names K m b v (numsOf
     · rw [h]
       refine ⟨nofun, nofun, nofun, fun i hi => ?_⟩
       first
-        | (obtain rfl := List.mem_singleton.mp hi; exact (hC.priv i 0 rfl).own)
+        | (obtain rfl := List.mem_singleton.mp hi; exact (hC.priv i 0 rfl).held.own .root)
         | cases hi
   have hfits := hC.fits
   refine Closable.wrap (ks := []) (Ns := fun _ => [])
@@ -364,7 +364,7 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
       · obtain rfl : k = 0 := by simpa using hk
         exact hki
       · rcases List.mem_cons.mp hi with rfl | hi
-        · exact .inl (hC.priv i 0 rfl).own
+        · exact .inl ((hC.priv i 0 rfl).held.own .root)
         · exact .inr ⟨0, by simp, hi⟩
     · have hcl : v.close = .AesCtrClose := by
         rw [h1] at hfits
@@ -385,7 +385,7 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
       · obtain rfl : k = 0 := by simpa using hk
         exact hki
       · rcases List.mem_cons.mp hi with rfl | hi
-        · exact .inl (hC.priv i 0 rfl).own
+        · exact .inl ((hC.priv i 0 rfl).held.own .root)
         · exact .inr ⟨0, by simp, hi⟩
     · have hcl : v.close = .ConcatClose := by
         rw [h1] at hfits
@@ -407,7 +407,7 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
         · rw [List.map_snd_zip (by omega)]
         · intro x o hx
           cases hx
-          exact h8.2.own ((hC.priv c 0 rfl).under h5)
+          exact h8.2.own (((hC.priv c 0 rfl).kid (by rw [hcl]; exact nofun)).under h5)
         · rw [hlen] at hk
           rw [List.getElem_zip]
           exact (h15 k hk (by omega) (by omega)).1
@@ -422,7 +422,7 @@ theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List 
         simp only [List.getElem?_eq_getElem hk', Option.getD_some] at hi
         exact List.mem_cons_of_mem _ (hmem k hk' i hi)
       · rcases List.mem_cons.mp hi with rfl | hi
-        · exact .inl (hC.priv i 0 rfl).own
+        · exact .inl ((hC.priv i 0 rfl).held.own .root)
         · obtain ⟨l, hl, hi⟩ := List.mem_flatten.mp hi
           obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hl
           exact .inr ⟨k, by rw [hlen]; omega, by simpa only [List.getElem?_eq_getElem hk, Option.getD_some] using hi⟩

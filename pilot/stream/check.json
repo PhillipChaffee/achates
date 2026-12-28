@@ -140,6 +140,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -150,15 +151,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -166,7 +176,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -196,6 +205,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": null
@@ -272,6 +283,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -282,15 +294,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -298,7 +319,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -328,6 +348,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -617,24 +639,23 @@
       "status": "checked-and-sensitive",
       "reasons": [],
       "inputs": 2000,
-      "compared": 1774,
+      "compared": 1829,
       "aborts": 0,
-      "undefined": 176,
-      "unsupported": 50,
+      "undefined": 154,
+      "unsupported": 17,
       "disagreements": 0,
       "layout_dependent": 0,
       "stops": [
-        "176 inputs: ub arithmetic on a null pointer",
-        "31 inputs: unsupported the check has no model of mp_tags_set_bstr",
-        "19 inputs: unsupported the check has no model of mp_get_config_group"
+        "154 inputs: ub arithmetic on a null pointer",
+        "17 inputs: unsupported the check has no model of mp_get_config_group"
       ],
       "first": null,
       "models": [
         "mp_msg",
         "strcasecmp",
+        "strncasecmp",
         "av_log2 (not supplied: unsupported when reached)",
-        "mp_get_config_group (not supplied: unsupported when reached)",
-        "mp_tags_set_bstr (not supplied: unsupported when reached)"
+        "mp_get_config_group (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 21,
@@ -727,23 +748,23 @@
       "status": "checked-not-shown-sensitive",
       "reasons": [],
       "inputs": 2000,
-      "compared": 1895,
+      "compared": 1969,
       "aborts": 0,
-      "undefined": 0,
-      "unsupported": 105,
+      "undefined": 1,
+      "unsupported": 30,
       "disagreements": 0,
       "layout_dependent": 0,
       "stops": [
-        "69 inputs: unsupported the check has no model of mp_tags_set_bstr",
-        "36 inputs: unsupported the check has no model of mp_get_config_group"
+        "30 inputs: unsupported the check has no model of mp_get_config_group",
+        "1 inputs: ub arithmetic on a null pointer"
       ],
       "first": null,
       "models": [
         "mp_msg",
         "strcasecmp",
+        "strncasecmp",
         "av_log2 (not supplied: unsupported when reached)",
-        "mp_get_config_group (not supplied: unsupported when reached)",
-        "mp_tags_set_bstr (not supplied: unsupported when reached)"
+        "mp_get_config_group (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 20,
@@ -1554,6 +1575,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -1564,15 +1586,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -1580,7 +1611,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -1610,6 +1640,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -1797,6 +1829,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -1807,15 +1840,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -1823,7 +1865,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -1853,6 +1894,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -1999,6 +2042,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -2009,15 +2053,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -2025,7 +2078,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2055,6 +2107,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2176,6 +2230,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2190,6 +2250,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2260,6 +2321,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2274,6 +2341,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2365,6 +2433,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2379,6 +2453,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2460,6 +2535,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2474,6 +2555,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2544,6 +2626,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2558,6 +2646,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2628,6 +2717,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2642,6 +2737,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2743,6 +2839,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2757,6 +2859,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -2836,6 +2939,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -2850,6 +2959,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3001,6 +3111,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3015,6 +3131,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3198,6 +3315,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3212,6 +3335,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3323,6 +3447,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3337,6 +3467,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3418,6 +3549,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3432,6 +3569,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3478,14 +3616,17 @@
       "models": [
         "mp_msg",
         "strcasecmp",
+        "strncasecmp",
         "Stream.Stream_lavf_c.control (its emitted definition)",
         "av_free (not supplied: unsupported when reached)",
         "av_log2 (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
         "av_opt_set (not supplied: unsupported when reached)",
         "avio_seek_time (not supplied: unsupported when reached)",
+        "const_char*(*)(void*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,int,void*) (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
-        "mp_tags_set_bstr (not supplied: unsupported when reached)"
+        "void*(*)(void*,void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 0,
@@ -3526,7 +3667,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 1,
@@ -3572,6 +3715,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3653,6 +3798,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3667,6 +3818,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3737,6 +3889,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3751,6 +3909,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -3877,6 +4036,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -3887,15 +4047,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -3903,7 +4072,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -3933,6 +4101,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -4059,6 +4229,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -4069,15 +4240,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -4085,7 +4265,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -4115,6 +4294,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -4214,6 +4395,7 @@
       "models": [
         "Stream.Stream_lavf_c.get_safe_protocols (its emitted definition)",
         "Stream.Stream_lavf_c.get_unsafe_protocols (its emitted definition)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)"
       ],
@@ -4245,6 +4427,7 @@
         "mp_msg",
         "Stream.Stream_lavf_c.get_safe_protocols (its emitted definition)",
         "Stream.Stream_lavf_c.get_unsafe_protocols (its emitted definition)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)"
       ],
@@ -4273,6 +4456,7 @@
       "models": [
         "Stream.Stream_lavf_c.get_safe_protocols (its emitted definition)",
         "Stream.Stream_lavf_c.get_unsafe_protocols (its emitted definition)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)"
       ],
@@ -4543,6 +4727,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -4557,6 +4747,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -4708,6 +4899,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -4722,6 +4919,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -4764,7 +4962,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 0,
@@ -4814,6 +5014,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -5015,6 +5217,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -5025,15 +5228,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -5041,7 +5253,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -5071,6 +5282,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -5246,7 +5459,9 @@
         "381 inputs: ub arithmetic on a null pointer"
       ],
       "first": null,
-      "models": [],
+      "models": [
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)"
+      ],
       "mutants": null
     },
     {
@@ -5273,7 +5488,9 @@
         "375 inputs: ub arithmetic on a null pointer"
       ],
       "first": null,
-      "models": [],
+      "models": [
+        "long(*)(void*,long) (not supplied: unsupported when reached)"
+      ],
       "mutants": null
     },
     {
@@ -5295,7 +5512,9 @@
         "376 inputs: ub arithmetic on a null pointer"
       ],
       "first": null,
-      "models": [],
+      "models": [
+        "long(*)(void*) (not supplied: unsupported when reached)"
+      ],
       "mutants": {
         "candidates": 3,
         "generated": 3,
@@ -5362,6 +5581,7 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": null
@@ -5395,6 +5615,8 @@
         "Stream.Stream_aes_ctr_c.priv_destructor (its emitted definition)",
         "av_free (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "pthread_cond_broadcast (not supplied: unsupported when reached)",
         "pthread_cond_destroy (not supplied: unsupported when reached)",
@@ -5410,6 +5632,7 @@
         "pthread_mutexattr_destroy (not supplied: unsupported when reached)",
         "pthread_mutexattr_init (not supplied: unsupported when reached)",
         "pthread_mutexattr_settype (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": null
@@ -5471,6 +5694,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -5485,6 +5714,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -5566,6 +5796,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -5580,6 +5816,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -5662,6 +5899,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -5732,7 +5971,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 33,
@@ -5945,6 +6186,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": null
@@ -6362,6 +6604,7 @@
         "pthread_mutexattr_settype (not supplied: unsupported when reached)",
         "strstr (not supplied: unsupported when reached)",
         "strtol (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": null
@@ -6537,28 +6780,30 @@
       "status": "checked-not-shown-sensitive",
       "reasons": [],
       "inputs": 2000,
-      "compared": 1819,
+      "compared": 1797,
       "aborts": 0,
-      "undefined": 148,
-      "unsupported": 33,
+      "undefined": 163,
+      "unsupported": 40,
       "disagreements": 0,
       "layout_dependent": 0,
       "stops": [
-        "48 inputs: ub arithmetic on a null pointer",
-        "21 inputs: ub dereference of a null pointer",
-        "16 inputs: unsupported the check has no model of avio_seek_time"
+        "77 inputs: ub arithmetic on a null pointer",
+        "25 inputs: unsupported the check has no model of av_opt_get",
+        "16 inputs: ub dereference of a null pointer"
       ],
       "first": null,
       "models": [
         "mp_msg",
         "strcasecmp",
+        "strncasecmp",
         "av_free (not supplied: unsupported when reached)",
         "av_log2 (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
         "av_opt_set (not supplied: unsupported when reached)",
         "avio_seek_time (not supplied: unsupported when reached)",
+        "const_char*(*)(void*) (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
-        "mp_tags_set_bstr (not supplied: unsupported when reached)"
+        "void*(*)(void*,void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 22,
@@ -6866,6 +7111,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -6876,15 +7122,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -6892,7 +7147,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -6922,6 +7176,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": null
@@ -6935,27 +7191,27 @@
       "status": "checked-not-shown-sensitive",
       "reasons": [],
       "inputs": 2000,
-      "compared": 69,
+      "compared": 65,
       "aborts": 0,
-      "undefined": 362,
-      "unsupported": 1569,
+      "undefined": 355,
+      "unsupported": 1580,
       "disagreements": 0,
       "layout_dependent": 0,
       "stops": [
-        "1569 inputs: unsupported the check has no model of av_opt_get",
-        "314 inputs: ub dereference of a null pointer",
-        "48 inputs: ub arithmetic on a null pointer"
+        "1580 inputs: unsupported the check has no model of av_opt_get",
+        "310 inputs: ub dereference of a null pointer",
+        "45 inputs: ub arithmetic on a null pointer"
       ],
       "first": null,
       "models": [
         "mp_msg",
         "strcasecmp",
+        "strncasecmp",
         "av_free (not supplied: unsupported when reached)",
         "av_log2 (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
         "av_opt_set (not supplied: unsupported when reached)",
-        "mp_get_config_group (not supplied: unsupported when reached)",
-        "mp_tags_set_bstr (not supplied: unsupported when reached)"
+        "mp_get_config_group (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 12,
@@ -7259,6 +7515,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -7269,15 +7526,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -7285,7 +7551,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -7315,6 +7580,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -7544,6 +7811,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -7558,6 +7831,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -7628,6 +7902,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -7642,6 +7922,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -7685,7 +7966,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 6,
@@ -7734,6 +8017,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -7926,6 +8211,7 @@
         "av_aes_crypt (not supplied: unsupported when reached)",
         "av_aes_init (not supplied: unsupported when reached)",
         "av_dict_free (not supplied: unsupported when reached)",
+        "av_dict_get (not supplied: unsupported when reached)",
         "av_dict_set (not supplied: unsupported when reached)",
         "av_free (not supplied: unsupported when reached)",
         "av_opt_get (not supplied: unsupported when reached)",
@@ -7936,15 +8222,24 @@
         "avio_seek (not supplied: unsupported when reached)",
         "avio_size (not supplied: unsupported when reached)",
         "avio_write (not supplied: unsupported when reached)",
+        "char**(*)(void) (not supplied: unsupported when reached)",
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fcntl (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
         "fstatfs (not supplied: unsupported when reached)",
         "getenv (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,const_struct_stream_open_args*) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "int(*)(void*,char*,struct_mpv_stream_cb_info*) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "m_option_parse (not supplied: unsupported when reached)",
-        "mp_avdict_print_unset (not supplied: unsupported when reached)",
         "mp_get_config_group (not supplied: unsupported when reached)",
         "mp_get_lavf_demuxers (not supplied: unsupported when reached)",
         "mp_get_lavf_protocols (not supplied: unsupported when reached)",
@@ -7952,7 +8247,6 @@
         "mp_log_new (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_msg_set_max_level (not supplied: unsupported when reached)",
-        "mp_set_avdict (not supplied: unsupported when reached)",
         "mp_streamcb_lookup (not supplied: unsupported when reached)",
         "mp_strerror_buf (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -7982,6 +8276,8 @@
         "ta_asprintf (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append (not supplied: unsupported when reached)",
         "ta_talloc_asprintf_append_buffer (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -8255,6 +8551,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -8316,6 +8614,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -8379,6 +8679,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -8450,6 +8752,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -8508,6 +8812,8 @@
         "pthread_mutex_destroy (not supplied: unsupported when reached)",
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
+        "void(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -8561,7 +8867,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 0,
@@ -8603,7 +8911,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 0,
@@ -8645,7 +8955,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 3,
@@ -8708,7 +9020,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 0,
@@ -8751,7 +9065,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 7,
@@ -8866,7 +9182,9 @@
         "Stream.Stream_lavf_c.get_size (its emitted definition)",
         "Stream.Stream_slice_c.get_size (its emitted definition)",
         "avio_size (not supplied: unsupported when reached)",
-        "fstat (not supplied: unsupported when reached)"
+        "fstat (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)"
       ],
       "mutants": {
         "candidates": 6,
@@ -8937,6 +9255,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -8951,6 +9275,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9103,6 +9428,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9117,6 +9448,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9199,6 +9531,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9213,6 +9551,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9284,6 +9623,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9298,6 +9643,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9380,6 +9726,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9394,6 +9746,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9546,6 +9899,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9560,6 +9919,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9652,6 +10012,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9666,6 +10032,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9818,6 +10185,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9832,6 +10205,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -9934,6 +10308,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -9948,6 +10328,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -10040,6 +10421,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -10054,6 +10441,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -10136,6 +10524,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -10150,6 +10544,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -10302,6 +10697,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -10316,6 +10717,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {
@@ -10407,6 +10809,12 @@
         "clock_gettime (not supplied: unsupported when reached)",
         "close (not supplied: unsupported when reached)",
         "fstat (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,long) (not supplied: unsupported when reached)",
+        "int(*)(struct_stream*,void*,int) (not supplied: unsupported when reached)",
+        "long(*)(struct_stream*) (not supplied: unsupported when reached)",
+        "long(*)(void*) (not supplied: unsupported when reached)",
+        "long(*)(void*,char*,unsigned_long) (not supplied: unsupported when reached)",
+        "long(*)(void*,long) (not supplied: unsupported when reached)",
         "lseek (not supplied: unsupported when reached)",
         "mp_make_wakeup_pipe (not supplied: unsupported when reached)",
         "mp_time_ns (not supplied: unsupported when reached)",
@@ -10421,6 +10829,7 @@
         "pthread_mutex_lock (not supplied: unsupported when reached)",
         "pthread_mutex_unlock (not supplied: unsupported when reached)",
         "read (not supplied: unsupported when reached)",
+        "void(*)(void*) (not supplied: unsupported when reached)",
         "write (not supplied: unsupported when reached)"
       ],
       "mutants": {

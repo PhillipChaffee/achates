@@ -59,19 +59,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `stream_drop_buffers`, for the proof of `control`. -/
 theorem control.callee_stream_drop_buffers (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) : Equiv.Equal (fun r m' y => True ∧ After wd K d m s N Nowhere m' y.2) (fun fuel => @Stream.Stream.Stream_c.stream_drop_buffers _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s) m (rmpv_stream.stream.stream_drop_buffers inst h v_s) := by
   apply Equiv.StreamGen.stream_drop_buffers <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `read_icy`, for the proof of `control`. -/
 theorem control.callee_read_icy (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (s : Nat) (v_s : rmpv_stream.stream_h.Stream) (pb : rmpv_stream.avio.AvioContext) (h_s_priv : v_s.priv_ = rmpv_stream.backend.Priv.Lavf pb) (log gp c cls : Achates.Ptr) (h_s_log : Equiv.FieldIs m (.obj s 0) 152 Achates.Ptr log) (h_s_global : Equiv.FieldIs m (.obj s 0) 160 Achates.Ptr gp) (h_s_names : names gp v_s.global.id) (h_s_c : Equiv.FieldIs m (.obj s 0) 80 Achates.Ptr c) (h_c_names : names c pb.id) (h_c_class : Equiv.FieldIs m c 0 Achates.Ptr cls) (h_class : ∃ h', inst.avio_has_av_class h pb = .ok (cls != .null, h')) (h_texts : ∀ (h h' : H) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → 2 * v.val.length < Equiv.allocBound) (inst_av_free : Stream.Ext.av_free) (contract_av_free : Equiv.Host.avFreeText Stream.Ext.av_free.call) (inst_av_log2 : Stream.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) (inst_av_opt_get : Stream.Ext.av_opt_get) (contract_av_opt_get : Equiv.Host.avOptGet names Stream.Ext.av_opt_get.call inst.av_opt_get) (inst_av_opt_set : Stream.Ext.av_opt_set) (contract_av_opt_set : Equiv.Host.avOptSet names Stream.Ext.av_opt_set.call inst.av_opt_set) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) (inst_mp_get_config_group : Stream.Ext.mp_get_config_group) (contract_mp_get_config_group_get_meta_cp : Equiv.Host.configMetaCp Stream.Statics.x_demux_conf names Stream.Ext.mp_get_config_group.call inst.get_meta_cp) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_strcasecmp : Stream.Ext.strcasecmp) (contract_strcasecmp : Equiv.Contract.strcasecmp Stream.Ext.strcasecmp.call rmpv_stream.rmpv_misc.clib.strcasecmp) : Equiv.Equal (fun r m' y => Equiv.Tags.NewTags m r y.1 m' ∧ y.2.2 = v_s) (fun fuel => @Stream.Stream.Stream_lavf_c.read_icy _ _ _ _ _ ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ ⟨Misc.Misc.Bstr_c.bstr_splitchar fuel⟩ ⟨Misc.Misc.Bstr_c.bstr_validate_utf8 fuel⟩ ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ _ _ fuel (.obj s 0)) m (rmpv_stream.stream_lavf.read_icy inst h v_s) := by
   apply Equiv.StreamGen.read_icy <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_lavf_c.control` and `rmpv_stream.stream_lavf.control`. Shape: struct pointer, a command and what its argument points to, and the outside world, scalar result, struct and argument given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstr_splitchar`, `Misc.Misc.Bstr_c.bstr_validate_utf8`, `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Misc.Bstr_c.bstrcmp`, `Misc.Common.Common_c.mp_log2`, `Misc.Common.Common_c.mp_round_next_power_of_2`.

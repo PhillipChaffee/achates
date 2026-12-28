@@ -8,7 +8,7 @@ have h_url' : Equiv.IsCStr m url (Aeneas.Std.alloc.vec.Vec.deref v_stream.url) :
 have h_fail : ∀ {rs fr M lit} {s : Aeneas.Std.Slice Aeneas.Std.U8} {ps : List Achates.Ptr} {R : Achates.I32 → Achates.Mem → Aeneas.Std.I32 × H × rmpv_stream.stream_h.Stream → Prop},
     Equiv.St (Equiv.Bred (some stream) rs m 4) m.blocks.size fr M → fr.length = 4 → Equiv.IsCStr m lit s →
     ps = Equiv.localsOf m.blocks.size 4 →
-    (∀ m' h1, Equiv.Grown m m' (.obj stream 0) → Equiv.AllBare m.blocks.size m' → R 0 m' (0#i32, h1, v_stream)) →
+    (∀ m' h1, Equiv.Grown m m' (.obj stream 0) → Equiv.NoDtorFrom m.blocks.size m' → R 0 m' (0#i32, h1, v_stream)) →
     Equiv.Sim (Equiv.Left ps R) (fun _ => do
         let t10 ← (Achates.Ptr.obj stream 0).add 1 152
         let t11 ← Achates.Mem.load Achates.Ptr t10

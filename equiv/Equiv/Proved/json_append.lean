@@ -40,37 +40,37 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `json_append`. -/
 theorem json_append.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `json_append`. -/
 theorem json_append.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   apply Equiv.Gen.bstr_xappend <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend_asprintf`, for the proof of `json_append`. -/
 theorem json_append.callee_bstr_xappend_asprintf (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (fmt : Achates.Ptr) (s_fmt : Aeneas.Std.Slice Aeneas.Std.U8) (h_fmt : Equiv.IsCStr m fmt s_fmt) (args : List Achates.VArg) (s_args : Aeneas.Std.Slice rmpv_misc.cprintf.PrintfArg) (h_args : Equiv.Contract.ArgsAre ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ m args s_args.val) (h_s_fmt : Equiv.TaApartPtr s q_s fmt) (h_s_args : Equiv.ArgsApart s q_s args) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_fmt_small : s_fmt.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend_asprintf v_s s_fmt s_args) = .ok y ∧ Equiv.TaRoom y.2.val) (h_args_modelled : ∀ e, rmpv_misc.cprintf.vsnprintf s_fmt s_args = .ok (.Err e) → ∃ c, e = rmpv_misc.cprintf.PrintfError.Failed c) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) (inst_vsnprintf : Misc.Ext.vsnprintf) (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ Equiv.PrintfRes r y.1 ∧ ∃ q', Equiv.TaBstr m' s q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Misc.Misc.Bstr_c.bstr_xappend_asprintf fuel talloc_ctx s fmt args) m (rmpv_misc.bstr.bstr_xappend_asprintf v_s s_fmt s_args) := by
   apply Equiv.Gen.bstr_xappend_asprintf <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `write_json_str`, for the proof of `json_append`. -/
 theorem json_append.callee_write_json_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (str : Achates.Ptr) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsCStr m str s_str) (h_b_str : Equiv.TaApartPtr b q_b str) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_str_small : s_str.length < Equiv.allocBound) (h_b_room : ∃ y, (rmpv_misc.json.write_json_str v_b s_str) = .ok y ∧ Equiv.TaRoom y.val) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) (inst_vsnprintf : Misc.Ext.vsnprintf) (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ ∃ q', Equiv.TaBstr m' b q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_b q') (fun fuel => Misc.Misc.Json_c.write_json_str fuel b str) m (rmpv_misc.json.write_json_str v_b s_str) := by
   apply Equiv.Gen.write_json_str <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `add_indent`, for the proof of `json_append`. -/
 theorem json_append.callee_add_indent (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (indent : Achates.I32) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_b_room : ∃ y, (rmpv_misc.json.add_indent v_b (Equiv.i32 indent)) = .ok y ∧ Equiv.TaRoom y.val) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ ∃ q', Equiv.TaBstr m' b q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_b q') (fun fuel => Misc.Misc.Json_c.add_indent fuel b indent) m (rmpv_misc.json.add_indent v_b (Equiv.i32 indent)) := by
   apply Equiv.Gen.add_indent <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Json_c.json_append` and `rmpv_misc.json.json_append`. Shape: scalar and tagged tree and talloc buffer arguments, scalar result, talloc buffer given back.
 Assumed, each a hypothesis `contract_..`:

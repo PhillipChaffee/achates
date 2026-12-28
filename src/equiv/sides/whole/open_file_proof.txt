@@ -682,7 +682,7 @@ refine Equiv.Sim.step_ex (hS.put_size rfl r8) fun M9 hS => ?_
 join_head
 join_by hS.add_priv (by decide) (by decide)
 obtain ⟨blk, hb, hq⟩ := hS.world.ent (j := 1) rfl
-obtain ⟨kp, M10, e10, hU, hkk, hkn⟩ := hk M9 (.obj q 0) (.inr ⟨q, blk, rfl, hb, hq.1, hq.2.2.2.2.1⟩)
+obtain ⟨kp, M10, e10, hU, hkk, hkn, h_young⟩ := hk M9 (.obj q 0) (.inr ⟨q, blk, rfl, hb, hq.1, hq.2.2.2.2.1⟩)
 clear hb hq blk
 join_by e10
 replace hS := FileEnd.keep hS rfl hU
@@ -707,7 +707,7 @@ tree_join_c (fun (J : Nat → Unit → Achates.M Achates.I32) r => ∀ M,
     join_by hS.own_cancel
     join_by hS.add (by decide) (by decide)
     join_by hS.cancel
-    obtain ⟨M12, e12, hU⟩ := hsp _ _ _ hkn hcn
+    obtain ⟨M12, e12, hU⟩ := hsp _ _ _ h_young hkn hcn
     join_by e12
     exact hJ _ (FileEnd.keep hS rfl hU)
 exact hend

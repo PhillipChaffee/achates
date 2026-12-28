@@ -136,8 +136,8 @@ theorem Tree.mono {d : Nat} (h : Tree wd K d m p v N) (hK : ∀ i, K i → K' i)
 
 theorem GlobalArg.moved {g : global.MpvGlobal} (h : GlobalArg wd K m p g) (hK : ∀ i, K i → K' i)
     (hs : ∀ i, K i → m'.blocks[i]? = m.blocks[i]?) : GlobalArg wd K' m' p g := by
-  obtain ⟨h1, i, lg, rfl, h2, h3⟩ := h
-  exact ⟨h1, i, lg, rfl, hK i h2, fieldIs_of_block (hs i h2) h3⟩
+  obtain ⟨h1, i, lg, rfl, h2, h3, h4⟩ := h
+  exact ⟨h1, i, lg, rfl, hK i h2, fieldIs_of_block (hs i h2) h3, h4⟩
 
 /-- The arguments a function was called with, which are not in the block `b`,
 are the arguments of a stream it makes in the block `b'`. -/

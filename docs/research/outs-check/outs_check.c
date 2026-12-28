@@ -26,15 +26,14 @@
    * `mp_append_escaped_string(ctx, &dst, &src)` against the port's
      `Option<&[u8]>` and its vector: true where the port returns
      `Some(rest)`, and then `src` after is `rest`; false where it returns
-     `None`, and then `src` is as it was; on both paths `dst` is a talloc
-     buffer holding the port's vector. The theorem assumes that `dst`
-     holds a talloc allocation already, or that `src` has an escape
-     before its end or its first '"' (`h_dst_held`; held_check.py checks
-     it at mpv's callers). Where neither is so, mpv leaves `dst` a view
-     into the bytes of `src`: its "guarantee copy" compares `dst->start`
-     with `src->start` after it moved `src` on.
-     Those cases print "view"; the check does not count them against
-     the claims, which assume a buffer.
+     `None`, and then `src` is as it was. After it `dst` is a talloc
+     buffer holding the port's vector, or it is a view: `dst` held no
+     allocation, `src` has no escape before its end or its first '"',
+     and `dst` holds the port's vector but points into the bytes that
+     `src` viewed at the call (`Equiv.FirstView`). mpv leaves such a
+     view because its "guarantee copy" compares `dst->start` with
+     `src->start` after it moved `src` on. The check prints "yes" for a
+     buffer and "view" for a view that is as the theorem says.
 
    Build and run, from the achates repository, next to rmpv:
      M=../rmpv/formal/.mpv B=../rmpv/formal/.mpv-build
@@ -48,12 +47,12 @@
      mp_append_escaped_string NULL + abc: view
      mp_append_escaped_string NULL + abc"x: view
      mp_append_escaped_string NULL + x: view
-     27 cases, 3 outside the hypothesis, 0 differ
+     27 cases, 3 views, 0 differ
    Built with -DPLANT, three planted bugs in the check's own claims: the
    output of `bstr_decode_hex` written where it returns false too (as
    `(bstr){0}`), `code` kept wherever `mp_parse_escape` returns false
-   (mpv's comment), and no `h_dst_held` hypothesis: a `dst` that holds
-   none is claimed a talloc buffer after the call. Then 8 of the 27 cases
+   (mpv's comment), and no view after `mp_append_escaped_string`: `dst`
+   is claimed a talloc buffer after every call. Then 8 of the 27 cases
    differ: the 4 where `bstr_decode_hex` returns false, the surrogate
    case of `mp_parse_escape`, and the 3 "view" cases. The program exits
    with 1 where a case differs, and with 0 otherwise. */
@@ -101,7 +100,7 @@ static void count_start(void)
     n_malloc = n_free = 0;
 }
 
-static int cases, outside, differ;
+static int cases, views, differ;
 
 /* The parent of `ptr`, or NULL: talloc keeps it on the first child of a
    list of siblings only. */
@@ -134,11 +133,11 @@ static int ta_holds(bstr b, const char *want, size_t wlen, const char *lo, size_
 static void report(const char *fn, const char *label, int claims, int view)
 {
     cases++;
-    if (view)
-        outside++;
-    else if (!claims)
+    if (!claims)
         differ++;
-    printf("%s %s: %s\n", fn, label, view ? "view" : claims ? "yes" : "DIFFERS");
+    else if (view)
+        views++;
+    printf("%s %s: %s\n", fn, label, !claims ? "DIFFERS" : view ? "view" : "yes");
 }
 
 /* `bstr_decode_hex` on `hex`; the port returns `Some` of the `vlen`
@@ -216,14 +215,17 @@ static void append_escaped(const char *src, bool held, bool ok, const char *rest
     bool r = mp_append_escaped_string(ctx, &dst, &s);
     int src_ok = ok ? same(s, rest, strlen(rest))
                     : s.start == (unsigned char *)copy + 2 && s.len == strlen(src);
-    int view = dst.start >= (unsigned char *)copy
-               && dst.start <= (unsigned char *)copy + 2 + strlen(src);
-    int claims = r == ok && src_ok && ta_holds(dst, want, wlen, copy, strlen(src) + 2);
+    /* `Equiv.FirstView`: only where `dst` held nothing and no escape
+       comes before the end or the first quote. */
+    size_t plain = strcspn(src, "\"\\");
+    int view = !held && src[plain] != '\\' && same(dst, want, wlen)
+               && dst.start >= (unsigned char *)copy + 2
+               && dst.start + dst.len <= (unsigned char *)copy + 2 + strlen(src);
 #ifdef PLANT
     view = 0;
-#else
-    view = view && !held;
 #endif
+    int claims = r == ok && src_ok
+                 && (view || ta_holds(dst, want, wlen, copy, strlen(src) + 2));
     char label[80];
     snprintf(label, sizeof label, "%s%s", held ? "pre + " : "NULL + ", src);
     report("mp_append_escaped_string", label, claims, view);
@@ -262,6 +264,6 @@ int main(void)
     append_escaped("x", false, true, "", "x", 1);
     append_escaped("ab\\\"", false, true, "", "ab\"", 3);
 
-    printf("%d cases, %d outside the hypothesis, %d differ\n", cases, outside, differ);
+    printf("%d cases, %d views, %d differ\n", cases, views, differ);
     return differ != 0;
 }

@@ -31,14 +31,14 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `get_safe_protocols`, for the proof of `stream_print_proto_list`. -/
 theorem stream_print_proto_list.callee_get_safe_protocols (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (inst_mp_get_lavf_demuxers : Stream.Ext.mp_get_lavf_demuxers) (contract_mp_get_lavf_demuxers : Equiv.Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers) (inst_mp_get_lavf_protocols : Stream.Ext.mp_get_lavf_protocols) (contract_mp_get_lavf_protocols : Equiv.Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols) : Equiv.Equal (fun r m' y => Equiv.NewNames 14 m m' r y.1.val) (fun fuel => Stream.Stream.Stream_lavf_c.get_safe_protocols fuel) m (rmpv_stream.stream_lavf.get_safe_protocols inst h) := by
   static_strings [Stream.Statics.g_Stream_Stream_lavf_c_safe_protos, Stream.Statics.str_254, Stream.Statics.str_259, Stream.Statics.str_260, Stream.Statics.str_261, Stream.Statics.str_262, Stream.Statics.str_263, rmpv_stream.stream_lavf.get_safe_protocols]
   sim_known_names calls [contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols] table rmpv_stream.stream_lavf.safe_protos static Stream.Statics.g_Stream_Stream_lavf_c_safe_protos port rmpv_stream.stream_lavf.get_safe_protocols loop rmpv_stream.stream_lavf.get_safe_protocols_loop0 again rmpv_stream.stream_lavf.get_safe_protocols_loop1 add rmpv_stream.stream_lavf.append_safe rows rmpv_stream.stream_lavf.append_safe_loop0 names rmpv_stream.stream_lavf.append_safe_loop0_loop0 compare rmpv_stream.rmpv_misc.clib.strcmp
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `get_unsafe_protocols`, for the proof of `stream_print_proto_list`. -/
 theorem stream_print_proto_list.callee_get_unsafe_protocols (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (inst_mp_get_lavf_demuxers : Stream.Ext.mp_get_lavf_demuxers) (contract_mp_get_lavf_demuxers : Equiv.Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers) (inst_mp_get_lavf_protocols : Stream.Ext.mp_get_lavf_protocols) (contract_mp_get_lavf_protocols : Equiv.Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols) : Equiv.Equal (fun r m' y => Equiv.NewNames 16 m m' r y.1.val) (fun fuel => Stream.Stream.Stream_lavf_c.get_unsafe_protocols fuel) m (rmpv_stream.stream_lavf.get_unsafe_protocols inst h) := by
@@ -46,7 +46,7 @@ theorem stream_print_proto_list.callee_get_unsafe_protocols (H : Type) (inst : r
   static_strings [Stream.Statics.str_116, Stream.Statics.str_221, Stream.Statics.str_264, Stream.Statics.str_265, Stream.Statics.str_266, Stream.Statics.str_267, Stream.Statics.str_268, Stream.Statics.str_269, rmpv_stream.stream_lavf.get_unsafe_protocols]
   sim_other_names calls [h_get_safe_protocols, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols] port rmpv_stream.stream_lavf.get_unsafe_protocols loop rmpv_stream.stream_lavf.get_unsafe_protocols_loop has rmpv_stream.stream_lavf.in_list search rmpv_stream.stream_lavf.in_list_loop own rmpv_stream.stream_lavf.is_builtin compare rmpv_stream.rmpv_misc.clib.strcmp
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `stream_get_proto_list`, for the proof of `stream_print_proto_list`. -/
 theorem stream_print_proto_list.callee_stream_get_proto_list (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (safe_only : Bool) (h_parents : Equiv.ParentsIn m) (inst_mp_get_lavf_demuxers : Stream.Ext.mp_get_lavf_demuxers) (contract_mp_get_lavf_demuxers : Equiv.Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers) (inst_mp_get_lavf_protocols : Stream.Ext.mp_get_lavf_protocols) (contract_mp_get_lavf_protocols : Equiv.Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols) (inst_charvoid : Stream.Ext.«char**(*)(void)») : Equiv.Equal (fun r m' y => Equiv.NewNames 20 m m' r y.1.val) (fun fuel => @Stream.Stream.Stream_c.stream_get_proto_list ⟨Stream.Stream.Stream_lavf_c.get_safe_protocols fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_unsafe_protocols fuel⟩ _ fuel safe_only) m (rmpv_stream.stream.stream_get_proto_list inst h safe_only) := by
@@ -55,25 +55,25 @@ theorem stream_print_proto_list.callee_stream_get_proto_list (H : Type) (inst : 
   static_strings [Stream.Statics.g_Stream_Stream_c_stream_list, Stream.Statics.str_210, Stream.Statics.str_211, rmpv_stream.stream.stream_get_proto_list]
   sim_table_names calls [h_get_safe_protocols, h_get_unsafe_protocols, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols] static Stream.Statics.g_Stream_Stream_c_stream_list size 14 at 32 24 kinds (fun f g => (g = rmpv_stream.backend.GetProtocolsFn.Null ∧ f = Achates.Ptr.null) ∨ (g = rmpv_stream.backend.GetProtocolsFn.LavfGetSafeProtocols ∧ f = Achates.Ptr.fn "Stream.Stream_lavf_c.get_safe_protocols") ∨ (g = rmpv_stream.backend.GetProtocolsFn.LavfGetUnsafeProtocols ∧ f = Achates.Ptr.fn "Stream.Stream_lavf_c.get_unsafe_protocols")) infos rmpv_stream.backend.stream_list row rmpv_stream.backend.stream_info port rmpv_stream.stream.stream_get_proto_list loop rmpv_stream.stream.stream_get_proto_list_loop add rmpv_stream.stream.proto_list_append each rmpv_stream.stream.proto_list_append_loop info rmpv_stream.backend.info_protocols has rmpv_stream.backend.has_get_protocols run rmpv_stream.backend.call_get_protocols clone rmpv_stream.backend.clone_protocols copy rmpv_stream.backend.clone_protocols_loop byte rmpv_stream.rmpv_misc.clib.cstr_at origin 44 unless safe_only flag rmpv_stream.stream_h.STREAM_ORIGIN_UNSAFE bit 16 16#i32
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_212`, for the proof of `stream_print_proto_list`. -/
 theorem stream_print_proto_list.callee_str_212 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_212 (Aeneas.Std.Array.make 12#usize [80#u8, 114#u8, 111#u8, 116#u8, 111#u8, 99#u8, 111#u8, 108#u8, 115#u8, 58#u8, 10#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_213`, for the proof of `stream_print_proto_list`. -/
 theorem stream_print_proto_list.callee_str_213 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_213 (Aeneas.Std.Array.make 7#usize [32#u8, 37#u8, 115#u8, 58#u8, 47#u8, 47#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `str_214`, for the proof of `stream_print_proto_list`. -/
 theorem stream_print_proto_list.callee_str_214 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.IsCStr m Stream.Statics.str_214 (Aeneas.Std.Array.make 21#usize [10#u8, 84#u8, 111#u8, 116#u8, 97#u8, 108#u8, 58#u8, 32#u8, 37#u8, 100#u8, 32#u8, 112#u8, 114#u8, 111#u8, 116#u8, 111#u8, 99#u8, 111#u8, 108#u8, 115#u8, 10#u8]).to_slice := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_c.stream_print_proto_list` and `rmpv_stream.stream.stream_print_proto_list`. Shape: logger arguments and the outside world, no result.
 Callees given their emitted definitions: `Stream.Stream.Stream_lavf_c.get_safe_protocols`, `Stream.Stream.Stream_lavf_c.get_unsafe_protocols`.

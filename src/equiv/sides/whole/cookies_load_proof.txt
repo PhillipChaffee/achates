@@ -1,0 +1,191 @@
+static_strings_once [@T0@, @T1@, @T2@, Equiv.Cookies.kLoading, Equiv.Cookies.kUnread, Equiv.Cookies.empty]
+rw [Equiv.Cookies.load_eq]
+have h_shl : ∀ (k : Achates.I32) (M : Achates.Mem), k = 2 ∨ k = 5 ∨ k = 6 →
+    (liftM (Achates.SInt.shl (1 : Achates.I32) (Achates.SInt.toInt k)) : Achates.M Achates.I32).run M =
+      .ok (if k = 2 then 4 else if k = 5 then 32 else 64, M) := by
+  rintro _ M (rfl | rfl | rfl) <;> rfl
+obtain ⟨bf, of, hfn, h_ctx_f, h_f⟩ := h_@P3@
+obtain ⟨bg, lg, hg, h_ctx_g, h_g⟩ := h_@P1@_log
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as Equiv.Begin.pristine
+sim_steps
+have hp := hS.parents h_parents
+replace hS := hS.still rfl
+refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h @P2@ v_log 5 _ _ [Achates.VArg.ptr "const char" @P3@] _ (hS.cstr h_static_0) (Equiv.CtrPort.msg_args "const char" (hS.cstr h_f))) (by sim_fuel_mono) ?_
+rintro _ M1 h1 - hU
+replace hp := hp.unchanged hU
+replace hS := hS.call hU
+sim_by h_shl 2 _ (.inl rfl)
+sim_by h_shl 5 _ (.inr (.inl rfl))
+sim_by h_shl 6 _ (.inr (.inr rfl))
+sim_by h_shl 5 _ (.inr (.inl rfl))
+sim_head
+refine Equiv.Sim.call (h_read M1 h1 @P3@ @P0@ @P1@ Equiv.Cookies.fileFlags 1000000 s_@P3@ v_@P1@ (hS.statics h_statics) hp (hS.tallocParent h_@P0@) h_@P0@_heap ⟨bf, of, hfn, h_ctx_f, hS.cstr h_f⟩ ⟨bg, lg, hg, h_ctx_g, h_g.frame hS.old⟩ h_@P1@ (by decide)) (by fuel_shared) ?_
+rintro r M2 ⟨x, h2⟩ - ⟨hR, hmax⟩
+have hr16 := hR.1
+cases x with
+| none =>
+  rw [Equiv.Cookies.cut_none]
+  obtain ⟨-, hr0, hU⟩ := hR
+  replace hS := hS.call hU
+  obtain ⟨M3, e3, hS⟩ := hS.storeAgg (j := 0) rfl hr16
+  sim_by e3
+  sim_head
+  sim_by hS.load_ptr_agg (j := 0) rfl hr0
+  refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h2 @P2@ v_log 5 _ _ [] _ (hS.cstr h_static_1) (by simp only [Aeneas.Std.Array.to_slice, Aeneas.Std.Array.empty]; trivial)) (by sim_fuel_mono) ?_
+  rintro _ M4 h4 - hU
+  replace hS := hS.call hU
+  refine Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ?_)
+  exact Equiv.Cookies.none_read hU
+| some t =>
+  rw [Equiv.Cookies.cut_some]
+  replace hmax : t.val.length ≤ 1000000 := by
+    have := hmax t rfl
+    rw [show Achates.SInt.toInt (1000000 : Achates.I32) = 1000000 from rfl] at this
+    omega
+  obtain ⟨d, hr0, hr8, hS⟩ := hS.file_read rfl hR
+  obtain ⟨M3, e3, hS'⟩ := hS.storeAgg (j := 0) rfl hr16
+  sim_by e3
+  replace hS := hS'.open_agg (j := 0) rfl hr0 hr8
+  clear hS'
+  sim_head
+  sim_by hS.load_ptr (j := 0) rfl
+  obtain ⟨M4, e4, hS1⟩ := hS.undefine (j := 4) rfl
+  sim_by e4
+  obtain ⟨b2, o2, hb2⟩ := Equiv.region_obj h_static_2
+  obtain ⟨M5, e5, hS2⟩ := (hS1.raw_bstr (j := 4) rfl).store_ptr (j := 4) (x := @T2@) rfl (by rw [hb2]; exact Equiv.CStr.decode_encode_obj _ _)
+  sim_by e5
+  sim_by hS2.add8 (j := 4) rfl
+  obtain ⟨M6, e6, hS3⟩ := hS2.store_len (j := 4) (x := Achates.SInt.toU 64 (1 : Achates.I32)) rfl
+  sim_by e6
+  obtain ⟨v, M7, e7, hS4, hv16, hv0, hv8⟩ := hS3.loadAgg_bstr (j := 4) rfl
+  sim_by e7
+  have hvm : Equiv.IsBstr m v Equiv.Cookies.kNul := ⟨hv16, _, hv0, hv8, Equiv.Cookies.nul_region rfl h_static_2⟩
+  obtain ⟨y, hy, hyv⟩ := Equiv.xappend_ok t Equiv.Cookies.kNul (show t.val.length + 1 + 1 < 2 ^ 22 by omega)
+  have hF := hS4.filling_of rfl
+  have hyl : y.val.length = t.val.length + 1 := by rw [hyv, List.length_append]; rfl
+  have hMsz := hF.world.world.size
+  have hpar := Equiv.parentOf_lt h_@P0@
+  rw [show @rmpv_misc.bstr.bstr_xappend = @rmpv_stream.rmpv_misc.bstr.bstr_xappend by with_unfolding_all rfl] at hy
+  refine Equiv.Sim.call_ok (Equiv.Equal.kin (par := Equiv.parentOf @P0@) (k := m.blocks.size + 5) (@S1@ M7 (hF.statics h_statics) @P0@ (hF.tallocParent h_@P0@) _ _ t
+    (hF.taBstr (j := 0) rfl rfl) v Equiv.Cookies.kNul (hF.bstr hvm) (hF.taApart hvm) hF.world.fits
+    (show t.val.length < 2 * 2 ^ 20 by omega) (by decide) ⟨y, hy, show y.val.length < 2 * 2 ^ 20 by omega⟩
+    (Equiv.notStatic_local h_statics 0)) (fun f => by kin_run) (fun b hb => Nat.lt_add_right 5 (hpar b hb)) hMsz) (by sim_fuel_mono) hy ?_
+  rintro - M8 ⟨⟨hG, q1, hTB, hTF, hTQ⟩, hK⟩
+  replace hS := hS4.grow_filled rfl rfl (by loose) h_parents hG hTB hTF hTQ hK
+  rw [hyv] at hS
+  obtain ⟨d, rfl, hS⟩ := hS.cut_file rfl
+  sim_head
+  sim_by hS.load_ptr (j := 0) rfl
+  obtain ⟨M9, e9, hS⟩ := (hS.raw_val Achates.Ptr (j := 1) rfl).store_val (j := 1) (x := .obj d 0) rfl rfl (Equiv.CStr.size_encode_ptr _) (Equiv.CStr.decode_encode_obj _ _)
+  sim_by e9
+  have h_len : (Aeneas.Std.alloc.vec.Vec.deref t).val = t.val := by simp [Aeneas.Std.alloc.vec.Vec.deref]
+  have h_dl : (Aeneas.Std.alloc.vec.Vec.deref t).length = t.val.length := congrArg List.length h_len
+  have h_nil : (Aeneas.Std.alloc.vec.Vec.new Equiv.Cookies.Cookie).val = [] := by simp
+  have h_us : 1000000 < Aeneas.Std.Usize.max := by
+    scalar_tac
+  have h_z : (0#usize : Aeneas.Std.Usize).val = 0 := rfl
+  rw [← h_len] at hS
+  generalize Aeneas.Std.alloc.vec.Vec.deref t = data at hS h_len h_dl ⊢
+  have h_small : data.length < Equiv.allocBound := by
+    show _ < 2 ^ 20
+    omega
+  refine Equiv.Sim.loop_both (σ := Aeneas.Std.Usize × Aeneas.Std.alloc.vec.Vec Equiv.Cookies.Cookie)
+    (rf := fun s => @RR@.cookies.load_cookies_from_data_loop data s.1 s.2)
+    (fun b M s => Equiv.St (Equiv.Cookies.Loaded (Equiv.parentOf @P0@) m 5 d data.val b s.2.val.reverse) m.blocks.size (Equiv.Cookies.places d s.1.val) M ∧ s.1.val ≤ data.length ∧ Equiv.Cookies.Fits data.val s.1.val s.2.val)
+    (fun s => data.length - s.1.val)
+    (fun b M y => ∃ q, Equiv.St (Equiv.Cookies.Loaded (Equiv.parentOf @P0@) m 5 d data.val b y.val.reverse) m.blocks.size (Equiv.Cookies.places d q) M ∧ Equiv.Cookies.size y.val ≤ 7 * data.length)
+    (s := (0#usize, Aeneas.Std.alloc.vec.Vec.new Equiv.Cookies.Cookie)) ⟨by rw [h_nil]; exact hS.at_place, Nat.zero_le _, by rw [h_nil]; exact Nat.zero_le _⟩ ?_ ?_
+  · rintro b M ⟨q, list⟩ ⟨hS, hq, hF⟩
+    dsimp only at hS hq hF ⊢
+    sim_by hS.load_val (j := 1) rfl
+    sim_by Equiv.Cookies.Upto.char hS.world hq
+    refine Equiv.Sim.ite (fun hz => ?_) (fun hz => ?_)
+    · rw [Bool.not_eq_true', Equiv.Loop.cI8_bne0, bne_eq_false_iff_eq] at hz
+      rw [Equiv.Cookies.data_end hz]
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨list, rfl, q, hS, hF.done hq⟩)
+    · rw [Bool.not_eq_true', Bool.not_eq_false, Equiv.Loop.cI8_bne0, bne_iff_ne] at hz
+      rw [Equiv.Cookies.data_round hz]
+      obtain ⟨M1, e1, hS1⟩ := hS.undefine (j := 2) rfl
+      sim_by e1
+      refine Equiv.Sim.call (hS1.line rfl @S2@ (a := 1) (b := 2) (by decide) hq (Nat.lt_of_le_of_lt (Nat.le_of_eq h_dl) (Nat.lt_of_le_of_lt hmax h_us)) rfl rfl) (by sim_fuel_mono) ?_
+      rintro r1 M2 ⟨r0, q1, y⟩ hpl ⟨er, hst⟩
+      dsimp only at er hst
+      rcases hst with ⟨rfl, hS2⟩ | ⟨rfl, hS2⟩
+      · obtain rfl := Equiv.Cookies.i32_zero er
+        obtain ⟨h1, h2, h3⟩ := Equiv.Cookies.line_skipped hq hF hz hpl
+        rw [Equiv.Cookies.after_none]
+        exact Equiv.Sim.leaf (Equiv.Round.yield (q1, list) rfl ⟨hS2.at_place, h1, h2⟩ (by show data.length - q1.val < data.length - q.val; omega))
+      · obtain rfl := Equiv.Cookies.i32_one er
+        obtain ⟨c, list', s0, s2, s5, s6, ⟨hs0, hs2, hs5, hs6⟩, ⟨d5, d6, d2, d0⟩, hsec, hlist, hafter, h_all, h1, h2, h3⟩ := Equiv.Cookies.line_found hq hF (Nat.le_trans (Nat.le_of_eq h_dl) hmax) hpl
+        rw [hafter]
+        sim_head
+        obtain ⟨M3, e3, hS3⟩ := hS2.undefine (j := 3) rfl
+        sim_by e3
+        obtain ⟨cc, M4, e4, e5, hS4⟩ := hS3.new_cookie rfl h_@P0@ rfl
+        sim_by e4
+        sim_by e5 _
+        refine Equiv.Sim.step rfl ?_
+        obtain ⟨M5, e6, hS⟩ := (hS4.raw_val Achates.Ptr (j := 3) rfl).store_val (j := 3) (x := .obj cc 0) rfl rfl (Equiv.CStr.size_encode_ptr _) (Equiv.CStr.decode_encode_obj _ _)
+        sim_by e6
+        sim_by hS.load_val (j := 3) rfl
+        sim_by hS.load_val (j := 3) rfl
+        sim_by (hS.column (j := 2) rfl (i := 5) (by decide)).1
+        sim_by (hS.column (j := 2) rfl (i := 5) (by decide)).2
+        refine Equiv.Sim.cookie_col hS rfl @S4@ (h_all 5 (by decide)) hs5 h_small d5 0 (fun f => by unfold @CR@.Stream.Cookies_c.col_dup; dups_run) (by sim_fuel_mono) (by decide) (by decide) (of_decide_eq_true rfl) ?_
+        clear hS
+        intro M hS
+        sim_by hS.load_val (j := 3) rfl
+        sim_by hS.cookie_add (o := 8) (by decide)
+        sim_by hS.load_val (j := 3) rfl
+        sim_by (hS.column (j := 2) rfl (i := 6) (by decide)).1
+        sim_by (hS.column (j := 2) rfl (i := 6) (by decide)).2
+        refine Equiv.Sim.cookie_col hS rfl @S4@ (h_all 6 (by decide)) hs6 h_small d6 8 (fun f => by unfold @CR@.Stream.Cookies_c.col_dup; dups_run) (by sim_fuel_mono) (by decide) (by decide) (of_decide_eq_true rfl) ?_
+        clear hS
+        intro M hS
+        sim_by hS.load_val (j := 3) rfl
+        sim_by hS.cookie_add (o := 24) (by decide)
+        sim_by hS.load_val (j := 3) rfl
+        sim_by (hS.column (j := 2) rfl (i := 2) (by decide)).1
+        sim_by (hS.column (j := 2) rfl (i := 2) (by decide)).2
+        refine Equiv.Sim.cookie_col hS rfl @S4@ (h_all 2 (by decide)) hs2 h_small d2 24 (fun f => by unfold @CR@.Stream.Cookies_c.col_dup; dups_run) (by sim_fuel_mono) (by decide) (by decide) (of_decide_eq_true rfl) ?_
+        clear hS
+        intro M hS
+        sim_by hS.load_val (j := 3) rfl
+        sim_by hS.cookie_add (o := 16) (by decide)
+        sim_by hS.load_val (j := 3) rfl
+        sim_by (hS.column (j := 2) rfl (i := 0) (by decide)).1
+        sim_by (hS.column (j := 2) rfl (i := 0) (by decide)).2
+        refine Equiv.Sim.cookie_col hS rfl @S4@ (h_all 0 (by decide)) hs0 h_small d0 16 (fun f => by unfold @CR@.Stream.Cookies_c.col_dup; dups_run) (by sim_fuel_mono) (by decide) (by decide) (of_decide_eq_true rfl) ?_
+        clear hS
+        intro M hS
+        sim_by hS.load_val (j := 3) rfl
+        sim_by hS.cookie_add (o := 32) (by decide)
+        sim_by (hS.column (j := 2) rfl (i := 3) (by decide)).1
+        sim_by (hS.column (j := 2) rfl (i := 3) (by decide)).2
+        sim_by Equiv.Cookies.Upto.char hS.world.upto (h_all 3 (by decide))
+        refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+        · rw [Bool.not_eq_true', ← Bool.not_eq_true] at hc
+          sim_by (hS.column (j := 2) rfl (i := 3) (by decide)).1
+          sim_by (hS.column (j := 2) rfl (i := 3) (by decide)).2
+          sim_by Equiv.Cookies.Upto.char hS.world.upto (h_all 3 (by decide))
+          obtain ⟨M6, e7, hS⟩ := hS.cookie_flag rfl _ (Equiv.Cookies.offsets (of_decide_eq_true rfl)) rfl
+          sim_by e7
+          sim_by hS.load_val (j := 3) rfl
+          sim_by hS.cookie_add (o := 40) (by decide)
+          obtain ⟨M7, e8, hS⟩ := hS.cookie_link (x := c) rfl (by simp) (by simp) (by simp) (by simp) ((Equiv.Cookies.flag_second hc).trans hsec.symm) (Equiv.Cookies.offsets (of_decide_eq_true rfl))
+          sim_by e8
+          sim_by hS.load_val (j := 3) rfl
+          exact Equiv.Sim.leaf (Equiv.Round.yield (q1, list') rfl ⟨by rw [hlist]; exact hS.at_place, h1, h2⟩ (by show data.length - q1.val < data.length - q.val; omega))
+        · rw [Bool.not_eq_true', Bool.not_eq_false] at hc
+          obtain ⟨M6, e7, hS⟩ := hS.cookie_flag rfl (Achates.SInt.ofBool 32 true) (Equiv.Cookies.offsets (of_decide_eq_true rfl)) rfl
+          sim_by e7
+          sim_by hS.load_val (j := 3) rfl
+          sim_by hS.cookie_add (o := 40) (by decide)
+          obtain ⟨M7, e8, hS⟩ := hS.cookie_link (x := c) rfl (by simp) (by simp) (by simp) (by simp) ((Equiv.Cookies.flag_first hc).trans hsec.symm) (Equiv.Cookies.offsets (of_decide_eq_true rfl))
+          sim_by e8
+          sim_by hS.load_val (j := 3) rfl
+          exact Equiv.Sim.leaf (Equiv.Round.yield (q1, list') rfl ⟨by rw [hlist]; exact hS.at_place, h1, h2⟩ (by show data.length - q1.val < data.length - q.val; omega))
+  · rintro b M y - ⟨q, hS, hsz⟩
+    refine Equiv.Sim.leaf (hS.left_loaded rfl rfl rfl fun M' h1 h2 => ⟨h1, h2, by show Equiv.Cookies.size y.val ≤ _; omega⟩)

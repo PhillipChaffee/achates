@@ -36,13 +36,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `json_append_str`, for the proof of `json_write_pretty`. -/
 theorem json_write_pretty.callee_json_append_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaStr m dst q_dst v_dst.val) (src : Achates.Ptr) (v_src : rmpv_misc.node.MpvNode) (indent : Achates.I32) (h_dst_fits : Equiv.TaFits m q_dst (Equiv.Loop.cnt v_dst.val).length) (h_dst_short : Equiv.TaRoom (Equiv.Loop.cnt v_dst.val)) (h_dst_room : ∃ y, (rmpv_misc.json.json_append_str v_dst v_src (Equiv.i32 indent)) = .ok y ∧ Equiv.TaRoom y.2.val) (h_src : Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node Equiv.Json.Printed) (Equiv.memWithout m dst q_dst) src v_src) (h_src_small : ∀ y, (rmpv_misc.json.json_append_str v_dst v_src (Equiv.i32 indent)) = .ok y → y.2.val.length < (Equiv.Loop.cnt v_dst.val).length + Equiv.allocBound) (inst_vsnprintf : Misc.Ext.vsnprintf) (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) : Equiv.Equal (fun r m' y => Equiv.TaStrGrown m m' dst q_dst ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaStrOut m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_dst q') (fun fuel => Misc.Misc.Json_c.json_append_str fuel dst src indent) m (rmpv_misc.json.json_append_str v_dst v_src (Equiv.i32 indent)) := by
   apply Equiv.Gen.json_append_str <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Json_c.json_write_pretty` and `rmpv_misc.json.json_write_pretty`. Shape: tagged tree and talloc string arguments, scalar result, talloc buffer given back.
 Assumed, each a hypothesis `contract_..`:

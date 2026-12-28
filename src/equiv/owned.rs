@@ -44,7 +44,6 @@ pub(crate) const MODULES: [&str; 22] = [
     "TreeTable",
     "TreeWhole",
     "TreeGather",
-    "CtrPrefix",
     "TreeChange",
 ];
 
@@ -641,8 +640,10 @@ impl Form<'_> {
         let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
         let after = at("stream_h.Stream").unwrap_or_else(|| "v_s".to_owned());
         if let Some(x) = self.context() {
+            let most = self.c.params.iter().find(|(_, t)| t == "I32");
+            let most = most.map_or("", |(n, _)| n.as_str());
             return Ok(format!(
-                "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after}"
+                "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after} ∧ ShortOf (Equiv.i32 {most}) y.1"
             ));
         }
         let conv = match self.c.ret.trim() {

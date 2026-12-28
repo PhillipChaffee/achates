@@ -56,15 +56,16 @@ def referencesMade {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → P
     Equal (fun r m' y => OneUnder 73 [valC 72 y.1] tp m m' r)
       (fun _ => f tp gp conf) m (g h gl)
 
-/-- `mp_log_new (tp, parent, name)` against the world's: given the C string
-`s` at `name` (`np`), the C callee returns where the world's returns, and makes
+/-- `mp_log_new (tp, parent, name)` against the world's, for a parent that is
+not NULL (mpv asserts it, and stops where it is): given the C string `s` at
+`name` (`np`), the C callee returns where the world's returns, and makes
 one allocation under `tp`, the log. The loggers are not related, as for
 `mp_msg`. -/
 def logMade {H : Type} (f : Ptr → Ptr → Ptr → M Ptr)
     (g : H → rmpv_stream.msg.MpLog → Aeneas.Std.Slice Aeneas.Std.U8 →
       Aeneas.Std.Result (rmpv_stream.msg.MpLog × H)) : Prop :=
   ∀ (m : Mem) (h : H) (tp pl np : Ptr) (lg : rmpv_stream.msg.MpLog)
-    (s : Aeneas.Std.Slice Aeneas.Std.U8), TallocParent m tp → IsCStr m np s →
+    (s : Aeneas.Std.Slice Aeneas.Std.U8), TallocParent m tp → pl ≠ .null → IsCStr m np s →
     Equal (fun r m' _ => OneUnder 0 [] tp m m' r) (fun _ => f tp pl np) m (g h lg s)
 
 /-- The option `stream-buffer-size` is at least 4 KiB, as mpv's option table

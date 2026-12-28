@@ -1,6 +1,8 @@
 //! The contracts of the functions the port calls through its outside world
 //! (the trait `Host`), one entry for a C function ([`HOST`]).
 
+use super::config;
+
 /// A function outside the selection that the port calls through its
 /// outside world (the trait `Host`, `host.Host` in Lean): the contracts
 /// that relate the C callee to the world's methods, in
@@ -316,37 +318,20 @@ pub(crate) const HOST: &[HostCall] = &[
     },
     HostCall {
         c: "mp_get_config_group",
-        contracts: &[
-            HostContract {
-                def: CONFIG_MADE,
-                method: "get_stream_opts",
-                args: "{c_root}.Statics.g_stream_conf",
-                words: "for `stream_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and makes one \
-                        talloc allocation, under `ta_parent`, which it returns and which holds \
-                        the world's `buffer_size` (64 bits at byte 0) and \
-                        `load_unsafe_playlists` (a `bool` at byte 8)",
-            },
-            HostContract {
-                def: REFERENCES_MADE,
-                method: "get_access_references",
-                args: "{c_root}.Statics.x_demux_conf",
-                words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and makes one \
-                        talloc allocation, under `ta_parent`, which it returns and which holds \
-                        the world's `access_references` (a `bool` at byte 72)",
-            },
-            HostContract {
-                def: "Equiv.Host.configMetaCp",
-                method: "get_meta_cp",
-                args: "{c_root}.Statics.x_demux_conf",
-                words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
-                        name (`names`), keeps every block of the model's memory and returns a new \
-                        talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte \
-                        152) points to the world's bytes and a NUL, in an allocation that ends \
-                        with it",
-            },
-        ],
+        contracts: config::CONTRACTS,
+        named: true,
+    },
+    HostCall {
+        c: "mp_get_user_path",
+        contracts: &[HostContract {
+            def: "Equiv.Host.userPath",
+            method: "mp_get_user_path",
+            args: "",
+            words: "for a path that is a C string and the global the pointer and the port's \
+                    `MpvGlobal` name (`names`), keeps every block of the model's memory and \
+                    returns a new talloc allocation under `ta_parent` that holds the world's path \
+                    and a NUL",
+        }],
         named: true,
     },
     HostCall {
@@ -355,8 +340,8 @@ pub(crate) const HOST: &[HostCall] = &[
             def: LOG_MADE,
             method: "mp_log_new",
             args: "",
-            words: "returns whenever the world's `mp_log_new` returns, given the bytes of the \
-                    name, writes to no block of the model's memory and makes one talloc \
+            words: "returns whenever the world's `mp_log_new` returns, given a parent \
+                    log that is not NULL and the bytes of the name, writes to no block of the model's memory and makes one talloc \
                     allocation, under `ta_parent`: the log it returns; the C logger and the \
                     port's are not related",
         }],
@@ -443,19 +428,19 @@ pub(crate) const HOST: &[HostCall] = &[
             HostContract {
                 def: CANCEL_CHILD,
                 method: "mp_cancel_new_child",
-                args: "",
+                args: "young",
                 words: "for a parent talloc accepts, returns where the world's \
                         `mp_cancel_new_child` returns, a pointer that names the world's new \
-                        object, and writes no byte of the model's memory: the object is the \
+                        object (`young`), and writes no byte of the model's memory: the object is the \
                         world's, and its destructor with it",
             },
             HostContract {
                 def: "Equiv.Host.cancelNew",
                 method: "mp_cancel_new",
-                args: "",
+                args: "young",
                 words: "for a parent talloc accepts, returns, as the world's `mp_cancel_new` \
                         does in every state of the world, a pointer that names the world's new \
-                        object, and writes no byte of the model's memory: the object is the \
+                        object (`young`), and writes no byte of the model's memory: the object is the \
                         world's, and its destructor with it",
             },
         ],
@@ -467,16 +452,16 @@ pub(crate) const HOST: &[HostCall] = &[
             HostContract {
                 def: "Equiv.Host.cancelChildParent",
                 method: "mp_cancel_new_child",
-                args: "",
-                words: "returns for two objects of the world's, and writes no byte of the \
+                args: "young",
+                words: "returns for a new object of the world's (`young`) and a parent or NULL, and writes no byte of the \
                         model's memory; what it does to them is a part of the world's \
                         `mp_cancel_new_child`",
             },
             HostContract {
                 def: "Equiv.Host.cancelSetParent",
                 method: "mp_cancel_set_parent",
-                args: "",
-                words: "returns for two objects of the world's, as the world's \
+                args: "young",
+                words: "returns for a new object of the world's (`young`) and a parent or NULL, as the world's \
                         `mp_cancel_set_parent` does in every state of the world, and writes no \
                         byte of the model's memory",
             },
@@ -553,8 +538,8 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.cancelChildCb",
             method: "mp_cancel_new_child",
-            args: "cbs",
-            words: "returns for an object of the world's and the `cancel_fn` and cookie of a \
+            args: "young cbs",
+            words: "returns for a new object of the world's (`young`) and the `cancel_fn` and cookie of a \
                     client's registration, and writes no byte of the model's memory; what it \
                     does is a part of the world's `mp_cancel_new_child`",
         }],

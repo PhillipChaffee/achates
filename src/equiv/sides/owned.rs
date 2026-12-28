@@ -255,7 +255,8 @@ impl Sides {
             format!("{lib}.{}", shape.engine()),
         ]);
         for d in self.called(c) {
-            if matches!(shape, Shape::Looks | Shape::Changes) || self.owned_shape(&d.name).is_some() {
+            if matches!(shape, Shape::Looks | Shape::Changes) || self.owned_shape(&d.name).is_some()
+            {
                 imports.extend(self.owned_module(&d.name));
             }
         }

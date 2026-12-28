@@ -117,23 +117,28 @@ def fcntlSetfl {H : Type} (f : I32 → I32 → List VArg → M I32)
 
 The port makes it before it asks for the file's size, the C code after: the
 two calls that make it return whatever the state of the world, on both sides,
-so the order is not seen. -/
+so the order is not seen.
+
+`young p` says that `p` is an object `mp_cancel_new` just returned: never
+NULL, not triggered, with no object under it. `mp_cancel_set_parent`
+returns for such a one, whatever its parent. For NULL it crashes, and for a
+triggered object under itself it never returns. -/
 
 /-- `mp_cancel_new (ta_parent)`, for a parent talloc accepts, against the
 world's `mp_cancel_new`: both return, the C callee a pointer that names the
-world's new object, and it writes no byte of the model's memory. -/
-def cancelNew {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M Ptr)
+world's new object (`young`), and it writes no byte of the model's memory. -/
+def cancelNew {H : Type} (young : Ptr → Prop) (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M Ptr)
     (g : H → Aeneas.Std.Result (rmpv_stream.cancel.Cancel × H)) : Prop :=
   ∀ h : H, ∃ c h', g h = .ok (c, h') ∧ ∀ (m : Mem) (tp : Ptr), TallocParent m tp →
-    ∃ r m', (f tp).run m = .ok (r, m') ∧ Unchanged m m' ∧ KeptPtr r ∧ Named names r c.ptr
+    ∃ r m', (f tp).run m = .ok (r, m') ∧ Unchanged m m' ∧ KeptPtr r ∧ Named names r c.ptr ∧ young r
 
-/-- `mp_cancel_set_parent (c, parent)` against the world's, for two objects of
-the world's: both return, and the C callee writes no byte of the model's
-memory. -/
-def cancelSetParent {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → M Unit)
+/-- `mp_cancel_set_parent (c, parent)` against the world's, for a new object
+(`young`) and a parent or NULL: both return, and the C callee writes no byte
+of the model's memory. -/
+def cancelSetParent {H : Type} (young : Ptr → Prop) (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → M Unit)
     (g : H → rmpv_stream.cancel.Cancel → rmpv_stream.cancel.Cancel → Aeneas.Std.Result H) : Prop :=
   ∀ (h : H) (c p : rmpv_stream.cancel.Cancel), ∃ h', g h c p = .ok h' ∧
-    ∀ (m : Mem) (cp pp : Ptr), Named names cp c.ptr → Named names pp p.ptr →
+    ∀ (m : Mem) (cp pp : Ptr), young cp → Named names cp c.ptr → Named names pp p.ptr →
       ∃ m', (f cp pp).run m = .ok ((), m') ∧ Unchanged m m'
 
 end Host

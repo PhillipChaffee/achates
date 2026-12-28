@@ -34,7 +34,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_init`, for the proof of `node_array_add`. -/
 theorem node_array_add.callee_node_init (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (format : Achates.I32) (parent : Achates.Ptr) (v_parent : Option rmpv_misc.node.MpvNode) (h_parent : Equiv.OrNull Equiv.IsNull (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m) parent v_parent) : Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.MadeAt (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m m' dst y ∧ ∀ Z, Equiv.Gen.Own_mpv_node m' dst y Z) (fun fuel => Misc.Misc.Node_c.node_init fuel dst format parent) m (rmpv_misc.node.node_init v_dst (Equiv.i32 format) v_parent) := by
@@ -247,7 +247,7 @@ theorem node_array_add.callee_node_init (m : Achates.Mem) (h_statics : Equiv.Sta
         | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
         | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Node_c.node_array_add` and `rmpv_misc.node.node_array_add`. Shape: tagged tree and tag arguments, the address of a new element of the node's list as the result. -/
 theorem node_array_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst) (h_dst_keys : ∀ x, v_dst = .NodeArray x → x.keys.val = []) (h_dst_room : ∀ x, v_dst = .NodeArray x → x.values.val.length < Equiv.Tree.addBound) (format : Achates.I32) :

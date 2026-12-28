@@ -26,37 +26,37 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_path_join`. -/
 theorem mp_path_join.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `literal_0`, for the proof of `mp_path_join`. -/
 theorem mp_path_join.callee_literal_0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.Region m Misc.Statics.str_137 (([37#u8, 46#u8, 42#u8, 115#u8, 37#u8, 115#u8, 37#u8, 46#u8, 42#u8, 115#u8] : List Aeneas.Std.U8) ++ [⟨0⟩]) := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `literal_1`, for the proof of `mp_path_join`. -/
 theorem mp_path_join.callee_literal_1 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.Region m Misc.Statics.str_138 (([47#u8] : List Aeneas.Std.U8) ++ [⟨0⟩]) := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `literal_2`, for the proof of `mp_path_join`. -/
 theorem mp_path_join.callee_literal_2 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.Region m Misc.Statics.str_97 (([] : List Aeneas.Std.U8) ++ [⟨0⟩]) := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `static_0`, for the proof of `mp_path_join`. -/
 theorem mp_path_join.callee_static_0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.IsCStr m Misc.Statics.g_Misc_Path_utils_c_mp_path_separators rmpv_misc.path_utils.MP_PATH_SEPARATORS := by
   static_region h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_path_join_bstr`, for the proof of `mp_path_join`. -/
 theorem mp_path_join.callee_mp_path_join_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (p1 : Achates.Agg) (s_p1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_p1 : Equiv.IsBstr m p1 s_p1) (p2 : Achates.Agg) (s_p2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_p2 : Equiv.IsBstr m p2 s_p2) (h_p1_small : s_p1.length < Equiv.allocBound) (h_p2_small : s_p2.length < Equiv.allocBound) (inst_ta_asprintf : Misc.Ext.ta_asprintf) (contract_ta_asprintf : Equiv.Contract.taAsprintf Misc.Ext.ta_asprintf.call) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice) (fun fuel => Misc.Misc.Path_utils_c.mp_path_join_bstr fuel talloc_ctx p1 p2) m (rmpv_misc.path_utils.mp_path_join_bstr s_p1 s_p2) := by
@@ -76,7 +76,7 @@ theorem mp_path_join.callee_mp_path_join_bstr (m : Achates.Mem) (h_statics : Equ
   loop_intro [Misc.Misc.Bstr_h.bstrdup0, Misc.Misc.Path_utils_c.mp_path_is_absolute, Misc.Misc.Path_utils_c.mp_path_join_bstr, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, Misc.Statics.str_137, Misc.Statics.str_138, Misc.Statics.str_97, Misc.Ta.Ta_h.ta_oom_s, rmpv_misc.bstr.bstrdup0, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.mp_path_is_absolute, rmpv_misc.path_utils.mp_path_join_bstr, Equiv.miscCopy] 0
   loop_run
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_path_join` and `rmpv_misc.path_utils.mp_path_join`. Shape: C string and talloc parent arguments, C string result.
 Assumed, each a hypothesis `contract_..`:

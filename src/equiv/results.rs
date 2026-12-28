@@ -97,16 +97,20 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
             "allocated bstr",
         ),
         Res::OptBstr(arg) => (
-            Some(match arg {
-                None => format!(
-                    "Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstr m' r v.slice) r {y}"
-                ),
+            Some(arg.map_or_else(
+                || {
+                    format!(
+                        "Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstr m' r v.slice) r {y}"
+                    )
+                },
                 // Not the argument, it is in a block of its own: the caller
                 // may free or move it.
-                Some(a) => format!(
-                    "Equiv.OrNull (· = {a}) (fun r v => Equiv.IsBstr m' r v.slice ∧ {FRESH}m r) r {y}"
-                ),
-            }),
+                |a| {
+                    format!(
+                        "Equiv.OrNull (· = {a}) (fun r v => Equiv.IsBstr m' r v.slice ∧ {FRESH}m r) r {y}"
+                    )
+                },
+            )),
             "allocated bstr or none",
         ),
         Res::Struct(s) => (
@@ -189,7 +193,9 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
     let mut backs = Vec::new();
     for (j, &k) in sig.back.iter().enumerate() {
         let Some(p) = sig.params.get(k) else { continue };
-        let (region, held, kind) = given_back(sig, p, k, (&y, &back_part(sig, j)));
+        let yk = back_part(sig, j);
+        let (region, held, kind) = given_back(sig, p, k, (&y, &yk));
+        let held = truthout::or_view(&sig.params, sig.carried, p, (&yk, held));
         regions.extend(region);
         after.push(held);
         backs.push(kind);

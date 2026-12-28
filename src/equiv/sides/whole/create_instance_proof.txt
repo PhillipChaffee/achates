@@ -290,13 +290,13 @@ tree_join (fun (J : Nat → Unit → Ptr → Achates.M I32) rk => ∀ (M : Mem) 
       join_by (hS.add 152 (by decide) (by decide))
       join_by (hS.add 160 (by decide) (by decide))
       join_by (hS.get 160 31)
-      obtain ⟨-, gi, gl, rfl, -, a4⟩ := id a3
+      obtain ⟨-, gi, gl, rfl, -, a4, h_gl⟩ := id a3
       join_by (hS.field a4).load
       obtain ⟨np, h_np, h_name⟩ := id h_info.title
       obtain ⟨ii, hii⟩ := infoPtr_obj si
       join_by (by rw [hii] at h_np ⊢; exact (hS.field h_np).load)
       tree_port
-      refine Sim.call (@Equiv.Host.logMade@ M3 h3 (.obj b 0) _ np _ _ hS.parent (hS.cstr h_name)) (fun _ => FuelLe.refl _) ?_
+      refine Sim.call (@Equiv.Host.logMade@ M3 h3 (.obj b 0) _ np _ _ hS.parent h_gl (hS.cstr h_name)) (fun _ => FuelLe.refl _) ?_
       rintro lp M4 ⟨lg, h4⟩ - hL
       obtain ⟨lb, ln, rfl, -, hS4, -⟩ := hS.under hL
       replace hS := hS4.fewer (E' := [(ob, objS (some b) on [valC 0 (⟨opts.buffer_size.bv⟩ : I64), valC 8 opts.load_unsafe_playlists])]) (by simp)

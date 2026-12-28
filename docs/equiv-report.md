@@ -24,7 +24,452 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 119 of 122 proved in `misc/`, 116 of 121 in `stream/`
+## Status now: 127 of 127 proved in `misc/`, 133 of 137 in `stream/`
+
+This round, net (`equiv-net`, from c816b37, merged with main at the
+last round, 2d81c71), took 14 functions of `stream/`: the ICY tags and the
+`Content-Disposition` header of `network.c`, the two functions of
+`cookies.c` that read a file of cookies, the five of `stream_lavf.c` that
+talk to FFmpeg, and the two AES helpers of `stream_aes_ctr.c`. **All 14 are
+proved, four of them from an assumption about `stream_read_file2`, a
+function of mpv's own** (below). Three functions of `common/` that they call are emitted, paired
+with the port's and proved too: `mp_tags_set_bstr`, `mp_set_avdict` and
+`mp_avdict_print_unset`. No theorem proved before is lost, and no proof
+depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`.
+
+The outputs belong to rmpv 578f6b4. This round did not change the port.
+
+| Selection | Last round (main) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 127 of 127 | 127 of 127 | 127 of 127 |
+| `stream/` | 116 of 121 | 133 of 137 | 133 of 151 |
+
+The 148 paired functions of `stream/` are 151 with the three of `common/`.
+Of the 148 alone, 130 are proved.
+
+**Four of the theorems rest on an assumption about a function of mpv's
+own, `stream_read_file2`, that its theorem has not replaced yet.** Read
+this first. They are `load_cookies_from`, `cookies_lavf`,
+`mp_setup_av_network_options` and the `open_f` of `stream_lavf.c`: they
+read the cookies' file through that function, which opens a stream, reads
+it to its end and frees it. The assumption is their hypothesis `h_read`
+(`Equiv.Contract.readFile` and `Equiv.FileRead`, `Equiv/CookieFile.lean`).
+**It is stronger than what the opens round has proved of the function**:
+
+* `FileRead` says that every other new block is dead. The theorem of the
+  opens round says that every other new live block is the outside world's,
+  with no parent.
+* That theorem takes that the URL is shorter than 1 MiB, and `LeftOver`
+  and `AsksRoom` (the table of calls left out, below). `h_read` names none
+  of these.
+
+The opens round puts its theorem in place of `h_read` as its last step. The
+four theorems must then be proved again from the weaker statement, and take
+its hypotheses as well. Until then, they say something of mpv only where
+`h_read` holds. In plain words, `h_read` says:
+
+* It holds for every memory with the program's static objects in place, in
+  which every live block's talloc parent is a block, and for a
+  `talloc_ctx` that is NULL or a live talloc allocation, and no static
+  object. The file name is a C string that the port's bytes match.
+  `global` is what the port's handle names, and starts with a pointer
+  (`log`). Neither lies in the block of `talloc_ctx`. `max_size` is 999 or
+  more: the one call here passes 1,000,000.
+* Where the C call returns, the port's returns too. If the port gives no
+  text, the C result's `start` is NULL and the memory is as before. If it
+  gives a text, the C result is the start of a new talloc allocation and
+  the length of the text. The allocation is a child of `talloc_ctx` with no
+  destructor. It holds the text and one NUL. Every block that was there
+  is as before, and every other new block is dead.
+* The text is no longer than `max_size`.
+
+The premise on `max_size` was missing at first, and without it the
+assumption is false of mpv's C code, so the four theorems proved nothing.
+`stream_read_complete` reads a stream of unknown size into a first buffer
+of 1000 bytes whatever `max_size` is, and returns up to 999 bytes whole:
+mpv gives the 125 bytes of `/proc/version` for a `max_size` of 0. The opens
+round found this. The contract had no checker, and the report said so. It
+has one now (`read_file_check.rs`, below), and the first statement fails it.
+
+**Calls that mpv makes and the theorems leave out.** Read these first;
+they stay on the list of open work. All are in `stream/`. The first row is
+this round's, and the others are the fourth ring round's ("Status after
+the fourth ring round", below):
+
+| Theorem | Left out | Calls of mpv's |
+| --- | --- | --- |
+| `mp_parse_content_disposition` | a header with no `filename*` part, or with one whose value has no two `'` in it: that is, every header with a plain `filename=` only | its one caller, `stream_curl.c`, passes what the server sent, so an ordinary header is left out. The C code then computes `NULL + 0` (`bstr_split_tok` on the empty `ext`, or `bstr_cut` on the empty `name`). C17 says that this is undefined, and so does the C model. C2y defines it, and compilers do what C2y says |
+| `stream_peek`, `stream_read_more` | a request for more than 2^24 bytes (`h_ask`) | `stream_peek` has 3 callers. `demux_lavf.c` reads ahead of a format it cannot seek in with requests of 2^16 to 2^28 bytes: the last 4 of its 13 are left out. `demux_sbr.c` asks for the value of an option, 128 by default. The third is `stream_read_peek` |
+| `stream_read_peek` | the same | none: each of its 19 callers asks for 10 MiB at most |
+| `stream_read_complete` | a run that asks for an allocation of 64 MiB or more (`AsksRoom`) | 5 of its 8 callers allow a file that long (`encode_lavc.c`, `demux_lavf.c`, `demux_mf.c`, `demux_sbr.c` and `stream_read_file2`). They are left out for such a file only. The other 3 ask for 1,000,000 bytes at most |
+| the same | a partial read of a stream with a multiple of 2^32 bytes left, or one byte less (`LeftOver`) | 1: `player/javascript.c`'s `read_file`, on a file of that length. mpv then never returns (below) |
+| all 24 | a stream whose `requested_buffer_size` is above 2^24 (`RingAsk`, from the ring round), and so `stream_lavf.c`'s `control` too | none by default (128 KiB). The option `stream-buffer-size` allows 512 MiB |
+| all 24 | a stream of a backend that the port does not have: DVD, Blu-ray, CD, DVB, archives and curl | the build of mpv the C comes from has none of them |
+
+The rows of 2^24 bytes and of 64 MiB are limits of the C model: it refuses
+an allocation of 64 MiB or more. The first row would go if the model
+defined `NULL + 0` (`Ptr.add`, `lean/Achates`), as C2y does. That changes
+the runtime of every proof, so it was not done here.
+
+**What closed.** The heartbeats are the sum over the theorem's file, whose
+hoisted theorems have a budget of 3,000,000 each. The figures are those of
+this round's full search:
+
+| Function | Heartbeats | Seconds | Template |
+| --- | ---: | ---: | --- |
+| `mp_parse_content_disposition` | 2,474,401 | 196.7 | `net::DISPOSITION` |
+| `mp_icy_add_header` | 1,995,433 | 181.7 | `icy::ADD_HEADER` |
+| `mp_icy_process` | 78,131 | 16.8 | `icy::PROCESS` |
+| `mp_icy_get_metadata` | 88,332 | 11.0 | `meta::GET` |
+| `mp_parse_icy_metadata` | 1,483,329 | 131.9 | `meta::PARSE` |
+| `load_cookies_from` | 156,628 | 19.1 | `cookies::LOAD` |
+| `cookies_lavf` | 74,261 | 11.9 | `cookies::LAVF` |
+| `write_buffer` | 113 | 2.1 | `avio::WRITE` |
+| `control` | 406,146 | 43.2 | `lavf::CONTROL` |
+| `read_icy` | 173,060 | 23.4 | `lavf::READ_ICY` |
+| `mp_setup_av_network_options` | 328,716 | 50.8 | `lavf::NETWORK_OPTIONS` |
+| `open_f` (`stream_lavf.c`) | 178,005 | 21.3 | `lavf::OPEN_URL` |
+| `apply_keystream` | 32,322 | 5.4 | `ctr::APPLY` |
+| `parse_url` | 2,019,759 | 230.0 | `ctr::PARSE_URL` |
+| `mp_tags_set_bstr` | 44,167 | 6.1 | `tags::SET` |
+| `mp_set_avdict` | 4,118 | 2.7 | `av::SET_AVDICT` |
+| `mp_avdict_print_unset` | 33,529 | 6.4 | `av::PRINT_UNSET` |
+
+**Each of these templates takes exactly one function**, and so does
+`sims_split::split_char` (`bstr_splitchar`). They are chosen by the types
+of both sides and the whole list of the C side's operations, never by
+name, but only one function has such a list. What is shared is the
+library: a world for each kind of memory and one rule for each kind of
+step (below).
+
+**What the theorems take**, in plain words. Every one of them takes that
+the program's static objects are in place, and all that work with talloc
+take that every live block's parent is a block (`ParentsIn`, checked by
+`blocks_check.c`):
+
+| Theorem | Hypotheses of its own |
+| --- | --- |
+| `write_buffer` | the stream is the port's with all it wraps (`Tree`). Its `priv` is the `AVIOContext` the port's handle names, which is in no block of the stream's. `len` is more than 0 and at most the length of the port's buffer |
+| `control` | the stream is the port's with all it wraps (`Tree`, which holds that the ring can take the size asked for its buffer), on this backend. The context is in no block of the stream's. The two questions the port asks its world of the context (whether its class is there, and whether `read_seek` is) are answered as the C code reads them from its members. The argument is what the command asks for. A text of an option is shorter than 512 KiB |
+| `read_icy` | a text of an option is shorter than 512 KiB |
+| `mp_setup_av_network_options` | the pointer to the dictionary holds what stands for the port's entries, and is no static object. The header lines and the referrer are less than 64 MiB in all. `target_fmt` is not in the dictionary's block. Two conversions of a `double` are what C does (`Doubles`). `h_read` |
+| `open_f` | the stream is one that `stream_create_instance` has just made (`Newborn`). The URL has no NUL and is shorter than 1 MiB. NULL stands for the empty dictionary. A text of an option is shorter than 1 MiB. What the world says of a context stays while mpv logs and asks for options (`AvioAnswers`). As the function before: the 64 MiB, `Doubles`, `h_read` |
+| `mp_icy_add_header` | the line is shorter than 2^30 - 1 bytes, and the headers so far than 2 MiB. The struct is in a block of its own |
+| `mp_icy_process` | `usize` has 64 bits, as `size_t` has here. The metadata read so far has the 4,080 bytes that its one length byte allows. The callback writes nothing but its own bytes and does what the port's does (`Sink`) |
+| `mp_parse_icy_metadata`, `mp_icy_get_metadata` | the headers are shorter than 1 MiB, and the packet than 512 KiB |
+| `mp_tags_set_bstr` | the tags are the port's, each part of them in a block under the struct (`TagsAt`). There are fewer than 2^20. The key and the value are shorter than 1 MiB and in none of these blocks |
+| `mp_parse_content_disposition` | the header is shorter than 512 KiB, and the option `metadata-codepage` than 1 MiB. The caller's talloc context is not the stream's ring buffer |
+| `load_cookies_from`, `cookies_lavf` | the file name is a C string (`cookies_lavf` also takes NULL). `h_read` |
+| `mp_set_avdict` | the list has a string for each key: the C code reads past the end of a list of odd length. The dictionary's pointer is in another block than the list and its strings |
+| `mp_avdict_print_unset` | the dictionary stands for the port's entries |
+| `parse_url` | the path is shorter than 1 MiB, and `priv` is a block of its own |
+| `apply_keystream` | the cipher in `priv` is one that `av_aes_init` made of the port's key. The first `len` bytes of the buffer are the port's, apart from the 32 of `priv` that are used. Nothing is asked of the bytes after them, which `fill_buffer` may leave as they were |
+
+`mp_parse_icy_metadata` and `mp_parse_content_disposition` say of a block
+they leave that it is under the caller's context or under none, and that
+it has no destructor (`GrownOrLoose`): a converted text may stay without a
+parent, which the theorem of `header_to_utf8` does not rule out.
+
+**Why `write_buffer` does not give `AllWrite`.** The ring round's theorems
+take `AllWrite` (`StreamEquiv/`), what every backend's `write_buffer`
+does. Two of its clauses are false of `stream_lavf.c`'s, so its theorem
+says a little less, and `AllWrite` must change before it can be proved:
+
+1. It says that no byte outside the stream's blocks changes. But
+   `avio_write` and `avio_flush` change the `AVIOContext`, 208 bytes that
+   the C code reads (`error`). The theorem allows these.
+2. It takes a stream with this `write_buffer` and any `priv`. The port
+   panics where `priv` is not a libavformat context. The theorem takes
+   that it is one.
+
+**The contracts that are new**, each with a checker in
+`docs/research/contract-check/` that ran against the real library or mpv's
+own build:
+
+| Contract | Of | Checker | Planted bugs |
+| --- | --- | --- | --- |
+| `Equiv.Printf.Contract.vsnprintfText` | glibc's `vsnprintf` with `%s` and `%.*s` alone, for a port that has no model of it | `vsnprintf_text_check.c`: 400,000 cases, 0 differ | three: each differs |
+| `Equiv.Host.avioWrite`, `avioFlush` | FFmpeg's | `avio_write_check.c`: all clauses hold | a wrong member fails; a size one too large reads past the buffer |
+| `avOptGet`, `avOptSet`, `avFreeText` | `av_opt_get`, `av_opt_set`, and `av_free` of a text | `av_opt_check.c`: 240 calls, 0 differ | 180, 266 and 180 differ |
+| `avioSeekTime`, and what the context's classes answer (`ProtocolAt`) | `avio_seek_time` | `avio_seek_check.c`: 2,000 seeks and 5 protocols, 0 differ | 5, 1,995 and 1,000 differ |
+| `avioOpen2`, `AvioAnswers` | `avio_open2` | `avio_open_check.c`: 240 opens, 0 differ | 120, 120, 160 and 160 differ |
+| `avDictSet`, `avDictGet`, `avDictFree` | `av_dict_set`, `av_dict_get`, `av_dict_free` | `av_dict_check.c`: 23,750 sets, 0 differ | 92,544, 58,437, 12,575 and 23,750 differ |
+| `aesAlloc`, `aesInit`, `aesCrypt` | FFmpeg's AES | `aes_check.rs`: 3,000 keys, 60,000 calls, 0 differ | all 3,000 keys differ |
+| `taAppend` | `ta_talloc_asprintf_append` and its `_buffer` | `ta_asprintf_append_check.c`: 400,000 cases, 0 differ | 400,000, 400,000 and 299,846 differ |
+| `configNetwork`, `configAvopts`, `userPath`, `snprintfLld`, `Doubles` | `mp_get_config_group` for two more groups, `mp_get_user_path`, `snprintf` with `%lld`, and the timeout's `double` | `net_options_check.c`, in mpv's build: 596,747 checks, 0 differ | 2, 32, 98,473 and 132,935 differ |
+| `Sink` | the callback `ring_write` of `stream_curl.c`, the only one that mpv hands to `mp_icy_process` | `sink_check.c`: 200,000 calls, 0 differ | 88,318, 200,000 and 90,495 differ |
+| `configMetaCp`, changed | `mp_get_config_group`: the string `meta_cp` lies in a new block that ends when the copy does | `config_check.c`: 18 checks, 0 differ | 4 differ |
+| `readFile` | mpv's own `stream_read_file2` | `read_file_check.rs`, with the port beside it: files, pipes, `/proc` files and other URLs, `max_size` from 0 to 1,000,000, 6,720 calls, 0 differ | without the premise 290 differ, and with a block one byte shorter 3,850 |
+
+The contracts that these theorems take and that are older than this round
+have the checkers of the rounds that wrote them, in the same directory:
+`mpMsg` (`host_check.c`), `strncasecmp`, `strcasecmp`, `strtoll`,
+`memrchr`, `avLog2`, `vaKept` (`vsnprintf_va_check.c`), `taAsprintf`
+(`ta_asprintf_check.c`), and `configStream` and `configAccessReferences`
+(`config_check.c`).
+
+**The hypotheses on the state a function is called in**, and what checks
+that they hold where mpv calls it. Two checkers are new:
+
+| Hypothesis | Of | Checker | Planted bugs |
+| --- | --- | --- | --- |
+| the ICY reader's struct and its two buffers (`IcyAt`), and the 4,080 bytes | `mp_icy_add_header`, `mp_icy_process`, `mp_icy_get_metadata` | `icy_state_check.c`: 200 readers, 790,890 checks, 0 differ | 3,837 and 39,024 differ |
+| the tags' blocks (`Tags.Holds`), and that the key and the value are in none of them | `mp_tags_set_bstr` | the same: every function of `tags.c` that changes tags, and the calls from `network.c`, 27,324,551 checks, 0 differ | 581,156 differ |
+| the stream just made (`Newborn`), and NULL for the empty dictionary | `open_f` | `lavf_state_check.c`: 10 opens, 291 checks in all, 0 differ | 10 differ |
+| the `AVIOContext` is in no block of the stream's | `write_buffer`, `control` | the same | |
+| the list has a value for each key, and the dictionary's pointer lies apart | `mp_set_avdict`, `mp_setup_av_network_options` | the same, at the calls of `stream_lavf.c` and of `demux_lavf.c` | 7 differ |
+| the talloc context, the file name and `global`, and a `max_size` of 999 or more | `load_cookies_from`, `cookies_lavf` | the same | 5 differ |
+| `priv` is an allocation of its own, and the AES state has a key | `parse_url`, `apply_keystream` | the same | |
+| the stream with all it wraps (`Tree`), and a buffer apart from it | `write_buffer`, `control`, `apply_keystream` | `stream-check/stream_tree_check.c`, of the ring round | its own three |
+| `ParentsIn`; `Doubles`; `Sink`; `ProtocolAt`; `AvioAnswers` | | `blocks_check.c`; `net_options_check.c`; `sink_check.c`; `avio_seek_check.c`; `avio_open_check.c` | in their files |
+
+**What no program checks**, and why:
+
+* **The limits on lengths**: 512 KiB, 1 MiB, 2 MiB, 64 MiB, and 2^20 tags
+  or entries. They are limits of the C model, which refuses an allocation
+  of 64 MiB, and not facts about mpv. A user's option or a server's header
+  may be longer. The theorems say nothing of such a call.
+* **One state of the ICY reader is left out.** `mp_icy_reset` keeps the
+  headers' buffer. After more than 512 KiB of headers and a reset, that
+  buffer is longer than `IcyAt` allows, until as many bytes are there
+  again (`icy_state_check.c` prints such a case).
+* **What `stream_curl.c` passes.** It is the only caller of
+  `mp_parse_content_disposition` and of the `mp_icy_` functions, and is
+  not in the build that the C comes from. In its text, the talloc context
+  is its own `priv`, which is not the ring buffer, and the bytes it hands
+  on are libcurl's.
+* **The argument that `control` gets for each command** (`ControlArgAt`).
+  A `void *` does not show its type. In the text of `demux_lavf.c` the
+  two calls pass a `struct stream_avseek` and NULL, as the port's
+  `ControlArg` has them.
+* **The static objects are in place** (`StaticsReady`), as every theorem
+  with a string literal takes. Nothing in mpv can change them: the object
+  files of `stream/` and of the `common/` and `misc/` functions it uses
+  have no object in `.data` or `.bss` (`objdump -t`), apart from the
+  bookkeeping of `ta.c`'s debug mode.
+* **The relations** `names`, `dicts`, `ents`, `ciphers` and `blank`. They
+  only say which C pointer stands for which value of the port, and any
+  choice that keeps the contracts will do. `usize` has 64 bits by the
+  target's definition.
+
+**Theorems that say more now.** `mp_iconv_to_utf8`,
+`bstr_sanitize_utf8_latin1` and `header_to_utf8` say that an allocated
+result is in a new block (`FreshBstr`), and `bstr_decode_hex` that what it
+allocates is (`StartNew`). The callers of this round need that.
+
+**How.** A goal may be written out whole now (`src/equiv/sides/whole.rs`):
+its statement, its script and the shape that it is chosen by, in
+`src/equiv/sides/whole/`. The generator fills in the names, the callees,
+the literals and the contracts. The library has a world for each kind of
+memory these functions work in (each on `Equiv/Sim.lean`):
+
+| World | Memory | Used by |
+| --- | --- | --- |
+| `SimKept`, `SimCtr` | buffers of the caller's | the AES helpers |
+| `SimIcy*`, `SimHeld` | a struct with a buffer of its own | the ICY reader |
+| `Tags`, `SimTags`, `SimMade`, `OneMade` | tags, by the role of each block | the tags |
+| `SimTexts` | texts of FFmpeg's, freed again | `read_icy`, `control` |
+| `SimScratch`, `Loose` | a talloc context of the function's own | `mp_parse_content_disposition` |
+| `Cookies`, `CookieText` | a list of structs in one block each | the cookies |
+| `SimDict`, `NetHeads` | a dictionary of FFmpeg's | the network options |
+| `FarHeap`, `StreamEquiv/LavfOpen` | a stream just made, and all of the above | `open_f` |
+
+The planning of `stream/`'s goals takes 15 seconds, where it took five
+minutes: each goal is made once (`src/equiv/sides/made.rs`). With `--only`,
+the new option `--keep` keeps what the search proves, so a caller can be
+tried next.
+
+**What is left open in `stream/`**: 18 of the 151 paired
+functions. Four have a statement and no proof: `open2` of
+`stream_memory.c`, of `stream_env.c` and of `stream_slice.c`, and
+`parse_slice_range` (all four at `struct`'s last step, as before this
+round). The other 14 have no statement: `stream_create_instance`,
+`stream_create_with_args`, `stream_create`, `open_output_stream`,
+`stream_control`, `stream_read_file`, `stream_read_file2`,
+`stream_memory_open`, `stream_concat_open`, `open2` of `stream_concat.c`
+and of `stream_aes_ctr.c`, `fill_buffer` of `stream_aes_ctr.c`, `open_cb`,
+and `open_f` of `stream_file.c`. `equiv/stream/results.json` has the
+reason for each. The opens round works on these.
+
+**Checks.** Each selection was searched whole, and once more: the last
+run of each takes every outcome from the cache. `lake build Equiv
+StreamEquiv` builds both libraries, and `--no-build` finds nothing to do.
+`make check-stream` compares 181,667 inputs with compiled C, and 0 differ.
+The code gates pass. Of the hygiene gates, only the link check fails: eight
+links to github.com, which refuses this machine. No two modules of the
+library declare one name (`docs/research/toolchain/duplicate_names.lean`).
+
+## Status after the last round of `misc/`: 127 of 127 proved in `misc/`, 116 of 121 in `stream/`
+
+This round, last (`equiv-last`, from the escape2 round, 74909a7, merged
+with main at the urls, the json and the fourth ring round, ff0eeeb), took
+the functions of `misc/` that no other round had: eight that were open
+or had no statement, and two hypotheses of theorems that were proved
+already. All ten targets are done. **Each of the 127 functions of `misc/`
+that are paired with a Rust function now has a statement, and 127 of the
+127 are proved.** `stream/` is at 116 of 121 (116 of 148). No
+theorem proved before is lost, and no proof depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`.
+
+The outputs belong to rmpv 578f6b4, which is not on rmpv's main: the port
+changed twice ("The port", below).
+
+| Selection | Fourth ring round (main) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 119 of 122 | 127 of 127 | 127 of 127 |
+| `stream/` | 116 of 121 | 116 of 121 | 116 of 148 |
+
+**Calls that mpv makes and the theorems leave out.** Read these first;
+they stay on the list of open work. All are in `stream/`, from the fourth
+ring round ("Status after the fourth ring round", below):
+
+| Theorem | Left out | Calls of mpv's |
+| --- | --- | --- |
+| `stream_peek`, `stream_read_more` | a request for more than 2^24 bytes (`h_ask`) | `stream_peek` has 3 callers. `demux_lavf.c` reads ahead of a format it cannot seek in with requests of 2^16 to 2^28 bytes: the last 4 of its 13 are left out. `demux_sbr.c` asks for the value of an option, 128 by default. The third is `stream_read_peek` |
+| `stream_read_peek` | the same | none: each of its 19 callers asks for 10 MiB at most |
+| `stream_read_complete` | a run that asks for an allocation of 64 MiB or more (`AsksRoom`) | 5 of its 8 callers allow a file that long (`encode_lavc.c`, `demux_lavf.c`, `demux_mf.c`, `demux_sbr.c` and `stream_read_file2`). They are left out for such a file only. The other 3 ask for 1,000,000 bytes at most |
+| the same | a partial read of a stream with a multiple of 2^32 bytes left, or one byte less (`LeftOver`) | 1: `player/javascript.c`'s `read_file`, on a file of that length. mpv then never returns (below) |
+| all 24 | a stream whose `requested_buffer_size` is above 2^24 (`RingAsk`, from the ring round) | none by default (128 KiB). The option `stream-buffer-size` allows 512 MiB |
+| all 24 | a stream of a backend that the port does not have: DVD, Blu-ray, CD, DVB, archives and curl | the build of mpv the C comes from has none of them |
+
+The first three are limits of the C model: it refuses an allocation of
+64 MiB or more.
+
+**What closed.** The heartbeats are the sum over the theorem's file, whose
+hoisted theorems have a budget of 3,000,000 each; the figures are those of
+this round's full search (`--prove`, `--jobs 1`):
+
+| Theorem | Heartbeats | Seconds | Template | Takes |
+| --- | ---: | ---: | --- | --- |
+| `mp_rand_seed` | 13,724 | 3 | `sides/sims_seed.rs`, `Equiv/SimSeed.lean` | one function |
+| `mp_guess_lang_from_filename` | 3,255,677 | 208 | `sides/sims_lang.rs`, `Equiv/SimLang.lean`, `SimLangScan.lean` | one function |
+| `term_disp_width` | 2,802,350 | 172 | `sides/sims_width.rs`, `Equiv/SimWidth.lean`, `SimWidthItems.lean` | one function |
+| `mp_mkostemps` | 374,825 | 29 | `sides/sims_name.rs`, `Equiv/SimTempName.lean` | one function |
+| `mp_hash_to_bstr` | 42,821 | 8 | `sides/sims_hash.rs`, `Equiv/SimHash.lean` | one function |
+| `mp_save_to_file` | 476,267 | 42 | `sides/sims_save.rs`, `Equiv/SimTempFile.lean` | one function |
+| `mp_normalize_path` | 3,857,091 | 213 | `sides/sims_normal.rs`, `Equiv/SimNormal.lean`, `SimPath.lean`, `SimPathRound.lean` | one function |
+| `mp_charset_guess` | 3,057,286 | 199 | `sides/sims_guess.rs` (the urls round's) | two: `misc/`'s and `stream/`'s copy |
+| `mp_append_escaped_string`, stronger | 5,937,380 | 305 | `sides/sims_unescape.rs`, `Equiv/SimFirstView.lean` | one function |
+
+**Seven new templates take exactly one function each.** A template takes a
+function by the types of both sides and the list of its C side's
+operations, never by name, but such a list is long, and only one function
+has it.
+
+**What this round's theorems leave out.** Nothing that mpv does in ordinary use.
+In plain words:
+
+| Theorem | What it leaves out |
+| --- | --- |
+| `mp_rand_seed`, `mp_mkostemps`, `mp_save_to_file` | a system that has no random bytes to give. The C then mixes the addresses of the function and of a local into the clock's value, and no port can compute those. `mp_rand_seed` needs random bytes only for the seed 0 |
+| `mp_hash_to_bstr` | an algorithm other than `MD5` and `SHA256`, the two that the port has. mpv's four callers pass no other |
+| `mp_normalize_path` | mpv started in a directory whose path has about 2^20 bytes or more (the C model refuses an allocation of 64 MiB or more, and the bound of a string is taken far below that) |
+| `mp_append_escaped_string` | nothing new. It left out calls of ordinary use before ("The view", below) |
+
+**The view that `mp_append_escaped_string` leaves.** Its theorem took a
+hypothesis, `h_dst_held`: `dst` holds an allocation, or the string has an
+escape before its closing quote. That left out 86,592 of 193,177 checked
+calls of `expand_escaped_string` (`player/command.c`). The hypothesis is
+gone. The theorem now says what `dst` is in two cases:
+
+* a talloc buffer that holds the port's bytes (`Equiv.TaBstr`), as before;
+* or, only where `dst` held no allocation and the string has no escape
+  before its closing quote, a view of the string's own bytes that holds
+  the port's bytes (`Equiv.FirstView`). In C, the "guarantee copy"
+  compares `dst->start` with `src->start` after `src` moved on, so it
+  sees no view that has bytes. `docs/research/outs-check/held_check.py`
+  runs both of mpv's callers: 68,227 of the 86,592 calls leave a view and
+  18,365 no bytes, 0 differ, and none of `read_str`'s 75,736 calls is one
+  of them. Planted: `held`, `copy`, `parent`, `caller`: each fails.
+  `outs_check.c` checks the statement on 27 written cases.
+
+`read_str` calls the function only for a string with an escape. Its script
+takes the theorem without the second case
+(`sims::unescape::copied_to`), from a hypothesis `h_dst_copied` that the
+script proves.
+
+The second case is a bug of mpv's, not of the port: `expand_escaped_string`
+goes on to append to that view as if it were an allocation. For `a"b` this
+stops at an assertion in a build with talloc's checks
+(`docs/research/outs-check/held_check.py --view`), and is undefined in one
+without.
+
+**The hypothesis on the port alone that is gone.** `read_str`, `read_sub`
+and `json_parse` took `Equiv.Read.EscapeRoom`: the port's reader of escapes
+returns and gives fewer than 2 MiB. It is a theorem now
+(`Equiv/EscapeTotal.lean`): for each string shorter than 1 MiB, the port's
+`mp_append_escaped_string` returns, and gives at most twice as many bytes
+as the string has. The proof goes through the port's `strtoll`, `bstr_cut`,
+`bstr_splice`, and its writer of UTF-8.
+
+**The port** (rmpv `phillip/equiv-wip-last`), where it did not do what the
+C does:
+
+* b89ac5a: `mp_save_to_file` makes the calls that the C makes, one by one
+  (`fdopen`, `fwrite`, `fclose`, `close`), where it had one call of the
+  world for the four. `mp_charset_guess` logs the five lines that mpv logs.
+* 578f6b4: a stream of the port's world kept the bytes of a write that had
+  failed and tried them again at the `fclose`, which then failed where
+  glibc's does not. The checker of the contracts found it.
+
+Each has a difftest. The Aeneas side of `misc/` and of `stream/` is
+translated again.
+
+**The hypotheses that are new, and their checks:**
+
+| Theorem, hypothesis | In plain words | Checker, and its planted bugs |
+| --- | --- | --- |
+| `mp_guess_lang_from_filename`, `h_lang_start_heap`, `h_flags_heap` | the two integers that it writes are no variables at file scope: it reads its table of flag words after it wrote through them | `docs/research/callers-check/callers_check.py`, at mpv's 3 callers: none outside. Planted: `static`, `pointer`, `caller`: each fails |
+| `mp_mkostemps`, `h_errno_template`, `h_template_short` | the string is apart from `errno` and shorter than 2^31 bytes | the same, at mpv's 2 callers. Planted: `literal`: fails |
+| `mp_hash_to_bstr`, `h_algorithm_known` | the name is `MD5` or `SHA256` | the same, at mpv's 4 callers. Planted: `algorithm`: fails |
+| `mp_hash_to_bstr`, `mp_save_to_file`, `mp_normalize_path`, the parents of the blocks | each live block's parent is a block that the memory holds. talloc keeps this so | `docs/research/contract-check/blocks_check.c` |
+| `mp_normalize_path`, `Equiv.Host.PathsFit`, `CwdSmall` and the bound on a string of the environment | the paths that the system gives are shorter than 1 MiB | `docs/research/contract-check/realpath_check.rs`, up to 11,884 bytes: 576 and 60 cases, 0 differ. Planted: 67 and 288 cases differ |
+
+**The contracts that are new**, each with a checker in
+`docs/research/contract-check/`:
+
+| Contract | Of | Checker | Planted bugs |
+| --- | --- | --- | --- |
+| `Equiv.Contract.tprintfName` | `mp_tprintf_buf` with `"%06zx"` | `tprintf_name_check.rs`: 5,048,960 numbers, 0 differ | 2,437,731 differ |
+| `hashAlloc`, `hashInit`, `hashUpdate`, `hashFinal`, `hashGetSize`, `hashFreep` | FFmpeg's six `av_hash_*` functions, for MD5 and SHA-256 | `av_hash_check.rs`: 1,848 digests, 0 differ | 3 digests of each differ |
+| `Equiv.Host.Files`: `fdopen`, `fwrite`, `fclose`, `close`, `rename`, `unlink` | glibc's calls, against the port's world | `files_check.rs`: 4,106 cases, 0 differ | 1,006 cases and 1 case differ |
+| `Equiv.Host.Files.realpath` | glibc's | `realpath_check.rs` (above) | above |
+| `strdupAppendBuffer`, `strndupAppendBuffer` | mpv's appends to a talloc string | `ta_append_check.c`: 400,000 cases, 0 differ | 398,672, 400,000 and 299,885 differ |
+| `vsnprintfBlocks`, `getcwdBlocks`, `statBlocks`, `getenvBlocks`, `taAsprintfBlocks` | what a callee leaves of the program's allocations. Only a function that frees a talloc context of its own needs it | `blocks_check.c`: 80,000 calls, 0 differ; `av_hash_check.rs` for `vsnprintf` | five bugs, 9,984 to 20,000 calls differ |
+
+The contract of `mp_msg` (`Equiv.Host.mpMsg`) says what it said, for the
+argument type of either translation: `misc/` and `stream/` each have their
+own `cprintf::CArg`, with the same constructors (`Equiv.Host.LogArg`).
+
+**Memory.** Lean keeps the info trees of a file until the file ends, and
+the file of `mp_normalize_path` passed 3 GB with them. A generated file
+is now elaborated without them (`equiv_quiet`, `Equiv/Tactic.lean`), and
+that one needs 1.33 GB.
+`bstr_case_startswith` was seen at 3,001,636 kB in this round: that number
+counts the pages of mapped `.olean` files. Its own memory peaked at
+632,280 kB, the same as in the three rounds before.
+
+**What is left open in `misc/`**: nothing.
+
+**Checks.** After the merge with the fourth ring round, a full search of
+`misc/` and one of `stream/`, then a second of each. The second of `misc/`
+took every result from the cache. The second of `stream/` searched one
+theorem again, the open `stream_slice_open2`, with the same outcome.
+`lake build Equiv StreamEquiv`, and then the same with `--no-build`,
+which finds every module up to date. A script over the library's sources
+found six names that two modules declare. Four were this round's, which
+have other names now. The other two are on main: each is one lemma with
+one statement in two modules, which Lean allows. A scratch file then
+imports every module of the library but the proofs. The merge broke one proof of the ring round, `stream_file.c`'s `fill_buffer`, as
+`ArgsAre` now has the argument type as a parameter: `TreeFile.lean` names
+the type, and the proof is back at its former size. All tests pass, with
+those that compare the committed proofs with what the generator writes.
+Full-lint's gates `code` and `hygiene` pass but for the link check, which
+github.com answers with 403 here. The checkers above ran, each also with
+its planted bugs. The difftests of rmpv 578f6b4 pass.
+
+## Status after the fourth ring round: 119 of 122 proved in `misc/`, 116 of 121 in `stream/`
 
 This round, ring (`equiv-ring`, from main at the urls round, merged with
 main at the json round, c816b37, before its last searches), took the ring
@@ -42,20 +487,8 @@ and no proof depends on an axiom other than `propext`,
 | `misc/` | 110 of 114 | 119 of 122 | 119 of 122 | 119 of 127 |
 | `stream/` | 92 of 121 | 92 of 121 | 116 of 121 | 116 of 148 |
 
-**Calls that mpv makes and the theorems leave out.** Read these first;
-they stay on the list of open work:
-
-| Theorem | Left out | Calls of mpv's |
-| --- | --- | --- |
-| `stream_peek`, `stream_read_more` | a request for more than 2^24 bytes (`h_ask`) | `stream_peek` has 3 callers. `demux_lavf.c` reads ahead of a format it cannot seek in with requests of 2^16 to 2^28 bytes: the last 4 of its 13 are left out. `demux_sbr.c` asks for the value of an option, 128 by default. The third is `stream_read_peek` |
-| `stream_read_peek` | the same | none: each of its 19 callers asks for 10 MiB at most |
-| `stream_read_complete` | a run that asks for an allocation of 64 MiB or more (`AsksRoom`) | 5 of its 8 callers allow a file that long (`encode_lavc.c`, `demux_lavf.c`, `demux_mf.c`, `demux_sbr.c` and `stream_read_file2`). They are left out for such a file only. The other 3 ask for 1,000,000 bytes at most |
-| the same | a partial read of a stream with a multiple of 2^32 bytes left, or one byte less (`LeftOver`) | 1: `player/javascript.c`'s `read_file`, on a file of that length. mpv then never returns (below) |
-| all 24 | a stream whose `requested_buffer_size` is above 2^24 (`RingAsk`, from the ring round) | none by default (128 KiB). The option `stream-buffer-size` allows 512 MiB |
-| all 24 | a stream of a backend that the port does not have: DVD, Blu-ray, CD, DVB, archives and curl | the build of mpv the C comes from has none of them |
-
-The first three are limits of the C model: it refuses an allocation of
-64 MiB or more.
+**Calls that mpv makes and the theorems leave out**: the table in "Status
+now" has them.
 
 **A fault of mpv's, found on the way.** `stream_read_complete` takes the
 bytes left and one more as an `int`, the size of its first buffer. In a
@@ -347,7 +780,7 @@ script; those functions' own theorems are stated as before. It took
 | the readers, `h_src_str`, `h_src_pos`, `h_src_small` | the cursor is in the text or at its NUL, and the text is shorter than 1 MiB (the C model's limit again) | `docs/research/json-check/json_read_check.c`: every call that mpv's own `json.c` makes of the four on 200,000 random texts, 816,780 calls: 0 differ. Planted in the claims: `-DPLANT_TEXT`, 385,667 differ; `-DPLANT_STAY`, 104,172 |
 | the readers, `h_dst_src`, `h_dst_text`, `h_src_apart` | the node, the cursor and the text lie apart | the same program. Planted: `-DPLANT_APART`, 110,637 differ |
 | `read_str`, `read_sub`, `json_parse`, `Equiv.NotStatic` | none of the three is a static object or a string literal of the program | the same program. Planted: `-DPLANT_STATIC`, 816,780 differ |
-| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is a fact about the port that could be proved; no proof is written |
+| the same, `h_src_room` (`Equiv.Read.EscapeRoom`) | the port's reader of escapes gives fewer than 2 MiB for each string with an escape that is no longer than the text | `docs/research/json-check/escape_room_check.rs`: 4,177,251 strings, each gives no more bytes than it has, so the hypothesis holds of every text shorter than 1 MiB. Planted: `--cfg plant`, 1,442,428 give more. It is proved since, and the checker removed ("Status after the last round of `misc/`") |
 | `read_sub`, `json_parse`, `h_p_errno` and the four after it | `errno` is an `int` that may be written, apart from the node, the cursor and the text, and no static object of the program | `json_read_check.c`. Planted: `-DPLANT_ERRNO`, 816,780 differ |
 
 **The contracts that are new** (`Equiv/NumberErrno.lean`), of `read_sub`
@@ -10333,6 +10766,12 @@ true. The chain would then close their cycles the same way: `seek`'s
 runs through `stream_seek` and `stream_seek_unbuffered`, `fill_buffer`'s
 through `stream_read_partial` and `stream_read_unbuffered`.
 
+*(Since the net round, "Status now": `mp_tags_set_bstr` is emitted and
+proved, FFmpeg's AES, options, dictionary and `avio_flush` have contracts,
+as have `ta_talloc_asprintf_append_buffer` and `vsnprintf` for a port that
+does not model it, and the functions that stopped at these are proved. The
+table and the list below are from before.)*
+
 **What blocks the rest.** The first callee each row names, for the 19
 with neither a definition nor a contract (21 before the statics round,
 whose copy of `bstr_xappend_asprintf` gives `mp_icy_add_header` and
@@ -10505,9 +10944,14 @@ has no contract, so it gets no theorem (`stream_file.c`'s `open_f`).
 | `avioReadPartial` | `avio_read_partial (c, buf, size)` | `avio_read_partial` | `names c k.id`, and as `read` | as `read` |
 | `configStream` | `mp_get_config_group (tp, global, &stream_conf)` | `get_stream_opts` | `tp` is NULL or a live talloc allocation (`TallocParent`); `names global gl.id` | keeps every block of the model's memory; returns a new talloc allocation under `tp`, with no destructor and no child the caller sees (`NewCopy`), whose `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8) are the method's |
 | `configAccessReferences` | `mp_get_config_group (tp, global, &demux_conf)` | `get_access_references` | as `configStream` | as `configStream`, with `access_references` (a `bool` at byte 72) |
-| `configMetaCp` | `mp_get_config_group (tp, global, &demux_conf)` | `get_meta_cp` | as `configStream` | as `configStream`, with `meta_cp` (a `char *` at byte 152) pointing to the method's bytes and a NUL |
+| `configMetaCp` | `mp_get_config_group (tp, global, &demux_conf)` | `get_meta_cp` | as `configStream` | as `configStream`, with `meta_cp` (a `char *` at byte 152) pointing to the method's bytes and a NUL, in a new block that ends when the copy does (`NewTree`, since the net round) |
 | `logNew` | `mp_log_new (tp, parent, name)` | `mp_log_new` | `name` is a C string of the port's bytes | returns where the method returns; writes no byte. The loggers are not related |
 | `msgSetMaxLevel` | `mp_msg_set_max_level (log, lev)` | `mp_msg_set_max_level` | the same level | returns where the method returns; writes no byte |
+
+The contracts of the calls that change FFmpeg's context, dictionary or
+options are in modules of their own (`Equiv/Avio.lean`, `AvOpt.lean`,
+`AvioSeek.lean`, `AvioOpen.lean`, `NetHost.lean`): "Status now", the table
+of the net round.
 
 **mpv's options and loggers.** mpv's option system and its loggers are
 the world's, as the kernel is. `mp_get_config_group (ta_parent, global,
@@ -10531,9 +10975,11 @@ memory: the log is the world's, as for `mp_msg`.
 (the build the emitted C is checked against) and, on two handles (one
 with the four options set, one with the defaults), checks each member at
 the offsets the contracts name, the copy's talloc parent (`ta_parent` and
-NULL), and that a canary under the same parent is unchanged after all
-five calls: 14 checks, none differs. Two planted offsets (byte 9 for
-`load_unsafe_playlists`, 73 for `access_references`) differ on 2.
+NULL), that a canary under the same parent is unchanged after all five
+calls, and that the block of `meta_cp` ends when the copy does (net
+round): 18 checks, none differs. Two planted offsets (byte 9 for
+`load_unsafe_playlists`, 73 for `access_references`) and the free of
+another copy differ on 4.
 
 The choices behind them:
 

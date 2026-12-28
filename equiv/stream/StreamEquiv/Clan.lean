@@ -70,6 +70,12 @@ def CloseFits : backend.CloseFn → backend.Priv → Prop
   | .ConcatClose, .Concat _ => True
   | _, _ => False
 
+/-- The block `r` that `priv` points to in a stream with the struct `b`: a
+talloc allocation under it; or, for `stream_lavf.c`, the `AVIOContext`, which
+is FFmpeg's and in no talloc tree. -/
+def Stowed (m : Mem) (b : Nat) (c : backend.CloseFn) (r : Nat) : Prop :=
+  Kid m b r ∨ (c = .LavfCloseF ∧ HeldBy m (.obj b 0) r)
+
 /-- `p'` may take the place of the record `p` in a stream: it is of the same
 backend. -/
 def SameRecord (p p' : backend.Priv) : Prop :=
@@ -77,13 +83,13 @@ def SameRecord (p p' : backend.Priv) : Prop :=
 
 /-- The talloc tree of the stream `v` whose struct is the block `b`, with the
 ring `q` and the record `pp`: `b` is a root and has no destructor; the ring
-and the record hang under it; `close` is the record's; and no block of the
+and the record hang under it (`Stowed`); `close` is the record's; and no block of the
 tree has a destructor but the record of `stream_aes_ctr.c`. -/
 structure Clan (m : Mem) (b : Nat) (v : stream_h.Stream) (q pp : Ptr) : Prop where
   parents : ParentsIn m
   root : ∃ blk, m.blocks[b]? = some blk ∧ blk.live = true ∧ blk.parent = none ∧ blk.dtor = none
   ring : ∀ r j, q = .obj r j → Kid m b r
-  priv : ∀ r j, pp = .obj r j → Kid m b r
+  priv : ∀ r j, pp = .obj r j → Stowed m b v.close r
   fits : CloseFits v.close v.priv_
   heirs : ∀ i blk d, InTree m b i → m.blocks[i]? = some blk → blk.dtor = some d →
     d = aesPrivDtor ∧ pp = .obj i 0 ∧ ∃ w, v.priv_ = .AesCtr w
@@ -138,6 +144,18 @@ theorem HeldBy.same (h : HeldBy m p i) (hs : m'.blocks[i]? = m.blocks[i]?) : Hel
   obtain ⟨blk, h1, h2⟩ := h
   exact ⟨blk, hs.trans h1, h2⟩
 
+variable {c : backend.CloseFn}
+
+theorem Stowed.held (h : Stowed m b c i) : HeldBy m (.obj b 0) i := h.elim (·.held 0) (·.2)
+
+theorem Stowed.kid (h : Stowed m b c i) (hc : c ≠ .LavfCloseF) : Kid m b i := h.resolve_right fun h => hc h.1
+
+theorem Stowed.moved (h : Stowed m b c i) (hm : Moved m m' A A' W) : Stowed m' b c i :=
+  h.imp (·.moved hm) fun h => ⟨h.1, h.2.moved hm⟩
+
+theorem Stowed.same (h : Stowed m b c i) (hs : m'.blocks[i]? = m.blocks[i]?) : Stowed m' b c i :=
+  h.imp (·.same hs) fun h => ⟨h.1, h.2.same hs⟩
+
 variable {v v' : stream_h.Stream} {q q' pp : Ptr}
 
 theorem Clan.lt (h : Clan m b v q pp) : b < m.blocks.size := by
@@ -177,7 +195,7 @@ theorem Clan.ringTo (h : Clan m b v q pp) (hq : ∀ r j, q' = .obj r j → Kid m
 same kind. -/
 theorem Clan.record (h : Clan m b v q pp) (hc : v'.close = v.close) (hs : SameRecord v.priv_ v'.priv_) :
     Clan m b v' q pp :=
-  ⟨h.parents, h.root, h.ring, h.priv, hc ▸ hs.1 _ h.fits, fun i blk d h1 h2 h3 => by
+  ⟨h.parents, h.root, h.ring, hc ▸ h.priv, hc ▸ hs.1 _ h.fits, fun i blk d h1 h2 h3 => by
     obtain ⟨g1, g2, w, g3⟩ := h.heirs i blk d h1 h2 h3
     exact ⟨g1, g2, hs.2 w g3⟩⟩
 

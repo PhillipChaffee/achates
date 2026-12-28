@@ -250,7 +250,7 @@ cases o with
               sim_by hS.obj_add (j := 1) rfl (by decide) (by decide)
               obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 1) rfl
               refine Equiv.Sim.call (@Equiv.Host.cancelNewChild@ _ _ (.obj q 0) v_s.cancel info (.inr ⟨q, blk, rfl, hb, h1.1, h1.2.2.2.2.1⟩)) (by sim_fuel_mono) ?_
-              rintro r4 M24 ⟨ch, h4⟩ - ⟨hU, hkp, hch⟩
+              rintro r4 M24 ⟨ch, h4⟩ - ⟨hU, hkp, hch, h_young⟩
               replace hS := hS.heap_grew rfl (.unchanged hU)
               clear hU hb h1
               refine Equiv.Sim.step_ex (hS.obj_store rfl (j := 1) (j' := 6) rfl (c := anyC 48 8) (o := 48) (x := r4) rfl rfl rfl (CStr.size_encode_ptr r4) hkp rfl (by decide) (.inr ⟨rfl, rfl⟩)) fun M25 hS => ?_
@@ -258,7 +258,7 @@ cases o with
               sim_by hS.obj_load (j := 1) (j' := 6) (o := 48) (x := r4) rfl rfl (by decide) (by decide)
               sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
               sim_by hS.obj_load (j := 0) (j' := 21) (o := 168) (x := c.cancel) rfl rfl (by decide) (by decide)
-              obtain ⟨M26, hrun, hU⟩ := @Equiv.Host.cancelChildParent@ M25 r4 c.cancel ch v_s.cancel hch hnm
+              obtain ⟨M26, hrun, hU⟩ := @Equiv.Host.cancelChildParent@ M25 r4 c.cancel ch v_s.cancel h_young hch hnm
               refine Equiv.Sim.step hrun ?_
               replace hS := hS.heap_grew rfl (.unchanged hU)
               clear hrun hU
@@ -267,7 +267,7 @@ cases o with
               sim_by hS.obj_add (j := 1) rfl (by decide) (by decide)
               sim_by hS.obj_load (j := 1) (j' := 5) (o := 40) (x := (cbs info.id).cancel) rfl rfl (by decide) (by decide)
               sim_by hS.obj_load (j := 1) (j' := 0) (o := 0) (x := (cbs info.id).cookie) rfl rfl (by decide) (by decide)
-              obtain ⟨M27, hrun, hU⟩ := @Equiv.Host.cancelChildCb@ M26 r4 ch info.id hch
+              obtain ⟨M27, hrun, hU⟩ := @Equiv.Host.cancelChildCb@ M26 r4 ch info.id h_young hch
               refine Equiv.Sim.step hrun ?_
               replace hS := hS.heap_grew rfl (.unchanged hU)
               exact Equiv.Sim.leaf (hleaf _ (valC 48 r4) _ hS _)

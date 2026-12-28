@@ -29,7 +29,7 @@ const DECODE: Case = Case {
     passed: &[("url", Passed::CStr)],
     callees: &[HEX2DEC],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const COPIED: Case = Case {
     c_text: STREAM_C,
@@ -42,7 +42,7 @@ const COPIED: Case = Case {
         "Equiv.IsCStr m' url y",
     )],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const REST: Case = Case {
     c_text: FILE_C,
@@ -60,7 +60,7 @@ const REST: Case = Case {
         ),
     ],
     statics: &["Stream.Statics.str_60"],
-    texts: 0,
+    texts: &[],
 };
 const EITHER: Case = Case {
     c_text: FILE_C,
@@ -77,7 +77,7 @@ const EITHER: Case = Case {
         TO0,
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const SCAN: Case = Case {
     c_text: PATH_C,
@@ -90,7 +90,7 @@ const SCAN: Case = Case {
         ("mp_isalnum", "(c : Achates.I8)", "r = Equiv.ofBool y"),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const PERCENT: Case = Case {
     c_text: STREAM_C,
@@ -103,7 +103,7 @@ const PERCENT: Case = Case {
     ],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 const LISTED: Case = Case {
@@ -125,8 +125,11 @@ const LISTED: Case = Case {
             "Equiv.IsCStr m' r y.slice",
         ),
     ],
-    statics: &["Stream.Statics.str_270"],
-    texts: 0,
+    statics: &[
+        "Stream.Statics.g_Stream_Stream_lavf_c_http_like",
+        "Stream.Statics.str_270",
+    ],
+    texts: &[],
 };
 
 const KNOWN: Case = Case {
@@ -136,7 +139,7 @@ const KNOWN: Case = Case {
     passed: &[("fd", Passed::Scalar)],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 const COLUMNS: Case = Case {
@@ -146,7 +149,7 @@ const COLUMNS: Case = Case {
     passed: &[("ptr", Passed::Cursor), ("cols", Passed::Columns)],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]
@@ -228,6 +231,14 @@ fn each_template_takes_the_function_it_was_written_for() {
         let s = of(case);
         assert!(s.contains(tactic), "{s}");
     }
+}
+
+#[test]
+fn a_tactic_that_names_only_a_table_is_given_the_string_literals() {
+    assert!(of(&LISTED).contains(
+        "static_strings [Stream.Statics.g_Stream_Stream_lavf_c_http_like, \
+         Stream.Statics.str_270, rmpv_stream.stream_lavf.normalize_url]\nsim_listed "
+    ));
 }
 
 #[test]
