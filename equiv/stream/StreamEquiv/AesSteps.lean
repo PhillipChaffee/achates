@@ -405,7 +405,7 @@ theorem Tree.flags_read {s : Ptr} (hT : Tree wd K d M s v N) (hs : s = .obj i 0)
   exact ⟨hA.load_fast_skip, BitsAre.load h1, BitsAre.load h2⟩
 
 /-- The state of the open once it has the stream it wraps (`s`), its own members `c'`. -/
-structure Over (init : Achates.M Unit) (wd : World) (K1 : Nat → Prop) (m : Mem) (n b q d : Nat) (z : Nat) (ip gp : Ptr) (fr : List Slot) (sq : Slot) (s : Ptr)
+structure Layer (init : Achates.M Unit) (wd : World) (K1 : Nat → Prop) (m : Mem) (n b q d : Nat) (z : Nat) (ip gp : Ptr) (fr : List Slot) (sq : Slot) (s : Ptr)
     (iv : stream_h.Stream) (N : List Nat) (c0 : CStream) (vo : stream_h.Stream) (c' : CStream) (M : Mem) : Prop where
   st : St (Heap m n b (Rim.with (heirRim b q) M N) [(b, streamS c' (headCells ip gp)), (q, sq)]) m.blocks.size fr M
   tree : Tree wd K1 d M s iv N
@@ -417,9 +417,9 @@ structure Over (init : Achates.M Unit) (wd : World) (K1 : Nat → Prop) (m : Mem
 section
 variable {K1 : Nat → Prop} {sq : Slot} {s : Ptr} {iv vo : stream_h.Stream} {c0 : CStream}
 
-theorem Over.moved (h : Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (o : Int) (bs : Array MByte)
+theorem Layer.moved (h : Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (o : Int) (bs : Array MByte)
     (hS : St (Heap m n b (Rim.with (heirRim b q) M N) [(b, streamS c' (headCells ip gp)), (q, sq)]) m.blocks.size fr (wr M b o bs)) :
-    Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c' (wr M b o bs) := by
+    Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c' (wr M b o bs) := by
   obtain ⟨hT, hK⟩ := h.tree.wr_off h.kept h.apart o bs
   refine ⟨?_, hT, hK, h.fits.mono (fun _ hk => hk) fun i hi => ?_, by rw [wr_size]; exact h.size, h.apart⟩
   · simp only [Rim.with, farOf_wr]
@@ -427,24 +427,33 @@ theorem Over.moved (h : Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M
   · have hne : b ≠ i := fun hc => h.apart.1 (hc ▸ hi)
     simp only [wr_getElem?, hne, and_false, ite_false]
 
-theorem Over.bit (h : Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (hn : fr.length = n) {s1 v1 : Nat} (hs : s1 < 8) :
+/-! One member of the stream written: definitions of their own, so that a
+stream written six times stays small. -/
+
+def withBits (c : CStream) (s1 v1 : Nat) : CStream := { c with bits0 := UInt8.ofNat (setBitsNat c.bits0.toNat s1 1 v1) }
+
+def withSeek (c : CStream) (f : Ptr) : CStream := { c with seek := f }
+
+def putOrigin (c : CStream) (o : I32) : CStream := { c with origin := o }
+
+theorem Layer.bit (h : Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (hn : fr.length = n) {s1 v1 : Nat} (hs : s1 < 8) :
     ∃ M', (Mem.storeBits (.obj b ((144 : Nat) : Int)) s1 1 v1).run M = .ok (v1 % 2 ^ 1, M') ∧
-      Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo { c with bits0 := UInt8.ofNat (setBitsNat c.bits0.toNat s1 1 v1) } M' := by
-  obtain ⟨M', e, hS⟩ := h.st.stream_bit hn (j := 0) (j' := 18) (c' := { c with bits0 := UInt8.ofNat (setBitsNat c.bits0.toNat s1 1 v1) }) rfl 144 (y := c.bits0) rfl (s := s1) (v := v1)
+      Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo (withBits c s1 v1) M' := by
+  obtain ⟨M', e, hS⟩ := h.st.stream_bit hn (j := 0) (j' := 18) (c' := withBits c s1 v1) rfl 144 (y := c.bits0) rfl (s := s1) (v := v1)
     hs rfl rfl (by decide)
   obtain ⟨bs, rfl⟩ := storeBits_wr h.st (j := 0) rfl (j' := 18) (y := c.bits0) rfl hs e
   exact ⟨_, e, h.moved _ _ hS⟩
 
-theorem Over.seek (h : Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (hn : fr.length = n) {f : Ptr} (hf : CVal.decode (CVal.encode f) = .ok f) :
+theorem Layer.seek (h : Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (hn : fr.length = n) {f : Ptr} (hf : CVal.decode (CVal.encode f) = .ok f) :
     ∃ M', (Mem.store (.obj b ((24 : Nat) : Int)) f).run M = .ok ((), M') ∧
-      Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo { c with seek := f } M' := by
-  obtain ⟨M', e, hS⟩ := h.st.stream_ptr hn (j := 0) (j' := 2) (c' := { c with seek := f }) rfl 24 hf rfl rfl rfl (by decide)
+      Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo (withSeek c f) M' := by
+  obtain ⟨M', e, hS⟩ := h.st.stream_ptr hn (j := 0) (j' := 2) (c' := withSeek c f) rfl 24 hf rfl rfl rfl (by decide)
   obtain ⟨bs, rfl⟩ := store_wr rfl e
   exact ⟨_, e, h.moved _ _ hS⟩
 
-theorem Over.origin (h : Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (hn : fr.length = n) (x : Aeneas.Std.I32) :
+theorem Layer.origin (h : Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo c M) (hn : fr.length = n) (x : Aeneas.Std.I32) :
     ∃ M', (Mem.store (.obj b ((72 : Nat) : Int)) (imI32 x)).run M = .ok ((), M') ∧
-      Over init wd K1 m n b q d z ip gp fr sq s iv N c0 vo { c with origin := imI32 x } M' := by
+      Layer init wd K1 m n b q d z ip gp fr sq s iv N c0 vo (putOrigin c (imI32 x)) M' := by
   obtain ⟨M', e, hS⟩ := h.st.obj_store (α := I32) hn (j := 0) rfl (j' := 9) rfl (o := 72) (x := imI32 x) rfl rfl rfl (Equiv.decode_encode_i32 _) rfl (by decide) (by decide)
   obtain ⟨bs, rfl⟩ := store_wr rfl e
   exact ⟨_, e, h.moved _ _ hS⟩
