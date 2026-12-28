@@ -1,5 +1,6 @@
 import Equiv.CookiePort
 import Equiv.Dups
+import Equiv.Env
 import Equiv.Freed
 import Equiv.SimFill
 import Equiv.SimMade
@@ -17,7 +18,8 @@ with `ctx`.
   it in blocks from `lo` on and before `hi`;
 * `TwoDeep m m' ctx`: a call from `m` to `m'` changed no block it was given,
   and each allocation it left is a talloc child of `ctx`, or a child of
-  such a one, with no destructor;
+  such a one, with no destructor; the world may have made memory of its own
+  (`WorldOwn`), as the file is read by a stream;
 * `Loaded`: the world of `load_cookies_from` between two lines; `Making`:
   the same with a struct it has not put into the list yet, the block `c`.
 -/
@@ -25,20 +27,30 @@ with `ctx`.
 namespace Equiv
 open Achates
 
-/-- The blocks of `M` from `lo` on and before `hi` that are live are talloc
-allocations with no destructor, each with the parent `par`, or with a parent
-among them that has the parent `par`. -/
+/-- Memory of the world's, under no allocation. -/
+def WorldOwn (blk : Block) : Prop := WorldBlock blk ∧ blk.parent = none
+
+/-- The blocks of `M` from `lo` on and before `hi` that are live are the
+world's own (`WorldOwn`), or talloc allocations with no destructor, each with
+the parent `par`, or with a parent among them that has the parent `par`. -/
 def Below (par : Option Nat) (lo hi : Nat) (M : Mem) : Prop :=
   ∀ (i : Nat) (blk : Block), lo ≤ i → i < hi → M.blocks[i]? = some blk → blk.live = true →
-    blk.kind = .talloc ∧ blk.dtor = none ∧ (blk.parent = par ∨ ∃ j b, blk.parent = some j ∧
+    WorldOwn blk ∨ blk.kind = .talloc ∧ blk.dtor = none ∧ (blk.parent = par ∨ ∃ j b, blk.parent = some j ∧
       lo ≤ j ∧ j < hi ∧ M.blocks[j]? = some b ∧ b.live = true ∧ b.kind = .talloc ∧ b.parent = par)
 
 /-- What a function leaves that allocated a tree of two levels under `ctx`:
 no block of its caller's changed, and each allocation it left is under
-`ctx`, or under one that is, and has no destructor. -/
+`ctx`, or under one that is, and has no destructor; or is the world's own. -/
 def TwoDeep (m m' : Mem) (ctx : Ptr) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧ (∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) ∧
     Below (parentOf ctx) m.blocks.size m'.blocks.size m'
+
+/-- As `Grown`, where the world may have made memory of its own, and no
+allocation left has a destructor. -/
+def GrownOr (m m' : Mem) (ctx : Ptr) : Prop :=
+  m.blocks.size ≤ m'.blocks.size ∧ (∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) ∧
+    ∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
+      WorldOwn blk ∨ blk.kind = .talloc ∧ blk.parent = parentOf ctx ∧ blk.dtor = none
 
 namespace Cookies
 
@@ -101,7 +113,7 @@ theorem _root_.Equiv.Below.keep {par : Option Nat} (h : Below par lo hi M)
     Below par lo hi' M' := by
   intro i blk h1 h2 hb hl
   by_cases hi2 : i < hi
-  · obtain ⟨g1, g2, g3⟩ := h i blk h1 hi2 ((hs i h1 hi2).symm.trans hb) hl
+  · refine (h i blk h1 hi2 ((hs i h1 hi2).symm.trans hb) hl).imp id fun ⟨g1, g2, g3⟩ => ?_
     refine ⟨g1, g2, g3.imp id ?_⟩
     rintro ⟨j, x, e1, e2, e3, e4, e5⟩
     exact ⟨j, x, e1, e2, by omega, (hs j e2 e3).trans e4, e5⟩
@@ -440,14 +452,14 @@ theorem _root_.Equiv.St.cookie_link {x : Cookie} {s : I32}
       hW.upto.list.keep (Nat.le_refl _) (by omega) fun _ _ _ => rfl⟩
   · obtain ⟨cb, hcb, g1, g2, -, -, g5, g6, -⟩ := hW.own
     rcases Nat.lt_trichotomy i c with h | rfl | h
-    · obtain ⟨e1, e2, e3⟩ := hW.upto.kids i blk hi1 h hb hl
+    · refine (hW.upto.kids i blk hi1 h hb hl).imp id fun ⟨e1, e2, e3⟩ => ?_
       refine ⟨e1, e2, e3.imp id ?_⟩
       rintro ⟨j, b, a1, a2, a3, a4⟩
       exact ⟨j, b, a1, a2, by omega, a4⟩
     · cases hcb.symm.trans hb
-      exact ⟨g2, g5, .inl g6⟩
+      exact .inr ⟨g2, g5, .inl g6⟩
     · obtain ⟨e1, e2, e3⟩ := hW.kids i blk h hb hl
-      exact ⟨e1, e2, .inr ⟨c, cb, e3, by omega, hlt, hcb, g1, g2, g6⟩⟩
+      exact .inr ⟨e1, e2, .inr ⟨c, cb, e3, by omega, hlt, hcb, g1, g2, g6⟩⟩
 
 /-! ## The end -/
 
@@ -470,7 +482,7 @@ theorem _root_.Equiv.St.left_loaded {α γ : Type} {R : α → Mem → γ → Pr
       cases hM : M.blocks[i]? with
       | none => rw [hM] at hb; cases hb
       | some x => rw [hM] at hb; cases hb; cases hl
-    · obtain ⟨g1, g2, g3⟩ := hW.kids i blk (by omega) (by omega) ((hs i (by omega)).symm.trans hb) hl
+    · refine (hW.kids i blk (by omega) (by omega) ((hs i (by omega)).symm.trans hb) hl).imp id fun ⟨g1, g2, g3⟩ => ?_
       refine ⟨g1, g2, g3.imp id ?_⟩
       rintro ⟨j, b, a1, a2, a3, a4, a5⟩
       exact ⟨j, b, a1, by omega, by omega, (hs j a2).trans a4, a5⟩

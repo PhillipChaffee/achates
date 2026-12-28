@@ -441,8 +441,11 @@ theorem Strung.childless (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc 
     rw [hb2] at hp
     cases hp
   by_cases e3 : i < hi
-  · obtain ⟨-, -, g | ⟨j, _, g, -, g2, -⟩⟩ := h.kids i x (by omega) e3 hx hl <;>
+  · obtain ⟨-, g⟩ | ⟨-, -, g | ⟨j, _, g, -, g2, -⟩⟩ := h.kids i x (by omega) e3 hx hl
     · rw [g] at hp
+      cases hp
+    all_goals
+      rw [g] at hp
       cases hp
       omega
   by_cases e4 : i = r
@@ -563,8 +566,7 @@ theorem Strung.append {c : Cookie} (h : Strung m ctx hi r p (c :: l) s M) (hm : 
 
 /-- `talloc_free` of the empty allocation: the list goes, the string stays. -/
 theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : TallocParent m ctx) :
-    ∃ M', (Talloc.ta_free (.obj m.blocks.size 0)).run M = .ok ((), M') ∧ Grown m M' ctx ∧
-      (∀ i blk, m.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true → blk.dtor = none) ∧
+    ∃ M', (Talloc.ta_free (.obj m.blocks.size 0)).run M = .ok ((), M') ∧ GrownOr m M' ctx ∧
       Region M' (.obj r 0) (s ++ [⟨0⟩]) := by
   obtain ⟨tb, htb, hl, hk, hd, hp⟩ := h.tmp
   have hlo := h.lo
@@ -588,13 +590,14 @@ theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : Tal
       · rw [h.dead i x (by omega) e2 hb] at hbl
         cases hbl
   have hall : ∀ i blk, m.blocks.size ≤ i → i < hi → M.blocks[i]? = some blk → blk.live = true →
-      InTree M m.blocks.size i := fun i blk h1 h2 hb hbl => by
+      WorldOwn blk ∨ InTree M m.blocks.size i := fun i blk h1 h2 hb hbl => by
     by_cases e : i = m.blocks.size
     · subst e
-      exact .root
-    · obtain ⟨g1, -, g | ⟨j, x, e1, e2, e3, e4, e5, e6, e7⟩⟩ := h.kids i blk (by omega) h2 hb hbl
-      · exact .child hb hbl g1 g .root
-      · exact .child hb hbl g1 e1 (.child e4 e5 e6 e7 .root)
+      exact .inr .root
+    · obtain g | ⟨g1, -, g | ⟨j, x, e1, e2, e3, e4, e5, e6, e7⟩⟩ := h.kids i blk (by omega) h2 hb hbl
+      · exact .inl g
+      · exact .inr (.child hb hbl g1 g .root)
+      · exact .inr (.child hb hbl g1 e1 (.child e4 e5 e6 e7 .root))
   have hrun : (Talloc.ta_free (.obj m.blocks.size 0)).run M =
       .ok ((), killAll M (Talloc.descendants M m.blocks.size)) := by
     unfold Talloc.ta_free
@@ -608,13 +611,13 @@ theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : Tal
       cases htb.symm.trans hx
       exact hd
     · have := hT i hi'
-      exact (h.kids i x (by omega) this.2 hx hyl).2.1
+      exact (h.kids i x (by omega) this.2 hx hyl).elim (·.1.2.2) (·.2.1)
   have hget : ∀ i, ¬ InTree M m.blocks.size i →
       (killAll M (Talloc.descendants M m.blocks.size)).blocks[i]? = M.blocks[i]? :=
     fun i hi => by rw [killAll_get, if_neg fun h => hi ((mem_descendants hlt).mp h)]
   have hnew : ∀ i x, m.blocks.size ≤ i →
       (killAll M (Talloc.descendants M m.blocks.size)).blocks[i]? = some x → x.live = true →
-        x.kind = .talloc ∧ x.parent = parentOf ctx ∧ x.dtor = none := fun i x h1 hb hbl => by
+        WorldOwn x ∨ x.kind = .talloc ∧ x.parent = parentOf ctx ∧ x.dtor = none := fun i x h1 hb hbl => by
     by_cases e : InTree M m.blocks.size i
     · rw [killAll_get, if_pos ((mem_descendants hlt).mpr e)] at hb
       cases hM : M.blocks[i]? with
@@ -622,18 +625,15 @@ theorem Strung.free (h : Strung m ctx hi r p l s M) (hm : ParentsIn m) (hc : Tal
       | some y => rw [hM] at hb; cases hb; cases hbl
     · rw [hget i e] at hb
       by_cases e1 : i < hi
-      · exact absurd (hall i x h1 e1 hb hbl) e
+      · exact .inl ((hall i x h1 e1 hb hbl).resolve_right e)
       by_cases e2 : i = r
       · subst e2
         cases h.text.symm.trans hb
-        exact ⟨rfl, rfl, rfl⟩
+        exact .inr ⟨rfl, rfl, rfl⟩
       · rw [h.dead i x (by omega) e2 hb] at hbl
         cases hbl
-  refine ⟨_, hrun, ⟨by rw [killAll_size]; omega, fun i hi => ?_, fun i hlt' h1 hbl => ?_⟩,
-    fun i x h1 hb hbl => (hnew i x h1 hb hbl).2.2, ?_⟩
-  · rw [hget i fun h => by have := hT i h; omega, h.old i hi, Array.getElem?_eq_getElem hi]
-  · have := hnew i _ h1 (Array.getElem?_eq_getElem hlt') hbl
-    exact ⟨this.1, this.2.1⟩
+  refine ⟨_, hrun, ⟨by rw [killAll_size]; omega, fun i hi => ?_, fun i x h1 hb hbl => hnew i x h1 hb hbl⟩, ?_⟩
+  · rw [hget i fun h => by have := hT i h; omega, h.old i hi]
   · refine ⟨r, 0, _, rfl, (hget r fun h => by have := hT r h; omega).trans h.text, rfl, by omega, ?_, ?_⟩
     · simp
     · intro i hi

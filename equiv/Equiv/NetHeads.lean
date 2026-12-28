@@ -55,7 +55,7 @@ theorem Setup.heading (h : Setup dicts m p d M) (hm : ParentsIn m) {q : Ptr} {s 
     fun i blk h1 h2 hb hl => by
       obtain rfl : i = M.blocks.size := by omega
       cases hnew.symm.trans hb
-      exact ⟨rfl, rfl, .inl rfl⟩
+      exact .inr ⟨rfl, rfl, .inl rfl⟩
   refine ⟨M', hrun, ⟨hS, h.size, hnew, fun i x hb hl hp => ?_, fun x hx => by cases hx⟩, hold⟩
   by_cases e : i < M.blocks.size
   · have := Tags.parentsIn_iff.mp (h.parents hm) i x _ ((hold i e).symm.trans hb) hl hp
@@ -121,9 +121,9 @@ theorem Heading.append (h : Heading dicts m p d b t M) (hm : ParentsIn m) {f : P
     by_cases e1 : i = M.blocks.size
     · subst e1
       cases hnew.symm.trans hb
-      exact ⟨rfl, rfl, .inl rfl⟩
+      exact .inr ⟨rfl, rfl, .inl rfl⟩
     · have hb' := (hget i e (by omega)).symm.trans hb
-      obtain ⟨g1, g2, g3⟩ := hS.kids i blk h1 (by omega) hb' hl
+      refine (hS.kids i blk h1 (by omega) hb' hl).imp id fun ⟨g1, g2, g3⟩ => ?_
       refine ⟨g1, g2, g3.imp id ?_⟩
       rintro ⟨j, x, e2, e3, e4, e5, e6⟩
       have hj : j ≠ b := fun h' => h.leaf i blk hb' hl (by rw [e2, h'])
@@ -194,9 +194,8 @@ theorem Net.tree (h : Net dicts m p hi q o d M) (hU : Host.KeptBlocks M M') (hT 
 theorem Net.quiet (h : Net dicts m p hi q o d M) (hU : Unchanged M M') : Net dicts m p hi q o d M' :=
   h.kept ⟨hU.1, hU.2.1⟩ (h.setup.quiet hU)
 
-theorem Net.grown (h : Net dicts m p hi q o d M) (hG : Grown M M' (tmpOf m))
-    (hd : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true → blk.dtor = none) :
-    Net dicts m p hi q o d M' := h.kept ⟨hG.1, hG.2.1⟩ (h.setup.grown hG hd)
+theorem Net.grown (h : Net dicts m p hi q o d M) (hG : GrownOr M M' (tmpOf m)) : Net dicts m p hi q o d M' :=
+  h.kept ⟨hG.1, fun i hi => (hG.2.1 i hi).trans (Array.getElem?_eq_getElem hi)⟩ (h.setup.grown hG)
 
 theorem Net.filled (h : Net dicts m p hi q o d M) (hU : UnchangedIn M M' [(.obj m.blocks.size 0, 80)]) :
     Net dicts m p hi q o d M' := by

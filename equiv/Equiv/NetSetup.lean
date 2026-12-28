@@ -1,3 +1,4 @@
+import Equiv.AvioOpen
 import Equiv.CookieText
 import Equiv.NetHost
 import Equiv.SimDict
@@ -70,11 +71,11 @@ theorem _root_.Equiv.Below.join {par : Option Nat} (h : Below par lo hi M)
     (hh : hi ≤ hi') : Below par lo hi' M' := by
   intro i blk h1 h2 hb hl
   by_cases e : i < hi
-  · obtain ⟨g1, g2, g3⟩ := h i blk h1 e ((hs i h1 e).symm.trans hb) hl
+  · refine (h i blk h1 e ((hs i h1 e).symm.trans hb) hl).imp id fun ⟨g1, g2, g3⟩ => ?_
     refine ⟨g1, g2, g3.imp id ?_⟩
     rintro ⟨j, x, e1, e2, e3, e4, e5⟩
     exact ⟨j, x, e1, e2, by omega, (hs j e2 e3).trans e4, e5⟩
-  · obtain ⟨g1, g2, g3⟩ := h' i blk (by omega) h2 hb hl
+  · refine (h' i blk (by omega) h2 hb hl).imp id fun ⟨g1, g2, g3⟩ => ?_
     refine ⟨g1, g2, g3.imp id ?_⟩
     rintro ⟨j, x, e1, e2, e3, e4⟩
     exact ⟨j, x, e1, by omega, e3, e4⟩
@@ -92,11 +93,11 @@ theorem Setup.other (h : Setup dicts m p d M) {i : Nat} (hi : i < m.blocks.size)
 
 /-- `global`'s first member, in a block the dictionary's pointer is not in. -/
 theorem Setup.global_log {gp : Ptr} (h : Setup dicts m p d M)
-    (hg : ∃ b lg, gp = .obj b 0 ∧ (∀ o, p ≠ .obj b o) ∧ FieldIs m gp 0 Ptr lg) :
-    ∃ b lg, gp = .obj b 0 ∧ FieldIs M gp 0 Ptr lg := by
-  obtain ⟨b, lg, rfl, hp, hf⟩ := hg
+    (hg : ∃ b lg, gp = .obj b 0 ∧ (∀ o, p ≠ .obj b o) ∧ FieldIs m gp 0 Ptr lg ∧ lg ≠ .null) :
+    ∃ b lg, gp = .obj b 0 ∧ FieldIs M gp 0 Ptr lg ∧ lg ≠ .null := by
+  obtain ⟨b, lg, rfl, hp, hf, hl⟩ := hg
   obtain ⟨blk, hb, hrest⟩ := Tree.fieldIs_blk.mp hf
-  exact ⟨b, lg, rfl, Tree.fieldIs_blk.mpr ⟨blk, (h.other (Array.getElem?_eq_some_iff.mp hb).1 hp).trans hb, hrest⟩⟩
+  exact ⟨b, lg, rfl, Tree.fieldIs_blk.mpr ⟨blk, (h.other (Array.getElem?_eq_some_iff.mp hb).1 hp).trans hb, hrest⟩, hl⟩
 
 theorem Setup.kept (h : Setup dicts m p d M) (hU : Host.KeptBlocks M M') {i : Nat} (hi : i < M.blocks.size) :
     M'.blocks[i]? = M.blocks[i]? := (hU.2 i hi).trans (Array.getElem?_eq_getElem hi).symm
@@ -121,7 +122,7 @@ theorem Setup.tree (h : Setup dicts m p d M) (hU : Host.KeptBlocks M M')
   obtain ⟨b, x, rfl, h1, h2, h3, h4, h5⟩ := hT
   refine h.grow hU fun i blk hi hlt hb hl => ?_
   obtain ⟨g1, g2, g3⟩ := h5 i blk hi hb hl
-  refine ⟨g1, g2, ?_⟩
+  refine .inr ⟨g1, g2, ?_⟩
   rcases g3 with rfl | g3
   · cases hb.symm.trans h2
     exact .inl h4
@@ -130,13 +131,10 @@ theorem Setup.tree (h : Setup dicts m p d M) (hU : Host.KeptBlocks M M')
 
 /-- What a function leaves that made one string or more under the empty
 allocation. -/
-theorem Setup.grown (h : Setup dicts m p d M) (hG : Grown M M' (.obj (m.blocks.size + 1) 0))
-    (hd : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true → blk.dtor = none) :
+theorem Setup.grown (h : Setup dicts m p d M) (hG : GrownOr M M' (.obj (m.blocks.size + 1) 0)) :
     Setup dicts m p d M' :=
-  h.grow ⟨hG.1, hG.2.1⟩ fun i blk hi hlt hb hl => by
-    obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-    obtain ⟨g1, g2⟩ := hG.2.2 i hlt' hi hl
-    exact ⟨g1, hd i _ hi hb hl, .inl g2⟩
+  h.grow ⟨hG.1, fun i hi => (hG.2.1 i hi).trans (Array.getElem?_eq_getElem hi)⟩ fun i blk hi _ hb hl =>
+    (hG.2.2 i blk hi hb hl).imp id fun ⟨g1, g2, g3⟩ => ⟨g1, g3, .inl g2⟩
 
 theorem Setup.quiet (h : Setup dicts m p d M) (hU : Unchanged M M') : Setup dicts m p d M' :=
   h.grow ⟨hU.1, hU.2.1⟩ fun i blk hi hlt hb hl => by
@@ -217,7 +215,7 @@ theorem Setup.parents (h : Setup dicts m p d M) (hm : ParentsIn m) : ParentsIn M
       cases hx.symm.trans hb
       rw [hxp] at hq
       cases hq
-    · obtain ⟨-, -, g | ⟨j, _, g, -, g2, -⟩⟩ := h.kids i blk (by omega) hlt hb hl <;>
+    · obtain ⟨-, g⟩ | ⟨-, -, g | ⟨j, _, g, -, g2, -⟩⟩ := h.kids i blk (by omega) hlt hb hl <;>
       · rw [hq] at g
         cases g
         omega
@@ -255,7 +253,7 @@ theorem Setup.start (h : DictAt dicts m p d) : ∃ M1, (Mem.alloca 80 1).run m =
 all under it, and the buffer's end. -/
 theorem Setup.finish (h : Setup dicts m p d M) (hm : ParentsIn m) : ∃ M1 M2,
     (Talloc.ta_free (.obj (m.blocks.size + 1) 0)).run M = .ok ((), M1) ∧
-      (Mem.popFrame [.obj m.blocks.size 0]).run M1 = .ok ((), M2) ∧ DictPut dicts m M2 p d := by
+      (Mem.popFrame [.obj m.blocks.size 0]).run M1 = .ok ((), M2) ∧ DictPutOr dicts m M2 p d := by
   generalize ht : m.blocks.size + 1 = t at *
   have hs := h.size
   obtain ⟨tb, htb, hl, hk, hd, hp⟩ := h.tmp
@@ -279,15 +277,16 @@ theorem Setup.finish (h : Setup dicts m p d M) (hm : ParentsIn m) : ∃ M1 M2,
         cases hbp
   have hkids := h.kids
   rw [ht] at hkids
-  have hall : ∀ i blk, t ≤ i → M.blocks[i]? = some blk → blk.live = true → InTree M t i :=
+  have hall : ∀ i blk, t ≤ i → M.blocks[i]? = some blk → blk.live = true → WorldOwn blk ∨ InTree M t i :=
     fun i blk h1 hb hbl => by
     by_cases e : i = t
     · subst e
-      exact .root
-    · obtain ⟨g1, -, g | ⟨j, x, e1, e2, e3, e4, e5, e6, e7⟩⟩ := hkids i blk (by omega)
+      exact .inr .root
+    · obtain g | ⟨g1, -, g | ⟨j, x, e1, e2, e3, e4, e5, e6, e7⟩⟩ := hkids i blk (by omega)
         (Array.getElem?_eq_some_iff.mp hb).1 hb hbl
-      · exact .child hb hbl g1 g .root
-      · exact .child hb hbl g1 e1 (.child e4 e5 e6 e7 .root)
+      · exact .inl g
+      · exact .inr (.child hb hbl g1 g .root)
+      · exact .inr (.child hb hbl g1 e1 (.child e4 e5 e6 e7 .root))
   have hrun : (Talloc.ta_free (.obj t 0)).run M = .ok ((), killAll M (Talloc.descendants M t)) := by
     unfold Talloc.ta_free
     simp only [StateT.run_bind, run_block (.inr ⟨_, tb, rfl, htb, hl, hk⟩), except_bind_ok]
@@ -300,7 +299,7 @@ theorem Setup.finish (h : Setup dicts m p d M) (hm : ParentsIn m) : ∃ M1 M2,
       cases htb.symm.trans hx
       exact hd
     · have := hT i hi'
-      exact (hkids i x (by omega) (Array.getElem?_eq_some_iff.mp hx).1 hx hyl).2.1
+      exact (hkids i x (by omega) (Array.getElem?_eq_some_iff.mp hx).1 hx hyl).elim (·.1.2.2) (·.2.1)
   refine ⟨_, _, hrun, run_popFrame_map _ [m.blocks.size], ?_⟩
   have hget : ∀ i, i < m.blocks.size → (killAll (killAll M (Talloc.descendants M t)) [m.blocks.size]).blocks[i]? =
       M.blocks[i]? := fun i hi => by
@@ -308,22 +307,19 @@ theorem Setup.finish (h : Setup dicts m p d M) (hm : ParentsIn m) : ∃ M1 M2,
       have := hT i ((mem_descendants hlt).mp h); omega]
   obtain ⟨b, o, hpb, hb0⟩ := h.here
   refine ⟨⟨by rw [killAll_size, killAll_size]; omega, fun i hi => by rw [hget i hi]; exact h.old i hi,
-    fun i hi h1 => ?_⟩, h.dict.same hpb (hget b hb0)⟩
-  have hb := Array.getElem?_eq_getElem hi
-  generalize (killAll (killAll M (Talloc.descendants M t)) [m.blocks.size]).blocks[i] = x at hb ⊢
+    fun i x h1 hb hxl => ?_⟩, h.dict.same hpb (hget b hb0)⟩
   rw [killAll_get] at hb
   split at hb
   · obtain ⟨y, -, rfl⟩ := Option.map_eq_some_iff.mp hb
-    rfl
+    cases hxl
   · rename_i hne
     simp only [List.mem_singleton] at hne
     rw [killAll_get] at hb
     split at hb
     · obtain ⟨y, -, rfl⟩ := Option.map_eq_some_iff.mp hb
-      rfl
+      cases hxl
     · rename_i hn
-      by_contra hc
-      exact hn ((mem_descendants hlt).mpr (hall i x (by omega) hb (by simpa using hc)))
+      exact (hall i x (by omega) hb hxl).resolve_right fun hc => hn ((mem_descendants hlt).mpr hc)
 
 theorem OptsIn.keep {y : rmpv_stream.network.MpNetworkOpts} {lo' : Nat} (h : OptsIn lo hi M p y) (hl : lo' ≤ lo)
     (hh : hi ≤ hi') (hs : ∀ i, lo ≤ i → i < hi → i < M.blocks.size → M'.blocks[i]? = M.blocks[i]?) :

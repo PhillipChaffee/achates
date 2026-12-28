@@ -264,15 +264,12 @@ theorem _root_.Equiv.Sim.cookie_col {α γ : Type} {P : α → Mem → Aeneas.St
   exact Sim.step h2 (hk M2 hS2)
 
 /-- What the function returns where the file was not read: no cookies. -/
-theorem none_read {ctx : Ptr} (hU : Unchanged m M') : TwoDeep m M' ctx ∧
+theorem none_read {ctx : Ptr} (hU : OwnLeft m M') : TwoDeep m M' ctx ∧
     ListAt M' m.blocks.size M'.blocks.size .null (Aeneas.Std.alloc.vec.Vec.new Cookie).val.reverse ∧
       size (Aeneas.Std.alloc.vec.Vec.new Cookie).val ≤ 7000000 := by
   have h : (Aeneas.Std.alloc.vec.Vec.new Cookie).val = [] := by simp
   rw [h]
-  refine ⟨⟨hU.1, fun i hi => (Loop.unchanged_get hU (Array.getElem?_eq_getElem hi)).trans (Array.getElem?_eq_getElem hi).symm, fun i blk h1 h2 hb hl => ?_⟩,
-    rfl, Nat.zero_le _⟩
-  rw [dead_past hU i blk h1 h2 hb] at hl
-  cases hl
+  exact ⟨⟨hU.size, hU.old, fun i blk h1 _ hb hl => .inl (hU.past i blk h1 hb hl)⟩, rfl, Nat.zero_le _⟩
 
 /-- `*p` in the file's bytes. -/
 theorem Upto.char {hi : Nat} {data : Slice Aeneas.Std.U8} (h : Upto par m n d data.val hi p l M) {i : Nat}

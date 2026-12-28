@@ -1,5 +1,6 @@
 import Equiv.AvDict
 import Equiv.AvOpt
+import Equiv.Dtor
 import Equiv.Env
 
 /-!
@@ -16,6 +17,8 @@ dictionary with `av_dict_get`), and frees the dictionary with
 * `Contract.avDictGet`, `Contract.avDictFree`: the walk and the end of a
   dictionary.
 * `Host.avioOpen2`: `avio_open2` against the world's.
+* `Host.avFreeEither`: `av_free` on a text of the C library's, or on an object of
+  FFmpeg's own.
 * `Host.AvioAnswers inst Live`: what the world says of a context stays what
   it was when the context was opened, while mpv logs and asks for options.
 
@@ -25,6 +28,10 @@ the C side against FFmpeg.
 
 namespace Equiv
 open Achates
+
+/-- `av_free`, in a function that hands it both what `av_opt_get` returned and,
+in a stream it opens and frees, a state of a cipher. -/
+def Host.avFreeEither (f : Ptr → M Unit) : Prop := Host.avFree f ∧ Host.avFreeText f
 
 /-- From `m` to `m'` every block is as it was, and every live block after
 them is memory of the world, in no talloc tree. -/
@@ -44,6 +51,11 @@ def WorldGrewIn (m m' : Mem) (rs : List (Ptr × Nat)) : Prop :=
       ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = m.blocks[i].data[j]?) ∧
     ∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
       WorldBlock blk ∧ blk.parent = none
+
+/-- A call wrote no byte of its caller's but the dictionary's pointer at `p`,
+which stands for `d` after it, and may have left memory of the world's own. -/
+def DictPutOr (dicts : Ptr → Dict → Prop) (m m' : Mem) (p : Ptr) (d : Dict) : Prop :=
+  WorldGrewIn m m' [(p, 8)] ∧ DictAt dicts m' p d
 
 theorem WorldGrew.refl (m : Mem) : WorldGrew m m :=
   ⟨Nat.le_refl _, fun i hi => Array.getElem?_eq_getElem hi, fun i blk hi hb => by

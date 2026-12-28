@@ -84,6 +84,36 @@ theorem t_dict {q : Ptr} (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : 
     exact ⟨he', hs'⟩
   exact val_of_field hF hb h1 h2 h3 h4
 
+/-- `t_dict`, for a callee that may leave memory of the world's own. -/
+theorem t_dict_or {q : Ptr} (hS : St (HeapT m n b t F E) m.blocks.size fr M) (hn : fr.length = n)
+    (hj : fr[j]? = some (valS Ptr (some q))) (h : DictPutOr dicts M M' (.obj (m.blocks.size + j) 0) d) :
+    ∃ q', dicts q' d ∧ St (HeapT m n b t F E) m.blocks.size (fr.set j (valS Ptr (some q'))) M' ∧
+      ∀ i, i < M.blocks.size → i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]? := by
+  obtain ⟨⟨h1, h2, h3⟩, _, _, q', he, -, hF, hd⟩ := h
+  cases he
+  have hsame : ∀ i, i < M.blocks.size → i ≠ m.blocks.size + j → M'.blocks[i]? = M.blocks[i]? := by
+    intro i hi hij
+    obtain ⟨blk, hb, he, hs, hd⟩ := h2 i hi
+    have hdata : blk.data = M.blocks[i].data := by
+      refine Array.ext_getElem? fun a => hd a fun r hr => ?_
+      rw [List.mem_singleton.mp hr]
+      exact .inl hij
+    rw [hb, Array.getElem?_eq_getElem hi, ← he, ← hdata]
+  have hg : HeapGrew b (fun i => i = m.blocks.size + j) M M' := by
+    refine ⟨h1, fun i hi hne => hsame i hi hne, fun i blk hb => ?_, fun i blk hi hb hl => .inl (h3 i blk hi hb hl)⟩
+    obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
+    obtain ⟨blk', hb', he, -⟩ := h2 i hlt
+    exact ⟨blk'.data, by rw [hb', ← he]⟩
+  refine ⟨q', hd, hS.temp_grew_in hn hj hg fun blk hb => ?_, hsame⟩
+  obtain ⟨blk0, hb0, -⟩ := hS.slots _ _ hj
+  obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb0
+  obtain ⟨blk', hb', he', hs', -⟩ := h2 _ hlt
+  obtain rfl := Option.some.inj (hb'.symm.trans hb)
+  obtain ⟨h1, h2, h3, h4⟩ := slot_meta hS hj (blk' := blk') fun x hx => by
+    obtain rfl := Option.some.inj (hb0.symm.trans hx)
+    exact ⟨he', hs'⟩
+  exact val_of_field hF hb h1 h2 h3 h4
+
 /-- A callee that wrote a local, which holds nothing known then. -/
 theorem t_raw {N al : Nat} {Q : Array MByte → Prop} (hS : St (HeapT m n b t F E) m.blocks.size fr M)
     (hn : fr.length = n) (hj : fr[j]? = some (slotS N al Q))
@@ -454,7 +484,7 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
       Text K' M' b c'.mime (v'.mime_type.map (·.val)) → StreamFits wd.names K' M' b c' v')
     (he : Held K m b T c'.effective v'.effective_url) (hm : Held K m b T c'.mime v'.mime_type)
     (hbuf : c'.buffer = .null) (hvb : v'.buffer = v.buffer)
-    (hn : (numsOf v', v'.requested_buffer_size) = (numsOf v, v.requested_buffer_size))
+    (hn : (numsOf v', v'.requested_buffer_size, v'.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read))
     (hc : CloseFits v'.close v'.priv_) (hp : ∀ i o, c'.priv = .obj i o → v'.close = .LavfCloseF ∧ ∃ blk,
       M.blocks[i]? = some blk ∧ blk.kind ≠ .talloc)
     (hL : ∀ (K' : Nat → Prop) (M' : Mem),
