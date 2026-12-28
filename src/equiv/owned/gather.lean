@@ -4,6 +4,10 @@ tree_unfold
 unfold PORT
 BACK
 alloc_room h_alloc
+have hBig : ¬ (v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt (imI32 NUM1) + 2) →
+    v_s.allow_partial_read = false ∧ NUM1.val + 2 < 2 ^ 26 := fun h =>
+  ⟨by simpa using fun h1 => h (.inl h1), Int.not_le.mp fun h1 => h (.inr h1)⟩
+generalize (v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt (imI32 NUM1) + 2) = Big at hBig ⊢
 obtain ⟨M1, nl, e1, hO⟩ := Owns.first h_s h_statics h_parents h_ctx
 refine Sim.step e1 ?_
 obtain ⟨M2, c1, e1, hO⟩ := hO.more
@@ -64,6 +68,7 @@ rintro t8 _ ⟨rfl, h8⟩
 refine Sim.call (stream_get_size_owned H inst h _ wd K d hG.read.kept _ v_s _ hG.read.tree c_get_size h_size) (by tree_mono) ?_
 rintro t9 M7 ⟨y9, h2, s1⟩ hy9 ⟨⟨h9, h_priv, -⟩, hA⟩
 dsimp only at h9 h_priv hA
+have h_np : ¬ Big → s1.allow_partial_read = false := fun hb => h_priv.partial_.trans (hBig hb).1
 refine Sim.port (show _ = _ from rfl) ?_
 obtain ⟨N1, hG⟩ := hG.after hA
 refine Sim.call (hG.read.tree.tell hG.read.kept) (by tree_mono) ?_
@@ -141,7 +146,7 @@ intro w M8 hw hG
 tree_norm
 obtain ⟨e1, e2⟩ := hG.asks
 refine Sim.step e1 (Sim.step e2 ?_)
-tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 ∧ NUM1.val = 0) ∨ b.val < 0 → (999 ≤ NUM1.val → b.val ≤ NUM1.val + 1) →
+tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 ∧ NUM1.val = 0) ∨ b.val < 0 → ((¬ Big → 0 ≤ b.val) ∧ (b.val ≤ NUM1.val + 1 ∨ b.val ≤ 1000)) →
   Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX .null 0 [] s1 N1 (some (imI32 b)) M' →
   Sim P0 (fun f => J f ()) M' (Aeneas.Std.bind (rl h2 s1 b 0#i32 (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) 0#i32) (wholeEnd NUM1)))
 · have h2' : (NUM1.val + 1) % 2 ^ 32 = NUM1.val + 1 := by omega
@@ -169,18 +174,18 @@ tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 
       obtain ⟨M9, e3, hG⟩ := hG.set (imI32 w2)
       refine Sim.step e3 ?_
       tree_port
-      exact hJ _ _ (by omega) (fun _ => by omega) hG
+      exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG
     · replace hq : ¬ w2.val < w.val := hq
       refine Sim.step (hG.val _ rfl) ?_
       tree_norm
       obtain ⟨M9, e3, hG⟩ := hG.set (imI32 w)
       refine Sim.step e3 ?_
       tree_port
-      exact hJ _ _ (by omega) (fun _ => by omega) hG
+      exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG
   · tree_no (by simp [h_part])
     port_no h_part
     tree_port
-    refine hJ _ _ ?_ ?_ hG
+    refine hJ _ _ ?_ ⟨fun _ => ?_, ?_⟩ hG
     all_goals
       rcases hw with hw | ⟨hw, hw'⟩
       · omega
@@ -197,14 +202,14 @@ refine Sim.loop_both
   (fun x M s => ∃ q sz N', x = (none, imI32 s.2.2.2.1, q) ∧ s.2.2.2.2.2 = 0#i32 ∧
     (0 ≤ s.2.2.2.1.val ∧ s.2.2.2.1.val ≤ s.2.2.2.2.1.val.length ∧ (s.2.2.2.1.val ≤ s.2.2.1.val ∨ s.2.2.2.1.val = 0)) ∧
     (2 ≤ s.2.2.1.val ∨ (s.2.2.1.val = 1 ∧ NUM1.val = 0) ∨ s.2.2.1.val < 0) ∧
-      (999 ≤ NUM1.val → s.2.2.1.val ≤ NUM1.val + 1) ∧
+      ((¬ Big → 0 ≤ s.2.2.1.val) ∧ (s.2.2.1.val ≤ NUM1.val + 1 ∨ s.2.2.1.val ≤ 1000)) ∧
     Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX q sz
       (s.2.2.2.2.1.val.take s.2.2.2.1.val.toNat) s.2.1 N' (some (imI32 s.2.2.1)) M)
   (fun s => (NUM1.val + 1 - s.2.2.1.val).toNat)
   (fun x M y => (y.2.2.2.2 = 3#i32 ∧ ∃ a, x.1 = some a ∧
       Handed wd K d M5 (Ptr.obj b0 0) N (InBlocks [nl, c1, c2, c3, c4]) CTX a none M y.2.1) ∨
     (y.2.2.2.2 ≠ 3#i32 ∧ ∃ nb sz N' T, x = (none, imI32 T, Ptr.obj nb 0) ∧
-      T = (if y.2.2.2.2 = 1#i32 then NUM1 else y.2.2.1) ∧ 0 ≤ T.val ∧ T.val ≤ y.2.2.2.1.val.length ∧ (999 ≤ NUM1.val → T.val ≤ NUM1.val) ∧
+      T = (if y.2.2.2.2 = 1#i32 then NUM1 else y.2.2.1) ∧ 0 ≤ T.val ∧ T.val ≤ y.2.2.2.1.val.length ∧ (T.val ≤ NUM1.val ∨ T.val ≤ 999) ∧
       ∃ z, Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX (Ptr.obj nb 0) sz
         (y.2.2.2.1.val.take T.val.toNat) y.2.1 N' z M))
   ⟨.null, 0, N1, rfl, rfl, ⟨Int.le_refl _, Int.le_refl _, .inr rfl⟩, hb, hcap, hG⟩ ?_ ?_
@@ -221,6 +226,8 @@ refine Sim.loop_both
   refine Sim.step (hG.val _ rfl) ?_
   refine Sim.xrealloc fun h_size' => ?_
   have h_len : (v.val.take tot.val.toNat).length = tot.val.toNat := by rw [List.length_take]; omega
+  replace h_size' := (Classical.em Big).elim h_size' fun hB =>
+    room_small (hcap.1 hB) (by have := hcap.2; have := (hBig hB).2; omega)
   obtain ⟨hb1, hb2, M', nb, e1, hG⟩ := hG.grow (by omega) h_size' (by
     rcases hT.2.2 with h | h
     · left; omega
@@ -293,7 +300,7 @@ refine Sim.loop_both
     replace hG := hG.cut NUM1.val.toNat
     rw [List.take_take, Nat.min_eq_left (by omega)] at hG
     subst hR
-    refine Sim.leaf ⟨_, rfl, .inr ⟨show (1#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, NUM1, rfl, rfl, h0, ?_, fun _ => Int.le_refl _, _, hG⟩⟩
+    refine Sim.leaf ⟨_, rfl, .inr ⟨show (1#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, NUM1, rfl, rfl, h0, ?_, Or.inl (Int.le_refl _), _, hG⟩⟩
     change NUM1.val ≤ (back sl).val.length; omega
   tree_norm
   refine Sim.step (hG.val _ rfl) ?_
@@ -303,7 +310,7 @@ refine Sim.loop_both
     port_no (by decide)
     refine Sim.port (wholeRound_end hrl (by decide) _ _ _ _ _) ?_
     subst hR
-    refine Sim.leaf ⟨_, rfl, .inr ⟨show (2#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, tot', rfl, rfl, by omega, ?_, fun h9 => by have := hcap h9; omega, _, hG⟩⟩
+    refine Sim.leaf ⟨_, rfl, .inr ⟨show (2#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, tot', rfl, rfl, by omega, ?_, by have := hcap.2; omega, _, hG⟩⟩
     change tot'.val ≤ (back sl).val.length; omega
   tree_no hlt
   refine Sim.step (hG.val _ rfl) ?_
@@ -348,7 +355,7 @@ refine Sim.loop_both
     · change tot'.val ≤ (back sl).val.length; omega
     · change tot'.val ≤ w2.val ∨ _; omega
     · change 2 ≤ w2.val ∨ _; omega
-    · change 999 ≤ NUM1.val → w2.val ≤ NUM1.val + 1; omega
+    · change (¬ Big → 0 ≤ w2.val) ∧ (w2.val ≤ NUM1.val + 1 ∨ w2.val ≤ 1000); exact ⟨fun _ => by omega, by omega⟩
     · change (NUM1.val + 1 - w2.val).toNat < (NUM1.val + 1 - bs.val).toNat; omega
   · replace hq : ¬ w2.val < w1.val := hq
     refine Sim.step (hG.val _ rfl) (Sim.step (hG.val _ rfl) (Sim.lift_ok h_half' ?_))
@@ -363,7 +370,7 @@ refine Sim.loop_both
     · change tot'.val ≤ (back sl).val.length; omega
     · change tot'.val ≤ w1.val ∨ _; omega
     · change 2 ≤ w1.val ∨ _; omega
-    · change 999 ≤ NUM1.val → w1.val ≤ NUM1.val + 1; omega
+    · change (¬ Big → 0 ≤ w1.val) ∧ (w1.val ≤ NUM1.val + 1 ∨ w1.val ≤ 1000); exact ⟨fun _ => by omega, by omega⟩
     · change (NUM1.val + 1 - w1.val).toNat < (NUM1.val + 1 - bs.val).toNat; omega
 · clear hG hb hcap
   rintro x M ⟨h3, s2, tot, v, st⟩ - (⟨hst, a, hx, hH⟩ | ⟨hst, nb, sz, N', T, hx, hT, hT0, hT1, h_most, z, hG⟩)
@@ -386,6 +393,8 @@ refine Sim.loop_both
   change T1.val = T.val + 1 at hTv
   refine Sim.xrealloc fun h_size' => ?_
   have h_len : (v.val.take T.val.toNat).length = T.val.toNat := by rw [List.length_take]; omega
+  replace h_size' := (Classical.em Big).elim h_size' fun hB =>
+    room_small (y := T1) (by omega) (by have := (hBig hB).2; omega)
   obtain ⟨-, hT2, M1, nb', e1, hG⟩ := hG.grow (by omega) h_size' (by left; omega)
   refine Sim.step e1 (Sim.step (hG.loc _) ?_)
   tree_norm
@@ -408,6 +417,6 @@ refine Sim.loop_both
   subst hP
   refine Sim.leaf ⟨_, rfl, hH, fun t ht h9 => ?_⟩
   cases ht
-  have := h_most h9
+  have := h_most
   rw [h_v, h_len]
   omega

@@ -10,7 +10,7 @@ use super::{Linked, NAMES_BINDER, callbacks};
 pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
     // A statement whose last binder speaks of the C side's own run
     // (`AsksRoom`) names it twice, and takes the contracts before that.
-    let room = " (h_alloc : Equiv.AsksRoom (";
+    let room = " (h_alloc : ";
     let (end, sides) = if text.contains(room) {
         (room, 2)
     } else {

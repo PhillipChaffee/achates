@@ -9,7 +9,7 @@ have hx : stream_h.STREAM_READ_FILE_FLAGS_DEFAULT = .ok 100#i32 := by
   rfl
 rw [hx, Aeneas.Std.bind_ok]
 exact @S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open cf h_fill cz h_size
-  K m up ctx 100#i32 gp mx url g h_kept h_parents h_url h_global h_url_short h_ctx h_ctx_off h_left
+  K m up ctx 100#i32 gp mx url g h_kept h_parents h_url h_global h_url_short h_ctx h_ctx_off (fun hp => (hp (by decide)).elim)
   _ @Equiv.Host.avFree@ inferInstance _ @Equiv.Host.close@ inferInstance _ @Equiv.Host.avioClose@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance
   inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@
-  _ @Equiv.Host.logMade@ _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance @Equiv.Host.closeFn@ h_alloc
+  _ @Equiv.Host.logMade@ _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance @Equiv.Host.closeFn@ (fun hb => h_alloc (hb.resolve_left fun hp => hp (by decide)))

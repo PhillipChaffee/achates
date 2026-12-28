@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 22] = [
+pub(crate) const MODULES: [&str; 21] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -554,10 +554,20 @@ impl Form<'_> {
             }
         }
         if self.shape == Shape::Gathers {
-            let head = self.head();
-            let _ = write!(out, " (h_alloc : AsksRoom (fun fuel => {head}) m)");
+            let (head, most) = (self.head(), self.most());
+            let _ = write!(
+                out,
+                " (h_alloc : v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt {most} + 2 → \
+                 AsksRoom (fun fuel => {head}) m)"
+            );
         }
         out
+    }
+
+    /// The most bytes a function that reads all of a stream may return.
+    fn most(&self) -> &str {
+        let most = self.c.params.iter().find(|(_, t)| t == "I32");
+        most.map_or("", |(n, _)| n.as_str())
     }
 
     /// How deep the stream wraps others: the contracts are of those at most
@@ -640,10 +650,9 @@ impl Form<'_> {
         let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
         let after = at("stream_h.Stream").unwrap_or_else(|| "v_s".to_owned());
         if let Some(x) = self.context() {
-            let most = self.c.params.iter().find(|(_, t)| t == "I32");
-            let most = most.map_or("", |(n, _)| n.as_str());
             return Ok(format!(
-                "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after} ∧ ShortOf (Equiv.i32 {most}) y.1"
+                "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after} ∧ ShortOf (Equiv.i32 {}) y.1",
+                self.most()
             ));
         }
         let conv = match self.c.ret.trim() {
@@ -797,8 +806,9 @@ impl Form<'_> {
                     .to_owned(),
             );
             out.push(
-                "the C's own run asks for no allocation of 2^26 bytes or more, which the C model \
-                 refuses (`AsksRoom`)"
+                "where the stream allows partial reads or `max_size` is 64 MiB or more, the C's own \
+                 run asks for no allocation of 2^26 bytes or more, which the C model refuses \
+                 (`AsksRoom`)"
                     .to_owned(),
             );
         }

@@ -169,6 +169,16 @@ theorem Gather.after (h : Gather init wd K d m0 N0 nl O s ctx .null 0 [] v N x M
 
 /-- `ta_xrealloc_size` to the size `y`, an `int` that is no more than C's
 largest allocation once it is a `size_t`. -/
+/-- The size of a buffer that is not negative and less than the model's limit,
+as `ta_xrealloc_size` gets it. -/
+theorem room_small {y : Aeneas.Std.I32} (h0 : 0 ≤ y.val) (h1 : y.val < 2 ^ 26) :
+    (SInt.toU 64 (imI32 y)).toNat < Mem.allocLimit := by
+  have h2 : (SInt.toU 64 (imI32 y)).toNat = (y.val % 2 ^ 64).toNat := by
+    change (BitVec.signExtend 64 y.bv).toNat = _
+    unfold BitVec.signExtend; rw [BitVec.toNat_ofInt]; rfl
+  unfold Mem.allocLimit
+  omega
+
 theorem Gather.grow (h : Gather init wd K d m0 N0 nl O s ctx q sz t v N x M) {y : Aeneas.Std.I32}
     (h0 : y.val ≠ 0) (hs : (SInt.toU 64 (imI32 y)).toNat < Mem.allocLimit) (hl : (t.length : Int) ≤ y.val ∨ t = []) :
     0 < y.val ∧ y.val < 2 ^ 26 ∧ ∃ M' nb, (Talloc.ta_xrealloc_size ctx q (SInt.toU 64 (imI32 y))).run M = .ok (.obj nb 0, M') ∧

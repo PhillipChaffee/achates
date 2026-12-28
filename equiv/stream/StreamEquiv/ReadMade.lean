@@ -20,34 +20,34 @@ open Achates
 /-! ## An allocation the model refuses -/
 
 open Classical in
-/-- `x`, undefined where the model refuses an allocation. -/
-noncomputable def roomy {α : Type} (x : M α) : M α := fun m =>
-  if ∃ n : Nat, x.run m = .error (.unsupported s!"allocation of {n} bytes") then .error (.ub "an allocation the model refuses")
+/-- `x`, undefined where `B` holds and the model refuses an allocation. -/
+noncomputable def roomy {α : Type} (B : Prop) (x : M α) : M α := fun m =>
+  if B ∧ ∃ n : Nat, x.run m = .error (.unsupported s!"allocation of {n} bytes") then .error (.ub "an allocation the model refuses")
   else x.run m
 
-theorem RoomLe.roomy {α : Type} (x : M α) : RoomLe x (roomy x) := by
+theorem RoomLe.roomy {α : Type} {B : Prop} (x : M α) : RoomLe B x (roomy B x) := by
   intro m
-  by_cases h : ∃ n : Nat, x.run m = .error (.unsupported s!"allocation of {n} bytes")
+  by_cases h : B ∧ ∃ n : Nat, x.run m = .error (.unsupported s!"allocation of {n} bytes")
   · exact .inl h
-  · exact .inr (by change _ = Equiv.roomy x m; unfold Equiv.roomy; rw [if_neg h])
+  · exact .inr (by change _ = Equiv.roomy B x m; unfold Equiv.roomy; rw [if_neg h])
 
 /-- A callee that may be refused an allocation: its caller goes on where it is not. -/
 theorem Sim.roomy {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {r : Aeneas.Std.Result γ}
-    {x : Nat → M β} {k : Nat → β → M α} (hm : FuelMono x) (h : AsksRoom x m → Sim P (fun f => x f >>= k f) m r) :
-    Sim P (fun f => Equiv.roomy (x f) >>= k f) m r := by
-  by_cases ha : AsksRoom x m
-  · have he : ∀ f, (Equiv.roomy (x f) >>= k f).run m = (x f >>= k f).run m := fun f => by
-      have : (Equiv.roomy (x f)).run m = (x f).run m := by
-        change Equiv.roomy (x f) m = _
+    {B : Prop} {x : Nat → M β} {k : Nat → β → M α} (hm : FuelMono x) (h : (B → AsksRoom x m) → Sim P (fun f => x f >>= k f) m r) :
+    Sim P (fun f => Equiv.roomy B (x f) >>= k f) m r := by
+  by_cases ha : B → AsksRoom x m
+  · have he : ∀ f, (Equiv.roomy B (x f) >>= k f).run m = (x f >>= k f).run m := fun f => by
+      have : (Equiv.roomy B (x f)).run m = (x f).run m := by
+        change Equiv.roomy B (x f) m = _
         unfold Equiv.roomy
-        rw [if_neg (fun ⟨n, hn⟩ => ha f n hn)]
+        rw [if_neg (fun ⟨hB, n, hn⟩ => ha hB f n hn)]
       rw [StateT.run_bind, StateT.run_bind, this]
     have h := h ha
     unfold Sim at h ⊢
     simpa only [he] using h
   · unfold AsksRoom at ha
     push_neg at ha
-    obtain ⟨f0, n, hn⟩ := ha
+    obtain ⟨hB, f0, n, hn⟩ := ha
     have hall : ∀ f, f0 ≤ f → (x f).run m = .error (.unsupported s!"allocation of {n} bytes") := by
       intro f hf
       induction f, hf using Nat.le_induction with
@@ -57,17 +57,17 @@ theorem Sim.roomy {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ →
         · rw [ih] at h1; cases h1
         · rw [← h1, ih]
     refine .inr (.inl ⟨f0, fun f hf => ⟨.ub "an allocation the model refuses", ?_, trivial⟩⟩)
-    have : (Equiv.roomy (x f)).run m = .error (.ub "an allocation the model refuses") := by
-      change Equiv.roomy (x f) m = _
+    have : (Equiv.roomy B (x f)).run m = .error (.ub "an allocation the model refuses") := by
+      change Equiv.roomy B (x f) m = _
       unfold Equiv.roomy
-      rw [if_pos ⟨n, hall f hf⟩]
+      rw [if_pos ⟨hB, n, hall f hf⟩]
     rw [StateT.run_bind, this]
     rfl
 
 namespace RoomTactic
 open Lean Elab Tactic Meta
 
-/-- On `Sim P c m r`, given `h : AsksRoom c m`: goes on with `roomy (f ..)` for each call of the
+/-- On `Sim P c m r`, given `h : B → AsksRoom c m`: goes on with `roomy B (f ..)` for each call of the
 function `f` in `c`, which returns a struct. -/
 elab "room_in " f:ident h:term : tactic => withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
@@ -75,8 +75,9 @@ elab "room_in " f:ident h:term : tactic => withMainContext do
   let args := t.getAppArgs
   let cn : Name ← resolveGlobalConstNoOverload f
   let c := args[args.size - 3]!
+  let B ← premise ⟨h⟩
   let c' := c.replace fun e =>
-    if e.isApp && e.isAppOf cn then some (mkApp2 (mkConst ``Equiv.roomy) (mkConst ``Achates.Agg) e) else none
+    if e.isApp && e.isAppOf cn then some (mkApp3 (mkConst ``Equiv.roomy) (mkConst ``Achates.Agg) B e) else none
   let c' ← Term.exprToSyntax c'
   evalTactic (← `(tactic| refine Equiv.Sim.asks_room (c' := $c') $h (fun _ => ?_) ?_))
 
@@ -107,7 +108,7 @@ theorem Sim.false_in {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ 
     Sim P (fun f => (if c then x f else y f) >>= k f) m r := by
   simpa only [if_neg hc] using h
 
-/-- `RoomLe x y`, where `y` is `x` with calls `f ..` as `roomy (f ..)`. -/
+/-- `RoomLe B x y`, where `y` is `x` with calls `f ..` as `roomy B (f ..)`. -/
 macro "room_same" : tactic => `(tactic| (dsimp only; repeat' first
   | with_reducible exact Equiv.RoomLe.refl _
   | with_reducible exact Equiv.RoomLe.roomy _
