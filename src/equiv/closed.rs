@@ -670,7 +670,7 @@ mod tests {
     }
 
     #[test]
-    fn a_librarys_classes_and_fields_are_read() {
+    fn the_classes_and_fields_of_a_library_are_read() {
         let d = Declared::read(IO, "IoHost");
         assert_eq!(
             d.classes,

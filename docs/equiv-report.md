@@ -64,6 +64,10 @@ a second theorem, its *closed* one, that does not assume this. It is proved.
    one C pointer. A run in which one object gets a second key is left out,
    and so is one in which `av_aes_alloc` gives an address again, after a
    free, for an object with another key.
+6. *No program checks these:* how a statement names the world's objects
+   (`names_kept`, `null`, `keyed`, `ciphers_kept`, a free choice), and the
+   limits on sizes (`path`, `lines`, `texts`, `ring`, `AsksRoom`). See "No run
+   can check these", below.
 
 No proof depends on an axiom other than `propext`, `Classical.choice` and
 `Quot.sound`, and no theorem proved before is lost. The port did not change
@@ -264,6 +268,15 @@ nothing of an ordinary header.
 | `StreamEquiv/Io.lean`, `IoAll.lean` | mpv's own reads, seeks, sizes and writes, and the induction over the depth |
 | `StreamEquiv/Op.lean`, `OpAll.lean` | mpv's own opens, and the induction over the fuel |
 | `StreamEquiv/World.lean`, `WorldHolds.lean`, `WorldRun.lean` | the one world |
+
+**Checks.** Both selections were searched whole. The first search of
+`stream/` found a theorem that this round had lost, `write_buffer` of
+`stream_file.c`: the struct tier could not meet the new premise of `write`.
+A new step (`Equiv/HostWrite.lean`) does, the statement is as it was, and the
+second search proves all 151. `lake build Equiv StreamEquiv` builds both
+libraries, and `--no-build` finds nothing to do. The code gates pass. Of the
+hygiene gates only the link check fails, on links to github.com, which
+refuses this machine.
 
 ## Status after the second opens round: 127 of 127 proved in `misc/`, 151 of 151 in `stream/`
 
