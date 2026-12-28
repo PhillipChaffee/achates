@@ -76,6 +76,7 @@ theorem read2_mono {H : Type} {init : M Unit} {wd : World} {inst : rmpv_stream.h
   replace h_fill := h_fill (fun _ => False) 0
   replace h_size := h_size (fun _ => False) 0
   simp only [] at hA ⊢
+  dsimp only [freeOver] at hF
   tree_fuel
 
 end Equiv.StreamGen

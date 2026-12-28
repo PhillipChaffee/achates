@@ -1,6 +1,6 @@
 /* The C side of read_file_check.rs: mpv's `stream_read_file2` on the global
-   of an mpv core that is created but not initialized, with what the
-   contract `Equiv.Contract.readFile` says of the memory the call leaves.
+   of an mpv core that is created but not initialized, with what its theorem
+   (`FileGot`, StreamEquiv/ReadMade.lean) says of the memory the call leaves.
    Built into a static library that read_file_check.rs links with mpv's
    libmpv.a and with malloc, calloc, realloc and free wrapped, so that every
    block the call allocates and leaves is known. */
@@ -118,7 +118,7 @@ void rf_done(void)
     mpv_terminate_destroy(core);
 }
 
-/* What a call left, for the claims of `FileRead`. */
+/* What a call left, for the claims of `FileGot`. */
 struct left {
     int none;       /* `start` is NULL */
     size_t len;

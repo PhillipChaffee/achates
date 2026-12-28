@@ -20,7 +20,7 @@
    - load_cookies_from and cookies_lavf: `talloc_ctx` is a talloc
      allocation and is neither the file name's nor `global`; `global` starts
      with a pointer. load_cookies_from reads the file with a `max_size` of
-     999 or more, the premise of `Contract.readFile`.
+     999 or more, the premise of `ShortOf`.
    - parse_url: `priv` is an allocation of its own under the stream.
    - apply_keystream: the state is one that av_aes_init made of a key.
 

@@ -1,8 +1,10 @@
-//! The contract `Equiv.Contract.readFile` (equiv/Equiv/CookieFile.lean)
-//! against mpv's compiled `stream_read_file2`: an assumption on a function
-//! of mpv's own that `load_cookies_from` of cookies.c calls.
+//! What the theorem of `stream_read_file2` says it leaves (`FileGot` and
+//! `ShortOf`, ReadMade.lean and TreeGather.lean in
+//! equiv/stream/StreamEquiv/) against mpv's compiled
+//! function. `load_cookies_from` of cookies.c and its callers rest on it.
+//! It was a contract of theirs before the function had a theorem.
 //!
-//! The contract says of `stream_read_file2 (filename, ctx, flags, global,
+//! It says of `stream_read_file2 (filename, ctx, flags, global,
 //! max)`, for a `max` of 999 or more: where the port's function gives no
 //! text, the C function returns a NULL `start` and leaves no new live
 //! block; where the port gives a text, it returns the same bytes in a new
@@ -17,7 +19,7 @@
 //! file and a URL of no protocol; each with 5 sets of flags, a `ctx` that is
 //! NULL or not, and values of `max` from 0 to 1000000. For a `max` below
 //! 999 it checks every claim but the last. It counts how often the last is
-//! false there: that is why the contract has its premise (the first buffer
+//! false there: that is why the claim has its premise (the first buffer
 //! of `stream_read_complete` has 1000 bytes where the size is not known).
 //!
 //! Build and run (B the mpv build, R rmpv, whose `rmpv-stream` is built
@@ -31,8 +33,7 @@
 //!     -C link-arg=$B/libmpv.a -C link-arg=@$B/harness-link.rsp read_file_check.rs
 //!   ./read_file_check
 //! It exits 0 when nothing differs. Built with `--cfg plant` (and
-//! `--check-cfg 'cfg(plant)'`), it checks the claim without the premise, as
-//! the contract had it at first; with `--cfg plant_size` it expects a block
+//! `--check-cfg 'cfg(plant)'`), it checks the claim without the premise; with `--cfg plant_size` it expects a block
 //! as long as the text. Each exits 1.
 //!
 //! Run on 2026-12-28 with mpv's build of formal/.mpv and rmpv 578f6b4:
