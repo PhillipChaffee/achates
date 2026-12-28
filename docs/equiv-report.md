@@ -10696,7 +10696,7 @@ were open. The generator now closes such a cycle itself
 (`src/equiv/chain.rs`, `src/equiv/sides/chains.rs`). It does so where a
 dispatcher calls through a member, and some variants of that member are
 C functions that call the dispatcher again on a stream their record
-points to. There are five parts:
+point to. There are six parts:
 
 * **The chain.** `Chain_stream_get_size names m p v rs` (`Structs.lean`)
   is an inductive predicate. A stream whose `get_size` is not a
@@ -10712,7 +10712,14 @@ points to. There are five parts:
   share no byte with the outer stream, with what the outer stream's
   members point to, or with the slice's record (`Apart_stream`,
   `Apart_priv_stream_slice`). `rs` lists the 224 bytes of each stream in
-  the chain. The port's value is finite, so each chain ends in a leaf.
+  the chain. The port's value is finite, so each chain has an end.
+* **A stream that holds an `AVIOContext`** (since the opens round) ends a
+  chain in a constructor of its own (`src/equiv/chain/held.rs`), and is no
+  leaf. libavformat may change the context's 208 bytes
+  (`Host.avioSizeof`), so `rs` lists these too, and they are apart from
+  the stream and from what its members point to. Its step
+  (`chain_stream_lavf`) takes the contract of `avio_size` where a
+  wrapper's step takes the inner call.
 * **The closure of the cycle.** Achates emits one Lean definition for
   each C function, and gives each callee in a cycle as a parameter.
   `stream_get_size.cyc n` gives the functions of the cycle to each other
@@ -10751,7 +10758,10 @@ the contracts of the two wrappers. It now takes `rs` and
 says: one that wraps none runs on its own backend, and each inner one,
 its struct and what its members point to share no byte with the outer
 one, what that one's members point to, or the backend's own record; the
-call may write the bytes of each of them. The theorem of each wrapper
+call may write the bytes of each of them. One of a backend of
+`stream_lavf.c` holds a context, whose bytes share none with the stream
+or what its members point to, and the call may write them too. The
+theorem of each wrapper
 also takes this: the function `get_size` of `s` is that file's. The
 contracts of `fstat` and `avio_size` stay, as the backends of a leaf
 call the outside world.
@@ -10956,10 +10966,10 @@ has no contract, so it gets no theorem (`stream_file.c`'s `open_f`).
 | `lseekSet` | `lseek (fd, off, SEEK_SET)` | `lseek_set` | none | the same result; writes no byte |
 | `lseekEnd` | `lseek (fd, 0, SEEK_END)` | `lseek_end` | none | the same result; writes no byte |
 | `close` | `close (fd)` | `close` | none | returns where the method returns; writes no byte. The result is not compared: the C side does not read it |
-| `avioSize` | `avio_size (c)` | `avio_size` | `names c k.id` | the same result; writes no byte |
-| `avioSeek` | `avio_seek (c, off, SEEK_SET)` | `avio_seek` | `names c k.id` | the same result; writes no byte |
+| `avioSize` | `avio_size (c)` | `avio_size` | `names c k.id` | the same result; writes no byte but the context's own 208 (`avioSizeof`, since the opens round) |
+| `avioSeek` | `avio_seek (c, off, SEEK_SET)` | `avio_seek` | `names c k.id` | the same result; writes no byte but the context's own 208 |
 | `avioClose` | `avio_close (c)` | `avio_close` | `names c k.id` | the same result; writes no byte (the context it frees is FFmpeg's, not the model's) |
-| `avioReadPartial` | `avio_read_partial (c, buf, size)` | `avio_read_partial` | `names c k.id`, and as `read` | as `read` |
+| `avioReadPartial` | `avio_read_partial (c, buf, size)` | `avio_read_partial` | `names c k.id`, and as `read`; `buf` lies in another block than the context | as `read`, and it may write the context's own 208 bytes |
 | `configStream` | `mp_get_config_group (tp, global, &stream_conf)` | `get_stream_opts` | `tp` is NULL or a live talloc allocation (`TallocParent`); `names global gl.id` | keeps every block of the model's memory; returns a new talloc allocation under `tp`, with no destructor and no child the caller sees (`NewCopy`), whose `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8) are the method's |
 | `configAccessReferences` | `mp_get_config_group (tp, global, &demux_conf)` | `get_access_references` | as `configStream` | as `configStream`, with `access_references` (a `bool` at byte 72) |
 | `configMetaCp` | `mp_get_config_group (tp, global, &demux_conf)` | `get_meta_cp` | as `configStream` | as `configStream`, with `meta_cp` (a `char *` at byte 152) pointing to the method's bytes and a NUL, in a new block that ends when the copy does (`NewTree`, since the net round) |

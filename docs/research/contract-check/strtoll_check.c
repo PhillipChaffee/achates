@@ -195,7 +195,7 @@ static unsigned char next_byte(void) {
 static long run(const char *loc) {
     if (!setlocale(LC_ALL, loc)) {
         printf("locale %s: not installed\n", loc);
-        return;
+        return 1;
     }
     cases = differ = 0;
     seed = 12345;
