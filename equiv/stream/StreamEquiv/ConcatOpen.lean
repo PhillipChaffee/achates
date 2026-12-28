@@ -134,7 +134,7 @@ theorem _root_.Equiv.Heap.seen {n : Nat} {R : Rim} {E : List (Nat × Slot)} {i :
 theorem SpecialAt.given {sp : Ptr} {sa : backend.SpecialArg} (h : SpecialAt wd K G m b sp sa) (hn : Newborn init wd K m b c ip gp v) (hl : ∀ w, sa ≠ .Bstr w) :
     ∃ (ps : List Ptr) (Ns : List (List Nat)) (d : Nat) (l : List stream_h.Stream), Lent K m b ps Ns ∧ l.length = ps.length ∧
       (∀ (j : Nat) (hv : j < l.length) (hp : j < ps.length) (hN : j < Ns.length), Tree wd K d m ps[j] l[j] Ns[j]) ∧
-      ((sa = .Null ∧ sp = .null) ∨ ∃ i ab ss, sa = .Concat ss ∧ ss.val = l ∧ sp = .obj i 0 ∧ i ≠ b ∧ ab ≠ b ∧
+      ((sa = .Null ∧ sp = .null ∧ ps = []) ∨ ∃ i ab ss, sa = .Concat ss ∧ ss.val = l ∧ sp = .obj i 0 ∧ i ≠ b ∧ ab ≠ b ∧
         FieldIs m (.obj i 0) 0 Ptr (.obj ab 0) ∧ FieldIs m (.obj i 0) 8 I32 (SInt.ofInt 32 ps.length) ∧
         (∀ (j : Nat) (hp : j < ps.length), FieldIs m (.obj ab 0) (8 * j : Nat) Ptr ps[j]) ∧ Ns.flatten = G ∧ G.Nodup ∧ ∀ i ∈ G, ¬ K i) := by
   have hb : ¬ K b ∧ b < m.blocks.size := by
@@ -142,7 +142,7 @@ theorem SpecialAt.given {sp : Ptr} {sa : backend.SpecialArg} (h : SpecialAt wd K
     exact ⟨hn.apart, (Array.getElem?_eq_some_iff.mp hb).1⟩
   cases sa with
   | Bstr w => exact absurd rfl (hl w)
-  | Null => exact ⟨[], [], 0, [], ⟨hb, hn.kept.1, rfl, by decide, fun j hj => absurd hj (Nat.not_lt_zero _)⟩, rfl, fun j hj => absurd hj (Nat.not_lt_zero _), .inl ⟨rfl, h.1⟩⟩
+  | Null => exact ⟨[], [], 0, [], ⟨hb, hn.kept.1, rfl, by decide, fun j hj => absurd hj (Nat.not_lt_zero _)⟩, rfl, fun j hj => absurd hj (Nat.not_lt_zero _), .inl ⟨rfl, h.1, rfl⟩⟩
   | Concat ss =>
     obtain ⟨hbG, i, rfl, ab, ps, Ns, d, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
     have hap : ∀ (j : Nat) (hN : j < Ns.length), ∀ i ∈ Ns[j], i < m.blocks.size ∧ ¬ K i := fun j hN => (h11 j (by omega) (by omega) hN).2.apart
@@ -216,6 +216,55 @@ theorem num_nat {s : Aeneas.Std.Slice stream_h.Stream} {n : Nat} (h : s.val.leng
     (Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.Slice.len s) : Aeneas.Std.I32).val = (n : Int) := by
   have h1 : (Aeneas.Std.Slice.len s).val = n := by rw [Aeneas.Std.Slice.len_val]; exact h
   rw [hcast_small (by omega), h1]
+
+/-- The C side's test for an empty list. -/
+theorem len_zero {n : Nat} (hn : n < 2 ^ 31) : ((!(SInt.ofInt 32 (n : Int) : I32) != 0) = true) ↔ n = 0 := by
+  have h := Tree.toInt_ofInt32 n hn
+  constructor
+  · intro hc
+    have : (SInt.ofInt 32 (n : Int) : I32) = 0 := by simpa using hc
+    rw [this] at h
+    have : (0 : Int) = n := h
+    omega
+  · rintro rfl; decide
+
+theorem i32_pred {a : Aeneas.Std.I32} (h : 0 < a.val) : ∃ c : Aeneas.Std.I32, (a - 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok c ∧ c.val = a.val - 1 := by
+  have hhi : a.val < 2 ^ 31 := by have := BitVec.toInt_lt (x := a.bv); simpa using this
+  have h1 : (1#i32 : Aeneas.Std.I32).val = 1 := rfl
+  have hr : -2 ^ 31 ≤ a.val - 1 ∧ a.val - 1 < 2 ^ 31 := by omega
+  refine ⟨⟨BitVec.ofInt 32 (a.val - 1)⟩, r_itryMk_ok (sty := .I32) (a.val - 1) hr, ?_⟩
+  change (BitVec.ofInt 32 (a.val - 1)).toInt = _
+  rw [BitVec.toInt_ofInt, Int.bmod_def]
+  omega
+
+theorem zero64 : (SInt.toS 64 (0 : I32)).toInt = 0 := by decide
+
+theorem size_neg (x : I64) : x < SInt.toS 64 (0 : I32) ↔ i64 x < 0#i64 := by
+  show x.toInt < (SInt.toS 64 (0 : I32)).toInt ↔ x.toInt < 0
+  rw [zero64]
+
+theorem size_pos (x : I64) : x ≥ SInt.toS 64 (0 : I32) ↔ i64 x ≥ 0#i64 := by
+  show (SInt.toS 64 (0 : I32)).toInt ≤ x.toInt ↔ 0 ≤ x.toInt
+  rw [zero64]
+
+/-- The test before the message about a stream of no known size. -/
+theorem warn_iff {n la : Aeneas.Std.I32} {x : I64} :
+    (imI32 n != imI32 la && decide (x < SInt.toS 64 (0 : I32))) = true ↔ (n != la) = true ∧ i64 x < 0#i64 := by
+  rw [Bool.and_eq_true, decide_eq_true_iff, size_neg, bne_iff_ne, bne_iff_ne]
+  refine and_congr_left fun _ => not_congr ⟨fun h => ?_, fun h => by rw [h]⟩
+  exact congrArg i32 h
+
+theorem next_nat {q : I32} {n : Nat} (h : SInt.toInt q = ((n : Nat) : Int)) : q = SInt.ofInt 32 ((n : Nat) : Int) := by
+  obtain ⟨b⟩ := q
+  have h' : b.toInt = ((n : Nat) : Int) := h
+  show (⟨b⟩ : I32) = ⟨BitVec.ofInt 32 (n : Int)⟩
+  rw [← h', BitVec.ofInt_toInt]
+
+/-- An operation of several steps, by what the rest needs of it. -/
+theorem Sim.within {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {r : Aeneas.Std.Result γ} {c : Nat → Achates.M β}
+    {k : Nat → β → Achates.M α} (h : ∀ Q : β → Mem → Aeneas.Std.Result γ → Prop,
+      (∀ a m' r', Equiv.Sim P (fun f => k f a) m' r' → Q a m' r') → Equiv.Sim Q c m r) : Equiv.Sim P (fun f => c f >>= k f) m r :=
+  Equiv.Sim.cut (h _ fun _ _ _ h => h) fun _ _ h => h
 
 /-- A member at the start of an object. -/
 theorem load_zero {α : Type} [CVal α] {x : α} {p : Ptr} (h : FieldIs M p 0 α x) : (Mem.load α p).run M = .ok (x, M) := by
