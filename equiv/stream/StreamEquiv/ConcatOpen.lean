@@ -42,7 +42,7 @@ theorem array_ptr {blk : Block} {a p : Nat} {x : Ptr} (hb : M.blocks[a]? = some 
 theorem Scan.opened (h : Newborn init wd K m b c ip gp v) (hL : Lent K m b ps Ns)
     (hS : Scan wd K d m b q (headCells ip gp) ps Ns c' ps.length sz ap dt l M) (h0 : 0 < ps.length)
     (hG : Ns.flatten = G) (hnd : G.Nodup) (hGK : ∀ i ∈ G, ¬ K i) (hp : c'.priv = .obj q 0) (hbuf : c'.buffer = .null)
-    (hnums : (numsOf vo, vo.requested_buffer_size) = (numsOf v, v.requested_buffer_size)) (hring : vo.buffer = v.buffer)
+    (hnums : (numsOf vo, vo.requested_buffer_size, vo.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read)) (hring : vo.buffer = v.buffer)
     (hfit : StreamFits wd.names K m b c' vo) {w : stream_concat.Priv} (hw : vo.priv_ = .Concat w) (hws : w.streams.val = l) (hwz : w.size = i64 sz)
     (hwc : w.cur = 0#i32) (hf : vo.fill_buffer = .ConcatFillBuffer) (hs : vo.seek = .Null ∨ vo.seek = .ConcatSeek) (hg : vo.get_size = .ConcatGetSize)
     (hcl : vo.close = .ConcatClose) : OpenLeft init wd K G m b c ip gp v 1 M vo := by

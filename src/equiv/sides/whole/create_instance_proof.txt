@@ -44,7 +44,7 @@ have hfail : ∀ {M : Mem} (ri : I32) {y : Aeneas.Std.I32} (h1 : H) (a' : stream
   refine Sim.leaf ?_
   rw [← hP]
   rw [← hm0e] at hG
-  exact ⟨_, rfl, hy, ⟨fun h => (hr h).elim, fun h => by cases h⟩, ha, created_none hG hp⟩
+  exact ⟨_, rfl, hy, ⟨fun h => (hr h).elim, fun h => by cases h⟩, ha, created_none hG hp, nofun⟩
 have hnone : ∀ {M : Mem} (h1 : H), Unchanged m0 M → Sim P0 (fun _ => (pure (SInt.ofInt 32 (-2)) : Achates.M I32)) M
     (.ok ((stream_h.STREAM_NO_MATCH, none), h1, a)) := fun h1 hU =>
   hfail _ h1 a no_match (by decide) ⟨rfl, .inr rfl⟩ (grown_unchanged hU) (hp0.unchanged hU)
@@ -607,13 +607,14 @@ tree_join (fun (J : Nat → Unit → Ptr → Achates.M I32) rk => ∀ (M : Mem) 
           subst hr
           refine Sim.if_false (by decide) ?_
           port_no (by rw [open_ok]; decide)
-          obtain ⟨c', w1, w2, w3, w4, w5, ⟨w6, w7, w8, w9, w10, w11⟩, hopen⟩ := hS.open_ready hp0 hK0
+          obtain ⟨c', w1, w2, w3, w4, w5, ⟨w6, w7, w8, w9, w10, w11⟩, hpart, hopen⟩ := hS.open_ready hp0 hK0
             (by rw [hv]; exact ⟨rfl, rfl, rfl, rfl, rfl, hask⟩) hleft hbG
           refine Sim.call (ring_first inst (E2 := ⟨Misc.Common.Common_c.mp_round_next_power_of_2 0⟩) rfl @Equiv.Host.mpMsg@ M1 h6 b c' _ _ v1 w1 w2 w3 w4 ⟨w6, w7, w8, w9, w10⟩ w5 w11) (by sim_fuel_mono) ?_
           rintro rb1 M2 ⟨ok1, h7, v2⟩ - ⟨rfl, k1, kk, buf, nb, rfl, -, q1, q2, q3⟩
           cases (show ok1 = true from k1)
           have hO := hopen M2 kk buf nb q1 q2 q3
-          generalize ringV v1 kk buf = v2 at hO ⊢
+          replace hpart : (ringV v1 kk buf).allow_partial_read = (a.flags &&& 128#i32 != 0#i32) := hpart.trans (by rw [hv]; rfl)
+          generalize ringV v1 kk buf = v2 at hO hpart ⊢
           clear hopen q1 q2 q3 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 hleft hS hnew
           refine Sim.if_false (by decide) ?_
           tree_port
@@ -716,4 +717,4 @@ tree_join (fun (J : Nat → Unit → Ptr → Achates.M I32) rk => ∀ (M : Mem) 
           refine Sim.step_ex (hO3.created h_ret h_ret_k h_args.apart) fun M4 hC => ?_
           refine Sim.leaf ?_
           rw [← hP]
-          exact ⟨_, rfl, open_ok, ⟨fun _ => rfl, fun _ => rfl⟩, hab, hC⟩
+          exact ⟨_, rfl, open_ok, ⟨fun _ => rfl, fun _ => rfl⟩, hab, hC, fun v h => by cases h; exact hpart⟩

@@ -167,7 +167,7 @@ theorem NewSt.open_ready {ob ub pb : Nat} {s0 : Slot} {ut pt : List Aeneas.Std.U
     (ho : OpenLeft init wd (withTexts K ub pb) G M b c ip gp v 1 M' v') (hbG : b ∉ G) :
     ∃ c', ParentsIn M' ∧ StaticsReady init M' ∧ (∃ blk, M'.blocks[b]? = some blk ∧ streamS c' (headCells ip gp) blk) ∧
       (c'.start = 0 ∧ c'.cur = 0 ∧ c'.stop = 0 ∧ c'.mask = 0 ∧ c'.buffer = .null) ∧
-      c'.ask = imI32 v'.requested_buffer_size ∧ NoRing v' ∧
+      c'.ask = imI32 v'.requested_buffer_size ∧ NoRing v' ∧ v'.allow_partial_read = v.allow_partial_read ∧
       ∀ (M2 : Mem) (k : Aeneas.Std.U32) (buf : FText) (nb : Nat),
         Heap M' 0 b (openRim b) [(b, streamS (ringC c' k (.obj nb 0)) (headCells ip gp)),
           (nb, objS (some b) buf.val.length [])] M2 →
@@ -185,14 +185,15 @@ theorem NewSt.open_ready {ob ub pb : Nat} {s0 : Slot} {ut pt : List Aeneas.Std.U
     · exact h.texts.2.2.1 h1.symm
   obtain ⟨z1, z2, z3, z4, z5, z6⟩ := hv
   have hnum := congrArg Prod.fst k2
-  have hreq := congrArg Prod.snd k2
-  dsimp only at hnum hreq
+  have hreq := congrArg (fun x => x.2.1) k2
+  have hpart := congrArg (fun x => x.2.2) k2
+  dsimp only at hnum hreq hpart
   have y1 : v'.buf_start = 0#u32 := (congrArg Nums.start hnum).trans z1
   have y2 : v'.buf_cur = 0#u32 := (congrArg Nums.cur hnum).trans z2
   have y3 : v'.buf_end = 0#u32 := (congrArg Nums.stop hnum).trans z3
   have y4 : v'.buffer_mask = 0#u32 := (congrArg Nums.mask hnum).trans z4
   refine ⟨c', hW.parents, k4.ready, hW.ent (j := 0) rfl, ⟨by rw [k7.start, y1]; rfl, by rw [k7.cur, y2]; rfl,
-    by rw [k7.stop, y3]; rfl, by rw [k7.mask, y4]; rfl, k1⟩, k7.ask, ⟨y1, y2, y3, y4, by rw [k3]; exact z5, by rw [hreq]; exact z6⟩,
+    by rw [k7.stop, y3]; rfl, by rw [k7.mask, y4]; rfl, k1⟩, k7.ask, ⟨y1, y2, y3, y4, by rw [k3]; exact z5, by rw [hreq]; exact z6⟩, hpart,
     fun M2 k buf nb hW1 hRing hM => ?_⟩
   obtain ⟨j1, j2, j3⟩ := opened_ring hp (R := (⟨[], fun _ => False, fun _ => False⟩ : Rim).and R) (R' := R) (fun i hi => hi.resolve_left id) (fun i hi => hi.resolve_left id) hH rfl hd
     h.world.size h.world.root.2.1 hbK hbG k4 k6 k7 k8 k9 k10 k11 k12 hW1 hRing hM

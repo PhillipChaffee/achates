@@ -31,7 +31,7 @@ obtain ⟨_, e1, e2⟩ := id g9'
 join_by e1
 join_by e2
 tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) (r : I32) (y : H × stream_h.StreamOpenArgs × Aeneas.Std.I32 × Option stream_h.Stream),
-  y.2.2.1 = i32 r → (r = 1 ↔ y.2.2.2.isSome) → ArgsBack a y.2.1 → Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2 →
+  y.2.2.1 = i32 r → (r = 1 ↔ y.2.2.2.isSome) → ArgsBack a y.2.1 → Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2 → PartialAs a.flags y.2.2.2 →
     Sim P0 (fun f => J f () r) M (rk y))
 · cases hs : a.sinfo with
   | some si =>
@@ -45,9 +45,9 @@ tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) 
     rw [show backend.stream_info_ref_copy si = .ok si by cases si <;> rfl]
     tree_port
     refine Sim.call (hone m0 h si hG0 hp0 (fun I hI => h_special.2 si I hs hI)) (instance_mono h_open h_close _ _ _) ?_
-    rintro r M y - ⟨k1, k2, k3, k4⟩
+    rintro r M y - ⟨k1, k2, k3, k4, kp⟩
     tree_port
-    refine hJ M r (y.2.1, y.2.2, y.1) k1 k2 k3 ?_
+    refine hJ M r (y.2.1, y.2.2, y.1) k1 k2 k3 ?_ kp
     have := k4.after (by rw [hm0e]; exact hG0) hrb
     exact this
   | none =>
@@ -65,7 +65,7 @@ tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) 
         s.2.2.2.1.val ≤ L.val.length ∧ Host.WorldGrown m0 M ∧ ParentsIn M)
       (fun s => L.val.length - s.2.2.2.1.val)
       (fun (b : I32 × I32) M y => y.2.2.1 = i32 b.1 ∧ (b.1 = 1 ↔ y.2.2.2.isSome) ∧ ArgsBack a y.2.1 ∧
-        Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2) ?_ ?_ ?_
+        Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2 ∧ PartialAs a.flags y.2.2.2) ?_ ?_ ?_
     · exact ⟨rfl, rfl, no_match, by decide, rfl, Nat.zero_le _, hG0, hp0⟩
     · rintro ⟨r0, q⟩ M ⟨h1, r1, o, n, d⟩ ⟨rfl, rfl, rfl, hr0, hq, hn, hG, hp⟩
       dsimp -zeta -zetaHave only at hr0 hq hn ⊢
@@ -82,7 +82,7 @@ tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) 
         join_by e4
         rw [show infoPtr (streamList[n.val]'(by rw [← hLv]; exact hlt)) = infoPtr L.val[n.val] by simp only [hLv]]
         refine Sim.call (hone M h1 _ hG hp (fun I _ => special_null hs h_null I.open2)) (instance_mono h_open h_close _ _ _) ?_
-        rintro r M1 ⟨⟨rr, o1⟩, h2, a2⟩ - ⟨k1, k2, k3, k4⟩
+        rintro r M1 ⟨⟨rr, o1⟩, h2, a2⟩ - ⟨k1, k2, k3, k4, kp⟩
         dsimp -zeta -zetaHave only at k1 k2 k3 k4 ⊢
         subst k1
         have k5 := k4.after (by rw [hm0e]; exact hG) hrb
@@ -92,7 +92,7 @@ tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) 
         by_cases r1 : r = 1
         · subst r1
           join_head
-          refine Sim.leaf (Round.done ⟨_, probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5⟩)
+          refine Sim.leaf (Round.done ⟨_, probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5, kp⟩)
         have ho : o1 = none := by
           cases o1 with
           | none => rfl
@@ -116,15 +116,15 @@ tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) 
             ⟨rfl, rfl, rfl, r1, hq1.trans (by rw [hn1v]), by dsimp only; omega, hG1, hp1⟩ (by dsimp only; omega))
         refine Sim.step (show _ = Except.ok (ForInStep.done (r, false, true), M1) by rw [if_neg r0', if_neg r2, if_neg r3]; rfl) ?_; join_head
         rw [Bool.not_eq_true] at r2 r3
-        refine Sim.leaf (Round.done ⟨_, by rw [r2, r3]; exact probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5⟩)
+        refine Sim.leaf (Round.done ⟨_, by rw [r2, r3]; exact probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5, kp⟩)
       · refine Sim.if_true ((list_lt hq (by omega)).2 (by omega)) ?_
         exact Sim.leaf (Round.done ⟨_, probe_end (Nat.le_of_not_lt hlt), rfl, ⟨fun h => (hr0 h).elim, fun h => by cases h⟩, ⟨rfl, .inr rfl⟩,
-          (created_none (by rw [hm0e]; exact hG) hp : Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M none)⟩)
-    · rintro ⟨r0, q⟩ M y - ⟨k1, k2, k3, k4⟩
+          (created_none (by rw [hm0e]; exact hG) hp : Created @CR@.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M none), nofun⟩)
+    · rintro ⟨r0, q⟩ M y - ⟨k1, k2, k3, k4, kp⟩
       tree_port
-      exact hJ M r0 y k1 k2 k3 k4
-rintro M r ⟨h1, a1, _, o⟩ rfl k2 k3 k4
-dsimp -zeta -zetaHave only at k2 k3 k4 ⊢
+      exact hJ M r0 y k1 k2 k3 k4 kp
+rintro M r ⟨h1, a1, _, o⟩ rfl k2 k3 k4 kp
+dsimp -zeta -zetaHave only at k2 k3 k4 kp ⊢
 tree_port
 obtain ⟨p, e3, e4⟩ := k4.load h_ret
 join_by e3
@@ -135,7 +135,7 @@ cases o with
   join_head
   port_no (show ¬ (false = true) by decide)
   subst hP
-  exact Sim.leaf ⟨_, rfl, rfl, k2, k3, k4⟩
+  exact Sim.leaf ⟨_, rfl, rfl, k2, k3, k4, kp⟩
 | none =>
   cases e4.2 rfl
   refine Sim.if_true (by decide) ?_
@@ -155,7 +155,7 @@ cases o with
   have hend : ∀ (M' : Mem) (h' : H), Host.WorldGrown M M' → ParentsIn M' →
       Sim P0 (fun _ => (Pure.pure r : Achates.M I32)) M' (.ok ((i32 r, none), h', a1)) := fun M' h' hG' hp' => by
     subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, k2, k3, created_none (hG.trans hG') hp'⟩
+    exact Sim.leaf ⟨_, rfl, rfl, k2, k3, created_none (hG.trans hG') hp', nofun⟩
   refine Sim.lift_ok (a := (imI32 2#i32 : I32)) (by decide) ?_
   port_yes rfl
   rw [silent_flag]

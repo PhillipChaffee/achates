@@ -22,6 +22,11 @@ def SpecialOk (a : stream_h.StreamOpenArgs) : Prop :=
   (a.sinfo = none → a.special_arg = .Null) ∧
     ∀ si I, a.sinfo = some si → backend.stream_info si = .ok I → SpecialFits I.open2 a
 
+/-- A stream that was made allows partial reads just where the flags of the
+open ask for them (`STREAM_ALLOW_PARTIAL_READ`): no backend changes it. -/
+def PartialAs (flags : Aeneas.Std.I32) (o : Option stream_h.Stream) : Prop :=
+  ∀ v, o = some v → v.allow_partial_read = (flags &&& 128#i32 != 0#i32)
+
 /-- `f` makes a stream, or none, as the port's `g` does. -/
 def CreateSpec {H : Type} (init : M Unit) (wd : World) (f : Nat → Ptr → Ptr → M I32)
     (g : H → stream_h.StreamOpenArgs →
@@ -30,7 +35,7 @@ def CreateSpec {H : Type} (init : M Unit) (wd : World) (f : Nat → Ptr → Ptr 
     KeptIn init K m → ParentsIn m → AccessOk m rb ro 8 8 true → ¬ K rb → ArgsAt wd K G m rb ap a →
     (∀ si, a.sinfo = some si → FieldIs m ap 32 Ptr (infoPtr si)) → a.url.val.length < allocBound → SpecialOk a →
     Equal (fun r m' y => y.1.1 = i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ ArgsBack a y.2.2 ∧
-        Created init wd K G m rb ro m' y.1.2)
+        Created init wd K G m rb ro m' y.1.2 ∧ PartialAs a.flags y.1.2)
       (fun fuel => f fuel ap (.obj rb ro)) m (g h a)
 
 section

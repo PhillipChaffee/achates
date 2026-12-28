@@ -125,7 +125,7 @@ def OpenLeft (init : M Unit) (wd : World) (K : Nat → Prop) (G : List Nat) (m :
     (ip gp : Ptr) (v : stream_h.Stream) (r : I32) (m' : Mem) (v' : stream_h.Stream) : Prop :=
   ∃ R c', R.own = [b] ∧ Heap m 0 b R [(b, streamS c' (headCells ip gp))] m' ∧ DtorsOk R b m' ∧
     (r ≠ 1 → ∀ i, ¬ R.far i) ∧
-    (r = 1 → c'.buffer = .null ∧ (numsOf v', v'.requested_buffer_size) = (numsOf v, v.requested_buffer_size) ∧ v'.buffer = v.buffer ∧
+    (r = 1 → c'.buffer = .null ∧ (numsOf v', v'.requested_buffer_size, v'.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read) ∧ v'.buffer = v.buffer ∧
       ∃ K' d P, KeptIn init K' m' ∧ (∀ i, K i → K' i) ∧ (∀ i, K' i → K i ∨ m.blocks.size ≤ i) ∧
         StreamFits wd.names K' m' b c' v' ∧
         Backing wd K' m' d c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ P ∧ P.Nodup ∧

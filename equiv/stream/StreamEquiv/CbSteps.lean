@@ -270,7 +270,7 @@ own and wraps no other stream. -/
 theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : Slot}
     (hW : Heap m 0 b R ((b, streamS c' (headCells ip gp)) :: (p, s) :: E) M')
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) (h1 : c'.buffer = .null)
-    (h2 : (numsOf v', v'.requested_buffer_size) = (numsOf v, v.requested_buffer_size)) (h3 : v'.buffer = v.buffer) (h4 : StreamFits wd.names K m b c' v')
+    (h2 : (numsOf v', v'.requested_buffer_size, v'.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read)) (h3 : v'.buffer = v.buffer) (h4 : StreamFits wd.names K m b c' v')
     (h5 : Leaf wd K M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ [p])
     (h6 : c'.priv = .obj p 0) (h7 : Kid M' b p) (h8 : CloseFits v'.close v'.priv_) :
     OpenLeft init wd K G m b c ip gp v 1 M' v' := by

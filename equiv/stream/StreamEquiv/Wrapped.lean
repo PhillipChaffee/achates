@@ -407,7 +407,7 @@ theorem Newborn.opened_over {K1 : Nat → Prop} {H : Type} {h1 : H} {a : stream_
     (hB : ∀ M', (∃ blk, M'.blocks[q]? = some blk ∧ sq blk) → Node (Backing wd K1 M' d) wd K1 M' s iv N →
       Backing wd K1 M' (d + 1) (.obj q 0) vo.fill_buffer vo.seek vo.get_size vo.priv_ (q :: N))
     (hp : c'.priv = .obj q 0) (hbuf : c'.buffer = .null)
-    (hnums : (numsOf vo, vo.requested_buffer_size) = (numsOf v, v.requested_buffer_size)) (hring : vo.buffer = v.buffer)
+    (hnums : (numsOf vo, vo.requested_buffer_size, vo.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read)) (hring : vo.buffer = v.buffer)
     (hfit : StreamFits wd.names K1 M b c' vo) (hc : CloseFits vo.close vo.priv_) (hheir : ∀ i, R.dt i → i = q ∧ ∃ w, vo.priv_ = .AesCtr w)
     (hps : ps = localsOf m.blocks.size n) :
     Left ps (fun r m' (y : Aeneas.Std.I32 × H × stream_h.Stream × stream_h.StreamOpenArgs) =>

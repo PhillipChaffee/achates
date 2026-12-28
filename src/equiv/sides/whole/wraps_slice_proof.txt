@@ -107,7 +107,7 @@ refine Equiv.Sim.call (@S2@ h1 inferInstance names cbs keys h_names_kept h_globa
     _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
     _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
     _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (with_mono h_open (closeFns_mono hcyc) _ _) ?_
-rintro r M9 ⟨⟨r2, o⟩, h2, a2⟩ - ⟨hr, hro, hab, hcr⟩
+rintro r M9 ⟨⟨r2, o⟩, h2, a2⟩ - ⟨hr, hro, hab, hcr, -⟩
 dsimp only at hr hro hab hcr
 cases ArgsBack.plain hab h_sp
 obtain ⟨p1, M10, hS, hM, hs1, hs2⟩ := hcr.stored hS rfl (j := 1) rfl (j' := 2) (o := 16) rfl rfl (by decide)

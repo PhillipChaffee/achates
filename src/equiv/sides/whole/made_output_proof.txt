@@ -15,7 +15,7 @@ refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h
     _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
     _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
     _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (url_mono h_open (closeFns_mono hcyc) _ _ _ _) ?_
-rintro p M1 ⟨o, h1⟩ - hM
+rintro p M1 ⟨o, h1⟩ - ⟨hM, -⟩
 tree_port
 obtain ⟨rs, hC, hD⟩ := hM.freed h_parents
 subst hP
