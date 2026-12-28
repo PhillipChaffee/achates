@@ -95,6 +95,14 @@ partial def treeFuel : TacticM Unit := withMainContext do
         | throwError "tree_mono: no instance for {l}"
       let (l', r') := (← whnfCore l', ← whnfCore r')
       return ← change l' r'
+    -- A function the context has the fact of, one of a bundle of them.
+    let g ← getMainGoal
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let u ← forallTelescope d.type fun _ u => pure (u.isAppOfArity ``Equiv.FuelLe 3 && (u.getArg! 1).getAppFn.isConstOf f)
+      if u then
+        setGoals (← g.apply d.toExpr)
+        return
     -- A function known by what it does.
     let hf := mkIdent `h_fill
     return ← evalTactic (← `(tactic| exact Equiv.StreamGen.AllFill.mono_le $hf _ (by simp [Equiv.StreamGen.FillFns.all]) _ _ _ _))
