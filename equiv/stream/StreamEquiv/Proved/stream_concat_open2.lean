@@ -31,13 +31,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `combine_origin`, for the proof of `stream_concat_open2`. -/
 theorem stream_concat_open2.callee_combine_origin (m : Achates.Mem) (cur : Achates.I32) (new : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Stream.Stream_concat_c.combine_origin fuel cur new) m (rmpv_stream.stream_concat.combine_origin (Equiv.i32 cur) (Equiv.i32 new)) := by
   apply Equiv.StreamGen.combine_origin <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_concat_c.open2` and `rmpv_stream.stream_concat.open2`. Shape: a new stream, the arguments of its open and the outside world, a status, the stream over those of the list.
 For every function the selection does not define, called through a pointer of: `long(*)(struct_stream*)` (`Stream.Ext.«long(*)(struct_stream*)»`).
@@ -178,7 +178,7 @@ theorem stream_concat_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
       join_head
       subst hP0
       exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS1.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
-        (concat_done_fits (v := v) (sk := false) h_new.fits hy1) rfl rfl rfl rfl rfl (.inl h_new.plain.2.2.1) rfl rfl⟩
+        (concat_done_fits (v := v) (sk := false) h_new.fits hy1) rfl rfl rfl rfl rfl (.inl h_new.plain.2.2.1) rfl rfl h_new.plain.2.1⟩
     · refine Equiv.Sim.if_true (by decide) ?_
       join_head
       join_by hS1.st.obj_add (j := 0) rfl (by decide) (by decide)
@@ -186,7 +186,7 @@ theorem stream_concat_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
       join_by e
       subst hP0
       exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS2.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
-        (concat_done_fits (v := v) (sk := true) h_new.fits hy1) rfl rfl rfl rfl rfl (.inr rfl) rfl rfl⟩
+        (concat_done_fits (v := v) (sk := true) h_new.fits hy1) rfl rfl rfl rfl rfl (.inr rfl) rfl rfl h_new.plain.2.1⟩
   have hltp : n1 < num := by show n1.val < num.val; omega
   refine Equiv.Sim.if_false (by rw [decide_eq_true (show Equiv.imI32 n1 < Equiv.imI32 num from hltp)]; decide) ?_
   join_head

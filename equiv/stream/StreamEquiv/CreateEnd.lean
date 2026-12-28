@@ -13,6 +13,11 @@ reads, and ends in what the function leaves (`Opened.created`).
 namespace Equiv.StreamGen
 open Achates Equiv rmpv_stream
 
+/-- A stream that was made allows partial reads just where the flags of the
+open ask for them (`STREAM_ALLOW_PARTIAL_READ`): no backend changes it. -/
+def PartialAs (flags : Aeneas.Std.I32) (o : Option stream_h.Stream) : Prop :=
+  ∀ v, o = some v → v.allow_partial_read = (flags &&& 128#i32 != 0#i32)
+
 section
 
 variable {m M M' : Mem} {b : Nat} {c : CStream} {ip gp : Ptr} {init : Achates.M Unit} {wd : World} {K : Nat → Prop}

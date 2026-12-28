@@ -42,13 +42,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `stream_create_instance`, for the proof of `stream_create_with_args`. -/
-theorem stream_create_with_args.callee_stream_create_instance (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen Stream.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (K : Nat → Prop) (G : List Nat) (m : Achates.Mem) (rb : Nat) (ro : Int) (args : Achates.Ptr) (a : rmpv_stream.stream_h.StreamOpenArgs) (si : rmpv_stream.backend.StreamInfoRef) (h_kept : Equiv.StreamGen.KeptIn Stream.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_ret : Equiv.AccessOk m rb ro 8 8 true) (h_ret_k : ¬ K rb) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m rb args a) (h_url_short : a.url.val.length < Equiv.allocBound) (h_special : ∀ I, rmpv_stream.backend.stream_info si = .ok I → Equiv.StreamGen.SpecialFits I.open2 a) (inst_av_free : Stream.Ext.av_free) (contract_av_free : Equiv.Host.avFree Stream.Ext.av_free.call) (inst_mp_get_lavf_demuxers : Stream.Ext.mp_get_lavf_demuxers) (contract_mp_get_lavf_demuxers : Equiv.Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers) (inst_mp_get_lavf_protocols : Stream.Ext.mp_get_lavf_protocols) (contract_mp_get_lavf_protocols : Equiv.Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols) (inst_charvoid : Stream.Ext.«char**(*)(void)») (inst_intstruct_stream : Stream.Ext.«int(*)(struct_stream*)») (inst_intstruct_streamconst_struct_stream_open_args : Stream.Ext.«int(*)(struct_stream*,const_struct_stream_open_args*)») (inst_mp_get_config_group : Stream.Ext.mp_get_config_group) (contract_mp_get_config_group_get_stream_opts : Equiv.Host.configMade Stream.Statics.g_stream_conf names Stream.Ext.mp_get_config_group.call inst.get_stream_opts) (contract_mp_get_config_group_get_access_references : Equiv.Host.referencesMade Stream.Statics.x_demux_conf names Stream.Ext.mp_get_config_group.call inst.get_access_references) (inst_mp_log_new : Stream.Ext.mp_log_new) (contract_mp_log_new : Equiv.Host.logMade Stream.Ext.mp_log_new.call inst.mp_log_new) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_mp_msg_set_max_level : Stream.Ext.mp_msg_set_max_level) (contract_mp_msg_set_max_level : Equiv.Host.msgSetMaxLevel Stream.Ext.mp_msg_set_max_level.call inst.mp_msg_set_max_level) (inst_strncasecmp : Stream.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Stream.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) (inst_voidstruct_stream : Stream.Ext.«void(*)(struct_stream*)») : Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ Equiv.StreamGen.ArgsBack a y.2.2 ∧ Equiv.StreamGen.Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro m' y.1.2) (fun fuel => @Stream.Stream.Stream_c.stream_create_instance _ ⟨c2 .AesCtrOpen2 fuel⟩ ⟨Stream.Stream.Stream_aes_ctr_c.priv_destructor fuel⟩ ⟨c3 .AesCtrClose fuel⟩ ⟨c1 .AvdeviceOpenF fuel⟩ ⟨c1 .CbOpenCb fuel⟩ ⟨c3 .CbClose fuel⟩ ⟨c2 .ConcatOpen2 fuel⟩ ⟨c3 .ConcatClose fuel⟩ ⟨c1 .EdlSOpen fuel⟩ ⟨c2 .EnvOpen2 fuel⟩ ⟨c2 .FileOpenF fuel⟩ ⟨c3 .FileClose fuel⟩ ⟨c3 .LavfCloseF fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_safe_protocols fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_unsafe_protocols fuel⟩ ⟨c1 .LavfOpenF fuel⟩ ⟨c2 .MemoryOpen2 fuel⟩ ⟨c1 .MfStreamOpen fuel⟩ ⟨c1 .MpvOpenMpv fuel⟩ ⟨c1 .NullOpenS fuel⟩ ⟨c2 .SliceOpen2 fuel⟩ ⟨c3 .SliceClose fuel⟩ _ _ _ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ _ _ fuel (Equiv.StreamGen.infoPtr si) args (.obj rb ro)) m (rmpv_stream.stream.stream_create_instance inst h si a) := by
+theorem stream_create_with_args.callee_stream_create_instance (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (inst_Adjacency : Achates.Adjacency) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen Stream.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (K : Nat → Prop) (G : List Nat) (m : Achates.Mem) (rb : Nat) (ro : Int) (args : Achates.Ptr) (a : rmpv_stream.stream_h.StreamOpenArgs) (si : rmpv_stream.backend.StreamInfoRef) (h_kept : Equiv.StreamGen.KeptIn Stream.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_ret : Equiv.AccessOk m rb ro 8 8 true) (h_ret_k : ¬ K rb) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m rb args a) (h_url_short : a.url.val.length < Equiv.allocBound) (h_special : ∀ I, rmpv_stream.backend.stream_info si = .ok I → Equiv.StreamGen.SpecialFits I.open2 a) (inst_av_free : Stream.Ext.av_free) (contract_av_free : Equiv.Host.avFree Stream.Ext.av_free.call) (inst_mp_get_lavf_demuxers : Stream.Ext.mp_get_lavf_demuxers) (contract_mp_get_lavf_demuxers : Equiv.Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers) (inst_mp_get_lavf_protocols : Stream.Ext.mp_get_lavf_protocols) (contract_mp_get_lavf_protocols : Equiv.Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols) (inst_charvoid : Stream.Ext.«char**(*)(void)») (inst_intstruct_stream : Stream.Ext.«int(*)(struct_stream*)») (inst_intstruct_streamconst_struct_stream_open_args : Stream.Ext.«int(*)(struct_stream*,const_struct_stream_open_args*)») (inst_mp_get_config_group : Stream.Ext.mp_get_config_group) (contract_mp_get_config_group_get_stream_opts : Equiv.Host.configMade Stream.Statics.g_stream_conf names Stream.Ext.mp_get_config_group.call inst.get_stream_opts) (contract_mp_get_config_group_get_access_references : Equiv.Host.referencesMade Stream.Statics.x_demux_conf names Stream.Ext.mp_get_config_group.call inst.get_access_references) (inst_mp_log_new : Stream.Ext.mp_log_new) (contract_mp_log_new : Equiv.Host.logMade Stream.Ext.mp_log_new.call inst.mp_log_new) (inst_mp_msg : Stream.Ext.mp_msg) (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (inst_mp_msg_set_max_level : Stream.Ext.mp_msg_set_max_level) (contract_mp_msg_set_max_level : Equiv.Host.msgSetMaxLevel Stream.Ext.mp_msg_set_max_level.call inst.mp_msg_set_max_level) (inst_strncasecmp : Stream.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Stream.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) (inst_voidstruct_stream : Stream.Ext.«void(*)(struct_stream*)») : Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ Equiv.StreamGen.ArgsBack a y.2.2 ∧ Equiv.StreamGen.Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro m' y.1.2 ∧ Equiv.StreamGen.PartialAs a.flags y.1.2) (fun fuel => @Stream.Stream.Stream_c.stream_create_instance _ ⟨c2 .AesCtrOpen2 fuel⟩ ⟨Stream.Stream.Stream_aes_ctr_c.priv_destructor fuel⟩ ⟨c3 .AesCtrClose fuel⟩ ⟨c1 .AvdeviceOpenF fuel⟩ ⟨c1 .CbOpenCb fuel⟩ ⟨c3 .CbClose fuel⟩ ⟨c2 .ConcatOpen2 fuel⟩ ⟨c3 .ConcatClose fuel⟩ ⟨c1 .EdlSOpen fuel⟩ ⟨c2 .EnvOpen2 fuel⟩ ⟨c2 .FileOpenF fuel⟩ ⟨c3 .FileClose fuel⟩ ⟨c3 .LavfCloseF fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_safe_protocols fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_unsafe_protocols fuel⟩ ⟨c1 .LavfOpenF fuel⟩ ⟨c2 .MemoryOpen2 fuel⟩ ⟨c1 .MfStreamOpen fuel⟩ ⟨c1 .MpvOpenMpv fuel⟩ ⟨c1 .NullOpenS fuel⟩ ⟨c2 .SliceOpen2 fuel⟩ ⟨c3 .SliceClose fuel⟩ _ _ _ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ _ _ fuel (Equiv.StreamGen.infoPtr si) args (.obj rb ro)) m (rmpv_stream.stream.stream_create_instance inst h si a) := by
   apply Equiv.StreamGen.stream_create_instance <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_c.stream_create_with_args` and `rmpv_stream.stream.stream_create_with_args`. Shape: the arguments of an open, the place for its stream and the outside world, a status returned, a new stream or none, the arguments given back.
 Callees given their emitted definitions: `Stream.Stream.Stream_aes_ctr_c.priv_destructor`, `Stream.Stream.Stream_lavf_c.get_safe_protocols`, `Stream.Stream.Stream_lavf_c.get_unsafe_protocols`, `Misc.Common.Common_c.mp_round_next_power_of_2`.
@@ -58,14 +58,14 @@ Assumed, each a hypothesis `contract_..`:
 * `mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make
 * `mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make
 * `mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory
-* `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configMade`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and makes one talloc allocation, under `ta_parent`, which it returns and which holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)
-* `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.referencesMade`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and makes one talloc allocation, under `ta_parent`, which it returns and which holds the world's `access_references` (a `bool` at byte 72)
-* `mp_log_new` (the outside world, `contract_mp_log_new`, `Equiv.Host.logMade`) returns whenever the world's `mp_log_new` returns, given the bytes of the name, writes to no block of the model's memory and makes one talloc allocation, under `ta_parent`: the log it returns; the C logger and the port's are not related
+* `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configMade`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory makes one talloc allocation, under `ta_parent`, which it returns and which holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)
+* `mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.referencesMade`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory makes one talloc allocation, under `ta_parent`, which it returns and which holds the world's `access_references` (a `bool` at byte 72)
+* `mp_log_new` (the outside world, `contract_mp_log_new`, `Equiv.Host.logMade`) returns whenever the world's `mp_log_new` returns, given a parent log that is not NULL and the bytes of the name, writes to no block of the model's memory and makes one talloc allocation, under `ta_parent`: the log it returns; the C logger and the port's are not related
 * `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related
 * `mp_msg_set_max_level` (the outside world, `contract_mp_msg_set_max_level`, `Equiv.Host.msgSetMaxLevel`) returns whenever the world's `mp_msg_set_max_level` returns, given the same level, and writes no byte of the model's memory; the C logger and the port's are not related
 * `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
 theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (h_names_kept : ∀ p n, names p n → Achates.CVal.decode (Achates.CVal.encode p) = .ok p) (h_global_log : ∀ h g, ∃ y, inst.global_log h g = .ok y) (h_null_log : ∀ h, ∃ y, inst.mp_null_log h = .ok y) (h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) (h_ring : Equiv.Host.RingOption inst.get_stream_opts) (c1 : Equiv.StreamGen.OpenFns) (c2 : Equiv.StreamGen.Open2Fns) (h_open : Equiv.StreamGen.AllOpen Stream.Statics.init ⟨names, cbs, keys⟩ inst c1 c2) (c3 : Equiv.StreamGen.CloseFns) (h_close : ∀ f s, Equiv.FuelMono fun n => c3 f n s) (K : Nat → Prop) (G : List Nat) (m : Achates.Mem) (rb : Nat) (ro : Int) (args : Achates.Ptr) (a : rmpv_stream.stream_h.StreamOpenArgs) (h_sinfo : ∀ si, a.sinfo = some si → Equiv.FieldIs m args 32 Achates.Ptr (Equiv.StreamGen.infoPtr si)) (h_kept : Equiv.StreamGen.KeptIn Stream.Statics.init K m) (h_parents : Equiv.ParentsIn m) (h_ret : Equiv.AccessOk m rb ro 8 8 true) (h_ret_k : ¬ K rb) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m rb args a) (h_url_short : a.url.val.length < Equiv.allocBound) (h_special : Equiv.StreamGen.SpecialOk a) [Stream.Ext.av_free] (contract_av_free : Equiv.Host.avFree Stream.Ext.av_free.call) [Stream.Ext.mp_get_lavf_demuxers] (contract_mp_get_lavf_demuxers : Equiv.Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers) [Stream.Ext.mp_get_lavf_protocols] (contract_mp_get_lavf_protocols : Equiv.Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols) [Stream.Ext.«char**(*)(void)»] [Stream.Ext.«int(*)(struct_stream*)»] [Stream.Ext.«int(*)(struct_stream*,const_struct_stream_open_args*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_get_config_group] (contract_mp_get_config_group_get_stream_opts : Equiv.Host.configMade Stream.Statics.g_stream_conf names Stream.Ext.mp_get_config_group.call inst.get_stream_opts) (contract_mp_get_config_group_get_access_references : Equiv.Host.referencesMade Stream.Statics.x_demux_conf names Stream.Ext.mp_get_config_group.call inst.get_access_references) [Stream.Ext.mp_log_new] (contract_mp_log_new : Equiv.Host.logMade Stream.Ext.mp_log_new.call inst.mp_log_new) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.mp_msg_set_max_level] (contract_mp_msg_set_max_level : Equiv.Host.msgSetMaxLevel Stream.Ext.mp_msg_set_max_level.call inst.mp_msg_set_max_level) [Stream.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Stream.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) [Stream.Ext.«void(*)(struct_stream*)»] :
-    Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ Equiv.StreamGen.ArgsBack a y.2.2 ∧ Equiv.StreamGen.Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro m' y.1.2)
+    Equiv.Equal (fun r m' y => y.1.1 = Equiv.i32 r ∧ (r = 1 ↔ y.1.2.isSome) ∧ Equiv.StreamGen.ArgsBack a y.2.2 ∧ Equiv.StreamGen.Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro m' y.1.2 ∧ Equiv.StreamGen.PartialAs a.flags y.1.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_create_with_args _ ⟨c2 .AesCtrOpen2 fuel⟩ ⟨Stream.Stream.Stream_aes_ctr_c.priv_destructor fuel⟩ ⟨c3 .AesCtrClose fuel⟩ ⟨c1 .AvdeviceOpenF fuel⟩ ⟨c1 .CbOpenCb fuel⟩ ⟨c3 .CbClose fuel⟩ ⟨c2 .ConcatOpen2 fuel⟩ ⟨c3 .ConcatClose fuel⟩ ⟨c1 .EdlSOpen fuel⟩ ⟨c2 .EnvOpen2 fuel⟩ ⟨c2 .FileOpenF fuel⟩ ⟨c3 .FileClose fuel⟩ ⟨c3 .LavfCloseF fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_safe_protocols fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_unsafe_protocols fuel⟩ ⟨c1 .LavfOpenF fuel⟩ ⟨c2 .MemoryOpen2 fuel⟩ ⟨c1 .MfStreamOpen fuel⟩ ⟨c1 .MpvOpenMpv fuel⟩ ⟨c1 .NullOpenS fuel⟩ ⟨c2 .SliceOpen2 fuel⟩ ⟨c3 .SliceClose fuel⟩ _ _ _ _ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ _ _ fuel args (.obj rb ro)) m
       (rmpv_stream.stream.stream_create_with_args inst h a) := by
   have h_stream_create_instance := @stream_create_with_args.callee_stream_create_instance H inst
@@ -102,7 +102,7 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
   join_by e1
   join_by e2
   tree_join (fun (J : Nat → Unit → I32 → Achates.M I32) rk => ∀ (M : Mem) (r : I32) (y : H × stream_h.StreamOpenArgs × Aeneas.Std.I32 × Option stream_h.Stream),
-    y.2.2.1 = i32 r → (r = 1 ↔ y.2.2.2.isSome) → ArgsBack a y.2.1 → Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2 →
+    y.2.2.1 = i32 r → (r = 1 ↔ y.2.2.2.isSome) → ArgsBack a y.2.1 → Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2 → PartialAs a.flags y.2.2.2 →
       Sim P0 (fun f => J f () r) M (rk y))
   · cases hs : a.sinfo with
     | some si =>
@@ -116,9 +116,9 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
       rw [show backend.stream_info_ref_copy si = .ok si by cases si <;> rfl]
       tree_port
       refine Sim.call (hone m0 h si hG0 hp0 (fun I hI => h_special.2 si I hs hI)) (instance_mono h_open h_close _ _ _) ?_
-      rintro r M y - ⟨k1, k2, k3, k4⟩
+      rintro r M y - ⟨k1, k2, k3, k4, kp⟩
       tree_port
-      refine hJ M r (y.2.1, y.2.2, y.1) k1 k2 k3 ?_
+      refine hJ M r (y.2.1, y.2.2, y.1) k1 k2 k3 ?_ kp
       have := k4.after (by rw [hm0e]; exact hG0) hrb
       exact this
     | none =>
@@ -136,7 +136,7 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
           s.2.2.2.1.val ≤ L.val.length ∧ Host.WorldGrown m0 M ∧ ParentsIn M)
         (fun s => L.val.length - s.2.2.2.1.val)
         (fun (b : I32 × I32) M y => y.2.2.1 = i32 b.1 ∧ (b.1 = 1 ↔ y.2.2.2.isSome) ∧ ArgsBack a y.2.1 ∧
-          Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2) ?_ ?_ ?_
+          Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M y.2.2.2 ∧ PartialAs a.flags y.2.2.2) ?_ ?_ ?_
       · exact ⟨rfl, rfl, no_match, by decide, rfl, Nat.zero_le _, hG0, hp0⟩
       · rintro ⟨r0, q⟩ M ⟨h1, r1, o, n, d⟩ ⟨rfl, rfl, rfl, hr0, hq, hn, hG, hp⟩
         dsimp -zeta -zetaHave only at hr0 hq hn ⊢
@@ -153,7 +153,7 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
           join_by e4
           rw [show infoPtr (streamList[n.val]'(by rw [← hLv]; exact hlt)) = infoPtr L.val[n.val] by simp only [hLv]]
           refine Sim.call (hone M h1 _ hG hp (fun I _ => special_null hs h_null I.open2)) (instance_mono h_open h_close _ _ _) ?_
-          rintro r M1 ⟨⟨rr, o1⟩, h2, a2⟩ - ⟨k1, k2, k3, k4⟩
+          rintro r M1 ⟨⟨rr, o1⟩, h2, a2⟩ - ⟨k1, k2, k3, k4, kp⟩
           dsimp -zeta -zetaHave only at k1 k2 k3 k4 ⊢
           subst k1
           have k5 := k4.after (by rw [hm0e]; exact hG) hrb
@@ -163,7 +163,7 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
           by_cases r1 : r = 1
           · subst r1
             join_head
-            refine Sim.leaf (Round.done ⟨_, probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5⟩)
+            refine Sim.leaf (Round.done ⟨_, probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5, kp⟩)
           have ho : o1 = none := by
             cases o1 with
             | none => rfl
@@ -187,15 +187,15 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
               ⟨rfl, rfl, rfl, r1, hq1.trans (by rw [hn1v]), by dsimp only; omega, hG1, hp1⟩ (by dsimp only; omega))
           refine Sim.step (show _ = Except.ok (ForInStep.done (r, false, true), M1) by rw [if_neg r0', if_neg r2, if_neg r3]; rfl) ?_; join_head
           rw [Bool.not_eq_true] at r2 r3
-          refine Sim.leaf (Round.done ⟨_, by rw [r2, r3]; exact probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5⟩)
+          refine Sim.leaf (Round.done ⟨_, by rw [r2, r3]; exact probe_over, rfl, k2, ⟨rfl, .inr rfl⟩, k5, kp⟩)
         · refine Sim.if_true ((list_lt hq (by omega)).2 (by omega)) ?_
           exact Sim.leaf (Round.done ⟨_, probe_end (Nat.le_of_not_lt hlt), rfl, ⟨fun h => (hr0 h).elim, fun h => by cases h⟩, ⟨rfl, .inr rfl⟩,
-            (created_none (by rw [hm0e]; exact hG) hp : Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M none)⟩)
-      · rintro ⟨r0, q⟩ M y - ⟨k1, k2, k3, k4⟩
+            (created_none (by rw [hm0e]; exact hG) hp : Created Stream.Statics.init ⟨names, cbs, keys⟩ K G m rb ro M none), nofun⟩)
+      · rintro ⟨r0, q⟩ M y - ⟨k1, k2, k3, k4, kp⟩
         tree_port
-        exact hJ M r0 y k1 k2 k3 k4
-  rintro M r ⟨h1, a1, _, o⟩ rfl k2 k3 k4
-  dsimp -zeta -zetaHave only at k2 k3 k4 ⊢
+        exact hJ M r0 y k1 k2 k3 k4 kp
+  rintro M r ⟨h1, a1, _, o⟩ rfl k2 k3 k4 kp
+  dsimp -zeta -zetaHave only at k2 k3 k4 kp ⊢
   tree_port
   obtain ⟨p, e3, e4⟩ := k4.load h_ret
   join_by e3
@@ -206,7 +206,7 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
     join_head
     port_no (show ¬ (false = true) by decide)
     subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, k2, k3, k4⟩
+    exact Sim.leaf ⟨_, rfl, rfl, k2, k3, k4, kp⟩
   | none =>
     cases e4.2 rfl
     refine Sim.if_true (by decide) ?_
@@ -226,7 +226,7 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
     have hend : ∀ (M' : Mem) (h' : H), Host.WorldGrown M M' → ParentsIn M' →
         Sim P0 (fun _ => (Pure.pure r : Achates.M I32)) M' (.ok ((i32 r, none), h', a1)) := fun M' h' hG' hp' => by
       subst hP
-      exact Sim.leaf ⟨_, rfl, rfl, k2, k3, created_none (hG.trans hG') hp'⟩
+      exact Sim.leaf ⟨_, rfl, rfl, k2, k3, created_none (hG.trans hG') hp', nofun⟩
     refine Sim.lift_ok (a := (imI32 2#i32 : I32)) (by decide) ?_
     port_yes rfl
     rw [silent_flag]
@@ -257,13 +257,13 @@ theorem stream_create_with_args (H : Type) (inst : rmpv_stream.host.Host H) (h :
         have hu1 : ∀ i, i < M.blocks.size → M1.blocks[i]? = M.blocks[i]? := fun i hi => by
           rw [hU1.2.1 i hi, Array.getElem?_eq_getElem hi]
         join_by (fieldIs_of_block (hu1 _ (fieldIs_lt f2)) f2).load
-        obtain ⟨-, gi, gl, rfl, -, a4⟩ := id f3
+        obtain ⟨-, gi, gl, rfl, -, a4, h_gl⟩ := id f3
         join_by (fieldIs_of_block (hu1 _ (fieldIs_lt a4)) a4).load
         rw [q4]
         obtain ⟨⟨lg, h3⟩, hgl⟩ := h_global_log h2 a.global
         port_ok hgl
         have hK1 : KeptIn Stream.Statics.init K M1 := hK.moved (moved_unchanged hU1 [rb] Nowhere) (by simpa using h_ret_k) (fun _ _ h => h.elim)
-        refine Sim.call (contract_mp_log_new M1 h3 .null gl _ lg _ (.inl rfl) (by have h_statics := hK1.ready; static_region h_statics)) (fun _ => FuelLe.refl _) ?_
+        refine Sim.call (contract_mp_log_new M1 h3 .null gl _ lg _ (.inl rfl) h_gl (by have h_statics := hK1.ready; static_region h_statics)) (fun _ => FuelLe.refl _) ?_
         rintro lp M2 ⟨lg2, h4⟩ - hL
         obtain ⟨nb, rfl, hR1⟩ := oneRoot_of hL
         have hfin : ∀ (M3 : Mem) (h5 : H), OneRoot M1 nb M3 →
