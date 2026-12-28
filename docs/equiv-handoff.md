@@ -123,7 +123,9 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 151 of 151 (report, "Status now": the opens round proves the
+`equiv/stream/`) 151 of 151 (report, "Status now": the close round proves 35 of
+them again without assumptions about mpv's own functions, "The closed
+theorems" below; "Status after the second opens round": that round proves the
 functions that make a stream, by goals written out whole; "Status after the
 net round": the net round proves the ICY and `Content-Disposition` functions, the cookies, the five
 functions of `stream_lavf.c` that talk to FFmpeg and the AES helpers, by
@@ -190,61 +192,54 @@ the world holds for every world, and assumes a contract for each of the
 world's methods its Rust side reaches ("The outside world" there). Branch
 `phillip/happy-ptolemy-n7uzzt`.
 
-## The close round, in progress (state at each commit)
+## The closed theorems
 
-Goal: the theorems of `stream/` that assume that mpv's own paired functions do what the port does (`AllFill`, `AllSeek`, `AllSize`,
-`AllWrite`, `AllStill`, `AllOpen`) get closed forms without those assumptions.
+35 theorems of `stream/` are about functions that call through a stream's
+pointers, or open a stream. Each has two theorems. The open one takes that the
+functions behind the pointers do what the port's do (`AllFill`, `AllSeek`,
+`AllSize`, `AllStill`, `AllWrite`, `AllOpen`). The closed one,
+`Proved/<name>_closed.lean`, is about mpv's own functions and takes none of
+this. It is the one that counts (report, "Status now").
 
-State:
+- *Fuel.* `FuelMono` says that more fuel changes no run. `fuel_mono` and
+  `tree_fuel` prove it of an emitted definition.
+- *Reads, seeks, sizes, writes.* `io n` (`StreamEquiv/Io.lean`) is mpv's
+  functions with fuel for `n` calls inside one another; `ioFill`, `ioSeek`,
+  `ioSize`, `ioWrite` are its families. `io_all` (`IoAll.lean`) gives the
+  `All` facts of them from `IoHost`, by the depth of the stream.
+- *Opens.* `opAt n` (`Op.lean`), `mpvOpens`, `mpvOpens2`, `mpvCloses`.
+  `op_ends` (`OpAll.lean`): a run of `opAt n` that does not run out of fuel
+  agrees with the port. It goes by `n`, not by a depth, because one
+  setting of mpv's opens streams without end. `ending x` is `x` with
+  undefined behaviour in the place of running out, so `ending (opAt n)`
+  meets `AllOpen` as it stands. `op_closed` makes a theorem of it for
+  each C run that ends (`RunEnds`).
+- *The generator* (`src/equiv/closed.rs`) writes a closed theorem from
+  the open statement: it finds the families by the types of the binders, the
+  contracts by the fields of `IoHost` or `OpHost`, and writes a one-line
+  proof. One alone: `--only <name>_closed --prove --keep`, once the open one is
+  on disk. Where it can write none it says why, for example that `OpHost` has no
+  such contract: add the field there and to `WorldHolds.lean`.
+- *One world* (`World.lean`, `WorldHolds.lean`, `WorldRun.lean`): the proof
+  that the contracts hold together, and runs. A new contract needs its
+  function there. The part that runs has twins that compute, in the namespace
+  `Run`, attached by `@[implemented_by]`. A module that imports `OpAll` has `byte`,
+  `parent` and `content` as keywords, so `World.lean` imports `Tree` alone.
 
-- Item 1, proved: `avio_close` frees the context (`Equiv/AvioClose.lean`). `close_f`, `free_stream`, `stream_slice_s_close`,
-  `stream_aes_ctr_s_close`, `stream_concat_s_close` are proved again. Still to do: the other theorems that take the contract
-  `avioClose` (they are stale in `Proved/` until the generator proves them again); `src/equiv/closing_tests.rs`, `whole_tests.rs`;
-  the chain hypothesis in `docs/research/struct-check/close_tree_check.c`.
-- Item 2, proved: `open_s`, `open_mpv`, `stream_avdevice_open_f`, `mf_stream_open`, `s_open` in the form `Newborn` / `OpenLeft`
-  (`StreamEquiv/PlainOpen.lean`, `src/equiv/sides/whole/open.rs`).
-- Item 3: the library theorems are proved (`StreamEquiv/TreeStill.lean`, `BstrFill.lean`, `TreeWrite.lean`). Still to do: the
-  generator's statements of them (entries of `Whole`, as `avio::SEEK`).
-- Items 4 and 5 for reads, seeks, sizes and writes, proved: `StreamEquiv/Io.lean` (`io n` is mpv's functions with fuel for `n` calls
-  inside one another; `io_le`: more fuel changes no run) and `StreamEquiv/IoAll.lean` (`io_all`: `AllFill`, `AllSeek`, `AllStays`
-  (which gives `AllSize` and `AllStill`) and `AllWrite` of them, for streams of every depth, from the contracts in `IoHost`).
-- Contracts changed: `Host.write` (result from -1 to `len`; asks for the first `len` bytes alone; `write_check.c`), `Host.avioSize`
-  (no byte of the context changes; `avio_context_check.c`, `-DPLANT_SIZE`), `Host.avioClose`.
+Left by the close round, in the order it pays:
 
-Next, the opens (`AllOpen`), by fuel and not by depth, because one setting of mpv's opens a stream without end:
-
-- `op 0` is out of fuel; `op (n + 1)` is the emitted opens at fuel `n` whose pointers lead to `op n` (opens), `io n` and
-  `closeFns free_stream.cyc` (closes). `op_le` as `io_le`.
-- `ending x` runs as `x`, with undefined behaviour in the place of running out of fuel. `Equal` holds of undefined behaviour, so
-  what `op n` does where it ends is all that `AllOpen` of `ending (op n)` says.
-- Claim at `n`: a run of `op n` that does not run out of fuel agrees with the port. Then `ending (op n)`, a constant in the fuel,
-  satisfies `AllOpen` as it stands. The proved open theorem over it gives agreement at large fuel, and `op (n + 1)` runs as that run
-  or out of fuel. So the claim holds at `n + 1`.
-- The closed theorems of functions that open streams then take "the C run ends": some fuel at which it is not `outOfFuel`.
-  What that leaves out: cookies on and a cookies file whose URL leads to `stream_lavf.c`, wrapped (`slice://`, `aes-ctr://`) or not.
-  mpv's `open_f` then reads the cookies file by `open_f`, without end (9,800 nested calls, then a stack overflow).
-  `docs/research/contract-check/cookies_loop_check.c` shows it with a cap on the depth (a local file, a network URL, a wrapped
-  one, cookies off).
-- `Newborn` (`Opening.lean`) now says what `stream_lavf_open_f` asks: `info`, `no_nul`, `url_room`, `path_room` (8 bytes of room).
-  `NewSt.newborn` gives them, and the theorems of `create`, `made`, `cookies` and `net` ask for the 8 bytes. All theorems over
-  `Newborn` have to be proved again (`keep`); `stream_create_instance` and `stream_create_with_args` are.
-- `StreamEquiv/Op.lean`: `op n` and `op_le`. `StreamEquiv/OpAll.lean`: `OpHost` (the contracts), `op_ends` (the induction) and
-  `op_closed` (the lemma the closed theorems of functions that open streams come from). All proved.
-- The generator writes the closed theorems (`src/equiv/closed.rs`): `Proved/<name>_closed.lean`, from the open theorem. One alone:
-  `--only <name>_closed --prove --keep`, once the open one is on disk. The reads' ones are proved; it says why where an open
-  theorem gives none (`OpHost` has no such contract).
-- The world in which all contracts hold (item 7) is a draft: `StreamEquiv/World.lean`, not yet on the branch.
-
-The closed theorems. Two forms, told apart by the binders of the open statement and not by names:
-
-- Reads (the families `FillFns`, `SeekFns`, `SizeFns`, `WriteFns` for one `wd K d`): in place of the families and contracts one
-  hypothesis `h_host : IoHost wd inst`; the emitted functions are `ioFill`, `ioSeek`, `ioSize`, `ioWrite`; proved by the open
-  theorem and `io_all`.
-- Opens (the families `OpenFns`, `Open2Fns`, `CloseFns` as well): `h_host : OpHost ..` and "the C run ends"; `mpvOpens`,
-  `mpvOpens2`, `mpvCloses`; proved by `op_closed`.
-
-Then: the generator writes the closed theorems (`Closed/`), each from its open one, `io_all` and the opens; one world in which all
-hypotheses hold; checkers for the hypotheses without one; the final searches, report and gates.
+- The frozen world (next section).
+- `WorldRun.lean` covers a network stream, `memory://` and `hex://`. For
+  `slice://` the world needs `m_option_parse`, `strtol` and `snprintf`, for
+  `aes-ctr://` the cipher too, and for a local file the system's calls.
+  `Host.fcntlSetfl` and its like are easy; `m_option_parse` needs a parser of
+  sizes that is proved to do what the port's does.
+- The AES contracts name one key for one pointer. They need the key in the
+  memory, as the 208 bytes of an `AVIOContext` are.
+- `NULL + 0`: `Ptr.add` can give NULL, as C2y does. The library's
+  `run_add_ok_obj` (a defined `p + i` starts at an object) then needs
+  `p` not NULL, and 36 files use it. After it, `mp_parse_content_disposition`
+  can lose its hypothesis on `filename*`.
 
 ## A plan to lift the frozen world (not started)
 
@@ -1884,7 +1879,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `src/equiv/sides/whole/<file>.rs`, with marks for the names, contracts,
   callees and literals that the generator fills in. Such an entry takes one
   function, and `docs/equiv-report.md` must say so. How to write one:
-  - Look for a world in the library first (report, "Status now", the table
+  - Look for a world in the library first (report, "Status after the net round", the table
     under "How"), and add one if none fits. A world is a structure on two
     memories with one lemma for each kind of step.
   - Put a placeholder script in, search with `--only`, and work on the
@@ -1908,18 +1903,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     leaves every plain `filename=` header out of
     `mp_parse_content_disposition`'s theorem. To define it, as C2y does,
     changes the runtime under every proof.
-- Left by the opens round, in the order it pays:
-  - The induction that gives `AllOpen` (`StreamEquiv/Backends.lean`): each
-    backend's `open`, for a stream of any depth. Eight of the thirteen
-    opens have theorems of that form. `null`, `mpv`, `avdevice`, `mf` and
-    `edl` have theorems of an older template that says less than
-    `OpenLeft`: state them again first, with `Newborn` and `OpenLeft`.
-    `AllFill`, `AllSeek`, `AllSize` and `AllWrite` need the same step.
-  - `Host.avioClose` says that the context's block stays. With the
-    context in the model's memory (`Host.avioOpen2`) the real function
-    frees it. `free_stream`'s theorem needs the context as one more root
-    (`Equiv/Wraps.lean`, `src/equiv/closing_proof.rs`,
-    `StreamEquiv/Closings.lean`), and `Freed` then lists it as dead.
+- Left by the second opens round (the close round did the rest, "The closed
+  theorems" above):
   - `RingOption` holds the option `stream-buffer-size` at 16 MiB, where
     mpv allows 512 MiB. It is the limit of the ring round (`RingAsk`).
   - `stream_create_with_args` takes `special_arg` by the backend
@@ -1934,7 +1919,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     and `Loose.ctx_wrote` takes a call that wrote it.
   - An `open` that calls `stream_create_with_args` again takes `AllOpen`, and
     its closes tied by fuel (`CloseFuel.lean`), so its statement does not
-    grow with the backends.
+    grow with the backends. Its closed theorem comes from it.
   - `stream_get_size` and the two that wrap it: a chain ends in a leaf or
     in a stream that holds a context (`src/equiv/chain/held.rs`), whose
     bytes the call may change. Another object of the outside world is one
@@ -2181,7 +2166,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     are and needs a script of its own.
   - `mp_parse_content_disposition` is proved since the net round, over
     `Equiv/SimScratch.lean` and with `GrownOrLoose` as its frame. It says
-    nothing of a header without `filename*` (report, "Status now").
+    nothing of a header without `filename*` (report, "Status after the net round").
   - `mp_match_lang` is proved since the escape2 round (report, "Status
     after the escape2 round"): a step logic template (`src/equiv/sides/sims_match.rs`), not
     a loop template.
