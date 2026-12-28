@@ -1158,6 +1158,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_aes_ctr_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_aes_ctr_open2": {
+      "key": "97427c5c1987b46df0839c603bc7a1ad69a67b16928aa03ad220c99da6c23d66",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 79114,
+          "seconds": 11.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_aes_ctr_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_aes_ctr_s_close": {
       "key": "7e878f7bf22111d81a546f9e572d6a08554a44a2ee64a44f25fbb2d197523a5c",
       "proved": 11,
