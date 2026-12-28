@@ -98,7 +98,7 @@ pub(super) const CONCAT: Whole = Whole {
     structs: false,
     adjacency: false,
     named_only: true,
-    given: given::WRAPS,
+    given: given::ASKS_SIZE,
     shape: "a new stream, the arguments of its open and the outside world, a status, the stream over those of the list",
     preconditions: &[
         "`stream` is a stream that `stream_create_instance` just made, with no `priv` and no buffer, and what hangs under it is its own (`Newborn`)",

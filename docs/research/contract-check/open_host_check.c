@@ -14,7 +14,10 @@
      hangs under it;
    - `cancelChildParent`, `cancelChildCb`: mp_cancel_set_parent and
      mp_cancel_set_cb return, write neither, and give the object the parent
-     of the stream and the client's cancel_fn with its cookie.
+     of the stream and the client's cancel_fn with its cookie. They return
+     for a new object, whose parent may be NULL or triggered and whose
+     cancel_fn may be NULL. What the premise `young` leaves out does not
+     return: a NULL object, and an object under itself that is triggered.
    open_cb's theorem also takes that no object of the world's is named by
    NULL (`h_null`): the stream's `global` is never NULL, and its `cancel` is
    NULL exactly where the caller gave none.
@@ -34,14 +37,16 @@
      cc -std=gnu11 -O1 @$B/harness.rsp -o open_host_check open_host_check.c \
         $B/libmpv.a @$B/harness-link.rsp
      ./open_host_check
-   It prints "open host: 25 checks, 0 differ" and exits 0. Built with
+   It prints "open host: 28 checks, 0 differ" and exits 0. Built with
    -DPLANT, two claims are wrong (the lookup's two pointers the other way round, and the cookie of
-   cancel_fn the open function), 2 of the 25
+   cancel_fn the open function), 2 of the 28
    differ, and it exits 1. */
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "common/global.h"
 #include "misc/thread_tools.h"
@@ -121,6 +126,35 @@ static bool all(const unsigned char *p, size_t n, unsigned char c) {
             return false;
     return true;
 }
+
+/* `f` in a process of its own: whether it returns. */
+static bool returns(void (*f)(void)) {
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) {
+        (void)!freopen("/dev/null", "w", stderr);
+        alarm(5);
+        f();
+        _exit(0);
+    }
+    int s;
+    return waitpid(p, &s, 0) == p && WIFEXITED(s);
+}
+
+static void null_slave(void) { mp_cancel_set_parent(NULL, mp_cancel_new(NULL)); }
+static void own_parent(void) {
+    struct mp_cancel *c = mp_cancel_new(NULL);
+    mp_cancel_trigger(c);
+    mp_cancel_set_parent(c, c);
+}
+static void null_parent(void) { mp_cancel_set_parent(mp_cancel_new(NULL), NULL); }
+static void triggered_parent(void) {
+    struct mp_cancel *c = mp_cancel_new(NULL);
+    mp_cancel_trigger(c);
+    mp_cancel_set_parent(mp_cancel_new(NULL), c);
+}
+static void null_cb(void) { mp_cancel_set_cb(mp_cancel_new(NULL), NULL, NULL); }
+static void null_object(void) { mp_cancel_set_cb(NULL, NULL, NULL); }
 
 int main(void) {
     struct client good = {0}, failed = {.ret = MPV_ERROR_LOADING_FAILED}, other = {.ret = MPV_ERROR_GENERIC},
@@ -207,6 +241,10 @@ int main(void) {
     mp_cancel_trigger(master);
     expect(!late.cancels, "the object goes with its parent");
     talloc_free(master);
+
+    expect(returns(null_parent) && returns(triggered_parent) && returns(null_cb), "a parent or a cancel_fn may be NULL");
+    expect(!returns(null_slave) && !returns(null_object), "the object may not");
+    expect(!returns(own_parent), "nor may it be its own parent");
 
     printf("open host: %d checks, %d differ\n", checks, differ);
     mpv_terminate_destroy(h);

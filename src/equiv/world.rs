@@ -246,14 +246,14 @@ mod tests {
             "k.m.f",
             &[("hostHostInst", "host.Host H"), ("h", "H")],
             "let a ← hostHostInst.read h\n  let b ← x.hostHostInst.write h\n  \
-             myhostHostInst.close h",
+             let c ← hostHostInst.«open» h\n  myhostHostInst.close h",
         );
         let plain = def("k.m.g", &[("hostHostInst", "m.T")], "hostHostInst.fstat");
         assert!(takes_world(&d));
         assert!(!takes_world(&plain));
         assert_eq!(
             world_methods([&d, &plain]),
-            BTreeSet::from(["read".to_owned()])
+            BTreeSet::from(["open".to_owned(), "read".to_owned()])
         );
         assert!(calls_with("bk.priv_fd s\n", "bk.priv_fd", "s"));
         assert!(calls_with("bk.priv_fd s", "bk.priv_fd", "s"));

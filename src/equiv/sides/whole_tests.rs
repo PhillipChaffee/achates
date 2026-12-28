@@ -1,6 +1,7 @@
 //! Tests of the goals written out whole.
 
-use super::{Marks, WHOLES, whole};
+use super::{Marks, WHOLES, literals, own_rules, whole};
+use crate::equiv::calls::Summary;
 use crate::equiv::lean::Def;
 
 fn def(name: &str, params: &[(&str, &str)], body: &str) -> Def {
@@ -59,5 +60,60 @@ fn every_goal_names_a_module_that_is_there() {
         let own = file.strip_prefix("stream/").unwrap_or(file);
         assert_eq!(format!("{}.lean", module.replace('.', "/")), own);
         assert!(root.join(file).is_file(), "{file}");
+    }
+}
+
+#[test]
+fn the_string_literals_are_named_once_in_the_order_of_their_use() {
+    let body = "f (Statics.str_12 st) (Statics.str_3)\n  g (Statics.str_12 st) Statics.str_30\n";
+    assert_eq!(
+        literals(body),
+        ["Statics.str_12", "Statics.str_3", "Statics.str_30"]
+    );
+}
+
+#[test]
+fn a_script_made_elsewhere_runs_without_the_goals_own_rules() {
+    let text = "theorem f (m : Achates.Mem) :\n    P m := by\n  TACTIC\n";
+    let h = Summary::of("f", text, "simp\nomega".to_owned(), vec![], "r.f");
+    let h = h.expect("a summary");
+    let h = own_rules(h, &[("Equiv.A", "Equiv/A.lean"), ("Equiv.B", "Equiv/B.lean")]);
+    assert_eq!(
+        h.tactic,
+        "own_rules [Equiv.A, Equiv.B] =>\n  simp\n  omega"
+    );
+    assert_eq!(h.imports, ["Equiv.OwnRules"]);
+}
+
+#[test]
+fn a_term_given_a_callee_is_one_the_statement_binds() {
+    for w in &WHOLES {
+        let mut seen = std::collections::BTreeSet::new();
+        for (c, term) in w.given.iter().copied().flatten() {
+            assert!(seen.insert(*c), "{c} has two terms");
+            let head = term.split(' ').next().unwrap_or_default();
+            let binder = head.split('.').next().unwrap_or_default();
+            assert!(
+                *term == "_"
+                    || head.starts_with("Equiv.")
+                    || w.statement.contains(&format!("({binder} : ")),
+                "no binder `{binder}` in the statement of {}",
+                w.shape
+            );
+        }
+    }
+}
+
+#[test]
+fn no_two_goals_take_the_same_functions() {
+    for (i, a) in WHOLES.iter().enumerate() {
+        for b in WHOLES.iter().skip(i + 1) {
+            assert!(
+                (a.ops, a.c, a.rust) != (b.ops, b.c, b.rust),
+                "{} and {}",
+                a.shape,
+                b.shape
+            );
+        }
     }
 }

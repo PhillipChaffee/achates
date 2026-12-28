@@ -42,8 +42,8 @@ const CLOSES: Terms = &[
     ("Stream.Stream_slice_c.s_close", "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .SliceClose"),
 ];
 
-/// The `fill_buffer` and `get_size` functions (`AllFill`, `AllSize`), and
-/// nothing for the `write_buffer` functions, which are never called.
+/// The `fill_buffer` functions (`AllFill`), and nothing for the
+/// `write_buffer` functions, which are never called.
 const READS: Terms = &[
     ("Stream.Stream_aes_ctr_c.fill_buffer", "cf.aesCtr"),
     ("Stream.Stream_bstr_c.bs_fill_buffer", "cf.bs"),
@@ -52,6 +52,12 @@ const READS: Terms = &[
     ("Stream.Stream_file_c.fill_buffer", "cf.file"),
     ("Stream.Stream_lavf_c.fill_buffer", "cf.lavf"),
     ("Stream.Stream_slice_c.fill_buffer", "cf.slice"),
+    ("Stream.Stream_file_c.write_buffer", "_"),
+    ("Stream.Stream_lavf_c.write_buffer", "_"),
+];
+
+/// The `get_size` functions (`AllSize`, `AllStill`).
+const SIZES: Terms = &[
     ("Stream.Stream_aes_ctr_c.get_size", "cz .AesCtrGetSize"),
     ("Stream.Stream_bstr_c.bs_get_size", "cz .BsGetSize"),
     ("Stream.Stream_cb_c.get_size", "cz .CbGetSize"),
@@ -59,8 +65,6 @@ const READS: Terms = &[
     ("Stream.Stream_file_c.get_size", "cz .FileGetSize"),
     ("Stream.Stream_lavf_c.get_size", "cz .LavfGetSize"),
     ("Stream.Stream_slice_c.get_size", "cz .SliceGetSize"),
-    ("Stream.Stream_file_c.write_buffer", "_"),
-    ("Stream.Stream_lavf_c.write_buffer", "_"),
 ];
 
 /// The `seek` functions (`AllSeek`).
@@ -79,6 +83,8 @@ pub(super) const MAKES: &[Terms] = &[OPENS, ANY_CLOSES];
 /// Of one that frees a stream too.
 pub(super) const FREES: &[Terms] = &[OPENS, CLOSES];
 /// Of one that reads it too.
-pub(super) const READS_FILE: &[Terms] = &[OPENS, CLOSES, READS];
+pub(super) const READS_FILE: &[Terms] = &[OPENS, CLOSES, READS, SIZES];
 /// Of one that seeks in it too.
-pub(super) const WRAPS: &[Terms] = &[OPENS, CLOSES, READS, SEEKS];
+pub(super) const WRAPS: &[Terms] = &[OPENS, CLOSES, READS, SIZES, SEEKS];
+/// Of one that asks the streams it is given for their size.
+pub(super) const ASKS_SIZE: &[Terms] = &[SIZES];

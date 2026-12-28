@@ -26,7 +26,7 @@
 //!   those.
 //!
 //! The check runs both on random keys of each length, and on the lengths
-//! FFmpeg refuses, and encrypts random blocks with each key, with guard
+//! FFmpeg refuses (0 and negative ones too), and encrypts random blocks with each key, with guard
 //! bytes around `dst` and a copy of the block at `a` before each call.
 //!
 //! Build and run, from this directory, in an achates checkout next to the
@@ -34,7 +34,7 @@
 //!   rustc --edition 2024 -O -l avutil aes_check.rs && ./aes_check
 //! It prints, with Ubuntu's FFmpeg 6.1 (`libavutil.so.58`) on x86-64:
 //!   av_aes_size 288
-//!   keys: 3000 (1000 of each length), 0 differ; refused lengths: 5, 0 differ
+//!   keys: 3000 (1000 of each length), 0 differ; refused lengths: 9, 0 differ
 //!   blocks: 60000 calls, 0 differ, 0 stray writes
 //! and exits 0. Built with `--cfg plant` (and `--check-cfg 'cfg(plant)'`),
 //! the check expects the round keys in the port's own order, first to last
@@ -110,7 +110,7 @@ struct Counts {
 /// The lengths FFmpeg refuses: `av_aes_init` must fail exactly where the
 /// port's gives `None`.
 fn refused(rng: &mut Rng, n: &mut Counts) {
-    for bits in [64, 127, 129, 0, 512] {
+    for bits in [64, 127, 129, 0, 512, -1, -128, c_int::MIN, c_int::MAX] {
         let a = unsafe { av_aes_alloc() };
         assert!(!a.is_null());
         let key = rng.bytes(64);
@@ -207,7 +207,7 @@ fn main() {
         }
     }
     println!(
-        "keys: {} (1000 of each length), {} differ; refused lengths: 5, {} differ",
+        "keys: {} (1000 of each length), {} differ; refused lengths: 9, {} differ",
         n.keys, n.key_diffs, n.refused_diffs
     );
     println!(

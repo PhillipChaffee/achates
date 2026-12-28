@@ -529,3 +529,55 @@ fn this_selections_own_static_objects_are_read_as_before() {
     let top = own.defs.get("S.S_x_c.top").expect("top");
     assert!(linker(&own, &other()).link(top).is_ok());
 }
+
+#[test]
+fn a_callee_the_statement_gives_a_term_is_that_term() {
+    let (own, other) = (own(), other());
+    let top = own.defs.get("S.S_x_c.top").expect("top");
+    let head = |given: &'static [Terms]| {
+        let l = linker(&own, &other).with_whole(Some(given)).link(top);
+        let l = l.expect("linked");
+        (l.head.clone(), l.emitted.clone(), l.binders.join(" "))
+    };
+    // A binder of the statement's own: the callee's definition is not used.
+    let (c, emitted, _) = head(&[&[("S_x_c.cb", "c1 .Cb")]]);
+    assert_eq!(c, "@S.S_x_c.top _ ⟨c1 .Cb fuel⟩ ⟨O.O.Bstr_c.cmp fuel⟩");
+    assert_eq!(emitted, ["O.O.Bstr_c.cmp"]);
+    // One the statement says nothing of is any function of its type.
+    let (c, emitted, binders) = head(&[&[("S_x_c.cb", "_")]]);
+    assert_eq!(c, "@S.S_x_c.top _ _ ⟨O.O.Bstr_c.cmp fuel⟩");
+    assert_eq!(emitted, ["O.O.Bstr_c.cmp"]);
+    assert!(binders.contains("[S.Ext.S_x_c_cb]"), "{binders}");
+}
+
+#[test]
+fn a_term_of_the_librarys_takes_the_contracts_of_what_it_stands_for() {
+    let (own, other) = (own(), other());
+    let top = own.defs.get("S.S_x_c.top").expect("top");
+    let given: &'static [Terms] = &[&[("cmp", "Equiv.fns .Cmp")]];
+    let l = linker(&own, &other).with_whole(Some(given)).link(top);
+    let l = l.expect("linked");
+    assert_eq!(
+        l.head,
+        "@S.S_x_c.top _ ⟨S.S_x_c.cb fuel⟩ ⟨Equiv.fns .Cmp fuel⟩"
+    );
+    let contracts: Vec<&str> = l.libc.iter().map(|(_, def)| def.as_str()).collect();
+    assert_eq!(contracts, ["Equiv.Contract.strncasecmp"]);
+}
+
+#[test]
+fn a_statement_on_the_c_sides_own_run_names_it_with_its_values() {
+    let text = "/-- `S.f` and `r.f`. Shape: x. -/\ntheorem f (m : Achates.Mem) \
+                (h_alloc : Equiv.AsksRoom (fun fuel => S.f fuel s) m) :\n    \
+                Equiv.Equal (fun r m' y => y = r)\n      (fun fuel => S.f fuel s) m\n      \
+                (r.f) := by\n  TACTIC\n";
+    let l = Linked {
+        head: "@S.f ⟨g fuel⟩".to_owned(),
+        binders: vec!["(contract_h : P)".to_owned()],
+        ..Linked::default()
+    };
+    let out = apply(text, "S.f", &l);
+    assert_eq!(out.matches("(fun fuel => @S.f ⟨g fuel⟩ fuel s) m").count(), 2);
+    // The contracts come first: the run is of the function they speak of.
+    assert!(out.contains("(m : Achates.Mem) (contract_h : P) (h_alloc : "));
+}

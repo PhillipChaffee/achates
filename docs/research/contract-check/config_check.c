@@ -18,7 +18,10 @@
    written. mp_log_new and mp_msg_set_max_level write no byte of the
    caller's objects. The contracts of MadeHost.lean also say that each of
    the three objects is one allocation under ta_parent, as large as the C
-   code reads it, and that it ends with its parent. RingOption is no fact of
+   code reads it, and that it ends with its parent. mp_log_new takes a parent
+   log that is not NULL, any name, the empty one too, and a parent that logs
+   nothing (mp_null_log); for a NULL parent it stops the program (mp_assert),
+   which is why the contract asks for one. RingOption is no fact of
    mpv's: its table takes 4 KiB to 512 MiB for `stream-buffer-size`, and the
    theorems take 4 KiB to 16 MiB. The check shows what the table takes, and
    that the default, 128 KiB, is in the smaller range.
@@ -39,16 +42,18 @@
    It prints, with mpv's build of formal/.mpv (libavutil 58.29.100,
    glibc 2.39) on x86-64:
      layout: stream_opts 16 (buffer_size 0, load_unsafe_playlists 8), demux_opts access_references 72, meta_cp 152
-     config: 40 checks, 0 differ
+     config: 62 checks, 0 differ
    Built with -DPLANT, the check reads `load_unsafe_playlists` at byte 9
    and `access_references` at byte 73, two planted bugs, frees a copy
    other than the one it reads `meta_cp` of, a third, and makes the log under
-   another parent, a fourth: 6 of the 40 differ. */
+   another parent, a fourth: 6 of the 62 differ. */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "common/global.h"
 #include "common/msg.h"
@@ -187,6 +192,23 @@ static void check_one(mpv_handle *h, int64_t buffer_size, bool unsafe, bool refs
     talloc_free(tp);
 }
 
+/* `f` in a process of its own: whether it returns. */
+static bool returns(void (*f)(void)) {
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) {
+        (void)!freopen("/dev/null", "w", stderr);
+        alarm(5);
+        f();
+        _exit(0);
+    }
+    int s;
+    return waitpid(p, &s, 0) == p && WIFEXITED(s);
+}
+
+static struct mpv_global *g;
+static void null_log(void) { mp_log_new(NULL, NULL, "x"); }
+
 int main(void) {
     printf("layout: stream_opts %zu (buffer_size %zu, load_unsafe_playlists %zu), "
            "demux_opts access_references %zu, meta_cp %zu\n",
@@ -205,6 +227,25 @@ int main(void) {
 
     mpv_handle *dflt = mpv_create();
     check_one(dflt, 128 * 1024, false, true, "auto");
+
+    /* mp_log_new at the edges of its arguments */
+    g = mp_client_get_global(dflt);
+    static const char *const names[] = {"", "/", "!", "!stream", "a/b"};
+    for (size_t i = 0; i < 2 * sizeof names / sizeof *names; i++) {
+        void *st = talloc_new(NULL);
+        unsigned char *c = canary(st);
+        void *parent = ta_get_parent(c);
+        struct mp_log *log = mp_log_new(st, i % 2 ? g->log : mp_null_log, names[i / 2]);
+        expect(log && ta_get_parent(log) == parent && intact(c), "a log of any name, under any log");
+        talloc_free(st);
+        log = mp_log_new(NULL, i % 2 ? g->log : mp_null_log, names[i / 2]);
+        expect(log && !ta_get_parent(log), "and with no parent");
+        talloc_free(log);
+    }
+    expect(!returns(null_log), "none under a NULL log");
+    char *o = mp_get_config_group(NULL, g, &stream_conf);
+    expect(o && !ta_get_parent(o) && *(int64_t *)o == 128 * 1024, "stream_conf with no parent");
+    talloc_free(o);
     mpv_destroy(dflt);
 
     /* RingOption: what the option's table takes. */

@@ -677,13 +677,15 @@ fn a_constant_condition_leaves_no_branch_in_a_static_initialiser() {
 
 /// Emits the C files `files` (name and text) as `Fix`, the last `beside`
 /// of them given beside the others, and returns the project's
-/// `Statics.lean` and the module of the first file.
+/// `Statics.lean` and the module of the first file. `side.c:a,b` takes only
+/// `a` and `b` of a file.
 fn emit_files(tag: &str, files: &[(&str, &str)], beside: usize) -> (String, String) {
     let dir = std::env::temp_dir().join(format!("achates-emit-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("fixture directory");
     let mut db = Vec::new();
     for (name, text) in files {
+        let name = name.split(':').next().unwrap_or(name);
         std::fs::write(dir.join(name), text).expect("fixture written");
         db.push(format!(
             r#"{{"directory": "{}", "file": "{name}", "command": "cc -std=c11 -O1 -c {name}"}}"#,
@@ -698,7 +700,8 @@ fn emit_files(tag: &str, files: &[(&str, &str)], beside: usize) -> (String, Stri
     let entries = compdb::load(&dir.join("compile_commands.json")).expect("database");
     let mut picked = Vec::new();
     for (name, _) in files {
-        picked.extend(compdb::select(&entries, name).expect("file selected"));
+        let name = [(*name).to_owned()];
+        picked.extend(compdb::select_all(&entries, &name).expect("file selected"));
     }
     let given: Vec<PathBuf> = picked
         .iter()
@@ -710,6 +713,7 @@ fn emit_files(tag: &str, files: &[(&str, &str)], beside: usize) -> (String, Stri
         name: "Fix".into(),
         runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
     };
+    let picked: Vec<&compdb::Entry> = picked.iter().collect();
     emit::run(&picked, &given, &opts).expect("emission runs");
     let read = |p: &str| std::fs::read_to_string(dir.join("lean/Fix").join(p)).expect(p);
     let out = (read("Statics.lean"), read("Main_c.lean"));
@@ -740,4 +744,20 @@ fn a_file_given_beside_numbers_its_objects_after_the_selection() {
     );
     assert!(all.iter().any(|l| l.ends_with(".obj 3 0")), "{with}");
     assert_ne!(module, module_plain, "{plain}");
+}
+
+#[test]
+fn an_object_of_a_file_given_beside_has_its_value() {
+    let main = "extern int *const quiet;\nextern int loud;\n\
+                int m(int i) { return i ? quiet == 0 : loud; }\n";
+    let side = "int *const quiet = 0;\nint loud = 7;\nint other(void) { return loud; }\n";
+    let (alone, _) = emit_files("object-alone", &[("main.c", main)], 0);
+    assert!(alone.contains("def x_quiet : "), "{alone}");
+    let files = [("main.c", main), ("side.c:quiet", side)];
+    let (with, module) = emit_files("object", &files, 1);
+    // The object asked for is one of the program's, and no other of the file.
+    assert!(!with.contains("def x_quiet : "), "{with}");
+    assert!(with.contains("def g_quiet : "), "{with}");
+    assert!(with.contains("def x_loud : "), "{with}");
+    assert!(module.contains("Statics.g_quiet"), "{module}");
 }

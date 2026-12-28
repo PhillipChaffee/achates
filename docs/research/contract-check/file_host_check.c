@@ -20,25 +20,34 @@
    - `cancelNew`, `cancelSetParent`: mp_cancel_new returns an object, never
      NULL, for a parent that talloc accepts; neither call writes a byte of
      the parent or of what hangs under it, and what triggers the parent
-     object triggers the new one.
+     object triggers the new one. mp_cancel_set_parent returns for a new
+     object under NULL, under an older one, and under one triggered before.
+     What the premise `young` leaves out does not return: a NULL object,
+     and an object under itself that is triggered.
+   Each is also run at the edges of its arguments: open with no flags, with
+   flags it does not know, and with a path longer than the system takes;
+   fcntl on descriptors that are none (-1, INT_MIN, INT_MAX);
+   mp_strerror_buf on 0, on negative numbers and on ones no error has.
 
    Build and run (the include and library flags of the mpv build):
      B=/home/user/rmpv/formal/.mpv-build
      cc -std=gnu11 -O1 -fno-builtin @$B/harness.rsp -o file_host_check \
         file_host_check.c $B/libmpv.a @$B/harness-link.rsp
      ./file_host_check
-   It prints "file host: 55312 checks, 0 differ" and exits 0. Built with
+   It prints "file host: 55343 checks, 0 differ" and exits 0. Built with
    -DPLANT, the model of strstr takes the last place, not the first, and the
-   errno of a failed open is read as ENOENT whatever it is: 8115 of the
-   55312 differ, and it exits 1. */
+   errno of a failed open is read as ENOENT whatever it is: 8116 of the
+   55343 differ, and it exits 1. */
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "common/common.h"
@@ -114,6 +123,33 @@ static bool all(const unsigned char *p, size_t n, unsigned char c) {
     return true;
 }
 
+/* `f` in a process of its own: whether it returns. */
+static bool returns(void (*f)(void)) {
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) {
+        (void)!freopen("/dev/null", "w", stderr);
+        alarm(5);
+        f();
+        _exit(0);
+    }
+    int s;
+    return waitpid(p, &s, 0) == p && WIFEXITED(s);
+}
+
+static void null_slave(void) { mp_cancel_set_parent(NULL, mp_cancel_new(NULL)); }
+static void own_parent(void) {
+    struct mp_cancel *c = mp_cancel_new(NULL);
+    mp_cancel_trigger(c);
+    mp_cancel_set_parent(c, c);
+}
+static void null_parent(void) { mp_cancel_set_parent(mp_cancel_new(NULL), NULL); }
+static void triggered_parent(void) {
+    struct mp_cancel *c = mp_cancel_new(NULL);
+    mp_cancel_trigger(c);
+    mp_cancel_set_parent(mp_cancel_new(NULL), c);
+}
+
 int main(void) {
     /* strstr: every string of up to 6 of these bytes, and five texts */
     static const char set[] = {'a', ':', '/', (char)0xC3};
@@ -152,6 +188,18 @@ int main(void) {
         return 2;
     opens(loop, O_RDONLY | O_CLOEXEC, ELOOP);
     opens("", O_RDONLY | O_CLOEXEC, ENOENT);
+    opens(file, 0, 0);
+    errno = 0;
+    expect(open(file, -1, 0666) == -1 && *__errno_location() > 0, "flags it does not know");
+    static char longest[PATH_MAX + 2];
+    memset(longest, 'a', PATH_MAX + 1);
+    errno = 0;
+    expect(open(longest, O_RDONLY) < 0 && *__errno_location() == ENAMETOOLONG, "a path too long");
+    static const int none_fd[] = {-1, INT_MIN, INT_MAX};
+    for (int i = 0; i < 3; i++) {
+        expect(fcntl(none_fd[i], F_GETFD) == -1 && fcntl(none_fd[i], F_GETFL) == -1, "no such descriptor");
+        expect(fcntl(none_fd[i], F_SETFL, -1) == -1, "nor flags to set");
+    }
     unlink(loop);
     unlink(file);
     rmdir(dir);
@@ -169,7 +217,20 @@ int main(void) {
         expect(all(buf, 8, 0xAA) && all(buf + 88, 8, 0xAA), "it writes only the buffer");
     }
 
+    static const int odd[] = {0, -1, -2, 134, 4095, INT_MAX, -INT_MAX};
+    for (size_t i = 0; i < sizeof odd / sizeof *odd; i++) {
+        unsigned char buf[96];
+        memset(buf, 0xAA, sizeof buf);
+        char *r = mp_strerror_buf((char *)buf + 8, 80, odd[i]);
+        expect(r == (char *)buf + 8 && memchr(r, 0, 80), "a text that ends, for a number that is no error");
+        expect(all(buf, 8, 0xAA) && all(buf + 88, 8, 0xAA), "in the buffer alone");
+    }
+
     /* mp_cancel_new and mp_cancel_set_parent beside canaries */
+    expect(returns(null_parent), "mp_cancel_set_parent returns for no parent");
+    expect(returns(triggered_parent), "and for one triggered before");
+    expect(!returns(null_slave), "not for a NULL object, which is not `young`");
+    expect(!returns(own_parent), "nor for an object under itself");
     unsigned char *priv = talloc_size(NULL, 40), *kid = talloc_size(priv, 64);
     memset(priv, 0xAA, 40);
     memset(kid, 0xBB, 64);
