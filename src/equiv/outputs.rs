@@ -281,10 +281,7 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         s,
         "theorems that assume that functions of mpv's do what the port's do: {}, closed: {}",
         count(&|r| r.closed.is_some()),
-        count(&|r| r
-            .closed
-            .as_ref()
-            .is_some_and(|c| c.found.proved.is_some()))
+        count(&|r| r.closed.as_ref().is_some_and(|c| c.found.proved.is_some()))
     );
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {

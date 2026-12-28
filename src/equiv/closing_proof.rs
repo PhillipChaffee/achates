@@ -501,7 +501,7 @@ impl Steps {
         vec![
             ("BACKENDS", backends.collect()),
             ("ENDSIN", within.collect()),
-            ("NOTC", ends.iter().map(|v| format!(" hc_{v}")).collect()),
+            ("NOTC", ends.iter().flat_map(|v| [" hc_", v]).collect()),
             ("NOTEND", " (by rw [hc]; exact nofun)".repeat(ends.len())),
             (
                 "NOTENDS",

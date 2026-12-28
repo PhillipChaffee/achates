@@ -283,7 +283,10 @@ impl<'a> Closer<'a> {
                     _ => f.own().to_owned(),
                 }
             } else if let Some(proof) = family_proof(t, form) {
-                proof.unwrap_or_else(|| name.to_owned())
+                match proof {
+                    FamilyProof::Term(p) => p,
+                    FamilyProof::Script => name.to_owned(),
+                }
             } else if let Some(fact) = self.fact(name, form) {
                 format!("(by host_fact {fact})")
             } else if name.starts_with("contract_") {
@@ -349,7 +352,10 @@ impl<'a> Closer<'a> {
             transport: None,
             imports,
             prelude: None,
-            aux: Some(format!("{}attribute [local instance] fileWrite lavfWrite", crate::equiv::owned::OPEN)),
+            aux: Some(format!(
+                "{}attribute [local instance] fileWrite lavfWrite",
+                crate::equiv::owned::OPEN
+            )),
         })
     }
 
@@ -434,20 +440,25 @@ const ALIASES: [(&str, &str); 3] = [
     ("lseek_lseek_set", "lseek"),
 ];
 
-/// The proof of a hypothesis about a family, of the type `t`; `Some(None)`
-/// for the one the script gets from `op_closed`, and `None` for a
+/// Where the proof of a hypothesis about a family comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum FamilyProof {
+    /// The term that proves it.
+    Term(String),
+    /// The script, which gets it from `op_closed` under its own name.
+    Script,
+}
+
+/// The proof of a hypothesis about a family, of the type `t`; `None` for a
 /// hypothesis about anything else.
-fn family_proof(t: &str, form: Form) -> Option<Option<String>> {
-    let (all, claim) = match t.strip_prefix("∀ K d, ") {
-        Some(c) => (true, c),
-        None => (false, t),
-    };
+fn family_proof(t: &str, form: Form) -> Option<FamilyProof> {
+    let (all, claim) = t.strip_prefix("∀ K d, ").map_or((false, t), |c| (true, c));
     if t.starts_with("∀ f s, ") && t.contains("FuelMono") {
-        return Some(Some("mpvCloses_mono".to_owned()));
+        return Some(FamilyProof::Term("mpvCloses_mono".to_owned()));
     }
     let words = binder_groups(claim);
     let field = match last(words.first()?) {
-        "AllOpen" => return Some(None),
+        "AllOpen" => return Some(FamilyProof::Script),
         "AllFill" => "fill",
         "AllSeek" => "seek",
         "AllSize" => "size.size inst",
@@ -461,7 +472,7 @@ fn family_proof(t: &str, form: Form) -> Option<Option<String>> {
     };
     let (k, d) = (words.get(3)?, words.get(4)?);
     let proof = format!("(io_all _ {host} {k} {d}).{field}");
-    Some(Some(if all {
+    Some(FamilyProof::Term(if all {
         format!("(fun K d => {proof})")
     } else {
         format!("({proof})")
@@ -477,8 +488,11 @@ fn with_own(text: &str, families: &[(&str, Family)]) -> String {
         }
     }
     // The closes with the cycle through `free_stream` made, which is mpv's.
-    out.replace("Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .", "mpvCloses .")
-        .replace("closeFns free_stream.cyc .", "mpvCloses .")
+    out.replace(
+        "Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .",
+        "mpvCloses .",
+    )
+    .replace("closeFns free_stream.cyc .", "mpvCloses .")
 }
 
 /// The run `run` (by its fuel) with the functions behind its pointers taken
@@ -627,7 +641,11 @@ mod tests {
         let d = Declared::read(IO, "IoHost");
         assert_eq!(
             d.classes,
-            ["[Stream.Ext.read]", "[Stream.Ext.poll]", "[Stream.Ext.lseek]"]
+            [
+                "[Stream.Ext.read]",
+                "[Stream.Ext.poll]",
+                "[Stream.Ext.lseek]"
+            ]
         );
         assert_eq!(d.fields.into_iter().collect::<Vec<_>>(), ["keyed", "read"]);
     }
@@ -681,10 +699,36 @@ mod tests {
              (h_ends : RunEnds (fun fuel => @g ⟨mpvOpens .NullOpenS fuel⟩ ⟨mpvCloses .CbClose fuel⟩ fuel) m) :\n"
         ));
         let script = g.script.unwrap_or_default();
-        assert!(script.contains("(fun xIo xCl xOp => (fun fuel => @g ⟨xOp.opens .NullOpenS⟩ ⟨xCl .CbClose⟩ fuel))"));
+        assert!(script.contains(
+            "(fun xIo xCl xOp => (fun fuel => @g ⟨xOp.opens .NullOpenS⟩ ⟨xCl .CbClose⟩ fuel))"
+        ));
         assert!(script.ends_with(
             "exact f inst names (by host_fact h_host.free) c1 c2 h_open m (by host_fact h_host.c_av_free)"
         ));
+    }
+
+    #[test]
+    fn an_opened_namespace_and_a_binder_of_two_names_are_carried() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
+        let project = Project::sample(&dir);
+        let g = goal(
+            "open A in\ntheorem f (up cp : Ptr) {o : Nat} (cz : B.SizeFns) \
+             (h_size : B.AllSize Stream.Statics.init wd K d inst cz) :\n    \
+             Equiv.Equal (R) (fun fuel => @g ⟨B.closeFns B.free_stream.cyc .CbClose fuel⟩ fuel up cp) m\n    (r) := by\n  TACTIC\n",
+        );
+        let c = closer(&project).close(&[g]).remove(0);
+        let g = c.goal.expect("a closed theorem");
+        assert!(
+            g.text
+                .starts_with("theorem f_closed (up cp : Ptr) {o : Nat} [")
+        );
+        assert_eq!(
+            g.script.as_deref(),
+            Some("exact f up cp ioSize ((io_all _ h_host K d).size.size inst)")
+        );
+        let name = "Equiv.StreamGen";
+        let qualified = format!("⟨{name}.closeFns {name}.free_stream.cyc .CbClose fuel⟩");
+        assert_eq!(with_own(&qualified, &[]), "⟨mpvCloses .CbClose fuel⟩");
     }
 
     #[test]

@@ -366,10 +366,8 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     sides.write_stated()?;
     let tiers = search::tiers();
     let project = &sides.project;
-    let closer = Closer::load(project)?;
-    let mut closed = closer
-        .as_ref()
-        .map_or_else(Vec::new, |c| c.close(&goals));
+    let closing = Closer::load(project)?;
+    let mut closed = closing.as_ref().map_or_else(Vec::new, |c| c.close(&goals));
     if !opts.only.is_empty() {
         for c in closed {
             match c.goal {
@@ -391,13 +389,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         return Ok(summary(&rows, &tiers));
     }
     clear_attempts(&project.out.join("attempts"));
-    let mut outcomes = search_all(
-        opts,
-        project,
-        (&goals, &reach),
-        &tiers,
-        &closed::is_closed,
-    )?;
+    let mut outcomes = search_all(opts, project, (&goals, &reach), &tiers, &closed::is_closed)?;
     write_outputs(opts, project, &goals, &tiers, Some(&outcomes), &mut rows)?;
     // The closed theorems' proofs import the open ones' modules, so they
     // are searched once those are written, and only where there is one.
@@ -405,7 +397,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         rows.iter()
             .any(|r| r.found.proved.is_some() && r.theorem.as_ref() == Some(&c.open))
     });
-    let own: Vec<Goal> = closer
+    let own: Vec<Goal> = closing
         .iter()
         .flat_map(|c| c.close(&goals))
         .filter(|c| closed.iter().any(|d| d.open == c.open))
