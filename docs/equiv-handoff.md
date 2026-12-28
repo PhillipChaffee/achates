@@ -1805,8 +1805,15 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
 - Left by the net round, in the order it pays:
   - `stream_read_file2` is a hypothesis (`h_read`, `Contract.readFile` in
     `Equiv/CookieFile.lean`) of `load_cookies_from`, `cookies_lavf`,
-    `mp_setup_av_network_options` and `stream_lavf.c`'s `open_f`. Prove it
-    and put the theorem in its place (report, "Status now").
+    `mp_setup_av_network_options` and `stream_lavf.c`'s `open_f`. It says
+    more than the opens round's theorem of that function does: weaken
+    `FileRead` to that theorem's new blocks, take its hypotheses, and prove
+    the four again (report, "Status now").
+  - A contract needs its checker in the same commit. `Contract.readFile`
+    stood without one, and was false for a `max_size` below 999.
+    `read_file_check.rs`, `lavf_state_check.c` and `icy_state_check.c`
+    (`docs/research/contract-check/`) check it, and the state in which
+    mpv calls the functions of this round.
   - `AllWrite` must let the `AVIOContext` change and must tie a stream's
     `write_buffer` to its `priv`. Then `write_buffer`'s theorem
     (`StreamEquiv/TreeWrite.lean`) gives its `stream_lavf.c` case.

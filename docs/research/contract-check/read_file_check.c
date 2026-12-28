@@ -102,8 +102,8 @@ static void destroyed(void *p)
 int rf_init(void)
 {
     void *a = talloc_new(NULL), *b = talloc_size(a, 77);
-    bool same = TO_HEADER(b)->canary == 0xD3ADB3EF && TO_HEADER(b)->size == 77 && TO_HEADER(b)->parent == TO_HEADER(a) &&
-                !TO_HEADER(b)->destructor;
+    bool same = TO_HEADER(b)->canary == 0xD3ADB3EF && TO_HEADER(b)->size == 77 &&
+                TO_HEADER(b)->parent == TO_HEADER(a) && !TO_HEADER(b)->destructor;
     ta_set_destructor(b, destroyed);
     same = same && TO_HEADER(b)->destructor == destroyed;
     talloc_free(a);
@@ -173,7 +173,8 @@ void rf_read(const char *filename, int bare, int flags, int max, unsigned char *
         children++;
     l->old_same &= children == 1 + (h && !bare);
     if (h) {
-        l->parent = bare ? !h->parent && !h->prev && !h->next : TO_HEADER(ctx)->child == h && h->parent == TO_HEADER(ctx);
+        l->parent = bare ? !h->parent && !h->prev && !h->next
+                         : TO_HEADER(ctx)->child == h && h->parent == TO_HEADER(ctx);
         l->bare = !h->destructor;
         l->aligned = (uintptr_t)r.start % 16 == 0;
         l->size = talloc_get_size(r.start) == r.len + 1;

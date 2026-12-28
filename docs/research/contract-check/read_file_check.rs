@@ -45,6 +45,7 @@ use std::ffi::{CString, c_char, c_int};
 use std::io::Write;
 use std::os::fd::AsRawFd;
 
+use rmpv_stream::global::MpvGlobal;
 use rmpv_stream::real::RealHost;
 use rmpv_stream::real::global::{mpv_global_with, options_default};
 use rmpv_stream::stream::stream_read_file2;
@@ -103,6 +104,21 @@ fn bytes(n: usize) -> Vec<u8> {
         })
         .collect()
 }
+
+/// The flags: a direct open; load_cookies_from's; mpv's default; one that
+/// allows a partial read (`STREAM_ALLOW_PARTIAL_READ`); one of an unsafe
+/// origin.
+const FLAGS: [i32; 5] = [
+    1 << 2,
+    1 << 2 | 1 << 6,
+    1 << 2 | 1 << 5 | 1 << 6,
+    1 << 2 | 1 << 7,
+    4 << 2,
+];
+
+const MAXES: [i32; 14] = [
+    0, 1, 5, 124, 125, 126, 998, 999, 1000, 1001, 1500, 4096, 60_000, 1_000_000,
+];
 
 const SIZES: [usize; 14] = [
     0, 1, 5, 124, 125, 998, 999, 1000, 1001, 1499, 1500, 1501, 4096, 60_000,
@@ -184,6 +200,54 @@ fn broken(left: &Left, c: Option<&[u8]>, port: Option<&[u8]>, max: i32) -> Vec<&
     out
 }
 
+/// The counts of a run, and the buffer the C side copies its text to.
+struct Tally {
+    global: MpvGlobal,
+    buf: Vec<u8>,
+    calls: usize,
+    texts: usize,
+    differ: usize,
+    /// The calls with a `max` below 999, and those of them that give more.
+    short: usize,
+    over: usize,
+}
+
+impl Tally {
+    /// Calls both sides on `s`.
+    fn call(&mut self, s: &Source, flags: i32, max: i32, bare: c_int) {
+        let (url, _keep) = url_of(s);
+        let c_url = CString::new(url.clone()).unwrap();
+        let mut left = Left::default();
+        let out = self.buf.as_mut_ptr();
+        // SAFETY: c_url is a C string, buf has CAP bytes, left is a
+        // `struct left`.
+        unsafe { rf_read(c_url.as_ptr(), bare, flags, max, out, CAP, &raw mut left) };
+        assert!(left.none != 0 || left.len <= CAP);
+        let c = (left.none == 0).then(|| &self.buf[..left.len]);
+        let (r_url, _keep) = url_of(s);
+        let port = stream_read_file2(&mut RealHost, r_url.as_bytes(), flags, &self.global, max);
+        self.calls += 1;
+        self.texts += usize::from(c.is_some());
+        self.short += usize::from(max < 999);
+        self.over += usize::from(max < 999 && c.is_some_and(|t| t.len() > max as usize));
+        let why = broken(&left, c, port.as_deref(), max);
+        if why.is_empty() {
+            return;
+        }
+        self.differ += 1;
+        if self.differ <= 8 {
+            let kind = match s {
+                Source::Url(k, _) => k,
+                Source::Pipe(_) => "a pipe",
+            };
+            println!(
+                "differs ({}): {kind} {url:?}, flags {flags}, max {max}: {left:?}",
+                why.join(", ")
+            );
+        }
+    }
+}
+
 fn main() {
     // SAFETY: the core is made once, before any call.
     if unsafe { rf_init() } != 0 {
@@ -192,71 +256,33 @@ fn main() {
     }
     let dir = std::env::temp_dir().join(format!("read-file-check-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let global = mpv_global_with(options_default(), true);
-    let flags = [
-        ("STREAM_ORIGIN_DIRECT", 1 << 2),
-        ("load_cookies_from's", 68),
-        ("STREAM_READ_FILE_FLAGS_DEFAULT", 1 << 2 | 1 << 5 | 1 << 6),
-        ("and STREAM_ALLOW_PARTIAL_READ", 1 << 2 | 1 << 7),
-        ("STREAM_ORIGIN_UNSAFE", 4 << 2),
-    ];
-    let maxes = [
-        0, 1, 5, 124, 125, 126, 998, 999, 1000, 1001, 1500, 4096, 60_000, 1_000_000,
-    ];
-    let (mut calls, mut texts, mut differ, mut short, mut over) = (0, 0, 0, 0, 0);
-    let mut buf = vec![0u8; CAP];
+    let mut t = Tally {
+        global: mpv_global_with(options_default(), true),
+        buf: vec![0; CAP],
+        calls: 0,
+        texts: 0,
+        differ: 0,
+        short: 0,
+        over: 0,
+    };
     for s in sources(dir.to_str().unwrap()) {
-        for (_, flags) in flags {
-            for max in maxes {
-                for bare in [0, 1] {
-                    let (url, _keep) = url_of(&s);
-                    let c_url = CString::new(url.clone()).unwrap();
-                    let mut left = Left::default();
-                    // SAFETY: c_url is a C string, buf has CAP bytes, left
-                    // is a `struct left`.
-                    unsafe {
-                        rf_read(
-                            c_url.as_ptr(),
-                            bare,
-                            flags,
-                            max,
-                            buf.as_mut_ptr(),
-                            CAP,
-                            &raw mut left,
-                        );
-                    }
-                    assert!(left.none != 0 || left.len <= CAP);
-                    let c = (left.none == 0).then(|| &buf[..left.len]);
-                    let (r_url, _keep) = url_of(&s);
-                    let port =
-                        stream_read_file2(&mut RealHost, r_url.as_bytes(), flags, &global, max);
-                    calls += 1;
-                    texts += usize::from(c.is_some());
-                    short += usize::from(max < 999);
-                    over += usize::from(max < 999 && c.is_some_and(|t| t.len() > max as usize));
-                    let why = broken(&left, c, port.as_deref(), max);
-                    if !why.is_empty() {
-                        differ += 1;
-                        if differ <= 8 {
-                            let kind = match s {
-                                Source::Url(k, _) => k,
-                                Source::Pipe(_) => "a pipe",
-                            };
-                            println!(
-                                "differs ({}): {kind} {url:?}, flags {flags}, max {max}: {} bytes, {left:?}",
-                                why.join(", "),
-                                left.len
-                            );
-                        }
-                    }
-                }
+        for flags in FLAGS {
+            for max in MAXES {
+                t.call(&s, flags, max, 0);
+                t.call(&s, flags, max, 1);
             }
         }
     }
     std::fs::remove_dir_all(&dir).unwrap();
     // SAFETY: no call follows.
     unsafe { rf_done() };
-    println!("read_file: {calls} calls, {texts} with a text, {differ} differ");
-    println!("read_file: of {short} calls with max below 999, {over} give more than max bytes");
-    std::process::exit(i32::from(differ != 0));
+    println!(
+        "read_file: {} calls, {} with a text, {} differ",
+        t.calls, t.texts, t.differ
+    );
+    println!(
+        "read_file: of {} calls with max below 999, {} give more than max bytes",
+        t.short, t.over
+    );
+    std::process::exit(i32::from(t.differ != 0));
 }

@@ -31,7 +31,8 @@ last round, 2d81c71), took 14 functions of `stream/`: the ICY tags and the
 `Content-Disposition` header of `network.c`, the two functions of
 `cookies.c` that read a file of cookies, the five of `stream_lavf.c` that
 talk to FFmpeg, and the two AES helpers of `stream_aes_ctr.c`. **All 14 are
-proved.** Three functions of `common/` that they call are emitted, paired
+proved, four of them from an assumption about `stream_read_file2`, a
+function of mpv's own** (below). Three functions of `common/` that they call are emitted, paired
 with the port's and proved too: `mp_tags_set_bstr`, `mp_set_avdict` and
 `mp_avdict_print_unset`. No theorem proved before is lost, and no proof
 depends on an axiom other than `propext`, `Classical.choice` and
@@ -47,21 +48,34 @@ The outputs belong to rmpv 578f6b4. This round did not change the port.
 The 148 paired functions of `stream/` are 151 with the three of `common/`.
 Of the 148 alone, 130 are proved.
 
-**One of mpv's own functions is still an assumption.** Read this first.
-`load_cookies_from`, `cookies_lavf`, `mp_setup_av_network_options` and the
-`open_f` of `stream_lavf.c` read the cookies' file through
-`stream_read_file2`, which opens a stream, reads it to its end and frees
-it. That function has no theorem yet: it reaches every backend. The four
-theorems take the statement it should get as a hypothesis, `h_read`
+**Four of the theorems rest on an assumption about a function of mpv's
+own, `stream_read_file2`, that its theorem has not replaced yet.** Read
+this first. They are `load_cookies_from`, `cookies_lavf`,
+`mp_setup_av_network_options` and the `open_f` of `stream_lavf.c`: they
+read the cookies' file through that function, which opens a stream, reads
+it to its end and frees it. The assumption is their hypothesis `h_read`
 (`Equiv.Contract.readFile` and `Equiv.FileRead`, `Equiv/CookieFile.lean`).
-In plain words:
+**It is stronger than what the opens round has proved of the function**:
+
+* `FileRead` says that every other new block is dead. The theorem of the
+  opens round says that every other new live block is the outside world's,
+  with no parent.
+* That theorem takes that the URL is shorter than 1 MiB, and `LeftOver`
+  and `AsksRoom` (the table of calls left out, below). `h_read` names none
+  of these.
+
+The opens round puts its theorem in place of `h_read` as its last step. The
+four theorems must then be proved again from the weaker statement, and take
+its hypotheses as well. Until then, they say something of mpv only where
+`h_read` holds. In plain words, `h_read` says:
 
 * It holds for every memory with the program's static objects in place, in
   which every live block's talloc parent is a block, and for a
   `talloc_ctx` that is NULL or a live talloc allocation, and no static
   object. The file name is a C string that the port's bytes match.
   `global` is what the port's handle names, and starts with a pointer
-  (`log`). Neither lies in the block of `talloc_ctx`.
+  (`log`). Neither lies in the block of `talloc_ctx`. `max_size` is 999 or
+  more: the one call here passes 1,000,000.
 * Where the C call returns, the port's returns too. If the port gives no
   text, the C result's `start` is NULL and the memory is as before. If it
   gives a text, the C result is the start of a new talloc allocation and
@@ -70,11 +84,13 @@ In plain words:
   is as before, and every other new block is dead.
 * The text is no longer than `max_size`.
 
-The round that proves `stream_read_file2` should put its theorem in place
-of `h_read`. That theorem will need hypotheses on the world that `h_read`
-does not name: the contracts of the backends and of the host, `AsksRoom`
-and `LeftOver` (the table of calls left out, below). The four theorems then
-take them as well.
+The premise on `max_size` was missing at first, and without it the
+assumption is false of mpv's C code, so the four theorems proved nothing.
+`stream_read_complete` reads a stream of unknown size into a first buffer
+of 1000 bytes whatever `max_size` is, and returns up to 999 bytes whole:
+mpv gives the 125 bytes of `/proc/version` for a `max_size` of 0. The opens
+round found this. The contract had no checker, and the report said so. It
+has one now (`read_file_check.rs`, below), and the first statement fails it.
 
 **Calls that mpv makes and the theorems leave out.** Read these first;
 they stay on the list of open work. All are in `stream/`. The first row is
@@ -106,14 +122,14 @@ this round's full search:
 | `mp_icy_add_header` | 1,995,433 | 181.7 | `icy::ADD_HEADER` |
 | `mp_icy_process` | 78,131 | 16.8 | `icy::PROCESS` |
 | `mp_icy_get_metadata` | 88,332 | 11.0 | `meta::GET` |
-| `mp_parse_icy_metadata` | 1,483,331 | 129.3 | `meta::PARSE` |
-| `load_cookies_from` | 156,563 | 18.5 | `cookies::LOAD` |
-| `cookies_lavf` | 74,259 | 12.6 | `cookies::LAVF` |
+| `mp_parse_icy_metadata` | 1,483,329 | 131.9 | `meta::PARSE` |
+| `load_cookies_from` | 156,628 | 19.1 | `cookies::LOAD` |
+| `cookies_lavf` | 74,261 | 11.9 | `cookies::LAVF` |
 | `write_buffer` | 113 | 2.1 | `avio::WRITE` |
 | `control` | 406,146 | 43.2 | `lavf::CONTROL` |
 | `read_icy` | 173,060 | 23.4 | `lavf::READ_ICY` |
-| `mp_setup_av_network_options` | 328,738 | 49.5 | `lavf::NETWORK_OPTIONS` |
-| `open_f` (`stream_lavf.c`) | 177,992 | 20.0 | `lavf::OPEN_URL` |
+| `mp_setup_av_network_options` | 328,716 | 50.8 | `lavf::NETWORK_OPTIONS` |
+| `open_f` (`stream_lavf.c`) | 178,005 | 21.3 | `lavf::OPEN_URL` |
 | `apply_keystream` | 32,322 | 5.4 | `ctr::APPLY` |
 | `parse_url` | 2,019,759 | 230.0 | `ctr::PARSE_URL` |
 | `mp_tags_set_bstr` | 44,167 | 6.1 | `tags::SET` |
@@ -184,7 +200,58 @@ own build:
 | `configNetwork`, `configAvopts`, `userPath`, `snprintfLld`, `Doubles` | `mp_get_config_group` for two more groups, `mp_get_user_path`, `snprintf` with `%lld`, and the timeout's `double` | `net_options_check.c`, in mpv's build: 596,747 checks, 0 differ | 2, 32, 98,473 and 132,935 differ |
 | `Sink` | the callback `ring_write` of `stream_curl.c`, the only one that mpv hands to `mp_icy_process` | `sink_check.c`: 200,000 calls, 0 differ | 88,318, 200,000 and 90,495 differ |
 | `configMetaCp`, changed | `mp_get_config_group`: the string `meta_cp` lies in a new block that ends when the copy does | `config_check.c`: 18 checks, 0 differ | 4 differ |
-| `readFile` | mpv's own `stream_read_file2` | none: it is to be proved (above) | |
+| `readFile` | mpv's own `stream_read_file2` | `read_file_check.rs`, with the port beside it: files, pipes, `/proc` files and other URLs, `max_size` from 0 to 1,000,000, 6,720 calls, 0 differ | without the premise 290 differ, and with a block one byte shorter 3,850 |
+
+The contracts that these theorems take and that are older than this round
+have the checkers of the rounds that wrote them, in the same directory:
+`mpMsg` (`host_check.c`), `strncasecmp`, `strcasecmp`, `strtoll`,
+`memrchr`, `avLog2`, `vaKept` (`vsnprintf_va_check.c`), `taAsprintf`
+(`ta_asprintf_check.c`), and `configStream` and `configAccessReferences`
+(`config_check.c`).
+
+**The hypotheses on the state a function is called in**, and what checks
+that they hold where mpv calls it. Two checkers are new:
+
+| Hypothesis | Of | Checker | Planted bugs |
+| --- | --- | --- | --- |
+| the ICY reader's struct and its two buffers (`IcyAt`), and the 4,080 bytes | `mp_icy_add_header`, `mp_icy_process`, `mp_icy_get_metadata` | `icy_state_check.c`: 200 readers, 790,890 checks, 0 differ | 3,837 and 39,024 differ |
+| the tags' blocks (`Tags.Holds`), and that the key and the value are in none of them | `mp_tags_set_bstr` | the same: every function of `tags.c` that changes tags, and the calls from `network.c`, 27,324,551 checks, 0 differ | 581,156 differ |
+| the stream just made (`Newborn`), and NULL for the empty dictionary | `open_f` | `lavf_state_check.c`: 10 opens, 291 checks in all, 0 differ | 10 differ |
+| the `AVIOContext` is in no block of the stream's | `write_buffer`, `control` | the same | |
+| the list has a value for each key, and the dictionary's pointer lies apart | `mp_set_avdict`, `mp_setup_av_network_options` | the same, at the calls of `stream_lavf.c` and of `demux_lavf.c` | 7 differ |
+| the talloc context, the file name and `global`, and a `max_size` of 999 or more | `load_cookies_from`, `cookies_lavf` | the same | 5 differ |
+| `priv` is an allocation of its own, and the AES state has a key | `parse_url`, `apply_keystream` | the same | |
+| the stream with all it wraps (`Tree`), and a buffer apart from it | `write_buffer`, `control`, `apply_keystream` | `stream-check/stream_tree_check.c`, of the ring round | its own three |
+| `ParentsIn`; `Doubles`; `Sink`; `ProtocolAt`; `AvioAnswers` | | `blocks_check.c`; `net_options_check.c`; `sink_check.c`; `avio_seek_check.c`; `avio_open_check.c` | in their files |
+
+**What no program checks**, and why:
+
+* **The limits on lengths**: 512 KiB, 1 MiB, 2 MiB, 64 MiB, and 2^20 tags
+  or entries. They are limits of the C model, which refuses an allocation
+  of 64 MiB, and not facts about mpv. A user's option or a server's header
+  may be longer. The theorems say nothing of such a call.
+* **One state of the ICY reader is left out.** `mp_icy_reset` keeps the
+  headers' buffer. After more than 512 KiB of headers and a reset, that
+  buffer is longer than `IcyAt` allows, until as many bytes are there
+  again (`icy_state_check.c` prints such a case).
+* **What `stream_curl.c` passes.** It is the only caller of
+  `mp_parse_content_disposition` and of the `mp_icy_` functions, and is
+  not in the build that the C comes from. In its text, the talloc context
+  is its own `priv`, which is not the ring buffer, and the bytes it hands
+  on are libcurl's.
+* **The argument that `control` gets for each command** (`ControlArgAt`).
+  A `void *` does not show its type. In the text of `demux_lavf.c` the
+  two calls pass a `struct stream_avseek` and NULL, as the port's
+  `ControlArg` has them.
+* **The static objects are in place** (`StaticsReady`), as every theorem
+  with a string literal takes. Nothing in mpv can change them: the object
+  files of `stream/` and of the `common/` and `misc/` functions it uses
+  have no object in `.data` or `.bss` (`objdump -t`), apart from the
+  bookkeeping of `ta.c`'s debug mode.
+* **The relations** `names`, `dicts`, `ents`, `ciphers` and `blank`. They
+  only say which C pointer stands for which value of the port, and any
+  choice that keeps the contracts will do. `usize` has 64 bits by the
+  target's definition.
 
 **Theorems that say more now.** `mp_iconv_to_utf8`,
 `bstr_sanitize_utf8_latin1` and `header_to_utf8` say that an allocated
@@ -225,7 +292,13 @@ and of `stream_aes_ctr.c`, `fill_buffer` of `stream_aes_ctr.c`, `open_cb`,
 and `open_f` of `stream_file.c`. `equiv/stream/results.json` has the
 reason for each. The opens round works on these.
 
-**Checks.** (to be filled)
+**Checks.** Each selection was searched whole, and once more: the last
+run of each takes every outcome from the cache. `lake build Equiv
+StreamEquiv` builds both libraries, and `--no-build` finds nothing to do.
+`make check-stream` compares 181,667 inputs with compiled C, and 0 differ.
+The code gates pass. Of the hygiene gates, only the link check fails: eight
+links to github.com, which refuses this machine. No two modules of the
+library declare one name (`docs/research/toolchain/duplicate_names.lean`).
 
 ## Status after the last round of `misc/`: 127 of 127 proved in `misc/`, 116 of 121 in `stream/`
 
