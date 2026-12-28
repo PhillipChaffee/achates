@@ -57,7 +57,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 18241,
-        "seconds": 3.6,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
@@ -73,7 +73,7 @@
       "every block's talloc parent is a block (`ParentsIn`)",
       "the file name and `global` are not in the block of the talloc parent, which is no static object",
       "`global` is what the port's handle names, and starts with a pointer that is not NULL",
-      "the file name is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the file name, with 8 bytes more, is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
       "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -91,7 +91,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
@@ -119,12 +119,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 171417,
-        "seconds": 21.3,
+        "heartbeats": 171561,
+        "seconds": 23.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "load_cookies_from_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 54264,
+          "seconds": 9.9,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "cookies_lavf",
@@ -136,7 +154,7 @@
       "every block's talloc parent is a block (`ParentsIn`)",
       "the file name is a C string, or NULL where the port's is empty",
       "`global` is what the port's handle names, and starts with a pointer that is not NULL",
-      "the file name is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the file name, with 8 bytes more, is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
       "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -154,7 +172,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
@@ -183,12 +201,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 71468,
-        "seconds": 11.6,
+        "heartbeats": 71598,
+        "seconds": 12.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "cookies_lavf_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 54634,
+          "seconds": 9.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "ta_oom_p",
@@ -306,8 +342,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1999525,
-        "seconds": 163.9,
+        "heartbeats": 1999517,
+        "seconds": 179.6,
         "result": "proved"
       }
     ],
@@ -373,7 +409,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 78690,
-        "seconds": 14.6,
+        "seconds": 16.2,
         "result": "proved"
       }
     ],
@@ -420,7 +456,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 88332,
-        "seconds": 10.3,
+        "seconds": 11.7,
         "result": "proved"
       }
     ],
@@ -467,7 +503,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1485895,
-        "seconds": 138.1,
+        "seconds": 151.6,
         "result": "proved"
       }
     ],
@@ -514,7 +550,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2581231,
-        "seconds": 197.5,
+        "seconds": 208.5,
         "result": "proved"
       }
     ],
@@ -567,7 +603,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2475982,
-        "seconds": 183.6,
+        "seconds": 193.5,
         "result": "proved"
       }
     ],
@@ -874,7 +910,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 77822,
-        "seconds": 8.8,
+        "seconds": 9.5,
         "result": "proved"
       }
     ],
@@ -909,7 +945,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 269491,
-        "seconds": 39.2,
+        "seconds": 44.7,
         "result": "proved"
       }
     ],
@@ -1001,7 +1037,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 51637,
-        "seconds": 6.6,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -1036,7 +1072,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 390019,
-        "seconds": 31.9,
+        "seconds": 35.0,
         "result": "proved"
       }
     ],
@@ -1050,7 +1086,7 @@
     "shape": "the arguments of an open, the place for its stream and the outside world, a status returned, a new stream or none, the arguments given back",
     "preconditions": [
       "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), `global` with a log that is not NULL, and `*ret` a pointer to write, apart from it and from what is only read",
-      "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the URL, with 8 bytes more (the room for a scheme in front of it), is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "`special_arg` is what mpv hands to that backend (`SpecialFits`): `stream_memory.c` is never handed the list of `stream_concat.c` nor that a `struct bstr`, and the two backends that open a stream themselves get neither `sinfo` nor `special_arg`",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -1089,12 +1125,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 330292,
-        "seconds": 40.8,
+        "heartbeats": 331409,
+        "seconds": 49.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_create_instance_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 20517,
+          "seconds": 6.8,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_create_with_args",
@@ -1104,7 +1158,7 @@
     "shape": "the arguments of an open, the place for its stream and the outside world, a status returned, a new stream or none, the arguments given back",
     "preconditions": [
       "`args` is a `struct stream_open_args` whose members are the port's (`ArgsAt`), `global` with a log that is not NULL, and `*ret` a pointer to write, apart from it and from what is only read",
-      "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the URL, with 8 bytes more (the room for a scheme in front of it), is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "`special_arg` is what mpv hands to the backend asked for (`SpecialOk`): `stream_memory.c` is never handed the list of `stream_concat.c` nor that a `struct bstr`, the two backends that open a stream themselves get neither `sinfo` nor `special_arg`, and without `sinfo` there is no `special_arg`",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -1145,12 +1199,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 284875,
-        "seconds": 44.1,
+        "heartbeats": 285086,
+        "seconds": 42.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_create_with_args_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 40030,
+          "seconds": 7.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_create",
@@ -1159,7 +1231,7 @@
     "status": "generated",
     "shape": "a URL, the open flags and the outside world, a new stream or none",
     "preconditions": [
-      "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
+      "the URL is a string of the caller's, which with 8 bytes more (the room for a scheme in front of it) is shorter than 1 MiB and which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
       "`c` and `global` are the objects of the world's that the port names, and the log of `global` is not NULL",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -1200,12 +1272,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5616,
-        "seconds": 2.7,
+        "heartbeats": 5637,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_create_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 40325,
+          "seconds": 8.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "open_output_stream",
@@ -1214,7 +1304,7 @@
     "status": "generated",
     "shape": "the name of a file and the outside world, a new stream or none",
     "preconditions": [
-      "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
+      "the URL is a string of the caller's, which with 8 bytes more (the room for a scheme in front of it) is shorter than 1 MiB and which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
       "`global` is the object of the world's that the port names, and its log is not NULL",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -1232,7 +1322,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
@@ -1260,12 +1350,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1922,
-        "seconds": 2.4,
+        "heartbeats": 1945,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "open_output_stream_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 41704,
+          "seconds": 7.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_unbuffered",
@@ -1295,11 +1403,29 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 10932,
-        "seconds": 3.3,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_unbuffered_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 200,
+          "seconds": 3.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_more",
@@ -1333,11 +1459,29 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 321905,
-        "seconds": 28.3,
+        "seconds": 30.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_more_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 229,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_partial",
@@ -1370,12 +1514,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 42552,
-        "seconds": 5.7,
+        "heartbeats": 42564,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_partial_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 209,
+          "seconds": 23.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_char_fallback",
@@ -1407,12 +1569,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 29279,
-        "seconds": 4.8,
+        "heartbeats": 29314,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_char_fallback_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 176,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read",
@@ -1445,12 +1625,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 47885,
-        "seconds": 7.0,
+        "heartbeats": 47907,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 213,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_peek",
@@ -1483,12 +1681,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 12823,
-        "seconds": 4.2,
+        "heartbeats": 12832,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_peek_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 216,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_peek",
@@ -1522,12 +1738,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 9299,
-        "seconds": 3.6,
+        "heartbeats": 9312,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_peek_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 248,
+          "seconds": 3.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_write_buffer",
@@ -1557,11 +1791,29 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 43688,
-        "seconds": 5.4,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_write_buffer_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 219,
+          "seconds": 3.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_skip_read",
@@ -1593,12 +1845,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 51057,
-        "seconds": 6.0,
+        "heartbeats": 51064,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_skip_read_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 178,
+          "seconds": 2.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_drop_buffers",
@@ -1629,7 +1899,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 8692,
-        "seconds": 2.7,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -1664,7 +1934,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 3759,
-        "seconds": 2.4,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -1702,11 +1972,29 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 233831,
-        "seconds": 26.4,
+        "seconds": 29.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_seek_unbuffered_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 257,
+          "seconds": 2.9,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_seek",
@@ -1740,12 +2028,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 798433,
-        "seconds": 63.5,
+        "heartbeats": 798644,
+        "seconds": 70.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_seek_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 345,
+          "seconds": 2.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_seek_skip",
@@ -1779,12 +2085,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 59660,
-        "seconds": 7.9,
+        "heartbeats": 59696,
+        "seconds": 8.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_seek_skip_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 345,
+          "seconds": 2.8,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_control",
@@ -1832,7 +2156,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 373707,
-        "seconds": 39.6,
+        "seconds": 48.1,
         "result": "proved"
       }
     ],
@@ -1854,7 +2178,7 @@
     "rust_axioms": [],
     "contracts": [
       "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory, the context's own among them"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
@@ -1872,12 +2196,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1800429,
-        "seconds": 148.7,
+        "heartbeats": 1869812,
+        "seconds": 187.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "free_stream",
@@ -1886,7 +2210,7 @@
     "status": "generated",
     "shape": "a struct, or NULL, freed with each struct its backend keeps, the port's outside world",
     "preconditions": [
-      "`s` is NULL and `v_s` is `none`, or `s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; `rs` lists their first blocks (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
+      "`s` is NULL and `v_s` is `none`, or `s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; the `AVIOContext` of one on `stream_lavf.c`'s backend is a block of the world's that only it points to (`Equiv.CtxAt`), and is freed too; `rs` lists their first blocks and the contexts' (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
       "no call of the world's `talloc_free` fails in the port's run (`h_free`: the run is the same in `Equiv.frees inst`, whose `talloc_free` returns the state it was given where that of `inst` fails): the real one drops the entries of its tables that a struct's handles name, and panics on a handle with no entry (`docs/research/contract-check/stream_free_check.rs` checks that it returns)"
     ],
     "assumptions": [
@@ -1897,7 +2221,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "the call through a pointer of C type `void(*)(void*)` (a client's callback, `contract_close_fn`, `Equiv.Host.closeFn`) called with the `close_fn` and the cookie of a client's registration (`cbs`), returns where the world's `close_fn` returns for that registration, and writes no byte of the model's memory"
     ],
     "linked": [
@@ -1916,8 +2240,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 60751,
-        "seconds": 6.6,
+        "heartbeats": 61508,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -1956,12 +2280,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 131474,
-        "seconds": 22.8,
+        "heartbeats": 131521,
+        "seconds": 25.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_skip_bom_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 343,
+          "seconds": 3.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_complete",
@@ -1997,12 +2339,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 196892,
-        "seconds": 19.2,
+        "heartbeats": 196937,
+        "seconds": 23.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_complete_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 477,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_file",
@@ -2011,7 +2371,7 @@
     "status": "generated",
     "shape": "the name of a file and the outside world, the bytes of the file or none",
     "preconditions": [
-      "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
+      "the URL is a string of the caller's, which with 8 bytes more (the room for a scheme in front of it) is shorter than 1 MiB and which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
       "`global` is the object of the world's that the port names, and its log is not NULL",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -2032,7 +2392,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
@@ -2060,12 +2420,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5713,
-        "seconds": 2.7,
+        "heartbeats": 5740,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_file_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 53632,
+          "seconds": 9.2,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_read_file2",
@@ -2074,7 +2452,7 @@
     "status": "generated",
     "shape": "the name of a file and the outside world, the bytes of the file or none",
     "preconditions": [
-      "the URL is a string of the caller's shorter than 1 MiB, which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
+      "the URL is a string of the caller's, which with 8 bytes more (the room for a scheme in front of it) is shorter than 1 MiB and which the calls only read, as are the static objects and `global`: the C model refuses to allocate 64 MiB or more",
       "`global` is the object of the world's that the port names, and its log is not NULL",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
@@ -2096,7 +2474,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
@@ -2124,12 +2502,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 61624,
-        "seconds": 9.4,
+        "heartbeats": 61849,
+        "seconds": 10.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_read_file2_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 53738,
+          "seconds": 8.8,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_get_proto_list",
@@ -2163,7 +2559,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 885743,
-        "seconds": 96.1,
+        "seconds": 107.6,
         "result": "proved"
       }
     ],
@@ -2203,7 +2599,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 970768,
-        "seconds": 103.7,
+        "seconds": 117.9,
         "result": "proved"
       }
     ],
@@ -2242,7 +2638,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 683555,
-        "seconds": 80.2,
+        "seconds": 90.1,
         "result": "proved"
       }
     ],
@@ -2423,12 +2819,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 392462,
-        "seconds": 20.7,
+        "heartbeats": 392292,
+        "seconds": 23.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_aes_ctr_fill_buffer_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 270,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "seek",
@@ -2463,12 +2877,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 13966,
-        "seconds": 4.5,
+        "heartbeats": 13980,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_aes_ctr_seek_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 373,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_size",
@@ -2488,7 +2920,7 @@
     "rust_axioms": [],
     "contracts": [
       "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory, the context's own among them"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
@@ -2506,12 +2938,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1962810,
-        "seconds": 164.7,
+        "heartbeats": 2041250,
+        "seconds": 211.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2520,7 +2952,7 @@
     "status": "generated",
     "shape": "a struct closed and each struct its backend keeps freed, the port's outside world",
     "preconditions": [
-      "`s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; `rs` lists their first blocks (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
+      "`s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; the `AVIOContext` of one on `stream_lavf.c`'s backend is a block of the world's that only it points to (`Equiv.CtxAt`), and is freed too; `rs` lists their first blocks and the contexts' (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
       "`v_s.close` is `AesCtrClose`",
       "no call of the world's `talloc_free` fails in the port's run (`h_free`: the run is the same in `Equiv.frees inst`, whose `talloc_free` returns the state it was given where that of `inst` fails): the real one drops the entries of its tables that a struct's handles name, and panics on a handle with no entry (`docs/research/contract-check/stream_free_check.rs` checks that it returns)"
     ],
@@ -2532,7 +2964,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "the call through a pointer of C type `void(*)(void*)` (a client's callback, `contract_close_fn`, `Equiv.Host.closeFn`) called with the `close_fn` and the cookie of a client's registration (`cbs`), returns where the world's `close_fn` returns for that registration, and writes no byte of the model's memory"
     ],
     "linked": [
@@ -2551,8 +2983,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 62507,
-        "seconds": 6.7,
+        "heartbeats": 63407,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
@@ -2590,8 +3022,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2050591,
-        "seconds": 211.9,
+        "heartbeats": 2054614,
+        "seconds": 244.7,
         "result": "proved"
       }
     ],
@@ -2606,7 +3038,7 @@
     "preconditions": [
       "`stream` is a stream that `stream_create_instance` just made, with no `priv` and no buffer, and what hangs under it is its own (`Newborn`)",
       "`args` holds what the port's arguments hold, with no `sinfo` and a NULL `special_arg`: a `aes-ctr://` stream is opened by its URL alone",
-      "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the URL has no NUL and with 8 bytes more is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
       "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -2624,7 +3056,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`av_aes_alloc` (no call of the port stands for it, `contract_av_aes_alloc`, `Equiv.Host.aesAlloc`) returns a pointer, not NULL (the model's allocations succeed), to a new state of FFmpeg's that holds no key yet (`blank`), is no block of the model's memory and reads back as itself from a member it is stored in, and writes no byte of that memory",
@@ -2655,12 +3087,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 78028,
-        "seconds": 9.1,
+        "heartbeats": 78096,
+        "seconds": 10.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_aes_ctr_open2_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 46449,
+          "seconds": 8.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "av_bswap64",
@@ -2703,26 +3153,24 @@
     "file": "../.mpv/stream/stream_avdevice.c",
     "rust": "rmpv_stream.stream_avdevice.open_f",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "a new stream, a status returned, the stream given back",
     "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `stream` point to lies outside its bytes"
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "struct",
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 251880,
-        "seconds": 22.0,
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1140,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -2757,7 +3205,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 20980,
-        "seconds": 3.6,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -2788,7 +3236,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 84962,
-        "seconds": 8.2,
+        "seconds": 9.3,
         "result": "proved"
       }
     ],
@@ -2819,7 +3267,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 95742,
-        "seconds": 9.7,
+        "seconds": 10.8,
         "result": "proved"
       }
     ],
@@ -2850,7 +3298,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 62046,
-        "seconds": 6.6,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
@@ -2863,7 +3311,7 @@
     "status": "generated",
     "shape": "a new stream and the outside world with a client's callbacks, a status returned, the stream given back",
     "preconditions": [
-      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, and its URL is shorter than 1 MiB",
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend",
       "no object of the world's is named by NULL"
     ],
     "assumptions": [
@@ -2891,8 +3339,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 487430,
-        "seconds": 54.6,
+        "heartbeats": 487425,
+        "seconds": 65.4,
         "result": "proved"
       }
     ],
@@ -2933,12 +3381,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 82689,
-        "seconds": 10.0,
+        "heartbeats": 82751,
+        "seconds": 11.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_concat_fill_buffer_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 421,
+          "seconds": 2.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "seek",
@@ -2973,12 +3439,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 68469,
-        "seconds": 8.5,
+        "heartbeats": 68461,
+        "seconds": 9.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_concat_seek_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 373,
+          "seconds": 3.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_size",
@@ -3016,7 +3500,7 @@
     "status": "generated",
     "shape": "a struct closed and each struct its backend keeps freed, the port's outside world",
     "preconditions": [
-      "`s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; `rs` lists their first blocks (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
+      "`s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; the `AVIOContext` of one on `stream_lavf.c`'s backend is a block of the world's that only it points to (`Equiv.CtxAt`), and is freed too; `rs` lists their first blocks and the contexts' (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
       "`v_s.close` is `ConcatClose`",
       "no call of the world's `talloc_free` fails in the port's run (`h_free`: the run is the same in `Equiv.frees inst`, whose `talloc_free` returns the state it was given where that of `inst` fails): the real one drops the entries of its tables that a struct's handles name, and panics on a handle with no entry (`docs/research/contract-check/stream_free_check.rs` checks that it returns)"
     ],
@@ -3028,7 +3512,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "the call through a pointer of C type `void(*)(void*)` (a client's callback, `contract_close_fn`, `Equiv.Host.closeFn`) called with the `close_fn` and the cookie of a client's registration (`cbs`), returns where the world's `close_fn` returns for that registration, and writes no byte of the model's memory"
     ],
     "linked": [
@@ -3047,8 +3531,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 62549,
-        "seconds": 6.6,
+        "heartbeats": 63452,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
@@ -3109,11 +3593,29 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 37528,
-        "seconds": 6.3,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_concat_open2_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 209,
+          "seconds": 2.9,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_concat_open",
@@ -3163,38 +3665,54 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 66165,
-        "seconds": 8.8,
+        "heartbeats": 66248,
+        "seconds": 11.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_concat_open_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 40624,
+          "seconds": 7.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "s_open",
     "file": "../.mpv/stream/stream_edl.c",
     "rust": "rmpv_stream.stream_edl.s_open",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "a new stream, a status returned, the stream given back",
     "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `stream` point to lies outside its bytes"
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "struct",
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 251776,
-        "seconds": 20.7,
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1153,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -3225,7 +3743,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1368311,
-        "seconds": 82.7,
+        "seconds": 90.9,
         "result": "proved"
       }
     ],
@@ -3265,7 +3783,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 451120,
-        "seconds": 40.5,
+        "seconds": 42.9,
         "result": "proved"
       }
     ],
@@ -3288,7 +3806,7 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory"
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, whose first `len` bytes are at the pointer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps), which is -1 or at most `len`, and writes no byte of the model's memory"
     ],
     "linked": [],
     "proved": "struct",
@@ -3298,12 +3816,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 41996,
-        "seconds": 5.5,
+        "heartbeats": 42918,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3330,7 +3848,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57175,
-        "seconds": 6.3,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -3361,7 +3879,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 56543,
-        "seconds": 6.6,
+        "seconds": 8.0,
         "result": "proved"
       }
     ],
@@ -3401,7 +3919,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 751441,
-        "seconds": 61.4,
+        "seconds": 77.4,
         "result": "proved"
       }
     ],
@@ -3441,7 +3959,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 932040,
-        "seconds": 72.9,
+        "seconds": 85.1,
         "result": "proved"
       }
     ],
@@ -3469,7 +3987,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 9588,
-        "seconds": 3.3,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -3482,7 +4000,7 @@
     "status": "generated",
     "shape": "a new stream and the arguments of its open and the outside world, a status returned, stream and arguments given back",
     "preconditions": [
-      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, and its URL is shorter than 1 MiB",
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend",
       "the arguments are a `struct stream_open_args` in another block, whose members are the port's (`ArgsAt`), `global` with a log that is not NULL",
       "no object of the world's is named by NULL"
     ],
@@ -3523,8 +4041,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 774737,
-        "seconds": 59.5,
+        "heartbeats": 774741,
+        "seconds": 67.7,
         "result": "proved"
       }
     ],
@@ -3559,7 +4077,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 10547,
-        "seconds": 3.0,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -3621,7 +4139,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 60,
-        "seconds": 2.1,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -3640,7 +4158,7 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory, the context's own among them"
     ],
     "linked": [],
     "proved": "loop",
@@ -3650,8 +4168,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 63,
-        "seconds": 2.1,
+        "heartbeats": 55,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -3662,27 +4180,27 @@
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.close_f",
     "status": "generated",
-    "shape": "struct pointer arguments and the outside world, no result, struct given back",
+    "shape": "struct pointer and the outside world, no result, the context freed, struct given back",
     "preconditions": [
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says",
-      "what the members of `stream` point to lies outside its bytes"
+      "the stream runs on `stream_lavf.c`'s backend (`Backend_stream_lavf`): its `priv` is the `AVIOContext` that the port's handle names",
+      "that context is open: a block of the world's in the model's memory, `c`, with nothing under it (`CtxAt`)"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory"
     ],
     "linked": [],
-    "proved": "struct",
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 40971,
-        "seconds": 5.4,
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1006,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -3737,7 +4255,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 406414,
-        "seconds": 43.2,
+        "seconds": 48.9,
         "result": "proved"
       }
     ],
@@ -3768,7 +4286,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 19330,
-        "seconds": 3.3,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -3787,7 +4305,7 @@
       "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
       "the header lines and the referrer are less than 64 MiB in all",
       "every block's talloc parent is a block (`ParentsIn`)",
-      "the path the world gives for a file of the user's is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the path the world gives for a file of the user's, with 8 bytes more, is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
       "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -3806,7 +4324,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`av_dict_set` (FFmpeg's libavutil, `contract_av_dict_set`, `Equiv.Contract.avDictSet`) given an `AVDictionary *` that stands for the port's entries (`dicts`), a key and a value that are C strings, and no flags, writes no byte of the model's memory but that pointer, which stands afterwards for what the port's `av_dict_set` makes of the entries: an entry whose key is the same but for the case of `A` to `Z` goes, and the new one is the last",
@@ -3841,12 +4359,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 317429,
-        "seconds": 46.9,
+        "heartbeats": 317600,
+        "seconds": 47.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "mp_setup_av_network_options_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 57171,
+          "seconds": 10.8,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_safe_protocols",
@@ -3878,7 +4414,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 195510,
-        "seconds": 20.1,
+        "seconds": 22.6,
         "result": "proved"
       }
     ],
@@ -3914,7 +4450,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 543012,
-        "seconds": 65.0,
+        "seconds": 72.2,
         "result": "proved"
       }
     ],
@@ -3952,7 +4488,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 883006,
-        "seconds": 95.5,
+        "seconds": 106.0,
         "result": "proved"
       }
     ],
@@ -3966,14 +4502,13 @@
     "shape": "the stream just made and the outside world, scalar result, struct filled",
     "preconditions": [
       "the stream is one `stream_create_instance` has just made (`Newborn`): an allocation of its own whose members are the port's, with no backend and no ring",
-      "its `info` is a `struct stream_info` whose `stream_origin` is the port's",
-      "the URL has no NUL in it, and with 8 bytes more is shorter than 1 MiB",
+      "its `info` is the static `struct stream_info` of its backend, and its URL has no NUL in it and with 8 bytes more is shorter than 1 MiB",
       "NULL stands for a dictionary without entries (`dicts`)",
       "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
       "the header lines and the referrer are less than 64 MiB in all",
       "what the world says of a context stays while mpv logs and asks for options (`AvioAnswers`)",
       "each text the world has for an option has no NUL and is shorter than 1 MiB",
-      "the path the world gives for a file of the user's is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the path the world gives for a file of the user's, with 8 bytes more, is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
       "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -3992,7 +4527,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFreeEither`) given NULL or a pointer to no block of the model's memory, writes no byte of that memory, or the C is undefined; and given NULL or the start of a live allocation of the C library's, as `av_opt_get` returns, does what `free` does",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`av_dict_free` (FFmpeg's libavutil, `contract_av_dict_free`, `Equiv.Contract.avDictFree`) given an `AVDictionary *` that stands for a dictionary (`dicts`), sets it to NULL and writes nothing else",
@@ -4035,12 +4570,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 169688,
+        "heartbeats": 169901,
         "seconds": 18.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_lavf_open_f_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 65944,
+          "seconds": 12.4,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "read_icy",
@@ -4087,7 +4640,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 174062,
-        "seconds": 23.7,
+        "seconds": 25.7,
         "result": "proved"
       }
     ],
@@ -4180,7 +4733,7 @@
     "status": "generated",
     "shape": "a new stream and the arguments of its open and the outside world, a status returned, stream and arguments given back",
     "preconditions": [
-      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, and its URL is shorter than 1 MiB",
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend",
       "the arguments are a `struct stream_open_args` in another block, whose members are the port's (`ArgsAt`), `global` with a log that is not NULL",
       "`special_arg` is not the list of `stream_concat.c`: only its own open is given one, and the port panics here"
     ],
@@ -4204,7 +4757,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 558700,
-        "seconds": 51.7,
+        "seconds": 53.9,
         "result": "proved"
       }
     ],
@@ -4258,12 +4811,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 66648,
-        "seconds": 9.1,
+        "heartbeats": 66617,
+        "seconds": 12.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_memory_open_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 40607,
+          "seconds": 7.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "bstrdup",
@@ -4304,26 +4875,24 @@
     "file": "../.mpv/stream/stream_mf.c",
     "rust": "rmpv_stream.stream_mf.mf_stream_open",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "a new stream, a status returned, the stream given back",
     "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `stream` point to lies outside its bytes"
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "struct",
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 251485,
-        "seconds": 22.3,
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1129,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -4334,26 +4903,24 @@
     "file": "../.mpv/stream/stream_mpv.c",
     "rust": "rmpv_stream.stream_mpv.open_mpv",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "a new stream, a status returned, the stream given back",
     "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`st` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_st`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `st` point to lies outside its bytes"
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "struct",
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 251775,
-        "seconds": 23.0,
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1143,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -4364,25 +4931,24 @@
     "file": "../.mpv/stream/stream_null.c",
     "rust": "rmpv_stream.stream_null.open_s",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "a new stream, a status returned, the stream given back",
     "preconditions": [
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `stream` point to lies outside its bytes"
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "struct",
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 30590,
-        "seconds": 4.2,
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 49,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -4421,12 +4987,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 68721,
-        "seconds": 8.2,
+        "heartbeats": 68800,
+        "seconds": 10.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_slice_fill_buffer_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 253,
+          "seconds": 3.2,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "seek",
@@ -4461,12 +5045,30 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 20928,
-        "seconds": 5.1,
+        "heartbeats": 20940,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_slice_seek_closed",
+      "contracts": "IoHost",
+      "ends": false,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 373,
+          "seconds": 2.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_size",
@@ -4485,7 +5087,7 @@
     "rust_axioms": [],
     "contracts": [
       "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory, the context's own among them"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
@@ -4503,12 +5105,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 2415832,
-        "seconds": 194.4,
+        "heartbeats": 2551050,
+        "seconds": 248.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -4517,7 +5119,7 @@
     "status": "generated",
     "shape": "a struct closed and each struct its backend keeps freed, the port's outside world",
     "preconditions": [
-      "`s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; `rs` lists their first blocks (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
+      "`s` points to a `struct stream` that `Equiv.StreamGen.Chain_free_stream` relates to `v_s`, with each `struct stream` its backend keeps, and those they keep: each is the start of a talloc allocation that `talloc_free` can free with everything under it (`Equiv.TaTree`: at most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `close` is of (`Equiv.StreamGen.Closes_stream`), and reads no block of the trees of the ones it keeps, nor does one of two kept side by side read the other's; the `AVIOContext` of one on `stream_lavf.c`'s backend is a block of the world's that only it points to (`Equiv.CtxAt`), and is freed too; `rs` lists their first blocks and the contexts' (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers between them and the destructors on mpv's streams)",
       "`v_s.close` is `SliceClose`",
       "no call of the world's `talloc_free` fails in the port's run (`h_free`: the run is the same in `Equiv.frees inst`, whose `talloc_free` returns the state it was given where that of `inst` fails): the real one drops the entries of its tables that a struct's handles name, and panics on a handle with no entry (`docs/research/contract-check/stream_free_check.rs` checks that it returns)"
     ],
@@ -4529,7 +5131,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "the call through a pointer of C type `void(*)(void*)` (a client's callback, `contract_close_fn`, `Equiv.Host.closeFn`) called with the `close_fn` and the cookie of a client's registration (`cbs`), returns where the world's `close_fn` returns for that registration, and writes no byte of the model's memory"
     ],
     "linked": [
@@ -4548,8 +5150,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 62508,
-        "seconds": 6.7,
+        "heartbeats": 63409,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
@@ -4586,8 +5188,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2807782,
-        "seconds": 199.6,
+        "heartbeats": 2807785,
+        "seconds": 262.6,
         "result": "proved"
       }
     ],
@@ -4602,7 +5204,7 @@
     "preconditions": [
       "`stream` is a stream that `stream_create_instance` just made, with no `priv` and no buffer, and what hangs under it is its own (`Newborn`)",
       "`args` holds what the port's arguments hold, with no `sinfo` and a NULL `special_arg`: a `slice://` stream is opened by its URL alone",
-      "the URL is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the URL has no NUL and with 8 bytes more is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "an object of the world's is a pointer that reads back as itself from the member it is stored in",
       "each `open` does with a new stream what the port's does (`AllOpen`, what the theorems of the opens say)",
       "the world's `global_log`, `mp_null_log` and `talloc_free` return",
@@ -4620,7 +5222,7 @@
     "contracts": [
       "`av_free` (no call of the port stands for it, `contract_av_free`, `Equiv.Host.avFree`) given NULL or a pointer to no block of the model's memory, returns and writes no byte of the model's memory (what it frees is FFmpeg's own allocation), or the C is undefined, on a pointer FFmpeg did not allocate",
       "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
-      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the open context the pointer and the port's handle name (`names`), frees the context's block, and writes no other byte of the model's memory",
       "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, each an allocation under the array, and then NULL; there are fewer than 4096, each shorter than 4096 bytes; it leaves nothing else it made, and changes no block of the model's memory it did not make",
       "`m_option_parse` (a function of the port that takes the world, `contract_m_option_parse`, `Equiv.Host.optionParseByteSize`) called with an option whose `type` is `&m_option_type_byte_size` and whose `flags`, `validate` and `help` are 0 or NULL, `struct bstr`s that hold the port's name and text, and a pointer to an `int64_t` that holds the port's `dst`, returns what the port's `parse_byte_size` returns, writes no byte of the model's memory but the 8 at `dst`, and leaves there the value the port returns; the C logger and the port's are not related",
@@ -4650,12 +5252,30 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 58811,
+        "heartbeats": 58951,
         "seconds": 10.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "closed": {
+      "theorem": "stream_slice_open2_closed",
+      "contracts": "OpHost",
+      "ends": true,
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 61539,
+          "seconds": 10.4,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "bs_fill_buffer",
@@ -4791,7 +5411,7 @@
     "status": "generated",
     "shape": "a new stream and the arguments of its open and the outside world, a status returned, stream and arguments given back",
     "preconditions": [
-      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, and its URL is shorter than 1 MiB",
+      "the stream is the block `stream_create_instance` made (`Newborn`): its strings, flags and handles are the port's stream's, it has no backend and no ring yet, a URL without NUL that with 8 bytes more is shorter than 1 MiB, and the static `stream_info` of its backend",
       "the arguments are a `struct stream_open_args` in another block, whose members are the port's (`ArgsAt`), `global` with a log that is not NULL",
       "a string of the environment is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
     ],
@@ -4816,7 +5436,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 46978,
-        "seconds": 10.0,
+        "seconds": 10.7,
         "result": "proved"
       }
     ],
@@ -5643,7 +6263,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 459331,
-        "seconds": 56.3,
+        "seconds": 61.7,
         "result": "proved"
       }
     ],
@@ -5757,7 +6377,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 44167,
-        "seconds": 6.1,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
@@ -5789,7 +6409,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 4118,
-        "seconds": 2.7,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -5820,7 +6440,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 33992,
-        "seconds": 6.6,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
