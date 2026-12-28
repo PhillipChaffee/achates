@@ -5,7 +5,7 @@ have h_shl : ∀ (k : Achates.I32) (M : Achates.Mem), k = 2 ∨ k = 5 ∨ k = 6 
       .ok (if k = 2 then 4 else if k = 5 then 32 else 64, M) := by
   rintro _ M (rfl | rfl | rfl) <;> rfl
 obtain ⟨bf, of, hfn, h_ctx_f, h_f⟩ := h_@P3@
-obtain ⟨bg, lg, hg, h_ctx_g, h_g, h_lg⟩ := h_@P1@_log
+obtain ⟨bg, lg, hg, h_ctx_g, h_g, h_lg⟩ := h_@P1@_with_log
 refine Equiv.Sim.equal ?_
 sim_unfold
 sim_begin_as Equiv.Begin.pristine

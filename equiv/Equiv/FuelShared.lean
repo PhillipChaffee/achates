@@ -111,7 +111,7 @@ partial def shared : TacticM Unit := withMainContext do
     let g ← getMainGoal
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
-      let u ← forallTelescope d.type fun _ u =>
+      let u ← forallTelescope (← instantiateMVars d.type) fun _ u =>
         pure (u.isAppOfArity ``Equiv.FuelLe 3 && (u.getArg! 1).getAppFn == l.getAppFn)
       if u then
         setGoals (← g.apply d.toExpr)
@@ -128,7 +128,7 @@ partial def shared : TacticM Unit := withMainContext do
   let g ← getMainGoal
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
-    let u ← forallTelescope d.type fun _ u =>
+    let u ← forallTelescope (← instantiateMVars d.type) fun _ u =>
       pure (u.isAppOfArity ``Equiv.FuelMono 2 && (u.getArg! 1).getLambdaBody.getAppFn.isConstOf f)
     if u then
       setGoals (← g.apply d.toExpr)

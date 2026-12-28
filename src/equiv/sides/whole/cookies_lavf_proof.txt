@@ -32,7 +32,7 @@ sim_meet fun p M r => ∃ y, r = Equiv.Cookies.rest y ∧ Equiv.TwoDeep (Equiv.C
       · rw [Equiv.Cookies.cat_none h] at hc
         cases hc
     have h_g : ∃ b lg, @P1@ = .obj b 0 ∧ Equiv.parentOf (.obj m.blocks.size 0) ≠ some b ∧ Equiv.FieldIs (Equiv.Cookies.withTmp m) @P1@ 0 Achates.Ptr lg ∧ lg ≠ .null := by
-      obtain ⟨b, lg, hb, hg, h_lg⟩ := h_@P1@_log
+      obtain ⟨b, lg, hb, hg, h_lg⟩ := h_@P1@_with_log
       refine ⟨b, lg, hb, fun hc => ?_, hg.frame h_old, h_lg⟩
       have := Equiv.Cookies.field_block hb hg
       cases hc

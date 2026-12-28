@@ -36,7 +36,7 @@ theorem mp_avdict_print_unset (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     Equiv.Equal (fun _ m' _ => Equiv.WorldGrew m m')
       (fun fuel => Stream.Common.Av_common_c.mp_avdict_print_unset fuel log msgl dict) m
       (rmpv_stream.av_common.mp_avdict_print_unset inst h v_log (Equiv.i32 msgl) v_dict) := by
-  static_strings_once [Stream.Statics.str_62, Stream.Statics.str_335, Equiv.Avdict.kUnset, Equiv.Avdict.anyKey]
+  static_strings_once [Stream.Statics.str_62, Stream.Statics.str_336, Equiv.Avdict.kUnset, Equiv.Avdict.anyKey]
   refine Equiv.Sim.equal ?_
   sim_unfold
   rw [rmpv_stream.av_common.mp_avdict_print_unset]
