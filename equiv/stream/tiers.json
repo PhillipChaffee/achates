@@ -254,14 +254,14 @@
       "axioms": "'Equiv.StreamGen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "eae564db306660b40aaaaa32007ee447a8b688a85c58fa831fd72a84256db7a9",
+      "key": "6f2912da132aac089a6bbab5bf0525a7f4798962c814649a6b2d54fc948c49a4",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2104407,
-          "seconds": 109.4,
+          "seconds": 166.5,
           "result": "proved"
         }
       ],
@@ -324,14 +324,14 @@
       "axioms": "'Equiv.StreamGen.bstr_strip_linebreaks' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_xappend": {
-      "key": "54751d47d50399edd8eb66c29a96d39dbcda35075adbb3576c6f84fa65029dd1",
+      "key": "5a88d2bc3e8d2e4bca1224f020eb78891f91fa596fb0206f4221a660511a5233",
       "proved": 10,
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
           "heartbeats": 1899413,
-          "seconds": 127.7,
+          "seconds": 131.1,
           "result": "proved"
         }
       ],
@@ -556,18 +556,19 @@
       "axioms": "'Equiv.StreamGen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "header_to_utf8": {
-      "key": "914b30e5d27c3bc259068bd12ae543d7972a59fe2d5e7c1b9b9c919df3db5ee4",
-      "proved": 5,
+      "key": "363973e4731c4c938cffc236bcbffcbd6b7ee546914cc3f3aa496ecd3a50a06e",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2577721,
-          "seconds": 179.8,
-          "result": "proved"
+          "heartbeats": 2583172,
+          "seconds": 204.2,
+          "result": "script step failed: Application type mismatch: The argument",
+          "first_error": "Application type mismatch: The argument\n  h\nhas type\n  IsBstr M' r v.slice\nbut is expected to have type\n  OrNull (fun x => x = text) (fun r v => IsBstr M' r v.slice ∧ FreshBstr m r) r (some v, h1).1\nin the application\n  ⟨hG, h⟩\n"
         }
-      ],
-      "axioms": "'Equiv.StreamGen.header_to_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
+      ]
     },
     "hex2dec": {
       "key": "bc2c2960dad0f53268c466ff692076af2aeb2e28beec82ffeb0541b407a4bdd4",
@@ -626,14 +627,14 @@
       "axioms": "'Equiv.StreamGen.mf_stream_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "166a157bb9914f8bda41004eb651a7edb8c5e65fdee0e4ba6d237636d976bcb6",
+      "key": "f0c52582d0be724089c71f71382503ea8683863774909e627c8ad981ef717959",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2019438,
-          "seconds": 159.9,
+          "seconds": 177.3,
           "result": "proved"
         }
       ],
@@ -696,14 +697,14 @@
       "axioms": "'Equiv.StreamGen.mp_file_url_to_filename' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_iconv_to_utf8": {
-      "key": "bccb2009c4a660eb8327deb032dea1f7197c40c5c13cd1e3ee704824c7989194",
+      "key": "1a6cf1adbc2718450f79cf8a30b0185db1047c8e8e90758e7027b81df63730d9",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2110321,
-          "seconds": 123.4,
+          "seconds": 155.9,
           "result": "proved"
         }
       ],
@@ -722,6 +723,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_active' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_icy_add_header": {
+      "key": "974d740879ecc870d0612de9a87c9a96498a6cec0bf896781de73cef30dca49d",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2039062,
+          "seconds": 193.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_icy_add_header' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_icy_get_metadata": {
       "key": "55778b7ce8a144839643155ee2e6d4ace32d2e93a7818bf016b4b5e6d43c6913",
@@ -750,6 +765,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_new' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_icy_process": {
+      "key": "c9f98d0ea3329d3aeb05d71674bd5b9a23ff63c4c873eeaad6a12e04aa9a911c",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 79013,
+          "seconds": 21.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_icy_process' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_icy_reset": {
       "key": "9ff10e0f13a72085eb675fd5c3b3c3dc80dfd5946e0d77d096871e68e0a59db6",
@@ -865,14 +894,14 @@
       ]
     },
     "mp_parse_icy_metadata": {
-      "key": "6549aa9f0e8e6888ef96a45e8cdaf64ff690b97c9e81dfcfabf74e7e9af1f762",
+      "key": "ab4d260650c0847c5b9293e199b483f05042f12d3990f7fede9a45c76e57ba8c",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1585508,
-          "seconds": 202.5,
+          "heartbeats": 1585510,
+          "seconds": 141.2,
           "result": "proved"
         }
       ],
@@ -963,14 +992,14 @@
       "axioms": "'Equiv.StreamGen.ms_bom_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "normalize_url": {
-      "key": "2295a898e4ff708ccb5f5f59bdd287d4bdef3852af1dd2a085b80debf48ca78d",
+      "key": "09b8258a84d219b8979d51a72fcb334ec40b94cfef887b66b11d43cbf2b0d106",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 886884,
-          "seconds": 95.8,
+          "heartbeats": 891710,
+          "seconds": 114.6,
           "result": "proved"
         }
       ],
@@ -1047,28 +1076,28 @@
       "axioms": "'Equiv.StreamGen.parse_line' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_slice_range": {
-      "key": "ea7d63d268d0e51315f7b11384ad8f3aef319fb5f2d9beb26f4b11fee0e0e78a",
+      "key": "7ea7210641fa73d4327c7ae4530f038e61842e6bba7334c6f6266b20b9971b2a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2810290,
-          "seconds": 201.4,
+          "seconds": 201.2,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_url": {
-      "key": "043191bf4efb7225fd35ca7a5ab9302e6da16c9a78dbf45b10cfbd9eb9176bed",
+      "key": "9b60dadefcfba500776b6fb0fab37faa37809cd99083dfbe3378f21b2394f7a3",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2056848,
-          "seconds": 244.9,
+          "heartbeats": 2056854,
+          "seconds": 245.4,
           "result": "proved"
         }
       ],
@@ -1145,14 +1174,14 @@
       "axioms": "'Equiv.StreamGen.stream_aes_ctr_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_get_size": {
-      "key": "522d1bd4c8d27a99385006bca03a62954da0911b6b29efd23329274f1fd34317",
+      "key": "b71b6cea9b46beabefd097ce28fd2f4bfc0dc0b840a356f6baff241ed7d95aba",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 1784041,
-          "seconds": 149.5,
+          "seconds": 397.3,
           "result": "proved"
         }
       ],
@@ -1551,14 +1580,14 @@
       "axioms": "'Equiv.StreamGen.stream_get_proto_list' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_get_size": {
-      "key": "4f0332491fc72b32cf4f04de6dab3610d687ad49c0edca0c2120de48209c184c",
+      "key": "9f7eb88e42464dad60cf7dfb7ebc3c571aa719b14956de24cfc9a8a6f0df75ce",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 1624421,
-          "seconds": 122.3,
+          "seconds": 158.4,
           "result": "proved"
         }
       ],
@@ -1619,6 +1648,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_lavf_seek' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_lavf_write_buffer": {
+      "key": "e18fa6a1d551c3a27006034f38897782abab49e4baf8142cc7d0d6c3b2daf7cc",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3091,
+          "seconds": 5.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_lavf_write_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_memory_open": {
       "key": "dfef438d033021dadeb0b87e7c7c23c592d0e11ff5ed7f231413da981e3f2a71",
@@ -1915,14 +1958,14 @@
       "axioms": "'Equiv.StreamGen.stream_slice_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_get_size": {
-      "key": "c6e6488cf1e5e299668249b2792a349bbb52471612bceecf0b40804af672b7fb",
+      "key": "145e28ab2ca99853140e327951523559b07dcc03bb5e116550d42ac4827fb2a9",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 2136037,
-          "seconds": 225.1,
+          "heartbeats": 2136038,
+          "seconds": 200.3,
           "result": "proved"
         }
       ],
