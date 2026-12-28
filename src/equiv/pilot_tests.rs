@@ -141,6 +141,16 @@ fn same_modules(out: &Path, kept: &Path) {
     }
 }
 
+/// Copies the library files that the closed theorems are read from, where
+/// the library has them.
+fn copy_closing(from: &Path, to: &Path) {
+    for module in ["IoAll.lean", "OpAll.lean"] {
+        if from.join(module).is_file() {
+            std::fs::copy(from.join(module), to.join(module)).unwrap();
+        }
+    }
+}
+
 /// Writes the outputs of `pilot` with the tiers its committed cache
 /// records, in a copy of the bridge that holds what it reads (the Lake
 /// configuration, the first selection's proofs, and the selection's own,
@@ -196,13 +206,7 @@ fn check(pilot: &Pilot) {
     let lib = sides.project.proved_lib();
     let proved = Path::new(&lib).join("Proved");
     copy_dir(&kept.join(&proved), &out.join(&proved));
-    // What the closed theorems are read from.
-    for module in ["IoAll.lean", "OpAll.lean"] {
-        let from = kept.join(&lib).join(module);
-        if from.is_file() {
-            std::fs::copy(from, out.join(&lib).join(module)).unwrap();
-        }
-    }
+    copy_closing(&kept.join(&lib), &out.join(&lib));
     sides.write_structs().unwrap();
     sides.write_trees().unwrap();
     sides.write_closings().unwrap();

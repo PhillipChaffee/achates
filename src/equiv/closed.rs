@@ -265,43 +265,21 @@ impl<'a> Closer<'a> {
         let mut late = Vec::new();
         let mut args = Vec::new();
         for b in &st.binders {
-            let (Some(name), Some(t)) = (bound(b), ty(b)) else {
-                if b.starts_with('[') {
-                    // A class: `classes` takes what is needed of them.
-                    continue;
+            match self.taken(b, families, form)? {
+                Taken::Class => {}
+                Taken::Proved(proof) => args.push(proof),
+                Taken::Kept(names) => {
+                    binders.push(b.clone());
+                    args.extend(names);
                 }
-                // Several names of one type.
-                binders.push(b.clone());
-                if let Some((names, _)) = b.strip_prefix('(').and_then(|b| b.split_once(" : ")) {
-                    args.push(names.to_owned());
+                Taken::OfOwn(name) => {
+                    late.push(own(b));
+                    args.push(match form {
+                        Form::Io => name,
+                        Form::Op => format!("(AsksRoom.of_runs {name} h_runs)"),
+                    });
                 }
-                continue;
-            };
-            let arg = if let Some((_, f)) = families.iter().find(|(n, _)| *n == name) {
-                match (f, form) {
-                    (Family::Open | Family::Open2, _) => name.to_owned(),
-                    _ => f.own().to_owned(),
-                }
-            } else if let Some(proof) = family_proof(t, form) {
-                match proof {
-                    FamilyProof::Term(p) => p,
-                    FamilyProof::Script => name.to_owned(),
-                }
-            } else if let Some(fact) = self.fact(name, form) {
-                format!("(by host_fact {fact})")
-            } else if name.starts_with("contract_") {
-                return Err(format!("`{}` has no `{name}`", form.host()));
-            } else if own(b) == *b {
-                binders.push(b.clone());
-                name.to_owned()
-            } else {
-                late.push(own(b));
-                match form {
-                    Form::Io => name.to_owned(),
-                    Form::Op => format!("(AsksRoom.of_runs {name} h_runs)"),
-                }
-            };
-            args.push(arg);
+            }
         }
         let mut host = format!("{} {world} inst", form.host());
         if form == Form::Op {
@@ -325,19 +303,11 @@ impl<'a> Closer<'a> {
             binders.join(" "),
             own(st.claim)
         );
-        let applied = format!("exact {} {}", open.name, args.join(" "));
-        let script = match form {
-            Form::Io => applied,
-            Form::Op => format!(
-                "refine op_closed {HOST} (fun xIo xCl xOp => {}) ?_ ?_ {ENDS}\n\
-                 · intro n a a' b b' e e' ha hb he\n  \
-                 obtain ⟨hf, hs, hz⟩ := ha\n  \
-                 obtain ⟨h1, h2⟩ := he\n  \
-                 tree_fuel\n\
-                 · intro c1 c2 h_open h_runs\n  {applied}",
-                over(&run),
-            ),
-        };
+        let script = script(
+            &format!("exact {} {}", open.name, args.join(" ")),
+            &run,
+            form,
+        );
         let lib = self.project.proved_lib();
         let imports = vec![
             format!("{lib}.{}", form.module()),
@@ -356,6 +326,39 @@ impl<'a> Closer<'a> {
                 "{}attribute [local instance] fileWrite lavfWrite",
                 crate::equiv::owned::OPEN
             )),
+        })
+    }
+
+    /// What becomes of the binder `b` of an open statement.
+    fn taken(&self, b: &str, families: &[(&str, Family)], form: Form) -> Result<Taken, String> {
+        if b.starts_with('[') {
+            return Ok(Taken::Class);
+        }
+        let (Some(name), Some(t)) = (bound(b), ty(b)) else {
+            let names = b.strip_prefix('(').and_then(|b| b.split_once(" : "));
+            return Ok(Taken::Kept(names.map(|(n, _)| n.to_owned())));
+        };
+        if let Some((_, f)) = families.iter().find(|(n, _)| *n == name) {
+            // What opens is whatever `op_closed` hands the script.
+            let open = matches!(f, Family::Open | Family::Open2);
+            return Ok(Taken::Proved(if open { name } else { f.own() }.to_owned()));
+        }
+        if let Some(proof) = family_proof(t, form) {
+            return Ok(Taken::Proved(match proof {
+                FamilyProof::Term(p) => p,
+                FamilyProof::Script => name.to_owned(),
+            }));
+        }
+        if let Some(fact) = self.fact(name, form) {
+            return Ok(Taken::Proved(format!("(by host_fact {fact})")));
+        }
+        if name.starts_with("contract_") {
+            return Err(format!("`{}` has no `{name}`", form.host()));
+        }
+        Ok(if with_own(b, families) == b {
+            Taken::Kept(Some(name.to_owned()))
+        } else {
+            Taken::OfOwn(name.to_owned())
         })
     }
 
@@ -439,6 +442,36 @@ const ALIASES: [(&str, &str); 3] = [
     ("dicts", "no_opts"),
     ("lseek_lseek_set", "lseek"),
 ];
+
+/// What becomes of a binder of an open statement in the closed one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Taken {
+    /// A class of an external function: the form lists those it needs.
+    Class,
+    /// It is gone, and this proves it or stands for it.
+    Proved(String),
+    /// It stays as it is, under these names; an implicit one is not named.
+    Kept(Option<String>),
+    /// It speaks of a family, so it stays with mpv's functions in it, after
+    /// the contracts.
+    OfOwn(String),
+}
+
+/// The proof of a closed theorem from `applied`, the open one applied.
+fn script(applied: &str, run: &str, form: Form) -> String {
+    match form {
+        Form::Io => applied.to_owned(),
+        Form::Op => format!(
+            "refine op_closed {HOST} (fun xIo xCl xOp => {}) ?_ ?_ {ENDS}\n\
+             · intro n a a' b b' e e' ha hb he\n  \
+             obtain ⟨hf, hs, hz⟩ := ha\n  \
+             obtain ⟨h1, h2⟩ := he\n  \
+             tree_fuel\n\
+             · intro c1 c2 h_open h_runs\n  {applied}",
+            over(run),
+        ),
+    }
+}
 
 /// Where the proof of a hypothesis about a family comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
