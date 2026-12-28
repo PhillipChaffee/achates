@@ -88,8 +88,8 @@ proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 126
-tries this run: 1 (1 theorems with one, 0 with two)
+outcomes from the cache, not run again: 127
+tries this run: 0 (0 theorems with one, 0 with two)
 
 bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2), cached
 bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
@@ -228,7 +228,7 @@ mp_path_is_absolute -> rmpv_misc.path_utils.mp_path_is_absolute: generated, prov
 mp_path_join_bstr -> rmpv_misc.path_utils.mp_path_join_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_ta_asprintf
 mp_path_join -> rmpv_misc.path_utils.mp_path_join: generated, proved at loop, 1 try (loop), cached; assumes contract_ta_asprintf
 mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location_errno, contract_getcwd, contract_getenv, contract_stat
-mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: generated, proved at loop, 1 try (loop); assumes contract___errno_location_errno, contract_getcwd, contract_getcwd_blocks, contract_getenv, contract_getenv_blocks, contract_realpath, contract_stat, contract_stat_blocks, contract_ta_asprintf, contract_ta_asprintf_blocks, contract_ta_talloc_strdup_append_buffer, contract_ta_talloc_strndup_append_buffer
+mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location_errno, contract_getcwd, contract_getcwd_blocks, contract_getenv, contract_getenv_blocks, contract_realpath, contract_stat, contract_stat_blocks, contract_ta_asprintf, contract_ta_asprintf_blocks, contract_ta_talloc_strdup_append_buffer, contract_ta_talloc_strndup_append_buffer
 mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached

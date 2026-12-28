@@ -23,10 +23,9 @@
 ../.mpv/stream/network.c:114 mp_icy_active: checked and sensitive; 2000 inputs, 1821 compared, 0 aborts confirmed, 179 undefined, 0 unsupported, out of contract 9%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
   stopped: 179 inputs: ub dereference of a null pointer
 ../.mpv/stream/network.c:119 mp_icy_process: not checkable: parameter type: a function pointer
-../.mpv/stream/network.c:172 mp_icy_get_metadata: checked and sensitive; 2000 inputs, 1774 compared, 0 aborts confirmed, 176 undefined, 50 unsupported, out of contract 9%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
-  stopped: 176 inputs: ub arithmetic on a null pointer
-  stopped: 31 inputs: unsupported the check has no model of mp_tags_set_bstr
-  stopped: 19 inputs: unsupported the check has no model of mp_get_config_group
+../.mpv/stream/network.c:172 mp_icy_get_metadata: checked and sensitive; 2000 inputs, 1829 compared, 0 aborts confirmed, 154 undefined, 17 unsupported, out of contract 8%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 154 inputs: ub arithmetic on a null pointer
+  stopped: 17 inputs: unsupported the check has no model of mp_get_config_group
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:196:11 (in mp_parse_icy_metadata) comparison: `>=` -> `>`
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:197:9 (in mp_parse_icy_metadata) statement: `packet = bstr_cut(packet, i + head.len);` -> `;`
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:200:13 (in mp_parse_icy_metadata) statement: `packet = bstr_splice(packet, 0, end);` -> `;`
@@ -34,9 +33,9 @@
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:205:21 (in mp_parse_icy_metadata) logical: `&&` -> `||`
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:208:17 (in mp_parse_icy_metadata) statement: `allocated = true;` -> `;`
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:209:17 (in mp_parse_icy_metadata) statement: `packet = conv;` -> `;`
-../.mpv/stream/network.c:180 mp_parse_icy_metadata: checked, agreement not shown to be sensitive; 2000 inputs, 1895 compared, 0 aborts confirmed, 0 undefined, 105 unsupported, out of contract 0%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
-  stopped: 69 inputs: unsupported the check has no model of mp_tags_set_bstr
-  stopped: 36 inputs: unsupported the check has no model of mp_get_config_group
+../.mpv/stream/network.c:180 mp_parse_icy_metadata: checked, agreement not shown to be sensitive; 2000 inputs, 1969 compared, 0 aborts confirmed, 1 undefined, 30 unsupported, out of contract 0%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
+  stopped: 30 inputs: unsupported the check has no model of mp_get_config_group
+  stopped: 1 inputs: ub arithmetic on a null pointer
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:196:11 (in mp_parse_icy_metadata) comparison: `>=` -> `>`
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:197:9 (in mp_parse_icy_metadata) statement: `packet = bstr_cut(packet, i + head.len);` -> `;`
   survivor /home/user/rmpv/formal/.mpv/stream/network.c:200:13 (in mp_parse_icy_metadata) statement: `packet = bstr_splice(packet, 0, end);` -> `;`
@@ -351,10 +350,10 @@
   stopped: 1593 inputs: unsupported the check has no model of avio_close
   stopped: 60 inputs: ub arithmetic on a null pointer
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:98:9 (in close_f) statement: `avio_close(avio);` -> `;`
-../.mpv/stream/stream_lavf.c:101 control: checked, agreement not shown to be sensitive; 2000 inputs, 1819 compared, 0 aborts confirmed, 148 undefined, 33 unsupported, out of contract 8%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 22 candidates)
-  stopped: 48 inputs: ub arithmetic on a null pointer
-  stopped: 21 inputs: ub dereference of a null pointer
-  stopped: 16 inputs: unsupported the check has no model of avio_seek_time
+../.mpv/stream/stream_lavf.c:101 control: checked, agreement not shown to be sensitive; 2000 inputs, 1797 compared, 0 aborts confirmed, 163 undefined, 40 unsupported, out of contract 9%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 22 candidates)
+  stopped: 77 inputs: ub arithmetic on a null pointer
+  stopped: 25 inputs: unsupported the check has no model of av_opt_get
+  stopped: 16 inputs: ub dereference of a null pointer
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:109:13 (in control) statement: `stream_drop_buffers(s);` -> `;`
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:110:20 (in control) constant: `1` -> `2`
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:112:9 (in control) statement: `break;` -> `;`
@@ -369,10 +368,10 @@
 ../.mpv/stream/stream_lavf.c:319 normalize_url: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:322:18 (in normalize_url) constant: `0` -> `1`
 ../.mpv/stream/stream_lavf.c:331 open_f: not checkable: no generated input has a defined result in the model (64 undefined, 1936 unsupported of 2000); 1471 inputs: unsupported the check has no model of av_dict_free; 460 inputs: unsupported the check has no model of av_dict_set; 64 inputs: ub arithmetic on a null pointer
-../.mpv/stream/stream_lavf.c:456 read_icy: checked, agreement not shown to be sensitive; 2000 inputs, 69 compared, 0 aborts confirmed, 362 undefined, 1569 unsupported, out of contract 19%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 12 candidates)
-  stopped: 1569 inputs: unsupported the check has no model of av_opt_get
-  stopped: 314 inputs: ub dereference of a null pointer
-  stopped: 48 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:456 read_icy: checked, agreement not shown to be sensitive; 2000 inputs, 65 compared, 0 aborts confirmed, 355 undefined, 1580 unsupported, out of contract 18%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 12 candidates)
+  stopped: 1580 inputs: unsupported the check has no model of av_opt_get
+  stopped: 310 inputs: ub dereference of a null pointer
+  stopped: 45 inputs: ub arithmetic on a null pointer
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:465:35 (in read_icy) constant: `0` -> `1`
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:470:33 (in read_icy) comparison: `<` -> `<=`
   survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:470:35 (in read_icy) constant: `0` -> `1`
@@ -669,6 +668,6 @@ Reasons a function is not checkable, by number of functions:
      1  parameter type: ptr<ptr<struct AVDictionary>>: a pointer to a pointer that the function reads or passes on
      1  parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
 
-Inputs: 288000 run through the model for 144 functions; 181564 compared with compiled C, 4558 aborts confirmed, 41515 undefined, 60363 unsupported, 0 disagreements; 0 with a result that depends on the layout.
+Inputs: 288000 run through the model for 144 functions; 181667 compared with compiled C, 4558 aborts confirmed, 41502 undefined, 60273 unsupported, 0 disagreements; 0 with a result that depends on the layout.
 Mutants: 591 generated of 1317 candidates, 13 set aside as equivalent, 573 compiled, 343 caught (0 of them by timeout only), 230 survived (0 timed out where that does not count).
-Seed 1, 2000 inputs per function, at most 8 mutants per function. Time: 1481 s, of which 523 s building the Lean driver.
+Seed 1, 2000 inputs per function, at most 8 mutants per function. Time: 906 s, of which 435 s building the Lean driver.
