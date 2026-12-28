@@ -452,7 +452,7 @@ cases hdm : Equiv.LavfOpen.demuxOf s2 with
     inferInstance inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ @Equiv.Host.configNetwork@ @Equiv.Host.configAvopts@ _ @Equiv.Host.userPath@
     _ @Equiv.Host.logMade@ _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.snprintfLld@ _ @Equiv.Contract.strncasecmp@ _ contract_ta_talloc_asprintf_append _ contract_ta_talloc_asprintf_append_buffer inferInstance @Equiv.Host.closeFn@
   refine Equiv.Sim.call h_set ?_ ?_
-  · have h2 := fun a b c d e => Equiv.StreamGen.read2_mono h_open h_fill h_size a b c d e
+  · have h2 := fun a b c d e => Equiv.StreamGen.read2_mono (Equiv.StreamGen.cyc_le (cyc := Equiv.StreamGen.free_stream.cyc) rfl fun _ => rfl) h_open h_fill h_size a b c d e
     fuel_shared
   rintro - M3 ⟨h3, d3⟩ - hP
   dsimp only at hP

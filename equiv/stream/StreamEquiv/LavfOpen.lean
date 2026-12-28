@@ -515,7 +515,8 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
           rw [hs.2.2.2.2.2.2.1] at hp
           cases hp
         · rw [hW.old j hj0 (by rw [hR]; simpa using hjb)] at hj
-          have := h.parents j x i hj hp
+          obtain ⟨hj1, rfl⟩ := Array.getElem?_eq_some_iff.mp hj
+          have := h.parents j hj1 hl i hp
           omega
       · rcases hW.new j x (by omega) hj hl with ⟨-, h4⟩ | ⟨-, -, h4⟩ | h4
         · rw [h4] at hp; cases hp
@@ -549,7 +550,7 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
       rcases ho with ho | ⟨y, rfl, hy⟩
       · exact ho.mono (fun i hi => .inl hi) hsame
       · obtain ⟨-, blk, hb, ht⟩ := hW.ents _ (List.mem_cons_of_mem _ hy)
-        exact ⟨⟨y, 0, rfl, ht.region hb, .inr ⟨List.mem_map_of_mem (f := Prod.fst) hy, fun hi => (hctx y hi).2 ht blk hb⟩⟩,
+        exact ⟨⟨y, 0, rfl, ht.region hb, .inr ⟨List.mem_map_of_mem (f := Prod.fst) hy, fun hi => (hctx y hi).2 ht blk hb rfl⟩⟩,
           fun _ _ he => by cases he; exact heldBy_of_txtS ⟨blk, hb, ht⟩⟩
   refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
     fun _ => hf, fun _ => ⟨hbuf, hn, hvb, fun i => K i ∨ i ∈ T.map Prod.fst ∧ i ∉ P, 0, P, ?_,
@@ -613,8 +614,8 @@ theorem early_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl : Ptr
   have hF := h.fits
   obtain ⟨u1, u2, u3, u4, u5, u6, u7⟩ := h.plain
   refine opened_leaf h hW hR hf hdt (fun K' M' hK hm he ht => ?_)
-    (Held.of_opt (text_of hF hF.effective (by simp [CStream.texts])))
-    (Held.of_opt (text_of hF hF.mime (by simp [CStream.texts]))) h.no_ring rfl rfl ?_ ?_
+    (Held.of_opt (text_of (p := c.effective) hF hF.effective (by simp [CStream.texts])))
+    (Held.of_opt (text_of (p := c.mime) hF hF.mime (by simp [CStream.texts]))) h.no_ring rfl rfl ?_ ?_
     (fun i o he => nomatch h.no_priv.symm.trans he) List.nodup_nil (fun i hi => nomatch hi)
     (fun K' _ => .inl ⟨u1, rfl, u4, rfl, u7⟩)
   · exact { (hF.mono hK hm) with

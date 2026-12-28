@@ -136,75 +136,18 @@ theorem St.left_bred {α γ : Type} {R : α → Mem → γ → Prop} {a : α} {r
 
 /-! ## A copy of a string -/
 
-/-- `ta_xstrndup` makes no block for a null string, and else one under the parent it is given. -/
-theorem KeepsKin.ta_xstrndup {ctx : Ptr} (hc : parentOf ctx = par) (s : Ptr) (x : U64) : KeepsKin par k (Talloc.ta_xstrndup ctx s x) := by
-  unfold Talloc.ta_xstrndup
-  split
-  · exact KeepsKin.pure _
-  refine KeepsKin.bind (Reads.strnBytes _ _ _ _).keeps fun bs => ⟨fun _ M a M' _ h => ?_⟩
-  simp only [StateT.run_bind] at h
-  by_cases hs : (UInt.ofNat 64 (bs.length + 1)).toNat < Mem.allocLimit
-  · rw [run_ta_alloc_size (tallocParent_null M) _ hs] at h
-    simp only [except_bind_ok] at h
-    generalize hx : ({ data := _, align := 16, kind := .talloc, parent := _ } : Block) = x at h
-    have hxd : x.dtor = none ∧ x.live = true ∧ x.kind = .talloc := by rw [← hx]; exact ⟨rfl, rfl, rfl⟩
-    cases h1 : (Mem.storeBytes (.obj M.blocks.size 0) ((bs ++ [0]).toArray.map .byte)).run
-        { M with blocks := M.blocks.push x } with
-    | error e => rw [h1] at h; cases h
-    | ok p =>
-      obtain ⟨u, M2⟩ := p
-      rw [h1] at h
-      simp only [except_bind_ok] at h
-      have h2 := storeBytes_ok h1
-      simp only [push_modify_size] at h2
-      generalize hy : ({ x with data := _ } : Block) = y at h2
-      have hyd : y.dtor = none ∧ y.live = true ∧ y.kind = .talloc := by rw [← hy]; exact hxd
-      have hby : M2.blocks[M.blocks.size]? = some y := by rw [h2]; exact Array.getElem?_push_size
-      unfold Talloc.ta_set_parent at h
-      simp only [StateT.run_bind, run_block (.inr ⟨_, y, rfl, hby, hyd.2.1, hyd.2.2⟩), except_bind_ok] at h
-      by_cases hct : TallocParent M2 ctx
-      · simp only [parentOf, StateT.run_bind, run_block hct, except_bind_ok] at h
-        cases h
-        refine KinStep.push (x := { y with parent := parentOf ctx }) ?_ (fun _ => hc) hyd.1
-        simp only [h2, push_modify_size]
-        rfl
-      · obtain ⟨e, he⟩ := run_block_ub hct "ta_set_parent"
-        simp only [parentOf, StateT.run_bind, he] at h
-        cases h
-  · unfold Talloc.ta_alloc_size at h
-    simp only [StateT.run_bind, run_discard (run_block (tallocParent_null M) _), except_bind_ok] at h
-    unfold Mem.alloc at h
-    rw [ite_eq_left (Nat.le_of_not_lt hs)] at h
-    cases h
-
-theorem Reads.cstr_go (s : Ptr) : ∀ (k i : Nat) (acc : List UInt8), Reads (Libc.cstr.go s k i acc)
-  | 0, _, _ => Reads.never fun _ _ h => by cases h
-  | k + 1, i, acc => by
-    unfold Libc.cstr.go
-    exact Reads.bind (Reads.add _ _ _) fun q => Reads.bind (Reads.loadByte q) fun c => Reads.ite (Reads.pure _) (Reads.cstr_go s k _ _)
-
-theorem Reads.cstr (s : Ptr) : Reads (Libc.cstr s) := by
-  unfold Libc.cstr
-  refine Reads.bind (fun M a M' h => ?_) fun o => ?_
-  · cases s with
-    | obj b off => exact (live_ok h).1
-    | _ => cases h; rfl
-  · split
-    · exact Reads.cstr_go _ _ _ _
-    · exact Reads.never fun _ _ h => by cases h
-
 theorem KeepsKin.ta_xstrdup {ctx : Ptr} (hc : parentOf ctx = par) (s : Ptr) : KeepsKin par k (Talloc.ta_xstrdup ctx s) := by
   unfold Talloc.ta_xstrdup
   split
   · exact KeepsKin.pure _
-  exact KeepsKin.bind (Reads.cstr s).keeps fun _ => KeepsKin.ta_xstrndup hc _ _
+  exact KeepsKin.bind (Reads.cstr s).keeps fun _ => KeepsKin.ta_xstrndup hc
 
 /-- `bstrto0` makes one allocation, the copy, under the parent it is given. -/
 theorem KeepsKin.bstrto0 {ctx : Ptr} (hc : parentOf ctx = par) (f : Nat) (s : Agg) : KeepsKin par k (Stream.Misc.Bstr_h.bstrto0 f ctx s) := by
   unfold Stream.Misc.Bstr_h.bstrto0 Stream.Misc.Bstr_h.bstrdup0
   repeat with_reducible first
     | exact KeepsKin.pure _
-    | exact KeepsKin.ta_xstrndup hc _ _
+    | exact KeepsKin.ta_xstrndup hc
     | exact KeepsKin.ta_xstrdup hc _
     | exact KeepsKin.storeAgg _ _ _
     | exact KeepsKin.loadAgg _ _ _

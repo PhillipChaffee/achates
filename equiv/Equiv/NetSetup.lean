@@ -217,8 +217,7 @@ theorem Setup.parents (h : Setup dicts m p d M) (hm : ParentsIn m) : ParentsIn M
       cases hq
     · obtain ⟨-, g⟩ | ⟨-, -, g | ⟨j, _, g, -, g2, -⟩⟩ := h.kids i blk (by omega) hlt hb hl <;>
       · rw [hq] at g
-        cases g
-        omega
+        cases g <;> omega
 
 theorem Setup.statics {init : Achates.M Unit} (h : Setup dicts m p d M) (hm : StaticsReady init m)
     (hp : NotStatic init p) : StaticsReady init M := by

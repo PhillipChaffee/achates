@@ -96,6 +96,6 @@ theorem lavf_sizes [Stream.Ext.avio_size] (hc : Host.avioSize wd.names Stream.Ex
   dsimp only at hy
   subst hy
   obtain ⟨g1, -, g2⟩ := hT m1 _ hU
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, only_priv_self v, (moved_context hU).same hb (by simp) fun j hj => hbi hj.1⟩, _, g1, g2⟩
+  exact Sim.leaf ⟨_, rfl, ⟨rfl, OnlyPriv.refl v, fun _ _ he => by cases he; exact (moved_context hU).same hb (by simp) fun j hj => hbi hj.1⟩, _, g1, g2⟩
 
 end Equiv.StreamGen

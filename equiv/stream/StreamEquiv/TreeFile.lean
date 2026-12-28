@@ -297,7 +297,7 @@ theorem Loose.local_zero (h : Loose init wd K d m0 N0 W b q pp P v n m) {nb : Na
 theorem Loose.file (h : Loose init wd K d m0 N0 W b q pp P v n m) (hf : v.fill_buffer = .FileFillBuffer) :
     ∃ c w, pp = .obj c 0 ∧ v.priv_ = .File w := by
   rcases h.back.leaf (.inl hf) with ⟨h1, -⟩ | ⟨_, _, _, _, -, -, -, h1, -⟩ |
-    ⟨c, _, w, rfl, -, h2, h1, -⟩ | ⟨_, -, -, h1, -⟩ | ⟨_, _, -, -, -, h1, -⟩
+    ⟨c, _, w, rfl, -, h2, h1, -⟩ | ⟨_, _, -, -, -, h1, -⟩ | ⟨_, _, -, -, -, h1, -⟩
   case inr.inr.inl => exact ⟨c, w, rfl, h2⟩
   all_goals (exfalso; simp [hf] at h1)
 
@@ -313,7 +313,7 @@ theorem Loose.file_at {c : Nat} {w : stream_file.Priv}
   have hap := h.apart
   have hf' : (withPriv v (.File w)).fill_buffer = .FileFillBuffer := hf
   rcases h.back.leaf (.inl hf') with ⟨h1, -⟩ | ⟨_, _, _, _, -, -, -, h1, -⟩ |
-    ⟨c', k, w', hc', hP, h1, h2, h3, h4, h5, ⟨g1, g2, g3, g4, g5, g6⟩, h7, h8⟩ | ⟨_, -, -, h1, -⟩ | ⟨_, _, -, -, -, h1, -⟩
+    ⟨c', k, w', hc', hP, h1, h2, h3, h4, h5, ⟨g1, g2, g3, g4, g5, g6⟩, h7, h8⟩ | ⟨_, _, -, -, -, h1, -⟩ | ⟨_, _, -, -, -, h1, -⟩
   case inr.inr.inl =>
     cases hc'
     cases hP

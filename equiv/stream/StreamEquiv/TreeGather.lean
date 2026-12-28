@@ -167,8 +167,6 @@ theorem Gather.after (h : Gather init wd K d m0 N0 nl O s ctx .null 0 [] v N x M
       .inl ⟨rfl, rfl, rfl⟩⟩ hs⟩
   · cases hc
 
-/-- `ta_xrealloc_size` to the size `y`, an `int` that is no more than C's
-largest allocation once it is a `size_t`. -/
 /-- The size of a buffer that is not negative and less than the model's limit,
 as `ta_xrealloc_size` gets it. -/
 theorem room_small {y : Aeneas.Std.I32} (h0 : 0 ≤ y.val) (h1 : y.val < 2 ^ 26) :
@@ -179,6 +177,8 @@ theorem room_small {y : Aeneas.Std.I32} (h0 : 0 ≤ y.val) (h1 : y.val < 2 ^ 26)
   unfold Mem.allocLimit
   omega
 
+/-- `ta_xrealloc_size` to the size `y`, an `int` that is no more than C's
+largest allocation once it is a `size_t`. -/
 theorem Gather.grow (h : Gather init wd K d m0 N0 nl O s ctx q sz t v N x M) {y : Aeneas.Std.I32}
     (h0 : y.val ≠ 0) (hs : (SInt.toU 64 (imI32 y)).toNat < Mem.allocLimit) (hl : (t.length : Int) ≤ y.val ∨ t = []) :
     0 < y.val ∧ y.val < 2 ^ 26 ∧ ∃ M' nb, (Talloc.ta_xrealloc_size ctx q (SInt.toU 64 (imI32 y))).run M = .ok (.obj nb 0, M') ∧
@@ -576,9 +576,8 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
   cases he : o y with
   | none =>
     rw [he] at hq
-    change Handed wd K d m0 s N0 Nowhere ctx x (o y) _ (f y)
     obtain ⟨h1, N', h2, h3⟩ := hq
-    rw [he]; exact ⟨h1, N', tree (hk h3) (kept h3) (hN h3) h2, pop h3⟩
+    exact ⟨h1, N', tree (hk h3) (kept h3) (hN h3) h2, pop h3⟩
   | some t =>
     rw [he] at hq
     obtain ⟨nb, h1, h2, h3, h4, h5, N', h6, h7, h8⟩ := hq
@@ -594,8 +593,6 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
       exact this hl
     have hx : Moved m' (killAll m' L) L [] Nowhere :=
       moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) hk8 _
-    change Handed wd K d m0 s N0 Nowhere ctx x (o y) _ (f y)
-    rw [he]
     refine ⟨nb, h1, Nat.le_trans h.moved.size h2, h3.moved hx hnL, h4.moved hx,
       hx.region hnL (fun _ h => h) h5, N', tree hk8 ?_ (hN h8) h6, h7, ?_⟩
     · obtain ⟨g1, m0, g2, g3, g4⟩ := kept h8
