@@ -515,9 +515,7 @@ impl<'a> Linker<'a> {
                 idx,
             }));
         }
-        // A function that takes others' as its own terms reaches `av_free`
-        // through a talloc destructor alone, as one of no such statement does.
-        if let Some(idx) = calleefn::find(c_name, self.net && self.given.is_empty()) {
+        if let Some(idx) = calleefn::find(c_name, self.net, !self.given.is_empty()) {
             return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),

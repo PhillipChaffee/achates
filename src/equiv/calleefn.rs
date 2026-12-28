@@ -69,10 +69,16 @@ pub(crate) const CALLEE_FNS: &[CalleeFn] = &[
 ];
 
 /// The index in [`CALLEE_FNS`] of the C callee `c`, if it is one that a
-/// theorem takes, which with `net` is written out whole.
-pub(crate) fn find(c: &str, net: bool) -> Option<usize> {
+/// theorem takes, which with `whole` is written out whole. One that also
+/// takes others' functions as its own terms (`given`) reaches `av_free`
+/// through a talloc destructor alone, as one of no such statement does.
+pub(crate) fn find(c: &str, whole: bool, given: bool) -> Option<usize> {
     let with = |whole: bool| CALLEE_FNS.iter().position(|w| w.c == c && w.whole == whole);
-    with(net).or_else(|| with(false))
+    match (whole, given) {
+        (true, false) => with(true).or_else(|| with(false)),
+        (true, true) => with(false).or_else(|| with(true)),
+        (false, _) => with(false),
+    }
 }
 
 /// The instance binder and the contract `h` of the entry `w`, whose class
@@ -99,10 +105,10 @@ mod tests {
 
     #[test]
     fn a_contract_on_the_c_callee_alone() {
-        let w = find("av_free", false)
+        let w = find("av_free", false, false)
             .and_then(|i| CALLEE_FNS.get(i))
             .expect("a callee");
-        assert_eq!(find("av_malloc", true), None);
+        assert_eq!(find("av_malloc", true, false), None);
         let mut out = Linked::default();
         assume(w, "S.Ext.av_free", "contract_av_free", &mut out);
         assert_eq!(
@@ -126,8 +132,8 @@ mod tests {
 
     #[test]
     fn a_contract_on_names_the_statement_binds_is_for_a_statement_written_out_whole() {
-        assert_eq!(find("av_aes_alloc", false), None);
-        let w = find("av_aes_alloc", true)
+        assert_eq!(find("av_aes_alloc", false, false), None);
+        let w = find("av_aes_alloc", true, false)
             .and_then(|i| CALLEE_FNS.get(i))
             .expect("a callee");
         let mut out = Linked::default();
@@ -140,13 +146,17 @@ mod tests {
 
     #[test]
     fn a_statement_written_out_whole_takes_its_own_contract_first() {
-        let contract = |net| {
-            find("av_free", net)
+        let contract = |whole, given| {
+            find("av_free", whole, given)
                 .and_then(|i| CALLEE_FNS.get(i))
                 .map(|w| w.contract)
         };
-        assert_eq!(contract(false), Some(AV_FREE));
-        assert_eq!(contract(true), Some("Equiv.Host.avFreeText"));
+        assert_eq!(contract(false, false), Some(AV_FREE));
+        assert_eq!(contract(true, false), Some("Equiv.Host.avFreeText"));
+        // One that takes other functions as its own terms frees through
+        // their destructors alone.
+        assert_eq!(contract(true, true), Some(AV_FREE));
+        assert!(find("av_aes_alloc", true, true).is_some());
     }
 
     #[test]
