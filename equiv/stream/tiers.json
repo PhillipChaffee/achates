@@ -2,14 +2,14 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "apply_keystream": {
-      "key": "9336e87d62cc308243949f217e030e63064b749123d70085a97d81960a41e41e",
+      "key": "d25d85f432619b20ec164e700dc565c69f9678e97f3e4229219068360e253df8",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 31485,
-          "seconds": 6.4,
+          "heartbeats": 32322,
+          "seconds": 5.9,
           "result": "proved"
         }
       ],
@@ -1154,21 +1154,21 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2807782,
-          "seconds": 204.9,
+          "seconds": 214.5,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_url": {
-      "key": "043191bf4efb7225fd35ca7a5ab9302e6da16c9a78dbf45b10cfbd9eb9176bed",
+      "key": "b06b24fee876c182cd2a261d1f302ff21836a40b3e65935eaf7d2552916ae32a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2056848,
-          "seconds": 244.9,
+          "heartbeats": 2050591,
+          "seconds": 221.5,
           "result": "proved"
         }
       ],

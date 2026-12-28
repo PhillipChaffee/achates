@@ -157,7 +157,7 @@ int also(int a) { return a * 2; }
     // A name the file does not define, or none, is an error.
     let missing = sel(&["main.c:nowhere"]).unwrap();
     let e = frontend::load(missing.first().unwrap(), true).unwrap_err();
-    assert!(format!("{e:#}").contains("defines no function `nowhere`"));
+    assert!(format!("{e:#}").contains("defines no function or object `nowhere`"));
     assert!(sel(&["main.c:"]).is_err());
 }
 

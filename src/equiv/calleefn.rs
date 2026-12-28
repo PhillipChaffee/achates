@@ -179,10 +179,7 @@ mod tests {
         // One that takes other functions as its own terms frees through
         // their destructors, and in calls of its own.
         assert_eq!(contract(true, true, false), Some(AV_FREE));
-        assert_eq!(
-            contract(true, true, true),
-            Some("Equiv.Host.avFreeEither")
-        );
+        assert_eq!(contract(true, true, true), Some("Equiv.Host.avFreeEither"));
         assert!(find("av_aes_alloc", true, true, true).is_some());
     }
 

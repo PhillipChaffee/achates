@@ -6,8 +6,10 @@ use super::{LITERALS, Whole, given};
 /// The list in memory and a line of the file.
 const FILE: (&str, &str) = ("Equiv.CookieLine", "Equiv/CookieLine.lean");
 /// What `stream_read_file2` leaves its caller.
-pub(super) const READ: (&str, &str) =
-    ("StreamEquiv.CookieRead", "stream/StreamEquiv/CookieRead.lean");
+pub(super) const READ: (&str, &str) = (
+    "StreamEquiv.CookieRead",
+    "stream/StreamEquiv/CookieRead.lean",
+);
 /// The world's calls that hand out a pointer of its own.
 pub(super) const HOST: (&str, &str) = ("Equiv.MadeHost", "Equiv/MadeHost.lean");
 /// The arguments of a message, on both sides.

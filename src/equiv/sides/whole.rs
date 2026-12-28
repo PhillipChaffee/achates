@@ -118,7 +118,7 @@ const WHOLES: [Whole; 36] = [
 /// theorems' own proofs unfold, `@B0@`, `@B1@` .. the same with the block
 /// of the view each returns ([`blocks::with_block`]), `@S0.0@` .. those of
 /// the functions the first of them calls, `@V0.0@` .. the same with where the
-/// view each returns lies in the one it is given ([`fill::with_tail`]),
+/// view each returns lies in the one it is given ([`super::fill::with_tail`]),
 /// `@L0@`, `@L1@` .. the theorems of this selection's functions that the C
 /// side calls through a pointer, `@E0@`, `@E1@` .. those of the functions of
 /// the first selection it calls, in that order too (`@E0.0@` .. those that
@@ -166,7 +166,7 @@ fn literals(body: &str) -> Vec<&str> {
 }
 
 /// The module of the tactic that proves where a copied string lies
-/// ([`tree_map_add::with_new_block`]).
+/// ([`crate::equiv::tree_map_add::with_new_block`]).
 const NEW_BLOCK_MODULE: &str = "Equiv.TreeKey";
 
 /// The tactic that reads each string literal once, and its file.
@@ -342,8 +342,27 @@ impl Sides {
         }
         let contracts = linked.host.iter().chain(&linked.libc);
         marks.extend(contracts.map(|(hyp, def)| (def.clone(), hyp.clone())));
+        self.callee_marks(w, c_def, steps, &mut marks);
+        for (i, name) in steps.pointed.iter().enumerate() {
+            marks.push((format!("L{i}"), format!("h_{name}")));
+        }
+        for (mark, h) in &steps.first {
+            marks.push((mark.clone(), format!("h_{}", h.name)));
+        }
+        Marks(marks)
+    }
+
+    /// The names of the theorems of the functions `c_def` calls, and of those
+    /// they call.
+    fn callee_marks(
+        &self,
+        w: &Whole,
+        c_def: &Def,
+        steps: &mut Steps,
+        marks: &mut Vec<(String, String)>,
+    ) {
         let under = |d: &Def| calls::callees(d, &self.c_defs);
-        for (i, n) in calls::callees(c_def, &self.c_defs).iter().enumerate() {
+        for (i, n) in under(c_def).iter().enumerate() {
             if let Some(h) = steps.own.iter_mut().find(|h| h.is_of(n)) {
                 if w.tactic.contains(&format!("@B{i}@")) {
                     *h = blocks::with_block(h);
@@ -353,22 +372,16 @@ impl Sides {
                 marks.push((format!("B{i}"), format!("h_{}", h.name)));
             }
             for (j, n) in self.c_defs.get(n).into_iter().flat_map(&under).enumerate() {
-                if let Some(h) = steps.own.iter().find(|h| h.is_of(&n)) {
-                    marks.push((format!("S{i}.{j}"), format!("h_{}", h.name)));
-                    marks.push((format!("V{i}.{j}"), format!("h_{}", h.name)));
-                    if w.tactic.contains(&format!("@V{i}.{j}@")) {
-                        steps.tails.push(h.name.clone());
-                    }
+                let Some(h) = steps.own.iter().find(|h| h.is_of(&n)) else {
+                    continue;
+                };
+                marks.push((format!("S{i}.{j}"), format!("h_{}", h.name)));
+                marks.push((format!("V{i}.{j}"), format!("h_{}", h.name)));
+                if w.tactic.contains(&format!("@V{i}.{j}@")) {
+                    steps.tails.push(h.name.clone());
                 }
             }
         }
-        for (i, name) in steps.pointed.iter().enumerate() {
-            marks.push((format!("L{i}"), format!("h_{name}")));
-        }
-        for (mark, h) in &steps.first {
-            marks.push((mark.clone(), format!("h_{}", h.name)));
-        }
-        Marks(marks)
     }
 
     /// The modules that the goal of `w` imports beside those of `steps`, and

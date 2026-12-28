@@ -32,7 +32,7 @@ simp only [img] at h0 hF hS h_buf_room h_buf_pos h_buf ⊢
 have h_le := hF.le
 have h_len : SInt.toInt (imI32 r1) ≤ (t1.length : Int) := by
   have := hF.length; show SInt.toInt (imI32 r1) ≤ (t1.val.length : Int); rw [this]
-  simp only [img] at h_buf_room ⊢; omega
+  simp only [img, Aeneas.Std.Slice.length] at h_buf_room ⊢; omega
 have h_buf' : Host.Writable M BUF (SInt.toInt (imI32 r1)).toNat 1 :=
   (h_buf.moved hS.moved fun c o he => (h_buf_off c o he).1).less (by simp only [img]; omega)
 have h_out : ∀ e o, BUF = .obj e o → e ∉ b :: ([c] ++ N1 ++ []) ∧ ¬ K e := by

@@ -32,19 +32,23 @@ set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_aes_ctr_c.apply_keystream` and `rmpv_stream.stream_aes_ctr.apply_keystream`. Shape: struct pointer, writable bytes and scalar arguments, no result, bytes given back.
 Assumed, each a hypothesis `contract_..`:
 * `av_aes_crypt` (a function of the port, `contract_av_aes_crypt`, `Equiv.Host.aesCrypt`) called as `av_aes_crypt(a, dst, dst, count, NULL, 0)` with an `a` that `av_aes_init` left for the port's state (`ciphers`), and a buffer that starts with the port's `16 * count` bytes, leaves there the bytes the port's `av_aes_crypt` leaves in its buffer, and writes no other byte of the model's memory (the state at `a` is FFmpeg's own, outside it) -/
-theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Prop) (m : Achates.Mem) (p : Achates.Ptr) (v_p : rmpv_stream.stream_aes_ctr.Priv) (a : Achates.Ptr) (key : rmpv_stream.aes.AvAes) (h_p_aes : v_p.aes = some key) (h_a : Equiv.FieldIs m p 8 Achates.Ptr a) (h_key : ciphers a key) (iv : Achates.Ptr) (h_iv_at : (Achates.Ptr.add p 1 16).run m = .ok (iv, m)) (h_iv : Equiv.Region m iv v_p.iv.val) (pos : Achates.U64) (data : Achates.Ptr) (s_data : Aeneas.Std.Slice Aeneas.Std.U8) (h_data : Equiv.Region m data s_data.val) (h_data_rw : Equiv.Host.Writable m data s_data.length 1) (h_data_apart : Equiv.ApartAt p 32 data s_data.length) (len : Achates.I32) (h_len : Achates.SInt.toInt len ≤ (s_data.length : Int)) [Stream.Ext.av_aes_crypt] (contract_av_aes_crypt : Equiv.Host.aesCrypt ciphers Stream.Ext.av_aes_crypt.call rmpv_stream.aes.av_aes_crypt) :
-    Equiv.Equal (fun _ m' y => Equiv.UnchangedIn m m' [(data, s_data.length)] ∧ y.length = s_data.length ∧ Equiv.Region m' data y.val)
+theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Prop) (m : Achates.Mem) (p : Achates.Ptr) (v_p : rmpv_stream.stream_aes_ctr.Priv) (a : Achates.Ptr) (key : rmpv_stream.aes.AvAes) (h_p_aes : v_p.aes = some key) (h_a : Equiv.FieldIs m p 8 Achates.Ptr a) (h_key : ciphers a key) (iv : Achates.Ptr) (h_iv_at : (Achates.Ptr.add p 1 16).run m = .ok (iv, m)) (h_iv : Equiv.Region m iv v_p.iv.val) (pos : Achates.U64) (data : Achates.Ptr) (s_data : Aeneas.Std.Slice Aeneas.Std.U8) (len : Achates.I32) (h_data : Equiv.Region m data (s_data.val.take (Achates.SInt.toInt len).toNat)) (h_data_rw : Equiv.Host.Writable m data (Achates.SInt.toInt len).toNat 1) (h_data_apart : Equiv.ApartAt p 32 data (Achates.SInt.toInt len).toNat) (h_len : Achates.SInt.toInt len ≤ (s_data.length : Int)) [Stream.Ext.av_aes_crypt] (contract_av_aes_crypt : Equiv.Host.aesCrypt ciphers Stream.Ext.av_aes_crypt.call rmpv_stream.aes.av_aes_crypt) :
+    Equiv.Equal (fun _ m' y => Equiv.UnchangedIn m m' [(data, (Achates.SInt.toInt len).toNat)] ∧ y.length = s_data.length ∧ Equiv.Region m' data (y.val.take (Achates.SInt.toInt len).toNat) ∧ y.val.drop (Achates.SInt.toInt len).toNat = s_data.val.drop (Achates.SInt.toInt len).toNat)
       (fun fuel => Stream.Stream.Stream_aes_ctr_c.apply_keystream fuel p pos data len) m
       (rmpv_stream.stream_aes_ctr.apply_keystream v_p (Equiv.u64 pos) s_data (Equiv.i32 len)) := by
   unfold Stream.Stream.Stream_aes_ctr_c.apply_keystream rmpv_stream.stream_aes_ctr.apply_keystream
     rmpv_stream.stream_aes_ctr.apply_keystream_with
   rw [h_p_aes]
+  obtain ⟨L, h_L⟩ : ∃ L, L = (Achates.SInt.toInt len).toNat := ⟨_, rfl⟩
+  rw [← h_L] at h_data h_data_rw h_data_apart ⊢
+  have h_L_in : L ≤ s_data.length := by omega
+  replace h_len : Achates.SInt.toInt len ≤ (L : Int) := by omega
   refine Equiv.Sim.equal ?_
   refine Equiv.Sim.step (Equiv.run_alloca_local (by decide)) ?_
   sim_norm
   refine Equiv.Sim.body (ps := [.obj m.blocks.size 0]) ?_
   refine Equiv.Sim.step Equiv.run_undefine_local ?_
-  have h_begin := Equiv.unchangedIn_refl (Equiv.withLocal m 4096 1) [(.obj m.blocks.size 0, 4096), (data, s_data.length)]
+  have h_begin := Equiv.unchangedIn_refl (Equiv.withLocal m 4096 1) [(.obj m.blocks.size 0, 4096), (data, L)]
   have h_room : Equiv.AccessOk (Equiv.withLocal m 4096 1) m.blocks.size 0 4096 1 true := Equiv.withLocal_access
   have h_p := Equiv.add_block h_iv_at
   replace h_iv_at := Equiv.add_withLocal (n := 4096) (al := 1) h_iv_at
@@ -60,7 +64,7 @@ theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Pro
     exact ⟨b, o, h⟩
   have h_16 : v_p.iv.val.length = 16 := v_p.iv.property
   have h_field : ∀ M, Equiv.UnchangedIn (Equiv.withLocal m 4096 1) M
-      [(.obj m.blocks.size 0, 4096), (.obj b o, s_data.length)] → Equiv.FieldIs M p 8 Achates.Ptr a := by
+      [(.obj m.blocks.size 0, 4096), (.obj b o, L)] → Equiv.FieldIs M p 8 Achates.Ptr a := by
     intro M h_u
     refine Equiv.fieldIs_past h_u (n := 32) ?_ (by decide) (by decide) h_a
     intro r hr
@@ -99,22 +103,23 @@ theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Pro
       rmpv_stream.stream_aes_ctr.apply_keystream_with_loop key s.1 s.2.1 ⟨hi⟩ ⟨lo⟩ (Equiv.u64 s.2.2.1) (Equiv.i32 s.2.2.2.1) (Equiv.i32 s.2.2.2.2.1) s.2.2.2.2.2)
     (s := (s_data, ks0, ⟨pos.bv / 16#64⟩, Achates.UInt.toS 32 ⟨pos.bv % 16#64⟩, len, 0#usize))
     (fun b' M s => b'.2.1 = s.2.2.2.2.1 ∧ b'.2.2.1 = s.2.2.1 ∧ b'.2.2.2 = s.2.2.2.1 ∧
-      Equiv.CtrInv (Equiv.withLocal m 4096 1) m.blocks.size b o s_data.length b'.1 s.2.2.2.2.1 s.2.2.2.1 M s.1 s.2.1 s.2.2.2.2.2)
+      Equiv.CtrInv (Equiv.withLocal m 4096 1) m.blocks.size b o L s_data.val b'.1 s.2.2.2.2.1 s.2.2.2.1 M s.1 s.2.1 s.2.2.2.2.2)
     (fun s => (Achates.SInt.toInt s.2.2.2.2.1).toNat)
     (fun _ M r => ∃ y, r = .ok y ∧ y.length = s_data.length ∧
-      Equiv.UnchangedIn (Equiv.withLocal m 4096 1) M [(.obj m.blocks.size 0, 4096), (.obj b o, s_data.length)] ∧
-      Equiv.Region M (.obj b o) y.val)
-    ⟨rfl, rfl, rfl, ⟨by simp, by simp, by simpa using h_len, h_off0, h_off1, h_ks0, rfl, h_begin, h_data⟩⟩ ?_ ?_
+      Equiv.UnchangedIn (Equiv.withLocal m 4096 1) M [(.obj m.blocks.size 0, 4096), (.obj b o, L)] ∧
+      Equiv.Region M (.obj b o) (y.val.take L) ∧ y.val.drop L = s_data.val.drop L)
+    ⟨rfl, rfl, rfl, ⟨by simp, by simp, by simpa using h_len, h_off0, h_off1, h_ks0, rfl, h_begin, h_data, rfl⟩⟩ ?_ ?_
   · rintro ⟨dv, lv, ix, of⟩ M ⟨d1, ks, ix', of', lv', at'⟩ ⟨h1, h2, h3, h_inv⟩
     simp only at h1 h2 h3 h_inv
     subst h1 h2 h3
-    obtain ⟨rfl, h_at, h_left, h_o0, h_o1, h_ks, h_l1, h_mem, h_bytes⟩ := h_inv
+    obtain ⟨rfl, h_at, h_left, h_o0, h_o1, h_ks, h_l1, h_mem, h_bytes, h_rest⟩ := h_inv
+    replace h_l1 : d1.length = s_data.length := h_l1
     simp only
     rw [rmpv_stream.stream_aes_ctr.apply_keystream_with_loop]
     sim_norm
     refine Equiv.Sim.ite_flip (Equiv.not_pos_test lv) (fun _ hq => ?_) (fun _ hq => ?_)
     · refine Equiv.Sim.leaf ?_
-      exact ⟨d1, rfl, h_l1, h_mem, h_bytes⟩
+      exact ⟨d1, rfl, h_l1, h_mem, h_bytes, h_rest⟩
     replace hq : 0 < Achates.SInt.toInt lv := hq
     have h_4096 : Achates.UInt.toS 32 (4096 : Achates.U64) = (4096 : Achates.I32) := rfl
     rw [h_4096]
@@ -143,7 +148,7 @@ theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Pro
       refine Equiv.Sim.lift Equiv.ssub_undef fun t15 ht15 => ?_
       have h15 := (Equiv.ssub_int ht15).1
       refine Equiv.Sim.lift Equiv.sdiv_undef fun t16 ht16 => ?_
-      have h_lits : Achates.SInt.toInt (16 : Achates.I32) = 16 ∧ Achates.SInt.toInt (1 : Achates.I32) = 1 := by decide
+      have h_nums : Achates.SInt.toInt (16 : Achates.I32) = 16 ∧ Achates.SInt.toInt (1 : Achates.I32) = 1 := by decide
       obtain ⟨h16, h_div⟩ := Equiv.sdiv16 ht16 (by omega)
       have h_15 : (Equiv.i32 t13 + 15#i32 : Aeneas.Std.Result Aeneas.Std.I32) = .ok (Equiv.i32 t15) :=
         Equiv.i32_add_15 (by omega) (by omega) (by omega)
@@ -170,7 +175,7 @@ theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Pro
       intro _ M2 ks2 _ ⟨h_u2, h_ks2, h_r2⟩
       replace h_ks2 := h_ks2.trans h_ks1
       replace h_u2 := Equiv.unchangedIn_trans h_c1 (Equiv.unchangedIn_widen h_u2 (n' := 4096) (by omega))
-      have h_d2 : Equiv.Region M2 (.obj b o) d1.val := Equiv.region_past h_u2 (fun r hr => by
+      have h_d2 : Equiv.Region M2 (.obj b o) (d1.val.take L) := Equiv.region_past h_u2 (fun r hr => by
         rw [List.mem_singleton.mp hr]
         exact .inl (Nat.ne_of_lt h_b)) h_bytes
       replace h_u2 := Equiv.unchangedIn_trans h_mem (Equiv.unchangedIn_mono h_u2 (by simp))
@@ -178,28 +183,29 @@ theorem apply_keystream (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Pro
       refine Equiv.Sim.ctr_xor (K := 16 * (Achates.SInt.toInt t16).toNat) (at' := at')
         (loop := rmpv_stream.stream_aes_ctr.xor_keystream_loop)
         (fun d at' ks off n i => by rw [rmpv_stream.stream_aes_ctr.xor_keystream_loop])
-        (Nat.ne_of_lt h_b) h_r2 h_d2 (h_l1 ▸ Equiv.accessOk_past h_u2 h_data_rw) h_o0 ?_ ?_ ?_ ?_ ?_
+        (Nat.ne_of_lt h_b) h_r2 h_d2 (h_l1 ▸ h_L_in) (Equiv.accessOk_past h_u2 h_data_rw) h_o0 ?_ ?_ ?_ ?_ ?_
       · omega
       · rw [h_ks2]; omega
       · omega
       · omega
-      intro _ M3 d3 h_l3 h_u3 h_r3
-      rw [h_l1] at h_l3 h_u3
+      intro _ M3 d3 h_l3 h_u3 h_r3 h_rest3
+      rw [h_l1] at h_l3
+      rw [h_rest] at h_rest3
       replace h_u3 := Equiv.unchangedIn_trans h_u2 (Equiv.unchangedIn_mono h_u3 (by simp))
-      obtain ⟨at1, h_at1, h_atv, h_add⟩ := Equiv.ctr_next (at' := at') h_r3 (le_of_lt h_n0) ((by omega : _ ≤ _).trans (le_of_eq (congrArg Nat.cast h_l3.symm)))
+      obtain ⟨at1, h_at1, h_atv, h_add⟩ := Equiv.ctr_next (at' := at') h_r3 (h_l3 ▸ h_L_in) (le_of_lt h_n0) (by omega)
       refine Equiv.Sim.step h_add ?_
       refine Equiv.Sim.lift Equiv.ssub_undef fun t37 ht37 => ?_
       have h37 := (Equiv.ssub_int ht37).1
       refine Equiv.Sim.leaf (Equiv.Round.yield (d3, ⟨ks2⟩, ix + Achates.SInt.toU 64 t16, 0, t37, at1) ?_ ⟨rfl, rfl, rfl, ?_⟩ ?_)
       · simp only [h_at1, Equiv.i32_sub ht37, Aeneas.Std.bind_ok, Equiv.result_bind_ok]
         rfl
-      · refine ⟨rfl, ?_, ?_, le_refl _, (by decide : (0 : Int) < 16), h_ks2, h_l3, h_u3, h_r3⟩ <;> (simp only; omega)
+      · refine ⟨rfl, ?_, ?_, le_refl _, (by decide : (0 : Int) < 16), h_ks2, h_l3, h_u3, h_r3, h_rest3⟩ <;> (simp only; omega)
       · simp only
         omega
-  · rintro _ M ⟨y, hy, hl, hu, hr⟩
+  · rintro _ M ⟨y, hy, hl, hu, hr, h_rest⟩
     sim_norm
     obtain ⟨M', h_pop, h_u, h_r⟩ := Equiv.local_end hu
-    exact Equiv.Sim.leaf ⟨y, hy, M', h_pop, h_u, hl, h_r _ _ _ h_b hr⟩
+    exact Equiv.Sim.leaf ⟨y, hy, M', h_pop, h_u, hl, h_r _ _ _ h_b hr, h_rest⟩
   
 
 /-- info: 'Equiv.StreamGen.apply_keystream' depends on axioms: [propext, Classical.choice, Quot.sound] -/

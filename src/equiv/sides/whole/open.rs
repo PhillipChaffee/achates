@@ -1,6 +1,6 @@
 //! The functions a backend's `open` or `open2` points to
 //! (`StreamEquiv/Opening.lean`): each takes the stream just made and the
-//! arguments of the open, and all have one statement ([`STATEMENT`]).
+//! arguments of the open, and all have a statement of one form.
 
 use super::Whole;
 

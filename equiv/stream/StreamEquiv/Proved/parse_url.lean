@@ -47,7 +47,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `parse_url`. -/
 theorem parse_url.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -55,7 +55,7 @@ theorem parse_url.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `h_to_i`, for the proof of `parse_url`. -/
 theorem parse_url.callee_h_to_i (m : Achates.Mem) (c : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_c.h_to_i fuel c) m (rmpv_stream.rmpv_misc.bstr.h_to_i (Equiv.u8 c)) := by
@@ -63,7 +63,7 @@ theorem parse_url.callee_h_to_i (m : Achates.Mem) (c : Achates.U8) : Equiv.Equal
     show @rmpv_stream.rmpv_misc.bstr.h_to_i = @rmpv_misc.bstr.h_to_i by with_unfolding_all rfl]
   apply Equiv.Gen.h_to_i <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `parse_url`. -/
 theorem parse_url.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Stream.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_stream.rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
@@ -71,7 +71,7 @@ theorem parse_url.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_st
     show @rmpv_stream.rmpv_misc.bstr.bstr_splice = @rmpv_misc.bstr.bstr_splice by with_unfolding_all rfl]
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_decode_hex`, for the proof of `parse_url`. -/
 theorem parse_url.callee_bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (hex : Achates.Agg) (s_hex : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_hex : Equiv.IsBstr m hex s_hex) (out : Achates.Ptr) (h_out : Equiv.BstrSlot m out) (h_out_hex : Equiv.OtherView out hex) (h_hex_small : s_hex.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) : Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice ∧ Equiv.StartNew m m' out) r y) (fun fuel => Stream.Misc.Bstr_c.bstr_decode_hex fuel talloc_ctx hex out) m (rmpv_stream.rmpv_misc.bstr.bstr_decode_hex s_hex) := by
@@ -92,17 +92,17 @@ theorem parse_url.callee_bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.St
     case fuel => fill_fuel
     case rest => fill_after h_hex_small
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrto0`, for the proof of `parse_url`. -/
 theorem parse_url.callee_bstrto0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice ∧ Equiv.Tree.NewBlk m r) (fun fuel => Stream.Misc.Bstr_h.bstrto0 fuel talloc_ctx str) m (rmpv_stream.rmpv_misc.bstr.bstrto0 s_str) := by
   equiv_alloc_new [Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_62, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.strndup]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `parse_url`. -/
 theorem parse_url.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
-  own_rules [Equiv.Aes, StreamEquiv.KeptBare, StreamEquiv.SlicePort, Equiv.CtrPort, Equiv.StaticOnce, Equiv.TreeKey, Equiv.OrNull, Equiv.FillTactic] =>
+  own_rules [Equiv.Aes, Equiv.CtrPort, Equiv.FillTactic, Equiv.Host, Equiv.Locals, Equiv.OrNull, Equiv.OwnRules, Equiv.Proved.bstr0, Equiv.Proved.bstr_splice, Equiv.Proved.h_to_i, Equiv.StaticOnce, Equiv.TreeKey, StreamEquiv.KeptBare, StreamEquiv.SlicePort] =>
     rw [show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl]
     have h_bstr0 := @Equiv.Gen.bstr_split_tok.callee_bstr0
     have h_bstr_find := @Equiv.Gen.bstr_split_tok.callee_bstr_find
@@ -117,7 +117,7 @@ theorem parse_url.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_aes_ctr_c.parse_url` and `rmpv_stream.stream_aes_ctr.parse_url`. Shape: struct pointer and the outside world, scalar result, struct given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`.
@@ -126,7 +126,7 @@ Assumed, each a hypothesis `contract_..`:
 * `av_aes_init` (a function of the port, `contract_av_aes_init`, `Equiv.Host.aesInit`) called as `av_aes_init(a, key, key_bits, 0)` with an `a` that `av_aes_alloc` made (`blank`) and the port's bytes at `key`, returns a negative number where the port's `av_aes_init` gives no state; where it gives one, returns a number that is not negative, and `a` is then that state (`ciphers`); it writes no byte of the model's memory (the state at `a` is FFmpeg's own, outside it)
 * `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related -/
 theorem parse_url (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (blank : Achates.Ptr → Prop) (ciphers : Achates.Ptr → rmpv_stream.aes.AvAes → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (h_parents : Equiv.ParentsIn m) (stream pb : Nat) (v_stream : rmpv_stream.stream_h.Stream) (p : rmpv_stream.stream_aes_ctr.Priv) (h_backend : v_stream.priv_ = .AesCtr p) (h_stream : Equiv.TallocParent m (.obj stream 0)) (h_priv : Equiv.FieldIs m (.obj stream 0) 80 Achates.Ptr (.obj pb 0)) (h_priv_rw : Equiv.AccessOk m pb 8 24 8 true) (h_priv_heap : Equiv.NotStatic Stream.Statics.init (.obj pb 0)) (h_priv_stream : pb ≠ stream) (h_path_rw : Equiv.AccessOk m stream 96 8 8 true) (path url log : Achates.Ptr) (h_path_at : Equiv.FieldIs m (.obj stream 0) 96 Achates.Ptr path) (h_path : Equiv.IsCStr m path v_stream.path.slice) (h_path_priv : Equiv.OtherBlock (.obj pb 0) path) (h_path_small : v_stream.path.length < Equiv.allocBound) (h_url_at : Equiv.FieldIs m (.obj stream 0) 88 Achates.Ptr url) (h_url : Equiv.IsCStr m url v_stream.url.slice) (h_log : Equiv.FieldIs m (.obj stream 0) 152 Achates.Ptr log) [Stream.Ext.av_aes_alloc] (contract_av_aes_alloc : Equiv.Host.aesAlloc blank Stream.Ext.av_aes_alloc.call) [Stream.Ext.av_aes_init] (contract_av_aes_init : Equiv.Host.aesInit blank ciphers Stream.Ext.av_aes_init.call rmpv_stream.aes.av_aes_init) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
-    Equiv.Equal (fun r m' y => y.1 = (Equiv.i32 r) ∧ Equiv.AllBare m.blocks.size m' ∧
+    Equiv.Equal (fun r m' y => y.1 = (Equiv.i32 r) ∧ Equiv.NoDtorFrom m.blocks.size m' ∧
         ((y.1 = 0#i32 ∧ Equiv.Grown m m' (.obj stream 0) ∧ y.2.2 = v_stream) ∨
           (y.1 = 1#i32 ∧ Equiv.GrownIn m m' (.obj stream 0) [(.obj stream 96, 8), (.obj pb 8, 24)] ∧
             ∃ a key p' path' q, y.2.2 = Equiv.CtrPort.opened v_stream p' path' ∧ p'.inner = p.inner ∧
@@ -150,7 +150,7 @@ theorem parse_url (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (blank : A
   have h_fail : ∀ {rs fr M lit} {s : Aeneas.Std.Slice Aeneas.Std.U8} {ps : List Achates.Ptr} {R : Achates.I32 → Achates.Mem → Aeneas.Std.I32 × H × rmpv_stream.stream_h.Stream → Prop},
       Equiv.St (Equiv.Bred (some stream) rs m 4) m.blocks.size fr M → fr.length = 4 → Equiv.IsCStr m lit s →
       ps = Equiv.localsOf m.blocks.size 4 →
-      (∀ m' h1, Equiv.Grown m m' (.obj stream 0) → Equiv.AllBare m.blocks.size m' → R 0 m' (0#i32, h1, v_stream)) →
+      (∀ m' h1, Equiv.Grown m m' (.obj stream 0) → Equiv.NoDtorFrom m.blocks.size m' → R 0 m' (0#i32, h1, v_stream)) →
       Equiv.Sim (Equiv.Left ps R) (fun _ => do
           let t10 ← (Achates.Ptr.obj stream 0).add 1 152
           let t11 ← Achates.Mem.load Achates.Ptr t10

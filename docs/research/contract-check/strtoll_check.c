@@ -192,7 +192,7 @@ static unsigned char next_byte(void) {
     return (unsigned char)(seed >> 16);
 }
 
-static void run(const char *loc) {
+static long run(const char *loc) {
     if (!setlocale(LC_ALL, loc)) {
         printf("locale %s: not installed\n", loc);
         return;
@@ -227,10 +227,11 @@ static void run(const char *loc) {
         one(s, len);
     }
     printf("locale %s: %ld cases, %ld differ\n", loc, cases, differ);
+    return differ;
 }
 
 int main(void) {
-    run("C");
-    run("C.UTF-8");
-    return 0;
+    long bad = run("C");
+    bad += run("C.UTF-8");
+    return bad != 0;
 }

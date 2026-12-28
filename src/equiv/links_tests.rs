@@ -562,7 +562,9 @@ fn a_callee_the_statement_gives_a_term_is_that_term() {
     let (own, other) = (own(), other());
     let top = own.defs.get("S.S_x_c.top").expect("top");
     let head = |given: &'static [Terms]| {
-        let l = linker(&own, &other).with_whole(Some(given), BTreeSet::new()).link(top);
+        let l = linker(&own, &other)
+            .with_whole(Some(given), BTreeSet::new())
+            .link(top);
         let l = l.expect("linked");
         (l.head.clone(), l.emitted.clone(), l.binders.join(" "))
     };
@@ -582,7 +584,9 @@ fn a_term_of_the_librarys_takes_the_contracts_of_what_it_stands_for() {
     let (own, other) = (own(), other());
     let top = own.defs.get("S.S_x_c.top").expect("top");
     let given: &'static [Terms] = &[&[("cmp", "Equiv.fns .Cmp")]];
-    let l = linker(&own, &other).with_whole(Some(given), BTreeSet::new()).link(top);
+    let l = linker(&own, &other)
+        .with_whole(Some(given), BTreeSet::new())
+        .link(top);
     let l = l.expect("linked");
     assert_eq!(
         l.head,

@@ -148,7 +148,7 @@ impl Sides {
     }
 
     /// The theorems of the functions `c_def` calls, and of those they call,
-    /// that the text of `w` names ([`Marks`]): of the first, as their own
+    /// that the text of `w` names ([`super::Marks`]): of the first, as their own
     /// theorems state them.
     fn named_steps(&self, w: &Whole, c_def: &Def, linked: &Linked) -> Vec<Summary> {
         let named = |marks: &[String]| marks.iter().any(|m| w.tactic.contains(m));
@@ -167,30 +167,34 @@ impl Sides {
             if named(&[format!("@S{i}@"), format!("@B{i}@")]) {
                 summaries.extend(self.callee(n, w.adjacency, &known));
             }
-            if !named(&[format!("@S{i}."), format!("@V{i}.")]) {
-                continue;
-            }
-            let Some(d) = self.c_defs.get(n) else {
-                continue;
-            };
-            let mut steps = self.imported_steps(d, w.adjacency);
-            let given = self.steps_of(d, w.adjacency, &linked.emitted);
-            for h in given {
-                if !steps.iter().any(|s| s.name == h.name) {
-                    steps.push(h);
-                }
-            }
-            for (j, n) in calls::callees(d, &self.c_defs).iter().enumerate() {
-                let h = steps.iter().find(|h| h.is_of(n));
-                if named(&[format!("@V{i}.{j}@")]) {
-                    summaries.extend(h.map(blocks::with_block));
-                } else if named(&[format!("@S{i}.{j}@")]) {
-                    summaries.extend(h.cloned());
-                }
+            if named(&[format!("@S{i}."), format!("@V{i}.")])
+                && let Some(d) = self.c_defs.get(n)
+            {
+                summaries.extend(self.named_below(w, (i, d), linked));
             }
         }
         self.by_module(c_def, w.adjacency, &mut summaries);
         summaries
+    }
+
+    /// Of the theorems of the functions that `d`, the `i`-th callee, calls,
+    /// those that the text of `w` names.
+    fn named_below(&self, w: &Whole, (i, d): (usize, &Def), linked: &Linked) -> Vec<Summary> {
+        let named = |mark: String| w.tactic.contains(&mark);
+        let mut steps = self.imported_steps(d, w.adjacency);
+        let mut given = self.steps_of(d, w.adjacency, &linked.emitted);
+        given.retain(|h| !steps.iter().any(|s| s.name == h.name));
+        steps.extend(given);
+        let mut below = Vec::new();
+        for (j, n) in calls::callees(d, &self.c_defs).iter().enumerate() {
+            let h = steps.iter().find(|h| h.is_of(n));
+            if named(format!("@V{i}.{j}@")) {
+                below.extend(h.map(blocks::with_block));
+            } else if named(format!("@S{i}.{j}@")) {
+                below.extend(h.cloned());
+            }
+        }
+        below
     }
 
     /// The theorems of this selection's functions that `c_def` calls through a
