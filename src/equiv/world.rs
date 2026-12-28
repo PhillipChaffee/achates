@@ -21,6 +21,9 @@ pub(crate) struct Handle {
     /// The port's type of the handle, as the Aeneas output names its
     /// structure; the world names the object by its `id`.
     pub(crate) ty: &'static str,
+    /// The object's size in the program's memory, as `Equiv/Host.lean`
+    /// names it: the bytes a call on it may change.
+    pub(crate) size: &'static str,
 }
 
 /// The backends whose state is an object of the outside world, each read
@@ -33,6 +36,7 @@ pub(crate) const HANDLES: &[Handle] = &[Handle {
     stem: "stream_lavf",
     member: "priv",
     ty: "avio.AvioContext",
+    size: "Equiv.Host.avioSizeof",
 }];
 
 /// The port's outside world, when the Rust function takes it first: the

@@ -38,13 +38,18 @@ use super::structs::{self, Port, Record};
 pub(crate) const MODULE: &str = "Equiv.Chain";
 pub(crate) const MODULE_FILE: &str = "Equiv/Chain.lean";
 
+pub(crate) mod held;
+
+use held::Held;
+
 /// How the words of a contract that states a callee's own theorem end.
 const STATED: &str = "as its own theorem would state";
 
 /// The names the steps give a link's values: the record's pointer, the
-/// inner struct's, the backend's state, the inner Rust struct and the
-/// regions the inner call may write.
-const LINK_NAMES: [&str; 5] = ["q", "i", "w", "iv", "rs"];
+/// inner struct's, the backend's state, the inner Rust struct, the
+/// regions the inner call may write, and the handle of an object of the
+/// outside world.
+const LINK_NAMES: [&str; 6] = ["q", "i", "w", "iv", "rs", "k"];
 
 /// A backend whose own record points to an inner struct of the kind it
 /// runs.
@@ -156,6 +161,8 @@ pub(crate) struct Cycle {
     /// The full name of the chain's predicate.
     pub(crate) chain: String,
     pub(crate) links: Vec<Link>,
+    /// The variants whose struct holds an object of the outside world.
+    pub(crate) held: Vec<Held>,
 }
 
 impl Cycle {
@@ -190,8 +197,17 @@ impl Cycle {
         }
     }
 
-    /// The predicate's text: its constructors, a struct that wraps none
-    /// and one for each link.
+    /// The stem and the variant of each backend that has a constructor of
+    /// its own, which the leaf's rules out.
+    fn ruled_out(&self) -> impl Iterator<Item = (&str, &str)> {
+        let links = self.links.iter().map(|l| (&l.wrapper.stem, &l.variant));
+        let held = self.held.iter().map(|h| (&h.holder.stem, &h.variant));
+        links.chain(held).map(|(s, v)| (s.as_str(), v.as_str()))
+    }
+
+    /// The predicate's text: its constructors, a struct that wraps none,
+    /// one for each link, and one for each backend that holds an object of
+    /// the outside world.
     pub(crate) fn predicate(&self) -> String {
         let name = self.chain.rsplit('.').next().unwrap_or(&self.chain);
         let (h, f, rt, size) = (
@@ -216,17 +232,18 @@ impl Cycle {
              the member `{f}`; `rs` lists the bytes of each, which the calls may write. One\n\
              whose `{f}` is {wrapping} keeps the inner one in its own record, apart from\n\
              the outer one and what that points to; one whose `{f}` is no such function\n\
-             runs on its own backend, as `{pred}` says. -/\n\
+             runs on its own backend, as `{pred}` says.{held} -/\n\
              inductive {name} {binder}(m : Achates.Mem) :\n    \
              Achates.Ptr → {rt} → List (Achates.Ptr × Nat) → Prop\n  \
              | leaf {{p : Achates.Ptr}} {{v : {rt}}} :\n      {pred}{names} m p v →\n",
             named = h.named,
             d = self.c_name(),
             wrapping = stems.join(" or "),
+            held = self.held_words(),
             pred = self.member.pred,
         );
-        for l in &self.links {
-            let _ = writeln!(s, "      (v.{f} = .{} → False) →", l.variant);
+        for v in self.ruled_out().map(|(_, v)| v) {
+            let _ = writeln!(s, "      (v.{f} = .{v} → False) →");
         }
         let _ = writeln!(s, "      {name}{names} m p v [(p, {size})]");
         for l in &self.links {
@@ -261,6 +278,7 @@ impl Cycle {
             }
             let _ = writeln!(s, "      {name}{names} m p v ((p, {size}) :: rs)");
         }
+        s.push_str(&self.held_constructors(&format!("{name}{names} m")));
         s
     }
 }
@@ -579,6 +597,10 @@ impl Chain {
             s.push('\n');
             s.push_str(&self.link_step(prefix, budget, l, head));
         }
+        for h in &self.cycle.held {
+            s.push('\n');
+            s.push_str(&self.held_step(prefix, budget, h));
+        }
         s.push('\n');
         s.push_str(budget);
         s.push_str(&self.induction(prefix));
@@ -598,12 +620,9 @@ impl Chain {
             f = c.member.field,
             pred = c.member.pred,
         );
-        for l in &c.links {
-            let _ = write!(
-                hyps,
-                " (h_{a}_not_{} : v_{a}.{} = .{} → False)",
-                l.wrapper.stem, c.member.field, l.variant
-            );
+        for (stem, variant) in c.ruled_out() {
+            let f = &c.member.field;
+            let _ = write!(hyps, " (h_{a}_not_{stem} : v_{a}.{f} = .{variant} → False)");
         }
         if let Some(own) = &c.host.own {
             let _ = write!(hyps, " (h_{a}_own : {own} m {a} v_{a})");
@@ -664,14 +683,9 @@ impl Chain {
         }
         unfold.extend(c.host.unfold.iter().cloned());
         let fn_name = head_args(head).map(|(n, _)| n).unwrap_or_default();
-        let mut script = String::from("keep_rels\n  keep_apart");
-        for d in self.once.iter().chain([&l.rust]) {
-            let _ = write!(script, "\n  try unfold {d}");
-        }
-        let d_name = head_args(&self.head).map(|(n, _)| n).unwrap_or_default();
-        let _ = write!(
-            script,
-            "\n  unfold {d_name}\n  repeat proj_mk\n  equiv_struct [{prefix}.cyc, {fn_name}, {}]",
+        let script = format!(
+            "keep_rels\n  keep_apart{}\n  equiv_struct [{prefix}.cyc, {fn_name}, {}]",
+            self.opened(&l.rust),
             unfold.join(", ")
         );
         format!(
@@ -692,6 +706,27 @@ impl Chain {
             stem = w.stem,
             d = c.c_name(),
         )
+    }
+
+    /// The lines of a script that open the dispatcher on both sides, down
+    /// to the Rust function `rust` of the struct's backend.
+    fn opened(&self, rust: &str) -> String {
+        let mut s = String::new();
+        for d in self.once.iter().map(String::as_str).chain([rust]) {
+            let _ = write!(s, "\n  try unfold {d}");
+        }
+        let d_name = head_args(&self.head).map(|(n, _)| n).unwrap_or_default();
+        let _ = write!(s, "\n  unfold {d_name}\n  repeat proj_mk");
+        s
+    }
+
+    /// The struct's ownership hypothesis as an argument, when it has one.
+    fn own_arg(&self) -> String {
+        self.cycle
+            .host
+            .own
+            .as_ref()
+            .map_or_else(String::new, |_| format!(" h_{}_own", self.parts.arg))
     }
 
     /// The hypotheses a link's constructor takes, as a pattern names
@@ -718,14 +753,12 @@ impl Chain {
         let (_, h, forall) = self.state();
         let own = cy.host.own.as_ref();
         let own_hyp = own.map_or_else(String::new, |o| format!("{o} m {a} v_{a} → "));
-        let own_arg = if own.is_some() {
-            format!(" h_{a}_own")
-        } else {
-            String::new()
-        };
+        let own_arg = self.own_arg();
         let i_own = if own.is_some() { " h_i_own" } else { "" };
         let args = self.args();
-        let nots: Vec<String> = (0..cy.links.len()).map(|k| format!("hn{k}")).collect();
+        let nots: Vec<String> = (0..cy.ruled_out().count())
+            .map(|k| format!("hn{k}"))
+            .collect();
         let mut out = format!(
             "/-- `{d}` on the {named} at `{a}` and each one it wraps, at any fuel no\n\
              less than their number: by induction over the chain. -/\n\
@@ -763,6 +796,7 @@ impl Chain {
                 stem = l.wrapper.stem,
             );
         }
+        out.push_str(&self.held_cases(prefix));
         out
     }
 
@@ -771,11 +805,7 @@ impl Chain {
     pub(crate) fn dispatcher_script(&self, prefix: &str) -> String {
         let a = &self.parts.arg;
         let (_, h, _) = self.state();
-        let own = if self.cycle.host.own.is_some() {
-            format!(" h_{a}_own")
-        } else {
-            String::new()
-        };
+        let own = self.own_arg();
         format!(
             "exact ⟨rs.length, fun fuel hf => Equiv.agree_of_equal_const\n  \
              ({prefix}.chain {} {a} v_{a} rs h_{a}_chain h_{a}{own} fuel hf{h})⟩",
@@ -790,7 +820,7 @@ impl Chain {
         let at = cy.links.iter().position(|x| x == l)?;
         let (_, h, _) = self.state();
         let field = &cy.member.field;
-        let nots: Vec<String> = (0..cy.links.len())
+        let nots: Vec<String> = (0..cy.ruled_out().count())
             .map(|j| {
                 if j == at {
                     format!("hn{j}")
@@ -803,11 +833,10 @@ impl Chain {
             "cases h_{a}_chain with\n| leaf _ {} => exact (hn{at} h_{a}_{field}).elim\n",
             nots.join(" ")
         );
-        for other in cy.links.iter().filter(|x| *x != l) {
+        for (stem, _) in cy.ruled_out().filter(|(_, v)| *v != l.variant) {
             let _ = writeln!(
                 out,
-                "| {} hg => exact nomatch h_{a}_{field}.symm.trans hg",
-                other.wrapper.stem
+                "| {stem} hg => exact nomatch h_{a}_{field}.symm.trans hg"
             );
         }
         let wr = &l.wrapper;
@@ -1046,9 +1075,10 @@ pub(crate) fn preconditions(cycle: &Cycle, arg: &str, link: Option<&Link>) -> Ve
          says: one that wraps none runs on its own backend, and each inner one, its struct \
          and what its members point to share no byte with the outer one, what that one's \
          members point to, or the backend's own record; the call may write the bytes of \
-         each of them (`rs`)",
+         each of them (`rs`){}",
         stems.join(" or "),
         cycle.chain,
+        held::words(cycle),
         named = cycle.host.named,
     )];
     if let Some(l) = link {

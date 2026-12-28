@@ -14,7 +14,7 @@ const PORT: &str = "namespace k\n\n\
     | Ae : ae.Priv → m.Priv\n| Bad : bad.Priv → m.Priv\n\n\
     structure m.Host where\n  pos : Std.I64\n  priv_ : m.Priv\n\nend k\n";
 
-fn field(name: &str, ty: &str, byte: u64) -> Field {
+pub(super) fn field(name: &str, ty: &str, byte: u64) -> Field {
     Field {
         name: name.to_owned(),
         ty: ty.to_owned(),
@@ -23,7 +23,7 @@ fn field(name: &str, ty: &str, byte: u64) -> Field {
     }
 }
 
-fn host_record() -> Record {
+pub(super) fn host_record() -> Record {
     Record {
         tag: "host".to_owned(),
         size: 224,
@@ -150,12 +150,13 @@ fn cycle(links: Vec<Link>, names: bool) -> Cycle {
         },
         chain: "k.Chain_f".into(),
         links,
+        held: vec![],
     }
 }
 
 /// The cycle of the tests: `sl` (whose record has a relation) through
 /// `Ext.A`, `ae` (whose has none) through `Ext.B`.
-fn two() -> Cycle {
+pub(super) fn two() -> Cycle {
     cycle(
         vec![
             link("sl", "SlGetSize", "Ext.A", "C.a", true, 16),
@@ -256,7 +257,7 @@ fn binders_split_at_the_spaces_outside_brackets() {
     assert_eq!(head_args("C.f"), None);
 }
 
-fn classes() -> Vec<String> {
+pub(super) fn classes() -> Vec<String> {
     vec!["Ext.A".into(), "Ext.G".into(), "Ext.B".into()]
 }
 
@@ -276,11 +277,11 @@ fn a_heads_classes_of_the_cycle_take_the_closure() {
     assert_eq!(closed_head("@C.f _ _ _", &other, &c, "f.cyc"), None);
 }
 
-const NAMES: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
+pub(super) const NAMES: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
 
 /// A dispatcher's statement as the generator writes it, before the
 /// binders of its contracts.
-fn dispatcher() -> String {
+pub(super) fn dispatcher() -> String {
     format!(
         "/-- doc -/\n\
          theorem f (H : Type) (inst : k.host.Host H) (h : H) {NAMES} (m : Achates.Mem) \
@@ -321,7 +322,7 @@ fn a_statements_parts_are_its_world_its_struct_and_its_two_sides() {
 /// The dispatcher's values: `Ext.A` and `Ext.B` (the cycle's) left
 /// variables with contracts that state their own theorems, `Ext.G` given
 /// its emitted definition, and a contract with the outside world.
-fn linked() -> Linked {
+pub(super) fn linked() -> Linked {
     Linked {
         head: "@C.f _ ⟨C.g fuel⟩ _".into(),
         binders: vec![
@@ -345,7 +346,7 @@ fn linked() -> Linked {
     }
 }
 
-fn heads() -> BTreeMap<String, (String, Vec<String>)> {
+pub(super) fn heads() -> BTreeMap<String, (String, Vec<String>)> {
     ["C.a", "C.b"]
         .into_iter()
         .map(|c| (c.to_owned(), (format!("@{c} _ ⟨C.g fuel⟩ _"), classes())))

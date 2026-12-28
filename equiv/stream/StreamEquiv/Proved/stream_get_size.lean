@@ -49,7 +49,7 @@ equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The step of `stream_get_size.chain` at a `struct stream` that wraps none: as `stream_get_size`'s own
 theorem was proved, with the wrapping backends ruled out. -/
-theorem stream_get_size.chain_leaf (H : Type) (inst : rmpv_stream.host.Host H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) [Stream.Ext.«long(*)(void*)»] [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.«long(*)(struct_stream*)»] (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_not_stream_slice : v_s.get_size = .SliceGetSize → False) (h_s_not_stream_aes_ctr : v_s.get_size = .AesCtrGetSize → False) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (fuel : Nat) (h : H) :
+theorem stream_get_size.chain_leaf (H : Type) (inst : rmpv_stream.host.Host H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) [Stream.Ext.«long(*)(void*)»] [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.«long(*)(struct_stream*)»] (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_not_stream_slice : v_s.get_size = .SliceGetSize → False) (h_s_not_stream_aes_ctr : v_s.get_size = .AesCtrGetSize → False) (h_s_not_stream_lavf : v_s.get_size = .LavfGetSize → False) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (fuel : Nat) (h : H) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun _ => @Stream.Stream.Stream_c.stream_get_size ⟨(stream_get_size.cyc fuel).2⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size fuel⟩ ⟨Stream.Stream.Stream_cb_c.get_size fuel⟩ ⟨Stream.Stream.Stream_concat_c.get_size fuel⟩ ⟨Stream.Stream.Stream_file_c.get_size fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_size fuel⟩ ⟨(stream_get_size.cyc fuel).1⟩ _ fuel s) m
       (rmpv_stream.stream.stream_get_size inst h v_s) := by
@@ -104,6 +104,25 @@ theorem stream_get_size.chain_stream_aes_ctr (H : Type) (inst : rmpv_stream.host
 
 equiv_quiet in
 set_option maxHeartbeats 8000000 in
+/-- The step of `stream_get_size.chain` at a `struct stream` whose `get_size` is `stream_lavf.c`'s, which
+holds the object of the outside world at `q`: what the world's function does is
+`h_inner`. -/
+theorem stream_get_size.chain_stream_lavf (H : Type) (inst : rmpv_stream.host.Host H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) [Stream.Ext.«long(*)(void*)»] [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.«long(*)(struct_stream*)»] (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (q : Achates.Ptr) (k : rmpv_stream.avio.AvioContext) (hg : v_s.get_size = .LavfGetSize) (hpriv : v_s.priv_ = rmpv_stream.backend.Priv.Lavf k) (hq : Equiv.FieldIs m s 80 Achates.Ptr q) (hk : names q k.id) (ha : ∀ r ∈ [(q, Equiv.Host.avioSizeof)], Equiv.StreamGen.Apart_stream m s v_s r.1 r.2) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (fuel : Nat) (h : H) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224), (q, Equiv.Host.avioSizeof)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
+      (fun _ => @Stream.Stream.Stream_c.stream_get_size ⟨(stream_get_size.cyc fuel).2⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size fuel⟩ ⟨Stream.Stream.Stream_cb_c.get_size fuel⟩ ⟨Stream.Stream.Stream_concat_c.get_size fuel⟩ ⟨Stream.Stream.Stream_file_c.get_size fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_size fuel⟩ ⟨(stream_get_size.cyc fuel).1⟩ _ fuel s) m
+      (rmpv_stream.stream.stream_get_size inst h v_s) := by
+  have h_inner := fun h : H => contract_avio_size m h q k hk
+  keep_rels
+  keep_apart
+  try unfold rmpv_stream.stream.stream_get_size
+  try unfold rmpv_stream.backend.call_get_size
+  try unfold rmpv_stream.stream_lavf.get_size
+  unfold Stream.Stream.Stream_c.stream_get_size
+  repeat proj_mk
+  equiv_struct [stream_get_size.cyc, Stream.Stream.Stream_lavf_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
+
+equiv_quiet in
+set_option maxHeartbeats 8000000 in
 /-- `stream_get_size` on the `struct stream` at `s` and each one it wraps, at any fuel no
 less than their number: by induction over the chain. -/
 theorem stream_get_size.chain (H : Type) (inst : rmpv_stream.host.Host H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) [Stream.Ext.«long(*)(void*)»] [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.«long(*)(struct_stream*)»] (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream)
@@ -113,9 +132,9 @@ theorem stream_get_size.chain (H : Type) (inst : rmpv_stream.host.Host H) (names
       (fun _ => @Stream.Stream.Stream_c.stream_get_size ⟨(stream_get_size.cyc fuel).2⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size fuel⟩ ⟨Stream.Stream.Stream_cb_c.get_size fuel⟩ ⟨Stream.Stream.Stream_concat_c.get_size fuel⟩ ⟨Stream.Stream.Stream_file_c.get_size fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_size fuel⟩ ⟨(stream_get_size.cyc fuel).1⟩ _ fuel s) m
       (rmpv_stream.stream.stream_get_size inst h v_s) := by
   induction h_s_chain with
-  | leaf hb hn0 hn1 =>
+  | leaf hb hn0 hn1 hn2 =>
     intro h_s h_s_own fuel hf h
-    exact stream_get_size.chain_leaf H inst names m contract_fstat contract_avio_size _ _ h_s hb hn0 hn1 h_s_own fuel h
+    exact stream_get_size.chain_leaf H inst names m contract_fstat contract_avio_size _ _ h_s hb hn0 hn1 hn2 h_s_own fuel h
   | stream_slice hg hpriv hinner hq hw hi h_i h_i_own hc ha hb ih =>
     intro h_s h_s_own fuel hf h
     simp only [List.length_cons] at hf
@@ -128,6 +147,9 @@ theorem stream_get_size.chain (H : Type) (inst : rmpv_stream.host.Host H) (names
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     exact stream_get_size.chain_stream_aes_ctr H inst names m contract_fstat contract_avio_size _ _ _ _ _ _ _ hg hpriv hinner hq hi h_i h_i_own ha h_s h_s_own fuel h
       (ih h_i h_i_own fuel (by omega))
+  | stream_lavf hg hpriv hq hk ha =>
+    intro h_s h_s_own fuel hf h
+    exact stream_get_size.chain_stream_lavf H inst names m contract_fstat contract_avio_size _ _ _ _ hg hpriv hq hk ha h_s h_s_own fuel h
 
 equiv_quiet in
 set_option maxHeartbeats 8000000 in
@@ -136,7 +158,7 @@ Callees given their emitted definitions: `Stream.Stream.Stream_bstr_c.bs_get_siz
 For every function the selection does not define, called through a pointer of: `long(*)(struct_stream*)` (`Stream.Ext.«long(*)(struct_stream*)»`), `long(*)(void*)` (`Stream.Ext.«long(*)(void*)»`).
 Assumed, each a hypothesis `contract_..`:
 * `fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them
-* `avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory -/
+* `avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory but the context's own 208 -/
 theorem stream_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (rs : List (Achates.Ptr × Nat)) (h_s_chain : Equiv.StreamGen.Chain_stream_get_size names m s v_s rs) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.«long(*)(void*)»] [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.«long(*)(struct_stream*)»] :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' rs ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_get_size ⟨(stream_get_size.cyc fuel).2⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size fuel⟩ ⟨Stream.Stream.Stream_cb_c.get_size fuel⟩ ⟨Stream.Stream.Stream_concat_c.get_size fuel⟩ ⟨Stream.Stream.Stream_file_c.get_size fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_size fuel⟩ ⟨(stream_get_size.cyc fuel).1⟩ _ fuel s) m

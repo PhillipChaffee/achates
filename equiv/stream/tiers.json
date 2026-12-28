@@ -570,15 +570,14 @@
       "axioms": "'Equiv.StreamGen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "header_to_utf8": {
-      "key": "914b30e5d27c3bc259068bd12ae543d7972a59fe2d5e7c1b9b9c919df3db5ee4",
+      "key": "b96a24d2b0b845db8086a8c5a8142f55e579a8e4811b52ddced751980192d5aa",
       "proved": 5,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2577721,
-          "seconds": 179.8,
+          "heartbeats": 2581232,
+          "seconds": 195.5,
           "result": "proved"
         }
       ],
@@ -1245,14 +1244,14 @@
       "axioms": "'Equiv.StreamGen.stream_aes_ctr_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_get_size": {
-      "key": "522d1bd4c8d27a99385006bca03a62954da0911b6b29efd23329274f1fd34317",
+      "key": "8811d7645c179d6ee3d61a4e2f6d3cae60ce210501da040fcf286480936827c4",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 1784041,
-          "seconds": 149.5,
+          "heartbeats": 1962810,
+          "seconds": 164.7,
           "result": "proved"
         }
       ],
@@ -1651,14 +1650,14 @@
       "axioms": "'Equiv.StreamGen.stream_get_proto_list' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_get_size": {
-      "key": "4f0332491fc72b32cf4f04de6dab3610d687ad49c0edca0c2120de48209c184c",
+      "key": "9d465039267e2e40e0582b64f8ab0b922ec788fc94136014442c91a86a15a9c5",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 1624421,
-          "seconds": 122.3,
+          "heartbeats": 1800429,
+          "seconds": 148.7,
           "result": "proved"
         }
       ],
@@ -2043,14 +2042,14 @@
       "axioms": "'Equiv.StreamGen.stream_slice_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_get_size": {
-      "key": "c6e6488cf1e5e299668249b2792a349bbb52471612bceecf0b40804af672b7fb",
+      "key": "3e987520c806b305069bb6261149ed5d168e92d36a39815e052d6af0c6506219",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 2136037,
-          "seconds": 225.1,
+          "heartbeats": 2415832,
+          "seconds": 194.4,
           "result": "proved"
         }
       ],

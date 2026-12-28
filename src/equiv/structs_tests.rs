@@ -262,6 +262,7 @@ fn a_backend_by_the_variant_that_holds_its_record() {
         stem: "hd",
         member: "priv",
         ty: "w.Hd",
+        size: "S.contextSize",
     };
     let b = handle_backend(&hd, &host, "m.Host", &port).unwrap();
     assert_eq!((b.name.as_str(), b.field.as_str()), ("Backend_hd", "priv_"));

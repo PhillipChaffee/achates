@@ -398,13 +398,17 @@ def Own_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.st
 the member `get_size`; `rs` lists the bytes of each, which the calls may write. One
 whose `get_size` is `stream_slice.c`'s or `stream_aes_ctr.c`'s keeps the inner one in its own record, apart from
 the outer one and what that points to; one whose `get_size` is no such function
-runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says. -/
+runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says. One whose
+`get_size` is `stream_lavf.c`'s holds an object of the outside world, whose bytes
+(`Equiv.Host.avioSizeof`) the calls may write too: they are apart from the struct and what
+that points to. -/
 inductive Chain_stream_get_size (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) :
     Achates.Ptr → rmpv_stream.stream_h.Stream → List (Achates.Ptr × Nat) → Prop
   | leaf {p : Achates.Ptr} {v : rmpv_stream.stream_h.Stream} :
       Equiv.StreamGen.Backends_stream_get_size names m p v →
       (v.get_size = .SliceGetSize → False) →
       (v.get_size = .AesCtrGetSize → False) →
+      (v.get_size = .LavfGetSize → False) →
       Chain_stream_get_size names m p v [(p, 224)]
   | stream_slice {p : Achates.Ptr} {v : rmpv_stream.stream_h.Stream} {q i : Achates.Ptr} {w : rmpv_stream.stream_slice.Priv}
       {iv : rmpv_stream.stream_h.Stream} {rs : List (Achates.Ptr × Nat)} :
@@ -432,6 +436,13 @@ inductive Chain_stream_get_size (names : Achates.Ptr → Aeneas.Std.U64 → Prop
       Chain_stream_get_size names m i iv rs →
       (∀ r ∈ rs, Equiv.StreamGen.Apart_stream m p v r.1 r.2) →
       Chain_stream_get_size names m p v ((p, 224) :: rs)
+  | stream_lavf {p : Achates.Ptr} {v : rmpv_stream.stream_h.Stream} {q : Achates.Ptr} {k : rmpv_stream.avio.AvioContext} :
+      v.get_size = .LavfGetSize →
+      v.priv_ = rmpv_stream.backend.Priv.Lavf k →
+      Equiv.FieldIs m p 80 Achates.Ptr q →
+      names q k.id →
+      (∀ r ∈ [(q, Equiv.Host.avioSizeof)], Equiv.StreamGen.Apart_stream m p v r.1 r.2) →
+      Chain_stream_get_size names m p v [(p, 224), (q, Equiv.Host.avioSizeof)]
 
 /-- The member `special_arg` of the `struct stream_open_args` at `p` (its `void *` at byte 40)
 and the port's `v`: NULL for no value, a `struct bstr` that holds the bytes

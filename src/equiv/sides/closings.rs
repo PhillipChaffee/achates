@@ -52,7 +52,8 @@ impl Sides {
         for s in hosts {
             let wrappers = self.wrappers(around.records, s.record, &s.rust, around.port);
             let host = self.host(&s.rel, &s.arg, &s.record.tag);
-            cycles.extend(self.cycles(&s.member, &host, &wrappers, around.targets));
+            let holders = Self::holders(s.record, &s.rust, around.port);
+            cycles.extend(self.cycles(&s.member, &host, &wrappers, &holders, around.targets));
             closings.extend(self.closings(s, around, &host));
         }
         (cycles, closings)
@@ -117,6 +118,7 @@ impl Sides {
                 host: host.clone(),
                 chain: format!("{ns}.Chain_{theorem}"),
                 links,
+                held: Vec::new(),
             },
             rust,
             arms,

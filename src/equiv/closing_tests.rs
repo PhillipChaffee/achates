@@ -213,6 +213,7 @@ fn closing() -> Closing {
                 named: "`struct host`".into(),
             },
             chain: "k.Chain_frees".into(),
+            held: vec![],
             links: links.clone(),
         },
         rust: "k.m.free".into(),

@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::{Def, Linked, Row, Sides, cache, lean, search, sha256, shape, short_name};
+use crate::equiv::chain::held::{self, Held, Holder};
 use crate::equiv::chain::{self, Chain, Cycle, Host, Link, Wrapper};
 use crate::equiv::dispatch::{Member, Target};
 use crate::equiv::prove::{Goal, STEP_BUDGET};
@@ -39,6 +40,41 @@ impl Sides {
             .collect()
     }
 
+    /// The backends that hold an object of the outside world, of the struct
+    /// `host`, whose Rust struct is `rt`, by the stem of their file.
+    pub(super) fn holders(host: &Record, rt: &str, port: &Port<'_>) -> BTreeMap<String, Holder> {
+        crate::equiv::world::HANDLES
+            .iter()
+            .filter_map(|h| held::holder(h, host, rt, port))
+            .map(|h| (h.stem.clone(), h))
+            .collect()
+    }
+
+    /// The variants of the member `m` whose C function asks one function of
+    /// the outside world about the object its struct holds (one of
+    /// `holders`).
+    fn held(
+        &self,
+        m: &Member,
+        holders: &BTreeMap<String, Holder>,
+        targets: &BTreeMap<String, Target>,
+    ) -> Vec<Held> {
+        m.variants
+            .iter()
+            .filter_map(|(variant, key)| {
+                let t = targets.get(key)?;
+                let (_, _, rust) = self.names_of(self.emitted.get(&t.lean)?)?;
+                Some(Held {
+                    variant: variant.clone(),
+                    c: t.lean.clone(),
+                    rust,
+                    contract: held::contract(&links::binders(self.c_defs.get(&t.lean)?))?,
+                    holder: holders.get(&t.stem)?.clone(),
+                })
+            })
+            .collect()
+    }
+
     /// The cycles the member `m` of the struct `host` makes: for each
     /// paired C function of the struct alone that calls through the
     /// member, the variants whose C function wraps (one of `wrappers`) and
@@ -50,6 +86,7 @@ impl Sides {
         m: &Member,
         host: &Host,
         wrappers: &BTreeMap<String, Wrapper>,
+        holders: &BTreeMap<String, Holder>,
         targets: &BTreeMap<String, Target>,
     ) -> Vec<Cycle> {
         let ns = self.project.namespace();
@@ -104,6 +141,7 @@ impl Sides {
                 member: m.clone(),
                 host: host.clone(),
                 links,
+                held: self.held(m, holders, targets),
             });
         }
         out
