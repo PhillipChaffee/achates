@@ -60,6 +60,8 @@ because their Lake packages share names (both of `misc`'s are called
 | `tiers.json` | Generated: the search cache, per theorem its outcome, tries, budgets and times, under a key of everything the outcome depends on |
 | `attempts/` | Generated, not committed: one Lean file per try |
 | `stream/` | The same generated files for `stream/`, with its proofs in `stream/StreamEquiv/Proved/` and its relations in `stream/StreamEquiv/Structs.lean` |
+| `stream/StreamEquiv/Io.lean`, `IoAll.lean`, `Op.lean`, `OpAll.lean` | mpv's own functions behind a stream's pointers, and the induction that they do what the port's do. The closed theorems (`stream/StreamEquiv/Proved/<name>_closed.lean`) stand on it |
+| `stream/StreamEquiv/World.lean`, `WorldHolds.lean`, `WorldRun.lean` | One world in which every contract of the closed theorems holds, and runs of mpv's C in it |
 
 `make equiv` (in the repository root) regenerates the generated files of
 `misc/` and builds the project, `make equiv-stream` those of `stream/`;

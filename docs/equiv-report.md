@@ -24,7 +24,253 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 127 of 127 proved in `misc/`, 151 of 151 in `stream/`
+## Status now: 127 of 127 proved in `misc/`, 151 of 151 in `stream/`, and none left that assumes something of mpv's own paired functions
+
+This round, close (`equiv-close`, from main at the second opens round,
+e6f8855), took the 35 theorems of `stream/` that assumed that mpv's own
+functions behind a pointer (each backend's `open`, `fill_buffer`, `seek`,
+`get_size` and `write_buffer`) do what the port's do. Each of them now has
+a second theorem, its *closed* one, that does not assume this. It is proved.
+
+**What the theorems of `stream/` still assume, in plain words.**
+
+1. *The outside does what it is said to do.* The C library, FFmpeg, mpv's
+   host and mpv's functions outside `misc/` and `stream/` keep their
+   contracts (`Equiv/Host.lean`, `Equiv/Contracts.lean`). A closed theorem
+   takes them as one hypothesis, `h_host`: `IoHost` (18 contracts) or
+   `OpHost` (those, 44 more, and some limits).
+2. **The outside gives the same answer to the same question for the whole
+   run.** A contract holds for every state of the world, so a C callee's
+   answer depends on its arguments alone. For `read` that is the descriptor
+   and the length. A file of 1,000,003 bytes gave 8 calls of `read`, and 1
+   of them repeats an earlier call (`read (3, buf, 131072)`) and gets other
+   bytes: the theorems say nothing of that run. A file of 1,501 bytes gave 11
+   calls and no such repeat. So small files are covered, larger ones often
+   not, and neither is a cancel in the middle of a run. 47 of
+   the 151 functions can ask the outside one thing more than once in a run, by
+   a loop or by several calls, and so are touched by this: all 35 with a
+   closed theorem and 12 others (`contract-check/repeat_calls.py`, an upper
+   bound).
+   How to lift this is in `docs/equiv-handoff.md`, "A plan to lift the
+   frozen world". It is not started.
+3. *The C run ends*, for the 14 closed theorems of functions that open a
+   stream (`RunEnds`). One setting of mpv's does not end: cookies are on,
+   and the file of cookies is a URL that `stream_lavf.c` opens, alone or behind
+   `slice://` or `aes-ctr://`. See "Facts about mpv", below.
+4. *The arguments are what mpv passes*, and are not too large: the table of
+   left-out calls, below. The C model refuses an allocation of 64 MiB, so
+   the bounds are the model's and not mpv's.
+5. *An AES object has one key.* `aesInit` and `aesCrypt` name one key for
+   one C pointer. A run in which one object gets a second key is left out,
+   and so is one in which `av_aes_alloc` gives an address again, after a
+   free, for an object with another key.
+
+No proof depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`, and no theorem proved before is lost. The port did not change
+(rmpv 2651abb).
+
+| Selection | Proved, of the paired functions | Free of assumptions about paired functions, before | Now |
+| --- | ---: | ---: | ---: |
+| `misc/` | 127 of 127 | 127 | 127 |
+| `stream/` | 151 of 151 | 116 | 151 |
+
+Of the 151, 116 have one theorem, which never assumed such a thing, and 35
+have two: the open one, which is stated for any functions behind the
+pointers that do what the port's do, and the closed one, which is about
+mpv's own. `results.json` has the closed theorem in the row of its function
+(`closed`). The closed one counts. It does not take the place of the open
+one, because it is proved from it. The brief of this round had 34 and 117:
+its search did not look for `AllStill`, which `open2` of `stream_concat.c`
+took.
+
+**Calls that mpv makes and the theorems leave out.** The table in the next
+section, "Status after the second opens round", is still right, and these
+come with it:
+
+| Theorem | Left out | Calls of mpv's |
+| --- | --- | --- |
+| the 47 of `repeat_calls.py`, and so all 35 closed ones | a run in which the outside answers one question in two ways (point 2) | common: any file read to its end that is longer than the buffer |
+| the 14 that open a stream, closed | a run that does not end (point 3) | one setting; mpv crashes there |
+| `stream_aes_ctr.c`'s, and all that may open such a stream | a second key for one object or address (point 5) | none in one stream: `parse_url` allocates one object and sets one key. Two streams one after the other may get one address |
+| all that take a URL or a file name | the bound of 1 MiB is 8 bytes tighter | as before |
+| `mp_parse_content_disposition` | as before: a header with no `filename*` | the change of the C model that would close it breaks too much (below) |
+
+**How the assumption went away.**
+
+* *More fuel changes no run* (`FuelMono`) is proved of the emitted code, by a
+  tactic that walks a definition (`fuel_mono`, `tree_fuel`). It was an
+  assumption (`h_close`, and a clause in each `All`).
+* `io n` (`StreamEquiv/Io.lean`) is mpv's functions with fuel for `n` calls
+  inside one another. `io_all` (`IoAll.lean`) proves `AllFill`, `AllSeek`,
+  `AllSize`, `AllStill` and `AllWrite` of them, by induction over the depth of
+  a stream: a slice reads the stream it wraps.
+* An `open` calls `stream_create_with_args` again, and no depth bounds
+  that. So the opens go by the fuel (`Op.lean`, `OpAll.lean`): a run
+  of mpv's opens with fuel `n` that ends agrees with the port, and so does one
+  with `n + 1`. `op_closed` gives the theorem for each run that ends.
+* The generator writes the closed theorems (`src/equiv/closed.rs`), from the
+  open statement: it tells the two forms apart by the families the binders
+  name, and looks each contract up in `IoHost` or `OpHost`. The proof is
+  one term. Where an open theorem gives no closed one, it says why.
+
+**Do the contracts hold together?** `StreamEquiv/WorldHolds.lean` proves in
+Lean that they do: `all_contracts` gives all of `OpHost`, and `IoHost` in
+it, in one world, with one naming, one memory and one state. So no two of
+them contradict one another. A contract also holds of a call that is
+undefined, so a world could be a trick. `StreamEquiv/WorldRun.lean` therefore runs
+mpv's C in that world, and `#guard_msgs` checks what comes out. A run counts
+only if this one world gives all of it:
+
+| URL | What the C does there | Counted |
+| --- | --- | --- |
+| `http://example.invalid/a` | opens through `stream_lavf.c`, reads, closes. No allocation of its own and no context is left | yes |
+| `memory://hello`, `hex://68656c6c6f` | open, read, close | yes |
+| `nothing://a`, `/a/file`, `env://HOME` | do not open, and leave nothing | yes, as failures |
+| `slice://2-6@http://example.invalid/a` | stops at a call the world leaves undefined | no |
+
+The first run is what the round was asked for. This world does not cover:
+a file that opens (each call of the system fails in it), a client's
+protocol, a variable of the environment that is set, cookies, and what
+needs `m_option_parse`, `strtol`, `snprintf` or the cipher (`slice://`,
+`aes-ctr://`), which it leaves undefined. Its network gives the byte `x` for
+ever, so it has nothing of point 2. The runs are runs, not proofs. The
+contracts' part is a proof.
+
+Two pairs were found false together, or alone, on the way:
+
+* `Host.avioClose` with `Host.avioOpen2` (the opens round found it): the
+  contract now says that `avio_close` frees the context's block, and writes no
+  other. `free_stream` has the context as one more root that it frees.
+* `AllOpen` is false of mpv for the setting of point 3, so the 14 open
+  theorems had a hypothesis that was not true of mpv. The closed ones do not
+  take it.
+
+**Facts about mpv that the work showed.**
+
+* **An endless recursion.** With cookies on (`--cookies`) and
+  `--cookies-file` a URL that goes to `stream_lavf.c`, opening any such stream
+  reads the file of cookies, which opens a stream of `stream_lavf.c`, which
+  reads the file of cookies. mpv's compiled code goes 9,800 calls deep and
+  crashes with a stack overflow. `slice://` and `aes-ctr://` around such a URL do
+  the same. A local file, or cookies off, ends.
+  `contract-check/cookies_loop_check.c` shows all five, with a cap on the
+  depth. By its form, `RunEnds` leaves out the runs that never end and
+  nothing else. This setting is the only one found, by reading every caller
+  of `stream_create*` and `stream_read_file*`; that there is no other is not
+  proved. The port recurses in the same way, and so overflows its stack too.
+  That is read from its text; the theorem says nothing of the run.
+  `stream_curl.c` has the same cycle, and the port does not have that
+  backend.
+
+**The closed theorems.** Each is `Equiv.StreamGen.<name>_closed`, in
+`StreamEquiv/Proved/<name>_closed.lean`. The heartbeats are those of its own
+proof, which stands on the open theorem and the induction:
+
+| Function | Contracts | Takes that the C run ends | Heartbeats | Seconds |
+| --- | --- | --- | ---: | ---: |
+| `load_cookies_from` (`cookies.c`) | `OpHost` | yes | 54,264 | 9.9 |
+| `cookies_lavf` (`cookies.c`) | `OpHost` | yes | 54,634 | 9.3 |
+| `stream_create_instance` (`stream.c`) | `OpHost` | yes | 20,517 | 6.8 |
+| `stream_create_with_args` (`stream.c`) | `OpHost` | yes | 40,030 | 7.5 |
+| `stream_create` (`stream.c`) | `OpHost` | yes | 40,325 | 8.3 |
+| `open_output_stream` (`stream.c`) | `OpHost` | yes | 41,704 | 7.5 |
+| `stream_read_unbuffered` (`stream.c`) | `IoHost` | no | 200 | 3.3 |
+| `stream_read_more` (`stream.c`) | `IoHost` | no | 229 | 2.6 |
+| `stream_read_partial` (`stream.c`) | `IoHost` | no | 209 | 23.5 |
+| `stream_read_char_fallback` (`stream.c`) | `IoHost` | no | 176 | 2.6 |
+| `stream_read` (`stream.c`) | `IoHost` | no | 213 | 2.6 |
+| `stream_peek` (`stream.c`) | `IoHost` | no | 216 | 2.7 |
+| `stream_read_peek` (`stream.c`) | `IoHost` | no | 248 | 3.0 |
+| `stream_write_buffer` (`stream.c`) | `IoHost` | no | 219 | 3.3 |
+| `stream_skip_read` (`stream.c`) | `IoHost` | no | 178 | 2.5 |
+| `stream_seek_unbuffered` (`stream.c`) | `IoHost` | no | 257 | 2.9 |
+| `stream_seek` (`stream.c`) | `IoHost` | no | 345 | 2.5 |
+| `stream_seek_skip` (`stream.c`) | `IoHost` | no | 345 | 2.8 |
+| `stream_skip_bom` (`stream.c`) | `IoHost` | no | 343 | 3.3 |
+| `stream_read_complete` (`stream.c`) | `IoHost` | no | 477 | 2.6 |
+| `stream_read_file` (`stream.c`) | `OpHost` | yes | 53,632 | 9.2 |
+| `stream_read_file2` (`stream.c`) | `OpHost` | yes | 53,738 | 8.8 |
+| `fill_buffer` (`stream_aes_ctr.c`) | `IoHost` | no | 270 | 2.6 |
+| `seek` (`stream_aes_ctr.c`) | `IoHost` | no | 373 | 2.4 |
+| `open2` (`stream_aes_ctr.c`) | `OpHost` | yes | 46,449 | 8.3 |
+| `fill_buffer` (`stream_concat.c`) | `IoHost` | no | 421 | 2.5 |
+| `seek` (`stream_concat.c`) | `IoHost` | no | 373 | 3.1 |
+| `open2` (`stream_concat.c`) | `IoHost` | no | 209 | 2.9 |
+| `stream_concat_open` (`stream_concat.c`) | `OpHost` | yes | 40,624 | 7.6 |
+| `mp_setup_av_network_options` (`stream_lavf.c`) | `OpHost` | yes | 57,171 | 10.8 |
+| `open_f` (`stream_lavf.c`) | `OpHost` | yes | 65,944 | 12.4 |
+| `stream_memory_open` (`stream_memory.c`) | `OpHost` | yes | 40,607 | 7.1 |
+| `fill_buffer` (`stream_slice.c`) | `IoHost` | no | 253 | 3.2 |
+| `seek` (`stream_slice.c`) | `IoHost` | no | 373 | 2.5 |
+| `open2` (`stream_slice.c`) | `OpHost` | yes | 61,539 | 10.4 |
+
+**Theorems whose statement changed.** An open theorem and its closed one
+say the same of the result.
+
+| Theorem | Assumes now | Says now |
+| --- | --- | --- |
+| the 35 closed ones, against the open ones | none of `AllOpen`, `AllFill`, `AllSeek`, `AllSize`, `AllStill`, `AllWrite`, `h_close`. In their place `h_host`, which has a few contracts the function does not need, and for the 14 that open a stream that the C run ends | the same, of mpv's own functions |
+| `close_f` of `stream_lavf.c`, `free_stream`, the `s_close` of slice, AES and concatenation | the new `avioClose`. A stream without a `close` has no context (`CloseFits`) | more: the context's block is freed |
+| `open_s`, `open_mpv`, `s_open`, `mf_stream_open`, `open_f` of `stream_avdevice.c` | more: the stream is one just made (`Newborn`), not any stream | more: the whole of `OpenLeft`, so each block that was there is as it was |
+| the other opens over `Newborn` | more: the stream's `info` pointer, that the URL has no NUL, and 8 bytes more room for the URL | the same |
+| `stream_create`, `stream_create_instance`, `stream_create_with_args`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `load_cookies_from`, `cookies_lavf`, `mp_setup_av_network_options` | more: the URL or name is shorter than 1 MiB less 8 bytes | the same |
+| `open_f` of `stream_lavf.c` | three of its hypotheses are in `Newborn` now. `h_path` is 8 bytes tighter | the same |
+| `get_size` of `stream_lavf.c` | the new `avioSize` | more: nothing of the stream changes, its context too (`Stays`) |
+| `parse_url` | the same | more: the new path is no longer than the old one |
+| `write_buffer` of `stream_file.c`, and all that take `write` | the new contract, which asks more of the callee's result and less of the buffer (below) | the same |
+
+`avio_size` was found to change no byte of the context in the opens round,
+which did not take it into the contract. Without it `AllStill` does not
+follow, so the contract says it now. `avio_context_check.c` checks it
+at 249 calls. libavformat's interface does not promise it.
+
+**The new and changed contracts, and their checkers.** All ran on the real
+code again at the end:
+
+| Contract or hypothesis | In plain words | Checker |
+| --- | --- | --- |
+| `Host.avioClose` | returns what the world says, frees the context's block, writes no other byte | `contract-check/avio_context_check.c`: 249 calls, 0 against. Planted: the old claim, 10 against (`PLANT_CLOSE`) |
+| `Host.avioSize` | changes no byte of the context | the same. Planted: a seek in its place, 104 of 258 against (`PLANT_SIZE`) |
+| `Host.write` | returns -1 to `len`, reads the first `len` bytes alone, writes none | `contract-check/write_check.c`: 14 calls, 0 against. Planted: 2 |
+| `HeldBy`, `Clan` | a stream's texts, log and options hang under the stream | `struct-check/close_tree_check.c`: 9 streams and the 11 they keep, 0 claims fail. Five planted bugs: 161, 12, 10, 9 and 2 fail |
+| `EnvFits` | a variable of the environment is shorter than 1 MiB | `contract-check/env_fits_check.c`: Linux refuses a string of 128 KiB or more to a new program, 14 runs, 0 differ. Planted: 6. Not covered: a program that embeds libmpv and calls `setenv` |
+| `RunEnds` | the C run ends | `contract-check/cookies_loop_check.c`: the setting where it does not, 5 settings, 0 differ. Planted: 3 |
+| point 2 | who is touched | `contract-check/repeat_calls.py`: reads the emitted C, an upper bound |
+
+**No run can check these:**
+
+* `h_names_kept`, `h_null`, `h_keyed`, `h_ciphers` (fields `names_kept`,
+  `null`, `keyed`, `ciphers_kept`): they say how the statement names the
+  world's objects, and are a free choice of whoever uses the theorem. There
+  is no code behind them. `all_contracts` shows that one choice meets them all.
+* `h_path` (`path`), `lines`, `texts`, `h_alloc` (`AsksRoom`), `ring`: limits on
+  an option, on a server's answer, or on the size of a file. mpv does not
+  keep them; the model needs them.
+
+**`NULL + 0`, tried and dropped.** With `Ptr.add` giving NULL for `NULL + 0`,
+as C2y has it, a defined `p + i` no longer means that `p` points to an
+object. The library's lemma for that (`run_add_ok_obj`) becomes false, and
+36 files use it, more than 50 times. That is a round of its own, so the
+runtime is as it was and `mp_parse_content_disposition` still says
+nothing of an ordinary header.
+
+**The library.**
+
+| Module | Content |
+| --- | --- |
+| `Equiv/AvioClose.lean`, `HostWrite.lean` | the end of a context; a `write` of a whole buffer |
+| `StreamEquiv/PlainOpen.lean` | the opens that set no backend |
+| `StreamEquiv/TreeStill.lean`, `BstrFill.lean`, `TreeWrite.lean` | each backend's `get_size`, `seek`, `fill_buffer` and `write_buffer` in the form the `All` families ask for |
+| `StreamEquiv/Io.lean`, `IoAll.lean` | mpv's own reads, seeks, sizes and writes, and the induction over the depth |
+| `StreamEquiv/Op.lean`, `OpAll.lean` | mpv's own opens, and the induction over the fuel |
+| `StreamEquiv/World.lean`, `WorldHolds.lean`, `WorldRun.lean` | the one world |
+
+## Status after the second opens round: 127 of 127 proved in `misc/`, 151 of 151 in `stream/`
+
+The close round ("Status now") closed what this section leaves open about
+`AllOpen`, `AllFill`, `AllSeek`, `AllSize`, `AllStill`, `AllWrite` and `h_close`,
+and changed the contracts `avioClose`, `avioSize` and `write`. The table of
+left-out calls stands.
 
 This round, opens (`equiv-opens`; an earlier round had the same name,
 "Status after the opens round"; from main at the fourth ring round,
@@ -341,7 +587,7 @@ uses them for NULL.
 ## Status after the net round: 127 of 127 proved in `misc/`, 133 of 137 in `stream/`
 
 Three things that this section leaves open are closed by the opens round
-("Status now"): the hypothesis `h_read`, why `write_buffer` does not give
+("Status after the second opens round"): the hypothesis `h_read`, why `write_buffer` does not give
 `AllWrite`, and the two older contracts that do not fit the new ones.
 
 This round, net (`equiv-net`, from c816b37, merged with main at the
@@ -2026,7 +2272,7 @@ call frees a tree of streams, and the four functions call each other.
   (`Equiv.wraps_agree`), at a fuel above the number of streams.
 
 **A finding in the port, not changed in this round** (the opens round
-changed it, "Status now"). rmpv's `s_close` of
+changed it, "Status after the second opens round"). rmpv's `s_close` of
 `stream_slice.rs`, `stream_aes_ctr.rs` and `stream_concat.rs` closes
 each wrapped stream and drops it (`p.inner = None`, `p.streams =
 Vec::new()`), so the world's `talloc_free` never sees it. What the
@@ -11112,7 +11358,7 @@ true. The chain would then close their cycles the same way: `seek`'s
 runs through `stream_seek` and `stream_seek_unbuffered`, `fill_buffer`'s
 through `stream_read_partial` and `stream_read_unbuffered`.
 
-*(Since the net round, "Status now": `mp_tags_set_bstr` is emitted and
+*(Since the net round, "Status after the net round": `mp_tags_set_bstr` is emitted and
 proved, FFmpeg's AES, options, dictionary and `avio_flush` have contracts,
 as have `ta_talloc_asprintf_append_buffer` and `vsnprintf` for a port that
 does not model it, and the functions that stopped at these are proved. The
@@ -11296,7 +11542,7 @@ has no contract, so it gets no theorem (`stream_file.c`'s `open_f`).
 
 The contracts of the calls that change FFmpeg's context, dictionary or
 options are in modules of their own (`Equiv/Avio.lean`, `AvOpt.lean`,
-`AvioSeek.lean`, `AvioOpen.lean`, `NetHost.lean`): "Status now", the table
+`AvioSeek.lean`, `AvioOpen.lean`, `NetHost.lean`): "Status after the net round", the table
 of the net round.
 
 **mpv's options and loggers.** mpv's option system and its loggers are

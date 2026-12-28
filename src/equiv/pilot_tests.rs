@@ -21,7 +21,9 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::tree::CTree;
-use super::{Options, Outcome, Proto, Record, Sides, cache, search, write_outputs};
+use super::{
+    Closer, Options, Outcome, Proto, Record, Sides, add_closed, cache, search, write_outputs,
+};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -194,6 +196,13 @@ fn check(pilot: &Pilot) {
     let lib = sides.project.proved_lib();
     let proved = Path::new(&lib).join("Proved");
     copy_dir(&kept.join(&proved), &out.join(&proved));
+    // What the closed theorems are read from.
+    for module in ["IoAll.lean", "OpAll.lean"] {
+        let from = kept.join(&lib).join(module);
+        if from.is_file() {
+            std::fs::copy(from, out.join(&lib).join(module)).unwrap();
+        }
+    }
     sides.write_structs().unwrap();
     sides.write_trees().unwrap();
     sides.write_closings().unwrap();
@@ -206,6 +215,11 @@ fn check(pilot: &Pilot) {
     }
     sides.state_contracts(&mut goals);
     sides.write_stated().unwrap();
+    if let Some(closer) = Closer::load(&sides.project).unwrap() {
+        let closed = closer.close(&goals);
+        add_closed(&mut rows, &closed);
+        goals.extend(closed.into_iter().filter_map(|c| c.goal.ok()));
+    }
     let cached = cache::load(&out.join("tiers.json"));
     let outcomes: Vec<Outcome> = goals
         .iter()
