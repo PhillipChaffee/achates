@@ -190,6 +190,46 @@ the world holds for every world, and assumes a contract for each of the
 world's methods its Rust side reaches ("The outside world" there). Branch
 `phillip/happy-ptolemy-n7uzzt`.
 
+## The close round, in progress (state at each commit)
+
+Goal: the theorems of `stream/` that assume that mpv's own paired functions do what the port does (`AllFill`, `AllSeek`, `AllSize`,
+`AllWrite`, `AllStill`, `AllOpen`) get closed forms without those assumptions.
+
+State:
+
+- Item 1, proved: `avio_close` frees the context (`Equiv/AvioClose.lean`). `close_f`, `free_stream`, `stream_slice_s_close`,
+  `stream_aes_ctr_s_close`, `stream_concat_s_close` are proved again. Still to do: the other theorems that take the contract
+  `avioClose` (they are stale in `Proved/` until the generator proves them again); `src/equiv/closing_tests.rs`, `whole_tests.rs`;
+  the chain hypothesis in `docs/research/struct-check/close_tree_check.c`.
+- Item 2, proved: `open_s`, `open_mpv`, `stream_avdevice_open_f`, `mf_stream_open`, `s_open` in the form `Newborn` / `OpenLeft`
+  (`StreamEquiv/PlainOpen.lean`, `src/equiv/sides/whole/open.rs`).
+- Item 3: the library theorems are proved (`StreamEquiv/TreeStill.lean`, `BstrFill.lean`, `TreeWrite.lean`). Still to do: the
+  generator's statements of them (entries of `Whole`, as `avio::SEEK`).
+- Items 4 and 5 for reads, seeks, sizes and writes, proved: `StreamEquiv/Io.lean` (`io n` is mpv's functions with fuel for `n` calls
+  inside one another; `io_le`: more fuel changes no run) and `StreamEquiv/IoAll.lean` (`io_all`: `AllFill`, `AllSeek`, `AllStays`
+  (which gives `AllSize` and `AllStill`) and `AllWrite` of them, for streams of every depth, from the contracts in `IoHost`).
+- Contracts changed: `Host.write` (result from -1 to `len`; asks for the first `len` bytes alone; `write_check.c`), `Host.avioSize`
+  (no byte of the context changes; `avio_context_check.c`, `-DPLANT_SIZE`), `Host.avioClose`.
+
+Next, the opens (`AllOpen`), by fuel and not by depth, because one setting of mpv's opens a stream without end:
+
+- `op 0` is out of fuel; `op (n + 1)` is the emitted opens at fuel `n` whose pointers lead to `op n` (opens), `io n` and
+  `closeFns free_stream.cyc` (closes). `op_le` as `io_le`.
+- `ending x` runs as `x`, with undefined behaviour in the place of running out of fuel. `Equal` holds of undefined behaviour, so
+  what `op n` does where it ends is all that `AllOpen` of `ending (op n)` says.
+- Claim at `n`: a run of `op n` that does not run out of fuel agrees with the port. Then `ending (op n)`, a constant in the fuel,
+  satisfies `AllOpen` as it stands. The proved open theorem over it gives agreement at large fuel, and `op (n + 1)` runs as that run
+  or out of fuel. So the claim holds at `n + 1`.
+- The closed theorems of functions that open streams then take "the C run ends": some fuel at which it is not `outOfFuel`.
+  What that leaves out: cookies on and a cookies file whose URL leads to `stream_lavf.c`, wrapped (`slice://`, `aes-ctr://`) or not.
+  mpv's `open_f` then reads the cookies file by `open_f`, without end (9,800 nested calls, then a stack overflow).
+  To do: a checker for it under `docs/research`, from the coordinator's test, with a cap on the depth.
+- `stream_lavf_open_f` asks more than `Newborn` says: the static `stream_info` of the stream, a URL without NUL, and 8 bytes of
+  room after the URL. `Newborn` has to say it, and `NewSt.newborn` (`CreateTail.lean`) to give it.
+
+Then: the generator writes the closed theorems (`Closed/`), each from its open one, `io_all` and the opens; one world in which all
+hypotheses hold; checkers for the hypotheses without one; the final searches, report and gates.
+
 ## Run it
 
 - `export PATH=$PATH:$HOME/.local/lean/bin` with Lean LAST. Its bundled
