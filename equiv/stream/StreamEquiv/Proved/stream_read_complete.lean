@@ -30,8 +30,8 @@ namespace Equiv.StreamGen
 open Achates Equiv Equiv.TreeTactic Equiv.SimTactic
 
 set_option maxHeartbeats 8000000 in
-theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (talloc_ctx : Achates.Ptr) (max_size : Achates.I32) (h_parents : ParentsIn m) (h_ctx : TallocParent m talloc_ctx) (h_ctx_off : Outside K N talloc_ctx) (h_left : LeftOver inst h v_s) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.«long(*)(struct_stream*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) (c_get_size : SizeFns) (h_size : AllSize Stream.Statics.init wd K d inst c_get_size) (h_alloc : AsksRoom (fun fuel => @Stream.Stream.Stream_c.stream_read_complete ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s talloc_ctx max_size) m) :
-    Equiv.Equal (fun r m' y => Handed wd K d m s N Nowhere talloc_ctx r y.1 m' y.2.2)
+theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) (h_statics : KeptIn Stream.Statics.init K m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (N : List Nat) (h_s : Tree wd K d m s v_s N) (talloc_ctx : Achates.Ptr) (max_size : Achates.I32) (h_parents : ParentsIn m) (h_ctx : TallocParent m talloc_ctx) (h_ctx_off : Outside K N talloc_ctx) (h_left : LeftOver inst h v_s) [Stream.Ext.Stream_Stream_file_c_write_buffer] [Stream.Ext.Stream_Stream_lavf_c_write_buffer] [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.«long(*)(struct_stream*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest wd.names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) (c_fill_buffer : FillFns) (h_fill : AllFill Stream.Statics.init wd K d inst c_fill_buffer) (c_get_size : SizeFns) (h_size : AllSize Stream.Statics.init wd K d inst c_get_size) (h_alloc : v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt max_size + 2 → AsksRoom (fun fuel => @Stream.Stream.Stream_c.stream_read_complete ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s talloc_ctx max_size) m) :
+    Equiv.Equal (fun r m' y => Handed wd K d m s N Nowhere talloc_ctx r y.1 m' y.2.2 ∧ ShortOf (Equiv.i32 max_size) y.1)
       (fun fuel => @Stream.Stream.Stream_c.stream_read_complete ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s talloc_ctx max_size) m
       (rmpv_stream.stream.stream_read_complete inst h v_s (Equiv.i32 max_size)) := by
   obtain ⟨max_size, rfl⟩ := ex_i32 max_size
@@ -41,6 +41,10 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   unfold rmpv_stream.stream.stream_read_complete
   rw [i32_imI32]
   alloc_room h_alloc
+  have hBig : ¬ (v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt (imI32 max_size) + 2) →
+      v_s.allow_partial_read = false ∧ max_size.val + 2 < 2 ^ 26 := fun h =>
+    ⟨by simpa using fun h1 => h (.inl h1), Int.not_le.mp fun h1 => h (.inr h1)⟩
+  generalize (v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt (imI32 max_size) + 2) = Big at hBig ⊢
   obtain ⟨M1, nl, e1, hO⟩ := Owns.first h_s h_statics h_parents h_ctx
   refine Sim.step e1 ?_
   obtain ⟨M2, c1, e1, hO⟩ := hO.more
@@ -91,7 +95,7 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   · obtain ⟨m1, m2, m3, a, e1, e2, e3, e4, e5, hH⟩ := hG.none (c := c1) (by simp)
     refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
     subst hP
-    exact Sim.leaf ⟨_, rfl, hH⟩
+    exact Sim.leaf ⟨_, rfl, hH, nofun⟩
   clear hS
   obtain ⟨M6, e1, hG⟩ := hG.undefine
   refine Sim.step e1 ?_
@@ -101,6 +105,7 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   refine Sim.call (stream_get_size_owned H inst h _ wd K d hG.read.kept _ v_s _ hG.read.tree c_get_size h_size) (by tree_mono) ?_
   rintro t9 M7 ⟨y9, h2, s1⟩ hy9 ⟨⟨h9, h_priv, -⟩, hA⟩
   dsimp only at h9 h_priv hA
+  have h_np : ¬ Big → s1.allow_partial_read = false := fun hb => h_priv.partial_.trans (hBig hb).1
   refine Sim.port (show _ = _ from rfl) ?_
   obtain ⟨N1, hG⟩ := hG.after hA
   refine Sim.call (hG.read.tree.tell hG.read.kept) (by tree_mono) ?_
@@ -150,7 +155,7 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     obtain ⟨m1, m2, m3, a, e1, e2, e3, e4, e5, hH⟩ := hG.none (c := c2) (by simp)
     refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
     subst hP
-    exact Sim.leaf ⟨_, rfl, hH⟩
+    exact Sim.leaf ⟨_, rfl, hH, nofun⟩
   unfold wholeRest rmpv_stream.stream.read_complete_bufsize
   tree_port
   tree_norm
@@ -178,7 +183,7 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   tree_norm
   obtain ⟨e1, e2⟩ := hG.asks
   refine Sim.step e1 (Sim.step e2 ?_)
-  tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 ∧ max_size.val = 0) ∨ b.val < 0 →
+  tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 ∧ max_size.val = 0) ∨ b.val < 0 → ((¬ Big → 0 ≤ b.val) ∧ (b.val ≤ max_size.val + 1 ∨ b.val ≤ 1000)) →
     Gather Stream.Statics.init wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) talloc_ctx .null 0 [] s1 N1 (some (imI32 b)) M' →
     Sim P0 (fun f => J f ()) M' (Aeneas.Std.bind (rl h2 s1 b 0#i32 (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) 0#i32) (wholeEnd max_size)))
   · have h2' : (max_size.val + 1) % 2 ^ 32 = max_size.val + 1 := by omega
@@ -206,26 +211,27 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
         obtain ⟨M9, e3, hG⟩ := hG.set (imI32 w2)
         refine Sim.step e3 ?_
         tree_port
-        exact hJ _ _ (by omega) hG
+        exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG
       · replace hq : ¬ w2.val < w.val := hq
         refine Sim.step (hG.val _ rfl) ?_
         tree_norm
         obtain ⟨M9, e3, hG⟩ := hG.set (imI32 w)
         refine Sim.step e3 ?_
         tree_port
-        exact hJ _ _ (by omega) hG
+        exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG
     · tree_no (by simp [h_part])
       port_no h_part
       tree_port
-      refine hJ _ _ ?_ hG
-      rcases hw with hw | ⟨hw, hw'⟩
-      · omega
-      · rcases hsz with hsz | hsz
-        · rw [Int.bmod_def] at hw'
-          split at hw' <;> omega
-        · exact absurd hsz h_part
+      refine hJ _ _ ?_ ⟨fun _ => ?_, ?_⟩ hG
+      all_goals
+        rcases hw with hw | ⟨hw, hw'⟩
+        · omega
+        · rcases hsz with hsz | hsz
+          · rw [Int.bmod_def] at hw'
+            split at hw' <;> omega
+          · exact absurd hsz h_part
   clear hG hw h_over
-  intro b M9 hb hG
+  intro b M9 hb hcap hG
   refine Sim.loop_both
     (rf := fun s : H × rmpv_stream.stream_h.Stream × Aeneas.Std.I32 × Aeneas.Std.I32 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32 =>
       rl s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2)
@@ -233,20 +239,21 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     (fun x M s => ∃ q sz N', x = (none, imI32 s.2.2.2.1, q) ∧ s.2.2.2.2.2 = 0#i32 ∧
       (0 ≤ s.2.2.2.1.val ∧ s.2.2.2.1.val ≤ s.2.2.2.2.1.val.length ∧ (s.2.2.2.1.val ≤ s.2.2.1.val ∨ s.2.2.2.1.val = 0)) ∧
       (2 ≤ s.2.2.1.val ∨ (s.2.2.1.val = 1 ∧ max_size.val = 0) ∨ s.2.2.1.val < 0) ∧
+        ((¬ Big → 0 ≤ s.2.2.1.val) ∧ (s.2.2.1.val ≤ max_size.val + 1 ∨ s.2.2.1.val ≤ 1000)) ∧
       Gather Stream.Statics.init wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) talloc_ctx q sz
         (s.2.2.2.2.1.val.take s.2.2.2.1.val.toNat) s.2.1 N' (some (imI32 s.2.2.1)) M)
     (fun s => (max_size.val + 1 - s.2.2.1.val).toNat)
     (fun x M y => (y.2.2.2.2 = 3#i32 ∧ ∃ a, x.1 = some a ∧
         Handed wd K d M5 (Ptr.obj b0 0) N (InBlocks [nl, c1, c2, c3, c4]) talloc_ctx a none M y.2.1) ∨
       (y.2.2.2.2 ≠ 3#i32 ∧ ∃ nb sz N' T, x = (none, imI32 T, Ptr.obj nb 0) ∧
-        T = (if y.2.2.2.2 = 1#i32 then max_size else y.2.2.1) ∧ 0 ≤ T.val ∧ T.val ≤ y.2.2.2.1.val.length ∧
+        T = (if y.2.2.2.2 = 1#i32 then max_size else y.2.2.1) ∧ 0 ≤ T.val ∧ T.val ≤ y.2.2.2.1.val.length ∧ (T.val ≤ max_size.val ∨ T.val ≤ 999) ∧
         ∃ z, Gather Stream.Statics.init wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) talloc_ctx (Ptr.obj nb 0) sz
           (y.2.2.2.1.val.take T.val.toNat) y.2.1 N' z M))
-    ⟨.null, 0, N1, rfl, rfl, ⟨Int.le_refl _, Int.le_refl _, .inr rfl⟩, hb, hG⟩ ?_ ?_
-  · clear hG hb
-    rintro _ M ⟨h3, s2, bs, tot, v, st⟩ ⟨q, sz, N', hx, rfl, hT, hb, hG⟩
+    ⟨.null, 0, N1, rfl, rfl, ⟨Int.le_refl _, Int.le_refl _, .inr rfl⟩, hb, hcap, hG⟩ ?_ ?_
+  · clear hG hb hcap
+    rintro _ M ⟨h3, s2, bs, tot, v, st⟩ ⟨q, sz, N', hx, rfl, hT, hb, hcap, hG⟩
     generalize hR : Round _ _ _ _ _ = P1
-    dsimp only at hx hT hb hG
+    dsimp only at hx hT hb hcap hG
     subst hx
     refine Sim.port (show _ = rl h3 s2 bs tot v 0#i32 from rfl) ?_
     rw [hrl]
@@ -256,6 +263,8 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     refine Sim.step (hG.val _ rfl) ?_
     refine Sim.xrealloc fun h_size' => ?_
     have h_len : (v.val.take tot.val.toNat).length = tot.val.toNat := by rw [List.length_take]; omega
+    replace h_size' := (Classical.em Big).elim h_size' fun hB =>
+      room_small (hcap.1 hB) (by have := hcap.2; have := (hBig hB).2; omega)
     obtain ⟨hb1, hb2, M', nb, e1, hG⟩ := hG.grow (by omega) h_size' (by
       rcases hT.2.2 with h | h
       · left; omega
@@ -328,7 +337,7 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
       replace hG := hG.cut max_size.val.toNat
       rw [List.take_take, Nat.min_eq_left (by omega)] at hG
       subst hR
-      refine Sim.leaf ⟨_, rfl, .inr ⟨show (1#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, max_size, rfl, rfl, h0, ?_, _, hG⟩⟩
+      refine Sim.leaf ⟨_, rfl, .inr ⟨show (1#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, max_size, rfl, rfl, h0, ?_, Or.inl (Int.le_refl _), _, hG⟩⟩
       change max_size.val ≤ (back sl).val.length; omega
     tree_norm
     refine Sim.step (hG.val _ rfl) ?_
@@ -338,7 +347,7 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
       port_no (by decide)
       refine Sim.port (wholeRound_end hrl (by decide) _ _ _ _ _) ?_
       subst hR
-      refine Sim.leaf ⟨_, rfl, .inr ⟨show (2#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, tot', rfl, rfl, by omega, ?_, _, hG⟩⟩
+      refine Sim.leaf ⟨_, rfl, .inr ⟨show (2#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, tot', rfl, rfl, by omega, ?_, by have := hcap.2; omega, _, hG⟩⟩
       change tot'.val ≤ (back sl).val.length; omega
     tree_no hlt
     refine Sim.step (hG.val _ rfl) ?_
@@ -378,11 +387,12 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
       refine Sim.step e1 ?_
       tree_port
       subst hR
-      refine Sim.leaf ⟨(h4, s4, w2, tot', back sl, 0#i32), rfl, ⟨_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, hG⟩, ?_⟩
+      refine Sim.leaf ⟨(h4, s4, w2, tot', back sl, 0#i32), rfl, ⟨_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, ?_, hG⟩, ?_⟩
       · change 0 ≤ tot'.val; omega
       · change tot'.val ≤ (back sl).val.length; omega
       · change tot'.val ≤ w2.val ∨ _; omega
       · change 2 ≤ w2.val ∨ _; omega
+      · change (¬ Big → 0 ≤ w2.val) ∧ (w2.val ≤ max_size.val + 1 ∨ w2.val ≤ 1000); exact ⟨fun _ => by omega, by omega⟩
       · change (max_size.val + 1 - w2.val).toNat < (max_size.val + 1 - bs.val).toNat; omega
     · replace hq : ¬ w2.val < w1.val := hq
       refine Sim.step (hG.val _ rfl) (Sim.step (hG.val _ rfl) (Sim.lift_ok h_half' ?_))
@@ -392,21 +402,22 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
       refine Sim.step e1 ?_
       tree_port
       subst hR
-      refine Sim.leaf ⟨(h4, s4, w1, tot', back sl, 0#i32), rfl, ⟨_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, hG⟩, ?_⟩
+      refine Sim.leaf ⟨(h4, s4, w1, tot', back sl, 0#i32), rfl, ⟨_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, ?_, hG⟩, ?_⟩
       · change 0 ≤ tot'.val; omega
       · change tot'.val ≤ (back sl).val.length; omega
       · change tot'.val ≤ w1.val ∨ _; omega
       · change 2 ≤ w1.val ∨ _; omega
+      · change (¬ Big → 0 ≤ w1.val) ∧ (w1.val ≤ max_size.val + 1 ∨ w1.val ≤ 1000); exact ⟨fun _ => by omega, by omega⟩
       · change (max_size.val + 1 - w1.val).toNat < (max_size.val + 1 - bs.val).toNat; omega
-  · clear hG hb
-    rintro x M ⟨h3, s2, tot, v, st⟩ - (⟨hst, a, hx, hH⟩ | ⟨hst, nb, sz, N', T, hx, hT, hT0, hT1, z, hG⟩)
+  · clear hG hb hcap
+    rintro x M ⟨h3, s2, tot, v, st⟩ - (⟨hst, a, hx, hH⟩ | ⟨hst, nb, sz, N', T, hx, hT, hT0, hT1, h_most, z, hG⟩)
     · dsimp only at hst hx hH
       subst hst
       obtain ⟨x, t, q⟩ := x
       replace hx : x = some a := hx
       subst hx hP
-      exact Sim.leaf ⟨_, rfl, hH⟩
-    dsimp only at hst hT hT1 hG
+      exact Sim.leaf ⟨_, rfl, hH, nofun⟩
+    dsimp only at hst hT hT1 h_most hG
     subst hx
     unfold wholeEnd
     refine Sim.port (if_neg hst) ?_
@@ -419,6 +430,8 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
     change T1.val = T.val + 1 at hTv
     refine Sim.xrealloc fun h_size' => ?_
     have h_len : (v.val.take T.val.toNat).length = T.val.toNat := by rw [List.length_take]; omega
+    replace h_size' := (Classical.em Big).elim h_size' fun hB =>
+      room_small (y := T1) (by omega) (by have := (hBig hB).2; omega)
     obtain ⟨-, hT2, M1, nb', e1, hG⟩ := hG.grow (by omega) h_size' (by left; omega)
     refine Sim.step e1 (Sim.step (hG.loc _) ?_)
     tree_norm
@@ -439,7 +452,11 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
         change (Aeneas.Std.IScalar.hcast .U64 T : Aeneas.Std.U64).val = _; img_omega)
     refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
     subst hP
-    exact Sim.leaf ⟨_, rfl, hH⟩
+    refine Sim.leaf ⟨_, rfl, hH, fun t ht h9 => ?_⟩
+    cases ht
+    have := h_most
+    rw [h_v, h_len]
+    omega
 
 /-- info: 'Equiv.StreamGen.stream_read_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
