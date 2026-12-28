@@ -266,6 +266,15 @@ impl<'a> Closer<'a> {
         let mut args = Vec::new();
         for b in &st.binders {
             let (Some(name), Some(t)) = (bound(b), ty(b)) else {
+                if b.starts_with('[') {
+                    // A class: `classes` takes what is needed of them.
+                    continue;
+                }
+                // Several names of one type.
+                binders.push(b.clone());
+                if let Some((names, _)) = b.strip_prefix('(').and_then(|b| b.split_once(" : ")) {
+                    args.push(names.to_owned());
+                }
                 continue;
             };
             let arg = if let Some((_, f)) = families.iter().find(|(n, _)| *n == name) {
@@ -467,7 +476,9 @@ fn with_own(text: &str, families: &[(&str, Family)]) -> String {
             out = out.replace(&format!("⟨{name}{sep}"), &format!("⟨{}{sep}", f.own()));
         }
     }
-    out.replace("⟨closeFns free_stream.cyc .", "⟨mpvCloses .")
+    // The closes with the cycle through `free_stream` made, which is mpv's.
+    out.replace("Equiv.StreamGen.closeFns Equiv.StreamGen.free_stream.cyc .", "mpvCloses .")
+        .replace("closeFns free_stream.cyc .", "mpvCloses .")
 }
 
 /// The run `run` (by its fuel) with the functions behind its pointers taken
@@ -517,8 +528,10 @@ struct Statement<'g> {
 impl<'g> Statement<'g> {
     fn read(goal: &'g Goal) -> Option<Self> {
         let head = format!("theorem {} ", goal.name);
-        let (st, _) = goal.text.trim_start().split_once(" := by\n")?;
-        let (binders, claim) = st.strip_prefix(head.as_str())?.split_once(" :\n")?;
+        // What stands before it (`open .. in`) is no part of it.
+        let (_, st) = goal.text.split_once(head.as_str())?;
+        let (st, _) = st.split_once(" := by\n")?;
+        let (binders, claim) = st.split_once(" :\n")?;
         let claim = claim.trim();
         let args = claim.strip_prefix("Equiv.Equal ")?;
         let (_, after) = group(args)?;
