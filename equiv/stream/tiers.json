@@ -500,14 +500,14 @@
       "axioms": "'Equiv.StreamGen.control' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "cookies_lavf": {
-      "key": "2c7781ff5dbe9923b4fdd8dba62ba22a1f78022ef3fc4bbc43ee31a94161dea4",
+      "key": "523c1abf17b1ae6f9f7fd3f931cc139e85961f8a0cd369c03b65b1ec111623c4",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 74259,
-          "seconds": 12.6,
+          "heartbeats": 74261,
+          "seconds": 11.9,
           "result": "proved"
         }
       ],
@@ -612,14 +612,14 @@
       "axioms": "'Equiv.StreamGen.interrupt_cb' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "load_cookies_from": {
-      "key": "93af74281c1a1b32486ca59a5bb7b7379ec6dc36804f901dd9948a2e73aacf31",
+      "key": "0b8ee9589c7e44efce77a7d60e831f9462452efe5b06f4f146d6059515dbcb79",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 156563,
-          "seconds": 18.5,
+          "heartbeats": 156628,
+          "seconds": 19.1,
           "result": "proved"
         }
       ],
@@ -968,8 +968,8 @@
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 328738,
-          "seconds": 49.5,
+          "heartbeats": 328716,
+          "seconds": 50.8,
           "result": "proved"
         }
       ],
@@ -1558,8 +1558,8 @@
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 177992,
-          "seconds": 20.0,
+          "heartbeats": 178005,
+          "seconds": 21.3,
           "result": "proved"
         }
       ],

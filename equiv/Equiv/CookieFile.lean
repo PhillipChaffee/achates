@@ -34,7 +34,15 @@ max_size)`, and `g` the port's: for a file name and a `struct mpv_global`
 (whose first member is a pointer, the log) that are not in the block of
 `talloc_ctx`, itself no static object, `f` returns the bytes `g` returns,
 in a new allocation under `talloc_ctx` (`FileRead`), and at most `max_size`
-of them. -/
+of them.
+
+`max_size` is 999 or more. Where the stream's size is not known (a pipe, a
+file in `/proc`), `stream_read_complete` reads into a first buffer of 1000
+bytes whatever `max_size` is, and returns what it read when that does not
+fill the buffer: up to 999 bytes, also for a `max_size` of 0. Every caller
+here passes 1000000. `docs/research/contract-check/read_file_check.rs`
+checks each claim against mpv's compiled function, and that the last one is
+false without this premise. -/
 def Contract.readFile {H : Type} (init : M Unit) (names : Ptr → Aeneas.Std.U64 → Prop)
     (f : Nat → Ptr → Ptr → I32 → Ptr → I32 → M Agg)
     (g : H → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 → rmpv_stream.global.MpvGlobal →
@@ -44,7 +52,7 @@ def Contract.readFile {H : Type} (init : M Unit) (names : Ptr → Aeneas.Std.U64
     StaticsReady init m → ParentsIn m → TallocParent m ctx → NotStatic init ctx →
     (∃ b o, filename = .obj b o ∧ parentOf ctx ≠ some b ∧ IsCStr m filename s) →
     (∃ b lg, global = .obj b 0 ∧ parentOf ctx ≠ some b ∧ FieldIs m global 0 Ptr lg) →
-    names global v.id →
+    names global v.id → 999 ≤ SInt.toInt max →
     Equal (fun r m' y => FileRead m ctx r y.1 m' ∧
         ∀ t, y.1 = some t → ((t.val.length : Nat) : Int) ≤ SInt.toInt max)
       (fun fuel => f fuel filename ctx flags global max) m (g h s (i32 flags) v (i32 max))

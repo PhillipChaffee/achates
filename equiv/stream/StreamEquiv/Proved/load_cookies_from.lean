@@ -89,7 +89,7 @@ theorem load_cookies_from (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [A
   sim_by h_shl 6 _ (.inr (.inr rfl))
   sim_by h_shl 5 _ (.inr (.inl rfl))
   sim_head
-  refine Equiv.Sim.call (h_read M1 h1 filename ctx global Equiv.Cookies.fileFlags 1000000 s_filename v_global (hS.statics h_statics) hp (hS.tallocParent h_ctx) h_ctx_heap ⟨bf, of, hfn, h_ctx_f, hS.cstr h_f⟩ ⟨bg, lg, hg, h_ctx_g, h_g.frame hS.old⟩ h_global) (by fuel_shared) ?_
+  refine Equiv.Sim.call (h_read M1 h1 filename ctx global Equiv.Cookies.fileFlags 1000000 s_filename v_global (hS.statics h_statics) hp (hS.tallocParent h_ctx) h_ctx_heap ⟨bf, of, hfn, h_ctx_f, hS.cstr h_f⟩ ⟨bg, lg, hg, h_ctx_g, h_g.frame hS.old⟩ h_global (by decide)) (by fuel_shared) ?_
   rintro r M2 ⟨x, h2⟩ - ⟨hR, hmax⟩
   have hr16 := hR.1
   cases x with

@@ -131,8 +131,8 @@ pub(super) const NETWORK_OPTIONS: Whole = Whole {
         "the port's two questions about the timeout are answered as C answers them (`Doubles`)",
         "the header lines and the referrer are less than 64 MiB in all",
         "every block's talloc parent is a block (`ParentsIn`)",
-        "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's \
-         own and has no theorem yet",
+        "for a `max_size` of 999 or more, `stream_read_file2` agrees with the port's (`h_read`, \
+         `Contract.readFile`): it is mpv's own, and its theorem does not stand here yet",
     ],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (dicts : Achates.Ptr → Equiv.Dict → Prop) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ @P1@ @P2@ @P3@ : Achates.Ptr) (v_dict : @RR@.av_common.AvDictionary) (h_@P0@ : Equiv.DictAt dicts m @P0@ v_dict) (h_@P0@_heap : Equiv.NotStatic @CR@.Statics.init @P0@) (s_@P1@ : Option (Aeneas.Std.Slice Aeneas.Std.U8)) (h_@P1@ : Equiv.OptTextIn (fun i => ∀ o, @P0@ ≠ .obj i o) m @P1@ s_@P1@) (v_global : @RR@.global.MpvGlobal) (h_@P2@ : names @P2@ v_global.id) (h_@P2@_log : ∃ b lg, @P2@ = .obj b 0 ∧ (∀ o, @P0@ ≠ .obj b o) ∧ Equiv.FieldIs m @P2@ 0 Achates.Ptr lg) (v_log : @RR@.msg.MpLog) (h_doubles : Equiv.Doubles inst) (h_lines : ∀ (h h' : H) (o : @RR@.network.MpNetworkOpts), inst.get_network_opts h v_global = .ok (o, h') → (Equiv.NetPort.refLine o.referrer).length + Equiv.NetPort.linesLen o.http_header_fields.val + 1 < Achates.Mem.allocLimit) @I@ (h_read : Equiv.Contract.readFile @CR@.Statics.init names @CR@.Stream.Stream_c.stream_read_file2 (@RR@.stream.stream_read_file2 inst)) :
     Equiv.Equal (fun _ m' y => Equiv.DictPut dicts m m' @P0@ y.2)
@@ -197,8 +197,8 @@ pub(super) const OPEN_URL: Whole = Whole {
         "what the world says of a context stays while mpv logs and asks for options \
          (`AvioAnswers`)",
         "each text the world has for an option has no NUL and is shorter than 1 MiB",
-        "`stream_read_file2` agrees with the port's (`h_read`, `Contract.readFile`): it is mpv's \
-         own and has no theorem yet",
+        "for a `max_size` of 999 or more, `stream_read_file2` agrees with the port's (`h_read`, \
+         `Contract.readFile`): it is mpv's own, and its theorem does not stand here yet",
     ],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (dicts : Achates.Ptr → Equiv.Dict → Prop) (ents : Achates.Ptr → Equiv.Dict → Nat → Achates.Ptr → Prop) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option @RR@.aes.AvAes → Prop) (K : Nat → Prop) (m : Achates.Mem) (@P0@ : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : @RR@.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s) (h_info : ∃ i si, ip = .obj i 0 ∧ K i ∧ @RR@.backend.stream_info v_s.info = .ok si ∧ Equiv.FieldIs m ip 44 Achates.I32 (Equiv.imI32 si.stream_origin)) (h_url : Equiv.NulFree v_s.url.val) (h_url_small : v_s.url.val.length + 8 < Equiv.allocBound) (h_dicts : dicts .null Equiv.LavfOpen.noOpts) (h_doubles : Equiv.Doubles inst) (h_lines : ∀ (h h' : H) (o : @RR@.network.MpNetworkOpts), inst.get_network_opts h v_s.global = .ok (o, h') → (Equiv.NetPort.refLine o.referrer).length + Equiv.NetPort.linesLen o.http_header_fields.val + 1 < Achates.Mem.allocLimit) (Live : H → @RR@.avio.AvioContext → Bool → Achates.I32 → Prop) (h_live : Equiv.Host.AvioAnswers inst Live) (h_texts : ∀ (h h' : H) (pb : @RR@.avio.AvioContext) (n : Aeneas.Std.Slice Aeneas.Std.U8) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), inst.av_opt_get h pb n = .ok (some v, h') → Equiv.NulFree v.val ∧ v.val.length < Equiv.allocBound) @I@ (h_read : Equiv.Contract.readFile @CR@.Statics.init names @CR@.Stream.Stream_c.stream_read_file2 (@RR@.stream.stream_read_file2 inst)) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K m @P0@ c ip gp v_s r m' y.2.2)
