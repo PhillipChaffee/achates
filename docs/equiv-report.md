@@ -183,6 +183,23 @@ says a little less, and `AllWrite` must change before it can be proved:
    panics where `priv` is not a libavformat context. The theorem takes
    that it is one.
 
+**Two older contracts do not fit the new ones.** `Host.avioReadPartial`
+and `Host.avioSeek` say that the calls write no byte of the model's memory
+but the caller's buffer. That was so while the model's memory held no
+`AVIOContext`. `Host.avioOpen2` now puts the context in it, because the C
+code of `stream/` reads its members, and libavformat's `avio_read_partial`
+and `avio_seek` do write there: a read of 16 bytes from a file changed 5 of
+the context's 208 bytes, and a seek 2 (libavformat 60.16). `avio_size`
+changed none in the same runs, but its contract has the same form. No
+theorem takes contracts of both kinds, so each theorem says something. But
+a stream that `open_f` opened does not meet the older two, nor the
+`stream_lavf.c` clauses of `AllFill` and `AllSeek`, which have their form. A
+theorem that opens such a stream and then reads it would take assumptions
+that are not all true. So the older contracts and the four `All` contracts
+must allow the context's bytes to change before `stream_lavf.c`'s functions
+are put together. This is open work, and no checker covers it yet:
+`read_prefix_check.c` looks at the caller's buffer only.
+
 **The contracts that are new**, each with a checker in
 `docs/research/contract-check/` that ran against the real library or mpv's
 own build:
