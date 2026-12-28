@@ -1707,7 +1707,8 @@ call frees a tree of streams, and the four functions call each other.
   its list (`Equiv.EachLoop`), and the induction over `Equiv.Wraps`
   (`Equiv.wraps_agree`), at a fuel above the number of streams.
 
-**A finding in the port, not changed.** rmpv's `s_close` of
+**A finding in the port, not changed in this round** (the opens round
+changed it, "Status now"). rmpv's `s_close` of
 `stream_slice.rs`, `stream_aes_ctr.rs` and `stream_concat.rs` closes
 each wrapped stream and drops it (`p.inner = None`, `p.streams =
 Vec::new()`), so the world's `talloc_free` never sees it. What the

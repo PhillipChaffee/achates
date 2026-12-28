@@ -105,15 +105,18 @@ that is compiled with clang, run, and compared with the Lean model
   `ub` on 0, and otherwise the width minus one minus `Nat.log2` of the
   argument. `mp_log2` of `common/common.c` uses it.
 - **Objects outside the selection.** An object with external linkage that
-  no file of the selection defines (`demux_conf`, `mp_null_log`, the
+  no file of the selection defines (`demux_conf`, the
   `m_option_type_*` objects the option tables name) gets a static block of
   the size and alignment clang gives its type, made by
   `Mem.allocOpaque`. Its address can be taken, compared, offset, passed to
   a function and stored by a static initialiser, so `&demux_conf` and
   `.type = &m_option_type_bool` are ordinary pointers. What it holds is not
   known: every byte is a fragment that no load decodes, so a read stops as
-  `unsupported` (`s->log = mp_null_log` reads one) until the emitted code
-  has written the bytes it reads. An object of incomplete type, or one
+  `unsupported` until the emitted code has written the bytes it reads.
+  `mp_null_log` was such an object, and `s->log = mp_null_log` reads it.
+  `--with common/msg.c:mp_null_log` emits it with its initialiser now: the
+  emitter takes one object of a file given beside the selection, as it
+  takes one function. An object of incomplete type, or one
   with internal linkage, is still refused.
 - **`offsetof`** is a constant. clang's JSON prints an `OffsetOfExpr`
   without its type or member designator, and its range lies in the macro

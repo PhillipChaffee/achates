@@ -1173,17 +1173,18 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `av_free`, `OpenedInner`), `Freed.lean` (the frame `Freed m m' rs`),
   `Wraps.lean` (a stream and those it keeps, by induction),
   `Keeps.lean` (what a close leaves of the outer stream),
-  `Closing.lean` (the calls and the loop). Not there yet: a caller of
-  `free_stream` (`stream_slice.c`'s `open2`, `stream_create_instance`)
-  holds the three closing functions as contracts, so it needs
-  `free_stream`'s theorem with those three left as hypotheses. The port
-  leaks what a wrapped stream holds in the world (report, "A finding in
-  the port").
+  `Closing.lean` (the calls and the loop). The callers of `free_stream`
+  (`stream_slice.c`'s `open2`, `stream_create_instance`) are proved since
+  the opens round: they tie the three closing functions by fuel
+  (`StreamEquiv/CloseFuel.lean`). The port leaked what a wrapped stream
+  held in the world (report, "A finding in the port"); it frees it now.
 - A tool for straight-line functions with locals and calls
   (`stream_memory.c`'s and `stream_env.c`'s `open2`,
   `parse_slice_range`; most wrappers around `stream_create` look the
-  same). Designed in the handles round, not written, and nothing of it
-  was compiled. With each callee's theorem given by hand as a kept
+  same). Not needed for those three any more: the opens round proved them
+  with whole goals over `Tree` (`src/equiv/sides/whole/open.rs`). It would
+  let one template take several such functions. Designed in the handles
+  round, not written, and nothing of it was compiled. With each callee's theorem given by hand as a kept
   step, the struct tier stops at the first call inside a local's block
   (11 to 14 s), so one big `simp` is the wrong shape. The design:
   - Keep the goal as `Equal R (fun fuel => body fuel) M r` with `M` a
@@ -1802,29 +1803,48 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - Give a callee with many callees its fuel lemma once (`FuelShared`).
   - `--only NAME --keep` writes the module of what it proves, so a caller
     can be tried next without a full search.
-- Left by the net round, in the order it pays:
-  - `stream_read_file2` is a hypothesis (`h_read`, `Contract.readFile` in
-    `Equiv/CookieFile.lean`) of `load_cookies_from`, `cookies_lavf`,
-    `mp_setup_av_network_options` and `stream_lavf.c`'s `open_f`. It says
-    more than the opens round's theorem of that function does: weaken
-    `FileRead` to that theorem's new blocks, take its hypotheses, and prove
-    the four again (report, "Status now").
+- Left by the net round:
   - A contract needs its checker in the same commit. `Contract.readFile`
     stood without one, and was false for a `max_size` below 999.
     `read_file_check.rs`, `lavf_state_check.c` and `icy_state_check.c`
     (`docs/research/contract-check/`) check it, and the state in which
     mpv calls the functions of this round.
-  - `AllWrite` must let the `AVIOContext` change and must tie a stream's
-    `write_buffer` to its `priv`. Then `write_buffer`'s theorem
-    (`StreamEquiv/TreeWrite.lean`) gives its `stream_lavf.c` case.
   - `Ptr.add` of NULL and 0 is undefined in the model, as in C17. That
     leaves every plain `filename=` header out of
     `mp_parse_content_disposition`'s theorem. To define it, as C2y does,
     changes the runtime under every proof.
-  - `fill_buffer` of `stream_aes_ctr.c`: `apply_keystream`'s theorem speaks
-    of the first `len` bytes of the buffer, as that caller needs. What is
-    missing is that `ciphers` reads `wd.keys` where the stream is given by
-    the blocks it owns.
+- Left by the opens round, in the order it pays:
+  - The induction that gives `AllOpen` (`StreamEquiv/Backends.lean`): each
+    backend's `open`, for a stream of any depth. Eight of the thirteen
+    opens have theorems of that form. `null`, `mpv`, `avdevice`, `mf` and
+    `edl` have theorems of an older template that says less than
+    `OpenLeft`: state them again first, with `Newborn` and `OpenLeft`.
+    `AllFill`, `AllSeek`, `AllSize` and `AllWrite` need the same step.
+  - `Host.avioClose` says that the context's block stays. With the
+    context in the model's memory (`Host.avioOpen2`) the real function
+    frees it. `free_stream`'s theorem needs the context as one more root
+    (`Equiv/Wraps.lean`, `src/equiv/closing_proof.rs`,
+    `StreamEquiv/Closings.lean`), and `Freed` then lists it as dead.
+  - `RingOption` holds the option `stream-buffer-size` at 16 MiB, where
+    mpv allows 512 MiB. It is the limit of the ring round (`RingAsk`).
+  - `stream_create_with_args` takes `special_arg` by the backend
+    (`SpecialOk`). `stream_curl.c` is not in the port.
+- How the opens round's goals are built:
+  - A stream just made is `Newborn` (`StreamEquiv/Opening.lean`), a made
+    one `Tree`, and what a call that makes one leaves is `Created`. A
+    caller that hands arguments of its own uses `CallArgs.lean`, one that
+    frees the stream again `FreeMade.lean`.
+  - The `AVIOContext` is one of the stream's own blocks (`CtxAt`,
+    `StreamEquiv/TreeContext.lean`). `Loose.context` gives it for a step,
+    and `Loose.ctx_wrote` takes a call that wrote it.
+  - An `open` that calls `stream_create_with_args` again takes `AllOpen`, and
+    its closes tied by fuel (`CloseFuel.lean`), so its statement does not
+    grow with the backends.
+  - Many literals: `StaticWalk.lean` walks `init` once.
+  - A module of `StreamEquiv/Proved/` that is older than a merge can name
+    literals by numbers that moved. `--only NAME --keep` builds the
+    modules under `NAME` first and stops at such a one: keep that one first.
+
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
   - 22 new `stream/` theorems stop at the struct tier

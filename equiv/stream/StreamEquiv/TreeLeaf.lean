@@ -262,8 +262,8 @@ macro "host_got" : tactic => `(tactic| (
   rw [Equiv.i32_imI32] at $(mkIdent `hx):ident
   subst $(mkIdent `hx)
   first
-    | obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).host_read $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
-    | obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).ctx_read $(mkIdent `hpv) $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
+    | strict obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).host_read $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
+    | strict obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).ctx_read $(mkIdent `hpv) $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
   try dsimp only))
 
 /-- What comes after a call that returned a `long` and read into the
