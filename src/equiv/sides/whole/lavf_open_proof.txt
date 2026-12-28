@@ -440,19 +440,23 @@ cases hdm : Equiv.LavfOpen.demuxOf s2 with
   clear hS hP hsame hsz h_st hq1
   rename' hS1 => hS
   have h_st := hst hS
-  obtain ⟨hgn, gi, glg, hgp, hgK, hgf⟩ := h_new.global
+  obtain ⟨hgn, gi, glg, hgp, hgK, hgf, hgnn⟩ := h_new.global
   refine Equiv.Sim.step ((hS.heap_of rfl).obj_add (j := 0) (o := 160) rfl (by decide) (by decide)) ?_
   refine Equiv.Sim.step ((hS.heap_of rfl).obj_load (j := 0) (j' := 31) (o := 160) (x := gp) rfl rfl (by decide) (by decide)) ?_
   refine Equiv.Sim.step ((hS.heap_of rfl).obj_add (j := 0) (o := 152) rfl (by decide) (by decide)) ?_
   refine Equiv.Sim.step ((hS.heap_of rfl).obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)) ?_
   have hgs := h_new.same hS.world.heap rfl hgK
   have hgl := h_new.kept.1 _ hgK
-  have h_set := @S4@ h _ dicts names M2 h_st hS.world.heap.parents _ _ _ c.log d2 (Equiv.LavfOpen.dict_at hS (j := 2) rfl hq2) (Equiv.LavfOpen.local_apart h_new.ready 2) none rfl v_s.global hgn ⟨gi, glg, hgp, fun o' e => by cases e; omega, by rw [hgp] at hgf ⊢; exact Equiv.fieldIs_of_block hgs hgf⟩ v_s.log h_doubles h_lines _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h_read @Equiv.Contract.avDictSet@ @Equiv.Host.configStream@ @Equiv.Host.configAccessReferences@ @Equiv.Host.configNetwork@ @Equiv.Host.configAvopts@ @Equiv.Host.userPath@ @Equiv.Host.mpMsg@ @Equiv.Contract.snprintfLld@ @Equiv.Contract.taAppend@ (by assumption)
+  have h_set := @S4@ h inferInstance dicts names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open cf h_fill cz h_size M2 h_st hS.world.heap.parents _ _ _ c.log d2 (Equiv.LavfOpen.dict_at hS (j := 2) rfl hq2) (Equiv.LavfOpen.local_apart h_new.ready 2) none rfl v_s.global hgn ⟨gi, glg, hgp, fun o' e => by cases e; omega, by rw [hgp] at hgf ⊢; exact Equiv.fieldIs_of_block hgs hgf, hgnn⟩ v_s.log h_doubles h_lines h_path
+    _ @Equiv.Host.avFreeEither@.1 inferInstance _ @Equiv.Host.close@ inferInstance _ @Equiv.Host.avioClose@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance _ @Equiv.Contract.avDictSet@
+    inferInstance inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ @Equiv.Host.configNetwork@ @Equiv.Host.configAvopts@ _ @Equiv.Host.userPath@
+    _ @Equiv.Host.logMade@ _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.snprintfLld@ _ @Equiv.Contract.strncasecmp@ _ contract_ta_talloc_asprintf_append _ contract_ta_talloc_asprintf_append_buffer inferInstance @Equiv.Host.closeFn@
   refine Equiv.Sim.call h_set ?_ ?_
-  · fuel_shared
+  · have h2 := fun a b c d e => Equiv.StreamGen.read2_mono h_open h_fill h_size a b c d e
+    fuel_shared
   rintro - M3 ⟨h3, d3⟩ - hP
   dsimp only at hP
-  obtain ⟨q3, hq3, hS1, hsame⟩ := Equiv.LavfOpen.t_dict hS rfl rfl hP
+  obtain ⟨q3, hq3, hS1, hsame⟩ := Equiv.LavfOpen.t_dict_or hS rfl rfl hP
   replace hc1 : Equiv.IsCStr M3 (.obj i o) f1 := Equiv.StreamGen.region_eq (hsame i hi1 (by omega)) hc1
   clear hS hP hsame h_set hq2 hgs h_st hi1
   rename' hS1 => hS
@@ -668,7 +672,7 @@ cases hdm : Equiv.LavfOpen.demuxOf s2 with
             refine Equiv.Sim.step r2 ?_
             refine Equiv.Sim.step (hG2.load_val (j := 10) rfl) ?_
             have hsA := hsame iA (Nat.lt_of_lt_of_le hbA hu5) (by omega)
-            obtain ⟨M8, r3, hS8, hsame8⟩ := Equiv.LavfOpen.text_out @Equiv.Host.avFreeText@ hG2 rfl (hTp.same fun i hi => hsame i (hFs i hi).1 (hFs i hi).2) hFx (hT.same (hsame x hT.lt hxs))
+            obtain ⟨M8, r3, hS8, hsame8⟩ := Equiv.LavfOpen.text_out @Equiv.Host.avFreeEither@.2 hG2 rfl (hTp.same fun i hi => hsame i (hFs i hi).1 (hFs i hi).2) hFx (hT.same (hsame x hT.lt hxs))
             refine Equiv.Sim.step r3 ?_
             exact hJ2 _ _ ⟨.obj y 0, some w, _, rfl, List.mem_append_left _ (List.mem_singleton.mpr rfl), .inr ⟨y, rfl, List.mem_append_right _ (List.mem_singleton.mpr rfl)⟩, Equiv.fieldIs_of_block ((hsame8 iA (by omega)).trans hsA) hsk, hS8.forget (j := 10) rfl⟩
         clear hS hout hget hsk ht0 hbA
@@ -724,12 +728,12 @@ cases hdm : Equiv.LavfOpen.demuxOf s2 with
             refine Equiv.Sim.step r2 ?_
             refine Equiv.Sim.step (hG2.load_val (j := 11) rfl) ?_
             have hsA := hsame iA (Nat.lt_of_lt_of_le hbA hu5) (by omega)
-            obtain ⟨M8, r3, hS8, hsame8⟩ := Equiv.LavfOpen.text_out @Equiv.Host.avFreeText@ hG2 rfl (hTp.same fun i hi => hsame i (hFs i hi).1 (hFs i hi).2) hFx (hT.same (hsame x hT.lt hxs))
+            obtain ⟨M8, r3, hS8, hsame8⟩ := Equiv.LavfOpen.text_out @Equiv.Host.avFreeEither@.2 hG2 rfl (hTp.same fun i hi => hsame i (hFs i hi).1 (hFs i hi).2) hFx (hT.same (hsame x hT.lt hxs))
             refine Equiv.Sim.step r3 ?_
             exact hJ _ _ ⟨.obj y 0, pt, some w, t', _, h8, congrArg (fun u => Equiv.LavfOpen.finished inst v_s si d l pb h8 u t') (if_pos hb), List.mem_append_left _ h_ctx, .inr ⟨y, rfl, List.mem_append_right _ (List.mem_singleton.mpr rfl)⟩, ht0.more, hlive, Equiv.fieldIs_of_block ((hsame8 iA (by omega)).trans hsA) hsk, hS8.forget (j := 11) rfl⟩
           · refine Equiv.Sim.ite (fun h => absurd h hb) (fun _ => ?_)
             refine Equiv.Sim.step (hG.load_val (j := 11) rfl) ?_
-            obtain ⟨M8, r3, hS8, hsame8⟩ := Equiv.LavfOpen.text_out @Equiv.Host.avFreeText@ hG rfl hTp hFx hT
+            obtain ⟨M8, r3, hS8, hsame8⟩ := Equiv.LavfOpen.text_out @Equiv.Host.avFreeEither@.2 hG rfl hTp hFx hT
             refine Equiv.Sim.step r3 ?_
             exact hJ _ _ ⟨c.effective, pt, _, t', _, h8, congrArg (fun u => Equiv.LavfOpen.finished inst v_s si d l pb h8 u t') (if_neg hb), h_ctx, he0, ht0, hlive, Equiv.fieldIs_of_block (hsame8 iA (by omega)) hsk, hS8.forget (j := 11) rfl⟩
       · refine Equiv.Sim.ite (fun h => absurd h hc) (fun _ => ?_)

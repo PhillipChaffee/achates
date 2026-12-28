@@ -202,6 +202,18 @@ pub(super) fn given(c_def: &Def) -> Option<&'static [Terms]> {
     WHOLES.iter().find(|w| w.takes(c_def)).map(|w| w.given)
 }
 
+/// Whether those are the `open` functions, of which the statement says all
+/// that the theorem asks: what the world does in them is then no contract of
+/// the theorem's own.
+pub(super) fn opens_given(c_def: &Def) -> bool {
+    given(c_def).is_some_and(given::has_opens)
+}
+
+/// Whether the port's definition `n` calls the `open` of a stream.
+pub(super) fn opens(n: &str) -> bool {
+    n.ends_with(".backend.call_open") || n.ends_with(".backend.call_open2")
+}
+
 /// The binders of `c_def`, a definition of `lib`, that one of these goals
 /// leaves free, where one may take it: those only the functions need that
 /// its statement names, which has a hypothesis about each.

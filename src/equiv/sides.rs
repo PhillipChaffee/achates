@@ -864,7 +864,13 @@ impl Sides {
             return (row, None);
         };
         let reached = self.reached(&lean_name, &rust);
-        let world = self.methods(r_def, &reached.r);
+        let world = if whole::opens_given(c_def) {
+            let roots = [self.project.r_root.as_str()];
+            let reach = lean::reach_until(&self.r_defs, &rust, &roots, &whole::opens);
+            self.methods(r_def, &reach)
+        } else {
+            self.methods(r_def, &reached.r)
+        };
         let errno = errno::kept(world.as_ref(), c_def);
         let mut linked = match self.link(c_def, world) {
             Ok(l) => l,
@@ -1062,6 +1068,7 @@ impl Sides {
             whole::given(c_def),
             whole::left_free(c_def, &self.own).unwrap_or_default(),
         )
+        .of_body(&c_def.body)
         .with_ciphers(self.owned_shape(&c_def.name).is_some())
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)

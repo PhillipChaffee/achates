@@ -320,6 +320,9 @@ pub(crate) struct Linker<'a> {
     given: &'static [Terms],
     /// The binders the theorem holds for every value of.
     free: BTreeSet<String>,
+    /// The body of the theorem's own C function, where its statement is
+    /// written out whole.
+    calls: String,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -345,6 +348,7 @@ impl<'a> Linker<'a> {
             ciphers: false,
             given: &[],
             free: BTreeSet::new(),
+            calls: String::new(),
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -382,6 +386,13 @@ impl<'a> Linker<'a> {
         self.net = given.is_some();
         self.given = given.unwrap_or_default();
         self.free = free;
+        self
+    }
+
+    /// The linker for the theorem of the C function whose body is `calls`,
+    /// which names the callees it calls itself.
+    pub(crate) fn of_body(mut self, calls: &str) -> Self {
+        calls.clone_into(&mut self.calls);
         self
     }
 
@@ -518,7 +529,12 @@ impl<'a> Linker<'a> {
                 idx,
             }));
         }
-        if let Some(idx) = calleefn::find(c_name, self.net, !self.given.is_empty()) {
+        if let Some(idx) = calleefn::find(
+            c_name,
+            self.net,
+            !self.given.is_empty(),
+            self.calls.contains(&format!("Ext.{c_name}.call")),
+        ) {
             return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),

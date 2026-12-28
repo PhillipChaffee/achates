@@ -96,6 +96,11 @@ const SEEKS: Terms = &[
     ("Stream.Stream_slice_c.seek", "cs .SliceSeek"),
 ];
 
+/// Whether the terms are given to the `open` functions too.
+pub(super) fn has_opens(given: &[Terms]) -> bool {
+    given.contains(&OPENS)
+}
+
 /// Of a function that only makes a stream.
 pub(super) const MAKES: &[Terms] = &[OPENS, ANY_CLOSES];
 /// Of one that frees a stream too.

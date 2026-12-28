@@ -97,7 +97,7 @@ have h_nums : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @
 obtain ⟨M1, a1, a2, hS⟩ := Equiv.Setup.start h_@P0@
 refine Equiv.Sim.step a1 ?_
 refine Equiv.Sim.both_end (R := fun _ M y => ∃ M', (Achates.Mem.popFrame [.obj m.blocks.size 0]).run M = .ok ((), M') ∧
-  Equiv.DictPut dicts m M' @P0@ y.2) ?_ ?_
+  Equiv.DictPutOr dicts m M' @P0@ y.2) ?_ ?_
 rotate_left
 · rintro - M y - ⟨M', a3, hD⟩
   refine Equiv.Sim.step a3 ?_
@@ -170,19 +170,19 @@ sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1
         rw [e] at hJ1
         rw [b4]
         exact hJ1
-    sim_meet fun f M r => ∃ (h2 : H) (v : Equiv.NetPort.Text), r = Equiv.NetPort.filed inst v_global v_log s_@P1@ o d (v, h2) ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M ∧ Equiv.Cookies.FileAt M f v.slice
+    sim_meet fun f M r => ∃ (h2 : H) (v : Equiv.NetPort.Text), r = Equiv.NetPort.filed inst v_global v_log s_@P1@ o d (v, h2) ∧ Equiv.Net dicts m @P0@ hi (.obj c 0) o d M ∧ Equiv.Cookies.FileAt M f v.slice ∧ v.slice.val.length < Equiv.allocBound
     · intro J1 hJ1
       rcases a3 with ⟨e, rfl⟩ | ⟨s, e, hq, bs, os, hqs, hbs, hs, hz⟩
       · rw [e]
         refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
         rw [Equiv.NetPort.s1_none hce e]
-        exact hJ1 _ _ _ ⟨_, _, rfl, hN, .inr ⟨rfl, Equiv.NetPort.new_val⟩⟩
+        exact hJ1 _ _ _ ⟨_, _, rfl, hN, .inr ⟨rfl, Equiv.NetPort.new_val⟩, by rw [Equiv.NetPort.new_val]; decide⟩
       · rw [e]
         dsimp only
         by_cases e2 : Equiv.Loop.cat s.val 0 = 0#u8
         · refine Equiv.Sim.ite (fun hc => absurd e2 (bne_iff_ne.mp hc)) (fun _ => ?_)
           rw [Equiv.NetPort.s1_empty hce e e2]
-          refine hJ1 _ _ _ ⟨_, _, rfl, hN, .inl ?_⟩
+          refine hJ1 _ _ _ ⟨_, _, rfl, hN, .inl ?_, by rw [Equiv.NetPort.new_val]; decide⟩
           have h0 : s.val = [] := Equiv.NetPort.empty_of_cat hz e2
           have h3 : (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).slice = s.slice :=
             Aeneas.Std.Slice.ext _ _ (Equiv.NetPort.new_val.trans h0.symm)
@@ -192,13 +192,14 @@ sim_meet fun M r => ∃ h2 d, r = Equiv.NetPort.stage2 inst v_global v_log s_@P1
           rw [Equiv.NetPort.s1_some hce e e2]
           sim_head
           refine Equiv.Sim.call (@Equiv.Host.userPath@ _ _ _ _ _ v_global _ hN.setup.parent h_@P2@ hs hz) (by sim_fuel_mono) ?_
-          rintro f M' ⟨v, h2⟩ - ⟨hU, hT, _, _, -, -, hv, -⟩
-          exact hJ1 _ _ _ ⟨_, _, rfl, hN.tree hU hT, .inl hv⟩
-    rintro f M r ⟨h2, v, rfl, hN, hF⟩
+          rintro f M' ⟨v, h2⟩ hy ⟨hU, hT, _, _, -, -, hv, -⟩
+          exact hJ1 _ _ _ ⟨_, _, rfl, hN.tree hU hT, .inl hv, h_path _ _ _ _ hy⟩
+    rintro f M r ⟨h2, v, rfl, hN, hF, hvl⟩
     sim_head
-    refine Equiv.Sim.call (@S1@ h2 _ names _ (hN.setup.statics h_statics h_@P0@_heap) (hN.setup.parents h_parents) _ _ _ _ hN.setup.parent v_global h_@P2@ (hN.setup.global_log h_@P2@_log) v_log _ hF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h_read @Equiv.Host.mpMsg@ contract_ta_talloc_asprintf_append_buffer) (by fuel_shared) ?_
-    rintro p M' ⟨y, h3⟩ - ⟨hG, hd, hs, hz⟩
-    replace hN := hN.grown hG hd
+    refine Equiv.Sim.call (@S1@ h2 inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open cf h_fill cz h_size _ (hN.setup.statics h_statics h_@P0@_heap) (hN.setup.parents h_parents) _ _ _ _ hN.setup.parent v_global h_@P2@ (hN.setup.global_log h_@P2@_log) v_log _ hvl hF
+       _ @Equiv.Host.avFree@ inferInstance _ @Equiv.Host.close@ inferInstance _ @Equiv.Host.avioClose@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@ _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ _ contract_ta_talloc_asprintf_append_buffer inferInstance @Equiv.Host.closeFn@) (by have h2 := fun a b c d e => Equiv.StreamGen.read2_mono h_open h_fill h_size a b c d e; fuel_shared) ?_
+    rintro p M' ⟨y, h3⟩ - ⟨hG, hs, hz⟩
+    replace hN := hN.grown hG
     obtain ⟨b1, b2, b3, b4⟩ := Equiv.Cookies.first_char hs
     beta_reduce
     sim_join_ways (Equiv.Loop.cat y.val 0 != 0#u8)

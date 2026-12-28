@@ -124,6 +124,15 @@ partial def shared : TacticM Unit := withMainContext do
       let (some l', some r') := (← unfoldDefinition? l, ← unfoldDefinition? r)
         | throwError "fuel_shared: no instance for {l}"
       return ← change (← whnfCore l') (← whnfCore r')
+  -- A callee the context has the fact of.
+  let g ← getMainGoal
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let u ← forallTelescope d.type fun _ u =>
+      pure (u.isAppOfArity ``Equiv.FuelMono 2 && (u.getArg! 1).getLambdaBody.getAppFn.isConstOf f)
+    if u then
+      setGoals (← g.apply d.toExpr)
+      return
   let some _ := ((← getEnv).find? f).bind (·.value?) | throwError "fuel_shared: {f} has no body"
   -- A call that differs in its fuel alone, by the function's lemma.
   if let some i ← fuelAt f then

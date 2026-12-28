@@ -104,6 +104,14 @@ partial def treeFuel : TacticM Unit := withMainContext do
       | exact $mono (by assumption) _ _ _
       | exact $mono (by assumption) _ _ _ _
       | exact $mono (by assumption) _ _ _ _ _))
+  -- A callee the context has the fact of.
+  let g ← getMainGoal
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let u ← forallTelescope d.type fun _ u => pure (u.isAppOfArity ``Equiv.FuelLe 3 && (u.getArg! 1).headBeta.getAppFn.isConstOf f)
+    if u then
+      setGoals (← g.apply d.toExpr)
+      return
   let some _ := ((← getEnv).find? f).bind (·.value?) | throwError "tree_mono: {f} has no body"
   again (← `(tactic| unfold $(mkIdent f):ident))
 
