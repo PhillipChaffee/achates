@@ -1074,14 +1074,14 @@
       "axioms": "'Equiv.StreamGen.normalize_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "open_cb": {
-      "key": "6411c1734d0bde99ec7306a26cd7441597ebcfb0931fb2b80c076f237f2a802b",
+      "key": "e593cbf72b788f857639bd1936a5b406a2c090975140be4224addd2cf9405eb0",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 487430,
-          "seconds": 54.6,
+          "heartbeats": 487425,
+          "seconds": 65.4,
           "result": "proved"
         }
       ],
@@ -1158,14 +1158,14 @@
       "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_url": {
-      "key": "b8ff49b4a896a364589c3fa5582e3846a2b3c0eba1a4c9647d9750e9bb347710",
+      "key": "2f44433fc5186d9d835b6e1f82cbe1d931c0e417210bb7ba342c401863e963c4",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2050591,
-          "seconds": 211.9,
+          "heartbeats": 2054614,
+          "seconds": 244.7,
           "result": "proved"
         }
       ],
@@ -1256,14 +1256,14 @@
       "axioms": "'Equiv.StreamGen.stream_aes_ctr_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_aes_ctr_open2": {
-      "key": "722b3a117895369f9dc10fd1d0a4cf3c9c024368744580524e409c6c328c93c2",
+      "key": "8e9bb47bd6236fbec876f9fc1eb9216e87d7967a06387dcd85aa882f1a83d4b1",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 78028,
-          "seconds": 9.1,
+          "heartbeats": 78096,
+          "seconds": 10.9,
           "result": "proved"
         }
       ],
@@ -1424,14 +1424,14 @@
       "axioms": "'Equiv.StreamGen.stream_concat_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_concat_open2": {
-      "key": "40ef04c84f51a929b1574a053e79ab17b0963d4a15c2b0eae29c879e4a2808d5",
+      "key": "8abda2a97ddf1178c046338b10a50f436cf24711f6f20b254d68bb28b53edf6a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 37528,
-          "seconds": 6.3,
+          "seconds": 6.7,
           "result": "proved"
         }
       ],
@@ -1536,14 +1536,14 @@
       "axioms": "'Equiv.StreamGen.stream_drop_buffers' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_env_open2": {
-      "key": "497cea92c09a376696fd1cb564d7127cf8565b3644d7237bf70d317a6bf53870",
+      "key": "ae6e11a6ebd7c01d764aea5da93fa1cd1fa7e85c9f205a34c5f11a5d383bd7f5",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 46978,
-          "seconds": 10.0,
+          "seconds": 10.7,
           "result": "proved"
         }
       ],
@@ -1578,14 +1578,14 @@
       "axioms": "'Equiv.StreamGen.stream_file_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_file_open_f": {
-      "key": "0b26c3b5a62e9a430d8dd742bc391067f2ef01c84156b9ffc7a799a638f96ba5",
+      "key": "16dc76d2a0032ac2de60de6f5cc74f2a6f67f711bf239a3df54f3ac2789fe412",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 774737,
-          "seconds": 59.5,
+          "heartbeats": 774741,
+          "seconds": 67.7,
           "result": "proved"
         }
       ],
@@ -1760,14 +1760,14 @@
       "axioms": "'Equiv.StreamGen.stream_memory_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_memory_open2": {
-      "key": "03bc2279344e7e8cb0f14dda4f793d64f6b24d6a14b5f9dd782dbee95a6baa64",
+      "key": "9ee90960f29fe49cd32b940a29532b25549116d1344b60f716b232fc7d61c2d3",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 558700,
-          "seconds": 51.7,
+          "seconds": 53.9,
           "result": "proved"
         }
       ],

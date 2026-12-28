@@ -134,7 +134,7 @@ have hA := h_new.inner_args (a := a) (q := q) (w := path') hS rfl (j := 0) rfl (
   (by rw [h_sp] at hspa; exact hspa.1)
 refine Equiv.Sim.call (@S2@ h1 inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
     (closeFns free_stream.cyc) (closeFns_mono hcyc) K' [] M8 q 0 _ _ (fun si h => by rw [show _ = a.sinfo from rfl, h_si] at h; cases h)
-    hkept8 hpar8 hret hqK' hA hlen ⟨fun _ => h_sp, fun si I h _ => by rw [show _ = a.sinfo from rfl, h_si] at h; cases h⟩
+    hkept8 hpar8 hret hqK' hA (Nat.lt_of_le_of_lt (Nat.add_le_add_right hlen 8) h_new.path_room) ⟨fun _ => h_sp, fun si I h _ => by rw [show _ = a.sinfo from rfl, h_si] at h; cases h⟩
     _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
     _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
     _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (with_mono h_open (closeFns_mono hcyc) _ _) ?_

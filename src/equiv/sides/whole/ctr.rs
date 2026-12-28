@@ -91,7 +91,7 @@ pub(super) const PARSE_URL: Whole = Whole {
         ((y.1 = 0#i32 ∧ Equiv.Grown m m' (.obj @P0@ 0) ∧ y.2.2 = v_stream) ∨
           (y.1 = 1#i32 ∧ Equiv.GrownIn m m' (.obj @P0@ 0) [(.obj @P0@ 96, 8), (.obj pb 8, 24)] ∧
             ∃ a key p' path' q, y.2.2 = Equiv.CtrPort.opened v_stream p' path' ∧ p'.inner = p.inner ∧
-              p'.aes = some key ∧ ciphers a key ∧ (∀ b o, a ≠ .obj b o) ∧ path'.val.length < Equiv.allocBound ∧ Equiv.FieldIs m' (.obj pb 0) 8 Achates.Ptr a ∧
+              p'.aes = some key ∧ ciphers a key ∧ (∀ b o, a ≠ .obj b o) ∧ path'.val.length ≤ v_stream.path.val.length ∧ Equiv.FieldIs m' (.obj pb 0) 8 Achates.Ptr a ∧
               Equiv.Region m' (.obj pb 16) p'.iv.val ∧
               Equiv.FieldIs m' (.obj @P0@ 0) 96 Achates.Ptr q ∧ Equiv.IsCStr m' q path'.slice ∧
               Equiv.Tree.NewBlk m q)))

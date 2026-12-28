@@ -23,6 +23,12 @@
       destructors too; they are the outside world's, which the model's
       memory does not hold (equiv/Equiv/Dtor.lean), so the check learns
       their destructors from a call of each and leaves them out.
+   6. the strings of a stream (`url`, `path`, `mime_type`, `lavf_type`,
+      `demuxer`) and the list of a concatenation are allocations of the
+      stream's own tree (`HeldBy`);
+   7. the `AVIOContext` that `priv` of a stream of stream_lavf.c points to
+      lies in no talloc allocation of a stream's tree, and no word of a
+      tree points to it but that `priv` (`Equiv.CtxAt`).
    It also checks what the frame `Equiv.Freed` says: `free_stream` frees
    the stream's tree and the tree of each stream kept, and no other stream.
 
@@ -35,17 +41,20 @@
         docs/research/struct-check/close_tree_check.c $B/libmpv.a @$B/harness-link.rsp
      ./close_tree_check
    It prints, with mpv's build of formal/.mpv on x86-64:
-     close tree: 7 streams freed with the 10 they keep, 2 with a destructor of its own, 0 claims failed
-   and exits 0. Three planted bugs, each caught:
+     close tree: 9 streams freed with the 11 they keep, 2 with a destructor of its own, 2 contexts, 0 claims failed
+   and exits 0. Five planted bugs, each caught:
    -DPLANT=1 puts a kept stream under the record of the stream that keeps
      it, as a backend that allocated its inner stream under itself would;
    -DPLANT=2 stores a pointer to a kept stream's `url` in the outer stream;
-   -DPLANT=3 gives the outer stream's `url` a destructor.
+   -DPLANT=3 gives the outer stream's `url` a destructor;
+   -DPLANT=4 gives a stream a `mime_type` of a tree of its own;
+   -DPLANT=5 stores a second pointer to the context of a lavf stream.
    Each prints a count of failed claims other than 0 and exits 1. */
 #include "ta/ta.c"
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <unistd.h>
 
 #include "common/global.h"
 #include "common/msg.h"
@@ -181,7 +190,7 @@ static int closure(struct stream *s, struct stream **all, int n) {
 static bool freed[MAX_STREAMS + 1];
 static void on_free(void *p) { freed[*(int *)p] = true; }
 
-static int streams_freed, streams_kept, own_destructors;
+static int streams_freed, streams_kept, own_destructors, contexts;
 
 /* Checks the claims on `s`, opened from `url`, then frees it, and checks
    that the trees of `s` and of the streams kept under it are freed, and
@@ -198,6 +207,12 @@ static void check(struct stream *s, const char *url, struct stream *other) {
         s->mime_type = all[1]->url;
 #elif PLANT == 3
     ta_set_destructor(s->url, on_free);
+#elif PLANT == 4
+    s->mime_type = ta_strdup(NULL, "text/plain");
+#elif PLANT == 5
+    for (int i = 0; i < n; i++)
+        if (!strcmp(all[i]->info->name, "ffmpeg"))
+            *(void **)ta_zalloc_size(s, sizeof(void *)) = all[i]->priv;
 #endif
     for (int i = 0; i < n; i++) {
         trees[i].n = 0;
@@ -232,8 +247,26 @@ static void check(struct stream *s, const char *url, struct stream *other) {
                 expect(record, "a tree holds no pointer into a kept stream's tree but the record's", url);
             }
         }
-        if (x->priv)
+        bool lavf = !strcmp(x->info->name, "ffmpeg");
+        if (x->priv && !lavf)
             expect(holder(&trees[i], (uintptr_t)x->priv), "priv is in the stream's tree", url);
+        if (x->priv && lavf) {
+            contexts++;
+            for (int t = 0; t < n; t++) {
+                expect(!holder(&trees[t], (uintptr_t)x->priv), "a context lies in no tree", url);
+                for (int a = 0; a < trees[t].n; a++) {
+                    void **w = PTR_FROM_HEADER(trees[t].h[a]);
+                    for (size_t o = 0; o < trees[t].h[a]->size / sizeof(*w); o++)
+                        expect(w[o] != x->priv || &w[o] == &x->priv, "only priv points to the context", url);
+                }
+            }
+        }
+        const char *texts[] = {x->mime_type, x->lavf_type, x->demuxer};
+        for (int k = 0; k < 3; k++)
+            if (texts[k])
+                expect(holder(&trees[i], (uintptr_t)texts[k]), "a stream's string is in its tree", url);
+        if (!strcmp(x->info->name, "concat"))
+            expect(holder(&trees[i], (uintptr_t)((struct concat_priv *)x->priv)->streams), "the list is in the stream's tree", url);
         if (x->url)
             expect(holder(&trees[i], (uintptr_t)x->url), "url is in the stream's tree", url);
         if (x->path)
@@ -304,8 +337,18 @@ int main(void) {
     char aes_slice[160];
     snprintf(aes_slice, sizeof(aes_slice), "slice://2-9@%s", aes);
 
+    /* A local file through libavformat: a context of its own. */
+    char path[] = "/tmp/close_tree_XXXXXX";
+    int fd = mkstemp(path);
+    if (fd < 0 || write(fd, "0123456789", 10) != 10)
+        return 2;
+    close(fd);
+    char lavf[64], lavf_slice[80];
+    snprintf(lavf, sizeof(lavf), "lavf://file:%s", path);
+    snprintf(lavf_slice, sizeof(lavf_slice), "slice://2-6@%s", lavf);
+
     const char *urls[] = {"memory://hello world", "file:///dev/null", "slice://1-4@memory://hello world",
-                          "slice://1-3@slice://2-8@memory://hello world", aes, aes_slice};
+                          "slice://1-3@slice://2-8@memory://hello world", aes, aes_slice, lavf, lavf_slice};
     struct stream *other = open_url("memory://not kept");
     for (size_t i = 0; i < sizeof(urls) / sizeof(urls[0]); i++) {
         struct stream *s = open_url(urls[i]);
@@ -320,8 +363,9 @@ int main(void) {
     if (cat)
         check(cat, "concat of memory, slice and memory", other);
 
+    unlink(path);
     printf("close tree: %d streams freed with the %d they keep, %d with a destructor of its own, "
-           "%d claims failed\n",
-           streams_freed, streams_kept, own_destructors, failed);
+           "%d contexts, %d claims failed\n",
+           streams_freed, streams_kept, own_destructors, contexts, failed);
     return failed ? 1 : 0;
 }

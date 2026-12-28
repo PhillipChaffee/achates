@@ -58,7 +58,8 @@ dsimp only at hB1 hB2
 obtain ⟨pa, ul, hS, hp, hpb, hu, hub⟩ := hS.call_out_both (i := 0) (j := 1) rfl rfl (by decide) hU hB1 hV1 hB2 hV2 ha
 replace hS : Equiv.St (Equiv.Bred (some stream) [] m 4) m.blocks.size [Equiv.aggS pa, Equiv.aggS ul, Equiv.rawS 16 8, Equiv.rawS 16 8] M2 := hS
 clear hU hB1 hV1 hB2 hV2
-have hu1 : u.length < Equiv.allocBound := Nat.lt_of_le_of_lt (Equiv.split_tok_right ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split)) hy2
+have hut : u.length ≤ v_stream.path.val.length := Nat.le_trans (Equiv.split_tok_right ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split)) (Nat.le_trans hy1 (Nat.le_of_eq (Equiv.CtrPort.deref_len _)))
+have hu1 : u.length < Equiv.allocBound := Nat.lt_of_le_of_lt hut h_path_small
 have hl1 : l.length < Equiv.allocBound := Nat.lt_of_le_of_lt (Equiv.split_tok_left ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split)) hy2
 have hus := And.left hu
 obtain ⟨-, up, hup, hul, hur⟩ := id hu
@@ -208,4 +209,4 @@ all_goals
   have hd := Equiv.CtrPort.url_done h_priv_rw h_path_rw h_priv_stream hdec hcsz hcr hq ⟨qb, qo, rfl, hqb3⟩ hG (fun i hi => hsame i (.inr (by simpa only [Equiv.wr_size] using hi)))
   obtain ⟨hd1, hd2, hd3, hd4, hd5, hd6⟩ := hd
   rw [(Equiv.CtrPort.deref_slice ctr).symm.trans (Equiv.Tree.deref_val ctr), ← hcb] at hd3
-  exact ⟨Equiv.CtrPort.stream_ok, by simpa only [Equiv.wr_size] using hB, .inr ⟨Equiv.CtrPort.stream_ok, hd1, ax, ks, _, v, _, rfl, rfl, rfl, hck, hno, Nat.lt_of_le_of_lt (Equiv.StreamGen.port_strto0_len h_dup) hu1, hd2, hd3, hd4, hd5, hd6⟩⟩
+  exact ⟨Equiv.CtrPort.stream_ok, by simpa only [Equiv.wr_size] using hB, .inr ⟨Equiv.CtrPort.stream_ok, hd1, ax, ks, _, v, _, rfl, rfl, rfl, hck, hno, Nat.le_trans (Equiv.StreamGen.port_strto0_len h_dup) hut, hd2, hd3, hd4, hd5, hd6⟩⟩
