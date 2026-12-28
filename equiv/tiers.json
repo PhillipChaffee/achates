@@ -310,14 +310,14 @@
       "axioms": "'Equiv.Gen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "3fa1c9b42c9c6902a504f3a7d817238e2c7216dd4ddd97aa568293c0ed28071a",
+      "key": "ec42c0689babab8c6c8dfd953ab4457b3ef431076bb0c5403b5f4e5e7f945e18",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4315813,
-          "seconds": 295.1,
+          "heartbeats": 4315817,
+          "seconds": 296.9,
           "result": "proved"
         }
       ],
@@ -856,14 +856,14 @@
       "axioms": "'Equiv.Gen.lang_compare' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_escaped_string": {
-      "key": "2693cfd26ca67990a33c76e36883f2dcb30b71b9422be8fdfab2090eb8ae47be",
+      "key": "eca9ad20176520a1a8d63e07000467b175366b18370e63cd06f66dfe8b93e786",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 5937377,
-          "seconds": 415.4,
+          "heartbeats": 5937381,
+          "seconds": 419.8,
           "result": "proved"
         }
       ],
@@ -912,14 +912,14 @@
       "axioms": "'Equiv.Gen.mp_basename_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_charset_guess": {
-      "key": "fc56bee75728b6f8c7e2bcb035d620e061f00ec8a8af0f3f3fee1a12eae79759",
+      "key": "3e20fb2b58784c897fd0ee2619323f6bc6378cc5e0154cac5666887de12b076b",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 3057288,
-          "seconds": 294.3,
+          "heartbeats": 3057286,
+          "seconds": 268.0,
           "result": "proved"
         }
       ],
@@ -1024,14 +1024,14 @@
       "axioms": "'Equiv.Gen.mp_hash_to_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_iconv_to_utf8": {
-      "key": "4f2d03024488aad11e1d960a55d650149b667cf901f0ed410922769139e97256",
+      "key": "f767e251c8de5d6e40dacfbb691b1fadf983f7554ada1e10783166a60ef78a73",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 4320367,
-          "seconds": 282.1,
+          "seconds": 297.7,
           "result": "proved"
         }
       ],
