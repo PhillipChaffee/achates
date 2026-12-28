@@ -234,7 +234,7 @@ have h_end : ∀ {M' : Achates.Mem} {iv' : @RR@.stream_h.Stream} {d' : Nat} {N' 
     (fun M2 hW => ⟨fun i j hi => by simp [Equiv.Rim.and] at hi, by simp [Equiv.Rim.and], fun i _ _ hi => by simp [Equiv.Rim.and] at hi⟩)
     hT' hk' hKK1 hKn1 (fun i hi => by have := hN' i hi; omega) (fun h => by have := hN' _ h; omega) hqK
     (fun M2 h1 h2 => slice_backing (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl rfl rfl h1 h2)
-    rfl h_new.no_ring rfl rfl (slice_done_fits hf') trivial (fun i hi => by simp [Equiv.Rim.and] at hi) rfl
+    rfl h_new.no_ring rfl rfl (slice_done_fits hf') trivial (show Equiv.StreamGen.WriteFits v.write_buffer _ by rw [h_new.plain.2.1]; trivial) (fun i hi => by simp [Equiv.Rim.and] at hi) rfl
 sim_by hSW.obj_add (j := 0) rfl (by decide) (by decide)
 obtain ⟨M11, e, hS11⟩ := hSW.stream_bit rfl (j := 0) (j' := 18) (c' := { sliceC c q with path := p, bits0 := UInt8.ofNat (setBitsNat c.bits0.toNat 1 1 1) }) rfl 144 (y := c.bits0) rfl (s := 1) (v := 1)
   (by decide) rfl rfl (by decide)

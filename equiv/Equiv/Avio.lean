@@ -20,9 +20,6 @@ written, and the word, against libavformat.
 namespace Equiv.Host
 open Achates
 
-/-- The size of an `AVIOContext` (FFmpeg 5 to 8, x86-64). -/
-abbrev avioSizeof : Nat := 208
-
 /-- `avio_write (s, buf, size)` against the world's, for the context both
 name: from a memory where `buf` holds the first `size` bytes of the port's
 buffer, `size` being at least 0 and at most their number, the C callee

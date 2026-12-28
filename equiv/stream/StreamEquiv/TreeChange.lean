@@ -29,7 +29,7 @@ theorem Loose.cipher (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     ⟨c, w', ab, ps, Ns, rfl, rfl, h1, h2, h3, h4, -⟩
   · exfalso
     rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
-      ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;> simp [hf] at h1
+      ⟨_, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;> simp [hf] at h1
   · simp [hf] at h2
   · rw [hw] at h1
     cases h1

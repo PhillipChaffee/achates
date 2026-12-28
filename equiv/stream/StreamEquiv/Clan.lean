@@ -70,6 +70,13 @@ def CloseFits : backend.CloseFn → backend.Priv → Prop
   | .ConcatClose, .Concat _ => True
   | _, _ => False
 
+/-- The member `write_buffer` is of the backend whose record `priv` is, or null. -/
+def WriteFits : backend.WriteBufferFn → backend.Priv → Prop
+  | .Null, _ => True
+  | .FileWriteBuffer, .File _ => True
+  | .LavfWriteBuffer, .Lavf _ => True
+  | _, _ => False
+
 /-- The block `r` that `priv` points to in a stream with the struct `b`: a
 talloc allocation under it; or, for `stream_lavf.c`, the `AVIOContext`, which
 is FFmpeg's and in no talloc tree. -/
@@ -79,11 +86,11 @@ def Stowed (m : Mem) (b : Nat) (c : backend.CloseFn) (r : Nat) : Prop :=
 /-- `p'` may take the place of the record `p` in a stream: it is of the same
 backend. -/
 def SameRecord (p p' : backend.Priv) : Prop :=
-  (∀ c, CloseFits c p → CloseFits c p') ∧ ∀ w, p = .AesCtr w → ∃ w', p' = .AesCtr w'
+  (∀ c, CloseFits c p → CloseFits c p') ∧ (∀ f, WriteFits f p → WriteFits f p') ∧ ∀ w, p = .AesCtr w → ∃ w', p' = .AesCtr w'
 
 /-- The talloc tree of the stream `v` whose struct is the block `b`, with the
 ring `q` and the record `pp`: `b` is a root and has no destructor; the ring
-and the record hang under it (`Stowed`); `close` is the record's; and no block of the
+and the record hang under it (`Stowed`); `close` and `write_buffer` are the record's; and no block of the
 tree has a destructor but the record of `stream_aes_ctr.c`. -/
 structure Clan (m : Mem) (b : Nat) (v : stream_h.Stream) (q pp : Ptr) : Prop where
   parents : ParentsIn m
@@ -91,15 +98,17 @@ structure Clan (m : Mem) (b : Nat) (v : stream_h.Stream) (q pp : Ptr) : Prop whe
   ring : ∀ r j, q = .obj r j → Kid m b r
   priv : ∀ r j, pp = .obj r j → Stowed m b v.close r
   fits : CloseFits v.close v.priv_
+  pens : WriteFits v.write_buffer v.priv_
   heirs : ∀ i blk d, InTree m b i → m.blocks[i]? = some blk → blk.dtor = some d →
     d = aesPrivDtor ∧ pp = .obj i 0 ∧ ∃ w, v.priv_ = .AesCtr w
 
 variable {m m' : Mem} {A A' : List Nat} {W : Nat → Nat → Prop} {b i : Nat} {p : Ptr}
 
-theorem SameRecord.refl (p : backend.Priv) : SameRecord p p := ⟨fun _ h => h, fun w h => ⟨w, h⟩⟩
+theorem SameRecord.refl (p : backend.Priv) : SameRecord p p := ⟨fun _ h => h, fun _ h => h, fun w h => ⟨w, h⟩⟩
 
 /-- Two records that are values of one constructor. -/
-macro "same_record" : tactic => `(tactic| exact ⟨fun c h => by cases c <;> first | exact h | exact h.elim, fun _ h => by
+macro "same_record" : tactic => `(tactic| exact ⟨fun c h => by cases c <;> first | exact h | exact h.elim,
+  fun f h => by cases f <;> first | exact h | exact h.elim, fun _ h => by
   first | cases h; done | exact ⟨_, rfl⟩⟩)
 
 theorem Kid.lt (h : Kid m b i) : i < m.blocks.size := by
@@ -167,7 +176,7 @@ theorem Clan.moved (h : Clan m b v q pp) (hm : Moved m m' A A' W)
     (hl : ∃ blk, m'.blocks[b]? = some blk ∧ blk.live = true) : Clan m' b v q pp := by
   have hb := h.lt
   refine ⟨h.parents.moved hm, ?_, fun r j he => (h.ring r j he).moved hm,
-    fun r j he => (h.priv r j he).moved hm, h.fits, fun i blk d hi h1 hd => ?_⟩
+    fun r j he => (h.priv r j he).moved hm, h.fits, h.pens, fun i blk d hi h1 hd => ?_⟩
   · obtain ⟨blk, h1, h2⟩ := hl
     obtain ⟨h3, rfl⟩ := Array.getElem?_eq_some_iff.mp h1
     obtain ⟨blk, g1, g2, g3, g4⟩ := h.root
@@ -189,15 +198,15 @@ theorem Clan.moved (h : Clan m b v q pp) (hm : Moved m m' A A' W)
 
 /-- A new ring under the struct. -/
 theorem Clan.ringTo (h : Clan m b v q pp) (hq : ∀ r j, q' = .obj r j → Kid m b r) : Clan m b v q' pp :=
-  ⟨h.parents, h.root, hq, h.priv, h.fits, h.heirs⟩
+  ⟨h.parents, h.root, hq, h.priv, h.fits, h.pens, h.heirs⟩
 
-/-- The same tree under a stream with the same `close` and a record of the
+/-- The same tree under a stream with the same `close` and `write_buffer` and a record of the
 same kind. -/
-theorem Clan.record (h : Clan m b v q pp) (hc : v'.close = v.close) (hs : SameRecord v.priv_ v'.priv_) :
+theorem Clan.record (h : Clan m b v q pp) (hc : v'.close = v.close) (hw : v'.write_buffer = v.write_buffer) (hs : SameRecord v.priv_ v'.priv_) :
     Clan m b v' q pp :=
-  ⟨h.parents, h.root, h.ring, hc ▸ h.priv, hc ▸ hs.1 _ h.fits, fun i blk d h1 h2 h3 => by
+  ⟨h.parents, h.root, h.ring, hc ▸ h.priv, hc ▸ hs.1 _ h.fits, hw ▸ hs.2.1 _ h.pens, fun i blk d h1 h2 h3 => by
     obtain ⟨g1, g2, w, g3⟩ := h.heirs i blk d h1 h2 h3
-    exact ⟨g1, g2, hs.2 w g3⟩⟩
+    exact ⟨g1, g2, hs.2.2 w g3⟩⟩
 
 end StreamGen
 end Equiv

@@ -206,7 +206,7 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf, fun _ => ⟨h.no_ring, rfl, rfl,
     fun i => K i ∨ i = d, 0, [q], ?_, fun i hi => .inl hi, fun i hi => hi.imp_right (by omega),
     (fits_bstr h.fits).mono (fun i hi => .inl hi) hsame, ?_, by simp, fun i hi => ?_,
-    ⟨?_, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩, fun i hi => absurd hi (hf i)⟩⟩
+    ⟨?_, ?_, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩, fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }
@@ -233,6 +233,9 @@ theorem Newborn.opened_bstr (h : Newborn init wd K m b c ip gp v) {d q : Nat} {p
     omega
   · change CloseFits v.close _
     rw [h.plain.2.2.2.2.2.1]
+    trivial
+  · change WriteFits v.write_buffer _
+    rw [h.plain.2.1]
     trivial
   · cases he
     exact .inl (kid_of_objS ⟨blk2, hb2, hs2⟩)

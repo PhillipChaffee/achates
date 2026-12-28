@@ -552,7 +552,7 @@ theorem Newborn.opened_file (h : Newborn init wd K m b c ip gp v) (hp : PathAt b
   refine ⟨R, fileD c q pp y s, hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b,
     fun i _ _ hi => absurd hi (hd i)⟩, fun _ => hf, fun _ => ⟨h.no_ring, rfl, rfl,
     K', 0, [q], ?_, hK1, hK2, hfits, ?_, by simp, fun i hi => ?_,
-    ⟨trivial, fun i o he => by cases he; exact .inl (kid_of_objS ⟨blk1, hb1, hs1⟩), fun i hi => absurd hi (hd i)⟩,
+    ⟨trivial, trivial, fun i o he => by cases he; exact .inl (kid_of_objS ⟨blk1, hb1, hs1⟩), fun i hi => absurd hi (hd i)⟩,
     fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)

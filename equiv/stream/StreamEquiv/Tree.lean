@@ -1,5 +1,6 @@
 import Equiv.Owned
 import Equiv.Keeps
+import Equiv.Env
 import StreamEquiv.Structs
 import StreamEquiv.Clan
 
@@ -161,12 +162,19 @@ def Node (B : Ptr → backend.FillBufferFn → backend.SeekFn → backend.GetSiz
     Ring m r v.buffer.val v.buf_end.val v.buffer_mask.val ∧
     B pp v.fill_buffer v.seek v.get_size v.priv_ P
 
+/-- The block `i` is an open `AVIOContext`: memory of the world's (`avio_open2`
+made it), in no talloc tree and with nothing under it. libavformat writes it
+in each call on the context. -/
+def CtxAt (m : Mem) (i : Nat) : Prop :=
+  (∃ blk, m.blocks[i]? = some blk ∧ blk.live = true ∧ WorldBlock blk ∧ blk.parent = none) ∧
+  ∀ (j : Nat) (blk : Block), m.blocks[j]? = some blk → blk.live = true → blk.kind = .talloc → blk.parent ≠ some i
+
 /-- The backend of a stream that wraps none, whose `priv` is `pp`, against
 the port's value: no backend yet, or `stream_bstr.c`, `stream_file.c`,
 `stream_lavf.c` or `stream_cb.c`. `f`, `s` and `g` are the members
 `fill_buffer`, `seek` and `get_size`: each is a function of the backend the
 `priv` is of, or null. `P` lists the blocks the backend's functions may
-write: the `priv`. -/
+write: the `priv`, which for `stream_lavf.c` is the `AVIOContext`. -/
 def Leaf (wd : World) (K : Nat → Prop) (m : Mem) (pp : Ptr) (f : backend.FillBufferFn)
     (s : backend.SeekFn) (g : backend.GetSizeFn) (pv : backend.Priv) (P : List Nat) : Prop :=
   -- none
@@ -181,8 +189,8 @@ def Leaf (wd : World) (K : Nat → Prop) (m : Mem) (pp : Ptr) (f : backend.FillB
     (s = .Null ∨ s = .FileSeek) ∧ (g = .Null ∨ g = .FileGetSize) ∧ StructAt m b 24 ∧
     Rel_priv_stream_file m pp w ∧ FieldIs m pp 16 Ptr c ∧ Host.Named wd.names c w.cancel.ptr) ∨
   -- stream_lavf.c
-  (∃ k, P = [] ∧ pv = .Lavf k ∧ (f = .Null ∨ f = .LavfFillBuffer) ∧
-    (s = .Null ∨ s = .LavfSeek) ∧ (g = .Null ∨ g = .LavfGetSize) ∧ pp ≠ .null ∧
+  (∃ b k, pp = .obj b 0 ∧ P = [b] ∧ pv = .Lavf k ∧ (f = .Null ∨ f = .LavfFillBuffer) ∧
+    (s = .Null ∨ s = .LavfSeek) ∧ (g = .Null ∨ g = .LavfGetSize) ∧ CtxAt m b ∧
     wd.names pp k.id) ∨
   -- stream_cb.c
   (∃ b w, pp = .obj b 0 ∧ P = [b] ∧ pv = .Cb w ∧ (f = .Null ∨ f = .CbFillBuffer) ∧
@@ -325,12 +333,37 @@ theorem Node.moved (h : Moved m m' A A' W) (hK : Off K m A W)
   exact ⟨b, r, pp, P, rfl, rfl, h1.moved h hK hb.1 hb.2, h2.moved h hr.1 hr.2,
     hB (fun i hi => hN i (by simp [hi])) h3⟩
 
+theorem CtxAt.lt {i : Nat} (h : CtxAt m i) : i < m.blocks.size := by
+  obtain ⟨⟨blk, h, -⟩, -⟩ := h
+  exact (Array.getElem?_eq_some_iff.mp h).1
+
+/-- A call that changed no block's kind, parent or liveness, but for those it
+made or ended, leaves a context that it did not end. -/
+theorem CtxAt.keep {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i ∉ A)
+    (hs : ∃ blk, m'.blocks[i]? = some blk ∧ blk.live = true ∧ WorldBlock blk ∧ blk.parent = none) : CtxAt m' i := by
+  refine ⟨hs, fun j blk hj hl hk hp => ?_⟩
+  obtain ⟨hj', rfl⟩ := Array.getElem?_eq_some_iff.mp hj
+  rcases hm.tall j hj' hl with ⟨g1, g2, g3, g4, -⟩ | ⟨-, -, g⟩
+  · exact h.2 j _ (Array.getElem?_eq_getElem g1) g2 (g3 ▸ hk) (g4 ▸ hp)
+  · have := h.lt
+    exact (g i hp).2.elim hA (by omega)
+
+theorem CtxAt.moved {i : Nat} (h : CtxAt m i) (hm : Moved m m' A A' W) (hA : i ∉ A) (hW : ∀ j, ¬ W i j) :
+    CtxAt m' i :=
+  h.keep hm hA (by rw [hm.same h.lt hA hW]; exact h.1)
+
+/-- Nothing is in the tree of a context but itself. -/
+theorem CtxAt.alone {i r : Nat} (h : CtxAt m r) (hi : InTree m r i) : i = r := by
+  induction hi with
+  | root => rfl
+  | child hb hl hk hp _ ih => exact absurd (ih ▸ hp) (h.2 _ _ hb hl hk)
+
 theorem Leaf.moved (h : Moved m m' A A' W) (hK : Off K m A W) {pp : Ptr}
     {f : backend.FillBufferFn} {s : backend.SeekFn} {g : backend.GetSizeFn} {pv : backend.Priv}
     {P : List Nat} (hP : ∀ i ∈ P, i ∉ A ∧ ∀ j, ¬ W i j) (hb : Leaf wd K m pp f s g pv P) :
     Leaf wd K m' pp f s g pv P := by
   rcases hb with hb | ⟨b, i, j, w, rfl, rfl, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ |
-    ⟨b, c, w, rfl, rfl, h1, h2, h3, h4, h5, ⟨g1, g2, g3, g4, g5, g6⟩, h7, h8⟩ | hb |
+    ⟨b, c, w, rfl, rfl, h1, h2, h3, h4, h5, ⟨g1, g2, g3, g4, g5, g6⟩, h7, h8⟩ | ⟨b, k, rfl, rfl, h1, h2, h3, h4, h5, h6⟩ |
     ⟨b, w, rfl, rfl, h1, h2, h3, h4, h5, ⟨g1, g2, g3, g4, g5, g6, g7⟩⟩
   · exact .inl hb
   · have hs := h.same h5.lt (hP b (by simp)).1 (hP b (by simp)).2
@@ -341,7 +374,7 @@ theorem Leaf.moved (h : Moved m m' A A' W) (hK : Off K m A W) {pp : Ptr}
       ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2, fieldIs_of_block hs g3,
         fieldIs_of_block hs g4, fieldIs_of_block hs g5, fieldIs_of_block hs g6⟩,
       fieldIs_of_block hs h7, h8⟩))
-  · exact .inr (.inr (.inr (.inl hb)))
+  · exact .inr (.inr (.inr (.inl ⟨b, k, rfl, rfl, h1, h2, h3, h4, h5.moved h (hP b (by simp)).1 (hP b (by simp)).2, h6⟩)))
   · have hs := h.same h5.lt (hP b (by simp)).1 (hP b (by simp)).2
     exact .inr (.inr (.inr (.inr ⟨b, w, rfl, rfl, h1, h2, h3, h4, h5.same hs,
       ⟨fieldIs_of_block hs g1, fieldIs_of_block hs g2, fieldIs_of_block hs g3,
@@ -723,7 +756,7 @@ theorem Tree.held {p : Ptr} (h : Tree wd K d m p v N) (hk : KeptIn init K m)
 theorem At.withNums {q : Ptr} (h : At wd.names K m b v n q pp)
     (n' : Nums) (buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) :
     At wd.names K m b (withNums v n' buf) n q pp :=
-  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask, h.clan.record rfl (.refl _)⟩
+  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask, h.clan.record rfl rfl (.refl _)⟩
 
 /-- The stream as the port has it. -/
 theorem Held.tree {buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}

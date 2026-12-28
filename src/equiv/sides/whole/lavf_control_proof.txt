@@ -1,5 +1,8 @@
 refine Equiv.Sim.equal ?_
-obtain ⟨-, -, ⟨log, h_s_log⟩, h_c_names⟩ := h_s.lavf h_fill h_s_priv h_s_c
+obtain ⟨b1, i1, h_b1, -, -, -, -, ⟨log, h_s_log⟩, h_s_ctx, h_c_names, h_own⟩ := h_s.context h_statics h_s_priv
+have h_ctx : c = .obj i1 0 := Equiv.Tree.fieldIs_inj h_s_c h_s_ctx
+rw [← h_ctx] at h_c_names h_own
+clear h_s_ctx h_b1
 have h_kept := h_statics
 replace h_statics := h_kept.ready
 obtain ⟨cb, co, rfl, hcb⟩ := h_c_class.obj
@@ -21,14 +24,14 @@ by_cases h0 : @P1@ = 0
   refine Equiv.Sim.call (@Equiv.Host.avioSeekTime@ m h _ pb i t l h_c_names) (by sim_fuel_mono) ?_
   rintro r m1 ⟨x, h1⟩ - ⟨hU, hx⟩
   cases hx
-  obtain ⟨hrel, hkept⟩ := h_s.past h_kept hU h_c_out
+  obtain ⟨hrel, hkept, hown⟩ := h_own _ _ hU
   sim_if (Equiv.i64_nonneg r)
   · refine Equiv.Sim.assoc (Equiv.Sim.call (@S0@ h1 m1 _ K d hkept (.obj @P0@ 0) v_s N hrel _ @Equiv.Host.mpMsg@) (by sim_fuel_mono) ?_)
     rintro _ m2 ⟨h2, s2⟩ - ⟨hB, hR⟩
     sim_norm
-    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨⟨m1, hU, hR⟩, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨.from hown hR, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
   · sim_norm
-    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨⟨m1, hU, hrel.after_self⟩, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨.from hown hrel.after_self, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
 by_cases h1 : @P1@ = 1
 · subst h1
   obtain ⟨o, h1, h2, h_name, h_prot, h_rs⟩ := h_protocol

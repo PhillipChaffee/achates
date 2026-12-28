@@ -46,7 +46,8 @@
    Built with -DPLANT, the check reads `load_unsafe_playlists` at byte 9
    and `access_references` at byte 73, two planted bugs, frees a copy
    other than the one it reads `meta_cp` of, a third, and makes the log under
-   another parent, a fourth: 6 of the 62 differ. */
+   another parent, a fourth: 6 of the 62 differ, and the exit status
+   is 1. */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -260,5 +261,5 @@ int main(void) {
     }
 
     printf("config: %d checks, %d differ\n", checks, differ);
-    return 0;
+    return differ ? 1 : 0;
 }

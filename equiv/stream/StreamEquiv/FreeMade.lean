@@ -37,46 +37,59 @@ theorem Ring.tal {s : List Aeneas.Std.U8} {n k : Nat} (h : Ring m r s n k) : Tal
   rw [blockOf_eq h1] at h3
   exact ⟨blk, h1, h2, h3⟩
 
-theorem Leaf.tals {pp : Ptr} {f : backend.FillBufferFn} {s : backend.SeekFn} {g : backend.GetSizeFn} {pv : backend.Priv}
-    {P : List Nat} (h : Leaf wd K m pp f s g pv P) : ∀ i ∈ P, Tal m i := by
-  rcases h with ⟨-, -, -, rfl, -⟩ | ⟨_, _, _, _, -, rfl, -, -, -, -, h, -⟩ | ⟨_, _, _, -, rfl, -, -, -, -, h, -⟩ |
-    ⟨_, rfl, -⟩ | ⟨_, _, -, rfl, -, -, -, -, h, -⟩ <;> intro i hi
-  · cases hi
-  · obtain rfl := List.mem_singleton.mp hi; exact h.tal
-  · obtain rfl := List.mem_singleton.mp hi; exact h.tal
-  · cases hi
-  · obtain rfl := List.mem_singleton.mp hi; exact h.tal
+/-- A block of a stream: a live talloc allocation, or an `AVIOContext`. -/
+def Owned (m : Mem) (i : Nat) : Prop := Tal m i ∨ CtxAt m i
 
-/-- Every block of a stream is a live talloc allocation. -/
+theorem Leaf.tals {pp : Ptr} {f : backend.FillBufferFn} {s : backend.SeekFn} {g : backend.GetSizeFn} {pv : backend.Priv}
+    {P : List Nat} (h : Leaf wd K m pp f s g pv P) : ∀ i ∈ P, Owned m i := by
+  rcases h with ⟨-, -, -, rfl, -⟩ | ⟨_, _, _, _, -, rfl, -, -, -, -, h, -⟩ | ⟨_, _, _, -, rfl, -, -, -, -, h, -⟩ |
+    ⟨_, _, -, rfl, -, -, -, -, h, -⟩ | ⟨_, _, -, rfl, -, -, -, -, h, -⟩ <;> intro i hi
+  · cases hi
+  · obtain rfl := List.mem_singleton.mp hi; exact .inl h.tal
+  · obtain rfl := List.mem_singleton.mp hi; exact .inl h.tal
+  · obtain rfl := List.mem_singleton.mp hi; exact .inr h
+  · obtain rfl := List.mem_singleton.mp hi; exact .inl h.tal
+
+theorem Owned.alone {i : Nat} (h : Owned m i) : Tal m i ∨ ∀ j, InTree m i j → j = i := h.imp_right fun h _ => h.alone
+
+/-- What is in the tree of a context is the world's. -/
+theorem CtxAt.world_own {r i : Nat} {blk : Block} (h : CtxAt m r) (ht : InTree m r i) (hb : m.blocks[i]? = some blk) :
+    WorldBlock blk ∧ blk.parent = none := by
+  obtain rfl := h.alone ht
+  obtain ⟨⟨x, h1, -, h2⟩, -⟩ := h
+  obtain rfl := Option.some.inj (h1.symm.trans hb)
+  exact h2
+
+/-- Every block of a stream is a live talloc allocation or a context. -/
 theorem Node.tals : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List Nat},
-    Node (Backing wd K m d) wd K m p v N → ∀ i ∈ N, Tal m i := by
+    Node (Backing wd K m d) wd K m p v N → ∀ i ∈ N, Owned m i := by
   intro d
   induction d with
   | zero =>
     rintro p v N ⟨b, r, pp, P, rfl, rfl, hA, hR, hB⟩ i hi
     rcases List.mem_cons.mp hi with rfl | hi
-    · exact hA.struct.tal
+    · exact .inl hA.struct.tal
     rcases List.mem_cons.mp hi with rfl | hi
-    · exact hR.tal
+    · exact .inl hR.tal
     · exact Leaf.tals hB i hi
   | succ d ih =>
     rintro p v N ⟨b, r, pp, P, rfl, rfl, hA, hR, hB⟩ i hi
     rcases List.mem_cons.mp hi with rfl | hi
-    · exact hA.struct.tal
+    · exact .inl hA.struct.tal
     rcases List.mem_cons.mp hi with rfl | hi
-    · exact hR.tal
+    · exact .inl hR.tal
     rcases hB with hB | ⟨c, w, ip, iv, Ni, rfl, rfl, -, -, -, -, h5, -, -, -, h9⟩ |
       ⟨c, w, ip, a, iv, Ni, rfl, rfl, -, -, -, -, h5, -, -, -, -, -, h11⟩ |
       ⟨c, w, ab, ps, Ns, rfl, rfl, -, -, -, -, h5, -, -, -, -, -, -, -, h13, h14, h15⟩
     · exact Leaf.tals hB i hi
     · rcases List.mem_cons.mp hi with rfl | hi
-      · exact h5.tal
+      · exact .inl h5.tal
       · exact ih h9 i hi
     · rcases List.mem_cons.mp hi with rfl | hi
-      · exact h5.tal
+      · exact .inl h5.tal
       · exact ih h11 i hi
     · rcases List.mem_cons.mp hi with rfl | hi
-      · exact h5.tal
+      · exact .inl h5.tal
       · obtain ⟨l, hl, hi⟩ := List.mem_flatten.mp hi
         obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hl
         exact ih (h15 k (by omega) (by omega) hk).2 i hi
@@ -130,10 +143,12 @@ theorem Made.freed {init : M Unit} {m m' : Mem} {p : Ptr} {o : Option stream_h.S
     obtain ⟨d, K', N, -, -, -, hT, hN, hO⟩ := h4
     obtain ⟨rs, g1, g2, g3⟩ := hT.closable
     refine ⟨rs, g3, key rs (fun r hr => (hN r (g1 r hr).1).resolve_right (by simp)) fun i blk hi hb hl => ?_⟩
-    refine (hO i blk hi hb hl).imp id ?_
+    refine (hO i blk hi hb hl).elim .inl ?_
     rintro ⟨r, hr, ht⟩
-    obtain ⟨r', hr', ht'⟩ := g2 r hr (hT.node.tals r hr)
-    exact ⟨r', hr', inTree_trans ht' ht⟩
+    rcases hT.node.tals r hr with h | h
+    · obtain ⟨r', hr', ht'⟩ := g2 r hr h
+      exact .inr ⟨r', hr', inTree_trans ht' ht⟩
+    · exact .inl (h.world_own ht hb)
 
 /-- The bit `is_directory` of a stream. -/
 theorem Made.directory {init : M Unit} {m m' : Mem} {p : Ptr} {v : stream_h.Stream} (h : Made init wd K [] m m' p (some v)) :

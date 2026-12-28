@@ -1,12 +1,14 @@
 import StreamEquiv.TreeWrap
 import StreamEquiv.TreeLocals
+import StreamEquiv.TreeContext
 
 /-! # A backend's function that reads from outside
 
 `stream_file.c`, `stream_lavf.c` and `stream_cb.c` hand the caller's buffer
 to the operating system, FFmpeg or a client, whose contract says what it
 reads (`Host.ReadInto`). `Loose.file`, `Loose.lavf` and `Loose.cb` open the
-`priv` of each, and `Loose.host_read` is the state after such a call.
+`priv` of each, and `Loose.host_read` is the state after such a call;
+`Loose.ctx_read` where the call wrote the stream's `AVIOContext` too.
 -/
 
 namespace Equiv.StreamGen
@@ -31,17 +33,17 @@ theorem Backing.leaf {f : backend.FillBufferFn} {s : backend.SeekFn} {g : backen
 
 /-- The `priv` of `stream_lavf.c`. -/
 theorem Loose.lavf (h : Loose init wd K d m0 N0 W b q pp P v n m) (hf : v.fill_buffer = .LavfFillBuffer) :
-    ∃ k, v.priv_ = .Lavf k ∧ wd.names pp k.id := by
+    ∃ i k, pp = .obj i 0 ∧ P = [i] ∧ v.priv_ = .Lavf k ∧ wd.names pp k.id := by
   rcases h.back.leaf (.inr (.inl hf)) with ⟨h1, -⟩ | ⟨_, _, _, _, -, -, -, h1, -⟩ |
-    ⟨_, _, _, -, -, -, h1, -⟩ | ⟨k, -, h2, h1, -, -, -, h3⟩ | ⟨_, _, -, -, -, h1, -⟩
-  case inr.inr.inr.inl => exact ⟨k, h2, h3⟩
+    ⟨_, _, _, -, -, -, h1, -⟩ | ⟨i, k, rfl, rfl, h2, h1, -, -, -, h3⟩ | ⟨_, _, -, -, -, h1, -⟩
+  case inr.inr.inr.inl => exact ⟨i, k, rfl, rfl, h2, h3⟩
   all_goals (exfalso; simp [hf] at h1)
 
 /-- The `priv` of `stream_cb.c`. -/
 theorem Loose.cb (h : Loose init wd K d m0 N0 W b q pp P v n m) (hf : v.fill_buffer = .CbFillBuffer) :
     ∃ c i k, pp = .obj c 0 ∧ v.priv_ = .Cb ⟨i, k⟩ ∧ StructAt m c 56 ∧ Host.CbInfoAt wd.cbs m (.obj c 0) i := by
   rcases h.back.leaf (.inr (.inr hf)) with ⟨h1, -⟩ | ⟨_, _, _, _, -, -, -, h1, -⟩ |
-    ⟨_, _, _, -, -, -, h1, -⟩ | ⟨_, -, -, h1, -⟩ | ⟨c, ⟨i, k⟩, rfl, h1, h2, h3, -, -, h4, h5⟩
+    ⟨_, _, _, -, -, -, h1, -⟩ | ⟨_, _, -, -, -, h1, -⟩ | ⟨c, ⟨i, k⟩, rfl, h1, h2, h3, -, -, h4, h5⟩
   case inr.inr.inr.inr => exact ⟨c, i, k, rfl, h2, h4, h5⟩
   all_goals (exfalso; simp [hf] at h1)
 
@@ -55,6 +57,24 @@ theorem Loose.host_read (h : Loose init wd K d m0 N0 Nowhere b q pp P v n m) {p 
   exact ⟨h.wrote (fun A => (moved_unchangedIn h3 [] (by simp) (by simp)).widen (by simp) (by simp)
       (fun _ h => .inr h) (fun _ h hn => absurd h hn) (fun _ _ h => .inr h)) (fun i j hi => by obtain ⟨rfl, -⟩ := hi; exact hp _ _ rfl) _
     (fun _ _ h => h.elim) (fun _ _ h => h), ⟨h1, h2, h4, h5⟩⟩
+
+/-- As `Loose.host_read`, for a call that wrote the context before. -/
+theorem Loose.ctx_read (h : Loose init wd K d m0 N0 Nowhere b q pp P v n m) {pb : avio.AvioContext} (hv : v.priv_ = .Lavf pb)
+    {k : Nat} {p : Ptr} {l x : Int} {t t' : List Aeneas.Std.U8}
+    (hr : ∃ m1, UnchangedIn m m1 [(pp, k)] ∧ Host.ReadInto m1 m' p l x t t') (hw : Host.Writable m p l.toNat 1)
+    (hp : ∀ c o, p = .obj c o → c ∉ b :: P ∧ ¬ K c) :
+    Loose init wd K d m0 N0 (Span p x.toNat) b q pp P v n m' ∧ BufFilled m' p l x t t' := by
+  obtain ⟨m1, hU, h1, h2, h3, h4, h5⟩ := hr
+  obtain ⟨c, o, rfl, -⟩ := hw
+  exact ⟨(h.ctx_wrote hv hU).wrote (fun A => (moved_unchangedIn h3 [] (by simp) (by simp)).widen (by simp) (by simp)
+      (fun _ h => .inr h) (fun _ h hn => absurd h hn) (fun _ _ h => .inr h)) (fun i j hi => by obtain ⟨rfl, -⟩ := hi; exact hp _ _ rfl) _
+    (fun _ _ h => h.elim) (fun _ _ h => h), ⟨h1, h2, h4, h5⟩⟩
+
+/-- The context is one of the stream's blocks, and the buffer is not. -/
+theorem context_apart {i : Nat} {o : Int} {p : Ptr} (h : ∀ c o, p = .obj c o → c ∉ [b, i] ∧ ¬ K c) :
+    ∀ b1 o1 b2 o2, Ptr.obj i o = .obj b1 o1 → p = .obj b2 o2 → b1 ≠ b2 := by
+  rintro _ _ b2 o2 ⟨⟩ hp rfl
+  exact (h _ _ hp).1 (by simp)
 
 /-- An error for another, or for nothing read. -/
 theorem _root_.Equiv.BufFilled.error {p : Ptr} {l x : Int} {t t' : List Aeneas.Std.U8} (h : BufFilled m p l x t t')
@@ -168,6 +188,7 @@ elab "host_ptr" : tactic => withMainContext do
 /-- What a contract with the outside world asks. -/
 macro "host_side" : tactic => `(tactic| first
   | assumption
+  | exact Equiv.StreamGen.context_apart $(mkIdent `h_buf_off)
   | exact ($(mkIdent `hS)).kept.1 _ (by assumption)
   | exact ($(mkIdent `h_buf)).less (by simp only [img] at *; img_omega)
   | (rw [Equiv.StreamGen.count_nat (by simp only [img] at *; img_omega)]
@@ -240,7 +261,9 @@ macro "host_got" : tactic => `(tactic| (
   subst hx'
   rw [Equiv.i32_imI32] at $(mkIdent `hx):ident
   subst $(mkIdent `hx)
-  obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).host_read $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
+  first
+    | obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).host_read $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
+    | obtain ⟨$(mkIdent `hS), $(mkIdent `hF)⟩ := ($(mkIdent `hS)).ctx_read $(mkIdent `hpv) $(mkIdent `hR) $(mkIdent `h_buf) $(mkIdent `h_buf_off)
   try dsimp only))
 
 /-- What comes after a call that returned a `long` and read into the

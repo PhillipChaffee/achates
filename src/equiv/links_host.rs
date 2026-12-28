@@ -274,7 +274,8 @@ pub(crate) const HOST: &[HostCall] = &[
             method: "avio_size",
             args: "",
             words: "returns what the world's `avio_size` returns for the context the pointer and \
-                    the port's handle name (`names`), and writes no byte of the model's memory",
+                    the port's handle name (`names`), and writes no byte of the model's memory \
+                    but the context's own 208",
         }],
         named: true,
     },
@@ -286,7 +287,7 @@ pub(crate) const HOST: &[HostCall] = &[
             args: "",
             words: "with `SEEK_SET`, returns what the world's `avio_seek` returns for the context \
                     the pointer and the port's handle name (`names`), and writes no byte of the \
-                    model's memory",
+                    model's memory but the context's own 208",
         }],
         named: true,
     },
@@ -308,10 +309,11 @@ pub(crate) const HOST: &[HostCall] = &[
             method: "avio_read_partial",
             args: "",
             words: "for a `size` from 0 to the length of the port's buffer, with the `size` \
-                    bytes at the pointer writable, returns what the world's `avio_read_partial` \
+                    bytes at the pointer writable and in another block than the context, \
+                    returns what the world's `avio_read_partial` \
                     returns for the context the pointer and the port's handle name (`names`), at \
-                    most `size`; writes no byte of the model's memory but that many bytes at the \
-                    pointer, and leaves there the first that many of the buffer the world gives \
+                    most `size`; writes no byte of the model's memory but the context's own 208 \
+                    and that many bytes at the pointer, and leaves there the first that many of the buffer the world gives \
                     back, which past them is the port's buffer as handed",
         }],
         named: true,

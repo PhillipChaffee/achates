@@ -66,7 +66,9 @@ theorem tree_up (hT : Tree wd K d M p v N) {i q : Nat} {blk : Block} (hi : farOf
     (hq : blk.parent = some q) : farOf M N q := by
   obtain ⟨r, hr, ht⟩ := hi
   obtain ⟨rs, g1, g2, -⟩ := hT.closable
-  obtain ⟨r', hr', ht'⟩ := g2 r hr (hT.node.tals r hr)
+  rcases (hT.node.tals r hr).symm with h | h
+  · rw [(h.world_own ht hb).2] at hq; cases hq
+  obtain ⟨r', hr', ht'⟩ := g2 r hr h
   obtain ⟨g3, x, g4, -, -, g5⟩ := g1 r' hr'
   cases inTree_trans ht' ht with
   | root =>
@@ -190,7 +192,7 @@ theorem Heap.far_moved (hS : St (Heap m n b (Rim.with R M N) E) m.blocks.size fr
     by_cases hM : i < M.blocks.size
     · by_cases hfi : farOf M N i
       · obtain ⟨r, hr, ht⟩ := hfi
-        exact .inr (.inr (hm.follow hT.node.tals hr ht hi' hl))
+        exact .inr (.inr (hm.follow (fun r hr => (hT.node.tals r hr).alone) hr ht hi' hl))
       · rcases h.new i _ hi ((hsame i hM hfi).symm.trans hb) hl with k | k | k
         · exact .inl k
         · exact .inr (.inl ⟨k.1, k.2.1, htree i k.2.2⟩)
@@ -408,7 +410,7 @@ theorem Newborn.opened_over {K1 : Nat → Prop} {H : Type} {h1 : H} {a : stream_
       Backing wd K1 M' (d + 1) (.obj q 0) vo.fill_buffer vo.seek vo.get_size vo.priv_ (q :: N))
     (hp : c'.priv = .obj q 0) (hbuf : c'.buffer = .null)
     (hnums : (numsOf vo, vo.requested_buffer_size, vo.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read)) (hring : vo.buffer = v.buffer)
-    (hfit : StreamFits wd.names K1 M b c' vo) (hc : CloseFits vo.close vo.priv_) (hheir : ∀ i, R.dt i → i = q ∧ ∃ w, vo.priv_ = .AesCtr w)
+    (hfit : StreamFits wd.names K1 M b c' vo) (hc : CloseFits vo.close vo.priv_) (hw : WriteFits vo.write_buffer vo.priv_) (hheir : ∀ i, R.dt i → i = q ∧ ∃ w, vo.priv_ = .AesCtr w)
     (hps : ps = localsOf m.blocks.size n) :
     Left ps (fun r m' (y : Aeneas.Std.I32 × H × stream_h.Stream × stream_h.StreamOpenArgs) =>
         y.1 = i32 r ∧ y.2.2.2 = a ∧ OpenLeft init wd K G m b c ip gp v r m' y.2.2.1) 1 M
@@ -444,7 +446,7 @@ theorem Newborn.opened_over {K1 : Nat → Prop} {H : Type} {h1 : H} {a : stream_
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
       apart := by simp }, hd M' hW, fun h => absurd rfl h, fun _ => ⟨hbuf, hnums, hring, K1, d + 1, q :: N, ?_, hK1,
         fun i hi => (hK2 i hi).imp_right (by omega), hfit.mono (fun _ h => h) fun i hi => hsame i (hK.1 i hi) (hK3 i hi), ?_, ?_, fun i hi => ?_,
-        ⟨hc, fun i o he => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩
+        ⟨hc, hw, fun i o he => ?_, fun i hi => ?_⟩, fun i hi => ?_⟩⟩
   · exact hK.moved hm (fun i hi hk => hK3 i hk hi) fun _ _ h => h.elim
   · rw [hp]; exact hB M' hent hT'.node
   · exact List.nodup_cons.mpr ⟨hq, hT.nodup⟩

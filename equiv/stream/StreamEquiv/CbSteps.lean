@@ -98,7 +98,7 @@ theorem _root_.Equiv.St.add_slot {Q : Array MByte → Prop} (hS : St W k fr M)
   simpa using this
 
 /-- A member of a local struct read. -/
-theorem _root_.Equiv.St.load_cell {α : Type} [CVal α] {cs : List Cell} (hS : St W k fr M)
+theorem _root_.Equiv.St.cell_load {α : Type} [CVal α] {cs : List Cell} (hS : St W k fr M)
     (hj : fr[j]? = some (slotS z al (CellsS cs))) {j' o : Nat} {x : α} (hc : cs[j']? = some (valC o x))
     (h1 : o + CVal.size α ≤ z)
     (ha : CVal.align α ≤ 1 ∨ o % CVal.align α = 0 ∧ al % CVal.align α = 0) :
@@ -272,7 +272,8 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i) (h1 : c'.buffer = .null)
     (h2 : (numsOf v', v'.requested_buffer_size, v'.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read)) (h3 : v'.buffer = v.buffer) (h4 : StreamFits wd.names K m b c' v')
     (h5 : Leaf wd K M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ [p])
-    (h6 : c'.priv = .obj p 0) (h7 : Kid M' b p) (h8 : CloseFits v'.close v'.priv_) :
+    (h6 : c'.priv = .obj p 0) (h7 : Kid M' b p) (h8 : CloseFits v'.close v'.priv_)
+    (h9 : WriteFits v'.write_buffer v'.priv_) :
     OpenLeft init wd K G m b c ip gp v 1 M' v' := by
   have hall := hW.ents
   simp only [List.forall_mem_cons] at hall
@@ -286,7 +287,7 @@ theorem Newborn.opened_own (h : Newborn init wd K m b c ip gp v) {p : Nat} {s : 
   refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
     fun _ => hf, fun _ => ⟨h1, h2, h3, K, 0, [p], ?_, fun i hi => hi, fun i hi => .inl hi,
     h4.mono (fun i hi => hi) hsame, h5, by simp, fun i hi => ?_,
-    ⟨h8, fun i o he => by rw [h6] at he; cases he; exact .inl h7, fun i hi => absurd hi (hd i)⟩,
+    ⟨h8, h9, fun i o he => by rw [h6] at he; cases he; exact .inl h7, fun i hi => absurd hi (hd i)⟩,
     fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
@@ -359,7 +360,7 @@ theorem Newborn.opened_cb (h : Newborn init wd K m b c ip gp v) {q : Nat} {s : B
   refine h.opened_own hW hR hf hd h.no_ring rfl rfl (fits_cb h.fits) (.inr (.inr (.inr (.inr
     ⟨q, { info, cancel := k }, rfl, rfl, rfl, .inr rfl, ?_, .inr rfl, StructAt.of_objS he.2,
       cbInfoAt_of_obj hi he.2⟩))))
-    rfl (kid_of_objS he.2) trivial
+    rfl (kid_of_objS he.2) trivial (show WriteFits v.write_buffer _ by rw [h.plain.2.1]; trivial)
   cases s
   · exact .inl h.plain.2.2.1
   · exact .inr rfl

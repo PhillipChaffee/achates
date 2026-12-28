@@ -27,6 +27,6 @@ cases hc : v_s.control with
   sim_by h_s_control.reads.2
   dsimp only [@NS@.fn_backend_ControlFn]
   refine Equiv.Sim.port (bind_pure _).symm ?_
-  refine Equiv.Sim.call (@L0@ _ _ H inst h _ names cbs keys K d m h_statics h_parents @P0@ v_s N h_s pb (h_fill hn) (h_s_priv hn) gp c cls rs (h_s_global hn) (h_s_names hn) (h_s_c hn) (h_c_out hn) (h_c_class hn) (h_c_read_seek hn) (h_class hn) (h_protocol hn) h_texts @P1@ @P2@ v_arg (h_arg hn) _ @Equiv.Host.avFreeText@ _ @Equiv.Contract.avLog2@ _ @Equiv.Host.avOptGet@ _ @Equiv.Host.avOptSet@ _ @Equiv.Host.avioSeekTime@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (@L0@ _ _ H inst h _ names cbs keys K d m h_statics h_parents @P0@ v_s N h_s pb (h_s_priv hn) gp c cls rs (h_s_global hn) (h_s_names hn) (h_s_c hn) (h_c_class hn) (h_c_read_seek hn) (h_class hn) (h_protocol hn) h_texts @P1@ @P2@ v_arg (h_arg hn) _ @Equiv.Host.avFreeText@ _ @Equiv.Contract.avLog2@ _ @Equiv.Host.avOptGet@ _ @Equiv.Host.avOptSet@ _ @Equiv.Host.avioSeekTime@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_
   intro r1 m1 y1 _ hy
   exact Equiv.Sim.leaf ⟨y1, rfl, hy.1, fun h => absurd h nofun, fun _ => hy.2⟩

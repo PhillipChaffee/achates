@@ -225,7 +225,7 @@ have h_end : ∀ (sk : Bool) (M' : Achates.Mem), iv.seekable = sk →
     (fun M2 hW => heir_dtors hqb (hW.ent (j := 1) rfl) rfl hout)
     hO'.tree hO'.kept (fun i hi => hKK i (hK2 i hi)) hKn1 (fun i hi => by have := hNn i hi; omega) (fun h => by have := hNn _ h; omega) hqK
     (fun M2 h1 h2 => aes_backing (p := p') rfl rfl (by unfold aesOver; split; exacts [.inr rfl, .inl h_new.plain.2.2.1]) rfl ⟨hkey ▸ h_ciphers _ _ hck, hout⟩ h1 h2)
-    (by cases sk <;> rfl) (by cases sk <;> exact h_new.no_ring) rfl rfl (aes_done_fits hO'.fits hsk rfl rfl rfl rfl) trivial (fun i hi => ⟨hi, _, rfl⟩) rfl
+    (by cases sk <;> rfl) (by cases sk <;> exact h_new.no_ring) rfl rfl (aes_done_fits hO'.fits hsk rfl rfl rfl rfl) trivial (show Equiv.StreamGen.WriteFits v.write_buffer _ by cases sk <;> rw [h_new.plain.2.1]; trivial) (fun i hi => ⟨hi, _, rfl⟩) rfl
 sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
 obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
 cases hpj

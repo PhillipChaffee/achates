@@ -387,15 +387,15 @@ end
 
 /-! ### The block of the context -/
 
-/-- The slot of an `AVIOContext`: memory of the world's. -/
-def ctxS : Slot := fun blk => blk.kind = .static
+/-- The slot of an `AVIOContext`: memory of the world's, in no talloc tree. -/
+def ctxS : Slot := fun blk => blk.live = true ∧ WorldBlock blk ∧ blk.parent = none
 
 /-- What `avio_open2` left after the blocks there were. -/
 theorem ctx_block {m m' : Mem} {rs : List (Ptr × Nat)} (h : WorldGrewIn m m' rs) {i : Nat}
     (hi : m.blocks.size ≤ i) {α : Type} [CVal α] {x : α} (hF : FieldIs m' (.obj i 0) 0 α x) :
     ∃ blk, m'.blocks[i]? = some blk ∧ ctxS blk := by
   obtain ⟨blk, hb, h1, -⟩ := Tree.fieldIs_blk.mp hF
-  exact ⟨blk, hb, (h.2.2 i blk hi hb h1).1.1⟩
+  exact ⟨blk, hb, h1, h.2.2 i blk hi hb h1⟩
 
 /-- A block that a callee left, as one more the proof knows. -/
 theorem t_know {m M : Mem} {n b t : Nat} {F : Nat → Prop} {E : List (Nat × Slot)} {fr : List Slot}
@@ -409,7 +409,7 @@ theorem t_know {m M : Mem} {n b t : Nat} {F : Nat → Prop} {E : List (Nat × Sl
 section
 variable {init : Achates.M Unit} {wd : StreamGen.World} {K : Nat → Prop} {m M : Mem} {b : Nat} {c c' : CStream}
   {ip gp : Ptr} {v v' : stream_h.Stream} {R : Rim} {T : List (Nat × Slot)}
-  {names : Ptr → Aeneas.Std.U64 → Prop} {G : List Nat}
+  {names : Ptr → Aeneas.Std.U64 → Prop} {G P : List Nat}
 
 /-- `p` is the text the port has, or NULL where it has none, and may be a
 member of the stream in the block `b`: where it is a talloc allocation, it is
@@ -473,8 +473,8 @@ theorem in_caller (h : Newborn init wd K m b c ip gp v) : b < m.blocks.size :=
   (Array.getElem?_eq_some_iff.mp hb).1
 
 /-- The stream with its members set and the texts `T` under it, where the
-function returns `STREAM_OK`: a stream whose backend has no block of the
-model's. -/
+function returns `STREAM_OK`: a stream whose backend is an `AVIOContext`, the
+block of `P`, or none. -/
 theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
     (hW : Heap m 0 b R ((b, streamS c' (headCells ip gp)) :: T) M)
     (hR : R.own = [b]) (hf : ∀ i, ¬ R.far i) (hd : ∀ i, ¬ R.dt i)
@@ -485,10 +485,10 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
     (he : Held K m b T c'.effective v'.effective_url) (hm : Held K m b T c'.mime v'.mime_type)
     (hbuf : c'.buffer = .null) (hvb : v'.buffer = v.buffer)
     (hn : (numsOf v', v'.requested_buffer_size, v'.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read))
-    (hc : CloseFits v'.close v'.priv_) (hp : ∀ i o, c'.priv = .obj i o → v'.close = .LavfCloseF ∧ ∃ blk,
-      M.blocks[i]? = some blk ∧ blk.kind ≠ .talloc)
-    (hL : ∀ (K' : Nat → Prop) (M' : Mem),
-      Leaf wd K' M' c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ []) :
+    (hc : CloseFits v'.close v'.priv_) (hw : WriteFits v'.write_buffer v'.priv_)
+    (hp : ∀ i o, c'.priv = .obj i o → v'.close = .LavfCloseF ∧ i ∈ P) (hP : P.Nodup) (hPT : ∀ i ∈ P, (i, ctxS) ∈ T)
+    (hL : ∀ K' : Nat → Prop, (∀ i ∈ P, CtxAt M i) →
+      Leaf wd K' M c'.priv v'.fill_buffer v'.seek v'.get_size v'.priv_ P) :
     OpenLeft init wd K G m b c ip gp v 1 M v' := by
   have hsame : ∀ i, K i → M.blocks[i]? = m.blocks[i]? := fun i hi => h.same hW hR hi
   have hsz : m.blocks.size ≤ M.blocks.size := by have := hW.size; omega
@@ -502,8 +502,46 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
       rw [hR, List.mem_singleton] at h1
       exact absurd (h1 ▸ List.mem_map_of_mem he) hnd.1
     · omega
+  have hctx : ∀ i ∈ P, CtxAt M i ∧ ∀ {s : List Aeneas.Std.U8} {blk : Block}, txtS (some b) s blk → ∀ blk', M.blocks[i]? = some blk' → blk' ≠ blk := by
+    intro i hi
+    obtain ⟨-, blk, hb, h1, h2, h3⟩ := hW.ents _ (List.mem_cons_of_mem _ (hPT i hi))
+    refine ⟨⟨⟨blk, hb, h1, h2, h3⟩, fun j x hj hl hk hp => ?_⟩, fun ht blk' hb' he => ?_⟩
+    · have hi0 := (hT _ (hPT i hi)).1
+      by_cases hj0 : j < m.blocks.size
+      · by_cases hjb : j = b
+        · subst hjb
+          obtain ⟨y, hy, hs⟩ := hW.ent (j := 0) rfl
+          obtain rfl := Option.some.inj (hj.symm.trans hy)
+          rw [hs.2.2.2.2.2.2.1] at hp
+          cases hp
+        · rw [hW.old j hj0 (by rw [hR]; simpa using hjb)] at hj
+          have := h.parents j x i hj hp
+          omega
+      · rcases hW.new j x (by omega) hj hl with ⟨-, h4⟩ | ⟨-, -, h4⟩ | h4
+        · rw [h4] at hp; cases hp
+        · cases h4 with
+          | root =>
+            obtain ⟨y, hy, hs⟩ := hW.ent (j := 0) rfl
+            obtain rfl := Option.some.inj (hj.symm.trans hy)
+            rw [hs.2.2.2.2.2.2.1] at hp
+            cases hp
+          | child k1 k2 k3 k4 k5 =>
+            obtain rfl := Option.some.inj (hj.symm.trans k1)
+            obtain rfl := Option.some.inj (hp.symm.trans k4)
+            cases k5 with
+            | root => exact absurd (hT _ (hPT _ hi)).1 (by have := in_caller h; omega)
+            | child g1 g2 g3 =>
+              obtain rfl := Option.some.inj (hb.symm.trans g1)
+              rw [h2.1] at g3
+              cases g3
+        · exact hf j h4
+    · obtain rfl := Option.some.inj (hb.symm.trans hb')
+      subst he
+      obtain ⟨-, -, -, h4, -⟩ := ht
+      rw [h3] at h4
+      cases h4
   have hstr : ∀ {p : Ptr} {o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}, Held K m b T p o →
-      Text (fun i => K i ∨ i ∈ T.map Prod.fst) M b p (o.map (·.val)) := by
+      Text (fun i => K i ∨ i ∈ T.map Prod.fst ∧ i ∉ P) M b p (o.map (·.val)) := by
     intro p o ho
     cases o with
     | none => exact ⟨ho, fun _ _ he => nomatch (show p = .null from ho).symm.trans he⟩
@@ -511,13 +549,15 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
       rcases ho with ho | ⟨y, rfl, hy⟩
       · exact ho.mono (fun i hi => .inl hi) hsame
       · obtain ⟨-, blk, hb, ht⟩ := hW.ents _ (List.mem_cons_of_mem _ hy)
-        exact ⟨⟨y, 0, rfl, ht.region hb, .inr (List.mem_map_of_mem (f := Prod.fst) hy)⟩,
+        exact ⟨⟨y, 0, rfl, ht.region hb, .inr ⟨List.mem_map_of_mem (f := Prod.fst) hy, fun hi => (hctx y hi).2 ht blk hb⟩⟩,
           fun _ _ he => by cases he; exact heldBy_of_txtS ⟨blk, hb, ht⟩⟩
   refine ⟨R, c', hR, ?_, ⟨fun i _ hi => absurd hi (hd i), hd b, fun i _ _ hi => absurd hi (hd i)⟩,
-    fun _ => hf, fun _ => ⟨hbuf, hn, hvb, fun i => K i ∨ i ∈ T.map Prod.fst, 0, [], ?_,
+    fun _ => hf, fun _ => ⟨hbuf, hn, hvb, fun i => K i ∨ i ∈ T.map Prod.fst ∧ i ∉ P, 0, P, ?_,
       fun i hi => .inl hi, fun i hi => hi.imp_right fun hi => ?_,
-      hfits _ _ (fun i hi => .inl hi) hsame (hstr he) (hstr hm), hL _ _, List.nodup_nil,
-      fun i hi => absurd hi List.not_mem_nil, ⟨hc, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩,
+      hfits _ _ (fun i hi => .inl hi) hsame (hstr he) (hstr hm), hL _ fun i hi => (hctx i hi).1, hP,
+      fun i hi => ⟨.inl (hT _ (hPT i hi)).1, (hT _ (hPT i hi)).2, fun hk => hk.elim (fun hk => by
+        have := h.kept.1 i hk; have := (hT _ (hPT i hi)).1; omega) fun hk => hk.2 hi⟩,
+      ⟨hc, hw, fun i o he => ?_, fun i hi => absurd hi (hd i)⟩,
       fun i hi => absurd hi (hf i)⟩⟩
   · exact { hW with
       ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self)
@@ -527,7 +567,7 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
     · rcases hi with hi | hi
       · have := h.kept.1 i hi
         omega
-      · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hi
+      · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hi.1
         exact (hT e he).2
     · obtain ⟨m1, h0', h5⟩ := h.statics hW hR
       obtain rfl : m1 = m0 := by
@@ -535,10 +575,11 @@ theorem opened_leaf (h : Newborn init wd K m b c ip gp v)
         cases h0'
         rfl
       exact h5
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hi
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hi.1
     exact (hT e he).1
-  · obtain ⟨h1, blk, h2, h3⟩ := hp i o he
-    exact .inr ⟨h1, blk, h2, fun _ h => absurd h h3⟩
+  · obtain ⟨h1, h2⟩ := hp i o he
+    obtain ⟨⟨⟨blk, h3, -, h4, -⟩, -⟩, -⟩ := hctx i h2
+    exact .inr ⟨h1, blk, h3, fun _ h => by rw [h4.1] at h; cases h⟩
 
 /-- The C struct before the open of the URL. -/
 def midC (c : CStream) (y : UInt8) (e t d l : Ptr) : CStream :=
@@ -573,14 +614,18 @@ theorem early_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pd pl : Ptr
   obtain ⟨u1, u2, u3, u4, u5, u6, u7⟩ := h.plain
   refine opened_leaf h hW hR hf hdt (fun K' M' hK hm he ht => ?_)
     (Held.of_opt (text_of hF hF.effective (by simp [CStream.texts])))
-    (Held.of_opt (text_of hF hF.mime (by simp [CStream.texts]))) h.no_ring rfl rfl ?_
-    (fun i o he => nomatch h.no_priv.symm.trans he) (fun K' M' => .inl ⟨u1, rfl, u4, rfl, u7⟩)
+    (Held.of_opt (text_of hF hF.mime (by simp [CStream.texts]))) h.no_ring rfl rfl ?_ ?_
+    (fun i o he => nomatch h.no_priv.symm.trans he) List.nodup_nil (fun i hi => nomatch hi)
+    (fun K' _ => .inl ⟨u1, rfl, u4, rfl, u7⟩)
   · exact { (hF.mono hK hm) with
       seek := rfl, bits0 := hy, effective := he.1, mime := ht.1
       demuxer := (hd.mono hK hm).1, lavf := (hl.mono hK hm).1
       held := texts_held (hF.mono hK hm) rfl rfl rfl he ht (hd.mono hK hm) (hl.mono hK hm) }
   · show CloseFits v.close v.priv_
     rw [u6, u7]
+    trivial
+  · show WriteFits v.write_buffer v.priv_
+    rw [u2]
     trivial
 
 theorem done_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pe pt pd pl q : Ptr}
@@ -594,21 +639,19 @@ theorem done_end (h : Newborn init wd K m b c ip gp v) {y : UInt8} {pe pt pd pl 
     {i : Nat} (hq : q = .obj i 0 ∧ (i, ctxS) ∈ T) (hn : wd.names q pb.id) :
     OpenLeft init wd K G m b c ip gp v 1 M (openedV v e t d l pb seek net) := by
   have hF := h.fits
-  refine opened_leaf h hW hR hf hdt (fun K' M' hK hm he ht => ?_) he ht h.no_ring rfl rfl trivial
-    (fun i o he => ?_) (fun K' M' => .inr (.inr (.inr (.inl ⟨pb, rfl, rfl, .inr rfl, ?_, .inr rfl, ?_, hn⟩))))
+  obtain ⟨rfl, hq⟩ := hq
+  refine opened_leaf (P := [i]) h hW hR hf hdt (fun K' M' hK hm he ht => ?_) he ht h.no_ring rfl rfl trivial trivial
+    (fun i o he => ?_) (by simp) (fun j hj => List.mem_singleton.mp hj ▸ hq)
+    (fun K' hc => .inr (.inr (.inr (.inl ⟨i, pb, rfl, rfl, rfl, .inr rfl, ?_, .inr rfl, hc i (by simp), hn⟩))))
   · exact { (hF.mono hK hm) with
       fill := rfl, write := rfl, seek := rfl, size := rfl, control := rfl, close := rfl
       bits0 := hy, effective := he.1, mime := ht.1, demuxer := (hd.mono hK hm).1, lavf := (hl.mono hK hm).1
       held := texts_held (hF.mono hK hm) rfl rfl rfl he ht (hd.mono hK hm) (hl.mono hK hm) }
-  · obtain ⟨rfl, hq⟩ := hq
-    cases he
-    obtain ⟨-, blk, h1, h2⟩ := hW.ents _ (List.mem_cons_of_mem _ hq)
-    exact ⟨rfl, blk, h1, by rw [show blk.kind = .static from h2]; exact nofun⟩
+  · cases he
+    exact ⟨rfl, by simp⟩
   · cases seek
     · exact .inl rfl
     · exact .inr rfl
-  · rw [hq.1]
-    exact nofun
 
 end
 

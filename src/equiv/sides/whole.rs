@@ -70,10 +70,12 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 34] = [
+const WHOLES: [Whole; 36] = [
     av::PRINT_UNSET,
     av::SET_AVDICT,
     avio::WRITE,
+    avio::SEEK,
+    avio::SIZE,
     cookies::LOAD,
     cookies::LAVF,
     create::INSTANCE,

@@ -58,7 +58,7 @@ structure Inner (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (b : Nat) (p
 theorem At.withPriv (h : At wd.names K m b v n q pp) (p : backend.Priv)
     (hs : SameRecord v.priv_ p) :
     At wd.names K m b (withPriv v p) n q pp :=
-  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask, h.clan.record rfl hs⟩
+  ⟨h.struct, h.fixed, h.nums, h.buffer, h.priv, h.ask, h.clan.record rfl rfl hs⟩
 
 theorem Loose.offInner (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     (hI : Inner wd K d m b pp P f s g v.priv_ ip iv A N B put) (hW : ∀ i j, W' i j → ¬ K i) : Off K m N W' :=
@@ -160,7 +160,7 @@ theorem Loose.slice (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     ⟨c, w, ip, a, iv, N, rfl, rfl, h1, h2, h3, h4, -⟩ | ⟨c, w, ab, ps, Ns, rfl, rfl, h1, h2, h3, h4, -⟩
   · exfalso
     rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
-      ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
+      ⟨_, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
       (rcases hf with hf | hf | hf <;> simp [hf] at h1 h2 h3)
   · obtain ⟨start, stop, inner⟩ := w
     cases h8
@@ -190,7 +190,7 @@ theorem Loose.aes (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     ⟨c, w, ab, ps, Ns, rfl, rfl, h1, h2, h3, h4, -⟩
   · exfalso
     rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
-      ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
+      ⟨_, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
       (rcases hf with hf | hf | hf <;> simp [hf] at h1 h2 h3)
   · exfalso; rcases hf with hf | hf | hf <;> simp [hf] at h2 h3 h4
   · refine ⟨c, w, ip, iv, N, h1, h10, rfl, h5, h6, by simp, fun _ => by rw [h1]; same_record, ?_, ?_⟩

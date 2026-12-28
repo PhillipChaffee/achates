@@ -213,7 +213,7 @@ tree_join (fun (J : Nat → Unit → Achates.I32 → Achates.M Achates.I32) rk =
     rw [hcu] at hnu
     replace hnu := (cstr_from hnu hnum.2).1
     rw [hun] at hnu
-    join_by hS.load_cell (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+    join_by hS.cell_load (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
     join_by eq_found hnu rc
     tree_join (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) rk => ∀ b : Bool,
       Sim P (fun f => J f () b) M8 (rk (b || decide (i32 x < 0#i32))))
@@ -225,7 +225,7 @@ tree_join (fun (J : Nat → Unit → Achates.I32 → Achates.M Achates.I32) rk =
       · refine Equiv.Sim.if_true (by simp [hc]) ?_
         rw [if_neg hc]
         join_head
-        join_by hS.load_cell (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+        join_by hS.cell_load (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
         join_by (char_found hnu hle).1
         join_by (char_found hnu hle).2
         rw [Equiv.Loop.toS_cI8_bne0]

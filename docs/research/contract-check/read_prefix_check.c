@@ -3,7 +3,7 @@
    `Equiv.Host.ReadInto`): a call asked for
    `len` bytes at `buf` returns a count `r` of at most `len`, writes the
    first `r` bytes at `buf` (none where `r` is 0 or negative) and no other
-   byte. A `read` returns -1 at least (POSIX), which `Equiv.Host.read` says
+   byte. (`avio_read_partial` writes its context too: `avio_context_check.c`.) A `read` returns -1 at least (POSIX), which `Equiv.Host.read` says
    too; an error of `avio_read_partial` may be any negative number. Each check fills a buffer with a mark, runs the call into the
    middle of it, and reports whether every byte outside the first `r`
    still holds the mark. `read` runs on a file, on a pipe, at the end of a

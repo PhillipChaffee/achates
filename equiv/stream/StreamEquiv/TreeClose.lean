@@ -37,10 +37,16 @@ theorem Root.tal (h : Root m i) : Tal m i := by
   exact ⟨blk, h1, h2, h3⟩
 
 /-- What lived in the trees of the blocks a call was handed, and lives after
-it, is in the trees of those it left. -/
-theorem _root_.Equiv.Moved.follow {m m' : Mem} {N N' : List Nat} (hm : Moved m m' N N' Nowhere) (hN : ∀ r ∈ N, Tal m r)
-    {r i : Nat} (hr : r ∈ N) (h : InTree m r i) (hi : i < m'.blocks.size) (hl : m'.blocks[i].live = true) :
+it, is in the trees of those it left. A block it was handed is a talloc
+allocation or has nothing under it. -/
+theorem _root_.Equiv.Moved.follow {m m' : Mem} {N N' : List Nat} (hm : Moved m m' N N' Nowhere)
+    (hN : ∀ r ∈ N, Tal m r ∨ ∀ i, InTree m r i → i = r) {r i : Nat} (hr : r ∈ N) (h : InTree m r i) (hi : i < m'.blocks.size) (hl : m'.blocks[i].live = true) :
     ∃ r' ∈ N', InTree m' r' i := by
+  rcases (hN r hr).symm with h1 | hrt
+  · obtain rfl := h1 i h
+    by_cases hc : i ∈ N'
+    · exact ⟨i, hc, .root⟩
+    · rw [hm.lost i hr hc hi] at hl; cases hl
   have key : ∀ i, InTree m r i → Tal m i ∧ ∀ hi : i < m'.blocks.size, m'.blocks[i].live = true → ∃ r' ∈ N', InTree m' r' i := by
     intro i h
     have hin : i ∈ N → ∀ hi : i < m'.blocks.size, m'.blocks[i].live = true → ∃ r' ∈ N', InTree m' r' i := fun hiN hi hl => by
@@ -48,7 +54,7 @@ theorem _root_.Equiv.Moved.follow {m m' : Mem} {N N' : List Nat} (hm : Moved m m
       · exact ⟨i, hc, .root⟩
       · rw [hm.lost i hiN hc hi] at hl; cases hl
     induction h with
-    | root => exact ⟨hN r hr, hin hr⟩
+    | root => exact ⟨hrt, hin hr⟩
     | @child i j blk hb hl hk hp h ih =>
       refine ⟨⟨blk, hb, hl, hk⟩, fun hi' hl' => ?_⟩
       by_cases hiN : i ∈ N
@@ -302,7 +308,7 @@ theorem Leaf.closable {r : Nat} {P : List Nat} (hA : At wd.names K m b v (numsOf
   have hno : (∀ w, v.priv_ ≠ .Slicing w) ∧ (∀ w, v.priv_ ≠ .AesCtr w) ∧ (∀ w, v.priv_ ≠ .Concat w) ∧
       ∀ i ∈ P, OwnOf m b i := by
     rcases hB with ⟨-, -, -, rfl, h⟩ | ⟨_, _, _, _, rfl, rfl, h, -⟩ | ⟨_, _, _, rfl, rfl, h, -⟩ |
-      ⟨_, rfl, h, -⟩ | ⟨_, _, rfl, rfl, h, -⟩ <;>
+      ⟨_, _, rfl, rfl, h, -⟩ | ⟨_, _, rfl, rfl, h, -⟩ <;>
     · rw [h]
       refine ⟨nofun, nofun, nofun, fun i hi => ?_⟩
       first
@@ -318,11 +324,11 @@ theorem Leaf.closable {r : Nat} {P : List Nat} (hA : At wd.names K m b v (numsOf
   all_goals
     rw [h] at hfits
     rcases hB with ⟨-, -, -, -, h'⟩ | ⟨_, _, _, _, -, -, h', -⟩ | ⟨_, _, w, -, -, h', -, -, -, -, h1, -⟩ |
-      ⟨k, -, h', -, -, -, h1, h2⟩ | ⟨_, w, -, -, h', -, -, -, -, h1⟩ <;> rw [h'] at hfits <;>
+      ⟨_, k, rfl, -, h', -, -, -, -, h2⟩ | ⟨_, w, -, -, h', -, -, -, -, h1⟩ <;> rw [h'] at hfits <;>
     first
       | exact hfits.elim
       | exact ⟨_, w, h', hA.priv, h1⟩
-      | exact ⟨_, k, h', hA.priv, h1, h2⟩
+      | exact ⟨_, k, h', hA.priv, nofun, h2⟩
 
 theorem Node.closable : ∀ {d : Nat} {p : Ptr} {v : stream_h.Stream} {N : List Nat},
     Node (Backing wd K m d) wd K m p v N → N.Nodup → (∀ i ∈ N, ¬ K i) →

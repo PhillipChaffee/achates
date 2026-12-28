@@ -128,7 +128,7 @@ swap
     join_head
     subst hP0
     exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS1.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
-      (concat_done_fits (v := v) (sk := false) h_new.fits hy1) rfl rfl rfl rfl rfl (.inl h_new.plain.2.2.1) rfl rfl⟩
+      (concat_done_fits (v := v) (sk := false) h_new.fits hy1) rfl rfl rfl rfl rfl (.inl h_new.plain.2.2.1) rfl rfl h_new.plain.2.1⟩
   · refine Equiv.Sim.if_true (by decide) ?_
     join_head
     join_by hS1.st.obj_add (j := 0) rfl (by decide) (by decide)
@@ -136,7 +136,7 @@ swap
     join_by e
     subst hP0
     exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS2.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
-      (concat_done_fits (v := v) (sk := true) h_new.fits hy1) rfl rfl rfl rfl rfl (.inr rfl) rfl rfl⟩
+      (concat_done_fits (v := v) (sk := true) h_new.fits hy1) rfl rfl rfl rfl rfl (.inr rfl) rfl rfl h_new.plain.2.1⟩
 have hltp : n1 < num := by show n1.val < num.val; omega
 refine Equiv.Sim.if_false (by rw [decide_eq_true (show Equiv.imI32 n1 < Equiv.imI32 num from hltp)]; decide) ?_
 join_head

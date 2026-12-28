@@ -102,8 +102,8 @@ cases o with
   sim_by hS.add_slot (j := 3) (o := 40) rfl (by decide) (by decide)
   refine Equiv.Sim.step_ex (hS.zero_more (j := 3) 40 rfl (by decide)) fun M14 hS => ?_
   have h_zero := hS.info_zero (j := 3) rfl
-  sim_by hS.load_cell (j := 2) (j' := 0) (o := 0) (x := fp) rfl rfl (by decide) (by decide)
-  sim_by hS.load_cell (j := 1) (j' := 0) (o := 0) (x := u) rfl rfl (by decide) (by decide)
+  sim_by hS.cell_load (j := 2) (j' := 0) (o := 0) (x := fp) rfl rfl (by decide) (by decide)
+  sim_by hS.cell_load (j := 1) (j' := 0) (o := 0) (x := u) rfl rfl (by decide) (by decide)
   sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
   sim_by hS.obj_load (j := 0) (j' := 11) (o := 88) (x := c.url) rfl rfl (by decide) (by decide)
   dsimp only [cbFound]
@@ -146,11 +146,11 @@ cases o with
     have hrd := hinfo.2.2.2.2.2.2.1
     have hcl := hinfo.2.2.2.2.2.2.2.2.2.1
     sim_by hS.add_slot (j := 3) (o := 8) rfl (by decide) (by decide)
-    sim_by hS.load_cell (j := 3) (j' := 1) (o := 8) (x := (cbs info.id).read) rfl rfl (by decide) (by decide)
+    sim_by hS.cell_load (j := 3) (j' := 1) (o := 8) (x := (cbs info.id).read) rfl rfl (by decide) (by decide)
     by_cases hr : info.read_fn = true
     · refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (by simp [hrd.mp hr]) h)
       sim_by hS.add_slot (j := 3) (o := 32) rfl (by decide) (by decide)
-      sim_by hS.load_cell (j := 3) (j' := 4) (o := 32) (x := (cbs info.id).close) rfl rfl (by decide) (by decide)
+      sim_by hS.cell_load (j := 3) (j' := 4) (o := 32) (x := (cbs info.id).close) rfl rfl (by decide) (by decide)
       by_cases hc : info.close_fn = true
       · refine Equiv.Sim.ite (fun h => absurd h (by simp [hcl.mp hc])) (fun _ => ?_)
         rw [ite_eq_left (show info.read_fn = true ∧ info.close_fn = true from ⟨hr, hc⟩)]

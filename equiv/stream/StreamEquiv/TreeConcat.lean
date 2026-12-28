@@ -87,7 +87,7 @@ theorem Loose.concat (h : Loose init wd K (d + 1) m0 N0 W b q pp P v n m)
     ⟨c, w, ip, a, iv, N, rfl, rfl, h1, h2, h3, h4, -⟩ | ⟨c, ⟨st, sz, cur⟩, ab, ps, Ns, rfl, rfl, h1, -⟩
   · exfalso
     rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
-      ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
+      ⟨_, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
       (rcases hf with hf | hf | hf <;> simp [hf] at h1 h2 h3)
   · exfalso; rcases hf with hf | hf | hf <;> simp [hf] at h2 h3 h4
   · exfalso; rcases hf with hf | hf | hf <;> simp [hf] at h2 h3 h4
@@ -116,7 +116,7 @@ theorem Loose.strung {c : Nat} {st : Aeneas.Std.alloc.vec.Vec stream_h.Stream} {
     ⟨c', w, ab, ps, Ns, hc', hP, h1, h2, h3, h4, h5, ⟨g1, g2⟩, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩
   · exfalso
     rcases hb with ⟨h1, h2, h3, -⟩ | ⟨_, _, _, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, _, -, -, -, h1, h2, h3, -⟩ |
-      ⟨_, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
+      ⟨_, _, -, -, -, h1, h2, h3, -⟩ | ⟨_, _, -, -, -, h1, h2, h3, -⟩ <;>
       (rcases hf with hf | hf | hf <;> simp [withPriv, hf] at h1 h2 h3)
   · exact absurd h1 (by simp [withPriv])
   · exact absurd h1 (by simp [withPriv])

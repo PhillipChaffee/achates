@@ -85,10 +85,11 @@ def DtorsOk (R : Rim) (b : Nat) (m : Mem) : Prop :=
     ∀ i blk d, R.dt i → m.blocks[i]? = some blk → blk.dtor = some d → d = aesPrivDtor ∧ AesHeld m i
 
 /-- How the record of the opened stream `v'` hangs in its talloc tree: right
-under the struct, of the backend whose `close` the stream has, and the only
+under the struct, of the backend whose `close` and `write_buffer` the stream has, and the only
 allocation that may have a destructor, where it is `stream_aes_ctr.c`'s. -/
 structure Housed (R : Rim) (m : Mem) (b : Nat) (pp : Ptr) (v : stream_h.Stream) : Prop where
   fits : CloseFits v.close v.priv_
+  pens : WriteFits v.write_buffer v.priv_
   kid : ∀ i o, pp = .obj i o → Stowed m b v.close i
   heir : ∀ i, R.dt i → pp = .obj i 0 ∧ ∃ w, v.priv_ = .AesCtr w
 

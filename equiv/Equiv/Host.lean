@@ -313,33 +313,47 @@ which the C side does not read, is not compared. -/
 def close {H : Type} (f : I32 → M I32) (g : H → Aeneas.Std.I32 → Aeneas.Std.Result H) : Prop :=
   ∀ (m : Mem) (h : H) (fd : I32), Equal (fun _ m' _ => Unchanged m m') (fun _ => f fd) m (g h (i32 fd))
 
+/-- The size of an `AVIOContext` (FFmpeg 5 to 8, x86-64). The struct is in
+the model's memory where `avio_open2` made it (`Host.avioOpen2`), and
+libavformat keeps its state in it: a call on a context may change these
+bytes, and mpv reads three of its members. -/
+abbrev avioSizeof : Nat := 208
+
 /-- `avio_size (s)` against the world's, for the context both name: the
-same result, and no byte of the model's memory written. -/
+same result, and no byte of the model's memory written but the context's
+own. -/
 def avioSize {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I64)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), names c k.id →
-    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c) m (g h k)
+    Equal (fun r m' y => UnchangedIn m m' [(c, avioSizeof)] ∧ y.1 = i64 r) (fun _ => f c) m (g h k)
 
 /-- `avio_seek (s, off, SEEK_SET)` against the world's, for the context
-both name: the same result, and no byte of the model's memory written.
+both name: the same result, and no byte of the model's memory written but
+the context's own.
 `SEEK_SET` is 0 (the port's `avio.SEEK_SET`, which a theorem's unfold list
 turns into the literal, as `cancelWait` takes `RETRY_TIMEOUT` as 200). -/
 def avioSeek {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → I64 → I32 → M I64)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.I64 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (off : I64), names c k.id →
-    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c off 0) m
+    Equal (fun r m' y => UnchangedIn m m' [(c, avioSizeof)] ∧ y.1 = i64 r) (fun _ => f c off 0) m
       (g h k (i64 off) 0#i32)
 
 /-- `avio_close (s)` against the world's, for the context both name: the
-same result, and no byte of the model's memory written. -/
+same result, and no byte of the model's memory written. The real function
+frees the context. Here its block stays, live and as it was, and a use of
+the context after its close is not undefined: that mpv has none is not
+shown (`docs/equiv-report.md`). -/
 def avioClose {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I32)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), names c k.id →
     Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 r) (fun _ => f c) m (g h k)
 
 /-- `avio_read_partial (s, buf, size)` against the world's, for the
-context both name, as `read` is against the world's `read`.
+context both name, as `read` is against the world's `read`, for a buffer
+in another block than the context: the call writes the bytes of the context
+too, and what it leaves is what a read leaves of a memory `m1` that differs
+from the caller's in those alone.
 `docs/research/contract-check/read_prefix_check.c` checks the C side's
 part against FFmpeg's `avio_read_partial`. -/
 def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → I32 → M I32)
@@ -348,9 +362,9 @@ def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Pt
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (buf : Ptr)
     (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), names c k.id →
     Writable m buf (SInt.toInt len).toNat 1 → 0 ≤ SInt.toInt len →
-    SInt.toInt len ≤ (s.length : Int) →
-    Equal (fun r m' y => y.1 = i32 r ∧
-        ReadInto m m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val)
+    SInt.toInt len ≤ (s.length : Int) → (∀ b o b' o', c = .obj b o → buf = .obj b' o' → b ≠ b') →
+    Equal (fun r m' y => y.1 = i32 r ∧ ∃ m1, UnchangedIn m m1 [(c, avioSizeof)] ∧
+        ReadInto m1 m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val)
       (fun _ => f c buf len) m (g h k s (i32 len))
 
 /-! ## A client's callbacks

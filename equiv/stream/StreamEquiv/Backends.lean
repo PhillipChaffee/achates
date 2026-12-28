@@ -131,7 +131,7 @@ theorem opened_ring (hp : ParentsIn m) (h0 : ∀ i, R.dt i → R'.dt i) (h1 : �
       exact h3 hs0.2.2.2.2.2.2.1
   have hclan : Clan M' b (ringV v' k buf) (.obj nb 0) c.priv := by
     refine ⟨hW1.parents, ⟨blk, hb, hs.1, hs.2.2.2.2.2.2.1, hs.2.2.2.2.2.1⟩, fun r j he => by
-      cases he; exact kid_of_objS ⟨blk', hb', hs'⟩, fun r j he => ?_, hH.fits, fun i x e hi hx he => ?_⟩
+      cases he; exact kid_of_objS ⟨blk', hb', hs'⟩, fun r j he => ?_, hH.fits, hH.pens, fun i x e hi hx he => ?_⟩
     · have hkid := hH.kid r j he
       have hrb : r ≠ b := by
         rintro rfl

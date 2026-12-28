@@ -45,7 +45,7 @@ theorem Scan.opened (h : Newborn init wd K m b c ip gp v) (hL : Lent K m b ps Ns
     (hnums : (numsOf vo, vo.requested_buffer_size, vo.allow_partial_read) = (numsOf v, v.requested_buffer_size, v.allow_partial_read)) (hring : vo.buffer = v.buffer)
     (hfit : StreamFits wd.names K m b c' vo) {w : stream_concat.Priv} (hw : vo.priv_ = .Concat w) (hws : w.streams.val = l) (hwz : w.size = i64 sz)
     (hwc : w.cur = 0#i32) (hf : vo.fill_buffer = .ConcatFillBuffer) (hs : vo.seek = .Null ∨ vo.seek = .ConcatSeek) (hg : vo.get_size = .ConcatGetSize)
-    (hcl : vo.close = .ConcatClose) : OpenLeft init wd K G m b c ip gp v 1 M vo := by
+    (hcl : vo.close = .ConcatClose) (hwr : vo.write_buffer = .Null) : OpenLeft init wd K G m b c ip gp v 1 M vo := by
   have hn := hS.q_new
   rcases hS.array with ⟨-, -, h1⟩ | ⟨a, rfl⟩
   · omega
@@ -73,7 +73,7 @@ theorem Scan.opened (h : Newborn init wd K m b c ip gp v) (hL : Lent K m b ps Ns
     exact hL.apart j hj i hi
   refine ⟨openRim b, c', rfl, { hW with ents := fun e he => hW.ents e (List.mem_singleton.mp he ▸ List.mem_cons_self), apart := by simp },
     ⟨fun i _ hi => hi.elim, fun hi => hi, fun i _ _ hi => hi.elim⟩, fun h => absurd rfl h, fun _ => ⟨hbuf, hnums, hring, K', d + 1, q :: Ns.flatten,
-      ?_, hKK, fun i hi => hi.imp_right fun h => by rw [h]; exact ha.1, hfit.mono hKK hsame, ?_, ?_, fun i hi => ?_, ⟨?_, fun i o he => ?_, fun i hi => hi.elim⟩, fun i hi => hi.elim⟩⟩
+      ?_, hKK, fun i hi => hi.imp_right fun h => by rw [h]; exact ha.1, hfit.mono hKK hsame, ?_, ?_, fun i hi => ?_, ⟨?_, by rw [hwr]; trivial, fun i o he => ?_, fun i hi => hi.elim⟩, fun i hi => hi.elim⟩⟩
   · obtain ⟨k1, m0, k2, k3, k4⟩ := hk
     exact ⟨fun i hi => hi.elim (k1 i) (fun h => h ▸ haM), m0, k2, k3, fun i hi => .inl (k4 i hi)⟩
   · rw [hp, hw]
