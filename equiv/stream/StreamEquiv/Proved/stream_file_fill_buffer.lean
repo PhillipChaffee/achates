@@ -58,10 +58,10 @@ theorem stream_file_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
         (withPriv v_s p1) (numsOf v_s) M1 →
       BufFilled M1 buffer (SInt.toInt (imI32 max_len)) (SInt.toInt (imI32 r)) s_buf.val t'.val →
       Sim (fun (x : Achates.I32) (m' : Mem) (y : Aeneas.Std.Result (Aeneas.Std.I32 × H × rmpv_stream.stream_h.Stream × Aeneas.Std.Slice Aeneas.Std.U8)) =>
-          ∀ m'', Moved m' m'' [nb] [] Nowhere → Ret (fun r m' y => ReadOf wd K d m (.obj b 0) q (b :: P) buffer (imI32 max_len) s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
+          ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) → Ret (fun r m' y => ReadOf wd K d m (.obj b 0) q (b :: P) buffer (imI32 max_len) s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
             y.2.2.1 = withPriv v_s y.2.2.1.priv_) x m'' y)
         (fun _ => pure (imI32 r)) M1 (.ok (r, h1, withPriv v_s p1, t')) := fun r h1 p1 t' M1 hL hF =>
-    Sim.leaf fun m'' h2 => ⟨_, rfl, hS0.read_scoped hnb hlt hm h_buf hL hF rfl (Int.le_refl _) rfl rfl h2⟩
+    Sim.leaf fun m'' h2 => ⟨_, rfl, hS0.read_scoped hnb hlt hm h_buf hL hF rfl (Int.le_refl _) rfl rfl (h2 _ _ _ hL.moved)⟩
   generalize hP : (fun (x : Achates.I32) (m' : Mem) (y : Aeneas.Std.Result _) => _) = P0 at h_end ⊢
   inner_run1
   inner_run1

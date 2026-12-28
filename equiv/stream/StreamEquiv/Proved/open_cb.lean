@@ -48,7 +48,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `open_cb`. -/
 theorem open_cb.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -56,17 +56,17 @@ theorem open_cb.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.S
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_is_url`, for the proof of `open_cb`. -/
 theorem open_cb.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
   apply Equiv.StreamGen.mp_is_url <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `open_cb`. -/
 theorem open_cb.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
-  own_rules [StreamEquiv.CbSteps, StreamEquiv.CbPort, Equiv.StaticOnce] =>
+  own_rules [Equiv.Host, Equiv.Locals, Equiv.OpenHost, Equiv.Proved.bstr0, Equiv.Proved.bstr_find, Equiv.Proved.bstr_find0, Equiv.Proved.bstr_splice, Equiv.Proved.bstr_startswith, Equiv.Proved.mp_isalnum, Equiv.Proved.mp_isalpha, Equiv.SimScan, Equiv.StaticOnce, StreamEquiv.CbPort, StreamEquiv.CbSteps, StreamEquiv.Proved.mp_is_url] =>
     rw [show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl]
     have h_bstr0 := @Equiv.Gen.bstr_split_tok.callee_bstr0
     have h_bstr_find := @Equiv.Gen.bstr_split_tok.callee_bstr_find
@@ -81,19 +81,19 @@ theorem open_cb.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_s
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_cb_c.open_cb` and `rmpv_stream.stream_cb.open_cb`. Shape: a new stream and the outside world with a client's callbacks, a status returned, the stream given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`.
 For every function the selection does not define, called through a pointer of: `int(*)(void*,char*,struct_mpv_stream_cb_info*)` (`Stream.Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)»`).
 Assumed, each a hypothesis `contract_..`:
-* `mp_cancel_new` (the outside world, `contract_mp_cancel_new_mp_cancel_new_child`, `Equiv.Host.cancelNewChild`) for a parent talloc accepts, returns where the world's `mp_cancel_new_child` returns, a pointer that names the world's new object, and writes no byte of the model's memory: the object is the world's, and its destructor with it
-* `mp_cancel_set_cb` (the outside world, `contract_mp_cancel_set_cb`, `Equiv.Host.cancelChildCb`) returns for an object of the world's and the `cancel_fn` and cookie of a client's registration, and writes no byte of the model's memory; what it does is a part of the world's `mp_cancel_new_child`
-* `mp_cancel_set_parent` (the outside world, `contract_mp_cancel_set_parent_mp_cancel_new_child`, `Equiv.Host.cancelChildParent`) returns for two objects of the world's, and writes no byte of the model's memory; what it does to them is a part of the world's `mp_cancel_new_child`
+* `mp_cancel_new` (the outside world, `contract_mp_cancel_new_mp_cancel_new_child`, `Equiv.Host.cancelNewChild`) for a parent talloc accepts, returns where the world's `mp_cancel_new_child` returns, a pointer that names the world's new object (`young`), and writes no byte of the model's memory: the object is the world's, and its destructor with it
+* `mp_cancel_set_cb` (the outside world, `contract_mp_cancel_set_cb`, `Equiv.Host.cancelChildCb`) returns for a new object of the world's (`young`) and the `cancel_fn` and cookie of a client's registration, and writes no byte of the model's memory; what it does is a part of the world's `mp_cancel_new_child`
+* `mp_cancel_set_parent` (the outside world, `contract_mp_cancel_set_parent_mp_cancel_new_child`, `Equiv.Host.cancelChildParent`) returns for a new object of the world's (`young`) and a parent or NULL, and writes no byte of the model's memory; what it does to them is a part of the world's `mp_cancel_new_child`
 * `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related
 * `mp_streamcb_lookup` (the outside world, `contract_mp_streamcb_lookup`, `Equiv.Host.streamCbLookup`) for the global the pointer and the port's `MpvGlobal` name (`names`) and the bytes of the protocol, returns true exactly where the world's `mp_streamcb_lookup` finds a client's protocol, and writes no byte of the model's memory but the two pointers it is asked for; where it finds one it leaves there the client's `user_data` and its open function, which is no function of the program's: called with that `user_data`, the URL and an `info` of zeros, that function returns what the world's `open_ro_fn` returns, writes no byte of the model's memory but the 48 of the `info`, and where it does not fail leaves there the callbacks `cbs` gives the registration the world made
 * the call through a pointer of C type `long(*)(void*,long)` (a client's callback, `contract_seek_fn`, `Equiv.Host.seekFn`) called with the `seek_fn` and the cookie of a client's registration (`cbs`) and an offset, returns what the world's `seek_fn` returns for that registration and offset, and writes no byte of the model's memory -/
-theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (stream : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn Stream.Statics.init ⟨names, cbs, keys⟩ K m stream c ip gp v_s) [Stream.Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)»] [Stream.Ext.«long(*)(void*,long)»] [Stream.Ext.mp_cancel_new] (contract_mp_cancel_new_mp_cancel_new_child : Equiv.Host.cancelNewChild names Stream.Ext.mp_cancel_new.call inst.mp_cancel_new_child) [Stream.Ext.mp_cancel_set_cb] (contract_mp_cancel_set_cb : Equiv.Host.cancelChildCb cbs names Stream.Ext.mp_cancel_set_cb.call inst.mp_cancel_new_child) [Stream.Ext.mp_cancel_set_parent] (contract_mp_cancel_set_parent_mp_cancel_new_child : Equiv.Host.cancelChildParent names Stream.Ext.mp_cancel_set_parent.call inst.mp_cancel_new_child) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.mp_streamcb_lookup] (contract_mp_streamcb_lookup : Equiv.Host.streamCbLookup Stream.Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)».call inst.open_ro_fn cbs names Stream.Ext.mp_streamcb_lookup.call inst.mp_streamcb_lookup) (contract_seek_fn : Equiv.Host.seekFn cbs Stream.Ext.«long(*)(void*,long)».call inst.seek_fn) :
+theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (young : Achates.Ptr → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (stream : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn Stream.Statics.init ⟨names, cbs, keys⟩ K m stream c ip gp v_s) [Stream.Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)»] [Stream.Ext.«long(*)(void*,long)»] [Stream.Ext.mp_cancel_new] (contract_mp_cancel_new_mp_cancel_new_child : Equiv.Host.cancelNewChild young names Stream.Ext.mp_cancel_new.call inst.mp_cancel_new_child) [Stream.Ext.mp_cancel_set_cb] (contract_mp_cancel_set_cb : Equiv.Host.cancelChildCb young cbs names Stream.Ext.mp_cancel_set_cb.call inst.mp_cancel_new_child) [Stream.Ext.mp_cancel_set_parent] (contract_mp_cancel_set_parent_mp_cancel_new_child : Equiv.Host.cancelChildParent young names Stream.Ext.mp_cancel_set_parent.call inst.mp_cancel_new_child) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.mp_streamcb_lookup] (contract_mp_streamcb_lookup : Equiv.Host.streamCbLookup Stream.Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)».call inst.open_ro_fn cbs names Stream.Ext.mp_streamcb_lookup.call inst.mp_streamcb_lookup) (contract_seek_fn : Equiv.Host.seekFn cbs Stream.Ext.«long(*)(void*,long)».call inst.seek_fn) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.OpenLeft Stream.Statics.init ⟨names, cbs, keys⟩ K [] m stream c ip gp v_s r m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_cb_c.open_cb ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ _ _ _ _ _ _ _ fuel (.obj stream 0)) m
       (rmpv_stream.stream_cb.open_cb inst h v_s) := by
@@ -204,8 +204,8 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
     sim_by hS.add_slot (j := 3) (o := 40) rfl (by decide) (by decide)
     refine Equiv.Sim.step_ex (hS.zero_more (j := 3) 40 rfl (by decide)) fun M14 hS => ?_
     have h_zero := hS.info_zero (j := 3) rfl
-    sim_by hS.load_cell (j := 2) (j' := 0) (o := 0) (x := fp) rfl rfl (by decide) (by decide)
-    sim_by hS.load_cell (j := 1) (j' := 0) (o := 0) (x := u) rfl rfl (by decide) (by decide)
+    sim_by hS.cell_load (j := 2) (j' := 0) (o := 0) (x := fp) rfl rfl (by decide) (by decide)
+    sim_by hS.cell_load (j := 1) (j' := 0) (o := 0) (x := u) rfl rfl (by decide) (by decide)
     sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
     sim_by hS.obj_load (j := 0) (j' := 11) (o := 88) (x := c.url) rfl rfl (by decide) (by decide)
     dsimp only [cbFound]
@@ -248,11 +248,11 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
       have hrd := hinfo.2.2.2.2.2.2.1
       have hcl := hinfo.2.2.2.2.2.2.2.2.2.1
       sim_by hS.add_slot (j := 3) (o := 8) rfl (by decide) (by decide)
-      sim_by hS.load_cell (j := 3) (j' := 1) (o := 8) (x := (cbs info.id).read) rfl rfl (by decide) (by decide)
+      sim_by hS.cell_load (j := 3) (j' := 1) (o := 8) (x := (cbs info.id).read) rfl rfl (by decide) (by decide)
       by_cases hr : info.read_fn = true
       · refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (by simp [hrd.mp hr]) h)
         sim_by hS.add_slot (j := 3) (o := 32) rfl (by decide) (by decide)
-        sim_by hS.load_cell (j := 3) (j' := 4) (o := 32) (x := (cbs info.id).close) rfl rfl (by decide) (by decide)
+        sim_by hS.cell_load (j := 3) (j' := 4) (o := 32) (x := (cbs info.id).close) rfl rfl (by decide) (by decide)
         by_cases hc : info.close_fn = true
         · refine Equiv.Sim.ite (fun h => absurd h (by simp [hcl.mp hc])) (fun _ => ?_)
           rw [ite_eq_left (show info.read_fn = true ∧ info.close_fn = true from ⟨hr, hc⟩)]
@@ -352,7 +352,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
                 sim_by hS.obj_add (j := 1) rfl (by decide) (by decide)
                 obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 1) rfl
                 refine Equiv.Sim.call (contract_mp_cancel_new_mp_cancel_new_child _ _ (.obj q 0) v_s.cancel info (.inr ⟨q, blk, rfl, hb, h1.1, h1.2.2.2.2.1⟩)) (by sim_fuel_mono) ?_
-                rintro r4 M24 ⟨ch, h4⟩ - ⟨hU, hkp, hch⟩
+                rintro r4 M24 ⟨ch, h4⟩ - ⟨hU, hkp, hch, h_young⟩
                 replace hS := hS.heap_grew rfl (.unchanged hU)
                 clear hU hb h1
                 refine Equiv.Sim.step_ex (hS.obj_store rfl (j := 1) (j' := 6) rfl (c := anyC 48 8) (o := 48) (x := r4) rfl rfl rfl (CStr.size_encode_ptr r4) hkp rfl (by decide) (.inr ⟨rfl, rfl⟩)) fun M25 hS => ?_
@@ -360,7 +360,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
                 sim_by hS.obj_load (j := 1) (j' := 6) (o := 48) (x := r4) rfl rfl (by decide) (by decide)
                 sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
                 sim_by hS.obj_load (j := 0) (j' := 21) (o := 168) (x := c.cancel) rfl rfl (by decide) (by decide)
-                obtain ⟨M26, hrun, hU⟩ := contract_mp_cancel_set_parent_mp_cancel_new_child M25 r4 c.cancel ch v_s.cancel hch hnm
+                obtain ⟨M26, hrun, hU⟩ := contract_mp_cancel_set_parent_mp_cancel_new_child M25 r4 c.cancel ch v_s.cancel h_young hch hnm
                 refine Equiv.Sim.step hrun ?_
                 replace hS := hS.heap_grew rfl (.unchanged hU)
                 clear hrun hU
@@ -369,7 +369,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
                 sim_by hS.obj_add (j := 1) rfl (by decide) (by decide)
                 sim_by hS.obj_load (j := 1) (j' := 5) (o := 40) (x := (cbs info.id).cancel) rfl rfl (by decide) (by decide)
                 sim_by hS.obj_load (j := 1) (j' := 0) (o := 0) (x := (cbs info.id).cookie) rfl rfl (by decide) (by decide)
-                obtain ⟨M27, hrun, hU⟩ := contract_mp_cancel_set_cb M26 r4 ch info.id hch
+                obtain ⟨M27, hrun, hU⟩ := contract_mp_cancel_set_cb M26 r4 ch info.id h_young hch
                 refine Equiv.Sim.step hrun ?_
                 replace hS := hS.heap_grew rfl (.unchanged hU)
                 exact Equiv.Sim.leaf (hleaf _ (valC 48 r4) _ hS _)

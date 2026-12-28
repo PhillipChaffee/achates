@@ -38,7 +38,7 @@ theorem stream_lavf_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
   refine Sim.equal ?_
   generalize hP : Ret _ = P0
   first
-    | strict obtain ⟨k, hpv, hk⟩ := hS.lavf h_fn
+    | strict obtain ⟨i, k, rfl, rfl, hpv, hk⟩ := hS.lavf h_fn
     | strict obtain ⟨c, i, k, rfl, hpv, hA, h_cookie, h_read, -⟩ := hS.cb h_fn
   tree_unfold
   unfold rmpv_stream.stream_lavf.fill_buffer

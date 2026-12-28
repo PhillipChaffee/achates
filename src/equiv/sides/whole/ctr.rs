@@ -87,7 +87,7 @@ pub(super) const PARSE_URL: Whole = Whole {
         "every block's talloc parent is a block (`ParentsIn`)",
     ],
     statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) (blank : Achates.Ptr → Prop) (ciphers : Achates.Ptr → @RR@.aes.AvAes → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ pb : Nat) (v_stream : @RR@.stream_h.Stream) (p : @RR@.stream_aes_ctr.Priv) (h_backend : v_stream.priv_ = .AesCtr p) (h_stream : Equiv.TallocParent m (.obj @P0@ 0)) (h_priv : Equiv.FieldIs m (.obj @P0@ 0) 80 Achates.Ptr (.obj pb 0)) (h_priv_rw : Equiv.AccessOk m pb 8 24 8 true) (h_priv_heap : Equiv.NotStatic @CR@.Statics.init (.obj pb 0)) (h_priv_stream : pb ≠ @P0@) (h_path_rw : Equiv.AccessOk m @P0@ 96 8 8 true) (path url log : Achates.Ptr) (h_path_at : Equiv.FieldIs m (.obj @P0@ 0) 96 Achates.Ptr path) (h_path : Equiv.IsCStr m path v_stream.path.slice) (h_path_priv : Equiv.OtherBlock (.obj pb 0) path) (h_path_small : v_stream.path.length < Equiv.allocBound) (h_url_at : Equiv.FieldIs m (.obj @P0@ 0) 88 Achates.Ptr url) (h_url : Equiv.IsCStr m url v_stream.url.slice) (h_log : Equiv.FieldIs m (.obj @P0@ 0) 152 Achates.Ptr log) :
-    Equiv.Equal (fun r m' y => y.1 = (Equiv.i32 r) ∧ Equiv.AllBare m.blocks.size m' ∧
+    Equiv.Equal (fun r m' y => y.1 = (Equiv.i32 r) ∧ Equiv.NoDtorFrom m.blocks.size m' ∧
         ((y.1 = 0#i32 ∧ Equiv.Grown m m' (.obj @P0@ 0) ∧ y.2.2 = v_stream) ∨
           (y.1 = 1#i32 ∧ Equiv.GrownIn m m' (.obj @P0@ 0) [(.obj @P0@ 96, 8), (.obj pb 8, 24)] ∧
             ∃ a key p' path' q, y.2.2 = Equiv.CtrPort.opened v_stream p' path' ∧ p'.inner = p.inner ∧

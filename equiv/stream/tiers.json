@@ -514,14 +514,14 @@
       "axioms": "'Equiv.StreamGen.cookies_lavf' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "free_stream": {
-      "key": "20c339708a9d8992641f6864eda1640b8409391e3c292f0e65774b155cfc344e",
+      "key": "25b8558685a696bf29f863118c8d56d8288ddf45008ec0d3dbdb527b2b73dd8d",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 60998,
-          "seconds": 7.0,
+          "heartbeats": 60751,
+          "seconds": 6.7,
           "result": "proved"
         }
       ],
@@ -1077,14 +1077,14 @@
       "axioms": "'Equiv.StreamGen.normalize_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "open_cb": {
-      "key": "f12670fdaa32f49969d0f79b1535a37db8509cf5cb028aef441b668c1ebed218",
+      "key": "d96ffaef86b19f2b9eb87301737b5980c02cd155d27d0375781803470d07cb31",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 489760,
-          "seconds": 91.5,
+          "heartbeats": 487430,
+          "seconds": 63.3,
           "result": "proved"
         }
       ],
@@ -1147,15 +1147,14 @@
       "axioms": "'Equiv.StreamGen.parse_line' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_slice_range": {
-      "key": "ea7d63d268d0e51315f7b11384ad8f3aef319fb5f2d9beb26f4b11fee0e0e78a",
+      "key": "b8e8123cd88a4927c884f9e692dac37e704fecf3b5feb1190587a1c6b57cc406",
       "proved": 5,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2810290,
-          "seconds": 201.4,
+          "heartbeats": 2807782,
+          "seconds": 204.9,
           "result": "proved"
         }
       ],
@@ -1330,14 +1329,14 @@
       "axioms": "'Equiv.StreamGen.stream_bstr_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_cb_fill_buffer": {
-      "key": "460240caa65650c3b2a2138e17458face7d4b4901ca980ee9c8327def64a02e0",
+      "key": "2fce228e5847011b7125518372d87f603707e23e9e9f787ada52becfbb20e1e7",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 20881,
-          "seconds": 4.0,
+          "heartbeats": 20980,
+          "seconds": 4.3,
           "result": "proved"
         }
       ],
@@ -1372,14 +1371,14 @@
       "axioms": "'Equiv.StreamGen.stream_cb_s_close' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_cb_seek": {
-      "key": "5d9d9a80d8a5eb72e8e28e0d711d5c2023beabe120678f08c98a0acc29af8720",
+      "key": "5c18778e9b4c26e84595f0434ab7b33fae586ba9c6541eb096a7e7ddbdf8a8ae",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 85232,
-          "seconds": 8.2,
+          "heartbeats": 84962,
+          "seconds": 8.8,
           "result": "proved"
         }
       ],
@@ -1540,57 +1539,56 @@
       "axioms": "'Equiv.StreamGen.stream_drop_buffers' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_env_open2": {
-      "key": "7aa0fbaaceedc477fc19ac777ac200f7ffc4f139ae512ccac185ad5b1ffa5ec7",
+      "key": "fef508715b700fdb3ab7cbf2e3a4ba1ed3c5b2254186b3d5625533d274dec03b",
       "proved": 5,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 47025,
-          "seconds": 11.4,
+          "heartbeats": 46978,
+          "seconds": 10.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_env_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_file_fill_buffer": {
-      "key": "acc05032055cbe713e822bc65cc39d008c498ef62b33b637ec66728a3a749012",
+      "key": "75e03d0558288a882871f4860e4e0839be433d40e390a0fc871d8f804500c56e",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 451949,
-          "seconds": 44.0,
+          "heartbeats": 451120,
+          "seconds": 46.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_file_fill_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_file_get_size": {
-      "key": "e9aabeec858fa2fe3dd8de1174e1b1bfeae454c58cc50ae2aef8261c9088b2ed",
+      "key": "e1b8ecb2df6d9b8ca92994e1a4a42c6992d8607ec705902f522a5c517061f4d5",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1371093,
-          "seconds": 66.8,
+          "heartbeats": 1368311,
+          "seconds": 84.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_file_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_file_open_f": {
-      "key": "a909faf7d20e6c2107e29abbc17cfb58d64d7eab89129da8a4f9ea4df075522d",
+      "key": "4a5017712c21c713bc6bdc0d54b2c858ec6ff69a93b2b4f6efcdf95d3208cb29",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 785272,
-          "seconds": 74.1,
+          "heartbeats": 774737,
+          "seconds": 67.0,
           "result": "proved"
         }
       ],
@@ -1625,14 +1623,14 @@
       "axioms": "'Equiv.StreamGen.stream_file_seek' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_file_write_buffer": {
-      "key": "65789b4c4d1a70f3c0b347c7bb9f5a75481626b25654973ecbe34905996f82a7",
+      "key": "cd6ec28e6e2b320090e21e6211a10c3a8d26b8e1c61e88bcaa2cf15337e5a395",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 42115,
-          "seconds": 6.8,
+          "heartbeats": 41996,
+          "seconds": 5.8,
           "result": "proved"
         }
       ],
@@ -1681,14 +1679,14 @@
       "axioms": "'Equiv.StreamGen.stream_has_proto' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_lavf_fill_buffer": {
-      "key": "e902f90aef8567b59418b86641c613d11a98ec240e72c13adf7052d1b76eb441",
+      "key": "17516327ed5aa45157dc1cac892d66801795293e94ed8cc693a95401a805c73a",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 10272,
-          "seconds": 5.5,
+          "heartbeats": 10547,
+          "seconds": 3.2,
           "result": "proved"
         }
       ],
@@ -1765,15 +1763,14 @@
       "axioms": "'Equiv.StreamGen.stream_memory_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_memory_open2": {
-      "key": "93d4430cb4ab812091d8586235d0109ceb3d9d7af9a4cdd7159a95ffeab96e13",
+      "key": "9e11c52fddf1bc7622c32efbd0dfddb2077e6cb9ce71a09a1a83b0cbad857a36",
       "proved": 5,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 560325,
-          "seconds": 60.7,
+          "heartbeats": 558696,
+          "seconds": 53.3,
           "result": "proved"
         }
       ],

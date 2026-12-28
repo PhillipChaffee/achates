@@ -11,6 +11,11 @@
        bytes for the struct, `buffer_mask + 1` for the ring);
    T2  `Tree`, `KeptIn`: the strings of a stream, the array of stream_concat.c
        and the bytes of stream_bstr.c are in none of those;
+   T3  `WriteFits`, `CtxAt`: only a stream of stream_file.c or stream_lavf.c
+       has a `write_buffer`, and the AVIOContext of the latter is in none of
+       those allocations. avio_context_check.c (../contract-check) has what
+       a call writes of the context: this test sees only what the program
+       allocates, and libavformat's own memory is not;
    F1  `Fills`: a backend's `fill_buffer` is asked for more than 0 bytes, at
        a buffer in none of those allocations but the stream's own ring;
    F2  it returns at most what it was asked for, and an error is -1 or a
@@ -50,6 +55,7 @@
    It prints, with mpv's build of formal/.mpv on x86-64:
      T1: 112996 checks, 0 differ
      T2: 36806 checks, 0 differ
+     T3: 19204 checks, 0 differ
      F1: 5508 checks, 0 differ
      F2: 8262 checks, 0 differ
      F3: 2754 checks, 0 differ
@@ -60,14 +66,16 @@
    and exits 0. Built with -DPLANT=1 the hook of `fill_buffer` writes one
    byte past those a slice's read returned (F2), with -DPLANT=2 the hook of
    `get_size` counts a seek in the stream's own struct (S2), with -DPLANT=3
-   the hook of `seek` writes a byte of the stream's URL (S1): each run finds
-   it and exits 1. */
+   the hook of `seek` writes a byte of the stream's URL (S1), with -DPLANT=4
+   a stream of bytes gets a `write_buffer` (T3): each run finds it and exits
+   1. */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "common/global.h"
 #include "mpv/client.h"
@@ -142,8 +150,8 @@ void __wrap_mp_msg(struct mp_log *log, int lev, const char *format, ...) {
 
 /* --- reports --- */
 
-enum { T1, T2, F1, F2, F3, S1, S2, W1, A1, CLAIMS };
-static const char *const claim[] = {"T1", "T2", "F1", "F2", "F3", "S1", "S2", "W1", "A1"};
+enum { T1, T2, T3, F1, F2, F3, S1, S2, W1, A1, CLAIMS };
+static const char *const claim[] = {"T1", "T2", "T3", "F1", "F2", "F3", "S1", "S2", "W1", "A1"};
 static long checks[CLAIMS], differ[CLAIMS];
 
 static void expect(bool ok, int c, const char *what) {
@@ -220,6 +228,11 @@ static void check_tree_at(const struct owned *o, struct stream *s) {
     for (int i = 0; i < 7; i++)
         if (strs[i])
             expect(!in_owned(o, strs[i]), T2, "a string in none of the stream's allocations");
+    bool lavf = is(s, "lavf") || is(s, "ffmpeg");
+    expect(!s->write_buffer || lavf || is(s, "file") || is(s, "fd"), T3,
+           "a write_buffer of the backend's own");
+    if (lavf)
+        expect(!in_owned(o, s->priv), T3, "the context in none of the stream's allocations");
     if (is(s, "slice")) {
         expect(ta_get_size(s->priv) == 24, T1, "the slice's priv");
         check_tree_at(o, ((struct priv_slice *)s->priv)->inner);
@@ -389,6 +402,9 @@ static void hook(struct stream *s, int ask) {
     recs[num_recs++] = (struct rec){s, s->fill_buffer, s->write_buffer, s->seek, s->get_size};
     if (s->fill_buffer) s->fill_buffer = hook_fill;
     if (s->write_buffer) s->write_buffer = hook_write;
+#if PLANT == 4
+    if (is(s, "memory")) s->write_buffer = hook_write;
+#endif
     if (s->seek) s->seek = hook_seek;
     if (s->get_size) s->get_size = hook_size;
     s->requested_buffer_size = ask;
@@ -538,6 +554,12 @@ int main(void) {
     if (!h || mpv_set_option_string(h, "terminal", "no") < 0 ||
         mpv_stream_cb_add_ro(h, "ckcb", NULL, c_open) < 0)
         return 2;
+    /* The core's thread allocates while it starts. What it does is no part
+       of a call the test makes, so wait until it is still. */
+    for (int still = 0, n = -1; still < 20; usleep(10000)) {
+        still = n == num_blocks ? still + 1 : 0;
+        n = num_blocks;
+    }
     global = mp_client_get_global(h);
     void *ctx = talloc_size(NULL, 1);
 

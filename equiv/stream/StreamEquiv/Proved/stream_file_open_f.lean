@@ -53,7 +53,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -61,7 +61,7 @@ theorem stream_file_open_f.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find0`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
@@ -69,7 +69,7 @@ theorem stream_file_open_f.callee_bstr_find0 (m : Achates.Mem) (haystack : Achat
     show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_find0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalpha`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
@@ -77,7 +77,7 @@ theorem stream_file_open_f.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) 
     show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalpha <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalnum`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
@@ -85,7 +85,7 @@ theorem stream_file_open_f.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) 
     show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalnum <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_is_url`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
@@ -99,7 +99,7 @@ theorem stream_file_open_f.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv
   rw [show @rmpv_stream.rmpv_misc.path_utils.mp_is_url = @rmpv_misc.path_utils.mp_is_url by with_unfolding_all rfl]
   sim_scan h_path path s_path find h_bstr_find0 first h_mp_isalpha then h_mp_isalnum port rmpv_misc.path_utils.mp_is_url loop rmpv_misc.path_utils.mp_is_url_loop search rmpv_misc.bstr.bstr_find0 rmpv_misc.bstr.bstr_find rmpv_misc.bstr.bstr_find_loop
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
@@ -117,7 +117,7 @@ theorem stream_file_open_f.callee_bstr_split_tok (m : Achates.Mem) (str : Achate
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_split_proto`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_mp_split_proto (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (out_url : Achates.Ptr) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_out_url : Equiv.BstrIn m out_url s_out_url) (h_out_url_path : Equiv.OtherView out_url path) (h_path_short : s_path.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_url, 16)] ∧ Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' out_url y.2) (fun fuel => @Stream.Misc.Path_utils_c.mp_split_proto ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ fuel path out_url) m (rmpv_stream.rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
@@ -132,31 +132,31 @@ theorem stream_file_open_f.callee_mp_split_proto (m : Achates.Mem) (h_statics : 
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp0`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_bstrcasecmp0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => @Stream.Misc.Bstr_h.bstrcasecmp0 ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ fuel str1 str2) m (rmpv_stream.rmpv_misc.bstr.bstrcasecmp0 s_str1 s_str2) := by
   apply Equiv.StreamGen.bstrcasecmp0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_url_unescape_inplace`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(url, s_url.length + 1)] ∧ Equiv.IsCStr m' url y) (fun fuel => Stream.Stream.Stream_c.mp_url_unescape_inplace fuel url) m (rmpv_stream.stream.mp_url_unescape_inplace s_url) := by
   apply Equiv.StreamGen.mp_url_unescape_inplace <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith0`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Bstr_h.bstr_startswith0 fuel str v_prefix) m (rmpv_stream.rmpv_misc.bstr.bstr_startswith0 s_str s_v_prefix) := by
   apply Equiv.StreamGen.bstr_startswith0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `check_stream_network`, for the proof of `stream_file_open_f`. -/
 theorem stream_file_open_f.callee_check_stream_network (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (fd : Achates.I32) (inst_fstatfs : Stream.Ext.fstatfs) (contract_fstatfs : Equiv.Host.fstatfs Stream.Ext.fstatfs.call inst.fstatfs_type) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = r) (fun fuel => Stream.Stream.Stream_file_c.check_stream_network fuel fd) m (rmpv_stream.stream_file.check_stream_network inst h (Equiv.i32 fd)) := by
   apply Equiv.StreamGen.check_stream_network <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_file_c.open_f` and `rmpv_stream.stream_file.open_f`. Shape: a new stream and the arguments of its open and the outside world, a status returned, stream and arguments given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`, `Misc.Misc.Bstr_c.bstrcasecmp`.
@@ -170,14 +170,14 @@ Assumed, each a hypothesis `contract_..`:
 * `fstatfs` (the outside world, `contract_fstatfs`, `Equiv.Host.fstatfs`) returns 0 exactly where the world's `fstatfs_type` says it succeeded, writes no byte of the model's memory but the 120 bytes of the `struct statfs` it is handed, and there, on success, leaves `f_type` (byte 0) as the world's `fstatfs_type` returns it
 * `lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory
 * `lseek` (the outside world, `contract_lseek_lseek_end`, `Equiv.Host.lseekEnd`) with offset 0 and `SEEK_END`, returns what the world's `lseek_end` returns, and writes no byte of the model's memory
-* `mp_cancel_new` (the outside world, `contract_mp_cancel_new_mp_cancel_new`, `Equiv.Host.cancelNew`) for a parent talloc accepts, returns, as the world's `mp_cancel_new` does in every state of the world, a pointer that names the world's new object, and writes no byte of the model's memory: the object is the world's, and its destructor with it
-* `mp_cancel_set_parent` (the outside world, `contract_mp_cancel_set_parent_mp_cancel_set_parent`, `Equiv.Host.cancelSetParent`) returns for two objects of the world's, as the world's `mp_cancel_set_parent` does in every state of the world, and writes no byte of the model's memory
+* `mp_cancel_new` (the outside world, `contract_mp_cancel_new_mp_cancel_new`, `Equiv.Host.cancelNew`) for a parent talloc accepts, returns, as the world's `mp_cancel_new` does in every state of the world, a pointer that names the world's new object (`young`), and writes no byte of the model's memory: the object is the world's, and its destructor with it
+* `mp_cancel_set_parent` (the outside world, `contract_mp_cancel_set_parent_mp_cancel_set_parent`, `Equiv.Host.cancelSetParent`) returns for a new object of the world's (`young`) and a parent or NULL, as the world's `mp_cancel_set_parent` does in every state of the world, and writes no byte of the model's memory
 * `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related
 * `mp_strerror_buf` (the outside world, `contract_mp_strerror_buf`, `Equiv.Host.strerrorBuf`) given 80 writable bytes and that size, returns their start, and leaves there the bytes the world's `mp_strerror` returns for the number and a NUL; writes no other byte of the model's memory
 * `open` (the outside world, `contract_open`, `Equiv.Host.openPath`) for a C string, the same flags and the mode as an `unsigned int`, returns the world's descriptor and writes no byte of the model's memory; where it returns a negative number, `__errno_location ()` then returns a pointer to the `errno` the world's `open` returns with it, in a block that is no object of the program's
 * `strstr` (libc, `contract_strstr`, `Equiv.Contract.strstr`) given two C strings, returns the first place in the first where the second occurs, as a pointer into the first, or NULL where it does not, and writes nothing
 * `strtol` (libc, `contract_strtol`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtol`, which mpv's build calls: a `long` is a `long long` here), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing -/
-theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (stream : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn Stream.Statics.init ⟨names, cbs, keys⟩ K m stream c ip gp v_s) (args : Achates.Ptr) (v_a : rmpv_stream.stream_h.StreamOpenArgs) (G : List Nat) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m stream args v_a) [Stream.Ext.«__errno_location»] (contract___errno_location : Equiv.Host.errnoReturns Stream.Ext.«__errno_location».call inst.open) [Misc.Ext.strncasecmp] (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) [Stream.Ext.fcntl] (contract_fcntl_fcntl_getfd : Equiv.Host.fcntlGetfd Stream.Ext.fcntl.call inst.fcntl_getfd) (contract_fcntl_fcntl_getfl : Equiv.Host.fcntlGetfl Stream.Ext.fcntl.call inst.fcntl_getfl) (contract_fcntl_fcntl_setfl : Equiv.Host.fcntlSetfl Stream.Ext.fcntl.call inst.fcntl_setfl) [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.fstatfs] (contract_fstatfs : Equiv.Host.fstatfs Stream.Ext.fstatfs.call inst.fstatfs_type) [Stream.Ext.lseek] (contract_lseek_lseek_set : Equiv.Host.lseekSet Stream.Ext.lseek.call inst.lseek_set) (contract_lseek_lseek_end : Equiv.Host.lseekEnd Stream.Ext.lseek.call inst.lseek_end) [Stream.Ext.mp_cancel_new] (contract_mp_cancel_new_mp_cancel_new : Equiv.Host.cancelNew names Stream.Ext.mp_cancel_new.call inst.mp_cancel_new) [Stream.Ext.mp_cancel_set_parent] (contract_mp_cancel_set_parent_mp_cancel_set_parent : Equiv.Host.cancelSetParent names Stream.Ext.mp_cancel_set_parent.call inst.mp_cancel_set_parent) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.mp_strerror_buf] (contract_mp_strerror_buf : Equiv.Host.strerrorBuf Stream.Ext.mp_strerror_buf.call inst.mp_strerror) [Stream.Ext.«open»] (contract_open : Equiv.Host.openPath Stream.Ext.«__errno_location».call Stream.Ext.«open».call inst.open) [Stream.Ext.strstr] (contract_strstr : Equiv.Contract.strstr Stream.Ext.strstr.call) [Stream.Ext.strtol] (contract_strtol : Equiv.Contract.strtoll rmpv_stream.rmpv_misc.clib.Strtoll.value rmpv_stream.rmpv_misc.clib.Strtoll.consumed Stream.Ext.strtol.call rmpv_stream.rmpv_misc.clib.strtoll) :
+theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (keys : Achates.Ptr → Option rmpv_stream.aes.AvAes → Prop) (young : Achates.Ptr → Prop) (h_null : ∀ n, ¬ names Achates.Ptr.null n) (K : Nat → Prop) (m : Achates.Mem) (stream : Nat) (c : Equiv.StreamGen.CStream) (ip gp : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_new : Equiv.StreamGen.Newborn Stream.Statics.init ⟨names, cbs, keys⟩ K m stream c ip gp v_s) (args : Achates.Ptr) (v_a : rmpv_stream.stream_h.StreamOpenArgs) (G : List Nat) (h_args : Equiv.StreamGen.ArgsAt ⟨names, cbs, keys⟩ K G m stream args v_a) [Stream.Ext.«__errno_location»] (contract___errno_location : Equiv.Host.errnoReturns Stream.Ext.«__errno_location».call inst.open) [Misc.Ext.strncasecmp] (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) [Stream.Ext.fcntl] (contract_fcntl_fcntl_getfd : Equiv.Host.fcntlGetfd Stream.Ext.fcntl.call inst.fcntl_getfd) (contract_fcntl_fcntl_getfl : Equiv.Host.fcntlGetfl Stream.Ext.fcntl.call inst.fcntl_getfl) (contract_fcntl_fcntl_setfl : Equiv.Host.fcntlSetfl Stream.Ext.fcntl.call inst.fcntl_setfl) [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.fstatfs] (contract_fstatfs : Equiv.Host.fstatfs Stream.Ext.fstatfs.call inst.fstatfs_type) [Stream.Ext.lseek] (contract_lseek_lseek_set : Equiv.Host.lseekSet Stream.Ext.lseek.call inst.lseek_set) (contract_lseek_lseek_end : Equiv.Host.lseekEnd Stream.Ext.lseek.call inst.lseek_end) [Stream.Ext.mp_cancel_new] (contract_mp_cancel_new_mp_cancel_new : Equiv.Host.cancelNew young names Stream.Ext.mp_cancel_new.call inst.mp_cancel_new) [Stream.Ext.mp_cancel_set_parent] (contract_mp_cancel_set_parent_mp_cancel_set_parent : Equiv.Host.cancelSetParent young names Stream.Ext.mp_cancel_set_parent.call inst.mp_cancel_set_parent) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.mp_strerror_buf] (contract_mp_strerror_buf : Equiv.Host.strerrorBuf Stream.Ext.mp_strerror_buf.call inst.mp_strerror) [Stream.Ext.«open»] (contract_open : Equiv.Host.openPath Stream.Ext.«__errno_location».call Stream.Ext.«open».call inst.open) [Stream.Ext.strstr] (contract_strstr : Equiv.Contract.strstr Stream.Ext.strstr.call) [Stream.Ext.strtol] (contract_strtol : Equiv.Contract.strtoll rmpv_stream.rmpv_misc.clib.Strtoll.value rmpv_stream.rmpv_misc.clib.Strtoll.consumed Stream.Ext.strtol.call rmpv_stream.rmpv_misc.clib.strtoll) :
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ y.2.2.2 = v_a ∧ Equiv.StreamGen.OpenLeft Stream.Statics.init ⟨names, cbs, keys⟩ K G m stream c ip gp v_s r m' y.2.2.1)
       (fun fuel => @Stream.Stream.Stream_file_c.open_f _ _ ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ _ _ _ _ _ _ _ _ _ _ _ fuel (.obj stream 0) args) m
       (rmpv_stream.stream_file.open_f inst h v_s v_a) := by
@@ -402,7 +402,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
       rw [hcu] at hnu
       replace hnu := (cstr_from hnu hnum.2).1
       rw [hun] at hnu
-      join_by hS.load_cell (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+      join_by hS.cell_load (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
       join_by eq_found hnu rc
       tree_join (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) rk => ∀ b : Bool,
         Sim P (fun f => J f () b) M8 (rk (b || decide (i32 x < 0#i32))))
@@ -414,7 +414,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
         · refine Equiv.Sim.if_true (by simp [hc]) ?_
           rw [if_neg hc]
           join_head
-          join_by hS.load_cell (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+          join_by hS.cell_load (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
           join_by (char_found hnu hle).1
           join_by (char_found hnu hle).2
           rw [Equiv.Loop.toS_cI8_bne0]
@@ -871,7 +871,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   join_head
   join_by hS.add_priv (by decide) (by decide)
   obtain ⟨blk, hb, hq⟩ := hS.world.ent (j := 1) rfl
-  obtain ⟨kp, M10, e10, hU, hkk, hkn⟩ := hk M9 (.obj q 0) (.inr ⟨q, blk, rfl, hb, hq.1, hq.2.2.2.2.1⟩)
+  obtain ⟨kp, M10, e10, hU, hkk, hkn, h_young⟩ := hk M9 (.obj q 0) (.inr ⟨q, blk, rfl, hb, hq.1, hq.2.2.2.2.1⟩)
   clear hb hq blk
   join_by e10
   replace hS := FileEnd.keep hS rfl hU
@@ -896,7 +896,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
       join_by hS.own_cancel
       join_by hS.add (by decide) (by decide)
       join_by hS.cancel
-      obtain ⟨M12, e12, hU⟩ := hsp _ _ _ hkn hcn
+      obtain ⟨M12, e12, hU⟩ := hsp _ _ _ h_young hkn hcn
       join_by e12
       exact hJ _ (FileEnd.keep hS rfl hU)
   exact hend

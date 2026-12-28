@@ -48,7 +48,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `parse_slice_range`. -/
 theorem parse_slice_range.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -56,23 +56,23 @@ theorem parse_slice_range.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s 
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_is_url`, for the proof of `parse_slice_range`. -/
 theorem parse_slice_range.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
   apply Equiv.StreamGen.mp_is_url <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith0`, for the proof of `parse_slice_range`. -/
 theorem parse_slice_range.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Bstr_h.bstr_startswith0 fuel str v_prefix) m (rmpv_stream.rmpv_misc.bstr.bstr_startswith0 s_str s_v_prefix) := by
   apply Equiv.StreamGen.bstr_startswith0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_split_tok`, for the proof of `parse_slice_range`. -/
 theorem parse_slice_range.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
-  own_rules [StreamEquiv.RangeSteps, Equiv.StaticWalk] =>
+  own_rules [Equiv.Host, Equiv.Locals, Equiv.Proved.bstr0, Equiv.Proved.bstr_find, Equiv.Proved.bstr_find0, Equiv.Proved.bstr_splice, Equiv.Proved.bstr_startswith, Equiv.Proved.bstr_startswith0, Equiv.Proved.mp_isalnum, Equiv.Proved.mp_isalpha, Equiv.SimScan, Equiv.StaticWalk, StreamEquiv.Proved.bstr_startswith0, StreamEquiv.Proved.mp_is_url, StreamEquiv.RangeSteps] =>
     rw [show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl]
     have h_bstr0 := @Equiv.Gen.bstr_split_tok.callee_bstr0
     have h_bstr_find := @Equiv.Gen.bstr_split_tok.callee_bstr_find
@@ -87,7 +87,7 @@ theorem parse_slice_range.callee_bstr_split_tok (m : Achates.Mem) (str : Achates
     slot_run
     all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_slice_c.parse_slice_range` and `rmpv_stream.stream_slice.parse_slice_range`. Shape: a stream with its backend's record and the outside world, a status returned, two numbers returned with it by the port and stored in the record by C.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`.

@@ -37,7 +37,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `stream_memory_open2`. -/
 theorem stream_memory_open2.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Stream.Misc.Bstr_h.bstr0 fuel s) m (rmpv_stream.rmpv_misc.bstr.bstr0 s_s) := by
@@ -45,19 +45,19 @@ theorem stream_memory_open2.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_
     show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_eatstart0`, for the proof of `stream_memory_open2`. -/
 theorem stream_memory_open2.callee_bstr_eatstart0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) (h_s_v_prefix : Equiv.OtherBlock s v_prefix) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' s y.2) (fun fuel => @Stream.Misc.Bstr_h.bstr_eatstart0 ⟨Misc.Misc.Bstr_c.bstr_eatstart fuel⟩ fuel s v_prefix) m (rmpv_stream.rmpv_misc.bstr.bstr_eatstart0 s_s s_v_prefix) := by
   apply Equiv.StreamGen.bstr_eatstart0 <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `h_to_i`, for the proof of `stream_memory_open2`. -/
 theorem stream_memory_open2.callee_h_to_i (m : Achates.Mem) (c : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_c.h_to_i fuel c) m (rmpv_stream.rmpv_misc.bstr.h_to_i (Equiv.u8 c)) := by
   apply Equiv.StreamGen.h_to_i <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `stream_memory_open2`. -/
 theorem stream_memory_open2.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Stream.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_stream.rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
@@ -65,7 +65,7 @@ theorem stream_memory_open2.callee_bstr_splice (m : Achates.Mem) (str : Achates.
     show @rmpv_stream.rmpv_misc.bstr.bstr_splice = @rmpv_misc.bstr.bstr_splice by with_unfolding_all rfl]
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Stream.Stream_memory_c.open2` and `rmpv_stream.stream_memory.open2`. Shape: a new stream and the arguments of its open and the outside world, a status returned, stream and arguments given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_eatstart`.
