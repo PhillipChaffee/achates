@@ -83,7 +83,7 @@ theorem stream_memory_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   sim_unfold
   sim_begin_as h_new.begin
   rw [mem_port inst h v_s v_a h_special]
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_293 memHex ∧ Equiv.IsCStr M Stream.Statics.str_294 memScheme ∧
       Equiv.IsCStr M Stream.Statics.str_295 memFail := by
     intro M h_statics
@@ -104,7 +104,7 @@ theorem stream_memory_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   clear hS hsame
   rename' hS2 => hS
   sim_head
-  refine Equiv.Sim.call (h_bstr_eatstart0 _ _ _ (hS.heap_bstrIn (j := 0) rfl hu2 (other_ptr h_url hp1 0)) _ _ (h_lits _ (h_new.statics hS.world rfl)).1 (other_text (h_lits _ h_new.ready).1 0)) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (h_bstr_eatstart0 _ _ _ (hS.heap_bstrIn (j := 0) rfl hu2 (other_ptr h_url hp1 0)) _ _ (h_texts _ (h_new.statics hS.world rfl)).1 (other_text (h_texts _ h_new.ready).1 0)) (by sim_fuel_mono) ?_
   rintro _ M3 ⟨hex, x3⟩ hx3 ⟨hU, rfl, hB⟩
   obtain ⟨a3, hu3, ho3, hS⟩ := hS.heap_wrote rfl (j := 0) rfl hU hB
   replace hS : St (Heap m 1 stream (openRim stream) [(stream, streamS c (headCells ip gp))]) m.blocks.size [aggS a3] M3 := hS
@@ -125,7 +125,7 @@ theorem stream_memory_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
     | false =>
       refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
       refine Equiv.Sim.port (Aeneas.Std.bind_assoc _ _ _) ?_
-      refine Equiv.Sim.call (h_bstr_eatstart0 _ _ _ (hS.heap_bstrIn (j := 0) rfl hu3 ho3) _ _ (h_lits _ (h_new.statics hS.world rfl)).2.1 (other_text (h_lits _ h_new.ready).2.1 0)) (by sim_fuel_mono) ?_
+      refine Equiv.Sim.call (h_bstr_eatstart0 _ _ _ (hS.heap_bstrIn (j := 0) rfl hu3 ho3) _ _ (h_texts _ (h_new.statics hS.world rfl)).2.1 (other_text (h_texts _ h_new.ready).2.1 0)) (by sim_fuel_mono) ?_
       rintro _ M4 ⟨b4, x4⟩ hx4 ⟨hU, rfl, hB⟩
       obtain ⟨a4, hu4, ho4, hS⟩ := hS.heap_wrote rfl (j := 0) rfl hU hB
       have hl4 := port_eatstart0_len hx4
@@ -213,7 +213,7 @@ theorem stream_memory_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
     sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
     sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
     rw [lev_fatal]
-    refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 0 _ _ [] _ (h_lits _ (h_new.statics hS.world rfl)).2.2 (no_args _)) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 0 _ _ [] _ (h_texts _ (h_new.statics hS.world rfl)).2.2 (no_args _)) (by sim_fuel_mono) ?_
     rintro - M' h1 hh1 hU
     replace hS := hS.heap_grew rfl (.unchanged hU)
     refine Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, rfl, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)

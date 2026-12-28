@@ -78,7 +78,7 @@ theorem stream_slice_s_close.port_free (H : Type) (inst : rmpv_stream.host.Host 
   rw [rmpv_stream.stream.free_stream]
   exact congrArg _ (funext fun ⟨_, _⟩ => rfl)
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- The port's `rmpv_stream.stream.stream_close` on a struct whose `close` is `Null` returns. -/
 theorem stream_slice_s_close.port_Null (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (v : rmpv_stream.stream_h.Stream) (hc : v.close = .Null) :
@@ -183,7 +183,7 @@ theorem stream_slice_s_close.taken_stream_concat (H : Type) (inst : rmpv_stream.
   simp only [hw]
   exact ⟨_, Aeneas.Std.bind_ok _ _, fun _ => ⟨_, rfl, fun _ _ h => h⟩⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 8000000 in
 /-- What the port's `rmpv_stream.stream_slice.s_close` returns, from what `rmpv_stream.stream.free_stream` gives for the
 struct its state keeps. -/

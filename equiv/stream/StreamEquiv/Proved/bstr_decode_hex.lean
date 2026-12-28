@@ -61,7 +61,7 @@ theorem bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream
   have h_bstr_splice := @bstr_decode_hex.callee_bstr_splice
   bstr_cases h_hex
   slot_cases h_out
-  loop_intro [Stream.Misc.Bstr_c.bstr_decode_hex, Stream.Statics.str_324, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr_decode_hex, Equiv.fill_obj_bne_null] (s_hex.val.length + 1)
+  loop_intro [Stream.Misc.Bstr_c.bstr_decode_hex, Stream.Statics.str_325, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr_decode_hex, Equiv.fill_obj_bne_null] (s_hex.val.length + 1)
   fill_start
   loop_apply (rf := fun (st : Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => rmpv_stream.rmpv_misc.bstr.bstr_decode_hex_loop st.1 st.2)
     (inv := Equiv.FillInv m h_hex_b s_hex.val.length talloc_ctx)

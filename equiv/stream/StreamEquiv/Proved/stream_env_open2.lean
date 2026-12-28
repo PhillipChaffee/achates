@@ -45,7 +45,7 @@ theorem stream_env_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (wd
   sim_unfold
   sim_begin_as h_new.begin
   rw [env_port inst h v_s v_a]
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_311 envScheme ∧ Equiv.IsCStr M Stream.Statics.str_312 envFail := by
     intro M h_statics
     static_strings_once [Stream.Statics.str_311, Stream.Statics.str_312, rmpv_stream.stream_env.open2]
@@ -69,7 +69,7 @@ theorem stream_env_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (wd
   rename' hS2 => hS
   sim_head
   have hat := hS.agg_at (j := 0) rfl
-  refine Equiv.Sim.call (eatstart0_end _ _ _ _ hat.1 hat.2 hu2 ho1 (by omega) _ _ (h_lits _ (h_new.statics hS.world rfl)).1 (by decide)) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (eatstart0_end _ _ _ _ hat.1 hat.2 hu2 ho1 (by omega) _ _ (h_texts _ (h_new.statics hS.world rfl)).1 (by decide)) (by sim_fuel_mono) ?_
   rintro _ M3 ⟨hex, x3⟩ hx3 ⟨hU, rfl, a3, -, hby3, hu3, -, hend⟩
   replace hS : St (Heap m 1 stream (openRim stream) [(stream, streamS c (headCells ip gp))]) m.blocks.size [aggS a3] M3 := hS.heap_wrote_at rfl (j := 0) rfl hU hby3
   have hlen3 : x3.length < 2 ^ 20 := Nat.lt_of_le_of_lt (port_eatstart0_len hx3) hlen1
@@ -129,7 +129,7 @@ theorem stream_env_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (wd
       exact h3
     dsimp only [envRest]
     rw [lev_fatal]
-    refine Equiv.Sim.call (contract_mp_msg _ h1 c.log v_s.log 0 _ _ _ _ (h_lits _ (h_new.statics hS.world rfl)).2 (view_args htext (by omega))) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (contract_mp_msg _ h1 c.log v_s.log 0 _ _ _ _ (h_texts _ (h_new.statics hS.world rfl)).2 (view_args htext (by omega))) (by sim_fuel_mono) ?_
     rintro - M' h2 - hU
     replace hS := hS.heap_grew rfl (.unchanged hU)
     refine Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, rfl, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)

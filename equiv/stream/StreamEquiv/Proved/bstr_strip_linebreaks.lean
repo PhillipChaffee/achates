@@ -51,7 +51,7 @@ theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady 
       (rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by
   have h_bstr_endswith0 := @bstr_strip_linebreaks.callee_bstr_endswith0
   have h_bstr_splice := @bstr_strip_linebreaks.callee_bstr_splice
-  static_strings [Stream.Statics.str_318, Stream.Statics.str_319, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks]
+  static_strings [Stream.Statics.str_319, Stream.Statics.str_320, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks]
   bstr_cases h_str
   ev_run [Stream.Misc.Bstr_c.bstr_strip_linebreaks, rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks] 0
   calls_run

@@ -104,7 +104,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
   sim_unfold
   sim_begin_as h_new.begin
   rw [cb_port inst v_s h]
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_223 cbWarn ∧ Equiv.IsCStr M Stream.Statics.str_224 cbMiss := by
     intro M h_statics
     static_strings_once [Stream.Statics.str_223, Stream.Statics.str_224, rmpv_stream.stream_cb.open_cb]
@@ -237,7 +237,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
       · sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
         sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
         rw [lev_warn]
-        refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v_s.log 2 _ _ [] _ (h_lits _ (h_new.statics hS.world rfl)).1 (no_args _)) (by sim_fuel_mono) ?_
+        refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v_s.log 2 _ _ [] _ (h_texts _ (h_new.statics hS.world rfl)).1 (no_args _)) (by sim_fuel_mono) ?_
         rintro - M16 h3 - hU
         replace hS := hS.heap_grew rfl (.unchanged hU)
         exact Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)
@@ -384,7 +384,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
           sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
           sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
           rw [lev_fatal]
-          refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v_s.log 0 _ _ [] _ (h_lits _ (h_new.statics hS.world rfl)).2 (no_args _)) (by sim_fuel_mono) ?_
+          refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v_s.log 0 _ _ [] _ (h_texts _ (h_new.statics hS.world rfl)).2 (no_args _)) (by sim_fuel_mono) ?_
           rintro - M16 h3 - hU
           replace hS := hS.heap_grew rfl (.unchanged hU)
           exact Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)
@@ -395,7 +395,7 @@ theorem open_cb (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Ach
         sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
         sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
         rw [lev_fatal]
-        refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v_s.log 0 _ _ [] _ (h_lits _ (h_new.statics hS.world rfl)).2 (no_args _)) (by sim_fuel_mono) ?_
+        refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v_s.log 0 _ _ [] _ (h_texts _ (h_new.statics hS.world rfl)).2 (no_args _)) (by sim_fuel_mono) ?_
         rintro - M16 h3 - hU
         replace hS := hS.heap_grew rfl (.unchanged hU)
         exact Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)

@@ -34,7 +34,7 @@ theorem bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.St
     Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q')
       (fun fuel => Stream.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m
       (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) := by
-  equiv_alloc [Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.resize_append]
+  equiv_alloc [Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, Stream.Statics.str_324, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.resize_append]
 
 /-- info: 'Equiv.StreamGen.bstr_xappend' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

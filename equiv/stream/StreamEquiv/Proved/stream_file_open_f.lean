@@ -190,7 +190,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   refine Equiv.Sim.equal ?_
   sim_unfold
   sim_begin_as h_new.begin
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_62 emptyText ∧ Equiv.IsCStr M Stream.Statics.str_233 fdcloseText ∧
       Equiv.IsCStr M Stream.Statics.str_234 fdText ∧ Equiv.IsCStr M Stream.Statics.str_156 sepText ∧
       Equiv.IsCStr M Stream.Statics.str_235 fdNoNumber ∧ Equiv.IsCStr M Stream.Statics.str_236 fdInvalid ∧
@@ -330,8 +330,8 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   have hut : Equiv.IsCStr M up (Aeneas.Std.alloc.vec.Vec.deref t) := by
     rcases htext with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact h_new.url hS.world rfl
-    · exact (h_lits _ (h_new.statics hS.world rfl)).1
-  have h_l := h_lits _ (h_new.statics hS.world rfl)
+    · exact (h_texts _ (h_new.statics hS.world rfl)).1
+  have h_l := h_texts _ (h_new.statics hS.world rfl)
   tree_norm
   unfold fileDesc
   join_by Equiv.Moved.run_strncmp_at (k := 10#usize) hut h_l.2.1 (fun _ _ => rfl) rfl
@@ -362,7 +362,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
       join_by hS.add (by decide) (by decide)
       join_by hS.url
       have hu := h_new.url hS.world rfl
-      obtain ⟨r3, e3, hr3⟩ := contract_strstr M5 c.url Stream.Statics.str_156 _ _ hu (h_lits _ (h_new.statics hS.world rfl)).2.2.2.1
+      obtain ⟨r3, e3, hr3⟩ := contract_strstr M5 c.url Stream.Statics.str_156 _ _ hu (h_texts _ (h_new.statics hS.world rfl)).2.2.2.1
       obtain ⟨ub, uo, hcu, -⟩ := h_new.fits.url
       rw [hcu] at hu hr3
       have hnum : (Achates.Ptr.add r3 1 3).run M5 = .ok (.obj ub (uo + (n.val : Nat)), M5) ∧ n.val ≤ (Aeneas.Std.alloc.vec.Vec.deref v_s.url).val.length := by
@@ -445,7 +445,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
         join_by hS.log
         join_by hS.add (by decide) (by decide)
         join_by hS.url
-        refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 1 _ _ _ _ (h_lits _ (h_new.statics hS.world rfl)).2.2.2.2.1 (one_arg (arg_str (h_new.url hS.world rfl) _))) (by sim_fuel_mono) ?_
+        refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 1 _ _ _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.1 (one_arg (arg_str (h_new.url hS.world rfl) _))) (by sim_fuel_mono) ?_
         rintro - M9 h9 - hU
         replace hS := FileSt.keep hS rfl hU
         join_head
@@ -468,7 +468,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
           join_by hS.log
           join_by hS.fd
           rw [lev_err]
-          refine Equiv.Sim.call (contract_mp_msg _ h9 c.log v_s.log 1 _ _ _ _ (h_lits _ (h_new.statics hS.world rfl)).2.2.2.2.2.1 (one_arg (arg_int _ _))) (by sim_fuel_mono) ?_
+          refine Equiv.Sim.call (contract_mp_msg _ h9 c.log v_s.log 1 _ _ _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.1 (one_arg (arg_int _ _))) (by sim_fuel_mono) ?_
           rintro - M10 h10 - hU
           replace hS := FileSt.keep hS rfl hU
           join_head
@@ -522,7 +522,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
           join_by hS.add (by decide) (by decide)
           join_by hS.log
           rw [fileStd, Aeneas.Std.bind_assoc, lev_info]
-          refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 3 _ stdinText _ _ (h_lits _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.1 (no_args _)) (by sim_fuel_mono) ?_
+          refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 3 _ stdinText _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.1 (no_args _)) (by sim_fuel_mono) ?_
           rintro - M6 h6 - hU
           replace hS := FileSt.keep hS rfl hU
           join_head
@@ -535,7 +535,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
           join_by hS.add (by decide) (by decide)
           join_by hS.log
           rw [fileStd, Aeneas.Std.bind_assoc, lev_info]
-          refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 3 _ stdoutText _ _ (h_lits _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.2.1 (no_args _)) (by sim_fuel_mono) ?_
+          refine Equiv.Sim.call (contract_mp_msg _ h c.log v_s.log 3 _ stdoutText _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.2.1 (no_args _)) (by sim_fuel_mono) ?_
           rintro - M6 h6 - hU
           replace hS := FileSt.keep hS rfl hU
           join_head
@@ -552,7 +552,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
         replace hS := FileSt.keep hS rfl hU
         clear hU
         join_head
-        refine Equiv.Sim.call (h_bstr_startswith0 _ _ _ hu1 _ _ (h_lits _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
+        refine Equiv.Sim.call (h_bstr_startswith0 _ _ _ hu1 _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
         rintro _ M6 ap - ⟨hU, rfl⟩
         replace hS := FileSt.keep hS rfl hU
         clear hU hu1
@@ -633,7 +633,7 @@ theorem stream_file_open_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
           replace hS9 := hS9.told hU
           join_head
           rw [lev_err]
-          refine Equiv.Sim.call (contract_mp_msg _ h10 c.log v_s.log 1 _ _ _ _ (h_lits _ (h_new.statics hS9.world rfl)).2.2.2.2.2.2.2.2.2.2 (two_args (arg_str (h_new.path_text hpath hS9.world rfl) _) (arg_str het _))) (by sim_fuel_mono) ?_
+          refine Equiv.Sim.call (contract_mp_msg _ h10 c.log v_s.log 1 _ _ _ _ (h_texts _ (h_new.statics hS9.world rfl)).2.2.2.2.2.2.2.2.2.2 (two_args (arg_str (h_new.path_text hpath hS9.world rfl) _) (arg_str het _))) (by sim_fuel_mono) ?_
           rintro - M11 h11 - hU
           replace hS9 := FileSt.keep hS9 rfl hU
           join_head

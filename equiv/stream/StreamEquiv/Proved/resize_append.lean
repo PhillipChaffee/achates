@@ -35,7 +35,7 @@ theorem resize_append (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.S
     Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' b_s ∧ Equiv.TaFits m' q' (b_s.length + append_min.bv.toNat) ∧ Equiv.TaSpace m' q' (b_s.length + append_min.bv.toNat) ∧ Equiv.TaFresh m q_s q')
       (fun fuel => Stream.Misc.Bstr_c.resize_append fuel talloc_ctx s append_min) m
       (rmpv_stream.rmpv_misc.bstr.resize_append n_append_min) := by
-  equiv_alloc [Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.resize_append]
+  equiv_alloc [Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, Stream.Statics.str_324, rmpv_stream.rmpv_misc.bstr.resize_append]
 
 /-- info: 'Equiv.StreamGen.resize_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -51,7 +51,7 @@ theorem stream_concat_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   open Achates Equiv rmpv_stream Equiv.StreamGen in
   obtain ⟨ab, gp1, cp1, up1, ip1, sp1, rfl, hab, -, -, -, -, -, -, -, -, -, hsp, hspa⟩ := id h_args
   obtain ⟨ps, Ns, d, l, hL, hl, hT, hgiven⟩ := hspa.given h_new h_list
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_226 noSubs ∧ Equiv.IsCStr M Stream.Statics.str_227 subDir ∧ Equiv.IsCStr M Stream.Statics.str_228 subSize := by
     intro M h_statics
     static_texts [Stream.Statics.str_226, Stream.Statics.str_227, Stream.Statics.str_228, noSubs, subDir, subSize]
@@ -125,7 +125,7 @@ theorem stream_concat_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
     join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
     join_by hS.st.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
     rw [Equiv.StreamGen.lev_fatal]
-    refine Equiv.Sim.call (contract_mp_msg _ h c.log v.log 0 _ _ [] _ (h_lits _ (hkS hS).ready).1 trivial) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (contract_mp_msg _ h c.log v.log 0 _ _ [] _ (h_texts _ (hkS hS).ready).1 trivial) (by sim_fuel_mono) ?_
     rintro - M6 h1 - hU
     join_head
     subst hP0
@@ -219,7 +219,7 @@ theorem stream_concat_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
     join_by hS1.st.obj_add (j := 0) rfl (by decide) (by decide)
     join_by hS1.st.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
     rw [Equiv.StreamGen.lev_fatal]
-    refine Equiv.Sim.call (contract_mp_msg _ h1 c.log v.log 0 _ _ _ _ (h_lits _ (hkS hS1).ready).2.1 sub_args) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (contract_mp_msg _ h1 c.log v.log 0 _ _ _ _ (h_texts _ (hkS hS1).ready).2.1 sub_args) (by sim_fuel_mono) ?_
     rintro - M2 h2 - hU
     join_head
     rw [Aeneas.Std.bind_ok]
@@ -258,7 +258,7 @@ theorem stream_concat_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
       join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
       join_by hS.st.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
       rw [Equiv.StreamGen.lev_warn]
-      refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v.log 2 _ _ _ _ (h_lits _ (hkS hS).ready).2.2 sub_args) (by sim_fuel_mono) ?_
+      refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v.log 2 _ _ _ _ (h_texts _ (hkS hS).ready).2.2 sub_args) (by sim_fuel_mono) ?_
       rintro - M3 h3 - hU
       replace hS := hS.quiet hL hU
       join_head

@@ -35,7 +35,7 @@ equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `mp_append_utf8_bstr`. -/
 theorem mp_append_utf8_bstr.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Stream.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Stream.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_stream.rmpv_misc.bstr.bstr_xappend v_s s_append) := by
-  equiv_alloc [Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.resize_append]
+  equiv_alloc [Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, Stream.Statics.str_324, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.resize_append]
 
 equiv_quiet in
 set_option maxHeartbeats 3000000 in

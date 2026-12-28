@@ -104,7 +104,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   have h_mp_is_url := @parse_slice_range.callee_mp_is_url
   have h_bstr_startswith0 := @parse_slice_range.callee_bstr_startswith0
   have h_bstr_split_tok := @parse_slice_range.callee_bstr_split_tok
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_215 atText ∧ Equiv.IsCStr M Stream.Statics.str_299 rangeForm ∧
       Equiv.IsCStr M Stream.Statics.str_300 rangeUrl ∧ Equiv.IsCStr M Stream.Statics.str_237 dashText ∧
       Equiv.IsCStr M Stream.Statics.str_301 rangeStart ∧ Equiv.IsCStr M Stream.Statics.str_302 rangeEmpty ∧
@@ -163,8 +163,8 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   replace hS : St (Heap m 7 stream (privRim stream q) [(stream, streamS c (headCells ip gp)), (q, objS (some stream) 24 [valC 0 (0 : Achates.I64), valC 8 (0 : Achates.I64), valC 16 inner])]) m.blocks.size [aggS u1, rawS 16 8, rawS 16 8, rawS 16 8, rawS 16 8, rawS 16 8, rawS 88 8] M4 := hS4
   clear hS4
   sim_by hS.loadAgg (j := 0) rfl
-  refine Equiv.Sim.call (h_bstr_split_tok _ u1 x1 (h_s.view hS.world rfl hv1) _ _ (h_lits _ (h_s.statics hS.world rfl)).1 _ (hS.bstrSlot (j := 1) rfl) _ (hS.bstrSlot (j := 2) rfl)
-    (hv1.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_lits _ h_ready).1) (Or.inl (by omega)) (hv1.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_lits _ h_ready).1) (Nat.lt_trans hl1 (by decide))) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (h_bstr_split_tok _ u1 x1 (h_s.view hS.world rfl hv1) _ _ (h_texts _ (h_s.statics hS.world rfl)).1 _ (hS.bstrSlot (j := 1) rfl) _ (hS.bstrSlot (j := 2) rfl)
+    (hv1.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_texts _ h_ready).1) (Or.inl (by omega)) (hv1.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_texts _ h_ready).1) (Nat.lt_trans hl1 (by decide))) (by sim_fuel_mono) ?_
   rintro r M5 ⟨f, p, u⟩ hy1 ⟨hU, rfl, hB1, hV1, hB2, hV2⟩
   dsimp only at hB1 hB2 ⊢
   have hsame := h_s.same_out hS.world rfl hU (by
@@ -186,7 +186,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   cases f with
   | false =>
     refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
-    exact Equiv.Sim.port (ite_eq_right Bool.false_ne_true) (h_fail h hS rfl rfl (h_lits _ (h_s.statics hS.world rfl)).2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_same 0 h1 M' rfl (by decide) hW)
+    exact Equiv.Sim.port (ite_eq_right Bool.false_ne_true) (h_fail h hS rfl rfl (h_texts _ (h_s.statics hS.world rfl)).2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_same 0 h1 M' rfl (by decide) hW)
   | true =>
   refine Equiv.Sim.ite (fun h => absurd h (by decide)) (fun _ => ?_)
   refine Equiv.Sim.port (ite_eq_left rfl) ?_
@@ -195,7 +195,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   sim_by hS.load_len_agg (j := 2) rfl hul
   by_cases hu0 : u.length = 0
   · refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd ((Equiv.len_zero_test (Nat.lt_trans hu2 (by decide))).mpr hu0) h)
-    exact Equiv.Sim.port (ite_eq_left hu0) (h_fail h hS rfl rfl (h_lits _ (h_s.statics hS.world rfl)).2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_same 0 h1 M' rfl (by decide) hW)
+    exact Equiv.Sim.port (ite_eq_left hu0) (h_fail h hS rfl rfl (h_texts _ (h_s.statics hS.world rfl)).2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_same 0 h1 M' rfl (by decide) hW)
   refine Equiv.Sim.ite (fun h => absurd ((Equiv.len_zero_test (Nat.lt_trans hu2 (by decide))).mp h) hu0) (fun _ => ?_)
   refine Equiv.Sim.port (ite_eq_right hu0) ?_
   sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
@@ -234,38 +234,38 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   replace hS : St (Heap m 7 stream (privRim stream q) [(stream, streamS { c with path := .obj nb 0 } (headCells ip gp)), (q, objS (some stream) 24 [valC 0 (0 : Achates.I64), valC 8 (0 : Achates.I64), valC 16 inner]), (nb, txtS (some stream) (w.val ++ [⟨0⟩]))]) m.blocks.size [aggS u1, aggS ra, aggS ua, aggS ra, rawS 16 8, rawS 16 8, rawS 88 8] M11 := hS11
   clear hS11
   sim_by hS.loadAgg (j := 3) rfl
-  refine Equiv.Sim.call (h_bstr_split_tok _ ra rg (h_s.view hS.world rfl hvr) _ _ (h_lits _ (h_s.statics hS.world rfl)).2.2.2.1 _ (hS.bstrSlot (j := 4) rfl) _ (hS.bstrSlot (j := 5) rfl)
-    (hvr.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_lits _ h_ready).2.2.2.1) (Or.inl (by omega)) (hvr.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_lits _ h_ready).2.2.2.1) (Nat.lt_trans hr2 (by decide))) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (h_bstr_split_tok _ ra rg (h_s.view hS.world rfl hvr) _ _ (h_texts _ (h_s.statics hS.world rfl)).2.2.2.1 _ (hS.bstrSlot (j := 4) rfl) _ (hS.bstrSlot (j := 5) rfl)
+    (hvr.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_texts _ h_ready).2.2.2.1) (Or.inl (by omega)) (hvr.other (Nat.le_refl _)) (Equiv.IsCStr.null_other_local (h_texts _ h_ready).2.2.2.1) (Nat.lt_trans hr2 (by decide))) (by sim_fuel_mono) ?_
   rintro r M12 ⟨t, a, e⟩ hy2 ⟨hU, rfl, hB1, hV1, hB2, hV2⟩
   dsimp only at hB1 hB2 ⊢
   have hsame := h_s.same_out hS.world rfl hU (by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact ⟨_, _, rfl⟩)
-  obtain ⟨aa, haa, hva⟩ := h_s.view_out hvr hsame (unchangedIn_slot hU (hS.slots 4 _ rfl)) hB1 hV1
-  obtain ⟨ea, hea, hve⟩ := h_s.view_out hvr hsame (unchangedIn_slot hU (hS.slots 5 _ rfl)) hB2 hV2
-  replace hS : St (Heap m 7 stream (privRim stream q) [(stream, streamS { c with path := .obj nb 0 } (headCells ip gp)), (q, objS (some stream) 24 [valC 0 (0 : Achates.I64), valC 8 (0 : Achates.I64), valC 16 inner]), (nb, txtS (some stream) (w.val ++ [⟨0⟩]))]) m.blocks.size [aggS u1, aggS ra, aggS ua, aggS ra, aggS aa, aggS ea, rawS 88 8] M12 := hS.heap_outs2 rfl (i := 4) (j := 5) rfl rfl (by decide) hU haa hea
+  obtain ⟨aa, ha_a, hva⟩ := h_s.view_out hvr hsame (unchangedIn_slot hU (hS.slots 4 _ rfl)) hB1 hV1
+  obtain ⟨ea, hea, hv_e⟩ := h_s.view_out hvr hsame (unchangedIn_slot hU (hS.slots 5 _ rfl)) hB2 hV2
+  replace hS : St (Heap m 7 stream (privRim stream q) [(stream, streamS { c with path := .obj nb 0 } (headCells ip gp)), (q, objS (some stream) 24 [valC 0 (0 : Achates.I64), valC 8 (0 : Achates.I64), valC 16 inner]), (nb, txtS (some stream) (w.val ++ [⟨0⟩]))]) m.blocks.size [aggS u1, aggS ra, aggS ua, aggS ra, aggS aa, aggS ea, rawS 88 8] M12 := hS.heap_outs2 rfl (i := 4) (j := 5) rfl rfl (by decide) hU ha_a hea
   have ha2 : a.length < 2 ^ 64 := Nat.lt_trans (Nat.lt_of_le_of_lt (Equiv.split_tok_left ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ hy2)) hr2) (by decide)
   have he2 : e.length < 2 ^ 64 := Nat.lt_trans (Nat.lt_of_le_of_lt (Equiv.split_tok_right ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ hy2)) hr2) (by decide)
-  clear hU hB1 hV1 hB2 hV2 hsame haa hea hy2
+  clear hU hB1 hV1 hB2 hV2 hsame ha_a hea hy2
   unfold rangeCut
   sim_by hS.add8 (j := 4) rfl
   obtain ⟨-, _, -, hal, -⟩ := id hva.1
   sim_by hS.load_len_agg (j := 4) rfl hal
   by_cases ha0 : a.length = 0
   · refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd ((Equiv.len_zero_test ha2).mpr ha0) h)
-    exact Equiv.Sim.port (ite_eq_left ha0) (h_fail h hS rfl rfl (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_path 0 h1 M' rfl (by decide) hW)
+    exact Equiv.Sim.port (ite_eq_left ha0) (h_fail h hS rfl rfl (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_path 0 h1 M' rfl (by decide) hW)
   refine Equiv.Sim.ite (fun h => absurd ((Equiv.len_zero_test ha2).mp h) ha0) (fun _ => ?_)
   refine Equiv.Sim.port (ite_eq_right ha0) ?_
   cases t
   rotate_left
   refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (by decide) h)
   sim_by hS.add8 (j := 5) rfl
-  obtain ⟨-, _, -, hel, -⟩ := id hve.1
-  sim_by hS.load_len_agg (j := 5) rfl hel
+  obtain ⟨-, _, -, he_l, -⟩ := id hv_e.1
+  sim_by hS.load_len_agg (j := 5) rfl he_l
   by_cases he0 : e.length = 0
   · refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd ((Equiv.len_zero_test he2).mpr he0) h)
-    exact Equiv.Sim.port (ite_eq_left ⟨rfl, he0⟩) (h_fail h hS rfl rfl (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_path 0 h1 M' rfl (by decide) hW)
+    exact Equiv.Sim.port (ite_eq_left ⟨rfl, he0⟩) (h_fail h hS rfl rfl (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_path 0 h1 M' rfl (by decide) hW)
   refine Equiv.Sim.ite (fun h => absurd ((Equiv.len_zero_test he2).mp h) he0) (fun _ => ?_)
   refine Equiv.Sim.port (ite_eq_right fun h => he0 h.2) ?_
   rotate_left
@@ -302,7 +302,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
     sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
     sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
     refine Equiv.Sim.port (port_lit sliceStart (by decide) _) ?_
-    refine Equiv.Sim.call (h_bstr0 _ _ _ (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (h_bstr0 _ _ _ (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
     rintro naa M16a yna hyn ⟨hU, hna, -⟩
     obtain rfl := port_lit_eq (by decide) hyn
     replace hS := hS.heap_grew rfl (.unchanged hU)
@@ -324,7 +324,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
     refine Equiv.Sim.ite_same (Equiv.i32_neg_test r1) (fun _ _ => ?_) (fun _ _ => ?_)
     · exact Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => Equiv.CtrPort.stream_error ▸ h_path 0 h1 M' rfl (by decide) hW)
     sim_by hS.loadAgg (j := 5) rfl
-    refine Equiv.Sim.call (h_bstr_startswith0 _ ea e (h_s.view hS.world rfl hve) _ plusText (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (h_bstr_startswith0 _ ea e (h_s.view hS.world rfl hv_e) _ plusText (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
     rintro _ M18 off - ⟨hU, rfl⟩
     replace hS := hS.heap_grew rfl (.unchanged hU)
     clear hU
@@ -341,7 +341,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
   sim_by hS.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
   refine Equiv.Sim.port (port_lit sliceEnd (by decide) _) ?_
-  refine Equiv.Sim.call (h_bstr0 _ _ _ (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (h_bstr0 _ _ _ (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
   rintro nab M16b ynb hyn ⟨hU, hna, -⟩
   obtain rfl := port_lit_eq (by decide) hyn
   replace hS := hS.heap_grew rfl (.unchanged hU)
@@ -351,7 +351,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
   have hf8 : Equiv.FieldIs M16b (.obj q 0) (8 : Nat) Achates.I64 0 := by
     obtain ⟨blk, hb, hq⟩ := hS.world.ent (j := 1) rfl
     exact hq.field hb (j := 1) rfl (by decide) (by decide)
-  refine Equiv.Sim.call (contract_m_option_parse M16b h1 c.log _ _ nab sliceEnd ea e (.obj q (8 : Nat)) 0 (hS.opt_ready (j := 6) rfl (Equiv.CStr.decode_encode_obj _ _)) hna (h_s.view hS.world rfl hve) (fieldIs_at hf8)) (by sim_fuel_mono) ?_
+  refine Equiv.Sim.call (contract_m_option_parse M16b h1 c.log _ _ nab sliceEnd ea e (.obj q (8 : Nat)) 0 (hS.opt_ready (j := 6) rfl (Equiv.CStr.decode_encode_obj _ _)) hna (h_s.view hS.world rfl hv_e) (fieldIs_at hf8)) (by sim_fuel_mono) ?_
   rintro r2 M19 ⟨⟨r2', s2⟩, h2⟩ - ⟨hU, hr2', hs2⟩
   dsimp only at hr2' hs2
   subst hr2'
@@ -376,7 +376,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
     refine Equiv.Sim.step (by rw [he]; rfl) ?_
     rw [i64_max, hpi, Aeneas.Std.bind_ok]
     refine Equiv.Sim.ite_same (i64_gt_test e0 i) (fun _ _ => ?_) (fun _ _ => ?_)
-    · exact h_fail _ hS rfl rfl (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_path 0 h1 M' rfl (by decide) hW
+    · exact h_fail _ hS rfl rfl (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.1 (h_s.url hS.world rfl) fun M' h1 hW => h_path 0 h1 M' rfl (by decide) hW
     sim_by hS.obj_add (j := 1) rfl (by decide) (by decide)
     sim_by hS.obj_load (j := 1) (j' := 1) (o := 8) (x := e0) rfl rfl (by decide) (by decide)
     sim_by hS.obj_load (j := 1) (j' := 0) (o := 0) (x := s0) rfl rfl (by decide) (by decide)
@@ -409,7 +409,7 @@ theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (n
         sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
         sim_by hS.obj_load (j := 0) (j' := 11) (o := 88) (x := c.url) rfl rfl (by decide) (by decide)
         rw [← Equiv.CtrPort.lev_err]
-        refine Equiv.Sim.call (contract_mp_msg _ _ c.log _ 1 _ rangeOrder _ _ (h_lits _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.2 (order_args e1 s0 (h_s.url hS.world rfl))) (by sim_fuel_mono) ?_
+        refine Equiv.Sim.call (contract_mp_msg _ _ c.log _ 1 _ rangeOrder _ _ (h_texts _ (h_s.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.2 (order_args e1 s0 (h_s.url hS.world rfl))) (by sim_fuel_mono) ?_
         rintro - M21 h3 - hU
         exact Equiv.Sim.leaf ((hS.heap_grew rfl (.unchanged hU)).heap_left rfl rfl fun M' hW => Equiv.CtrPort.stream_error ▸ h_path 0 h3 M' rfl (by decide) hW)
       · exact Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_ok, s0, e1, .obj nb 0, w, rfl, fun _ => rfl, h_s.left_path hW⟩)

@@ -118,7 +118,7 @@ theorem stream_slice_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   sim_unfold
   sim_begin_as h_new.begin
   rw [slice_port]
-  have h_lits : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
+  have h_texts : ∀ M, Equiv.StaticsReady Stream.Statics.init M →
       Equiv.IsCStr M Stream.Statics.str_220 innerDir ∧ Equiv.IsCStr M Stream.Statics.str_309 innerFixed := by
     intro M h_statics
     static_texts [Stream.Statics.str_220, Stream.Statics.str_309, rmpv_stream.stream_slice.check_inner]
@@ -183,7 +183,7 @@ theorem stream_slice_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   obtain ⟨wa, gp1, cp1, up1, ip1, sp1, e, hwa, hca, hga, hna, hia, hspa⟩ := h_args.agg hS.world rfl
   sim_by e
   obtain ⟨M7, e, hS⟩ := hS.storeAgg_struct (j := 0) rfl hwa hca
-  have hsa := storeBytes_same e
+  have hs_a := storeBytes_same e
   sim_by e
   sim_by hS.at_member (j := 0) rfl 16 (by decide)
   sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
@@ -196,8 +196,8 @@ theorem stream_slice_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
   have hsb := store_same rfl e
   sim_by e
   sim_by hS.obj_add (j := 1) rfl (by decide) (by decide)
-  have hbs : ∀ i, i ≠ m.blocks.size + 0 → M8.blocks[i]? = M6.blocks[i]? := fun i hi => (hsb.2 i hi).trans (hsa.2 i hi)
-  have hszb : M8.blocks.size = M6.blocks.size := hsb.1.trans hsa.1
+  have hbs : ∀ i, i ≠ m.blocks.size + 0 → M8.blocks[i]? = M6.blocks[i]? := fun i hi => (hsb.2 i hi).trans (hs_a.2 i hi)
+  have hszb : M8.blocks.size = M6.blocks.size := hsb.1.trans hs_a.1
   have hKl : ∀ i, K' i → i ≠ m.blocks.size + 0 := fun i hi => by
     rcases hK3 i hi with h | h
     · have := hK0 i h; omega
@@ -254,7 +254,7 @@ theorem stream_slice_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
     sim_by hu
     unfold innerFail
     rw [Equiv.StreamGen.lev_fatal]
-    refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v.log 0 _ _ [Achates.VArg.ptr "char" u] _ (h_lits _ hk1.ready).1 (Equiv.CtrPort.msg_args "char" hus)) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v.log 0 _ _ [Achates.VArg.ptr "char" u] _ (h_texts _ hk1.ready).1 (Equiv.CtrPort.msg_args "char" hus)) (by sim_fuel_mono) ?_
     rintro - M11 h3 - hU
     sim_head
     replace hSW := hSW.heap_grew rfl (.unchanged hU)
@@ -284,7 +284,7 @@ theorem stream_slice_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) [
     sim_by hu
     unfold innerFail
     rw [Equiv.StreamGen.lev_fatal]
-    refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v.log 0 _ _ [Achates.VArg.ptr "char" u] _ (h_lits _ hk1.ready).2 (Equiv.CtrPort.msg_args "char" hus)) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (contract_mp_msg _ h2 c.log v.log 0 _ _ [Achates.VArg.ptr "char" u] _ (h_texts _ hk1.ready).2 (Equiv.CtrPort.msg_args "char" hus)) (by sim_fuel_mono) ?_
     rintro - M11 h3 - hU
     sim_head
     replace hSW := hSW.heap_grew rfl (.unchanged hU)

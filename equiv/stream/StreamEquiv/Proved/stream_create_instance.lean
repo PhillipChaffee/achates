@@ -363,7 +363,7 @@ theorem stream_create_instance (H : Type) (inst : rmpv_stream.host.Host H) (h : 
     tree_port
     rw [hnew]
     clear hnew
-    have hask := ask_cast hbuf
+    have h_ask := ask_cast hbuf
     join_head
     refine Sim.lift_ok (a := imI32 2#i32) rfl ?_
     tree_join (fun (J : Nat → Unit → M I32) rk => ∀ (M : Mem) (y : H × msg.MpLog) (lp : Ptr) (E : List (Nat × Slot)),
@@ -635,7 +635,7 @@ theorem stream_create_instance (H : Type) (inst : rmpv_stream.host.Host H) (h : 
           tree_port
           port_no (by simp)
           have hnew : Newborn Stream.Statics.init ⟨names, cbs, keys⟩ (withTexts K ub pb) M b { cv with origin := imI32 o } (infoPtr si) gq (originV v o) :=
-            hS.newborn hK0 (by rw [hcv]) (by rw [hv]) a3 a5 (flags_refs refs) hbits hask hcl hpl
+            hS.newborn hK0 (by rw [hcv]) (by rw [hv]) a3 a5 (flags_refs refs) hbits h_ask hcl hpl
           have hargs := hS.args hp0 hK0 h_ret_k hA0
           clear hbits hcv
           obtain ⟨_, e1, e2⟩ := id (hS.field h_info.opens2)
@@ -704,7 +704,7 @@ theorem stream_create_instance (H : Type) (inst : rmpv_stream.host.Host H) (h : 
             refine Sim.if_false (by decide) ?_
             port_no (by rw [open_ok]; decide)
             obtain ⟨c', w1, w2, w3, w4, w5, ⟨w6, w7, w8, w9, w10, w11⟩, hpart, hopen⟩ := hS.open_ready hp0 hK0
-              (by rw [hv]; exact ⟨rfl, rfl, rfl, rfl, rfl, hask⟩) hleft hbG
+              (by rw [hv]; exact ⟨rfl, rfl, rfl, rfl, rfl, h_ask⟩) hleft hbG
             refine Sim.call (ring_first inst (E2 := ⟨Misc.Common.Common_c.mp_round_next_power_of_2 0⟩) rfl contract_mp_msg M1 h6 b c' _ _ v1 w1 w2 w3 w4 ⟨w6, w7, w8, w9, w10⟩ w5 w11) (by sim_fuel_mono) ?_
             rintro rb1 M2 ⟨ok1, h7, v2⟩ - ⟨rfl, k1, kk, buf, nb, rfl, -, q1, q2, q3⟩
             cases (show ok1 = true from k1)
