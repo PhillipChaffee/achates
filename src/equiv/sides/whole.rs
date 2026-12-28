@@ -64,7 +64,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 25] = [
+const WHOLES: [Whole; 27] = [
     avio::WRITE,
     create::INSTANCE,
     create::WITH_ARGS,
@@ -90,6 +90,8 @@ const WHOLES: [Whole; 25] = [
     open::ENVIRON,
     tags::SET,
     wraps::SLICE,
+    wraps::AES_CTR,
+    wraps::CONCAT,
 ];
 
 /// The names a text takes from the two sides: `@C@` and `@R@` the two

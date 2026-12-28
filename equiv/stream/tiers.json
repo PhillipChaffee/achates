@@ -1312,6 +1312,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_concat_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_concat_open2": {
+      "key": "99de025ab3f6c0d138dae224d78e5928742263a1943a6daa6b8273c953a65520",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 37804,
+          "seconds": 7.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_concat_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_concat_s_close": {
       "key": "9ec0fe1a9693ea8bd6505747b1a3d86b0a53af57b11f2065d1ac7e81b9c3d34b",
       "proved": 11,
