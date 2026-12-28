@@ -397,14 +397,14 @@ theorem farOf.ended (h : Heap m n b R E M) (hN : ∀ r ∈ N, m.blocks.size + n 
     exact .child ((hs _ (Array.getElem?_eq_some_iff.mp hb).1 fun ha => by rw [h.stack _ _ ha.1 ha.2 hb] at hq; cases hq).trans hb) hl hk hq ih
 
 /-- The open of a stream that wraps the stream `s`, opened: the record of its
-`priv` is `cs`. `K1` has what is only read. -/
+`priv` is `sq`. `K1` has what is only read. -/
 theorem Newborn.opened_over {K1 : Nat → Prop} {H : Type} {h1 : H} {a : stream_h.StreamOpenArgs} {iv vo : stream_h.Stream}
-    {ps : List Ptr} (h : Newborn init wd K m b c ip gp v)
-    (hS : St (Heap m n b R [(b, streamS c' (headCells ip gp)), (q, objS (some b) z cs)]) m.blocks.size fr M) (hR : R.own = [b])
-    (hf : ∀ i, R.far i → farOf M N i) (hd : ∀ M', Heap m 0 b R [(b, streamS c' (headCells ip gp)), (q, objS (some b) z cs)] M' → DtorsOk R b M')
+    {ps : List Ptr} {sq : Slot} (h : Newborn init wd K m b c ip gp v)
+    (hS : St (Heap m n b R [(b, streamS c' (headCells ip gp)), (q, sq)]) m.blocks.size fr M) (hkid : ∀ blk, sq blk → blk.kind = .talloc ∧ blk.parent = some b) (hR : R.own = [b])
+    (hf : ∀ i, R.far i → farOf M N i) (hd : ∀ M', Heap m 0 b R [(b, streamS c' (headCells ip gp)), (q, sq)] M' → DtorsOk R b M')
     (hT : Tree wd K1 d M s iv N) (hK : KeptIn init K1 M) (hK1 : ∀ i, K i → K1 i)
     (hK2 : ∀ i, K1 i → K i ∨ m.blocks.size + n ≤ i) (hN : ∀ i ∈ N, m.blocks.size + n ≤ i) (hq : q ∉ N) (hq1 : ¬ K1 q)
-    (hB : ∀ M', (∃ blk, M'.blocks[q]? = some blk ∧ objS (some b) z cs blk) → Node (Backing wd K1 M' d) wd K1 M' s iv N →
+    (hB : ∀ M', (∃ blk, M'.blocks[q]? = some blk ∧ sq blk) → Node (Backing wd K1 M' d) wd K1 M' s iv N →
       Backing wd K1 M' (d + 1) (.obj q 0) vo.fill_buffer vo.seek vo.get_size vo.priv_ (q :: N))
     (hp : c'.priv = .obj q 0) (hbuf : c'.buffer = .null)
     (hnums : (numsOf vo, vo.requested_buffer_size) = (numsOf v, v.requested_buffer_size)) (hring : vo.buffer = v.buffer)
@@ -452,7 +452,7 @@ theorem Newborn.opened_over {K1 : Nat → Prop} {H : Type} {h1 : H} {a : stream_
     · obtain ⟨blk, hb, -⟩ := hent
       exact ⟨.inl hq0, (Array.getElem?_eq_some_iff.mp hb).1, hq1⟩
     · exact ⟨.inl (by have := hN i hi; omega), hT'.apart i hi⟩
-  · rw [hp] at he; cases he; exact kid_of_objS hent
+  · rw [hp] at he; cases he; obtain ⟨blk, hb, hs⟩ := hent; exact ⟨blk, hb, fun _ => hkid blk hs⟩
   · obtain ⟨rfl, hw⟩ := hheir i hi
     exact ⟨hp, hw⟩
   · obtain ⟨r, hr, ht⟩ := farOf.ended (M' := M') hS.world hN (fun i hlt hi => hsame i hlt fun hc => hi (hmem i hc)) (hf i hi)
