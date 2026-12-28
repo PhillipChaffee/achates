@@ -28,13 +28,13 @@ pub(super) const GUESS: Case = Case {
     statics: &[],
     texts: &[
         "Stream.Statics.str_315",
-        "Stream.Statics.str_326",
         "Stream.Statics.str_327",
         "Stream.Statics.str_328",
         "Stream.Statics.str_329",
         "Stream.Statics.str_330",
         "Stream.Statics.str_331",
         "Stream.Statics.str_332",
+        "Stream.Statics.str_333",
     ],
 };
 
@@ -51,12 +51,12 @@ fn the_cascade_template_takes_the_function_it_was_written_for() {
          get {misc}.clib.cstr_at compare {misc}.clib.strcmp \
          names {misc}.charset_conv.ENC_UTF8 {misc}.charset_conv.ENC_UTF8_BROKEN \
          one {net}.verbose none {net}.verbose0 log contract_mp_msg \
-         case contract_strcasecmp texts h_str_326 h_str_327 h_str_328 h_str_329 h_str_315 h_str_330 h_str_331 h_str_332"
+         case contract_strcasecmp texts h_str_327 h_str_328 h_str_329 h_str_330 h_str_315 h_str_331 h_str_332 h_str_333"
     );
     assert!(s.ends_with(&end), "{s}");
     assert!(s.contains(
-        "have h_str_332 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : \
-         Equiv.IsCStr m Stream.Statics.str_332 (Aeneas.Std.Array.make 2#usize [104#u8, 105#u8])\
+        "have h_str_333 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : \
+         Equiv.IsCStr m Stream.Statics.str_333 (Aeneas.Std.Array.make 2#usize [104#u8, 105#u8])\
          .to_slice := by\n  static_region h_statics\n"
     ));
     // The template says itself what the first callee does.

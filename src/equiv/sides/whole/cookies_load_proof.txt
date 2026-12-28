@@ -39,7 +39,7 @@ cases x with
   refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h2 @P2@ v_log 5 _ _ [] _ (hS.cstr h_static_1) (by simp only [Aeneas.Std.Array.to_slice, Aeneas.Std.Array.empty]; trivial)) (by sim_fuel_mono) ?_
   rintro _ M4 h4 - hU
   replace hS := hS.call hU
-  refine Equiv.Sim.leaf (hS.left_own rfl rfl fun M' hO => ?_)
+  refine Equiv.Sim.leaf (hS.left_worlds rfl rfl fun M' hO => ?_)
   exact Equiv.Cookies.none_read hO
 | some t =>
   rw [Equiv.Cookies.cut_some]

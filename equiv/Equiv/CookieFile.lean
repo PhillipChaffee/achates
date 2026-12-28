@@ -216,7 +216,7 @@ theorem St.file_bstr (hS : St (FileFilled par m n q v) m.blocks.size fr M) (hn :
     TaBstr M (.obj (m.blocks.size + j) 0) q v := by
   have hjn : j < fr.length := (List.getElem?_eq_some_iff.mp hj).1
   obtain ⟨blk, hb, -, -, -, -, hp, hl⟩ := hS.slots _ _ hj
-  refine taBstr_of (hS.access hj (Nat.le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩)) ?_ ?_ hS.world.buf ?_
+  refine taBstr_of (hS.access hj (Int.le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩)) ?_ ?_ hS.world.buf ?_
   · rw [blockOf_eq hb]
     exact hp q rfl
   · rw [blockOf_eq hb]
@@ -252,7 +252,7 @@ theorem St.cut_file (hS : St (FileFilled par m n q (v ++ [⟨0⟩])) m.blocks.si
 
 /-- The end of a function that made nothing: its locals go, and what is left
 is the world's own. -/
-theorem St.left_own {α γ : Type} {R : α → Mem → γ → Prop} {ps : List Ptr} {a : α}
+theorem St.left_worlds {α γ : Type} {R : α → Mem → γ → Prop} {ps : List Ptr} {a : α}
     {r : Aeneas.Std.Result γ} {y : γ} (hS : St (World OwnIf m n) m.blocks.size fr M)
     (hps : ps = localsOf m.blocks.size n) (hr : r = .ok y) (h : ∀ M', OwnLeft m M' → R a M' y) : Left ps R a M r := by
   subst hps
