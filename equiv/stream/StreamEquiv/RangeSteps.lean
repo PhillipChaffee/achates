@@ -245,13 +245,13 @@ theorem _root_.Equiv.St.obj_wrote {α : Type} [CVal α] (hS : St (Heap m n b R E
   have hnew : objS par t (cs.set j' (valC o y)) { blk with data := blk'.data } := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
     refine ⟨h1, h2, h3, hsz.trans h4, h5, h6, h7, fun e hem => ?_⟩
-    obtain ⟨a, haa, rfl⟩ := List.getElem_of_mem hem
-    rw [List.length_set] at haa
+    obtain ⟨a, ha_a, rfl⟩ := List.getElem_of_mem hem
+    rw [List.length_set] at ha_a
     rw [List.getElem_set]
     split
     · exact valC_of_field (hb'.trans (congrArg some hb2)) hy
     · rename_i hne
-      have hap := apartBut_get ha a (cs[a].off, cs[a].size) (by omega) (by simp [places, haa])
+      have hap := apartBut_get ha a (cs[a].off, cs[a].size) (by omega) (by simp [places, ha_a])
       have hex : blk'.data.extract cs[a].off (cs[a].off + cs[a].size) =
           blk.data.extract cs[a].off (cs[a].off + cs[a].size) := by
         refine Array.ext_getElem? fun w => ?_
@@ -265,7 +265,7 @@ theorem _root_.Equiv.St.obj_wrote {α : Type} [CVal α] (hS : St (Heap m n b R E
         · rfl
       show cs[a].is (blk'.data.extract _ _)
       rw [hex]
-      exact h8 _ (List.getElem_mem haa)
+      exact h8 _ (List.getElem_mem ha_a)
   have hjl := (List.getElem?_eq_some_iff.mp hj).1
   have hjv := (List.getElem?_eq_some_iff.mp hj).2
   have hW := hS.world

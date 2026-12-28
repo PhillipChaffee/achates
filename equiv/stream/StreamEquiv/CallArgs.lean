@@ -198,10 +198,10 @@ theorem Created.pop (hF : OnlyLocals m n M) (hj : j < n) (hG : ∀ g ∈ G, g < 
     intro N hN i blk hi hb hl
     have hi' := hlive i blk hb hl
     rw [hget i hi'] at hb
-    have hge : m.blocks.size + n ≤ i := Nat.le_of_not_lt fun h => hi' ((hL i).2 ⟨hi, h⟩)
+    have h_ge : m.blocks.size + n ≤ i := Nat.le_of_not_lt fun h => hi' ((hL i).2 ⟨hi, h⟩)
     by_cases hM : i < M.blocks.size
     · rw [h1 i hM, wr_getElem?, if_neg (fun hc => by omega)] at hb
-      rw [hF.still.past i blk hge hb] at hl
+      rw [hF.still.past i blk h_ge hb] at hl
       cases hl
     · exact (hN i blk (Nat.le_of_not_lt hM) hb hl).imp_right fun ⟨r, hr, ht⟩ => ⟨r, hr, hins r i ht⟩
   refine ⟨p, ?_, ?_, killAll M' L, ?_, fun i hi => ?_, ?_, ?_, ?_⟩

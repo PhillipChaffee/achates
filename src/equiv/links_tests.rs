@@ -580,7 +580,7 @@ fn a_callee_the_statement_gives_a_term_is_that_term() {
 }
 
 #[test]
-fn a_term_of_the_librarys_takes_the_contracts_of_what_it_stands_for() {
+fn a_term_of_the_library_takes_the_contracts_of_what_it_stands_for() {
     let (own, other) = (own(), other());
     let top = own.defs.get("S.S_x_c.top").expect("top");
     let given: &'static [Terms] = &[&[("cmp", "Equiv.fns .Cmp")]];

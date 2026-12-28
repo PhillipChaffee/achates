@@ -148,7 +148,7 @@ theorem NewSt.newborn {lp cq : Ptr} {a : stream_h.StreamOpenArgs} {si : backend.
     (hg : GlobalArg wd K m gp a.global) (hcq : Host.Named wd.names cq a.cancel.ptr)
     (h0 : FlagsAre y0 [false, false, false, false, false, false, false, refs])
     (h1 : FlagsAre y1 [a.flags &&& 128#i32 != 0#i32, a.sinfo.isNone])
-    (hask : 2 ^ 12 ≤ ask.val ∧ ask.val ≤ 2 ^ 24) (hu : u.val.length < allocBound) (hpl : pv.val.length < allocBound) :
+    (h_ask : 2 ^ 12 ≤ ask.val ∧ ask.val ≤ 2 ^ 24) (hu : u.val.length < allocBound) (hpl : pv.val.length < allocBound) :
     Newborn init wd (withTexts K ub pb) M b c ip gp v := by
   obtain ⟨⟨k1, k2, k3⟩, k4, k5, k6⟩ := h.texts
   have hb : m.blocks.size ≤ b := by simpa using h.world.root.1
@@ -166,7 +166,7 @@ theorem NewSt.newborn {lp cq : Ptr} {a : stream_h.StreamOpenArgs} {si : backend.
       url := ⟨ub, 0, rfl, r1, .inr (.inl rfl)⟩, path := ⟨pb, 0, rfl, r2, .inr (.inr rfl)⟩
       effective := rfl, mime := rfl, server := rfl, demuxer := rfl, lavf := rfl, bits0 := h0, bits1 := h1, ask := rfl
       cancel := hcq, pos := rfl, eof := rfl, read := rfl, seeks := rfl, start := rfl, cur := rfl, stop := rfl, mask := rfl
-      asks := ⟨Int.le_trans (by decide) hask.1, hask.2⟩
+      asks := ⟨Int.le_trans (by decide) h_ask.1, h_ask.2⟩
       held := by
         intro p hp i o he
         simp only [CStream.texts, List.mem_cons, List.not_mem_nil, or_false] at hp

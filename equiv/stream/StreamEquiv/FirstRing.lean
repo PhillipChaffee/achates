@@ -40,7 +40,7 @@ theorem moved_of_leaf {m M : Mem} {b nb k : Nat} {c c' : CStream} {x x' : List C
   have hsame : ∀ i, i < m.blocks.size → i ≠ b → M.blocks[i]? = m.blocks[i]? := fun i hi hib =>
     hW.old i hi fun h => hib (List.mem_singleton.mp h)
   obtain ⟨hl0, rfl⟩ := Array.getElem?_eq_some_iff.mp hb0
-  refine ⟨hW.size, fun i hi hA => ?_, ?_, ?_, fun i hi hge hA => ?_, fun i hi hl => ?_,
+  refine ⟨hW.size, fun i hi hA => ?_, ?_, ?_, fun i hi h_ge hA => ?_, fun i hi hl => ?_,
     fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩
   · rw [hsame i hi (by simpa using hA)]
     exact ⟨_, Array.getElem?_eq_getElem hi, rfl, rfl, fun _ _ => rfl⟩
@@ -51,7 +51,7 @@ theorem moved_of_leaf {m M : Mem} {b nb k : Nat} {c c' : CStream} {x x' : List C
   · rintro i hi hn'
     exact absurd (List.mem_singleton.mp hi ▸ List.mem_cons_self) hn'
   · by_contra hc
-    exact hA (hn i _ (Array.getElem?_eq_getElem hi) (by simpa using hc) hge ▸ by simp)
+    exact hA (hn i _ (Array.getElem?_eq_getElem hi) (by simpa using hc) h_ge ▸ by simp)
   · by_cases hlt : i < m.blocks.size
     · left
       by_cases hib : i = b

@@ -30,11 +30,11 @@ theorem Heap.moved {m M : Mem} {b : Nat} {R : Rim} {E : List (Nat × Slot)} (h :
     rw [h.old i hi (by rw [ho]; exact List.not_mem_nil), Array.getElem?_eq_getElem hi]
   refine ⟨A ++ (List.range M.blocks.size).filter (m.blocks.size ≤ ·), fun i hi => List.mem_append_left _ hi,
     ⟨h.size, fun i hi _ => ⟨_, hsame i hi, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_, fun i hi hn => ?_,
-      fun i hi hge hn => ?_, fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩⟩
+      fun i hi h_ge hn => ?_, fun i hi hl => ?_, fun i q _ hq _ _ hl _ _ hq' hd => ?_⟩⟩
   · refine (List.mem_append.mp hi).imp_right fun h => ?_
     simpa using (List.mem_filter.mp h).2
   · exact absurd (List.mem_append_left _ hi) hn
-  · exact absurd (List.mem_append_right _ (List.mem_filter.mpr ⟨List.mem_range.mpr hi, by simpa using hge⟩)) hn
+  · exact absurd (List.mem_append_right _ (List.mem_filter.mpr ⟨List.mem_range.mpr hi, by simpa using h_ge⟩)) hn
   · by_cases him : i < m.blocks.size
     · left
       have := Option.some.inj ((Array.getElem?_eq_getElem hi).symm.trans (hsame i him))
@@ -156,20 +156,20 @@ theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere
     exact fieldIs_lt h
   obtain ⟨ab, gp, cp, up, ip, sp, rfl, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h
   have hab := hlt h2
-  have hsa := hs ab hab h1
-  refine ⟨ab, gp, cp, up, ip, sp, rfl, hbn ab hab h1, fieldIs_of_block hsa h2, h3.moved hK1 hsK,
-    fieldIs_of_block hsa h4, h5, fieldIs_of_block hsa h6, h7.mono hK1 hsK, fieldIs_of_block hsa h8,
-    fieldIs_of_block hsa h9, h10, fieldIs_of_block hsa h11, ?_⟩
+  have hs_a := hs ab hab h1
+  refine ⟨ab, gp, cp, up, ip, sp, rfl, hbn ab hab h1, fieldIs_of_block hs_a h2, h3.moved hK1 hsK,
+    fieldIs_of_block hs_a h4, h5, fieldIs_of_block hs_a h6, h7.mono hK1 hsK, fieldIs_of_block hs_a h8,
+    fieldIs_of_block hs_a h9, h10, fieldIs_of_block hs_a h11, ?_⟩
   cases hsp : a.special_arg with
   | Null => rw [hsp] at h12; exact h12
   | Bstr w =>
     rw [hsp] at h12
     obtain ⟨h0, i, o, x, rfl, k1, k2, k3, k4, k5, k6⟩ := h12
     have hi : i < m.blocks.size := accessOk_lt k2
-    have hsi := hs i hi k1
+    have hs_i := hs i hi k1
     refine ⟨h0, i, o, x, rfl, hbn i hi k1, ?_, ?_, ?_, fun j o' hj => ?_, k6⟩
-    · unfold AccessOk at k2 ⊢; rw [hsi]; exact k2
-    · unfold bytesAt blockOf at k3 ⊢; rw [hsi]; exact k3
+    · unfold AccessOk at k2 ⊢; rw [hs_i]; exact k2
+    · unfold bytesAt blockOf at k3 ⊢; rw [hs_i]; exact k3
     · obtain ⟨g1, q, g2, g3, g4⟩ := k4
       obtain ⟨j, o', rfl, hj, g4⟩ := region_lt g4
       exact ⟨g1, _, g2, g3, region_of_block (hs j hj (k5 j o' g2)) g4⟩
@@ -180,8 +180,8 @@ theorem ArgsAt.moved (h : ArgsAt wd K G m b p a) (hm : Moved m m' [b] A' Nowhere
   | Concat ss =>
     rw [hsp] at h12
     obtain ⟨h0, i, rfl, c, ps, Ns, d, k1, k2, kc, k3, k4, k5, k6, k7, k8, k9, k10⟩ := h12
-    have hsi := hs i (hlt k3) k1
-    refine ⟨fun hc => ?_, i, rfl, c, ps, Ns, d, ?_, hbn c kc k2, hm.lt kc, fieldIs_of_block hsi k3, fieldIs_of_block hsi k4, k5, k6, k7,
+    have hs_i := hs i (hlt k3) k1
+    refine ⟨fun hc => ?_, i, rfl, c, ps, Ns, d, ?_, hbn c kc k2, hm.lt kc, fieldIs_of_block hs_i k3, fieldIs_of_block hs_i k4, k5, k6, k7,
       k8, k9, fun j hv hp hN => ?_⟩
     · rw [← k8] at hc
       obtain ⟨N1, h3, h4⟩ := List.mem_flatten.mp hc
