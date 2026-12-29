@@ -128,9 +128,10 @@ pub(crate) struct FnResult {
     /// External functions the check supplied a model for.
     pub(crate) models: Vec<String>,
     pub(crate) mutants: Option<Mutants>,
-    /// Wall time; not written to the JSON, which stays the same from run to run.
+    /// Wall time of the inputs' run through the Lean definition alone; not
+    /// written to the JSON, which stays the same from run to run.
     #[serde(skip)]
-    pub(crate) seconds: f64,
+    pub(crate) lean_seconds: f64,
 }
 
 impl FnResult {
@@ -156,7 +157,7 @@ impl FnResult {
             first: None,
             models: Vec::new(),
             mutants: None,
-            seconds: 0.0,
+            lean_seconds: 0.0,
         }
     }
 

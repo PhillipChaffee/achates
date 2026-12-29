@@ -316,7 +316,7 @@ impl Ctx<'_> {
             for _ in 0..self.opts.jobs.max(1) {
                 s.spawn(|| {
                     while let Some(t) = targets.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        let r = self.check_timed(t);
+                        let r = self.check_one(t);
                         if let Ok(mut d) = done.lock() {
                             d.push((t.id.clone(), r));
                         }
@@ -328,14 +328,6 @@ impl Ctx<'_> {
         // never seen here.
         done.into_inner()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
-    /// [`Self::check_one`], with the time it took.
-    fn check_timed(&self, t: &Target<'_>) -> Result<FnResult> {
-        let began = Instant::now();
-        let mut r = self.check_one(t)?;
-        r.seconds = began.elapsed().as_secs_f64();
-        Ok(r)
     }
 
     fn check_one(&self, t: &Target<'_>) -> Result<FnResult> {
@@ -364,7 +356,9 @@ impl Ctx<'_> {
         let cases: Vec<String> = (0..self.opts.count)
             .map(|_| generator.case(&t.plan.params))
             .collect();
+        let began = Instant::now();
         let lean = self.run_lean(t, &dir, &cases)?;
+        res.lean_seconds = began.elapsed().as_secs_f64();
         res.inputs = cases.len();
         let (c_input, mut bad) = sort_cases(&mut res, &cases, &lean);
         if !c_input.is_empty() && !self.run_c(t, &dir, &c_input, &lean, &mut res, &mut bad)? {
