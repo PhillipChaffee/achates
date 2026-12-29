@@ -1,0 +1,30 @@
+have h_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+  clear h_b
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+have h_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
+  clear h_b
+  equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
+obtain ⟨z, hz, h_room⟩ := h_b_room
+have h_keeps : Equiv.Keeps Misc.Statics.init := by keeps_run
+have h_chain := Equiv.taChain_start h_statics h_b h_b_fits
+ta_strings [Misc.Statics.str_20, Misc.Statics.str_95, rmpv_misc.json.add_indent, rmpv_misc.json.add_indent_loop]
+have h_grows_0 : ∀ s' append' w', rmpv_misc.bstr.bstr_xappend s' append' = .ok w' → s'.val.length ≤ w'.val.length := by
+  intro s' append' w' hw
+  ta_grows_fn rmpv_misc.bstr.bstr_xappend hw
+have h_grows_1 : ∀ b' n' w', rmpv_misc.json.add_indent_loop b' (Equiv.i32 indent) n' = .ok w' → b'.val.length ≤ w'.val.length := by
+  intro b' n' w' hw
+  ta_grows_loop (rf := fun (s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32) => rmpv_misc.json.add_indent_loop s.1 (Equiv.i32 indent) s.2)
+    (measure := fun (s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32) => ((Equiv.i32 indent).val - s.2.val).toNat)
+    (eq := rmpv_misc.json.add_indent_loop.eq_1) (start := (b', n')) (next := (_, _)) hw
+refine ⟨(Equiv.i32 indent).val.toNat + 1, fun fuel hfuel => ?_⟩
+rw [hz]
+simp only [StateT.run_bind, Equiv.except_bind_ok, Misc.Misc.Json_c.add_indent, rmpv_misc.json.add_indent]
+simp only [Misc.Misc.Json_c.add_indent, rmpv_misc.json.add_indent] at hz
+ta_replay hz
+ta_run
+all_goals first
+  | ta_leaf
+  | ta_count (rf := fun (s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32) => rmpv_misc.json.add_indent_loop s.1 (Equiv.i32 indent) s.2)
+      (cst := fun (s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32) => Equiv.Loop.cI32 s.2)
+      (measure := fun (s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32) => ((Equiv.i32 indent).val - s.2.val).toNat)
+      (next := (_, _)) (eq := rmpv_misc.json.add_indent_loop.eq_1) (init := Misc.Statics.init) (p := b) (q := q_b)

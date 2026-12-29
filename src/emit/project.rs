@@ -14,6 +14,16 @@ pub(crate) fn ext_class(name: &str) -> String {
     format!("Ext.{}", names::ident(&name.replace('.', "_")))
 }
 
+/// How `Externals.lean` starts the documentation of the class of calls
+/// through a pointer of one C type, before that type.
+pub(crate) const POINTER_DOC: &str = "Calls through a pointer of C type ";
+
+/// The external `name` is the class of calls through a pointer of one C
+/// type (`void(*)(void*)`), not a C function.
+pub(crate) fn is_pointer_class(name: &str) -> bool {
+    name.contains("(*)")
+}
+
 pub(crate) fn emitted(r: &Row) -> bool {
     r.res.reasons.is_empty()
 }
@@ -99,7 +109,14 @@ fn module_text(root: &str, all: &[Row], rows: &[&Row]) -> String {
             imports.insert(callee.lean_file.clone());
         }
     }
-    let mut s = format!("import Achates\nimport {root}.Statics\nimport {root}.Externals\n");
+    // The runtime's root module does not import what only a function that
+    // frees a tree with a destructor calls.
+    let run = if body.contains("Talloc.ta_free_run ") {
+        "import Achates.Destructor\n"
+    } else {
+        ""
+    };
+    let mut s = format!("import Achates\n{run}import {root}.Statics\nimport {root}.Externals\n");
     for m in imports {
         let _ = writeln!(s, "import {root}.{m}");
     }
@@ -133,12 +150,18 @@ fn statics_text(root: &str, w: &World) -> String {
                 align,
                 readonly: ro,
                 what,
+                outside,
             } => {
+                let (doc, alloc) = if *outside {
+                    (", defined outside the selection", "allocOpaque")
+                } else {
+                    ("", "allocStatic")
+                };
                 let _ = writeln!(
                     s,
-                    "/-- C object `{what}`. -/\ndef {lean} : Ptr := .obj {id} 0"
+                    "/-- C object `{what}`{doc}. -/\ndef {lean} : Ptr := .obj {id} 0"
                 );
-                allocs.push(format!("  Mem.allocStatic {id} {size} {align}"));
+                allocs.push(format!("  Mem.{alloc} {id} {size} {align}"));
                 if *ro {
                     readonly.push(format!("  Mem.setReadonly {id}"));
                 }
@@ -176,6 +199,7 @@ fn temps(line: &str) -> (Option<&str>, Vec<&str>) {
     let bound = line
         .trim_start()
         .strip_prefix("let ")
+        .map(|r| r.strip_prefix("mut ").unwrap_or(r))
         .and_then(|r| r.split([' ', ':']).next());
     let used = line
         .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
@@ -220,9 +244,16 @@ fn externals_text(root: &str, w: &World, used: &BTreeSet<String>) -> String {
     );
     for name in used {
         if let Some(Ok(arrow)) = w.exts.get(name) {
+            let doc = if is_pointer_class(name) {
+                format!(
+                    "{POINTER_DOC}`{name}` to a function the selection does not define: the pointer, then the call's arguments"
+                )
+            } else {
+                format!("C function `{name}`")
+            };
             let _ = writeln!(
                 s,
-                "/-- C function `{name}`. -/\nclass {} where\n  call : {arrow}\n",
+                "/-- {doc}. -/\nclass {} where\n  call : {arrow}\n",
                 ext_class(name)
             );
         }
@@ -427,6 +458,8 @@ pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
     ) {
         let note = if w.fns.contains_key(r) {
             " (in the selection: not emitted, or in a call cycle across files)"
+        } else if is_pointer_class(r) {
+            " (calls through a pointer of this type to a function the selection does not define)"
         } else {
             ""
         };
@@ -445,4 +478,24 @@ pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
         let _ = writeln!(o, "  {}:{} {}", r.file, r.line, r.name);
     }
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split;
+
+    #[test]
+    fn keeps_a_mutable_temporary_with_its_uses() {
+        let lines = [
+            "  let mut t1 : Bool := false",
+            "  if c then",
+            "    t1 := true",
+            "  Mem.store p t1",
+            "  Mem.zero q 8",
+        ];
+        assert_eq!(
+            split(&lines, 1),
+            vec![lines[..4].to_vec(), lines[4..].to_vec()]
+        );
+    }
 }

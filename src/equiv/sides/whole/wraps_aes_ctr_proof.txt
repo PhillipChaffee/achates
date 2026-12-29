@@ -1,0 +1,317 @@
+open Achates Equiv @RR@ Equiv.StreamGen in
+obtain ⟨h_si, h_sp⟩ := h_plain
+have hcyc := cyc_le (cyc := free_stream.cyc) rfl fun _ => rfl
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as h_new.begin
+rw [aes_port]
+have h_texts : ∀ M, Equiv.StaticsReady @CR@.Statics.init M → Equiv.IsCStr M @T1@ innerDir := by
+  intro M h_statics
+  static_texts [@T1@, innerDir]
+  assumption
+sim_by Equiv.run_ta_zalloc_size (hS.stream_parent (j := 0) rfl) _ (by decide)
+have hq0 : m.blocks.size + 1 ≤ M.blocks.size := hS.world.size
+replace hS := hS.heap_push rfl (p := stream) .root (objS_zeroed32 (p := stream)) rfl rfl rfl
+generalize M.blocks.size = q at hS hq0 ⊢
+have hsl : stream < m.blocks.size := by
+  obtain ⟨x, hx, -⟩ := h_new.holds
+  exact (Array.getElem?_eq_some_iff.mp hx).1
+have hqb : q ≠ stream := by omega
+obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 1) rfl
+sim_by Equiv.run_ta_dbg_set_loc (.inr ⟨q, blk, rfl, hb, h1.1, h1.2.2.2.2.1⟩) _
+simp only [Stream.Ta.Ta_h.ta_oom_p]
+sim_head
+clear hb h1
+refine Equiv.Sim.step_ex (hS.heap_heir rfl (j := 1) rfl hqb) fun M0 hS => ?_
+sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.stream_ptr rfl (j := 0) (j' := 10) (c' := { c with priv := .obj q 0 }) rfl 80
+  (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M1 hS => ?_
+sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.stream_ptr rfl (j := 0) (j' := 0) (c' := { c with priv := .obj q 0, fill := .fn "Stream.Stream_aes_ctr_c.fill_buffer" }) rfl 8
+  (by decide +kernel) rfl rfl rfl (by decide)) fun M2 hS => ?_
+sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.stream_ptr rfl (j := 0) (j' := 3) (c' := { c with priv := .obj q 0, fill := .fn "Stream.Stream_aes_ctr_c.fill_buffer", size := .fn "Stream.Stream_aes_ctr_c.get_size" }) rfl 32
+  (by decide +kernel) rfl rfl rfl (by decide)) fun M4 hS => ?_
+sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.stream_ptr rfl (j := 0) (j' := 5) (c' := aesFns c q) rfl 48
+  (by decide +kernel) rfl rfl rfl (by decide)) fun M5 hS5 => ?_
+have hS : St (Heap m 1 stream (heirRim stream q) [(stream, streamS (aesFns c q) (headCells ip gp)), (q, heirS (some stream) 32 [valC 0 Ptr.null, aesC .null (aesPriv.iv).val])]) m.blocks.size [rawS 48 8] M5 := hS5
+clear hS5
+have hK0 : ∀ i, K i → i < m.blocks.size := h_new.kept.1
+have hM5 : m.blocks.size + 1 ≤ M5.blocks.size := hS.world.size
+have hk5 : KeptIn @CR@.Statics.init K M5 := h_new.kept_at hS.world rfl
+have hf5 := h_new.fits.mono (fun _ h => h) (fun i hi => h_new.same hS.world rfl hi)
+obtain ⟨hprw, hqM⟩ : Equiv.AccessOk M5 q 8 24 8 true ∧ q < M5.blocks.size := by
+  obtain ⟨x, hx, hxs⟩ := hS.world.ent (j := 1) rfl
+  exact ⟨hxs.access hx (by decide) (by decide) (by decide), (Array.getElem?_eq_some_iff.mp hx).1⟩
+obtain ⟨sb, hsb, hsS⟩ := hS.world.ent (j := 0) rfl
+have hnst : Equiv.NotStatic @CR@.Statics.init (.obj q 0) := by
+  rintro m0 h0 b o ⟨⟩
+  obtain ⟨-, m1, h1, -, h2⟩ := hk5
+  cases h0.symm.trans h1
+  by_contra hc
+  have := hK0 _ (h2 _ (Nat.lt_of_not_le hc))
+  omega
+have hcstr : ∀ {p : Achates.Ptr} {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}, StrAt K M5 p w.val → Equiv.IsCStr M5 p w.slice := by
+  rintro p w ⟨pb, pi, rfl, hr, -⟩
+  unfold Equiv.IsCStr
+  rwa [← Equiv.CtrPort.deref_slice, Equiv.Tree.deref_val]
+have hpq : Equiv.OtherBlock (.obj q 0) c.path := by
+  rintro b o b' o' ⟨⟩ he
+  obtain ⟨pb, pi, hp, -, hk⟩ := h_new.fits.path
+  rw [hp] at he; cases he
+  have := hK0 _ hk
+  omega
+refine Equiv.Sim.call (@S1@ h blank ciphers M5 hk5.ready hS.world.parents stream q (aesV v aesPriv) aesPriv rfl (hS.stream_parent (j := 0) rfl)
+  (hsS.field hsb (j := 10) (o := 80) rfl (by decide) (by decide)) hprw hnst hqb (hsS.access hsb (by decide) (by decide) (by decide)) c.path c.url c.log
+  (hsS.field hsb (j := 12) (o := 96) rfl (by decide) (by decide)) (hcstr hf5.path) hpq h_new.path_len (hsS.field hsb (j := 11) (o := 88) rfl (by decide) (by decide)) (hcstr hf5.url)
+  (hsS.field hsb (j := 20) (o := 152) rfl (by decide) (by decide)) _ @Equiv.Host.aesAlloc@ _ @Equiv.Host.aesInit@ _ @Equiv.Host.mpMsg@) (by sim_fuel_mono) ?_
+rintro r M6 ⟨r', h1, v1⟩ - ⟨hr, hB, hor⟩
+dsimp only at hr hor
+subst hr
+by_cases h1r : r = 1
+swap
+· rcases hor with ⟨-, hG, rfl⟩ | ⟨hc, -⟩
+  swap
+  · exact absurd (hc.trans Equiv.CtrPort.stream_ok.symm) (Equiv.StreamGen.i32_ne_ok h1r)
+  replace hS := hS.heap_grew rfl (.grown hG hB .root)
+  simp only [bne_iff_ne, ne_eq, h1r, not_false_eq_true, if_true]
+  port_yes (Equiv.StreamGen.i32_ne_ok h1r)
+  exact Equiv.Sim.leaf <| hS.heap_left rfl rfl fun M' hW => ⟨rfl, rfl, h_new.opened_failed_heir h1r hW rfl (fun _ h => h) (heir_dtors hqb (hW.ent (j := 1) rfl) rfl (fun _ _ => nofun))⟩
+subst h1r
+rcases hor with ⟨hc, -⟩ | ⟨-, hG, ax, key, p', path', pp, rfl, -, hkey, hck, hout, hlen, h8, h16, h96, hcs, pb0, po, rfl, h_ge⟩
+· exact absurd hc (by decide)
+rw [opened_eq] at *
+replace hS := hS.heap_parsed rfl hG hB h8 h16 p'.iv.property h96
+simp only [bne_self_eq_false, Bool.false_eq_true, if_false]
+port_no (Equiv.StreamGen.i32_is_ok)
+-- what is read: the caller's, and the new path
+have hcs' : Equiv.Region M6 (.obj pb0 po) (path'.val ++ [⟨0⟩]) := by
+  unfold Equiv.IsCStr at hcs
+  rwa [← Equiv.CtrPort.deref_slice, Equiv.Tree.deref_val] at hcs
+obtain ⟨pblk, hpb, hpbl⟩ : ∃ x, M6.blocks[pb0]? = some x ∧ x.live = true := by
+  obtain ⟨_, _, x, he, hx, hl, -⟩ := hcs'
+  cases he; exact ⟨x, hx, hl⟩
+have hpbz := (Array.getElem?_eq_some_iff.mp hpb).1
+have hkM6 : KeptIn @CR@.Statics.init K M6 := h_new.kept_at hS.world rfl
+let K' : Nat → Prop := fun i => K i ∨ i = pb0
+have hK2 : ∀ i, K i → K' i := fun _ h => .inl h
+have hK3 : ∀ i, K' i → K i ∨ m.blocks.size + 1 ≤ i := fun i hi => hi.imp_right fun h => by omega
+have hK1 : KeptIn @CR@.Statics.init K' M6 := by
+  obtain ⟨k1, m0, k2, k3, k4⟩ := hkM6
+  exact ⟨fun i hi => hi.elim (k1 i) (fun h => h ▸ hpbz), m0, k2, k3, fun i hi => .inl (k4 i hi)⟩
+have hfit : StreamFits names K' M6 stream { aesFns c q with path := .obj pb0 po } (withPath (aesV v p') path') := by
+  refine fits_path ((aes_fits h_new.fits q).mono hK2 fun i hi => h_new.same hS.world rfl hi) ⟨pb0, po, rfl, hcs', .inr rfl⟩ ?_
+  rintro i o ⟨⟩
+  obtain ⟨h9, rfl⟩ := Array.getElem?_eq_some_iff.mp hpb
+  exact ⟨_, hpb, fun hl _ => ⟨stream, 0, rfl, (hG.2.2 pb0 h9 h_ge hl).2⟩⟩
+have hqK' : ¬ K' q := fun h => h.elim (fun h => by have := hK0 q h; omega) fun h => by omega
+clear hG hB h8 h16 h96 hcs hsS hsb hf5 hcstr hpq hprw hnst
+obtain ⟨wa, gp1, cp1, up1, ip1, sp1, e, hwa, hca, hga, hna, hia, hspa⟩ := h_args.agg hS.world rfl
+sim_by e
+obtain ⟨M7, e, hS⟩ := hS.storeAgg_struct (j := 0) rfl hwa hca
+have hs_a := storeBytes_same e
+sim_by e
+sim_by hS.at_member (j := 0) rfl 16 (by decide)
+sim_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+sim_by hS.obj_load (j := 0) (j' := 12) (o := 96) (x := .obj pb0 po) rfl rfl (by decide) (by decide)
+obtain ⟨M8, e, hS⟩ := hS.put_val (j := 0) rfl 2 (x := Achates.Ptr.obj pb0 po) (Equiv.CStr.decode_encode_obj _ _) (o := 16) ⟨_, rfl⟩ rfl (Equiv.CStr.size_encode_ptr _) rfl (by decide) (by decide)
+have hsb := store_same rfl e
+sim_by e
+have hbs : ∀ i, i ≠ m.blocks.size + 0 → M8.blocks[i]? = M6.blocks[i]? := fun i hi => (hsb.2 i hi).trans (hs_a.2 i hi)
+have hszb : M8.blocks.size = M6.blocks.size := hsb.1.trans hs_a.1
+have hKl : ∀ i, K' i → i ≠ m.blocks.size + 0 := fun i hi => by
+  rcases hi with h | h
+  · have := hK0 i h; omega
+  · omega
+have hkept8 : KeptIn @CR@.Statics.init K' M8 := hK1.same_on (Nat.le_of_eq hszb.symm) fun i hi => hbs i (hKl i hi)
+have hpar8 : Equiv.ParentsIn M8 := hS.world.parents
+have hup : StrAt K' M8 (.obj pb0 po) path'.val := hfit.path.mono (fun _ h => h) fun i hi => hbs i (hKl i hi)
+have hret : Equiv.AccessOk M8 q 0 8 8 true := by
+  obtain ⟨x, hx, hxs⟩ := hS.world.ent (j := 1) rfl
+  exact hxs.access hx (by decide) (by decide) (by decide)
+have hA := h_new.inner_args (a := a) (q := q) (w := path') hS rfl (j := 0) rfl (by omega) hK2 hga hna hup hia h_sp
+  (by rw [h_sp] at hspa; exact hspa.1)
+refine Equiv.Sim.call (@S2@ h1 inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
+    (closeFns free_stream.cyc) (closeFns_mono hcyc) K' [] M8 q 0 _ _ (fun si h => by rw [show _ = a.sinfo from rfl, h_si] at h; cases h)
+    hkept8 hpar8 hret hqK' hA (Nat.lt_of_le_of_lt (Nat.add_le_add_right hlen 8) h_new.path_room) ⟨fun _ => h_sp, fun si I h _ => by rw [show _ = a.sinfo from rfl, h_si] at h; cases h⟩
+    _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
+    _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
+    _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (with_mono h_open (closeFns_mono hcyc) _ _) ?_
+rintro r M9 ⟨⟨r2, o⟩, h2, a2⟩ - ⟨hr, hro, hab, hcr, -⟩
+dsimp only at hr hro hab hcr
+cases ArgsBack.plain hab h_sp
+obtain ⟨p1, M10, hS, hM, hs1, hs2⟩ := hcr.stored_heir hS rfl (j := 1) rfl rfl (by decide)
+clear hcr hab
+cases o with
+| none =>
+  have h1r : r ≠ 1 := fun h => by cases hro.mp h
+  have hS := hM.heap_none hS rfl (fun _ h => h)
+  simp only [bne_iff_ne, ne_eq, h1r, not_false_eq_true, if_true]
+  subst hr
+  refine Equiv.Sim.leaf <| hS.heap_left rfl rfl fun M' hW => ⟨rfl, rfl, h_new.opened_failed_heir h1r hW rfl (fun i => ?_) (heir_dtors hqb (hW.ent (j := 1) rfl) rfl hout)⟩
+  rintro ⟨_, hx, -⟩; cases hx
+| some iv => ?_
+obtain rfl : r = 1 := hro.mpr rfl
+simp only [bne_self_eq_false, Bool.false_eq_true, if_false]
+dsimp only [aesRest]
+obtain ⟨d, K1, N, hk1, hKK, hKn, hT, hNn, -, hSW⟩ := hM.heap hS rfl (fun _ h => h)
+obtain ⟨pi, rfl, hadd, hdir, hseek, -, u, hu, hus⟩ := hT.reads
+sim_by hSW.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+sim_by hadd 144 (by decide)
+sim_by hdir
+cases h_dir : iv.is_directory
+swap
+· port_yes rfl
+  simp only [Bool.toNat_true, Nat.one_ne_zero, bne_iff_ne, ne_eq, not_false_eq_true, if_true]
+  sim_by hSW.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hSW.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
+  sim_by hSW.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  sim_by hadd 88 (by decide)
+  sim_by hu
+  unfold innerFail
+  rw [Equiv.StreamGen.lev_fatal]
+  refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h2 c.log v.log 0 _ _ [Achates.VArg.ptr "char" u] _ (h_texts _ hk1.ready) (Equiv.CtrPort.msg_args "char" hus)) (by sim_fuel_mono) ?_
+  rintro - M11 h3 - hU
+  sim_head
+  replace hSW := hSW.heap_grew rfl (.unchanged hU)
+  sim_by hSW.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨rs, hC, hD⟩ := (hM.unchanged hU).freed hS.world.parents
+  refine Equiv.Sim.call (@S3@ h3 names cbs M11 _ _ rs hC (by rw [Equiv.frees_all h_free])
+    _ @Equiv.Host.avFree@ _ _ @Equiv.Host.close@ _ @Equiv.Host.avioClose@ inferInstance @Equiv.Host.closeFn@) (freeOver_mono hcyc _) ?_
+  rintro - M12 h4 - hF
+  have hS := (hD _ hF).heap_none hS rfl (fun _ h => h)
+  sim_head
+  refine Equiv.Sim.leaf <| hS.heap_left rfl rfl fun M' hW => ⟨Equiv.StreamGen.open_error, rfl, h_new.opened_failed_heir (by decide) hW rfl (fun i => ?_) (heir_dtors hqb (hW.ent (j := 1) rfl) rfl hout)⟩
+  rintro ⟨_, hx, -⟩; cases hx
+simp only [Bool.toNat_false, bne_self_eq_false, Bool.false_eq_true, if_false]
+have hz10 : m.blocks.size + 1 ≤ M10.blocks.size := hS.world.size
+have hqz : q < M10.blocks.size := by
+  obtain ⟨x, hx, -⟩ := hS.world.ent (j := 1) rfl
+  exact (Array.getElem?_eq_some_iff.mp hx).1
+have hbN : stream ∉ N := fun h => by have := hNn _ h; omega
+have hbK : ¬ K1 stream := fun h => by
+  rcases hKn _ h with (h | h) | h
+  · exact h_new.apart h
+  · omega
+  · omega
+have hqK : ¬ K1 q := fun h => by
+  rcases hKn _ h with h | h
+  · exact hqK' h
+  · omega
+have hKn1 : ∀ i, K1 i → K i ∨ m.blocks.size + 1 ≤ i := fun i hi => by
+  rcases hKn i hi with h | h
+  · exact hK3 i h
+  · exact .inr (by omega)
+have hO : Layer @CR@.Statics.init ⟨names, cbs, keys⟩ K1 m 1 stream q d M10.blocks.size ip gp [structS 48 (argCells gp1 cp1 (.obj pb0 po) (imI32 a.flags) ip1 sp1)]
+    (heirS (some stream) 32 [valC 0 (Achates.Ptr.obj pi 0), aesC ax p'.iv.val]) (.obj pi 0) iv N { aesFns c q with path := .obj pb0 po } (withPath (aesV v p') path')
+    { aesFns c q with path := .obj pb0 po } M9 := by
+  refine ⟨hSW, hT, hk1, hfit.mono hKK fun i hi => ?_, hM.2.1, hbK, hbN⟩
+  have h8 := hbs i (hKl i hi)
+  have hz8 := hkept8.1 i hi
+  have h10 := hs2 i (fun hc => hqK' (hc ▸ hi))
+  exact (hM.1 i (by omega)).trans (h10.trans h8)
+clear hSW hT hk1 hfit hM hS hadd hdir hseek hu hus hs1 hs2 hbs hszb hup hret hA hpar8 hkept8
+-- the bits and the number taken from the stream it wraps
+have h_end : ∀ (sk : Bool) (M' : Achates.Mem), iv.seekable = sk →
+    Layer @CR@.Statics.init ⟨names, cbs, keys⟩ K1 m 1 stream q d M10.blocks.size ip gp [structS 48 (argCells gp1 cp1 (.obj pb0 po) (imI32 a.flags) ip1 sp1)]
+      (heirS (some stream) 32 [valC 0 (Achates.Ptr.obj pi 0), aesC ax p'.iv.val]) (.obj pi 0) iv N { aesFns c q with path := .obj pb0 po } (withPath (aesV v p') path')
+      (aesDoneC { aesFns c q with path := .obj pb0 po } sk iv.fast_skip iv.streaming iv.is_network (imI32 iv.stream_origin)) M' →
+    Left [Achates.Ptr.obj (m.blocks.size + 0) 0] (fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) =>
+        y.1 = i32 r ∧ y.2.2.2 = a ∧ OpenLeft @CR@.Statics.init ⟨names, cbs, keys⟩ K G m stream c ip gp v r m' y.2.2.1) 1 M'
+      (.ok (@RR@.stream_h.STREAM_OK, h2, aesOver (withPath (aesV v p') path') iv, a)) := by
+  intro sk M' hsk hO'
+  refine h_new.opened_over hO'.st (fun _ h => h.kin) rfl (fun i hi => hi)
+    (fun M2 hW => heir_dtors hqb (hW.ent (j := 1) rfl) rfl hout)
+    hO'.tree hO'.kept (fun i hi => hKK i (hK2 i hi)) hKn1 (fun i hi => by have := hNn i hi; omega) (fun h => by have := hNn _ h; omega) hqK
+    (fun M2 h1 h2 => aes_backing (p := p') rfl rfl (by unfold aesOver; split; exacts [.inr rfl, .inl h_new.plain.2.2.1]) rfl ⟨hkey ▸ h_ciphers _ _ hck, hout⟩ h1 h2)
+    (by cases sk <;> rfl) (by cases sk <;> exact h_new.no_ring) rfl rfl (aes_done_fits hO'.fits hsk rfl rfl rfl rfl) trivial (show Equiv.StreamGen.WriteFits v.write_buffer _ by cases sk <;> (rw [h_new.plain.2.1]; trivial)) (fun i hi => ⟨hi, _, rfl⟩) rfl
+sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+cases hpj
+sim_by hadd 144 (by decide)
+sim_by hseek
+cases h_sk : iv.seekable
+· refine (Equiv.StreamGen.sim_cond false (by decide)).mpr ?_
+  sim_head
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 144 (by decide)
+  sim_by (hO.tree.flags_read rfl).1
+  simp only [bit_val]
+  replace ⟨M21, e, hO⟩ := hO.bit rfl (s1 := 2) (v1 := iv.fast_skip.toNat) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 144 (by decide)
+  sim_by (hO.tree.flags_read rfl).2.1
+  simp only [bit_val]
+  replace ⟨M31, e, hO⟩ := hO.bit rfl (s1 := 0) (v1 := iv.streaming.toNat) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 144 (by decide)
+  sim_by (hO.tree.flags_read rfl).2.2
+  simp only [bit_val]
+  replace ⟨M41, e, hO⟩ := hO.bit rfl (s1 := 3) (v1 := iv.is_network.toNat) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 72 (by decide)
+  sim_by horg
+  replace ⟨M51, e, hO⟩ := hO.origin rfl iv.stream_origin
+  sim_by e
+  exact Equiv.Sim.leaf (h_end false _ h_sk hO)
+· refine (Equiv.StreamGen.sim_cond true (by decide)).mpr ?_
+  sim_head
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  replace ⟨M11, e, hO⟩ := hO.seek rfl (f := .fn "Stream.Stream_aes_ctr_c.seek") (by decide +kernel)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  replace ⟨M12, e, hO⟩ := hO.bit rfl (s1 := 1) (v1 := 1) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 144 (by decide)
+  sim_by (hO.tree.flags_read rfl).1
+  simp only [bit_val]
+  replace ⟨M21, e, hO⟩ := hO.bit rfl (s1 := 2) (v1 := iv.fast_skip.toNat) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 144 (by decide)
+  sim_by (hO.tree.flags_read rfl).2.1
+  simp only [bit_val]
+  replace ⟨M31, e, hO⟩ := hO.bit rfl (s1 := 0) (v1 := iv.streaming.toNat) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 144 (by decide)
+  sim_by (hO.tree.flags_read rfl).2.2
+  simp only [bit_val]
+  replace ⟨M41, e, hO⟩ := hO.bit rfl (s1 := 3) (v1 := iv.is_network.toNat) (by decide)
+  sim_by e
+  sim_by hO.st.obj_add (j := 0) rfl (by decide) (by decide)
+  sim_by hO.st.heir_load (j := 1) (j' := 0) (o := 0) (x := .obj pi 0) rfl rfl (by decide) (by decide)
+  obtain ⟨pj, hpj, hadd, -, hseek, horg, -⟩ := hO.tree.reads
+  cases hpj
+  sim_by hadd 72 (by decide)
+  sim_by horg
+  replace ⟨M51, e, hO⟩ := hO.origin rfl iv.stream_origin
+  sim_by e
+  exact Equiv.Sim.leaf (h_end true _ h_sk hO)
+

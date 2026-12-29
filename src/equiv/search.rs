@@ -16,9 +16,20 @@ pub(crate) const TABLES: usize = 4;
 pub(crate) const LOOP: usize = 5;
 /// The index of tier 2 with branches merged in [`tiers`].
 pub(crate) const MERGED: usize = 6;
+/// The index of the enumeration tier in [`tiers`].
+pub(crate) const ENUM: usize = 7;
+/// The index of the transport tier in [`tiers`].
+pub(crate) const TRANSPORT: usize = 8;
+/// The index of the struct tier in [`tiers`].
+pub(crate) const STRUCT: usize = 9;
+/// The index of the allocation tier in [`tiers`].
+pub(crate) const ALLOC: usize = 10;
+/// The index of the chain tier in [`tiers`].
+pub(crate) const CHAIN: usize = 11;
 
-/// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier
-/// and tier 2 with branches merged.
+/// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier,
+/// tier 2 with branches merged, the enumeration tier, the transport tier,
+/// the struct tier, the allocation tier and the chain tier.
 ///
 /// Each has its own heartbeat budget, the most a try at that tier is
 /// allowed, set from measurement (`docs/equiv-report.md`, "Budgets"), in
@@ -44,7 +55,36 @@ pub(crate) const MERGED: usize = 6;
 ///   `bstr_splice`, needs 320 thousand, where tier 2 runs out of 4 million
 ///   on the paths that three assignments under an `if` make. A theorem
 ///   comes here only when tier 2 ran out: the proofs tier 2 finds cost
-///   less there.
+///   less there;
+/// * the enumeration tier, 4 million as tier 2: a function of one 8-bit
+///   argument, checked on each of its 256 values, where tier 1 decides
+///   each path for all values at once (`hex2dec` grows past 3 GB at tier
+///   1);
+/// * the transport tier, 1 million as tier 3: the theorem another
+///   selection proved for the same two functions (`TRANSPORT`), applied
+///   once both sides are rewritten to that selection's copies. A theorem
+///   without one never runs at this tier;
+/// * the struct tier, 4 million as tier 2: tier 1 once the relation of
+///   each struct argument is taken apart into its members' reads, which
+///   then rewrite the C side's. Only theorems with a struct argument run
+///   at this tier;
+/// * the allocation tier, 4 million as tier 2: tier 2 with the steps of
+///   talloc's allocations and the port's library functions that allocate,
+///   and the closers of `Grown` and of the allocated result. Its proofs
+///   need from 6 thousand (`bstrdup0`) to 1.78 million (`bstr_xappend`,
+///   with the steps of a talloc buffer that grows). Only theorems
+///   whose C side takes a talloc parent run at this tier; one whose C
+///   side loops runs at the loop tier when a template takes the loop, with
+///   a script that ends in this tier's steps (`alloc_rest`);
+/// * the chain tier, 8 million: the theorem's own script (`SCRIPT`), the
+///   induction over a chain of structs that wrap one another (`chain`),
+///   whose file also proves the chain's steps, each at the struct tier's
+///   tactic, and the callees' theorems of its first step. The heartbeats
+///   of a file add up: `stream_slice_get_size`'s needs 4.3 million in
+///   all, more than the struct tier's 4 million, while its largest
+///   declaration (the theorem of `stream_file.c`'s `get_size`, which it
+///   proves again) needs 1.6 million. Only the theorems of a chain's
+///   dispatcher and wrapping backends run at this tier.
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
@@ -59,6 +99,11 @@ pub(crate) fn tiers() -> Vec<Tier> {
         t("tables", "equiv_tables_auto [UNFOLD]", 8_000_000),
         t("loop", "SCRIPT", 3_000_000),
         t("tier 2m", "equiv_tier2m [UNFOLD]", 4_000_000),
+        t("enum", "equiv_enum [UNFOLD]", 4_000_000),
+        t("transport", "TRANSPORT", 1_000_000),
+        t("struct", "equiv_struct [UNFOLD]", 4_000_000),
+        t("alloc", "equiv_alloc [UNFOLD]", 4_000_000),
+        t("chain", "SCRIPT", 8_000_000),
     ]
 }
 
@@ -72,6 +117,21 @@ pub(crate) enum Args {
     CStrings,
     /// A `bstr` argument, which tier 2's script takes apart.
     Bstrs,
+    /// One 8-bit integer, and a scalar result: 256 cases to compute.
+    Byte,
+    /// A pointer to a struct, which the struct tier's script takes apart.
+    Struct,
+    /// A talloc parent: the C side allocates, which only the allocation
+    /// tier's script follows.
+    Alloc,
+}
+
+impl Args {
+    /// The statement passes memory: a `bstr` or a C string, or the C side
+    /// allocates.
+    fn memory(self) -> bool {
+        matches!(self, Self::Bstrs | Self::CStrings | Self::Alloc)
+    }
 }
 
 /// The library scans only tier 3 has a rule for, as the C side names
@@ -88,6 +148,9 @@ pub(crate) enum CLoop {
     Template,
     /// No template fits, and why.
     NoTemplate(String),
+    /// A loop is reached, and no template was tried: the theorem's shape
+    /// takes a struct apart, which the loop templates do not.
+    Untried,
 }
 
 /// What both sides reach, and how the statement passes memory: what the
@@ -107,6 +170,21 @@ pub(crate) struct Reach {
     pub(crate) args: Args,
     /// [`Def::merges`](super::lean::Def::merges) of the C function itself.
     pub(crate) merges: usize,
+    /// The script the theorem comes with, if any.
+    pub(crate) given: Given,
+}
+
+/// Where a theorem's script comes from when it comes with one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Given {
+    /// It does not: each tier's own tactic.
+    #[default]
+    No,
+    /// The theorem another selection proved of the same two functions,
+    /// which the transport tier applies.
+    Transport,
+    /// The induction over a chain of structs that wrap one another.
+    Chain,
 }
 
 /// From this many merges on, tier 2 with branches merged is the first
@@ -116,8 +194,19 @@ pub(crate) const MERGES: usize = 4;
 
 /// The tier a theorem's first try runs at.
 ///
-/// * A C loop the invariant template fits: the loop tier, the only one
-///   with a loop rule.
+/// * A chain's theorem whose Rust side reaches no Aeneas axiom: the chain
+///   tier, the only one that has its script.
+/// * A transport script: the transport tier, which does no work of its
+///   own.
+/// * A Rust side that reaches an Aeneas axiom: tier 0, the cheapest, since
+///   no proof of it counts; the try still checks the statement.
+/// * A C loop a template fits: the loop tier, the only one with a loop
+///   rule. For a talloc parent its script ends in the allocation tier's
+///   steps; for a cursor (`eat_ws`) it reads the cursor's member itself.
+/// * A struct argument: the struct tier, the only one that takes its
+///   relation apart.
+/// * A talloc parent: the allocation tier, the only one that follows an
+///   allocation.
 /// * Only scalars, static objects read and no C loop: the tables tier,
 ///   the only one that relates static tables to the Aeneas constants.
 /// * A library scan (`memchr`, `strchr`) and no C loop: tier 3, the only
@@ -126,12 +215,32 @@ pub(crate) const MERGES: usize = 4;
 ///   `IsBstr` and `IsCStr` apart and executes the C side's memory.
 /// * Only scalars, and no `if`, `match` or bind on either side: tier 0,
 ///   since there is nothing to split.
+/// * One 8-bit argument, with branches: the enumeration tier, where each
+///   value leaves literals to compute.
 /// * Otherwise tier 1: scalars with branches.
 pub(crate) fn predict(r: &Reach) -> usize {
+    if r.given == Given::Chain && r.axioms.is_empty() {
+        return CHAIN;
+    }
+    if r.given == Given::Transport {
+        return TRANSPORT;
+    }
+    // A theorem whose Rust side reaches an Aeneas axiom cannot count,
+    // whatever proves it: the cheapest tier, which still checks the
+    // statement.
+    if !r.axioms.is_empty() {
+        return 0;
+    }
     if r.c_loop == CLoop::Template {
         return LOOP;
     }
-    if r.args == Args::Scalars && r.reads_statics && r.c_loop == CLoop::None {
+    if r.args == Args::Struct {
+        return STRUCT;
+    }
+    if r.args == Args::Alloc {
+        return ALLOC;
+    }
+    if !r.args.memory() && r.reads_statics && r.c_loop == CLoop::None {
         return TABLES;
     }
     if r.c_scans && r.c_loop == CLoop::None {
@@ -140,8 +249,9 @@ pub(crate) fn predict(r: &Reach) -> usize {
     match r.args {
         Args::Bstrs | Args::CStrings if r.merges >= MERGES => MERGED,
         Args::Bstrs | Args::CStrings => 2,
-        Args::Scalars if !r.branches => 0,
-        Args::Scalars => 1,
+        Args::Scalars | Args::Byte if !r.branches => 0,
+        Args::Byte if r.c_loop == CLoop::None => ENUM,
+        Args::Scalars | Args::Byte | Args::Struct | Args::Alloc => 1,
     }
 }
 
@@ -157,7 +267,8 @@ pub(crate) enum Failure {
     /// No error, but the axioms are not Lean's own, or never came.
     Axioms(String),
     /// Lean stopped without a word on the theorem (killed, out of
-    /// memory). Not a property of the theorem: never cached.
+    /// memory). Not a property of the theorem: its cache entry is kept but
+    /// never taken as the outcome (`cache::Entry::stopped`).
     Stopped(String),
 }
 
@@ -254,12 +365,23 @@ pub(crate) const CSTR: &str =
     "memory: a C string argument (a use of it tier 2's C string rules do not cover)";
 pub(crate) const MEMORY: &str = "memory correspondence";
 pub(crate) const BUDGET: &str = "budget: out of heartbeats at the top tier for its shape";
+pub(crate) const STRUCT_LEFT: &str =
+    "struct: what the members' reads leave is not closed by tier 1's steps";
 pub(crate) const ARITH: &str = "arithmetic or unfolding";
+pub(crate) const ALLOC_LOOP: &str =
+    "allocation: the C side loops, and no loop template of the allocation tier fits";
+pub(crate) const ALLOC_LEFT: &str =
+    "allocation: what the allocation tier's steps leave is not closed by its closers";
+pub(crate) const CHAIN_LEFT: &str =
+    "chain: a step of the chain or the theorem's own case of it does not close";
 
 /// The tier a failure at `tier` points to, or why none would help.
 ///
-/// What no tier has comes first, whatever the failure: an Aeneas axiom, a
-/// C loop the invariant template does not fit. A theorem at the loop tier
+/// What no tier has comes first, whatever the failure: an Aeneas axiom;
+/// at the struct or the chain tier, its own failure; a C loop the
+/// invariant template does not fit. After the transport or the
+/// enumeration tier, the theorem goes on as if it had neither: at the tier
+/// its shape predicts without them. A theorem at the loop tier
 /// or the tables tier has no other tier to go to. Then a Rust recursion
 /// named in the goals left: tier 3, which has the lemmas for the library's
 /// scans, if it was not tried; a static object: no tier. Then the failure
@@ -278,6 +400,12 @@ pub(crate) const ARITH: &str = "arithmetic or unfolding";
 /// * anything else: arithmetic tier 1's closer does not finish, or a
 ///   script step that does not apply.
 pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
+    if let Some(n) = unhelped(failure, r) {
+        return n;
+    }
+    if tier == TRANSPORT || tier == ENUM {
+        return after_shortcut(tier, r);
+    }
     if let Some(n) = final_stop(tier, failure, r) {
         return n;
     }
@@ -293,75 +421,135 @@ pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
         };
     }
     if tier == TIER3 {
-        return match failure {
-            Failure::Budget { .. } => stop(BUDGET),
-            Failure::Script(line) => {
-                Next::Stop(format!("tier {tier}'s script does not apply: {line}"))
-            }
-            _ if r.reads_statics => stop(STATICS),
-            _ => stop(MEMORY),
-        };
+        return tier3_stop(failure, r);
     }
     if r.reads_statics || residual.is_some_and(|res| res.statics) {
         return stop(STATICS);
     }
     if tier == MERGED {
-        return match failure {
-            Failure::Budget { .. } => stop(BUDGET),
-            Failure::Script(line) => Next::Stop(format!("tier 2m's script does not apply: {line}")),
-            Failure::Unsolved(res) if res.memory == Left::CString || r.args == Args::CStrings => {
-                stop(CSTR)
-            }
-            Failure::Unsolved(res) if res.memory != Left::Nothing => stop(MEMORY),
-            _ => stop(ARITH),
-        };
+        return merged_stop(failure, r);
     }
     climb(tier, failure, r)
+}
+
+/// After the transport or the enumeration tier: the tier the theorem's
+/// shape predicts without them (an 8-bit argument counts as a scalar).
+fn after_shortcut(tier: usize, r: &Reach) -> Next {
+    let args = if tier == ENUM && r.args == Args::Byte {
+        Args::Scalars
+    } else {
+        r.args
+    };
+    Next::Tier(predict(&Reach {
+        given: Given::No,
+        args,
+        ..r.clone()
+    }))
+}
+
+/// Why tier 3, the last tier for a Rust recursion, left the theorem open.
+fn tier3_stop(failure: &Failure, r: &Reach) -> Next {
+    match failure {
+        Failure::Budget { .. } => stop(BUDGET),
+        Failure::Script(line) => {
+            Next::Stop(format!("tier {TIER3}'s script does not apply: {line}"))
+        }
+        _ if r.reads_statics => stop(STATICS),
+        _ => stop(MEMORY),
+    }
+}
+
+/// Why tier 2m, the last of the memory tiers, left the theorem open.
+fn merged_stop(failure: &Failure, r: &Reach) -> Next {
+    match failure {
+        Failure::Budget { .. } => stop(BUDGET),
+        Failure::Script(line) => Next::Stop(format!("tier 2m's script does not apply: {line}")),
+        Failure::Unsolved(res) if res.memory == Left::CString || r.args == Args::CStrings => {
+            stop(CSTR)
+        }
+        Failure::Unsolved(res) if res.memory != Left::Nothing => stop(MEMORY),
+        _ => stop(ARITH),
+    }
 }
 
 fn stop(s: &str) -> Next {
     Next::Stop(s.to_owned())
 }
 
-/// The stops that no tier could change: an axiom the theorem rests on, a
-/// run that reported nothing usable, a loop with no template, and the
-/// last tiers of the loop and table shapes.
-fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
+/// The stops that no tier could change, whatever the tier: an axiom the
+/// theorem rests on, a run that reported nothing usable.
+fn unhelped(failure: &Failure, r: &Reach) -> Option<Next> {
     if !r.axioms.is_empty() {
         return Some(stop(AXIOM));
     }
     match failure {
-        Failure::Axioms(a) => {
-            return Some(Next::Stop(format!(
-                "no error, but the theorem's axioms are not Lean's own (or were never reported){}",
-                if a.is_empty() {
-                    String::new()
-                } else {
-                    format!(": {a}")
-                }
-            )));
-        }
-        Failure::Stopped(why) => return Some(Next::Stop(why.clone())),
-        _ => {}
+        Failure::Axioms(a) => Some(Next::Stop(format!(
+            "no error, but the theorem's axioms are not Lean's own (or were never reported){}",
+            if a.is_empty() {
+                String::new()
+            } else {
+                format!(": {a}")
+            }
+        ))),
+        Failure::Stopped(why) => Some(Next::Stop(why.clone())),
+        _ => None,
+    }
+}
+
+/// The stops of the shapes no other tier serves: a loop with no template,
+/// and the last tiers of the loop, table, struct and chain shapes.
+fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
+    // The budget ran out, or the script left `why`.
+    let left = |why: &str| {
+        let budget = matches!(failure, Failure::Budget { .. });
+        Some(stop(if budget { BUDGET } else { why }))
+    };
+    // A chain's theorem has no other script.
+    if tier == CHAIN {
+        return left(CHAIN_LEFT);
+    }
+    // The struct tier walks the loops it meets: its own failure is the
+    // one to report.
+    if tier == STRUCT {
+        return left(STRUCT_LEFT);
+    }
+    if tier == ALLOC {
+        return Some(alloc_stop(failure, r));
     }
     if let CLoop::NoTemplate(why) = &r.c_loop {
         return Some(Next::Stop(format!("{C_LOOP}: {why}")));
     }
-    let budget = matches!(failure, Failure::Budget { .. });
     if tier == LOOP || r.c_loop == CLoop::Template {
-        return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
+        return left(LOOP_SCRIPT);
     }
     if tier == TABLES {
-        return Some(stop(if budget { BUDGET } else { STATICS }));
+        return left(STATICS);
     }
     None
+}
+
+/// The allocation tier's stop: a loop on the C side first, which no loop
+/// template took (a theorem one takes runs at the loop tier), then what
+/// its failure says.
+fn alloc_stop(failure: &Failure, r: &Reach) -> Next {
+    match failure {
+        _ if r.c_loop != CLoop::None => match &r.c_loop {
+            CLoop::NoTemplate(why) => Next::Stop(format!("{ALLOC_LOOP}: {why}")),
+            _ => stop(ALLOC_LOOP),
+        },
+        Failure::Budget { .. } => stop(BUDGET),
+        Failure::Script(line) => Next::Stop(format!(
+            "the allocation tier's script does not apply: {line}"
+        )),
+        _ => stop(ALLOC_LEFT),
+    }
 }
 
 /// The next step when goals that mention memory are left: tier 2 for a
 /// `bstr` or C string argument below it, else a stop that says which
 /// memory.
 fn memory_left(tier: usize, res: &Residual, r: &Reach) -> Next {
-    if r.args != Args::Scalars && tier < 2 {
+    if r.args.memory() && tier < 2 {
         Next::Tier(2)
     } else if res.memory == Left::CString || r.args == Args::CStrings {
         stop(CSTR)
@@ -372,7 +560,7 @@ fn memory_left(tier: usize, res: &Residual, r: &Reach) -> Next {
 
 /// The next tier of the plain shapes, from tier 0, 1 or 2.
 fn climb(tier: usize, failure: &Failure, r: &Reach) -> Next {
-    let bstr = r.args != Args::Scalars;
+    let bstr = r.args.memory();
     let up = |t: usize| {
         if t > tier {
             Next::Tier(t)
@@ -458,6 +646,35 @@ mod tests {
             ..bstr()
         };
         assert_eq!(predict(&template), LOOP);
+        // `hex2dec`: one `char`, with branches.
+        let byte = |branches| Reach {
+            args: Args::Byte,
+            ..scalar(branches)
+        };
+        assert_eq!(predict(&byte(true)), ENUM);
+        assert_eq!(predict(&byte(false)), 0);
+        // `bstr_cut` of a selection that holds a copy of `misc`.
+        let moved = Reach {
+            given: Given::Transport,
+            ..template
+        };
+        assert_eq!(predict(&moved), TRANSPORT);
+        // `stream_get_size`, whose Rust side reaches `os.fstat`.
+        let opaque = Reach {
+            axioms: vec!["rmpv_stream.os.fstat".into()],
+            args: Args::Struct,
+            ..bstr()
+        };
+        assert_eq!(predict(&opaque), 0);
+        // `eat_ws`: a cursor, at the struct tier, whose loop has a
+        // script; `eat_c`, a cursor and no loop.
+        let cursor = |c_loop| Reach {
+            c_loop,
+            args: Args::Struct,
+            ..bstr()
+        };
+        assert_eq!(predict(&cursor(CLoop::Template)), LOOP);
+        assert_eq!(predict(&cursor(CLoop::None)), STRUCT);
         // `ucdLookup`: scalars and static tables.
         let tables = Reach {
             reads_statics: true,
@@ -492,6 +709,91 @@ mod tests {
         // Tier 2 that ran out goes on with branches merged, once.
         assert_eq!(decide(2, &budget, &bstr()), Next::Tier(MERGED));
         assert_eq!(decide(MERGED, &budget, &bstr()), Next::Stop(BUDGET.into()));
+    }
+
+    #[test]
+    fn a_shortcut_that_fails_gives_way_to_the_shapes_tier() {
+        let script = Failure::Script("apply failed".into());
+        let moved = |r: Reach| Reach {
+            given: Given::Transport,
+            ..r
+        };
+        let template = Reach {
+            c_loop: CLoop::Template,
+            ..bstr()
+        };
+        assert_eq!(decide(TRANSPORT, &script, &moved(bstr())), Next::Tier(2));
+        assert_eq!(
+            decide(TRANSPORT, &script, &moved(template)),
+            Next::Tier(LOOP)
+        );
+        let byte = Reach {
+            args: Args::Byte,
+            ..scalar(true)
+        };
+        assert_eq!(decide(ENUM, &script, &byte), Next::Tier(1));
+        assert_eq!(decide(TRANSPORT, &script, &moved(byte)), Next::Tier(ENUM));
+        // What no tier could change still stops.
+        let stopped = Failure::Stopped("killed".into());
+        assert_eq!(
+            decide(ENUM, &stopped, &scalar(true)),
+            Next::Stop("killed".into())
+        );
+    }
+
+    #[test]
+    fn a_struct_argument_goes_to_the_struct_tier_and_stops_there() {
+        let r = Reach {
+            args: Args::Struct,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&r), STRUCT);
+        let script = Failure::Script("simp failed".into());
+        assert_eq!(decide(STRUCT, &script, &r), stop(STRUCT_LEFT));
+        let budget = Failure::Budget { at: "whnf".into() };
+        assert_eq!(decide(STRUCT, &budget, &r), stop(BUDGET));
+        // Without the struct tier's shortcut, a transport would go there.
+        let moved = Reach {
+            given: Given::Transport,
+            ..r
+        };
+        assert_eq!(decide(TRANSPORT, &script, &moved), Next::Tier(STRUCT));
+        assert_eq!(tiers()[STRUCT].label, "struct");
+        // A loop the struct tier walked: its failure is the struct
+        // tier's, not a loop template's (`stream_resize_buffer`'s callees
+        // loop).
+        let looping = Reach {
+            c_loop: CLoop::Untried,
+            ..moved
+        };
+        assert_eq!(predict(&looping), TRANSPORT);
+        assert_eq!(decide(STRUCT, &script, &looping), stop(STRUCT_LEFT));
+        assert_eq!(decide(STRUCT, &budget, &looping), stop(BUDGET));
+    }
+
+    #[test]
+    fn a_chains_theorem_goes_to_the_chain_tier_and_stops_there() {
+        // A chain's theorem has its own script, whatever else it has: a
+        // struct argument here.
+        let r = Reach {
+            args: Args::Struct,
+            given: Given::Chain,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&r), CHAIN);
+        assert_eq!(tiers()[CHAIN].label, "chain");
+        assert_eq!(tiers()[CHAIN].tactic, "SCRIPT");
+        let script = Failure::Script("simp failed".into());
+        assert_eq!(decide(CHAIN, &script, &r), stop(CHAIN_LEFT));
+        let budget = Failure::Budget { at: "whnf".into() };
+        assert_eq!(decide(CHAIN, &budget, &r), stop(BUDGET));
+        // An Aeneas axiom still comes first.
+        let axiom = Reach {
+            axioms: vec!["Aeneas.x".into()],
+            ..r
+        };
+        assert_eq!(predict(&axiom), 0);
+        assert_eq!(decide(CHAIN, &script, &axiom), stop(AXIOM));
     }
 
     #[test]
@@ -711,5 +1013,51 @@ mod tests {
         assert!(
             matches!(failure("ucdLookup", 2), Failure::Script(l) if l.contains("did not unfold"))
         );
+    }
+
+    #[test]
+    fn an_allocation_runs_at_the_allocation_tier_only() {
+        let r = Reach {
+            args: Args::Alloc,
+            branches: true,
+            ..Reach::default()
+        };
+        assert_eq!(predict(&r), ALLOC);
+        assert_eq!(tiers()[ALLOC].label, "alloc");
+        let script = Failure::Script("tier 2: symbolic execution stopped".into());
+        assert_eq!(
+            decide(ALLOC, &script, &r),
+            Next::Stop(
+                "the allocation tier's script does not apply: tier 2: symbolic execution stopped"
+                    .into()
+            )
+        );
+        let budget = Failure::Budget { at: "whnf".into() };
+        assert_eq!(decide(ALLOC, &budget, &r), stop(BUDGET));
+        let left = Failure::Unsolved(Residual::default());
+        assert_eq!(decide(ALLOC, &left, &r), stop(ALLOC_LEFT));
+        let looping = Reach {
+            c_loop: CLoop::NoTemplate("two loops".into()),
+            ..r.clone()
+        };
+        assert_eq!(
+            decide(ALLOC, &left, &looping),
+            Next::Stop(format!("{ALLOC_LOOP}: two loops"))
+        );
+        // A loop a template takes: the loop tier, with the template's
+        // script, which ends in the allocation tier's steps.
+        let counted = Reach {
+            c_loop: CLoop::Template,
+            ..r.clone()
+        };
+        assert_eq!(predict(&counted), LOOP);
+        assert_eq!(decide(LOOP, &left, &counted), stop(LOOP_SCRIPT));
+        // A transport comes first; after it, the allocation tier.
+        let moved = Reach {
+            given: Given::Transport,
+            ..r
+        };
+        assert_eq!(predict(&moved), TRANSPORT);
+        assert_eq!(decide(TRANSPORT, &left, &moved), Next::Tier(ALLOC));
     }
 }

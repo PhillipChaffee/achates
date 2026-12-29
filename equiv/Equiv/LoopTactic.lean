@@ -7,7 +7,9 @@ import Equiv.LoopRegion
 import Equiv.LoopCStr
 import Equiv.LoopLibc
 import Equiv.LoopWalk
+import Equiv.LoopFacts
 import Equiv.LoopFrame
+import Equiv.FuelMono
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
 (`Equiv.forIn_agree`) at every C loop with the invariant the generator
@@ -330,6 +332,62 @@ syntax "bstr_arg" : tactic
 /-- An argument of a callee is a C string of the caller's memory. -/
 syntax "cstr_arg" : tactic
 
+/-- A hypothesis of a callee's contract about its arguments
+(`Equiv/Contracts.lean`). -/
+syntax "contract_arg" : tactic
+
+/-- An argument of a callee is a list of C strings of the caller's memory
+(`Equiv/StrListLoop.lean`). -/
+syntax "strlist_arg" : tactic
+
+/-- Where a function ends, with any number of locals: the caller's memory
+is `Unchanged` from the memory after the pop (`Equiv/CallSteps.lean`). -/
+syntax "pop_frame" : tactic
+
+open Lean Meta in
+/-- Whether the C function `n`, or one it calls, has a loop: a definition
+of the same generated library that it reaches mentions `Fuel.mk`. -/
+partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
+  let root := n.getRoot
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut todo : Array Name := #[n]
+  while !todo.isEmpty do
+    let c := todo.back!
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some v := (env.find? c).bind (·.value?) | continue
+    for u in v.getUsedConstants do
+      if u == ``Achates.Fuel.mk then return true
+      if u.getRoot == root && !seen.contains u then todo := todo.push u
+  return false
+
+open Lean Meta in
+/-- Whether `n` is a C function as emitted: it takes the fuel and runs in
+the C model's monad. A caller in one selection reaches the first
+selection's functions through instance binders given their emitted
+definitions (`stream/`'s `mp_split_proto` calls `bstr_split_tok`), and
+those are under another root. -/
+def Equiv.Loop.isCFun (n : Name) : MetaM Bool := do
+  let some ci := (← getEnv).find? n | return false
+  let mut t := ci.type
+  let mut fuel := false
+  while t.isForall do
+    if t.bindingName! == `fuel && t.bindingDomain!.isConstOf ``Nat then fuel := true
+    t := t.bindingBody!
+  return fuel && t.getAppFn.isConstOf ``Achates.M
+
+open Lean Meta in
+/-- Fails where the C function `cf` has a loop. A theorem about such a
+function holds above a fuel bound only, so `equal_any_fuel`'s
+`∀ f g, c f = c g` is false, and `rfl` unfolds the loops before it fails:
+`call_step` at `split_ext` passed 3 GB (`mp_strip_ext`). `ev_call` takes
+such a call under the fuel bound. -/
+def Equiv.Loop.fuelFree (tac : String) (cf : Name) : MetaM Unit := do
+  if ← Equiv.Loop.hasLoop cf then
+    throwError "{tac}: {cf} has a loop: its C side is not the same at every fuel"
+
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
 hypothesis `∀ .., Equal ..`), which stays folded on both sides. Where the
@@ -360,6 +418,7 @@ elab "call_step" : tactic => withMainContext do
       tail := false
   unless c.isAppOfArity ``StateT.run 5 do throwError "call_step: no call"
   let some cf := (c.getArg! 3).getAppFn.constName? | throwError "call_step: no call"
+  Equiv.Loop.fuelFree "call_step" cf
   let rf := r.getAppFn.constName?
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
@@ -420,7 +479,7 @@ elab "call_step" : tactic => withMainContext do
           try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
           first | done | rfl))
       for nm in names do
-        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
+        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg | strlist_arg))
       evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
     else
       evalTactic (← `(tactic|
@@ -455,6 +514,10 @@ macro "sym_step_rg" : tactic => `(tactic| first
      case f => loop_frame
      case h => loop_arith)
   | (rw [Equiv.Loop.walk_add1 ?r ?f _ ?h]
+     case r => assumption
+     case f => loop_frame
+     case h => loop_arith)
+  | (rw [Equiv.Loop.walk_add_idx ?r ?f _ ?h]
      case r => assumption
      case f => loop_frame
      case h => loop_arith)
@@ -605,6 +668,7 @@ elab "head_split" : tactic => withMainContext do
         eq_self]
       try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)
       try (have hlt := Equiv.Loop.cat_lt_of_val hsplit (by decide))
+      try cat_inside
       try subst hsplit
       cat_facts))))
 
@@ -709,30 +773,15 @@ macro "ev_steps" : tactic => `(tactic| (
     try simp only [bind_assoc, Aeneas.Std.lift, Equiv.result_bind_ok, Aeneas.Std.bind_ok,
       Aeneas.Std.bind_tc_ok]))
 
-open Lean Meta in
-/-- Whether the C function `n`, or one it calls, has a loop: a definition
-of the same generated library that it reaches mentions `Fuel.mk`. -/
-partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
-  let root := n.getRoot
-  let env ← getEnv
-  let mut seen : NameSet := {}
-  let mut todo : Array Name := #[n]
-  while !todo.isEmpty do
-    let c := todo.back!
-    todo := todo.pop
-    if seen.contains c then continue
-    seen := seen.insert c
-    let some v := (env.find? c).bind (·.value?) | continue
-    for u in v.getUsedConstants do
-      if u == ``Achates.Fuel.mk then return true
-      if u.getRoot == root && !seen.contains u then todo := todo.push u
-  return false
-
 open Lean Elab Tactic Meta in
 /-- `call_step` under the fuel bound: at a call of a function that has a
 theorem in the context. A callee without a loop leaves the goal under the
 bound; one with a loop fixes the bound (its own, and `N` for the rest of
-the caller) and leaves the rest of the function at a fuel `fuel ≥ N`. -/
+the caller) and leaves the rest of the function at a fuel `fuel ≥ N`.
+Where another call of a function with a loop follows, of this selection
+or of the first one through an instance binder (`isCFun`), the callee's
+run is the same at every larger fuel (`fuel_mono`), and the goal stays
+under the bound (`ev_bind_mono`). -/
 elab "ev_call" n:term : tactic => withMainContext do
   let goal := (← instantiateMVars (← getMainTarget)).consumeMData
   -- ∃ n, ∀ fuel, n ≤ fuel → Agree R (C fuel) r
@@ -745,8 +794,12 @@ elab "ev_call" n:term : tactic => withMainContext do
   let mut c := body.getArg! 3
   let r := body.getArg! 4
   let left := !(r.isAppOfArity ``Bind.bind 6 || r.isAppOfArity ``Aeneas.Std.bind 4)
+  -- What the C side does after the call.
+  let mut rest : Array Expr := #[]
   for _ in [0:64] do
-    if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+    if c.isAppOfArity ``Bind.bind 6 then
+      rest := rest.push (c.getArg! 5)
+      c := c.getArg! 4
   unless c.isAppOfArity ``StateT.run 5 do throwError "ev_call: no call"
   let some cf := (c.getArg! 3).getAppFn.constName? | throwError "ev_call: no call"
   for d in ← getLCtx do
@@ -769,7 +822,22 @@ elab "ev_call" n:term : tactic => withMainContext do
       else args := args.push (← `(_))
     -- A callee without a loop takes any fuel.
     let any := !(← Equiv.Loop.hasLoop cf)
-    if any then
+    -- A callee with a loop that another call with a loop follows leaves
+    -- the bound open: its run is the same at every larger fuel.
+    let mut mono := false
+    if !any then
+      for k in rest do
+        for u in k.getUsedConstants do
+          if !mono && (u.getRoot == cf.getRoot || (← Equiv.Loop.isCFun u)) then
+            mono ← Equiv.Loop.hasLoop u
+    if mono then
+      if left then
+        evalTactic (← `(tactic|
+          refine' Equiv.ev_bind_mono_left (by fuel_mono) ?he ($h $args*) ?hk))
+      else
+        evalTactic (← `(tactic|
+          refine' Equiv.ev_bind_mono (by fuel_mono) ?he ($h $args*) ?hk))
+    else if any then
       if left then
         evalTactic (← `(tactic|
           refine' Equiv.ev_bind_any_left (by intros; rfl) ?he ($h $args*) ?hk))
@@ -786,10 +854,10 @@ elab "ev_call" n:term : tactic => withMainContext do
         try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
         first | done | rfl))
     for nm in names do
-      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
+      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg | strlist_arg))
     -- The C result has a name the script can use: `r_<function>`.
     let res := mkIdent (Name.mkSimple s!"r_{cf.getString!}")
-    if any then
+    if any || mono then
       evalTactic (← `(tactic| case' hk => intro $res:ident _ _ hreq hq))
     else
       evalTactic (← `(tactic|
@@ -797,6 +865,48 @@ elab "ev_call" n:term : tactic => withMainContext do
     Equiv.Loop.callTail
     return
   throwError "ev_call: no theorem in the context applies to {cf}: {c}"
+
+/-- The first step of the port's side: what its binds start with. -/
+partial def Equiv.Loop.rustHead (e : Lean.Expr) : Lean.Expr :=
+  if e.isAppOfArity ``Bind.bind 6 then Equiv.Loop.rustHead (e.getArg! 4)
+  else if e.isAppOfArity ``Aeneas.Std.bind 4 then Equiv.Loop.rustHead (e.getArg! 2)
+  else e
+open Lean Elab Tactic Meta in
+/-- A test at the start of both sides under the fuel bound, where a branch
+calls a function with a loop: the test is on a `Bool` a callee returned
+(`y = true` on the Rust side), and each case of it takes the branch on
+both sides, still under the bound, so that `ev_call` can take that call.
+A test where no branch calls such a function stays for the steps after
+the bound is fixed, as before. -/
+elab "ev_split" : tactic => withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless goal.isAppOfArity ``Exists 2 do throwError "ev_split: not under a fuel bound"
+  -- ∃ n, ∀ fuel, n ≤ fuel → Agree R (C fuel) r, with `fuel` a variable.
+  let found ← lambdaTelescope (goal.getArg! 1) fun _ b => forallTelescope b fun xs body => do
+    let body := body.consumeMData
+    unless xs.size == 2 && body.isAppOfArity ``Equiv.Agree 5 do return none
+    let fuel := xs[0]!
+    let c := body.getArg! 3
+    let r := Equiv.Loop.rustHead (body.getArg! 4)
+    unless c.isAppOfArity ``ite 5 && r.isAppOfArity ``ite 5 do return none
+    -- A call at the fuel of a function with a loop, in a branch.
+    let mut loops := false
+    for e in [c.getArg! 3, c.getArg! 4] do
+      for n in e.getUsedConstants do
+        if !loops && (e.find? fun x =>
+            x.getAppFn.isConstOf n && x.getAppArgs.contains fuel).isSome then
+          loops ← Equiv.Loop.hasLoop n
+    unless loops do return none
+    let p := (r.getArg! 1).consumeMData
+    unless p.isAppOfArity ``Eq 3 && (p.getArg! 1).isFVar && (p.getArg! 2).isConstOf ``Bool.true do
+      return none
+    return some (p.getArg! 1)
+  let some y := found
+    | throwError "ev_split: no test on a Bool at the start of both sides before a call with a loop"
+  let y ← Term.exprToSyntax y
+  evalTactic (← `(tactic|
+    cases h : $y:term <;> simp only [Bool.not_true, Bool.not_false, Bool.false_eq_true,
+      Bool.true_eq_false, ↓reduceIte] at h ⊢))
 
 /-- The C `int` `c` (a callee's result, which its theorem relates to the
 port's) is from here on written as the Rust `i32` `r` it converts from. -/
@@ -844,14 +954,15 @@ macro_rules
 
 /-- A function that calls one with a loop and may have a loop of its own
 after it: both sides unfolded, the steps and calls up to and with the
-first call of a function with a loop, and from there a fuel `fuel ≥ N`. If
-no callee has a loop, the bound is `N`. -/
+last call of a function with a loop, and from there a fuel `fuel ≥ N`. If
+no callee has a loop, the bound is `N`. A test before a later such call
+splits both sides under the bound (`ev_split`). -/
 syntax "ev_run" "[" Lean.Parser.Tactic.simpLemma,* "]" term : tactic
 macro_rules
-  | `(tactic| ev_run [$xs,*] $n) => `(tactic| (
+  | `(tactic| ev_run [$xs,*] $n) => `(tactic| focus (
       ev_intro [$xs,*]
-      repeat (ev_steps; ev_call $n)
-      try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
+      repeat' (ev_steps; first | ev_call $n | ev_split)
+      all_goals try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
 
 /-- One fact of an invariant. -/
 syntax "inv_fact" : tactic
@@ -982,6 +1093,7 @@ macro "loop_leaf" : tactic => `(tactic| (
            | exact Equiv.unchanged_refl _
            | exact Equiv.Loop.unchanged_pop1 (by unchanged_from_start)
            | exact Equiv.Loop.unchanged_pop2 (by unchanged_from_start)
+           | pop_frame
          · first
            | bstr_result
            | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)
@@ -989,6 +1101,9 @@ macro "loop_leaf" : tactic => `(tactic| (
            | (simp only [equiv_unfold, Equiv.Loop.cU8]; with_reducible rfl)
            | ((try simp only [Bool.not_eq_true] at *); simp only [*]; first | done | rfl | decide)
            | (simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat]; done)
+           | (simp only [Equiv.Loop.sofBool_bne0]
+              simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat]
+              done)
            | loop_arith)
       | path_contra))
 
@@ -1063,27 +1178,33 @@ macro_rules
               (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
               ?rest)))
 
+/-- One pass of a loop the loop rule takes, from the invariant: `eq`
+unfolds the Rust loop once, and `xs` run the pass. -/
+syntax "loop_pass" "(" &"eq" ":=" term ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| loop_pass (eq := $eq) [$xs,*]) => `(tactic| (
+      intro _ _ s hinv
+      destruct_prod s
+      try simp only [] at hinv
+      casesm* ∃ _, _, _ ∧ _
+      subst_vars
+      rw [$eq:term]
+      simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
+      repeat' sym_step_loop
+      all_goals first
+        | pass_leaf
+        -- The C side left the loop where the Rust side takes one more
+        -- turn to return.
+        | (rw [$eq:term]
+           simp (config := { decide := true }) only [↓reduceIte, $xs,*]
+           repeat' sym_step_loop
+           all_goals pass_leaf)))
+
 macro_rules
   | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
       (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
       loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu) (start := $s0)
-      case step =>
-        intro _ _ s hinv
-        destruct_prod s
-        try simp only [] at hinv
-        casesm* ∃ _, _, _ ∧ _
-        subst_vars
-        rw [$eq:term]
-        simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
-        repeat' sym_step_loop
-        all_goals first
-          | pass_leaf
-          -- The C side left the loop where the Rust side takes one more
-          -- turn to return.
-          | (rw [$eq:term]
-             simp (config := { decide := true }) only [↓reduceIte, $xs,*]
-             repeat' sym_step_loop
-             all_goals pass_leaf)
+      case step => loop_pass (eq := $eq) [$xs,*]
       case init => inv_close
       case fuel => loop_arith
       case' rest =>
@@ -1121,6 +1242,32 @@ macro_rules
         rw [$eq:term]
         simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
         loop_run))
+
+/-- The loop rule under the fuel bound (`ev_run`'s), at a loop of the
+function's own that a call of a function with a loop follows: the loop
+runs the same at every larger fuel (`fuel_mono`), so the bound stays open
+for that call (`ev_bind_loop`); one pass is `loop_rule`'s, and the loop
+needs the measure at the start, and one more, as fuel. Leaves the rest of
+the function under the bound, from a state `post` describes. -/
+syntax "ev_loop" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
+  "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
+  "(" &"out" ":=" ident ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| ev_loop (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
+      refine' Equiv.ev_bind_loop (Q := $post) ?mono ($mu $s0 + 1) ?loop ?hk
+      case mono => fuel_mono
+      case loop =>
+        intro _ _
+        refine Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel
+        case step => loop_pass (eq := $eq) [$xs,*]
+        case init => inv_close
+        case fuel => loop_arith
+      case' hk =>
+        intro _ _ $out _ hpost
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars
+        cat_facts))
 
 open Lean Elab Tactic Meta in
 /-- `bstr_cases` on every `IsBstr` hypothesis and `cstr_cases` on every
@@ -1162,8 +1309,8 @@ elab_rules : tactic
     let mut folded : Array Syntax := #[]
     if let some hd := (← getLCtx).findFromUserName? `h_statics then
       let hty ← whnfR (← instantiateMVars hd.type)
-      if hty.isAppOfArity ``Equiv.StaticsReady 1 then
-        let m ← Term.exprToSyntax (hty.getArg! 0)
+      if hty.isAppOfArity ``Equiv.StaticsReady 2 then
+        let m ← Term.exprToSyntax (hty.getArg! 1)
         let h := mkIdent `h_statics
         let mut k := 0
         for p in ps do

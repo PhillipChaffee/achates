@@ -48,6 +48,10 @@ class Ext.av_hash_init where
 class Ext.av_hash_update where
   call : Ptr → Ptr → U64 → M Unit
 
+/-- C function `av_log2`. -/
+class Ext.av_log2 where
+  call : U32 → M I32
+
 /-- C function `av_random_bytes`. -/
 class Ext.av_random_bytes where
   call : Ptr → U64 → M I32
@@ -80,6 +84,10 @@ class Ext.getcwd where
 class Ext.getenv where
   call : Ptr → M Ptr
 
+/-- Calls through a pointer of C type `int(*)(const_void*,const_void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(const_void*,const_void*)» where
+  call : Ptr → Ptr → Ptr → M I32
+
 /-- C function `memrchr`. -/
 class Ext.memrchr where
   call : Ptr → I32 → U64 → M Ptr
@@ -87,18 +95,6 @@ class Ext.memrchr where
 /-- C function `mkdir`. -/
 class Ext.mkdir where
   call : Ptr → U32 → M I32
-
-/-- C function `mp_append_escaped_string`. -/
-class Ext.mp_append_escaped_string where
-  call : Ptr → Ptr → Ptr → M Bool
-
-/-- C function `mp_append_utf8_bstr`. -/
-class Ext.mp_append_utf8_bstr where
-  call : Ptr → Ptr → U32 → M Unit
-
-/-- C function `mp_log2`. -/
-class Ext.mp_log2 where
-  call : U32 → M U32
 
 /-- C function `mp_make_wakeup_pipe`. -/
 class Ext.mp_make_wakeup_pipe where
@@ -111,10 +107,6 @@ class Ext.mp_msg where
 /-- C function `mp_raw_time_ns`. -/
 class Ext.mp_raw_time_ns where
   call : M U64
-
-/-- C function `mp_round_next_power_of_2`. -/
-class Ext.mp_round_next_power_of_2 where
-  call : U32 → M U32
 
 /-- C function `mp_time_ns`. -/
 class Ext.mp_time_ns where
@@ -267,6 +259,10 @@ class Ext.ta_talloc_strndup_append_buffer where
 /-- C function `unlink`. -/
 class Ext.unlink where
   call : Ptr → M I32
+
+/-- Calls through a pointer of C type `void(*)(void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«void(*)(void*)» where
+  call : Ptr → Ptr → M Unit
 
 /-- C function `vsnprintf`. -/
 class Ext.vsnprintf where

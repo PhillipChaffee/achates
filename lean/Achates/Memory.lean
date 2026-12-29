@@ -202,6 +202,21 @@ def zero (p : Ptr) (n : Nat) : M Unit := fill p n (.byte 0)
 indeterminate again. -/
 def undefine (p : Ptr) (n : Nat) : M Unit := fill p n .undef
 
+/-- What an object defined outside the selection holds, as far as the model
+knows: byte 8 of a pointer, a byte no stored pointer has. No load decodes it:
+an integer, a `_Bool` or a single byte stops as "a stored pointer's bytes",
+and a pointer as "assembled from parts of different pointers", both
+unsupported. -/
+def opaqueByte : MByte := .frag .null 8
+
+/-- A file-scope object that no file of the selection defines (`extern`). Its
+address is known and can be compared, stored and passed on; its value is not:
+reading any byte of it is unsupported until the emitted code writes it.
+`expect` is the block number the emitted code refers to it by. -/
+def allocOpaque (expect size align : Nat) : M Unit := do
+  allocStatic expect size align
+  fill (.obj expect 0) size opaqueByte
+
 def storeList {α : Type} [CVal α] (p : Ptr) (vs : List α) : M Unit := do
   if let some why := vs.findSome? CVal.noBytes then unsupported why
   storeBytes p (vs.foldl (init := #[]) fun acc v => acc ++ CVal.encode v) (CVal.align α)
@@ -223,6 +238,50 @@ def loadByte (p : Ptr) : M UInt8 := do
   | some (.frag _ _) => unsupported "read of a stored pointer's bytes as an integer"
   | some (.va _ _) => unsupported "read of a va_list object's bytes as an integer"
   | _ => unsupported "read of an uninitialised byte through a character type (unspecified value)"
+
+/-- How many bytes hold a bit-field of `width` bits that starts `shift` bits
+into its first byte. -/
+def bitBytes (shift width : Nat) : Nat := (shift + width + 7) / 8
+
+/-- The value of a byte that shares its bits between a bit-field and its
+neighbours. The model keeps a byte whole, never written or written, so it
+cannot say what a bit-field holds while its byte was never written. -/
+def bitByte (b : MByte) : M Nat :=
+  match b with
+  | .byte v => pure v.toNat
+  | .undef => unsupported "bit-field in a byte never written: the model keeps a byte whole"
+  | .frag _ _ => unsupported "bit-field in the bytes of a stored pointer"
+  | .va _ _ => unsupported "bit-field in the bytes of a va_list object"
+
+/-- Reads a bit-field as x86-64 lays it out: the `width` bits that start
+`shift` bits into the byte at `p`, bit 0 of a byte being its least
+significant and later bytes holding the more significant bits. The result
+is below `2 ^ width`. -/
+def loadBits (p : Ptr) (shift width : Nat) : M Nat := do
+  let bs ← loadBytes p (bitBytes shift width)
+  let n ← bs.foldrM (init := 0) fun b acc => do pure (acc * 256 + (← bitByte b))
+  pure ((n >>> shift) % 2 ^ width)
+
+/-- Writes `v` modulo `2 ^ width` to the bit-field `loadBits` reads and
+returns what was written. Every other bit of the bytes keeps its value; a
+byte the bit-field does not fill must have been written before. -/
+def storeBits (p : Ptr) (shift width v : Nat) : M Nat := do
+  let k := bitBytes shift width
+  let old ← loadBytes p k
+  let field := v % 2 ^ width
+  let bs ← (Array.range k).mapM fun i => do
+    let mask := (((2 ^ width - 1) <<< shift) >>> (8 * i)) % 256
+    let new := ((field <<< shift) >>> (8 * i)) % 256
+    if mask = 255 then pure (MByte.byte (UInt8.ofNat new))
+    else
+      let o ← bitByte (old[i]?.getD .undef)
+      pure (MByte.byte (UInt8.ofNat (o - (o &&& mask) + new)))
+  storeBytes p bs
+  pure field
+
+/-- A signed bit-field's value: `n`, below `2 ^ width`, in two's complement. -/
+def signedBits (width n : Nat) : Int :=
+  if 2 * n ≥ 2 ^ width then (n : Int) - (2 ^ width : Nat) else n
 
 end Mem
 

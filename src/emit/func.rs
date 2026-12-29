@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+use crate::emit::layout::FieldAt;
 use crate::emit::names::{self, Sig};
 use crate::emit::order::{Assume, Classes, OrderCx, VarKey, Verdict, classify};
 use crate::emit::world::{BLOCK_ORDER, EXT_ORDER, EXT_READS, Unit, World, call_effect};
@@ -69,6 +70,8 @@ pub(crate) struct FnEmitter<'a> {
     pub(crate) frame_objs: Vec<(String, u64, u64)>,
     /// True while emitting the initialiser of a static object.
     pub(crate) in_static: bool,
+    /// The object whose initialiser is being emitted.
+    pub(crate) static_owner: String,
     pub(crate) res: Emitted,
     pub(crate) ret: Option<QualType>,
     /// In a variadic function, the Lean name of the number of its `...`
@@ -77,6 +80,9 @@ pub(crate) struct FnEmitter<'a> {
     /// In a function that uses `va_start`, `va_copy` or `va_end`, the Lean
     /// name of the number of this call (`VaList.call`).
     pub(crate) va_call: Option<String>,
+    /// The operands of the full expression being emitted that are read
+    /// again (`order::Verdict::rechecks`), until they are.
+    pub(crate) rechecks: Vec<(usize, Vec<usize>)>,
 }
 
 impl<'a> FnEmitter<'a> {
@@ -105,10 +111,12 @@ impl<'a> FnEmitter<'a> {
             conts: Vec::new(),
             frame_objs: Vec::new(),
             in_static: false,
+            static_owner: String::new(),
             res: Emitted::default(),
             ret: None,
             va_args: None,
             va_call: None,
+            rechecks: Vec::new(),
         }
     }
 
@@ -311,6 +319,21 @@ impl<'a> FnEmitter<'a> {
         self.close_frame(start);
     }
 
+    /// The value of a case label. Where its operations can fail in general
+    /// (a shift, a signed sum), they are done here, once.
+    fn case_value(&mut self, e: &Expr) -> String {
+        let before = self.out.len();
+        let c = self.rv(e);
+        if self.out.len() == before {
+            return c;
+        }
+        self.out.truncate(before);
+        match self.fold(e) {
+            Some(v) => self.int_const(e, v),
+            None => self.refuse("case label that is not a constant"),
+        }
+    }
+
     /// The term that picks the section of a switch on `sw`: the first
     /// whose label matches, else the default's, else past the last.
     fn section_choice(&mut self, sw: &str, sections: &[Section<'_>]) -> String {
@@ -323,11 +346,7 @@ impl<'a> FnEmitter<'a> {
                     default = i;
                     continue;
                 };
-                let before = self.out.len();
-                let c = self.rv(e);
-                if self.out.len() != before {
-                    self.refuse("case label that is not a constant");
-                }
+                let c = self.case_value(e);
                 tests.push(format!("{sw} == {c}"));
             }
             if !tests.is_empty() {
@@ -392,6 +411,7 @@ impl<'a> FnEmitter<'a> {
                 Some(e) => {
                     self.check_order(e);
                     self.init_at(&ptr, 0, &v.ty, e);
+                    self.all_rechecked();
                 }
                 None => {
                     if let Some((size, _)) = self.size_align(&v.ty) {
@@ -491,17 +511,18 @@ impl<'a> FnEmitter<'a> {
                 let Type::Record { kind, name } = &record.ty else {
                     return None;
                 };
-                let key = (*kind, name.clone());
-                let fields = unit.tu.records.get(&key)?.fields.as_ref()?;
+                let def = unit.tu.records.get(&(*kind, name.clone()))?;
+                let fields = def.fields.as_ref()?;
                 let i = fields
                     .iter()
                     .position(|f| !f.name.is_empty() && f.name == field)?;
-                let f = fields.get(i)?;
-                if f.bit_width.is_some() {
-                    return None;
-                }
-                let off = unit.lay.records.get(&key)?.offsets.get(i)?.clone().ok()?;
-                let (size, _) = unit.lay.size_align(&f.ty).ok()?;
+                let at = unit.lay.field_at(def, i).ok()?;
+                // A bit-field counts as all the bytes that hold it.
+                let size = match at {
+                    FieldAt::Bytes(_) => unit.lay.size_align(&fields.get(i)?.ty).ok()?.0,
+                    FieldAt::Bits { .. } => 0,
+                };
+                let (off, size) = at.bytes(size);
                 Some((off, size))
             };
             let cx = OrderCx {
@@ -516,6 +537,7 @@ impl<'a> FnEmitter<'a> {
                 "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
             );
         } else {
+            self.rechecks = verdict.rechecks;
             for a in verdict.assumes {
                 let text = match a {
                     Assume::ExternalOrder => EXT_ORDER,
@@ -529,17 +551,31 @@ impl<'a> FnEmitter<'a> {
 
     fn full_rv(&mut self, e: &Expr) -> String {
         self.check_order(e);
-        self.rv(e)
+        let v = self.rv(e);
+        self.all_rechecked();
+        v
     }
 
     fn full_cond(&mut self, e: &Expr) -> String {
         self.check_order(e);
-        self.cond(e)
+        let c = self.cond(e);
+        self.all_rechecked();
+        c
     }
 
     fn full_effect(&mut self, e: &Expr) {
         self.check_order(e);
         self.effect(e);
+        self.all_rechecked();
+    }
+
+    /// Every operand the full expression was to read again has been: the
+    /// emission of a call or binary expression always reaches
+    /// `read_before`, and anything else is a bug that must not pass.
+    fn all_rechecked(&mut self) {
+        if !std::mem::take(&mut self.rechecks).is_empty() {
+            self.refuse("an operand to read again was not emitted (Achates bug)");
+        }
     }
 
     /// Declares the parameter `p`, the `i`th, under a name not in `used`,
@@ -668,16 +704,15 @@ impl<'a> FnEmitter<'a> {
         let (size, align) = self.u.lay.size_align(ty)?;
         let lean = names::ident(lean);
         let term = format!("Statics.{lean}");
-        let id = self
-            .w
-            .statics
-            .object(key, lean, size, align, ty.quals.is_const || elem_const(ty));
+        let readonly = ty.quals.is_const || elem_const(ty);
+        let id = self.w.statics.define(key, lean, size, align, readonly)?;
         if let Some(e) = init {
             let saved = (
                 std::mem::take(&mut self.out),
                 self.ind,
                 self.in_static,
                 self.res.reasons.len(),
+                std::mem::replace(&mut self.static_owner, key.to_owned()),
             );
             self.ind = 1;
             self.in_static = true;
@@ -685,6 +720,7 @@ impl<'a> FnEmitter<'a> {
             let lines = std::mem::replace(&mut self.out, saved.0);
             self.ind = saved.1;
             self.in_static = saved.2;
+            self.static_owner = saved.4;
             if self.res.reasons.len() > saved.3 {
                 let why = self.res.reasons.split_off(saved.3).join("; ");
                 self.w
@@ -777,7 +813,7 @@ impl<'a> FnEmitter<'a> {
     }
 }
 
-fn elem_const(t: &QualType) -> bool {
+pub(crate) fn elem_const(t: &QualType) -> bool {
     match &t.ty {
         Type::Array { elem, .. } => elem.quals.is_const || elem_const(elem),
         _ => false,

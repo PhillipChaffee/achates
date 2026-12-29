@@ -1,4 +1,5 @@
-.PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast ci equiv equiv-build
+.PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast check-stream \
+	check-stream-fast stream-scenario ci equiv equiv-stream equiv-build
 
 # Lean may be unpacked under ~/.local/lean. It goes last: that directory also
 # holds a clang without system headers, which must not shadow the real one.
@@ -8,7 +9,36 @@ export PATH := $(PATH):$(HOME)/.local/lean/bin
 # that needs it is skipped, with a message, where the file does not exist.
 MPV_COMPILE_COMMANDS ?= $(CURDIR)/../rmpv/formal/.mpv-build/compile_commands.json
 MPV_BUILD = $(dir $(MPV_COMPILE_COMMANDS))
-CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select misc/ --name Misc \
+# misc/ and the helpers of common/common.c that misc/ and stream/ call (with
+# what they call there): emitted, so a theorem that reaches one unfolds its
+# definition and assumes nothing about it.
+MISC_SELECT = --select misc/ --select common/common.c:mp_round_next_power_of_2 \
+	--select common/common.c:mp_append_utf8_bstr --select common/common.c:mp_append_escaped_string
+# The functions of misc/ (and the one of common/ they call) that stream/
+# calls and that read misc/'s static objects, themselves or through a
+# callee: emitted again beside stream/, their objects numbered after
+# stream/'s own, so that a stream/ theorem links them over stream/'s memory.
+# Each selection numbers its own static objects' blocks, and misc/'s "://"
+# is the block that holds stream/'s "Icy-MetaInt". bstr_find reads none,
+# but mp_is_url calls it: beside, it is a callee of mp_is_url's own
+# selection, as in misc/, and the loop templates take such a callee and
+# not one linked from another selection. bstrrchr reads none either:
+# mp_parse_content_disposition calls it twice in one MPMAX, in an order C
+# leaves open, and is emitted only where the order analysis reads its
+# definition. mp_null_log is an object, not a function: stream_create_instance
+# reads it where the caller asked for silence, and beside, its value is known.
+STREAM_WITH = --with misc/path_utils.c:mp_is_url,mp_split_proto \
+	--with misc/bstr.c:bstr_find,bstrrchr,bstr_xappend,bstr_xappend_asprintf,bstr_strip_linebreaks,bstr_decode_hex,bstr_sanitize_utf8_latin1 \
+	--with misc/charset_conv.c:mp_charset_guess,mp_iconv_to_utf8 \
+	--with common/common.c:mp_append_utf8_bstr --with common/tags.c:mp_tags_set_bstr \
+	--with common/msg.c:mp_null_log --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset
+CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
+	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
+CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
+	--with misc/ --with common/common.c:mp_round_next_power_of_2 \
+	--with common/common.c:mp_append_utf8_bstr --with common/common.c:mp_append_escaped_string \
+	--with common/tags.c:mp_tags_set_bstr --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset \
+	--name Stream \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 
 fmt:
@@ -28,13 +58,16 @@ test:
 lean:
 	cd lean && lake build --wfail
 
-# Emits misc/ again and fails if the result differs from what is committed.
+# Emits misc/ and stream/ again and fails if a result differs from what is
+# committed.
 pilot-emit:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
-			--select misc/ --out pilot/misc --name Misc > pilot/misc/summary.txt \
-		&& git status --short -- pilot/misc \
-		&& test -z "$$(git status --porcelain -- pilot/misc)"; \
+			$(MISC_SELECT) --out pilot/misc --name Misc > pilot/misc/summary.txt \
+		&& cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
+			--select stream/ $(STREAM_WITH) --out pilot/stream --name Stream > pilot/stream/summary.txt \
+		&& git status --short -- pilot/misc pilot/stream \
+		&& test -z "$$(git status --porcelain -- pilot/misc pilot/stream)"; \
 	else \
 		echo "pilot-emit skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
@@ -42,6 +75,8 @@ pilot-emit:
 pilot-build:
 	cd pilot/misc && lake build --wfail
 	cd pilot/misc-checks && lake build --wfail
+	cd pilot/stream && lake build --wfail
+	cd pilot/stream-checks && lake build --wfail
 
 # Every emitted function of misc/ against the compiled mpv C, with planted
 # bugs; writes pilot/misc/check.json. About an hour on four cores.
@@ -49,18 +84,69 @@ check-misc:
 	cargo run --locked --release --quiet -- $(CHECK_ARGS) --work target/check-misc \
 		--json pilot/misc/check.json > pilot/misc/check.txt
 
-# A few functions of each kind, with fewer inputs, for every CI run.
+# A few functions of each kind, with fewer inputs, for every CI run. The
+# whole report is printed when the check fails, a disagreement included.
 check-misc-fast:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --release --quiet -- $(CHECK_ARGS) --work target/check-fast \
 			--count 2000 --mutants 8 --function bstrcmp --function bstr_split_tok \
 			--function mp_rand_in_range32 --function bstrdup0 --function mp_isspace \
-			--function bstr_decode_utf8 | tail -n 4; \
+			--function bstr_decode_utf8 --function mp_log2 \
+			--function mp_round_next_power_of_2 > target/check-fast.txt \
+			|| { cat target/check-fast.txt; exit 1; }; \
+		tail -n 4 target/check-fast.txt; \
 	else \
 		echo "check-misc-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
 
-ci: lint test lean pilot-emit pilot-build check-misc-fast
+# Every emitted function of stream/ against the compiled mpv C, with planted
+# bugs; writes pilot/stream/check.json. misc/ is emitted beside it, so that
+# what stream/ calls there (bstr_*, mp_split_proto) is the emitted definition
+# and needs no model. Every file whose functions store the stream's
+# callbacks also has its callbacks called through stream.c. 2,000 inputs and
+# up to 8 planted bugs per function: about 17 minutes on four shared cores, of
+# which about 6 minutes build the Lean driver of some 144 functions.
+check-stream:
+	cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) --work target/check-stream \
+		--count 2000 --mutants 8 --json pilot/stream/check.json > pilot/stream/check.txt
+
+# A few functions of each kind for every CI run; stream_read_partial is also
+# called on a stream of each file that stores its own callbacks.
+check-stream-fast:
+	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
+		cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) \
+			--work target/check-stream-fast --count 2000 --mutants 8 \
+			--function mp_url_unescape --function mp_url_escape --function check_origin \
+			--function mp_icy_reset --function mp_icy_active --function combine_origin \
+			--function ring_copy --function stream_read_partial --function stream_seek_skip \
+			--function stream_skip_bom --function bs_fill_buffer \
+			--function stream_bstr_open2 --function normalize_url --function bstrdup \
+			--function stream_create_instance --function mp_parse_icy_metadata \
+			--function parse_slice_range \
+			> target/check-stream-fast.txt \
+			|| { cat target/check-stream-fast.txt; exit 1; }; \
+		tail -n 4 target/check-stream-fast.txt; \
+	else \
+		echo "check-stream-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
+	fi
+
+# Runs pilot/stream-checks/scenario.c, the steps StreamChecks.lean takes on a
+# live `struct stream`, with mpv's compiled C, and fails if what it prints is
+# not the text in StreamChecks/Expected.lean that the Lean build compares with.
+EXPECTED = pilot/stream-checks/StreamChecks/Expected.lean
+stream-scenario:
+	@if [ -f "$(MPV_BUILD)harness.rsp" ]; then \
+		mkdir -p target/stream-scenario \
+		&& (cd "$(MPV_BUILD)" && cc @harness.rsp -w "$(CURDIR)/pilot/stream-checks/scenario.c" \
+			@harness-link.rsp -o "$(CURDIR)/target/stream-scenario/scenario") \
+		&& { sed -n '1,/^def /p' $(EXPECTED); printf '  "'; target/stream-scenario/scenario; \
+			printf '"\n'; } > target/stream-scenario/Expected.lean \
+		&& diff target/stream-scenario/Expected.lean $(EXPECTED); \
+	else \
+		echo "stream-scenario skipped: $(MPV_BUILD)harness.rsp not found (set MPV_COMPILE_COMMANDS)"; \
+	fi
+
+ci: lint test lean pilot-emit pilot-build check-misc-fast check-stream-fast stream-scenario
 
 # The equality theorems between mpv's misc/ in Lean (pilot/misc) and the rmpv
 # port's Aeneas output. Not part of `ci`: the bridge project builds the
@@ -75,18 +161,32 @@ ci: lint test lean pilot-emit pilot-build check-misc-fast
 # Lake packages.
 RMPV ?= $(CURDIR)/../rmpv
 RMPV_LEAN ?= $(RMPV)/pilot/misc-lean/MiscRec/RmpvMisc.lean
+RMPV_STREAM_LEAN ?= $(RMPV)/pilot/stream-lean/StreamRec/RmpvStream.lean
 
 equiv:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_LEAN)" ]; then \
 		cargo run --locked --quiet -- equiv --compile-commands "$(MPV_COMPILE_COMMANDS)" \
-			--select misc/ --c-project pilot/misc --rust-lean "$(RMPV_LEAN)" \
+			$(MISC_SELECT) --c-project pilot/misc --rust-lean "$(RMPV_LEAN)" \
 			--lake-dir equiv --prove > equiv/summary.txt \
 		&& $(MAKE) equiv-build; \
 	else \
 		echo "equiv skipped: needs $(MPV_COMPILE_COMMANDS) and $(RMPV_LEAN)"; \
 	fi
 
-# Checks the committed proofs (equiv/Equiv/Proved.lean) and their axioms without
-# running the search.
+# The same for mpv's stream/ (pilot/stream) and its port, into equiv/stream.
+# Run `make equiv` first: a stream/ theorem about a misc/ function is proved by
+# the misc/ theorem.
+equiv-stream:
+	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_STREAM_LEAN)" ]; then \
+		cargo run --locked --quiet -- equiv --compile-commands "$(MPV_COMPILE_COMMANDS)" \
+			--select stream/ $(STREAM_WITH) --c-project pilot/stream --rust-lean "$(RMPV_STREAM_LEAN)" \
+			--lake-dir equiv --out equiv/stream --prove > equiv/stream/summary.txt \
+		&& $(MAKE) equiv-build; \
+	else \
+		echo "equiv-stream skipped: needs $(MPV_COMPILE_COMMANDS) and $(RMPV_STREAM_LEAN)"; \
+	fi
+
+# Checks the committed proofs (equiv/Equiv/Proved, equiv/stream/StreamEquiv/Proved)
+# and their axioms without running the search.
 equiv-build:
 	cd equiv && lake build

@@ -36,21 +36,55 @@ const GENERIC_INTS: &[(IntKind, &str)] = &[
     (IntKind::ULongLong, "unsigned long long"),
 ];
 
+/// The constant that says which standard integer type the expression `e`
+/// has: the position of that type in `GENERIC_INTS`, counted from one.
+fn generic_of(e: &str) -> String {
+    let assoc: Vec<String> = GENERIC_INTS
+        .iter()
+        .zip(1..)
+        .map(|((_, c), i)| format!("{c}: {i}"))
+        .collect();
+    format!("_Generic(({e}), {}, default: 0)", assoc.join(", "))
+}
+
 fn enum_expr(name: &TagName) -> Option<String> {
     let t = match name {
         TagName::Tag(n) => format!("enum {n}"),
         TagName::Typedef(n) => n.clone(),
         TagName::Anon(_) => return None,
     };
-    let assoc: Vec<String> = GENERIC_INTS
+    Some(generic_of(&format!("({t})0")))
+}
+
+/// The integer type an answer to `generic_of` names.
+fn generic_answer(unit: &mut Unit<'_>, a: Result<u64, String>) -> Result<IntType, String> {
+    let i = a?;
+    let idx = usize::try_from(i).map_err(|e| e.to_string())?;
+    let (k, _) = idx
+        .checked_sub(1)
+        .and_then(|j| GENERIC_INTS.get(j))
+        .ok_or("not compatible with any standard integer type")?;
+    match unit.types.parse(k.c_name()).ty {
+        Type::Int(it) => Ok(it),
+        other => Err(format!("unexpected type {other}")),
+    }
+}
+
+/// The compatible integer type of each enum, asked of clang through an
+/// expression that has the enum's type.
+pub(crate) fn enums_of(
+    entry: &Entry,
+    args: &ClangArgs,
+    unit: &mut Unit<'_>,
+    exprs: &[(TagName, String)],
+) -> Result<HashMap<TagName, Result<IntType, String>>> {
+    let questions: Vec<String> = exprs.iter().map(|(_, e)| generic_of(e)).collect();
+    let answers = ask(entry, args, &questions)?;
+    Ok(exprs
         .iter()
-        .zip(1..)
-        .map(|((_, c), i)| format!("{c}: {i}"))
-        .collect();
-    Some(format!(
-        "_Generic(({t})0, {}, default: 0)",
-        assoc.join(", ")
-    ))
+        .zip(answers)
+        .map(|((n, _), a)| (n.clone(), generic_answer(unit, a)))
+        .collect())
 }
 
 /// The probe of the type trait `v`, as the converter will key it.
@@ -101,6 +135,7 @@ pub(crate) fn run(
     for r in roots {
         collect(unit, r, &mut traits);
     }
+    traits.extend(unit.offsetofs.values().filter_map(|t| t.clone().ok()));
     let enums = unit.probe_enums();
     let mut questions: Vec<String> = traits.into_iter().collect();
     let enum_start = questions.len();
@@ -118,17 +153,7 @@ pub(crate) fn run(
         .into_iter()
         .zip(answers.into_iter().skip(enum_start))
     {
-        let r = a.and_then(|i| {
-            let idx = usize::try_from(i).map_err(|e| e.to_string())?;
-            let (k, _) = idx
-                .checked_sub(1)
-                .and_then(|j| GENERIC_INTS.get(j))
-                .ok_or("not compatible with any standard integer type")?;
-            match unit.types.parse(k.c_name()).ty {
-                Type::Int(it) => Ok(it),
-                other => Err(format!("unexpected type {other}")),
-            }
-        });
+        let r = generic_answer(unit, a);
         out.insert(name, r);
     }
     Ok(out)
@@ -233,6 +258,52 @@ fn ask_in(
         }
     }
     bail!("probes for {} kept failing", entry.file)
+}
+
+/// What clang prints for `-fdump-record-layouts-simple` once it has laid out
+/// each of the record types `names`, given by their C spelling.
+pub(crate) fn record_layouts(entry: &Entry, args: &ClangArgs, names: &[&str]) -> Result<String> {
+    let dir = std::env::temp_dir().join(format!(
+        "achates-{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    crate::fsx::create_dir_all(&dir)?;
+    let path = dir.join("layout.c");
+    let mut src = format!("#include \"{}\"\n", entry.path.display());
+    for (i, n) in names.iter().enumerate() {
+        let _ = writeln!(src, "typedef char {PREFIX}{i}[sizeof({n}) + 1];");
+    }
+    let run = || -> Result<String> {
+        crate::fsx::write(&path, src.as_bytes())?;
+        let mut cmd = args.flags.clone();
+        cmd.extend(["-fsyntax-only", "-Xclang", "-fdump-record-layouts-simple"].map(String::from));
+        cmd.push(path.display().to_string());
+        let clang = tools::clang()?;
+        let out = std::process::Command::new(clang)
+            .args(&cmd)
+            .current_dir(&entry.directory)
+            .output()
+            .with_context(|| {
+                format!(
+                    "starting {} for the record layouts of {}",
+                    clang.display(),
+                    entry.file
+                )
+            })?;
+        if !out.status.success() {
+            bail!(
+                "{} failed on the record layouts of {}:\n{}",
+                clang.display(),
+                entry.file,
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    let result = run();
+    let _ = std::fs::remove_dir_all(&dir);
+    result
 }
 
 fn read_answer(v: &Value, answers: &mut [Option<Result<u64, String>>]) {

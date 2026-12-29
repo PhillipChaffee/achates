@@ -1,0 +1,84 @@
+open Achates Equiv @RR@ Equiv.StreamGen in
+refine Sim.equal ?_
+generalize hP : Ret _ = P0
+unfold @C@ @R@
+simp only [direct_flag, silent_flag, read_flag]
+join_head
+rw [show global.global_share g = .ok g from rfl, show cancel.cancel_share c = .ok c from rfl]
+tree_port
+rw [to_vec_u8]
+tree_port
+obtain ⟨M1, e1, hB1⟩ := (ArgLocals.nil m).alloca (j := 0) rfl (n := 32) (al := 8) (by decide)
+join_by e1
+obtain ⟨M2, e2, hB2⟩ := hB1.alloca (j := 1) rfl (n := 48) (al := 8) (by decide)
+join_by e2
+obtain ⟨M3, e3, hB3⟩ := hB2.alloca (j := 2) rfl (n := 8) (al := 8) (by decide)
+join_by e3
+have hS := ((hB3.fresh (n := 3) rfl).raw_struct (j := 0) (cs := [anyC 0 8, anyC 8 4, anyC 16 8, anyC 24 4]) rfl rfl (by simp [anyC])).raw_struct
+  (j := 1) (cs := newArgs) rfl rfl (by simp [newArgs, anyC])
+clear e1 e2 e3 hB1 hB2 hB3
+have hcd : CVal.decode (CVal.encode cp) = .ok cp := by
+  cases hcp : c.ptr with
+  | none => rw [hcp] at h_cancel; cases h_cancel; rfl
+  | some n => rw [hcp] at h_cancel; exact h_names_kept _ _ h_cancel
+obtain ⟨M4, e, hS⟩ := hS.put_val (j := 0) rfl 0 (x := sp) (o := 0) (by obtain ⟨_, _, _, _, rfl, -⟩ := h_streams; exact CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 8 (by decide))
+obtain ⟨M5, e, hS⟩ := hS.put_val (j := 0) rfl 1 (o := 8) (decode_encode_i32 _) ⟨_, rfl⟩ rfl rfl rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 16 (by decide))
+obtain ⟨M6, e, hS⟩ := hS.put_zeros (j := 0) rfl 2 (o := 16) (sz := 8) ⟨_, rfl⟩ rfl (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 24 (by decide))
+obtain ⟨M7, e, hS⟩ := hS.put_zeros (j := 0) rfl 3 (o := 24) (sz := 4) ⟨_, rfl⟩ rfl (by decide)
+join_by e
+obtain ⟨M8, e, hS⟩ := hS.put_val (j := 1) rfl 0 (x := gp) (o := 0) (by obtain ⟨-, i, _, rfl, -⟩ := h_global; exact CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 1) rfl 8 (by decide))
+obtain ⟨M9, e, hS⟩ := hS.put_val (j := 1) rfl 1 (x := cp) (o := 8) hcd ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 1) rfl 16 (by decide))
+obtain ⟨M10, e, hS⟩ := hS.put_val (j := 1) rfl 2 (x := @T0@) (o := 16) (CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+refine Sim.step (show _ = Except.ok ((2 : I32), M10) from rfl) ?_
+join_head
+refine Sim.step (show _ = Except.ok ((4 : I32), M10) from rfl) ?_
+join_head
+join_by (hS.at_member (j := 1) rfl 24 (by decide))
+obtain ⟨M11, e, hS⟩ := hS.put_val (j := 1) rfl 3 (o := 24) (decode_encode_i32 _) ⟨_, rfl⟩ rfl rfl rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 1) rfl 32 (by decide))
+obtain ⟨M12, e, hS⟩ := hS.put_val (j := 1) rfl 4 (x := @CR@.Statics.g_Stream_Stream_concat_c_stream_info_concat) (o := 32) (CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 1) rfl 40 (by decide))
+obtain ⟨M13, e, hS⟩ := hS.put_val (j := 1) rfl 5 (o := 40) (CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+obtain ⟨M14, e, hS⟩ := hS.store_null (j := 2) rfl (by decide)
+join_by e
+have hF := hS.world
+have hr := hS.access (j := 2) rfl (off := 0) (sz := 8) (a := 8) (w := true) (by decide) (by decide) (.inr ⟨rfl, rfl⟩)
+have hU : StrAt K m @T0@ [99#u8, 111#u8, 110#u8, 99#u8, 97#u8, 116#u8, 58#u8, 47#u8, 47#u8] := h_kept.text fun M h_statics => by static_region h_statics
+have hU : StrAt K m @T0@ (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 9#usize [99#u8, 111#u8, 110#u8, 99#u8, 97#u8, 116#u8, 58#u8, 47#u8, 47#u8])).val := by
+  simpa using hU
+have hA := args_ready (a := ⟨g, c, ⟨Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 9#usize [99#u8, 111#u8, 110#u8, 99#u8, 97#u8, 116#u8, 58#u8, 47#u8, 47#u8])⟩, 0#i32 ||| 2#i32 ||| 4#i32, some .Concat, .Concat streams⟩)
+  (jr := 2) hS (ja := 1) rfl (by decide) h_kept h_global
+  (up := @T0@) h_cancel (by exact hU) rfl
+  ⟨(by intro h; cases h), (by intro h; cases h)⟩ (special_concat hS (jb := 0) h_kept.1 rfl (by decide) h_streams)
+refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
+    c3 h_close K G M14 _ 0 _ _ (by intro si h; cases h; exact hS.local_field (j := 1) rfl 4 rfl (by decide) (by decide)) (hF.kept h_kept) (hF.parents h_parents) hr
+    (fun hi => by have := h_kept.1 _ hi; omega) hA (show 9 + 8 < allocBound by decide)
+    ⟨(by intro h; cases h), by
+      intro si I h1 h2
+      cases h1
+      rw [concat_open2 h2]
+      exact ⟨(by intro h; cases h), (by intro _ _ h; cases h), (by intro h; rcases h with h | h <;> cases h)⟩⟩
+    _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
+    _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
+    _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (with_mono h_open h_close _ _) ?_
+rintro r M' ⟨⟨r', o⟩, h1, a1⟩ - ⟨k1, k2, k3, k4, -⟩
+tree_port
+obtain ⟨p, e, hpn, M'', e', hM⟩ := k4.pop hF (by decide) (fun g hg => (h_streams.lt g hg).1) h_kept.1 hr
+subst hP
+refine Sim.step e ?_
+refine Sim.step e' ?_
+cases a1.special_arg <;> exact Sim.leaf ⟨_, rfl, hM⟩

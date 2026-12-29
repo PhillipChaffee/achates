@@ -3,7 +3,9 @@
 //! Rust. Only the shapes those two generators write are recognised; this
 //! is not a Lean parser.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 /// One `def` or `axiom`.
 #[derive(Debug, Clone)]
@@ -159,13 +161,22 @@ fn declaration(line: &str, ns: &mut Vec<String>) -> Option<bool> {
     } else if line.starts_with("end ") && !ns.is_empty() {
         ns.pop();
         None
-    } else if line.starts_with("def ") {
+    } else if after_attrs(line).starts_with("def ") {
         Some(false)
     } else if line.starts_with("axiom ") {
         Some(true)
     } else {
         None
     }
+}
+
+/// `line` after the attributes Aeneas writes on the line of a short
+/// definition (`@[global_simps, irreducible] def stream_h.STREAM_OK ..`):
+/// the same constant over two lines is a `def` line of its own.
+fn after_attrs(line: &str) -> &str {
+    line.strip_prefix("@[")
+        .and_then(|l| l.split_once("] "))
+        .map_or(line, |(_, rest)| rest)
 }
 
 /// The header of the definition at line `i`, its lines joined, and the
@@ -214,7 +225,7 @@ fn body_of(lines: &[&str], mut j: usize) -> (String, usize) {
 /// The short name, the explicit parameters and the return type a header
 /// gives.
 fn signature(header: &str, axiom: bool) -> (&str, Vec<(String, String)>, String) {
-    let head = header.trim();
+    let head = after_attrs(header.trim());
     let head = head
         .strip_prefix(if axiom { "axiom " } else { "def " })
         .unwrap_or(head);
@@ -230,12 +241,31 @@ fn signature(header: &str, axiom: bool) -> (&str, Vec<(String, String)>, String)
         if let Some(inner) = g.strip_prefix('(').and_then(|g| g.strip_suffix(')'))
             && let Some((n, t)) = inner.split_once(" : ")
         {
-            for n in n.split_whitespace() {
-                params.push((n.to_owned(), t.trim().to_owned()));
+            for n in names(n) {
+                params.push((n, t.trim().to_owned()));
             }
         }
     }
     (short, params, ret)
+}
+
+/// The names of one binder group: words, where a name in guillemets
+/// (`«variadic args»`, the variadic arguments of a C function) may hold
+/// spaces.
+fn names(group: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = group.trim();
+    while !rest.is_empty() {
+        let end = if rest.starts_with('«') {
+            rest.find('»').map_or(rest.len(), |k| k + '»'.len_utf8())
+        } else {
+            rest.find(char::is_whitespace).unwrap_or(rest.len())
+        };
+        let (name, after) = rest.split_at(end);
+        out.push(name.to_owned());
+        rest = after.trim_start();
+    }
+    out
 }
 
 /// The definitions of `defs` that `name` reaches through its body,
@@ -246,29 +276,90 @@ pub(crate) fn reach(
     name: &str,
     prefixes: &[&str],
 ) -> BTreeSet<String> {
+    reach_until(defs, name, prefixes, &|_| false)
+}
+
+/// The namespaces a body of the definition `n` may name a definition
+/// relative to: those `prefixes` lists, and each that encloses `n`'s own,
+/// as Lean resolves names.
+fn scopes(n: &str, prefixes: &[&str]) -> Vec<String> {
+    let mut scopes: Vec<String> = prefixes.iter().map(|p| (*p).to_owned()).collect();
+    let mut ns = n;
+    while let Some((outer, _)) = ns.rsplit_once('.') {
+        scopes.push(outer.to_owned());
+        ns = outer;
+    }
+    scopes
+}
+
+/// The definitions of `defs` that the text `body`, written in the
+/// definition `name`, names itself, as Lean resolves the names there.
+pub(crate) fn named_in(defs: &BTreeMap<String, Def>, name: &str, body: &str) -> BTreeSet<String> {
+    let scopes = scopes(name, &[]);
+    let mut out = BTreeSet::new();
+    for t in tokens(body) {
+        let candidates =
+            std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
+        out.extend(candidates.filter(|c| defs.contains_key(c)));
+    }
+    out
+}
+
+/// [`named_in`], each once, in the order `body` first names them, as Lean
+/// resolves each name: itself, then under the innermost namespace first.
+pub(crate) fn named_in_order(defs: &BTreeMap<String, Def>, name: &str, body: &str) -> Vec<String> {
+    let scopes = scopes(name, &[]);
+    let mut out: Vec<String> = Vec::new();
+    for t in tokens(body) {
+        let found = std::iter::once(t.to_owned())
+            .chain(scopes.iter().map(|p| format!("{p}.{t}")))
+            .find(|c| defs.contains_key(c));
+        if let Some(c) = found
+            && !out.contains(&c)
+        {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The identifiers of a body, each once: a body names each of its variables
+/// many times, and every goal walks the same bodies again, so they are read
+/// once a run.
+fn body_names(body: &str) -> Rc<BTreeSet<String>> {
+    thread_local! {
+        static READ: RefCell<HashMap<String, Rc<BTreeSet<String>>>> = RefCell::default();
+    }
+    READ.with_borrow_mut(|read| {
+        if let Some(names) = read.get(body) {
+            return Rc::clone(names);
+        }
+        let names: Rc<BTreeSet<String>> = Rc::new(tokens(body).map(str::to_owned).collect());
+        read.insert(body.to_owned(), Rc::clone(&names));
+        names
+    })
+}
+
+/// [`reach`], but through no definition `stop` holds of other than `name`
+/// itself: those are reached, and what only they reach is not.
+pub(crate) fn reach_until(
+    defs: &BTreeMap<String, Def>,
+    name: &str,
+    prefixes: &[&str],
+    stop: &dyn Fn(&str) -> bool,
+) -> BTreeSet<String> {
     let mut seen = BTreeSet::new();
     let mut todo = vec![name.to_owned()];
     while let Some(n) = todo.pop() {
-        if !seen.insert(n.clone()) {
+        if !seen.insert(n.clone()) || (n != name && stop(&n)) {
             continue;
         }
         let Some(d) = defs.get(&n) else { continue };
-        // A body may also name a definition relative to any namespace that
-        // encloses its own, as Lean resolves names.
-        let mut scopes: Vec<String> = prefixes.iter().map(|p| (*p).to_owned()).collect();
-        let mut ns = n.as_str();
-        while let Some((outer, _)) = ns.rsplit_once('.') {
-            scopes.push(outer.to_owned());
-            ns = outer;
-        }
-        for t in tokens(&d.body) {
+        let scopes = scopes(&n, prefixes);
+        for t in body_names(&d.body).iter() {
             let candidates =
-                std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
-            for c in candidates {
-                if defs.contains_key(&c) && !seen.contains(&c) {
-                    todo.push(c);
-                }
-            }
+                std::iter::once(t.clone()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
+            todo.extend(candidates.filter(|c| defs.contains_key(c) && !seen.contains(c)));
         }
     }
     seen
@@ -311,6 +402,19 @@ mod tests {
     }
 
     #[test]
+    fn a_variadic_c_function_takes_its_arguments_as_one_parameter() {
+        let text = "namespace Misc.Misc.Bstr_c\n\n/-- C function. -/\n\
+            def bstr_xappend_asprintf [Ext.vsnprintf] (fuel : Nat) (talloc_ctx : Ptr) (s : Ptr) \
+            (fmt : Ptr) («variadic args» : List VArg) : M I32 := do\n  \
+            let x ← f\n  return x\n\nend Misc.Misc.Bstr_c\n";
+        let defs = parse(text);
+        let d = defs.first().unwrap();
+        let names: Vec<&str> = d.params.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["fuel", "talloc_ctx", "s", "fmt", "«variadic args»"]);
+        assert_eq!(d.params.last().map(|(_, t)| t.as_str()), Some("List VArg"));
+    }
+
+    #[test]
     fn reads_an_aeneas_definition_over_several_lines() {
         let text = "namespace rmpv_misc\n\n@[rust_loop]\ndef clib.memcmp_loop\n  \
             (a : Slice Std.U8) (b : Slice Std.U8) (n : Std.Usize) (i : Std.Usize) :\n  \
@@ -332,6 +436,27 @@ mod tests {
     }
 
     #[test]
+    fn a_constant_with_its_attributes_on_its_line_is_a_definition() {
+        let text = "namespace rmpv_stream\n\n/-- doc -/\n\
+            @[global_simps, irreducible] def stream_h.STREAM_OK : Std.I32 := 1#i32\n\n\
+            /-- doc -/\n@[global_simps, irreducible]\ndef stream_h.STREAM_ERROR : Std.I32 := 0#i32\n\n\
+            /-- doc -/\ndef s_open (s : Stream) : Result Std.I32 := do\n  \
+            if s.ok then ok stream_h.STREAM_OK else ok stream_h.STREAM_ERROR\n\nend rmpv_stream\n";
+        let map: BTreeMap<String, Def> = parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let ok = map
+            .get("rmpv_stream.stream_h.STREAM_OK")
+            .expect("the constant");
+        assert_eq!(ok.ret, "Std.I32");
+        assert!(ok.params.is_empty());
+        let r = reach(&map, "rmpv_stream.s_open", &[]);
+        assert!(r.contains("rmpv_stream.stream_h.STREAM_OK"));
+        assert!(r.contains("rmpv_stream.stream_h.STREAM_ERROR"));
+    }
+
+    #[test]
     fn a_call_relative_to_an_enclosing_namespace_is_found() {
         let text = "namespace Misc.Misc.Ctype_h\n\ndef mp_isupper (fuel : Nat) (c : I8) : M I32 := do\n  \
             return 0\n\ndef mp_tolower (fuel : Nat) (c : I8) : M I8 := do\n  \
@@ -342,6 +467,23 @@ mod tests {
             .collect();
         let r = reach(&map, "Misc.Misc.Ctype_h.mp_tolower", &[]);
         assert!(r.contains("Misc.Misc.Ctype_h.mp_isupper"));
+    }
+
+    #[test]
+    fn a_stop_is_reached_and_what_only_it_reaches_is_not() {
+        let text = "namespace C\n\ndef c (fuel : Nat) : M I32 := do\n  return 0\n\n\
+            def b (fuel : Nat) : M I32 := do\n  C.c fuel\n\n\
+            def a (fuel : Nat) : M I32 := do\n  C.b fuel\n\nend C\n";
+        let map: BTreeMap<String, Def> = parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let stop = |n: &str| n == "C.b";
+        let names = |r: BTreeSet<String>| r.into_iter().collect::<Vec<_>>();
+        assert_eq!(names(reach_until(&map, "C.a", &[], &stop)), ["C.a", "C.b"]);
+        // The start itself is walked through even where it is a stop.
+        assert_eq!(names(reach_until(&map, "C.b", &[], &stop)), ["C.b", "C.c"]);
+        assert_eq!(reach(&map, "C.a", &[]).len(), 3);
     }
 
     #[test]

@@ -10,6 +10,7 @@ mod equiv;
 mod frontend;
 mod fsx;
 mod ir;
+mod offsetof;
 mod probe;
 mod scan;
 mod survey;
@@ -40,9 +41,11 @@ enum Command {
     Survey {
         #[arg(long)]
         compile_commands: PathBuf,
-        /// Path prefix such as `misc/`, or a glob such as `misc/b*.c`.
-        #[arg(long)]
-        select: String,
+        /// Path prefix such as `misc/`, or a glob such as `misc/b*.c`;
+        /// `<files>:<f>,<g>` takes only the functions `f`, `g` of the
+        /// files and what they call there. May be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
         #[command(flatten)]
         inlines: Inlines,
     },
@@ -51,8 +54,17 @@ enum Command {
     Emit {
         #[arg(long)]
         compile_commands: PathBuf,
-        #[arg(long)]
-        select: String,
+        /// Files as `survey` selects them; may be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
+        /// More files to emit after the selected ones, selected like
+        /// `--select`; may be given several times. Their static objects
+        /// are numbered after the selection's, so the selection's own
+        /// definitions do not change, and a function of theirs that the
+        /// selection calls is its emitted definition over this
+        /// selection's static objects.
+        #[arg(long = "with")]
+        with: Vec<String>,
         /// Directory of the Lake project to write.
         #[arg(long)]
         out: PathBuf,
@@ -73,8 +85,15 @@ enum Command {
     Check {
         #[arg(long)]
         compile_commands: PathBuf,
-        #[arg(long)]
-        select: String,
+        /// Files as `survey` selects them; may be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
+        /// More files to emit and not check, selected like `--select`;
+        /// may be given several times. A function of theirs that the
+        /// checked ones call is then its emitted definition, where
+        /// otherwise the check would need a model of it.
+        #[arg(long = "with")]
+        with: Vec<String>,
         /// Root namespace of the emitted Lean.
         #[arg(long, default_value = "Emitted")]
         name: String,
@@ -113,8 +132,9 @@ enum Command {
     Dump {
         #[arg(long)]
         compile_commands: PathBuf,
-        #[arg(long)]
-        select: String,
+        /// Files as `survey` selects them; may be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
         #[arg(long)]
         function: String,
         #[command(flatten)]
@@ -129,8 +149,12 @@ enum Command {
 struct EquivArgs {
     #[arg(long)]
     compile_commands: PathBuf,
-    #[arg(long)]
-    select: String,
+    /// Files as `survey` selects them; may be given several times.
+    #[arg(long, required = true)]
+    select: Vec<String>,
+    /// The files `emit` was given beside the selection (its `--with`).
+    #[arg(long = "with")]
+    with: Vec<String>,
     /// The project `achates emit` wrote for the selection.
     #[arg(long)]
     c_project: PathBuf,
@@ -140,6 +164,11 @@ struct EquivArgs {
     /// The bridge Lake project that builds both sides.
     #[arg(long)]
     lake_dir: PathBuf,
+    /// Where the outputs go: the Lake project itself (the default) for the
+    /// selection whose proofs are its library `Equiv`, or a directory of
+    /// it that is the source directory of the library `<Root>Equiv`.
+    #[arg(long)]
+    out: Option<PathBuf>,
     /// Search for proofs; without it only the statements are written.
     #[arg(long)]
     prove: bool,
@@ -155,6 +184,10 @@ struct EquivArgs {
     /// `--prove`, prints the tier each would start at.
     #[arg(long, value_delimiter = ',')]
     only: Vec<String>,
+    /// With `--only` and `--prove`, writes the module and the cache entry
+    /// of each theorem proved, so that a later run's callers import it.
+    #[arg(long, requires = "only")]
+    keep: bool,
 }
 
 #[derive(Debug, clap::Args)]
@@ -173,27 +206,33 @@ fn run(cli: Cli) -> Result<String> {
             inlines,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
+            let picked = compdb::select_all(&entries, &select)?;
             let with = !inlines.no_reachable_inlines;
-            Ok(survey::render(&survey::run(&picked, with)?))
+            Ok(survey::render(&survey::run(&refs(&picked), with)?))
         }
         Command::Emit {
             compile_commands,
             select,
+            with,
             out,
             name,
             runtime,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
+            let (picked, beside) = with_beside(&entries, &select, &with)?;
             let runtime = runtime
                 .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/lean")));
-            emit::run(&picked, &emit::Options { out, name, runtime })
+            emit::run(
+                &refs(&picked),
+                &beside,
+                &emit::Options { out, name, runtime },
+            )
         }
         Command::Equiv(args) => run_equiv(args),
         Command::Check {
             compile_commands,
             select,
+            with,
             name,
             runtime,
             work,
@@ -207,7 +246,7 @@ fn run(cli: Cli) -> Result<String> {
             json,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
+            let (picked, given) = with_beside(&entries, &select, &with)?;
             let opts = check::Options {
                 name,
                 runtime: runtime
@@ -222,8 +261,9 @@ fn run(cli: Cli) -> Result<String> {
                 }),
                 cflags_file,
                 link_file,
+                given,
             };
-            check_report(&check::run(&picked, &opts, None)?, json.as_deref())
+            check_report(&check::run(&refs(&picked), &opts, None)?, json.as_deref())
         }
         Command::Dump {
             compile_commands,
@@ -233,10 +273,38 @@ fn run(cli: Cli) -> Result<String> {
             json,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
-            run_dump(&picked, &function, !inlines.no_reachable_inlines, json)
+            let picked = compdb::select_all(&entries, &select)?;
+            run_dump(
+                &refs(&picked),
+                &function,
+                !inlines.no_reachable_inlines,
+                json,
+            )
         }
     }
+}
+
+/// The entries `select` picks, then those `with` picks that it does not,
+/// with the paths of the latter: the files given beside the selection.
+fn with_beside(
+    entries: &[compdb::Entry],
+    select: &[String],
+    with: &[String],
+) -> Result<(Vec<compdb::Entry>, Vec<PathBuf>)> {
+    let mut picked = compdb::select_all(entries, select)?;
+    let mut beside = Vec::new();
+    for e in compdb::select_all(entries, with)? {
+        if !picked.iter().any(|p| p.path == e.path) {
+            beside.push(e.path.clone());
+            picked.push(e);
+        }
+    }
+    Ok((picked, beside))
+}
+
+/// The entries `picked` as the commands take them.
+fn refs(picked: &[compdb::Entry]) -> Vec<&compdb::Entry> {
+    picked.iter().collect()
 }
 
 /// Writes the check's report as JSON to `json`, if given, and returns its
@@ -285,17 +353,19 @@ fn run_dump(
 
 fn run_equiv(a: EquivArgs) -> Result<String> {
     let entries = compdb::load(&a.compile_commands)?;
-    let picked = compdb::select(&entries, &a.select)?;
+    let (picked, _) = with_beside(&entries, &a.select, &a.with)?;
     equiv::run(
-        &picked,
+        &refs(&picked),
         &equiv::Options {
             c_project: a.c_project,
             rust_lean: a.rust_lean,
+            out: a.out.unwrap_or_else(|| a.lake_dir.clone()),
             lake_dir: a.lake_dir,
             prove: a.prove,
             jobs: a.jobs,
             no_cache: a.no_cache,
             only: a.only,
+            keep: a.keep,
         },
     )
 }

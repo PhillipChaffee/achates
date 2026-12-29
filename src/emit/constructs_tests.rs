@@ -67,10 +67,10 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 34] = [
+const REFUSED: [(&str, &str); 37] = [
     (
         "nan_tests",
-        "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
+        "compiler builtin `__builtin_isinf` is not modelled",
     ),
     (
         "popcount",
@@ -78,8 +78,12 @@ const REFUSED: [(&str, &str); 34] = [
     ),
     ("scalar_braces", "initialiser used as a value"),
     (
-        "bits_init",
-        "initialiser of a record with bit-fields; member `a` of struct bits: bit-field or unnamed member",
+        "anonymous_bits",
+        "member `inner` of struct (anonymous at constructs.c:120:5): bit-field of a record without a C name, whose layout clang was not asked",
+    ),
+    (
+        "bits_of_value",
+        "bit-field `b` of struct bits read from a record that is a value",
     ),
     (
         "sizeofs",
@@ -119,10 +123,6 @@ const REFUSED: [(&str, &str); 34] = [
         "label_address",
         "AddrLabelExpr: address of a label (`&&label`); IndirectGotoStmt: computed goto (`goto *p`)",
     ),
-    (
-        "member_offset",
-        "OffsetOfExpr: `offsetof` (clang does not print its value)",
-    ),
     ("generic", "GenericSelectionExpr: `_Generic` selection"),
     ("inline_asm", "GCCAsmStmt: inline assembly"),
     (
@@ -153,8 +153,12 @@ const REFUSED: [(&str, &str); 34] = [
         "VarDecl: clang attribute `parentDeclContextId` is not understood; expression used as an object that Achates does not treat as one",
     ),
     (
-        "read_extern",
-        "object `only_extern` is defined outside the selection",
+        "incomplete_extern",
+        "object `only_incomplete` is defined outside the selection: no layout for struct never_defined",
+    ),
+    (
+        "local_offset",
+        "RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope); OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'",
     ),
     (
         "tail_call",
@@ -177,6 +181,14 @@ const REFUSED: [(&str, &str); 34] = [
         "two_externals",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
     ),
+    (
+        "packed_nested_initialiser",
+        "initialiser of a record or array in a packed record",
+    ),
+    (
+        "write_beside_read",
+        "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
+    ),
 ];
 
 #[test]
@@ -189,9 +201,9 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
         name: "Fix".into(),
         runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
     };
-    let summary = emit::run(&picked, &opts).unwrap();
+    let summary = emit::run(&picked, &[], &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 107, "{summary}");
+    assert_eq!(got.len(), 117, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

@@ -1,0 +1,193 @@
+refine Equiv.Sim.equal ?_
+rw [Equiv.LavfPort.port_eq inst h v_s pb h_s_priv]
+obtain ⟨h1, h_class⟩ := h_class
+rw [h_class, Aeneas.Std.bind_ok]
+have h_b0 : ∀ (M : Achates.Mem) (p : Achates.Ptr) (L : List (Nat × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)), Equiv.TextIn p L o → (∀ x ∈ L, Equiv.TextAt M x.1 x.2) →
+    Equiv.Equal (fun r m' y => Equiv.Unchanged M m' ∧ Equiv.BstrOrEmpty m' r y ∧ Equiv.ViewIn L r y) (fun fuel => @CR@.Misc.Bstr_h.bstr0 fuel p) M (@RR@.rmpv_misc.bstr.bstr0 (Equiv.LavfPort.text o)) := by
+  intro m p L o hp hT
+  cases o with
+  | some v =>
+    obtain ⟨b, rfl, rfl⟩ := hp
+    exact (@B0@ _ _ _ (hT _ (List.mem_singleton.mpr rfl)).cstr).weakened fun _ _ _ h => ⟨h.1, h.2.1.or_empty, fun _ => by
+      obtain ⟨c, o, o', hc, hr⟩ := h.2.2
+      cases List.mem_singleton.mp hc
+      exact ⟨_, _, hr, List.mem_singleton.mpr rfl⟩⟩
+  | none =>
+    obtain ⟨rfl, rfl⟩ := hp
+    rw [Equiv.LavfPort.bstr0_none]
+    refine Equiv.Sim.equal ?_
+    sim_unfold
+    sim_begin
+    sim_steps
+    exact hS.left rfl rfl fun M' hU => ⟨hU, ⟨hv_size, hv_len, fun h => absurd rfl h⟩, fun h => absurd rfl h⟩
+have h_ne : ∀ (M : Achates.Mem) (a b : Achates.Agg) (n : Achates.U64), a.bytes.size = 16 → Achates.Agg.get Achates.U64 a 8 = .ok (Achates.UInt.ofNat 64 0) → b.bytes.size = 16 → Achates.Agg.get Achates.U64 b 8 = .ok n → (Achates.UInt.ofNat 64 0 != n) = true →
+    Equiv.Equal (fun r m' y => Equiv.Unchanged M m' ∧ y = r) (fun fuel => @@CR@.Misc.Bstr_h.bstr_equals _ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ fuel a b) M (.ok false) := by
+  intro m a b n ha0 ha1 hb0 hb1 hn
+  refine Equiv.Sim.equal ?_
+  sim_unfold
+  sim_begin
+  sim_step
+  sim_step
+  sim_step
+  sim_by hS.load_len_agg (j := 0) rfl ha1
+  sim_step
+  sim_by hS.load_len_agg (j := 1) rfl hb1
+  refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd hn h)
+  exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, rfl⟩)
+have h_eq0 : ∀ (M : Achates.Mem) (a : Achates.Agg) (tx : Aeneas.Std.Slice Aeneas.Std.U8), Equiv.BstrOrEmpty M a tx → Equiv.IsCStr M @T2@ Equiv.LavfPort.dash →
+    Equiv.Equal (fun r m' y => Equiv.Unchanged M m' ∧ y = r) (fun fuel => @@CR@.Misc.Bstr_h.bstr_equals0 _ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ fuel a @T2@) M (@RR@.rmpv_misc.bstr.bstr_equals0 tx Equiv.LavfPort.dash) := by
+  intro m a tx ha hd
+  by_cases hz : tx.length = 0
+  · rw [Equiv.LavfPort.dash_empty hz]
+    obtain ⟨ha0, ha1, -⟩ := ha
+    rw [hz] at ha1
+    refine Equiv.Sim.equal ?_
+    sim_unfold
+    sim_begin
+    sim_step
+    sim_step
+    refine Equiv.Sim.call_ok (@B0@ _ _ _ (hS.cstr hd)) (by sim_fuel_mono) (Equiv.LavfPort.bstr0_dash) ?_
+    rintro b M1 ⟨hU, ⟨hb0, -, -, hb1, -⟩, -⟩
+    replace hS := hS.call hU
+    refine Equiv.Sim.mono (Equiv.Sim.of_equal (by sim_fuel_mono) (h_ne _ _ _ _ ha0 ha1 hb0 hb1 (by decide))) ?_
+    rintro r M2 ⟨y, hy, hU, rfl⟩
+    cases Aeneas.Std.Result.ok_injective hy
+    exact (hS.call hU).left rfl rfl fun M' hU => ⟨hU, rfl⟩
+  · exact @S1@ _ _ _ _ (ha.2.2 hz) _ _ hd
+static_strings_once [@T0@, @T1@, @T2@, Equiv.LavfPort.headers, Equiv.LavfPort.packet, Equiv.LavfPort.dash]
+sim_unfold
+sim_begin_as Equiv.Begin.pristine
+have hS0 := hS
+replace hS := hS.texts rfl
+sim_by (hS.field_at h_s_c).1
+sim_by (hS.field_at h_s_c).2
+sim_by hS.load_first h_c_class
+refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+· have hc : (cls != Achates.Ptr.null) = false := by simpa using hc
+  rw [hc]
+  refine Equiv.Sim.port (if_neg Bool.false_ne_true) ?_
+  exact Equiv.Sim.leaf ((hS0.still rfl).left rfl rfl fun M' hU => ⟨⟨rfl, hU⟩, rfl⟩)
+clear hS0
+have hc : (cls != Achates.Ptr.null) = true := by simpa using hc
+rw [hc]
+refine Equiv.Sim.port (if_pos rfl) ?_
+have h_shl : ∀ M : Achates.Mem, (liftM (Achates.SInt.shl (1 : Achates.I32) (Achates.SInt.toInt (0 : Achates.I32))) : Achates.M Achates.I32).run M = .ok (1, M) := fun _ => by rfl
+sim_step
+sim_by h_shl _
+refine Equiv.Sim.call (@Equiv.Host.avOptGet@ _ h1 c pb _ _ _ h_c_names (hS.cstr h_static_0) (hS.writable (j := 0) rfl)) (by sim_fuel_mono) ?_
+rintro r M1 ⟨o1, h2⟩ h_get1 h_out
+refine Equiv.Sim.port (r' := Aeneas.Std.bind (inst.av_opt_get h2 pb Equiv.LavfPort.packet) fun x => Equiv.LavfPort.read inst x.2 pb v_s o1 x.1) rfl ?_
+sim_meet fun M r => r = (Aeneas.Std.bind (inst.av_opt_get h2 pb Equiv.LavfPort.packet) fun x => Equiv.LavfPort.read inst x.2 pb v_s o1 x.1) ∧ ∃ p L, Equiv.TextIn p L o1 ∧
+  Equiv.St (Equiv.Texts m 3 L) m.blocks.size [Equiv.valS Achates.Ptr (some p), Equiv.rawS 8 8, Equiv.rawS 16 8] M
+· intro J hJ
+  beta_reduce
+  cases o1 with
+  | none =>
+    refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (decide_eq_true h_out.1) h)
+    replace hS := hS.no_text rfl (j := 0) rfl h_out.2
+    replace hS := hS.raw_val Achates.Ptr (j := 0) rfl
+    obtain ⟨M2, hrun, hS⟩ := hS.store_val (x := Achates.Ptr.null) (j := 0) rfl rfl rfl rfl
+    refine Equiv.Sim.step hrun ?_
+    exact hJ _ _ ⟨rfl, .null, [], ⟨rfl, rfl⟩, hS⟩
+  | some v =>
+    obtain ⟨h0, b, hb, hT, hU, hF⟩ := h_out
+    refine Equiv.Sim.ite (fun h => absurd (of_decide_eq_true h) (Int.not_lt.mpr h0)) (fun _ => ?_)
+    exact hJ _ _ ⟨rfl, .obj b 0, [(b, v)], ⟨b, rfl, rfl⟩, hS.new_text rfl (j := 0) rfl hb hT hU hF⟩
+rintro M2 _ ⟨rfl, p1, L1, hp1, hS⟩
+sim_step
+sim_by h_shl _
+refine Equiv.Sim.call (@Equiv.Host.avOptGet@ _ h2 c pb _ _ _ h_c_names (hS.cstr h_static_1) (hS.writable (j := 1) rfl)) (by sim_fuel_mono) ?_
+rintro r M3 ⟨o2, h3⟩ h_get2 h_out
+refine Equiv.Sim.port (r' := Equiv.LavfPort.read inst h3 pb v_s o1 o2) rfl ?_
+sim_meet fun M r => r = Equiv.LavfPort.read inst h3 pb v_s o1 o2 ∧ ∃ p L, Equiv.TextIn p L o2 ∧
+  Equiv.St (Equiv.Texts m 3 (L ++ L1)) m.blocks.size [Equiv.valS Achates.Ptr (some p1), Equiv.valS Achates.Ptr (some p), Equiv.rawS 16 8] M
+· intro J hJ
+  beta_reduce
+  cases o2 with
+  | none =>
+    refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (decide_eq_true h_out.1) h)
+    replace hS := hS.no_text rfl (j := 1) rfl h_out.2
+    replace hS := hS.raw_val Achates.Ptr (j := 1) rfl
+    obtain ⟨M2, hrun, hS⟩ := hS.store_val (x := Achates.Ptr.null) (j := 1) rfl rfl rfl rfl
+    refine Equiv.Sim.step hrun ?_
+    exact hJ _ _ ⟨rfl, .null, [], ⟨rfl, rfl⟩, hS⟩
+  | some v =>
+    obtain ⟨h0, b, hb, hT, hU, hF⟩ := h_out
+    refine Equiv.Sim.ite (fun h => absurd (of_decide_eq_true h) (Int.not_lt.mpr h0)) (fun _ => ?_)
+    exact hJ _ _ ⟨rfl, .obj b 0, [(b, v)], ⟨b, rfl, rfl⟩, hS.new_text rfl (j := 1) rfl hb hT hU hF⟩
+rintro M4 _ ⟨rfl, p2, L2, hp2, hS⟩
+sim_by hS.load_val (j := 1) rfl
+unfold Equiv.LavfPort.read
+have hT := hS.world.texts
+refine Equiv.Sim.call (h_b0 _ _ _ _ hp2 fun x hx => (hT x (List.mem_append_left _ hx)).2) (by sim_fuel_mono) ?_
+rintro pk M5 ps h_pk ⟨hU, hpk, hpkL⟩
+replace hS := hS.call hU
+clear hU
+obtain ⟨M6, hrun, hS6, hsame⟩ := hS.storeAgg_at (j := 2) rfl hpk.1
+have hin : ∀ b, Equiv.InTexts L2 b → M6.blocks[b]? = M5.blocks[b]? := fun b hb => hsame b (by
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hb
+  have := (hT x (List.mem_append_left _ hx)).1
+  omega)
+replace hpk := hpk.in_text hpkL hin
+sim_by hrun
+clear hS hin hsame hrun hT hpkL
+have hS := hS6
+clear hS6
+sim_by hS.loadAgg (j := 2) rfl
+refine Equiv.Sim.call (h_eq0 _ _ _ hpk (hS.cstr h_static_2)) (by sim_fuel_mono) ?_
+rintro _ M7 u - ⟨hU, rfl⟩
+replace hS := hS.call hU
+replace hpk := hpk.same hU
+clear hU
+sim_meet fun r M y => ∃ M0 hh res, y = Equiv.LavfPort.finish inst hh pb v_s res ∧ Equiv.Tags.NewTags M0 r res M ∧
+  Equiv.St (Equiv.Texts m 3 (L2 ++ L1)) m.blocks.size [Equiv.valS Achates.Ptr (some p1), Equiv.valS Achates.Ptr (some p2), Equiv.aggS pk] M0
+· intro J hJ
+  beta_reduce
+  cases u
+  · refine Equiv.Sim.port (if_neg Bool.false_ne_true) ?_
+    refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
+    sim_by hS.load_val (j := 0) rfl
+    have hT := hS.world.texts
+    refine Equiv.Sim.call (h_b0 _ _ _ _ hp1 fun x hx => (hT x (List.mem_append_right _ hx)).2) (by sim_fuel_mono) ?_
+    rintro hd M8 hs h_hd ⟨hU, hhd, -⟩
+    replace hS := hS.call hU
+    replace hpk := hpk.same hU
+    clear hU hT
+    sim_by hS.loadAgg (j := 2) rfl
+    have hs_old := hS.old @P0@ (Equiv.fieldIs_old h_s_log _ _ rfl)
+    have h_hs := Equiv.LavfPort.text_short (by decide) (fun v hv => h_texts _ _ _ v (hv ▸ h_get1)) h_hd
+    have h_ps := Equiv.LavfPort.text_short (by decide) (fun v hv => h_texts _ _ _ v (hv ▸ h_get2)) h_pk
+    refine Equiv.Sim.call (@S2@ h3 _ names _ (hS.statics h_statics) (hS.texts_parents h_parents) @P0@ v_s log gp (Equiv.fieldIs_on hs_old h_s_log) (Equiv.fieldIs_on hs_old h_s_global) h_s_names hd _ hhd (by omega) pk _ hpk h_ps _ @Equiv.Contract.avLog2@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_
+    rintro r M9 ⟨res, h5⟩ - hN
+    exact hJ _ _ _ ⟨M8, h5, res, rfl, hN, hS⟩
+  · refine Equiv.Sim.port (if_pos rfl) ?_
+    refine Equiv.Sim.ite (fun h => absurd h Bool.false_ne_true) (fun _ => ?_)
+    exact hJ _ _ _ ⟨M7, h3, none, rfl, ⟨rfl, Equiv.unchanged_refl _⟩, hS⟩
+clear hS hpk M7
+rintro r M9 _ ⟨M0, hh, res, rfl, hN, hS⟩
+sim_meet fun M y => ∃ hh, y = Aeneas.Std.Result.ok (res, hh, v_s) ∧ Equiv.Tags.NewTags M0 r res M
+· intro J hJ
+  beta_reduce
+  rw [hN.null_test]
+  cases res with
+  | none =>
+    rw [Equiv.LavfPort.finish_none]
+    refine Equiv.Sim.ite (fun h => absurd h Bool.false_ne_true) (fun _ => ?_)
+    exact hJ _ _ ⟨_, rfl, hN⟩
+  | some t =>
+    rw [Equiv.LavfPort.finish_some]
+    refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
+    sim_by h_shl _
+    have hold : ∀ i, i < m.blocks.size → M9.blocks[i]? = m.blocks[i]? := fun i hi =>
+      (hN.old.2 i (by have := hS.world.size; omega)).trans (hS.old i hi)
+    refine Equiv.Sim.call (@Equiv.Host.avOptSet@ _ hh c pb _ _ _ _ h_c_names (Equiv.region_frame h_static_1 hold) (Equiv.region_frame h_static_2 hold)) (by sim_fuel_mono) ?_
+    rintro _ M10 ⟨e, h6⟩ - ⟨hU, -⟩
+    exact hJ _ _ ⟨_, rfl, hN.same hU⟩
+clear hN M9
+rintro M9 _ ⟨h6, rfl, hN⟩
+obtain ⟨M10, M11, M12, e1, e2, e3, e4, hpop, hN'⟩ := hS.free_texts @Equiv.Host.avFreeText@ rfl (j1 := 0) (j2 := 1) rfl rfl hp1 hp2 hN
+sim_by e1
+sim_by e2
+sim_by e3
+sim_by e4
+exact Equiv.Sim.leaf ⟨_, rfl, M12, hpop, hN', rfl⟩

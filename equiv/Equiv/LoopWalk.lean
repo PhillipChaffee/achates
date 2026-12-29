@@ -217,6 +217,10 @@ theorem toS_cI8_beq (x : Aeneas.Std.U8) (n : Nat) (hn : n < 128) :
   change (!decide (cI8 x = 0)) = !decide (x.bv = BitVec.ofNat 8 0)
   simp only [h]
 @[equiv_loop] theorem ofBool_bne0 (b : Bool) : (Equiv.ofBool b != 0) = b := by cases b <;> rfl
+/-- C's `return b != 0` of an `int` made from a `bool` (`(x == 0) != 0`), as
+the `bool` itself. Not in `equiv_unfold`, which unfolds `SInt.ofBool` first;
+`loop_leaf` rewrites with it before it does. -/
+theorem sofBool_bne0 (b : Bool) : (SInt.ofBool 32 b != 0) = b := by cases b <;> rfl
 
 theorem toU8_bv (a : Achates.I8) : (SInt.toU 8 a).bv = a.bv := by
   simp only [SInt.toU, UInt.ofInt, SInt.toInt]

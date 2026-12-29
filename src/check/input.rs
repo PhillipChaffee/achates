@@ -11,7 +11,9 @@
 use std::fmt::Write as _;
 
 use crate::check::format;
-use crate::check::shape::Shape;
+use crate::check::shape::{Field, Shape};
+use crate::check::stream::{Member, Role, Stream};
+use crate::emit::layout::FieldAt;
 use crate::types::FloatKind;
 
 /// `SplitMix64`: small, and the same on every platform.
@@ -337,6 +339,40 @@ impl<'d> Gen<'d> {
         }
     }
 
+    /// The members of a structure; the count that follows a list is
+    /// mostly the length the list was given, and another integer after it
+    /// is often a position in it (`streams[cur]`).
+    fn fields(&mut self, fields: &[Field], out: &mut Vec<String>) {
+        let mut listed: Option<(String, u64)> = None;
+        for f in fields {
+            match (&f.shape, &listed) {
+                (Shape::List { elem }, _) => {
+                    listed = Some((format!("num_{}", f.name), self.list(elem, out)));
+                }
+                (Shape::Int { .. }, Some((name, n)))
+                    if *name == f.name && self.rng.chance(15, 16) =>
+                {
+                    out.push(n.to_string());
+                }
+                (Shape::Int { .. }, Some((name, n)))
+                    if *name != f.name && *n > 0 && self.rng.chance(1, 2) =>
+                {
+                    out.push(self.rng.below(*n).to_string());
+                }
+                _ => self.shape(&f.shape, out),
+            }
+        }
+    }
+
+    /// Null once in `null_in` times, else the bytes of a buffer.
+    fn buffer(&mut self, null_in: u64, any: bool) -> String {
+        if self.rng.chance(1, null_in) {
+            "N".into()
+        } else {
+            hex(&self.bytes(any))
+        }
+    }
+
     fn shape(&mut self, s: &Shape, out: &mut Vec<String>) {
         match s {
             Shape::Bool => out.push(self.rng.below(2).to_string()),
@@ -346,24 +382,19 @@ impl<'d> Gen<'d> {
                 let t = self.bstr();
                 out.push(t);
             }
-            Shape::CStr => {
-                if self.rng.chance(1, 48) {
-                    out.push("N".into());
-                } else {
-                    let b = self.bytes(false);
-                    out.push(hex(&b));
-                }
-            }
+            Shape::CStr => out.push(self.buffer(48, false)),
             Shape::TallocCtx => out.push(if self.rng.chance(1, 4) { "N" } else { "C" }.into()),
             Shape::StrList { .. } => self.str_list(out),
-            // Neither takes a token: a slot starts null, and a `va_list`
-            // holds the arguments its format read.
-            Shape::Slot { .. } | Shape::VaList => {}
-            Shape::Struct { fields, .. } => {
-                for f in fields {
-                    self.shape(&f.shape, out);
-                }
+            Shape::Bytes => out.push(self.buffer(24, true)),
+            Shape::Stream(st) => self.stream(st, out),
+            Shape::List { elem } => {
+                self.list(elem, out);
             }
+            // None takes a token: a slot and a pointer the check has no
+            // value for start null, and a `va_list` holds the arguments
+            // its format read.
+            Shape::Slot { .. } | Shape::VaList | Shape::Null => {}
+            Shape::Struct { fields, .. } => self.fields(fields, out),
             Shape::Array { elem, len, .. } => {
                 for _ in 0..*len {
                     self.shape(elem, out);
@@ -395,6 +426,25 @@ impl<'d> Gen<'d> {
             String::new()
         };
         format!("{}{room}", hex(&b))
+    }
+
+    /// An array of up to three pointers, or null; returns how many.
+    fn list(&mut self, elem: &Shape, out: &mut Vec<String>) -> u64 {
+        if self.rng.chance(1, 16) {
+            out.push("N".into());
+            return 0;
+        }
+        let n = match self.rng.below(8) {
+            0 => 0,
+            1..=3 => 1,
+            4..=6 => 2,
+            _ => 3,
+        };
+        out.push(format!("L{n}"));
+        for _ in 0..n {
+            self.shape(elem, out);
+        }
+        n
     }
 
     /// A null-terminated list of C strings, or null.
@@ -464,10 +514,175 @@ impl<'d> Gen<'d> {
             .iter()
             .any(|p| p.1 == Shape::Format(format::Kind::Scanf));
         let mut out = Vec::new();
+        let mut room = None;
         for (_, s) in params {
-            self.shape(s, &mut out);
+            match (s, room.take()) {
+                (Shape::Int { .. }, Some(n)) if self.rng.chance(7, 8) => {
+                    out.push(self.within(n).to_string());
+                }
+                _ => self.shape(s, &mut out),
+            }
+            if *s == Shape::Bytes {
+                // `H` and two digits per byte; `N` has no room.
+                room = out.last().map(|t| (t.len() as u64).saturating_sub(1) / 2);
+            }
         }
         out.join(" ")
+    }
+
+    /// A length a buffer of `n` bytes has room for: often all of it.
+    fn within(&mut self, n: u64) -> u64 {
+        match self.rng.below(4) {
+            0 => n,
+            1 => 0,
+            _ => self.rng.below(n + 1),
+        }
+    }
+
+    /// The cursors and contents of a stream's ring buffer over `data`, the
+    /// bytes the stream reads from: a state reading could have left, with
+    /// the buffer holding the bytes just before the position.
+    fn ring(&mut self, data: &[u8]) -> Ring {
+        const REQUESTED: &[u64] = &[0, 1, 2, 3, 4, 8, 16, 32, 64, 128];
+        let requested = self.rng.pick(REQUESTED).unwrap_or(0);
+        if self.rng.chance(1, 10) {
+            // As opening leaves a stream: no buffer yet.
+            return Ring {
+                requested,
+                ..Ring::default()
+            };
+        }
+        let size = 1u64 << self.rng.below(7);
+        let len = data.len() as u64;
+        let fill = self.rng.below(size.min(len) + 1);
+        let start = self.rng.below(size);
+        let cur = start
+            + match self.rng.below(6) {
+                0 | 1 => fill,
+                2 => 0,
+                _ => self.rng.below(fill + 1),
+            };
+        let pos = if self.rng.chance(1, 4) {
+            len
+        } else {
+            fill + self.rng.below(len - fill + 1)
+        };
+        let mut buffer: Vec<u8> = (0..size)
+            .map(|_| self.rng.next().to_le_bytes().first().copied().unwrap_or(0))
+            .collect();
+        for j in 0..fill {
+            let from = usize::try_from(pos - fill + j).ok();
+            let to = usize::try_from((start + j) & (size - 1)).ok();
+            if let (Some(b), Some(slot)) = (
+                from.and_then(|i| data.get(i)),
+                to.and_then(|i| buffer.get_mut(i)),
+            ) {
+                *slot = *b;
+            }
+        }
+        Ring {
+            start,
+            cur,
+            end: start + fill,
+            mask: size - 1,
+            pos,
+            requested,
+            buffer: Some(buffer),
+        }
+    }
+
+    /// How a stream is opened: with the file's own state, on a `bstr`
+    /// whose bytes are returned, or zeroed.
+    fn open(&mut self, st: &Stream, out: &mut Vec<String>) -> Vec<u8> {
+        let mut data = Vec::new();
+        if let Some(own) = st.priv_shape().filter(|_| !self.rng.chance(1, 6)) {
+            out.push("P".into());
+            self.shape(own, out);
+        } else if st.open_bstr.is_some() && !self.rng.chance(1, 6) {
+            out.push("B".into());
+            let t = self.bstr();
+            if t != "N" {
+                data = self.made.last().cloned().unwrap_or_default();
+            }
+            out.push(t);
+        } else {
+            out.push("Z".into());
+        }
+        data
+    }
+
+    /// The token of one member, from the ring when it describes the member.
+    fn member(&mut self, m: &Member, ring: Option<&Ring>, out: &mut Vec<String>) {
+        match &m.role {
+            Role::Int { ty, .. } => {
+                let known = ring.and_then(|r| r.member(&m.name));
+                let t = match known {
+                    Some(v) => v.to_string(),
+                    None if self.rng.chance(1, 2) => self.rng.below(3).to_string(),
+                    None => self.int(ty.bits, ty.signed),
+                };
+                out.push(t);
+            }
+            Role::Bits => {
+                let width = if let FieldAt::Bits { width, .. } = m.at {
+                    width.min(63)
+                } else {
+                    1
+                };
+                out.push(self.rng.below(1 << width).to_string());
+            }
+            Role::Str if self.rng.chance(3, 4) => out.push("N".into()),
+            Role::Str => self.shape(&Shape::CStr, out),
+            Role::Owned => out.push(if let Some(r) = ring {
+                r.buffer.as_deref().map_or_else(|| "N".into(), hex)
+            } else {
+                let n = 1usize << self.rng.below(5);
+                let mut b = self.bytes(true);
+                b.resize(n, 0);
+                hex(&b)
+            }),
+            Role::Fn | Role::Priv | Role::Log | Role::Null => {}
+        }
+    }
+
+    /// A stream: how it is opened, then a token per member the input gives.
+    fn stream(&mut self, st: &Stream, out: &mut Vec<String>) {
+        if self.rng.chance(1, 40) {
+            out.push("N".into());
+            return;
+        }
+        let data = self.open(st, out);
+        // One stream in ten has members that fit no state reading leaves.
+        let ring = (!self.rng.chance(1, 10)).then(|| self.ring(&data));
+        for m in &st.members {
+            self.member(m, ring.as_ref(), out);
+        }
+    }
+}
+
+/// The members of a stream that describe its ring buffer and position.
+#[derive(Debug, Default)]
+struct Ring {
+    start: u64,
+    cur: u64,
+    end: u64,
+    mask: u64,
+    pos: u64,
+    requested: u64,
+    buffer: Option<Vec<u8>>,
+}
+
+impl Ring {
+    fn member(&self, name: &str) -> Option<u64> {
+        Some(match name {
+            "buf_start" => self.start,
+            "buf_cur" => self.cur,
+            "buf_end" => self.end,
+            "buffer_mask" => self.mask,
+            "pos" => self.pos,
+            "requested_buffer_size" => self.requested,
+            _ => return None,
+        })
     }
 }
 

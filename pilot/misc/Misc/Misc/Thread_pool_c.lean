@@ -1,4 +1,5 @@
 import Achates
+import Achates.Destructor
 import Misc.Statics
 import Misc.Externals
 import Misc.Misc.Dispatch_c
@@ -77,7 +78,7 @@ def thread_pool_dtor [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ex
 /-- C function `worker_thread`, ../.mpv/misc/thread_pool.c:51.
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 -/
-def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_detach] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.pthread_setname_np] [Ext.strncpy] (fuel : Nat) (arg : Ptr) : M Ptr := do
+def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_detach] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.pthread_setname_np] [Ext.strncpy] [Ext.«void(*)(void*)»] (fuel : Nat) (arg : Ptr) : M Ptr := do
   let work_4 ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut arg_v : Ptr := arg
@@ -154,7 +155,7 @@ def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.cloc
         | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Misc.Thread_pool_c.thread_pool_dtor fuel t43
         | Ptr.fn "Misc.Thread_tools_c.cancel_destroy" => Ext.Misc_Thread_tools_c_cancel_destroy.call t43
         | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+        | _ => Ext.«void(*)(void*)».call t41 t43)
       let t44 : Ptr ← Ptr.add pool_1 1 8
       let t45 : I32 ← Ext.pthread_mutex_lock.call t44
       let t46 : Ptr ← Ptr.add pool_1 1 116
@@ -286,9 +287,10 @@ def add_thread [Ext.pthread_create] (fuel : Nat) (pool : Ptr) : M Bool := do
 
 /-- C function `mp_thread_pool_create`, ../.mpv/misc/thread_pool.c:153.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_thread_pool_create [Ext.pthread_cond_init] [Ext.pthread_condattr_destroy] [Ext.pthread_condattr_init] [Ext.pthread_condattr_setclock] [Ext.pthread_create] [Ext.pthread_mutex_init] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_mutexattr_destroy] [Ext.pthread_mutexattr_init] [Ext.pthread_mutexattr_settype] (fuel : Nat) (ta_parent : Ptr) (init_threads : I32) (min_threads : I32) (max_threads : I32) : M Ptr := do
+def mp_thread_pool_create [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_init] [Ext.pthread_condattr_destroy] [Ext.pthread_condattr_init] [Ext.pthread_condattr_setclock] [Ext.pthread_create] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_init] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_mutexattr_destroy] [Ext.pthread_mutexattr_init] [Ext.pthread_mutexattr_settype] (fuel : Nat) (ta_parent : Ptr) (init_threads : I32) (min_threads : I32) (max_threads : I32) : M Ptr := do
   let pool_1 ← Mem.alloca 8 8
   let result : Ptr ← (do
     let mut ta_parent_v : Ptr := ta_parent
@@ -354,7 +356,9 @@ def mp_thread_pool_create [Ext.pthread_cond_init] [Ext.pthread_condattr_destroy]
       for _ in Fuel.mk fuel do
         for _ in Once.mk do
           let t30 : Ptr ← Mem.load Ptr pool_1
-          Talloc.ta_free t30
+          Talloc.ta_free_run (fun d p => match d with
+            | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Misc.Thread_pool_c.thread_pool_dtor fuel p
+            | _ => unsupported "a destructor that no function of the selection sets on such a tree") t30
           let t31 : Ptr := Ptr.null
           Mem.store pool_1 t31
         if !((0 : I32) != 0) then break

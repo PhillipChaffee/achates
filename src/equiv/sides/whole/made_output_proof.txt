@@ -1,0 +1,42 @@
+open Achates Equiv @RR@ Equiv.StreamGen in
+refine Sim.equal ?_
+generalize hP : Ret _ = P0
+unfold @C@ @R@
+simp only [direct_flag, write_flag]
+join_head
+have hcyc := cyc_le (cyc := free_stream.cyc) rfl fun _ => rfl
+refine Sim.step (show _ = Except.ok ((4 : I32), m) from rfl) ?_
+refine Sim.step (show _ = Except.ok ((1 : I32), m) from rfl) ?_
+tree_port
+rw [show cancel.cancel_null = .ok ⟨none⟩ by unfold cancel.cancel_null; rfl]
+tree_port
+refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
+    (closeFns free_stream.cyc) (closeFns_mono hcyc) K m up .null gp url _ ⟨none⟩ g h_kept h_parents h_url rfl h_global h_url_short
+    _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
+    _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
+    _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (url_mono h_open (closeFns_mono hcyc) _ _ _ _) ?_
+rintro p M1 ⟨o, h1⟩ - ⟨hM, -⟩
+tree_port
+obtain ⟨rs, hC, hD⟩ := hM.freed h_parents
+subst hP
+cases o with
+| none =>
+  obtain ⟨-, -, -, rfl, -⟩ := id hM
+  exact Sim.leaf ⟨_, rfl, hM⟩
+| some v =>
+  obtain ⟨b, rfl, hadd, hdir⟩ := hM.directory
+  refine Sim.if_true rfl ?_
+  join_by hadd
+  join_by hdir
+  cases hd : v.is_directory with
+  | false => 
+    simp only [hd]
+    exact Sim.leaf ⟨_, rfl, hM⟩
+  | true =>
+    refine Sim.if_true (by decide) ?_
+    port_yes hd
+    refine Sim.call (@S1@ h1 names cbs M1 _ _ rs hC (by rw [Equiv.frees_all h_free])
+      _ @Equiv.Host.avFree@ _ _ @Equiv.Host.close@ _ @Equiv.Host.avioClose@ inferInstance @Equiv.Host.closeFn@) (freeOver_mono hcyc _) ?_
+    rintro - M2 h2 - hF
+    tree_port
+    exact Sim.leaf ⟨_, rfl, hD _ hF⟩

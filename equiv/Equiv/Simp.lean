@@ -54,6 +54,13 @@ a `do` block is lifted out of its bind first. -/
 @[equiv_unfold] theorem result_pure {α} (a : α) :
     (pure a : Aeneas.Std.Result α) = .ok a := rfl
 
+/-! ## Join points -/
+
+/-- A join point of a `do` block: the code after an `if` that assigns a
+variable, as a function of the variable. `have jp := v; k jp` written so
+that the simplifier does not copy `v` into both branches. -/
+def JP.{u, v} {α : Sort u} {β : Sort v} (v : α) (k : α → β) : β := k v
+
 /-! ## Rust -/
 
 section Rust
@@ -338,6 +345,36 @@ attribute [equiv_unfold] Achates.UInt.shl Achates.UInt.shr Achates.SInt.shl Acha
   StateT.run_map Except.map Int.reduceMod Int.reduceToNat
   Nat.reducePow Int.reducePow Nat.reduceMod Bool.and_eq_true Bool.or_eq_true decide_eq_true_eq
   Bool.not_eq_true' bne_iff_ne beq_iff_eq ne_eq Bool.not_eq_eq_eq_not Bool.not_true Bool.not_false
+
+/-! A constant expression (an enumerator written `1 << 2` on both sides) is
+computed during the rewriting: the range tests of an operation on literals
+are decided, and its result is a literal. Left as tests, each is a branch
+that `split` takes and `bvk` refutes, and their copies grow with the paths
+until `split` gives up (nine such shifts in `combine_origin`). Each of these
+acts on literals only. -/
+attribute [equiv_unfold] BitVec.reduceToInt BitVec.reduceOfInt BitVec.reduceShiftLeft
+  BitVec.reduceHShiftLeft Int.reduceLT Int.reduceLE Int.reduceGT Int.reduceGE Int.reduceNeg
+  Int.reduceMul Int.reduceAdd Int.reduceSub Nat.reduceSub reduceIte
+  or_self and_self false_or or_false
+
+open Lean Meta Simp in
+/-- Checked signed arithmetic whose operand is a literal: its definition, a
+range test the literal decides. -/
+dsimproc_decl c_checked_lit (Achates.SInt.checked _ _ _) := fun e => do
+  let_expr Achates.SInt.checked _ i _ := e | return .continue
+  let some _ ← getIntValue? i | return .continue
+  let some e' ← withDefault <| unfoldDefinition? e | return .continue
+  return .visit e'
+
+attribute [equiv_unfold] c_checked_lit
+
+/-- `for _ in Once.mk do ..`, which gives a `switch` its `break`: the body,
+once. -/
+@[equiv_unfold] theorem once_forIn {β : Type} (b : β) (f : Unit → β → Achates.M (ForInStep β)) :
+    forIn Achates.Once.mk b f = (do
+      match ← f () b with
+      | .done b => pure b
+      | .yield b => pure b) := rfl
 
 end C
 

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Stands in for `lean` under `guarded`: one Lean process at a time (flock),
+# killed when its RssAnon passes 3 GB. Logs the time and peak memory of
+# each run to $GUARD_DIR/lean.log.
+real=/mnt/lean-real/bin/lean
+case "$*" in
+--print-prefix)
+	echo "$HOME/.local/lean"
+	exit 0
+	;;
+-*version | --githash | -g | --print-libdir | --features) exec "$real" "$@" ;;
+esac
+exec 9>"$GUARD_DIR/lean.lock"
+flock 9
+t0=$(date +%s)
+"$real" "$@" 9>&- &
+pid=$!
+trap 'kill $pid 2>/dev/null' TERM INT
+peak=0
+note=
+while kill -0 "$pid" 2>/dev/null; do
+	r=$(awk '/^RssAnon/{print $2}' "/proc/$pid/status" 2>/dev/null)
+	r=${r:-0}
+	((r > peak)) && peak=$r
+	if ((r > 3000000)); then
+		kill -9 "$pid"
+		note=KILLED-3GB
+		echo "lean-guarded: killed at RssAnon $r kB" >&2
+		break
+	fi
+	sleep 0.3
+done
+wait "$pid"
+rc=$?
+src=
+for a in "$@"; do [[ $a == *.lean ]] && src=$a; done
+echo "$(date +%T) $(($(date +%s) - t0))s peak=${peak}kB rc=$rc $note $src" >>"$GUARD_DIR/lean.log"
+exit $rc

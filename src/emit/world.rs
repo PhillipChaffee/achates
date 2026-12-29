@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::emit::destructors::Owners;
 use crate::emit::layout::Layouts;
 use crate::emit::names::Sig;
 use crate::emit::order::{CallEffect, Summary, call_arity};
@@ -47,6 +48,7 @@ impl Eff {
 pub(crate) const ALLOC: &str = "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported";
 pub(crate) const CMP: &str = "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign";
 pub(crate) const TALLOC: &str = "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported";
+pub(crate) const DESTRUCTOR: &str = "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported";
 pub(crate) const ATOMIC: &str =
     "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs";
 pub(crate) const SIGNED_ZERO: &str = "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero";
@@ -66,6 +68,9 @@ const PURE_BUILTINS: &[&str] = &[
     "__builtin_unreachable",
     "__builtin_isfinite",
     "__builtin_isnan",
+    "__builtin_clz",
+    "__builtin_clzl",
+    "__builtin_clzll",
 ];
 
 /// What a function outside the selection, or a builtin, may do.
@@ -337,6 +342,13 @@ pub(crate) const MODELS: &[Model] = &[
         Eff::Allocates,
         &[ALLOC, TALLOC],
     ),
+    model(
+        "ta_xmemdup",
+        "Talloc.ta_xmemdup",
+        "Ptr → Ptr → U64 → M Ptr",
+        Eff::Allocates,
+        &[ALLOC, TALLOC],
+    ),
 ];
 
 /// A function defined in the selection.
@@ -372,6 +384,9 @@ pub(crate) enum StaticBlock {
         align: u64,
         readonly: bool,
         what: String,
+        /// Defined outside the selection: its address is known, its bytes
+        /// are not (`Mem.allocOpaque`).
+        outside: bool,
     },
 }
 
@@ -383,6 +398,11 @@ pub(crate) struct Statics {
     pub(crate) globals: BTreeMap<String, Result<usize, String>>,
     /// Initialisation code, one definition per object.
     pub(crate) inits: Vec<(usize, Vec<String>)>,
+    /// Objects given storage because an initialiser names them before
+    /// their definition was reached.
+    declared: BTreeSet<String>,
+    /// Per object, the objects its initialiser names.
+    deps: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl Statics {
@@ -413,9 +433,120 @@ impl Statics {
             align,
             readonly,
             what: key.to_owned(),
+            outside: false,
         });
         self.globals.insert(key.to_owned(), Ok(id));
         id
+    }
+
+    /// Gives storage to an object that no file of the selection defines,
+    /// once: the emitted code may take its address, compare it and pass it
+    /// on, and reading what it holds stops as unsupported.
+    pub(crate) fn outside(
+        &mut self,
+        key: &str,
+        lean: String,
+        size: u64,
+        align: u64,
+        readonly: bool,
+    ) -> Result<String, String> {
+        if !self.globals.contains_key(key) {
+            let id = self.object(key, lean, size, align, readonly);
+            if let Some(StaticBlock::Obj { outside, .. }) = self.blocks.get_mut(id) {
+                *outside = true;
+            }
+        }
+        self.term(key)
+    }
+
+    /// Gives storage to an object named before its definition is reached.
+    pub(crate) fn declare(&mut self, key: &str, lean: String, size: u64, align: u64) {
+        if !self.globals.contains_key(key) {
+            self.object(key, lean, size, align, false);
+            self.declared.insert(key.to_owned());
+        }
+    }
+
+    /// Whether the definition of `key` is still to be emitted.
+    pub(crate) fn undefined(&self, key: &str) -> bool {
+        !self.globals.contains_key(key) || self.declared.contains(key)
+    }
+
+    /// The storage of the object `key` at its definition: the storage it
+    /// was given when first named, or new storage.
+    pub(crate) fn define(
+        &mut self,
+        key: &str,
+        lean: String,
+        size: u64,
+        align: u64,
+        readonly: bool,
+    ) -> Result<usize, String> {
+        if !self.declared.remove(key) {
+            return Ok(self.object(key, lean, size, align, readonly));
+        }
+        let id = match self.globals.get(key) {
+            Some(Ok(id)) => *id,
+            _ => return Err("no storage".into()),
+        };
+        match self.blocks.get_mut(id) {
+            Some(StaticBlock::Obj {
+                size: s,
+                align: a,
+                readonly: ro,
+                ..
+            }) if *s == size && *a == align => {
+                *ro = readonly;
+                Ok(id)
+            }
+            _ => {
+                let why = "declared and defined with different sizes or alignments".to_owned();
+                self.globals.insert(key.to_owned(), Err(why.clone()));
+                Err(why)
+            }
+        }
+    }
+
+    /// Records that the initialiser of `owner` names the object `key`.
+    pub(crate) fn depends(&mut self, owner: &str, key: &str) {
+        if owner != key {
+            self.deps
+                .entry(owner.to_owned())
+                .or_default()
+                .insert(key.to_owned());
+        }
+    }
+
+    /// Once every definition was reached: an object that was named and
+    /// never defined cannot be emitted, and neither can an object whose
+    /// initialiser names one that cannot.
+    pub(crate) fn settle(&mut self) {
+        for key in std::mem::take(&mut self.declared) {
+            self.globals
+                .insert(key, Err("its definition was not emitted".into()));
+        }
+        loop {
+            let failed: Vec<(String, usize, String)> = self
+                .deps
+                .iter()
+                .filter_map(|(owner, deps)| {
+                    let Some(Ok(id)) = self.globals.get(owner) else {
+                        return None;
+                    };
+                    deps.iter().find_map(|d| match self.globals.get(d) {
+                        Some(Err(e)) => Some((owner.clone(), *id, format!("object `{d}`: {e}"))),
+                        _ => None,
+                    })
+                })
+                .collect();
+            if failed.is_empty() {
+                return;
+            }
+            for (owner, id, why) in failed {
+                self.inits.retain(|(i, _)| *i != id);
+                self.globals.insert(owner, Err(why));
+            }
+        }
     }
 
     /// The Lean term for the address of a registered object.
@@ -447,10 +578,16 @@ pub(crate) struct World {
     /// Every function whose address is taken somewhere, as its address
     /// names it, with what the name means from the taking unit.
     pub(crate) addressed: BTreeMap<String, Option<Sig>>,
+    /// The C type of each function in `addressed`: a call through a
+    /// pointer of an incompatible type is undefined (C11 6.5.2.2p9), so
+    /// such a function is not one the call may reach.
+    pub(crate) addressed_types: BTreeMap<String, crate::types::FnType>,
     /// What each selection function may do to memory its caller sees.
     pub(crate) summaries: BTreeMap<String, Summary>,
     /// Functions whose address is taken, by number of parameters.
     pub(crate) addr_taken: BTreeMap<usize, BTreeSet<String>>,
+    /// The destructors a talloc tree may hold, by the struct at its root.
+    pub(crate) destructors: Owners,
     pub(crate) statics: Statics,
 }
 

@@ -14,7 +14,7 @@ use crate::compdb;
 
 /// The files of a fixture: (path in its directory, text). The first is
 /// the one compiled.
-type Files = [(&'static str, &'static str)];
+pub(super) type Files = [(&'static str, &'static str)];
 
 const CHECK: &Files = &[("check.c", include_str!("../../tests/fixtures/check.c"))];
 
@@ -35,7 +35,7 @@ const SHAPES: &Files = &[
     ),
 ];
 
-fn fixture_dir(tag: &str, files: &Files) -> Result<PathBuf> {
+fn fixture_dir(tag: &str, files: &Files, given: &[&str]) -> Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("achates-check-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     for (name, text) in files {
@@ -45,28 +45,74 @@ fn fixture_dir(tag: &str, files: &Files) -> Result<PathBuf> {
         }
         std::fs::write(path, text)?;
     }
-    let main = files.first().map_or("", |f| f.0);
+    let units: Vec<String> = files
+        .first()
+        .map(|f| f.0)
+        .iter()
+        .chain(given)
+        .map(|file| {
+            format!(
+                r#"{{"directory": "{}", "file": "{file}", "command": "cc -std=c11 -O1 -I. -c {file}"}}"#,
+                dir.display()
+            )
+        })
+        .collect();
     std::fs::write(
         dir.join("compile_commands.json"),
-        format!(
-            r#"[{{"directory": "{}", "file": "{main}", "command": "cc -std=c11 -O1 -I. -c {main}"}}]"#,
-            dir.display()
-        ),
+        format!("[{}]", units.join(", ")),
     )?;
     Ok(dir)
 }
 
-fn run(
+pub(super) fn run(
     tag: &str,
     files: &Files,
     functions: &[&str],
     count: usize,
     tamper: Option<&check::Tamper>,
 ) -> Result<Report, String> {
+    run_with(tag, files, &[], functions, count, tamper)
+}
+
+/// Runs the check on the first of `files`, with the files `given` emitted
+/// beside it and not checked.
+pub(super) fn run_with(
+    tag: &str,
+    files: &Files,
+    given: &[&str],
+    functions: &[&str],
+    count: usize,
+    tamper: Option<&check::Tamper>,
+) -> Result<Report, String> {
+    run_files(tag, files, &[], given, functions, count, tamper)
+}
+
+/// Runs the check on the first of `files` and the files `more`, with the
+/// files `given` emitted beside them and not checked.
+pub(super) fn run_files(
+    tag: &str,
+    files: &Files,
+    more: &[&str],
+    given: &[&str],
+    functions: &[&str],
+    count: usize,
+    tamper: Option<&check::Tamper>,
+) -> Result<Report, String> {
     let go = || -> Result<Report> {
-        let dir = fixture_dir(tag, files)?;
+        let units: Vec<&str> = more.iter().chain(given).copied().collect();
+        let dir = fixture_dir(tag, files, &units)?;
         let entries = compdb::load(&dir.join("compile_commands.json"))?;
-        let picked = compdb::select(&entries, files.first().map_or("", |f| f.0))?;
+        let mut picked = compdb::select(&entries, files.first().map_or("", |f| f.0))?;
+        for m in more {
+            picked.extend(compdb::select(&entries, m)?);
+        }
+        let mut beside = Vec::new();
+        for g in given {
+            for e in compdb::select(&entries, g)? {
+                beside.push(e.path.clone());
+                picked.push(e);
+            }
+        }
         let opts = Options {
             name: "Fix".into(),
             runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
@@ -77,7 +123,9 @@ fn run(
             mutants: 24,
             jobs: 2,
             cflags_file: None,
-            link_file: None,
+            // A fixture that needs more than its one file names it here.
+            link_file: Some(dir.join("link.rsp")).filter(|p| p.exists()),
+            given: beside,
         };
         let r = check::run(&picked, &opts, tamper);
         let _ = std::fs::remove_dir_all(&dir);
@@ -108,7 +156,7 @@ fn honest() -> &'static Report {
     }
 }
 
-fn result<'a>(r: &'a Report, name: &str) -> &'a FnResult {
+pub(super) fn result<'a>(r: &'a Report, name: &str) -> &'a FnResult {
     r.functions
         .iter()
         .find(|f| f.function == name)
@@ -262,14 +310,16 @@ fn a_corrupted_definition_disagrees_on_a_reported_input() {
 #[test]
 fn many_calls_do_not_make_the_model_quadratic() {
     // Before `Mem.alloc` stopped copying the block array, the 90,000 calls
-    // took about 14 s per input; now they take well under one.
+    // took about 14 s per input; now they take well under one. Only the
+    // model's run is timed: the C compiler and the planted bugs take longer
+    // than it does, and longer still beside the other tests.
     let r = match run("calls", CHECK, &["many_calls"], 2, None) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };
     let f = result(&r, "many_calls");
     assert_eq!(f.compared, 2, "{}", r.summary());
-    assert!(f.seconds < 10.0, "{} s", f.seconds);
+    assert!(f.lean_seconds < 10.0, "{} s", f.lean_seconds);
 }
 
 fn shapes() -> &'static Report {
@@ -280,7 +330,8 @@ fn shapes() -> &'static Report {
     }
 }
 
-const SUPPORTED: [&str; 18] = [
+const SUPPORTED: [&str; 23] = [
+    "mode_level",
     "bstr_size",
     "bstr_rest",
     "c_length",
@@ -299,9 +350,15 @@ const SUPPORTED: [&str; 18] = [
     "no_object",
     "new_block",
     "block_via",
+    // A `void *` is a byte buffer; a pointer the check has no object for,
+    // as a member or to a record the file only declares, is null.
+    "raw_pointer",
+    "void_record",
+    "held",
+    "opaque_null",
 ];
 
-const REFUSED: [(&str, &str); 15] = [
+const REFUSED: [(&str, &str); 12] = [
     ("pick_fn", "result type: a function pointer"),
     ("make_num", "result type: union num: a union"),
     (
@@ -327,26 +384,17 @@ const REFUSED: [(&str, &str); 15] = [
         "parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length",
     ),
     (
-        "raw_pointer",
-        "parameter type: a `void *` that is not only handed to talloc as a parent",
-    ),
-    (
         "indexed",
         "parameter type: ptr<int:i32>: a pointer used as an array without an evident length",
-    ),
-    (
-        "held",
-        "parameter type: struct holder: member `p` is a pointer member",
-    ),
-    (
-        "opaque_null",
-        "parameter type: a pointer to struct opaque: declared but not defined in this file",
     ),
     (
         "pass_on",
         "parameter type: ptr<ptr<int:i32>>: a pointer to a pointer that the function reads or passes on",
     ),
-    ("copy_name", "needs external strcpy"),
+    (
+        "flag_on",
+        "parameter type: struct flags: has an anonymous member or a bit-field",
+    ),
 ];
 
 #[test]
@@ -383,7 +431,27 @@ fn each_refused_shape_of_argument_has_its_reason() {
             .any(|w| w.starts_with("variadic arguments:")),
         "{variadic:?}"
     );
-    assert_eq!(result(r, "flag_on").status, Status::NotEmitted);
+    // `offsetof` is the constant clang computes, checked like any other.
+    let off = result(r, "offset_of_b");
+    assert!(
+        matches!(
+            off.status,
+            Status::CheckedSensitive | Status::CheckedNotShownSensitive
+        ),
+        "{off:?}"
+    );
+    assert!(off.compared > 0 && off.disagreements == 0, "{off:?}");
+    // What a function needs and the check has no model of stops every
+    // input here, and the reason names it.
+    let needy = result(r, "copy_name");
+    assert_eq!(needy.status, Status::NotCheckable, "{needy:?}");
+    assert!(
+        needy
+            .reasons
+            .iter()
+            .any(|w| w.ends_with("unsupported the check has no model of strcpy")),
+        "{needy:?}"
+    );
 }
 
 #[test]

@@ -1,6 +1,7 @@
 import Achates
 import Misc.Statics
 import Misc.Externals
+import Misc.Common.Common_c
 
 /-! Emitted by Achates from C; do not edit. -/
 
@@ -153,7 +154,7 @@ def mp_rand_next_double (fuel : Nat) (s : Ptr) : M F64 := do
 
 /-- C function `mp_rand_in_range32`, ../.mpv/misc/random.c:92.
 -/
-def mp_rand_in_range32 [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (min : U32) (max : U32) : M U32 := do
+def mp_rand_in_range32 (fuel : Nat) (s : Ptr) (min : U32) (max : U32) : M U32 := do
   let ret_3 ← Mem.alloca 4 4
   let result : U32 ← (do
     let mut s_v : Ptr := s
@@ -166,7 +167,7 @@ def mp_rand_in_range32 [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (mi
       Libc.«__assert_fail» Statics.str_143 Statics.str_144 (SInt.toU 32 (94 : I32)) Statics.str_145
       t1 := ()
     let mut range_1 : U32 := (max_v - min_v)
-    let t2 : U32 ← Ext.mp_round_next_power_of_2.call range_1
+    let t2 : U32 ← Common.Common_c.mp_round_next_power_of_2 fuel range_1
     let mut mask_2 : U32 := (t2 - (SInt.toU 32 (1 : I32)))
     Mem.undefine ret_3 4
     for _ in Fuel.mk fuel do

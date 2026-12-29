@@ -84,6 +84,19 @@ int aligned_local(void) {
 
 int two_externals(void) { return rand() + rand(); }
 
+/* A write of its own beside a read of the same object: C leaves the two
+   unsequenced, which is undefined, so reading it again would not do. */
+int write_beside_read(int *p) { return *p + (*p = 3); }
+
+/* A record inside a packed record may sit at any address, and its own
+   members would be initialised as if it did not. */
+struct packed_in { int v; };
+struct packed_out { char c; struct packed_in in; } __attribute__((packed));
+int packed_nested_initialiser(void) {
+    struct packed_out o = {1, {2}};
+    return o.in.v;
+}
+
 int pointer_to_bool(int *p) { return p && *p; }
 
 int negate_chain(int x) { return -(-x) + ~(~x); }
@@ -172,4 +185,29 @@ int tail_call(int x) {
 int scalar_member_braces(void) {
     struct pt p = {{1}, 2};
     return p.x + p.y;
+}
+
+/* Defined here and named only in constructs.c. */
+const int shared_limits[3] = {3, 5, 8};
+
+/* An object whose initialiser names, before its definition, an object that
+ * cannot be emitted cannot be emitted either, whichever of the two is
+ * reached first, and neither can an object that names it in turn. */
+extern int *const late_bad;
+int *const *const early_names_bad = &late_bad;
+int *const *const *const early_names_early = &early_names_bad;
+int *const *const names_bad = &late_bad;
+int *const late_bad = &only_extern;
+
+int use_early_names(void) { return ***early_names_early; }
+
+int use_names_bad(void) { return **names_bad; }
+
+struct never_defined;
+extern struct never_defined only_incomplete;
+void *incomplete_extern(void) { return &only_incomplete; }
+
+unsigned long local_offset(void) {
+    struct loc { int a; char b; };
+    return __builtin_offsetof(struct loc, b);
 }

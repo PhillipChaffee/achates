@@ -257,8 +257,9 @@ fn equiv_without_prove_writes_the_statements_and_says_why_others_have_none() -> 
     let dir = equiv_project("equiv-statements")?;
     let out = ok(&achates(&dir, &EQUIV, &[])?);
     for line in [
-        "theorems generated: 7",
+        "theorems generated: 8",
         "add_one -> rmpv_misc.fix.add_one: generated",
+        "counter_total -> rmpv_misc.fix.counter_total: generated",
         "no_counterpart -> -: not matched: no `rmpv_misc.fix.no_counterpart` in the Aeneas output",
         "declared_only -> -: not generated: `rmpv_misc.fix.declared_only` is an Aeneas declaration without a body",
         "wrong_name -> -: not matched: naming rule gives `rmpv_misc.fix.wrong_name`, but `rmpv_misc.fix2.wrong_name` exists",
@@ -271,8 +272,18 @@ fn equiv_without_prove_writes_the_statements_and_says_why_others_have_none() -> 
     assert!(open.contains("theorem add_one"), "{open}");
     let results = std::fs::read_to_string(dir.join("lake/results.json"))?;
     let rows: serde_json::Value = serde_json::from_str(&results)?;
-    assert_eq!(rows.as_array().map(Vec::len), Some(12));
+    assert_eq!(rows.as_array().map(Vec::len), Some(13));
     assert!(!dir.join("lake/Equiv/Proved.lean").exists());
+    // The relation of the struct `counter_total` takes, with its members.
+    let structs = std::fs::read_to_string(dir.join("lake/Equiv/Structs.lean"))?;
+    for fact in [
+        "def Rel_counter (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_misc.fix.Counter) : Prop :=",
+        "Equiv.FieldIs m p 0 Achates.I64 ⟨v.total.bv⟩ ∧",
+        "Equiv.BitsAre m p 12 1 1 v.loud.toNat ∧",
+        "| .AddOne => .fn \"add_one\"",
+    ] {
+        assert!(structs.contains(fact), "missing `{fact}` in:\n{structs}");
+    }
 
     // `--only` without `--prove`: the tier each would start at.
     let only = ok(&achates(
@@ -314,19 +325,27 @@ fn equiv_prove_searches_caches_and_reports_each_outcome() -> R<()> {
         assert!(out.contains(line), "missing `{line}` in:\n{out}");
     }
     let proved = std::fs::read_to_string(dir.join("lake/Equiv/Proved.lean"))?;
+    assert!(proved.contains("import Equiv.Proved.add_one\n"), "{proved}");
+    let add_one = std::fs::read_to_string(dir.join("lake/Equiv/Proved/add_one.lean"))?;
     assert!(
-        proved.contains("#print axioms Equiv.Gen.add_one"),
-        "{proved}"
+        add_one.contains("#print axioms Equiv.Gen.add_one"),
+        "{add_one}"
     );
     let cache = std::fs::read_to_string(dir.join("lake/tiers.json"))?;
     assert!(cache.contains("\"add_one\""), "{cache}");
-    // A Lean run that stopped is not cached.
-    assert!(!cache.contains("\"sum_to\""), "{cache}");
+    // A Lean run that stopped is kept, marked as stopped, so that the
+    // outputs can be written from the cache again.
+    let v: serde_json::Value = serde_json::from_str(&cache)?;
+    let stopped = v["theorems"]["sum_to"]["tries"][0]["result"].as_str();
+    assert!(
+        stopped.is_some_and(|r| r.starts_with("stopped: ")),
+        "{cache}"
+    );
 
     // Again: every outcome but the stopped one comes from the cache.
     let again = ok(&achates(&dir, &prove, &env)?);
     assert!(
-        again.contains("outcomes from the cache, not run again: 6"),
+        again.contains("outcomes from the cache, not run again: 7"),
         "{again}"
     );
     assert!(again.contains("1 try (tier 1), cached"), "{again}");
@@ -337,7 +356,7 @@ fn equiv_prove_searches_caches_and_reports_each_outcome() -> R<()> {
     std::fs::write(&tiers, stale)?;
     let rerun = ok(&achates(&dir, &prove, &env)?);
     assert!(
-        rerun.contains("outcomes from the cache, not run again: 5"),
+        rerun.contains("outcomes from the cache, not run again: 6"),
         "{rerun}"
     );
     let fresh = ok(&achates(

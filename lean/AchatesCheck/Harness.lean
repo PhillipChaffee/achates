@@ -26,6 +26,11 @@ structure St where
   vargs : List VArg := []
   /-- Objects a scanf-like call stores into, reported after the call. -/
   slots : Array (Ptr × Nat) := #[]
+  /-- The streams the input created: how each was opened, and the `priv`
+  it had then. -/
+  streams : Array (Ptr × String × Ptr) := #[]
+  /-- The arrays of pointers the input created, and how many each holds. -/
+  lists : Array (Ptr × Nat) := #[]
 
 abbrev H := StateT St M
 
@@ -99,7 +104,9 @@ def newInput (kind : BlockKind) (bytes : Array MByte) (align : Nat) (buffer : Bo
 bytes, with a terminating zero added when `nul`; `H<hex>:<k>` adds `k`
 indeterminate bytes of room to a talloc buffer. A talloc buffer is one the
 C side allocates with talloc, so the function may resize or free it; its
-final contents are reported through whatever still points to it. -/
+final contents are reported through whatever still points to it. Either is
+aligned to 16, as `malloc` and talloc align what the C side gets: a function
+may read a `void *` buffer as a record. -/
 def buffer (talloc nul : Bool) : H (Ptr × Nat) := do
   let t ← tok
   if t == "N" then return (.null, 0)
@@ -112,7 +119,7 @@ def buffer (talloc nul : Bool) : H (Ptr × Nat) := do
     let bs := if nul then bs ++ [0] else bs
     let room := if talloc then Array.replicate room MByte.undef else #[]
     let p ← newInput (if talloc then .talloc else .malloc) (bs.toArray.map .byte ++ room)
-      (if talloc then 16 else 1) true
+      16 true
     pure (p, if nul then bs.length - 1 else bs.length)
   | _ => bad s!"`{t}` is not a buffer"
 

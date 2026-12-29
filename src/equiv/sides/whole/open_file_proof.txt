@@ -1,0 +1,713 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as h_new.begin
+have h_texts : ∀ M, Equiv.StaticsReady @CR@.Statics.init M →
+    Equiv.IsCStr M @T1@ emptyText ∧ Equiv.IsCStr M @T2@ fdcloseText ∧
+    Equiv.IsCStr M @T3@ fdText ∧ Equiv.IsCStr M @T4@ sepText ∧
+    Equiv.IsCStr M @T5@ fdNoNumber ∧ Equiv.IsCStr M @T6@ fdInvalid ∧
+    Equiv.IsCStr M @T7@ lineText ∧ Equiv.IsCStr M @T8@ stdinText ∧
+    Equiv.IsCStr M @T9@ stdoutText ∧ Equiv.IsCStr M @T10@ appendText ∧
+    Equiv.IsCStr M @T11@ noFile := by
+  intro M h_statics
+  static_texts [@T1@, @T2@, @T3@, @T4@, @T5@, @T6@, @T7@, @T8@, @T9@, @T10@, @T11@, emptyText, fdcloseText, fdText, sepText, fdNoNumber, fdInvalid, lineText, stdinText, stdoutText, appendText, noFile]
+  exact ⟨by assumption, by assumption, by assumption, by assumption, by assumption, by assumption, by assumption, by assumption, by assumption, by assumption, by assumption⟩
+sim_by Equiv.run_ta_alloc_size (hS.stream_parent (j := 0) rfl) _ (by decide)
+replace hS := hS.heap_push rfl (p := @P0@) .root (objS_new (p := @P0@) (n := 24) (bs := Array.replicate 24 .undef) (by simp)) rfl rfl rfl
+generalize M.blocks.size = q at hS ⊢
+obtain ⟨blk, hb, h1⟩ := hS.world.ent (j := 1) rfl
+sim_by Equiv.run_ta_dbg_set_loc (.inr ⟨q, blk, rfl, hb, h1.1, h1.2.2.2.2.1⟩) _
+simp -zeta -zetaHave only [@CR@.Ta.Ta_h.ta_oom_p]
+rw [open_file_port]
+sim_head
+clear hb h1
+refine Equiv.Sim.step_ex (hS.undefine (j := 2) rfl) fun M1 hS => ?_
+refine Equiv.Sim.step_ex (hS.literal_fd (j := 2) rfl) fun M1 hS => ?_
+join_by hS.add_slot (j := 2) (o := 4) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.literal_zero (j := 2) (o := 4) (n := 1) rfl (by decide) (by decide)) fun M1 hS => ?_
+join_by hS.add_slot (j := 2) (o := 5) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.literal_zero (j := 2) (o := 5) (n := 1) rfl (by decide) (by decide)) fun M1 hS => ?_
+join_by hS.add_slot (j := 2) (o := 6) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.literal_zero (j := 2) (o := 6) (n := 1) rfl (by decide) (by decide)) fun M1 hS => ?_
+join_by hS.add_slot (j := 2) (o := 7) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.literal_zero (j := 2) (o := 7) (n := 1) rfl (by decide) (by decide)) fun M1 hS => ?_
+join_by hS.add_slot (j := 2) (o := 8) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.literal_zero (j := 2) (o := 8) (n := 8) rfl (by decide) (by decide)) fun M1 hS => ?_
+join_by hS.add_slot (j := 2) (o := 16) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.literal_zero (j := 2) (o := 16) (n := 8) rfl (by decide) (by decide)) fun M1 hS => ?_
+obtain ⟨v, hrun, hvz, hvc⟩ := hS.loadAgg_all (j := 2) rfl (.inr rfl)
+join_by hrun
+refine Equiv.Sim.step_ex (hS.obj_fill rfl (j := 1) rfl hvz (by decide) (upto_cells hvz hvc) (by
+  intro e he
+  simp only [fileCells, List.mem_cons, List.not_mem_nil, or_false] at he
+  rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Nat.le_of_ble_eq_true rfl)) fun M2 hS => ?_
+join_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+refine Equiv.Sim.step_ex (hS.stream_ptr rfl (j := 0) (j' := 10) (c' := fileC c q c.path c.bits0 false) rfl 80
+  (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M3 hS3 => ?_
+replace hS : FileSt m @P0@ c ip gp q [] c.path c.bits0 false filePriv .null [rawS 8 8, rawS 144 8, slotS 24 8 (Upto privInit 24), rawS 80 1] M3 := hS3
+clear hS3 hrun hvz hvc v
+join_by hS.add (by decide) (by decide)
+refine Equiv.Sim.step_ex2 (hS.flag rfl h_new.fits.bits0 (Nat.le_refl 8) 4 (by decide) true (by decide)) ?_
+rintro _ M4 ⟨y0, hy0, hS⟩
+have h_fl : Equiv.FieldIs m @P1@ 24 Achates.I32 (imI32 v_a.flags) := by
+  obtain ⟨ab, _, _, _, _, _, rfl, _, _, _, _, _, _, _, h, _⟩ := h_args
+  exact h
+obtain ⟨_, e1, e2⟩ := h_args.read hS.world rfl h_fl
+join_by e1
+join_by e2
+clear e1 e2 h_fl
+refine Equiv.Sim.lift_ok (a := (⟨(32#i32).bv⟩ : Achates.I32)) rfl ?_
+join_head
+join_by hS.add (by decide) (by decide)
+join_by hS.obj_load (j := 0) (j' := 8) (o := 68) (x := c.mode) rfl rfl (by decide) (by decide)
+refine Equiv.Sim.lift_ok (a := (1 : Achates.I32)) rfl ?_
+join_head
+join_by hS.add (by decide) (by decide)
+join_by hS.obj_load (j := 0) (j' := 12) (o := 96) (x := c.path) rfl rfl (by decide) (by decide)
+rw [h_new.fits.mode]
+simp -zeta -zetaHave only [imI32, flag_test, write_test]
+generalize (v_a.flags &&& 32#i32 != 0#i32) = sf
+generalize ho : decide (v_s.mode = 1#i32) = o
+have hy1 : FlagsAre y0 (flags0 (fileA v_s v_s.path true)) := hy0
+clear hy0
+have hfail : ∀ {E pp y s p k fr M} (h1 : H) (v1 : @RR@.stream_h.Stream), FileSt m @P0@ c ip gp q E pp y s p k fr M → fr.length = 4 →
+    Sim (Left [Achates.Ptr.obj (m.blocks.size + 0) 0, Achates.Ptr.obj (m.blocks.size + 1) 0, Achates.Ptr.obj (m.blocks.size + 2) 0, Achates.Ptr.obj (m.blocks.size + 3) 0] fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) => y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft @CR@.Statics.init { names := names, cbs := cbs, keys := keys } K G m @P0@ c ip gp v_s r m' y.2.2.1)
+      (fun _ => (pure (0 : Achates.I32) : Achates.M Achates.I32)) M (.ok (@RR@.stream_h.STREAM_ERROR, h1, v1, v_a)) :=
+  fun h1 v1 hS _ => Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_error, rfl, h_new.opened_failed (by decide) hW rfl (fun _ h => h) (fun _ h => h)⟩)
+have hdone : ∀ {E pp y s w l dir reg g p k fr M} (h1 : H), PathAt @P0@ c v_s E pp w →
+    St (Heap m 4 @P0@ (openRim @P0@) ((@P0@, streamS (fileD c q pp y s) (headCells ip gp)) ::
+      (q, objS (some @P0@) 24 (privCells p k)) :: E)) m.blocks.size fr M → fr.length = 4 →
+    FlagsAre y (flags0 (fileV (fileKind (fileA v_s w l) dir reg) s g p)) → Host.Named names k p.cancel.ptr →
+    Sim (Left [Achates.Ptr.obj (m.blocks.size + 0) 0, Achates.Ptr.obj (m.blocks.size + 1) 0, Achates.Ptr.obj (m.blocks.size + 2) 0, Achates.Ptr.obj (m.blocks.size + 3) 0] fun r m' (y : Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) => y.1 = i32 r ∧ y.2.2.2 = v_a ∧ OpenLeft @CR@.Statics.init { names := names, cbs := cbs, keys := keys } K G m @P0@ c ip gp v_s r m' y.2.2.1)
+      (fun _ => (pure (1 : Achates.I32) : Achates.M Achates.I32)) M (.ok (@RR@.stream_h.STREAM_OK, h1, fileV (fileKind (fileA v_s w l) dir reg) s g p, v_a)) :=
+  fun h1 hp hS _ hy hk => Equiv.Sim.leaf (hS.heap_left rfl rfl fun M' hW => ⟨open_ok, rfl, h_new.opened_file hp hW rfl (fun _ h => h) (fun _ h => h) hy hk⟩)
+generalize hP : (Left _ _ : Achates.I32 → Achates.Mem → Aeneas.Std.Result (Aeneas.Std.I32 × H × @RR@.stream_h.Stream × @RR@.stream_h.StreamOpenArgs) → Prop) = P at hfail hdone ⊢
+clear hP h_args
+tree_join (fun (J : Nat → Unit → Achates.Ptr → Achates.Ptr → Achates.M Achates.I32) rk => ∀ (M : Achates.Mem) (E : List (Nat × Slot)) (pp up : Achates.Ptr) (w t : FText),
+  PathAt @P0@ c v_s E pp w → (up = c.url ∧ t = v_s.url ∨ up = @T1@ ∧ t = Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) →
+  FileSt m @P0@ c ip gp q E pp y0 false filePriv .null [rawS 8 8, rawS 144 8, slotS 24 8 (Upto privInit 24), rawS 80 1] M →
+  Sim P (fun f => J f () pp up) M (rk (w, t)))
+· unfold fileTexts
+  cases sf with
+  | true =>
+    refine Equiv.Sim.if_false (by decide) ?_
+    tree_norm
+    rw [if_pos rfl, Aeneas.Std.bind_ok]
+    exact hJ _ [] _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inr ⟨rfl, rfl⟩) hS
+  | false =>
+    refine Equiv.Sim.if_true (by decide) ?_
+    rw [if_neg (by decide)]
+    join_head
+    join_by hS.add (by decide) (by decide)
+    join_by hS.url
+    simp only [Aeneas.Std.bind_assoc]
+    refine Equiv.Sim.call (@S1@ _ _ _ (h_new.url hS.world rfl)) (by sim_fuel_mono) ?_
+    rintro u1 M5 x1 hx1 ⟨hU, hu1⟩
+    replace hS := FileSt.keep hS rfl hU
+    clear hU
+    have hl1 := port_bstr0_len hx1
+    rw [Tree.deref_val] at hl1
+    join_head
+    refine Equiv.Sim.call (file_url_made M5 (h_new.statics hS.world rfl) inferInstance @S2.0@ (fun m a s h q t hq => @S2.1@ m a s h q t hq _ @Equiv.Contract.strncasecmp@) @S2.3@ @P0@ (hS.stream_parent (j := 0) rfl) u1 x1 hu1 (Nat.lt_of_le_of_lt hl1 h_new.url_len)) (by sim_fuel_mono) ?_
+    rintro r1 M6 o1 - h1
+    clear hu1 hl1 hx1
+    join_head
+    cases o1 with
+    | none =>
+      obtain ⟨rfl, hU⟩ := h1
+      replace hS := FileSt.keep hS rfl hU
+      refine Equiv.Sim.if_false (by decide) ?_
+      join_head
+      join_by hS.add (by decide) (by decide)
+      join_by hS.url
+      rw [Aeneas.Std.bind_ok]
+      exact hJ _ [] _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl⟩) hS
+    | some w =>
+      obtain ⟨nb, rfl, hmade⟩ := h1
+      replace hS := hS.one_made rfl hmade .root fun _ h => ⟨h.2.1, h.2.2.1, h.2.2.2.1⟩
+      refine Equiv.Sim.if_true (by simp) ?_
+      join_head
+      join_by hS.obj_add (j := 0) rfl (by decide) (by decide)
+      refine Equiv.Sim.step_ex (hS.stream_ptr rfl (j := 0) (j' := 12) (c' := fileC c q (.obj nb 0) y0 false) rfl 96
+        (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M7 hS7 => ?_
+      replace hS : FileSt m @P0@ c ip gp q [(nb, txtS (some @P0@) (w.val ++ [⟨0⟩]))] (.obj nb 0) y0 false filePriv .null [rawS 8 8, rawS 144 8, slotS 24 8 (Upto privInit 24), rawS 80 1] M7 := hS7
+      clear hS7 hmade
+      join_head
+      join_by hS.add (by decide) (by decide)
+      join_by hS.url
+      rw [Aeneas.Std.bind_ok]
+      exact hJ _ _ _ _ _ _ (.inr ⟨nb, rfl, rfl⟩) (.inl ⟨rfl, rfl⟩) hS
+clear hS
+intro M E pp up w t hpath htext hS
+have hut : Equiv.IsCStr M up (Aeneas.Std.alloc.vec.Vec.deref t) := by
+  rcases htext with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact h_new.url hS.world rfl
+  · exact (h_texts _ (h_new.statics hS.world rfl)).1
+have h_l := h_texts _ (h_new.statics hS.world rfl)
+tree_norm
+unfold fileDesc
+join_by Equiv.Moved.run_strncmp_at (k := 10#usize) hut h_l.2.1 (fun _ _ => rfl) rfl
+join_by Equiv.Moved.run_strncmp_at (k := 5#usize) hut h_l.2.2.1 (fun _ _ => rfl) rfl
+simp -zeta -zetaHave only [port_ncmp, Aeneas.Std.bind_ok, ho]
+generalize hi : Moved.ncmpI (Aeneas.Std.alloc.vec.Vec.deref t).val fdcloseText.val (10#usize).val = i
+generalize hj : Moved.ncmpI (Aeneas.Std.alloc.vec.Vec.deref t).val fdText.val (5#usize).val = j
+tree_join (fun (J : Nat → Unit → Achates.I32 → Achates.M Achates.I32) rk =>
+  (∀ (M : Achates.Mem) (y : UInt8) (l : Bool) (p : @RR@.stream_file.Priv) (m4 : Achates.I32) (h1 : H) (s0 s2 s3 : Slot),
+    FileSt m @P0@ c ip gp q E pp y false p .null [s0, rawS 144 8, s2, s3] M →
+    FlagsAre y (flags0 (fileA v_s w l)) →
+    Sim P (fun f => J f () m4) M (rk (@RR@.stream_h.STREAM_OK, h1, fileA v_s w l, p))) ∧
+  ∀ h1 v1 p1, rk (@RR@.stream_h.STREAM_ERROR, h1, v1, p1) = .ok (@RR@.stream_h.STREAM_ERROR, h1, v1, v_a))
+· rw [port_ite]
+  refine Equiv.Sim.ite_same (by simp [zero_test, bool_test]) (fun _ hij => ?_) (fun _ hij => ?_)
+  · subst hi hj
+    rcases htext with ⟨rfl, rfl⟩ | ⟨-, rfl⟩
+    rotate_left
+    · exact absurd hij (by decide)
+    simp -zeta -zetaHave only [bool_test, zero_test]
+    generalize hn : (if Equiv.Moved.ncmpI (Aeneas.Std.alloc.vec.Vec.deref v_s.url).val fdText.val (5#usize).val = 0#i32 then 5#usize else 10#usize) = n
+    join_head
+    join_by hS.add (by decide) (by decide)
+    refine Equiv.Sim.step_ex2 (hS.flag rfl hy1 (Nat.le_refl 8) 4 (by decide) false (by decide)) ?_
+    rintro _ M5 ⟨y1, hy2, hS⟩
+    replace hy2 : FlagsAre y1 (flags0 (fileA v_s w false)) := hy2
+    join_head
+    join_by hS.add (by decide) (by decide)
+    join_by hS.url
+    have hu := h_new.url hS.world rfl
+    obtain ⟨r3, e3, hr3⟩ := @Equiv.Contract.strstr@ M5 c.url @T4@ _ _ hu (h_texts _ (h_new.statics hS.world rfl)).2.2.2.1
+    obtain ⟨ub, uo, hcu, -⟩ := h_new.fits.url
+    rw [hcu] at hu hr3
+    have hnum : (Achates.Ptr.add r3 1 3).run M5 = .ok (.obj ub (uo + (n.val : Nat)), M5) ∧ n.val ≤ (Aeneas.Std.alloc.vec.Vec.deref v_s.url).val.length := by
+      by_cases h5 : Equiv.Moved.ncmpI (Aeneas.Std.alloc.vec.Vec.deref v_s.url).val fdText.val (5#usize).val = 0#i32
+      · rw [if_pos h5] at hn
+        subst hn
+        exact scheme_number hu (t := fdText.val) (by decide) h5 hr3 rfl (by decide) (by decide) (by decide)
+      · rw [if_neg h5] at hn
+        subst hn
+        exact scheme_number hu (t := fdcloseText.val) (by decide) (hij.resolve_left h5) hr3 rfl (by decide) (by decide) (by decide)
+    join_by e3
+    join_by hnum.1
+    have hnu := (cstr_from hu hnum.2).1
+    generalize hun : (Aeneas.Std.alloc.vec.Vec.deref v_s.url).drop n = un at hnu
+    unfold fileFd
+    rw [index_vec (v := v_s.url) hnum.2, hun]
+    simp -zeta -zetaHave only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+    refine Equiv.Sim.step_ex (hS.store_null (j := 0) rfl (by decide)) fun M6 hS => ?_
+    replace hnu := h_new.url hS.world rfl
+    rw [hcu] at hnu
+    replace hnu := (cstr_from hnu hnum.2).1
+    rw [hun] at hnu
+    obtain ⟨_, _, hwe, hwa⟩ := hS.writable (j := 0) rfl
+    refine Equiv.Sim.call (@Equiv.Contract.strtoll@ M6 _ _ 0 un hnu ⟨_, _, hwe, hwa⟩) (by sim_fuel_mono) ?_
+    rintro t40 M7 r7 hr7 ⟨hU, hval, hend, -⟩
+    replace hS := FileSt.ended hS hU (hend (.inl rfl))
+    clear hU hend hwe hwa hnu
+    have hle := strtoll_le hr7
+    rw [hval, fd_cast]
+    clear hval
+    generalize Achates.SInt.toS 32 t40 = x
+    generalize r7.consumed = rc at hS hle ⊢
+    clear hr7
+    join_head
+    refine Equiv.Sim.step_ex (hS.put_fd rfl x) fun M8 hS => ?_
+    replace hnu := h_new.url hS.world rfl
+    rw [hcu] at hnu
+    replace hnu := (cstr_from hnu hnum.2).1
+    rw [hun] at hnu
+    join_by hS.cell_load (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+    join_by eq_found hnu rc
+    tree_join (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) rk => ∀ b : Bool,
+      Sim P (fun f => J f () b) M8 (rk (b || decide (i32 x < 0#i32))))
+    · unfold fdBad
+      by_cases hc : rc = 0#usize
+      · refine Equiv.Sim.if_false (by simp [hc]) ?_
+        rw [if_pos hc, Aeneas.Std.bind_ok]
+        exact hJ true
+      · refine Equiv.Sim.if_true (by simp [hc]) ?_
+        rw [if_neg hc]
+        join_head
+        join_by hS.cell_load (j := 0) (j' := 0) (o := 0) rfl rfl (by decide) (by decide)
+        join_by (char_found hnu hle).1
+        join_by (char_found hnu hle).2
+        rw [Equiv.Loop.toS_cI8_bne0]
+        rw [Equiv.Cookies.cstr_at_eq, Aeneas.Std.bind_ok]
+        rw [bad_test, Aeneas.Std.bind_ok]
+        exact hJ _
+    intro b
+    beta_reduce
+    tree_norm
+    tree_join_c (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) r => Sim P (fun f => J f () (b || decide (i32 x < 0#i32))) M8 r)
+    · cases b with
+      | true =>
+        refine Equiv.Sim.if_false (by decide) ?_
+        exact hJ
+      | false =>
+        refine Equiv.Sim.if_true (by decide) ?_
+        join_head
+        join_by hS.fd
+        exact (neg_test x).symm ▸ hJ
+    generalize (b || decide (i32 x < 0#i32)) = bad
+    tree_norm
+    cases bad with
+    | true =>
+      refine Equiv.Sim.if_true rfl ?_
+      join_head
+      rw [fdNamed_bad, lev_err]
+      join_by hS.add (by decide) (by decide)
+      join_by hS.log
+      join_by hS.add (by decide) (by decide)
+      join_by hS.url
+      refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h c.log v_s.log 1 _ _ _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.1 (one_arg (arg_str (h_new.url hS.world rfl) _))) (by sim_fuel_mono) ?_
+      rintro - M9 h9 - hU
+      replace hS := FileSt.keep hS rfl hU
+      join_head
+      rw [hJ.2]
+      exact hfail _ _ hS rfl
+    | false =>
+      refine Equiv.Sim.if_false (by decide) ?_
+      join_head
+      rw [fdNamed_ok]
+      join_by hS.fd
+      refine Equiv.Sim.call (@Equiv.Host.fcntlGetfd@ _ h _) (by sim_fuel_mono) ?_
+      rintro r9 M9 ⟨o9, h9⟩ - ⟨hU, hr9⟩
+      dsimp only at hr9
+      subst hr9
+      replace hS := FileSt.keep hS rfl hU
+      join_head
+      refine Equiv.Sim.ite_same (minus_one_test r9) (fun _ _ => ?_) (fun _ _ => ?_)
+      · join_head
+        join_by hS.add (by decide) (by decide)
+        join_by hS.log
+        join_by hS.fd
+        rw [lev_err]
+        refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h9 c.log v_s.log 1 _ _ _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.1 (one_arg (arg_int _ _))) (by sim_fuel_mono) ?_
+        rintro - M10 h10 - hU
+        replace hS := FileSt.keep hS rfl hU
+        join_head
+        rw [hJ.2]
+        exact hfail _ _ hS rfl
+      · generalize decide (Equiv.Moved.ncmpI (Aeneas.Std.alloc.vec.Vec.deref v_s.url).val fdcloseText.val (10#usize).val = 0#i32) = cl
+        cases cl with
+        | true =>
+          refine Equiv.Sim.if_true rfl ?_
+          join_head
+          join_by hS.add_priv (by decide) (by decide)
+          refine Equiv.Sim.step_ex (hS.put_close rfl (1 != 0)) fun M10 hS => ?_
+          exact hJ.1 _ _ _ _ _ _ _ _ _ hS hy2
+        | false =>
+          refine Equiv.Sim.if_false (by decide) ?_
+          exact hJ.1 _ _ _ _ _ _ _ _ _ hS hy2
+  · tree_join_c (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) _ =>
+      Sim P (fun f => J f () true) M (Aeneas.Std.bind (fileStd inst h v_s w o) rk) ∧
+      Sim P (fun f => J f () false) M (Aeneas.Std.bind (filePath inst h v_s w o) rk))
+    · cases sf with
+      | true =>
+        rw [if_pos rfl]
+        refine Equiv.Sim.if_false (by decide) ?_
+        exact hJ.2
+      | false =>
+        rw [if_neg Bool.false_ne_true]
+        refine Equiv.Sim.if_true (by decide) ?_
+        obtain ⟨d, hd, e1⟩ := run_strcmp (h_new.path_text hpath hS.world rfl) h_l.2.2.2.2.2.2.1
+        join_head
+        join_by e1
+        rw [hd, Aeneas.Std.bind_ok]
+        by_cases h0 : d = 0#i32
+        · subst h0
+          rw [if_pos rfl]
+          exact hJ.1
+        · rw [if_neg h0]
+          have : (Equiv.Loop.cI32 d != 0) = true := by rw [bne, zero_test, decide_eq_false h0]; rfl
+          rw [this]
+          exact hJ.2
+    constructor
+    · join_head
+      join_by hS.add (by decide) (by decide)
+      refine Equiv.Sim.step_ex2 (hS.flag rfl hy1 (Nat.le_refl 8) 4 (by decide) false (by decide)) ?_
+      rintro _ M5 ⟨y1, hy2, hS⟩
+      replace hy2 : FlagsAre y1 (flags0 (fileA v_s w false)) := hy2
+      join_head
+      cases o with
+      | false =>
+        refine Equiv.Sim.if_true rfl ?_
+        join_head
+        join_by hS.add (by decide) (by decide)
+        join_by hS.log
+        rw [fileStd, Aeneas.Std.bind_assoc, lev_info]
+        refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h c.log v_s.log 3 _ stdinText _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.1 (no_args _)) (by sim_fuel_mono) ?_
+        rintro - M6 h6 - hU
+        replace hS := FileSt.keep hS rfl hU
+        join_head
+        rw [Aeneas.Std.bind_ok]
+        refine Equiv.Sim.step_ex (hS.put_fd rfl 0) fun M7 hS => ?_
+        exact hJ.1 _ _ _ _ _ _ _ _ _ hS hy2
+      | true =>
+        refine Equiv.Sim.if_false (by decide) ?_
+        join_head
+        join_by hS.add (by decide) (by decide)
+        join_by hS.log
+        rw [fileStd, Aeneas.Std.bind_assoc, lev_info]
+        refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h c.log v_s.log 3 _ stdoutText _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.2.1 (no_args _)) (by sim_fuel_mono) ?_
+        rintro - M6 h6 - hU
+        replace hS := FileSt.keep hS rfl hU
+        join_head
+        rw [Aeneas.Std.bind_ok]
+        refine Equiv.Sim.step_ex (hS.put_fd rfl 1) fun M7 hS => ?_
+        exact hJ.1 _ _ _ _ _ _ _ _ _ hS hy2
+    · join_head
+      join_by hS.add (by decide) (by decide)
+      join_by hS.url
+      unfold filePath
+      simp -zeta -zetaHave only [Aeneas.Std.bind_assoc]
+      refine Equiv.Sim.call (@S1@ _ _ _ (h_new.url hS.world rfl)) (by sim_fuel_mono) ?_
+      rintro u1 M5 x1 - ⟨hU, hu1⟩
+      replace hS := FileSt.keep hS rfl hU
+      clear hU
+      join_head
+      refine Equiv.Sim.call (@S3@ _ _ _ hu1 _ _ (h_texts _ (h_new.statics hS.world rfl)).2.2.2.2.2.2.2.2.2.1) (by sim_fuel_mono) ?_
+      rintro _ M6 ap - ⟨hU, rfl⟩
+      replace hS := FileSt.keep hS rfl hU
+      clear hU hu1
+      tree_norm
+      tree_join_c (fun (J : Nat → Unit → Achates.M Achates.I32) r => ∀ M,
+        FileSt m @P0@ c ip gp q E pp y0 false { filePriv with appending := ap } .null [rawS 8 8, rawS 144 8, slotS 24 8 (Upto privInit 24), rawS 80 1] M →
+        Sim P (fun f => J f ()) M r)
+      · cases ap with
+        | true =>
+          refine Equiv.Sim.if_true rfl ?_
+          join_head
+          join_by hS.add_priv (by decide) (by decide)
+          refine Equiv.Sim.step_ex (hS.put_append rfl (1 != 0)) fun M10 hS => ?_
+          exact hJ _ hS
+        | false =>
+          refine Equiv.Sim.if_false (by decide) ?_
+          exact hJ _ hS
+      clear hS
+      intro M hS
+      join_head
+      refine Equiv.Sim.lift_ok (a := (32 : Achates.I32)) rfl ?_
+      join_head
+      refine Equiv.Sim.lift_ok (a := (16 : Achates.I32)) rfl ?_
+      join_head
+      refine Equiv.Sim.lift_ok (a := (32 : Achates.I32)) rfl ?_
+      join_head
+      refine Equiv.Sim.lift_ok (a := (4 : Achates.I32)) rfl ?_
+      join_head
+      refine Equiv.Sim.lift_ok (a := (16 : Achates.I32)) rfl ?_
+      join_head
+      refine Equiv.Sim.lift_ok (a := (2 : Achates.I32)) rfl ?_
+      join_head
+      rw [show Achates.UInt.bor (Achates.SInt.toU 32 (Achates.SInt.bor 256 128)) (Achates.SInt.toU 32 (((Achates.SInt.bor 32 16).bor 4).bor 2)) = (438 : Achates.U32) by decide]
+      tree_join_c (fun (J : Nat → Unit → Achates.I32 → Achates.M Achates.I32) r => ∀ m4 : Achates.I32,
+        i32 (Achates.SInt.bor m4 0) = fileFlags o → Sim P (fun f => J f () m4) M r)
+      · cases o with
+        | true =>
+          refine Equiv.Sim.if_false (by decide) ?_
+          exact hJ _ (by decide)
+        | false =>
+          refine Equiv.Sim.if_true (by decide) ?_
+          exact hJ _ (by decide)
+      intro m4 hm4
+      join_head
+      rw [← hm4]
+      refine Equiv.Sim.call (@Equiv.Host.openPath@ M h pp (Aeneas.Std.alloc.vec.Vec.deref w) (Achates.SInt.bor m4 0) 438 (h_new.path_text hpath hS.world rfl)) (by sim_fuel_mono) ?_
+      rintro r5 M5 ⟨⟨o5, e5⟩, h5⟩ - ⟨hU, hr5, hen⟩
+      dsimp only at hr5 hen
+      subst hr5
+      replace hS : FileSt m @P0@ c ip gp q E pp y0 false { filePriv with appending := ap } .null [rawS 8 8, rawS 144 8, slotS 24 8 (Upto privInit 24), rawS 80 1] M5 := hS.heap_grew rfl (.world hU.1 hU.2.1 hU.2.2)
+      clear hU
+      join_head
+      obtain ⟨M6, e6, hS6⟩ := hS.put_fd rfl r5
+      have hk6 := keeps_store rfl e6
+      join_by e6
+      clear e6 hS
+      join_by hS6.fd
+      rw [show (⟨({ filePriv with appending := ap, fd := i32 r5 } : @RR@.stream_file.Priv).fd.bv⟩ : Achates.I32) = r5 from rfl]
+      rw [port_ite]
+      refine Equiv.Sim.ite_same (Equiv.i32_neg_test r5) (fun _ hn => ?_) (fun _ _ => ?_)
+      · obtain ⟨e, rfl, herr⟩ := hen ((Equiv.i32_neg_iff r5).mp hn)
+        join_by hS6.add (by decide) (by decide)
+        join_by hS6.log
+        obtain ⟨M7, e7, hS7, hk7⟩ := hS6.buf_new
+        join_by e7
+        obtain ⟨M8, e8, hS8, hk8⟩ := hS7.buf_first
+        join_by e8
+        join_by hS8.add_slot (j := 3) (o := 1) rfl (by decide) (by decide)
+        obtain ⟨M9, e9, hS9, hk9⟩ := hS8.buf_rest
+        join_by e9
+        obtain ⟨ep, e10, e11⟩ := errno_kept herr (((hk6.trans hk7).trans hk8).trans hk9)
+        join_by e10
+        join_by e11
+        clear e7 e8 e9 e10 e11 hk6 hk7 hk8 hk9 herr hen hS6 hS7 hS8
+        simp -zeta -zetaHave only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+        refine Equiv.Sim.call (@Equiv.Host.strerrorBuf@ M9 h5 (.obj (m.blocks.size + 3) 0) e (hS9.writable (j := 3) rfl)) (by sim_fuel_mono) ?_
+        rintro _ M10 ⟨et, h10⟩ - ⟨hU, rfl, het⟩
+        replace hS9 := hS9.told hU
+        join_head
+        rw [lev_err]
+        refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h10 c.log v_s.log 1 _ _ _ _ (h_texts _ (h_new.statics hS9.world rfl)).2.2.2.2.2.2.2.2.2.2 (two_args (arg_str (h_new.path_text hpath hS9.world rfl) _) (arg_str het _))) (by sim_fuel_mono) ?_
+        rintro - M11 h11 - hU
+        replace hS9 := FileSt.keep hS9 rfl hU
+        join_head
+        rw [hJ.2]
+        exact hfail _ _ hS9 rfl
+      · rw [Aeneas.Std.bind_ok]
+        join_by hS6.add_priv (by decide) (by decide)
+        refine Equiv.Sim.step_ex (hS6.put_close rfl (1 != 0)) fun M10 hS => ?_
+        exact hJ.1 _ _ _ _ _ _ _ _ _ hS hy1
+clear hS hut h_l htext hy1 hi hj y0 i j up t
+refine ⟨?_, next_error inst v_a⟩
+intro M y l p m4 h1 s0 s2 s3 hS hy
+rw [next_ok]
+join_head
+unfold fileStat
+refine Equiv.Sim.step_ex (hS.undefine (j := 1) rfl) fun M1 hS1 => ?_
+replace hS : FileSt m @P0@ c ip gp q E pp y false p .null [s0, rawS 144 8, s2, s3] M1 := hS1
+clear hS1
+join_head
+join_by hS.fd
+refine Equiv.Sim.call (@Equiv.Host.fstat@ M1 h1 _ (.obj (m.blocks.size + 1) 0) (hS.writable (j := 1) rfl)) (by sim_fuel_mono) ?_
+rintro r6 M6 ⟨⟨ok, md, sz⟩, h6⟩ - ⟨hU, hok, hst⟩
+dsimp only at hok hst
+replace hS := hS.stat hU
+clear hU
+join_head
+tree_join_c (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) _ => ∀ (M : Achates.Mem) (y : UInt8) (d r : Bool) (p : @RR@.stream_file.Priv) (k : Bool) (h1 : H),
+  FileSt m @P0@ c ip gp q E pp y false p .null [s0, rawS 144 8, s2, s3] M →
+  FlagsAre y (flags0 (fileKind (fileA v_s w l) d r)) →
+  Sim P (fun f => J f () k) M (fileSeeks inst (fileKind (fileA v_s w l) d r) p v_a k h1))
+· cases ok with
+  | false =>
+    refine Equiv.Sim.if_false (fun h => Bool.false_ne_true (hok.mpr (beq_iff_eq.mp h))) ?_
+    rw [if_neg Bool.false_ne_true]
+    exact hJ _ _ _ _ _ _ _ hS hy
+  | true =>
+    refine Equiv.Sim.if_true (beq_iff_eq.mpr (hok.mp rfl)) ?_
+    rw [if_pos rfl]
+    have hmd := (hst rfl).1.load
+    clear hok hst
+    join_head
+    join_by hS.add_slot (j := 1) (o := 24) rfl (by decide) (by decide)
+    join_by hmd
+    rw [mode_test md (k' := 16384#u32) rfl]
+    by_cases hd : md &&& 61440#u32 = 16384#u32
+    · refine Equiv.Sim.if_true (decide_eq_true hd) ?_
+      rw [if_pos hd]
+      join_head
+      join_by hS.add (by decide) (by decide)
+      refine Equiv.Sim.step_ex2 (hS.flag rfl hy (Nat.le_refl 8) 5 (by decide) true (by decide)) ?_
+      rintro _ M7 ⟨y1, hy1, hS⟩
+      join_head
+      exact hJ _ _ true false _ _ _ hS hy1
+    refine Equiv.Sim.if_false (by simp [hd]) ?_
+    rw [if_neg hd]
+    join_head
+    join_by hS.add_slot (j := 1) (o := 24) rfl (by decide) (by decide)
+    join_by hmd
+    rw [mode_test md (k' := 32768#u32) rfl]
+    by_cases hg : md &&& 61440#u32 = 32768#u32
+    · refine Equiv.Sim.if_true (decide_eq_true hg) ?_
+      rw [if_pos hg]
+      join_head
+      join_by hS.add_priv (by decide) (by decide)
+      refine Equiv.Sim.step_ex (hS.put_regular rfl (1 != 0)) fun M7 hS => ?_
+      join_head
+      join_by hS.add (by decide) (by decide)
+      refine Equiv.Sim.step_ex2 (hS.flag rfl hy (Nat.le_refl 8) 6 (by decide) true (by decide)) ?_
+      rintro _ M8 ⟨y1, hy1, hS⟩
+      join_head
+      join_by hS.fd
+      refine Equiv.Sim.call (@Equiv.Host.fcntlGetfl@ _ h6 _) (by sim_fuel_mono) ?_
+      rintro r9 M9 ⟨o9, h9⟩ - ⟨hU, hr9⟩
+      dsimp only at hr9
+      subst hr9
+      replace hS := FileSt.keep hS rfl hU
+      clear hU
+      join_head
+      join_by hS.fd
+      rw [blocking]
+      refine Equiv.Sim.call (@Equiv.Host.fcntlSetfl@ _ h9 _ _) (by sim_fuel_mono) ?_
+      rintro r10 M10 h10 - hU
+      replace hS := FileSt.keep hS rfl hU
+      join_head
+      exact hJ _ _ false true _ _ _ hS hy1
+    refine Equiv.Sim.if_false (by simp [hg]) ?_
+    rw [if_neg hg]
+    join_head
+    join_by hS.add_slot (j := 1) (o := 24) rfl (by decide) (by decide)
+    join_by hmd
+    rw [mode_test md (k' := 49152#u32) rfl]
+    dsimp -zeta -zetaHave only
+    tree_join_c (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) r =>
+      Sim P (fun f => J f () (decide (md &&& 61440#u32 = 49152#u32 ∨ md &&& 61440#u32 = 4096#u32))) M6 r)
+    · by_cases hs : md &&& 61440#u32 = 49152#u32
+      · refine Equiv.Sim.if_false (by simp [hs]) ?_
+        rw [decide_eq_true (.inl hs)] at hJ ⊢
+        exact hJ
+      · refine Equiv.Sim.if_true (by simp [hs]) ?_
+        join_head
+        join_by hS.add_slot (j := 1) (o := 24) rfl (by decide) (by decide)
+        join_by hmd
+        rw [mode_test md (k' := 4096#u32) rfl]
+        simp only [hs, false_or] at hJ ⊢
+        exact hJ
+    join_head
+    simp -zeta -zetaHave only [bool_test]
+    join_by hS.add_priv (by decide) (by decide)
+    refine Equiv.Sim.step_ex (hS.put_poll rfl (1 != 0)) fun M7 hS => ?_
+    join_head
+    exact hJ _ _ false false _ _ _ hS hy
+clear hS hst hok
+intro M y d r p k h1 hS hy
+generalize hv1 : fileKind (fileA v_s w l) d r = v1 at hy ⊢
+unfold fileSeeks
+join_head
+join_by hS.fd
+refine Equiv.Sim.call (@Equiv.Host.lseekEnd@ M h1 _) (by sim_fuel_mono) ?_
+rintro r5 M5 ⟨n5, h5⟩ - ⟨hU, hr5⟩
+dsimp only at hr5
+subst hr5
+replace hS := FileSt.keep hS rfl hU
+clear hU
+join_head
+join_by hS.fd
+refine Equiv.Sim.call (@Equiv.Host.lseekSet@ _ h5 _ _) (by sim_fuel_mono) ?_
+rintro r6 M6 ⟨n6, h6⟩ - ⟨hU, -⟩
+replace hS := FileSt.keep hS rfl hU
+clear hU
+join_head
+generalize hsb : decide (i64 r5 ≠ (-1)#i64) = sb
+tree_join_c (fun (J : Nat → Unit → Achates.M Achates.I32) r => ∀ (M : Achates.Mem) (y : UInt8),
+  FileSt m @P0@ c ip gp q E pp y sb p .null [s0, rawS 144 8, s2, s3] M →
+  FlagsAre y (if sb then (flags0 v1).set 1 true else flags0 v1) →
+  Sim P (fun f => J f ()) M r)
+· rw [seek_test, hsb]
+  cases sb with
+  | true =>
+    refine Equiv.Sim.if_true rfl ?_
+    join_head
+    join_by hS.add (by decide) (by decide)
+    refine Equiv.Sim.step_ex (hS.put_seek rfl) fun M7 hS => ?_
+    join_head
+    join_by hS.add (by decide) (by decide)
+    refine Equiv.Sim.step_ex2 (hS.flag rfl hy (Nat.le_refl 8) 1 (by decide) true (by decide)) ?_
+    rintro _ M8 ⟨y1, hy1, hS⟩
+    exact hJ _ _ hS hy1
+  | false =>
+    refine Equiv.Sim.if_false (by decide) ?_
+    exact hJ _ _ hS hy
+clear hS hy y
+intro M y hS hy
+have hy2 : (if sb then (flags0 v1).set 1 true else flags0 v1).set 2 true = flags0 (fileV v1 sb false p) := by
+  cases sb <;> rfl
+have hl : (if sb then (flags0 v1).set 1 true else flags0 v1).length ≤ 8 := by
+  cases sb <;> exact Nat.le_refl 8
+join_head
+join_by hS.add (by decide) (by decide)
+refine Equiv.Sim.step_ex2 (hS.flag rfl hy hl 2 (by decide) true (by decide)) ?_
+rintro _ M8 ⟨y1, hy1, hS⟩
+rw [hy2] at hy1
+clear hy2 hl hy
+join_head
+join_by hS.add (by decide) (by decide)
+obtain ⟨M9, e1, e2, M10, e3, e4, M11, e5, e6, M12, e7, hS12⟩ := hS.put_calls rfl
+join_by e1
+join_by e2
+join_by e3
+join_by e4
+join_by e5
+join_by e6
+join_by e7
+clear e1 e2 e3 e4 e5 e6 e7 hS
+replace hS := hS12
+clear hS12
+simp -zeta -zetaHave only [bool_test]
+tree_join (fun (J : Nat → Unit → Bool → Achates.M Achates.I32) rk => ∀ (b : Bool) (M : Achates.Mem) (h7 : H),
+  FileEnd m @P0@ c ip gp q E pp y1 sb p .null [s0, rawS 144 8, s2, s3] M → Sim P (fun f => J f () b) M (rk (b, h7)))
+· unfold fileNet
+  cases k with
+  | true =>
+    refine Equiv.Sim.if_false (by decide) ?_
+    rw [if_pos rfl, Aeneas.Std.bind_ok]
+    exact hJ _ _ _ hS
+  | false =>
+    refine Equiv.Sim.if_true (by decide) ?_
+    rw [if_neg Bool.false_ne_true]
+    join_head
+    join_by hS.fd
+    refine Equiv.Sim.call (@S4@ h6 M12 _ _ @Equiv.Host.fstatfs@) (by sim_fuel_mono) ?_
+    rintro _ M13 ⟨b7, h7⟩ - ⟨hU, rfl⟩
+    exact hJ _ _ _ (FileEnd.keep hS rfl hU)
+clear hS
+intro nb M7 h7 hS
+tree_norm
+tree_join_c (fun (J : Nat → Unit → Achates.M Achates.I32) r => ∀ (M : Achates.Mem) (y : UInt8),
+  FileEnd m @P0@ c ip gp q E pp y sb p .null [s0, rawS 144 8, s2, s3] M → FlagsAre y (flags0 (fileV v1 sb nb p)) →
+  Sim P (fun f => J f ()) M r)
+· cases nb with
+  | true =>
+    refine Equiv.Sim.if_true rfl ?_
+    join_head
+    join_by hS.add (by decide) (by decide)
+    refine Equiv.Sim.step_ex2 (hS.flag rfl hy1 (Nat.le_refl 8) 0 (by decide) true (by decide)) ?_
+    rintro _ M8 ⟨y2, hy2, hS⟩
+    exact hJ _ _ hS hy2
+  | false =>
+    refine Equiv.Sim.if_false (by decide) ?_
+    exact hJ _ _ hS hy1
+clear hS hy1 y1
+intro M y hS hy
+join_head
+join_by hS.add_priv (by decide) (by decide)
+obtain ⟨kc, h8, ek, hk⟩ := @Equiv.Host.cancelNew@ h7
+obtain ⟨h9, es, hsp⟩ := @Equiv.Host.cancelSetParent@ h8 kc v_s.cancel
+have hvc : v1.cancel = v_s.cancel := by rw [← hv1]; rfl
+have hcn := h_new.fits.cancel
+obtain ⟨hz, ehz⟩ : ∃ hz, (if v_s.cancel.ptr.isSome = true then inst.mp_cancel_set_parent h8 kc v_s.cancel else .ok h8) = .ok hz := by
+  split
+  · exact ⟨_, es⟩
+  · exact ⟨_, rfl⟩
+unfold fileMade
+rw [ek, Aeneas.Std.bind_ok, hvc]
+dsimp -zeta -zetaHave only
+rw [ehz, Aeneas.Std.bind_ok]
+obtain ⟨f1, f2, f3⟩ := hS.for_size hy
+refine Equiv.Sim.call (file_size_made inst hz @Equiv.Host.fstat@ f1 f2 f3) (by sim_fuel_mono) ?_
+rintro r8 M8 ⟨sz, ha⟩ - ⟨hU, hsz⟩
+dsimp only at hsz
+subst hsz
+replace hS := FileEnd.keep hS rfl hU
+clear hU f1 f2 f3 ek es ehz
+join_head
+refine Equiv.Sim.step_ex (hS.put_size rfl r8) fun M9 hS => ?_
+join_head
+join_by hS.add_priv (by decide) (by decide)
+obtain ⟨blk, hb, hq⟩ := hS.world.ent (j := 1) rfl
+obtain ⟨kp, M10, e10, hU, hkk, hkn, h_young⟩ := hk M9 (.obj q 0) (.inr ⟨q, blk, rfl, hb, hq.1, hq.2.2.2.2.1⟩)
+clear hb hq blk
+join_by e10
+replace hS := FileEnd.keep hS rfl hU
+clear hU e10 hk
+refine Equiv.Sim.step_ex (hS.put_cancel rfl hkk kc) fun M11 hS => ?_
+join_head
+join_by hS.add (by decide) (by decide)
+join_by hS.cancel
+tree_norm
+have hend : ∀ M, FileEnd m @P0@ c ip gp q E pp y sb { p with orig_size := i64 r8, cancel := kc } kp [s0, rawS 144 8, s2, s3] M →
+    Sim P (fun _ => (pure (1 : Achates.I32) : Achates.M Achates.I32)) M (.ok (@RR@.stream_h.STREAM_OK, ha, fileV v1 sb nb { p with cancel := kc, orig_size := i64 r8 }, v_a)) := by
+  subst hv1
+  exact fun M hS => hdone ha hpath hS rfl hy hkn
+tree_join_c (fun (J : Nat → Unit → Achates.M Achates.I32) r => ∀ M,
+  FileEnd m @P0@ c ip gp q E pp y sb { p with orig_size := i64 r8, cancel := kc } kp [s0, rawS 144 8, s2, s3] M → Sim P (fun f => J f ()) M r)
+· by_cases hc : c.cancel = .null
+  · refine Equiv.Sim.if_false (by simp [hc]) ?_
+    exact hJ _ hS
+  · refine Equiv.Sim.if_true (by simpa using hc) ?_
+    join_head
+    join_by hS.add_priv (by decide) (by decide)
+    join_by hS.own_cancel
+    join_by hS.add (by decide) (by decide)
+    join_by hS.cancel
+    obtain ⟨M12, e12, hU⟩ := hsp _ _ _ h_young hkn hcn
+    join_by e12
+    exact hJ _ (FileEnd.keep hS rfl hU)
+exact hend

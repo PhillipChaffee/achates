@@ -1,0 +1,127 @@
+refine Equiv.Sim.equal ?_
+obtain ⟨b1, i1, h_b1, -, -, -, -, ⟨log, h_s_log⟩, h_s_ctx, h_c_names, h_own⟩ := h_s.context h_statics h_s_priv
+have h_ctx : c = .obj i1 0 := Equiv.Tree.fieldIs_inj h_s_c h_s_ctx
+rw [← h_ctx] at h_c_names h_own
+clear h_s_ctx h_b1
+have h_kept := h_statics
+replace h_statics := h_kept.ready
+obtain ⟨cb, co, rfl, hcb⟩ := h_c_class.obj
+sim_unfold
+sim_by h_s_c.reads.1
+sim_by h_s_c.reads.2
+refine Equiv.Sim.once ?_
+by_cases h0 : @P1@ = 0
+· subst h0
+  obtain ⟨k, i, t, l, rfl, ha0, ha1, ha2, rfl⟩ := h_arg.1 rfl
+  obtain ⟨ab, ao, rfl, -⟩ := ha0.obj
+  refine Equiv.Sim.port (Equiv.Control.seek_eq inst h h_s_priv _) ?_
+  sim_norm
+  sim_in ha0.first
+  sim_in ha1.reads.1
+  sim_in ha1.reads.2
+  sim_in ha2.reads.1
+  sim_in ha2.reads.2
+  refine Equiv.Sim.call (@Equiv.Host.avioSeekTime@ m h _ pb i t l h_c_names) (by sim_fuel_mono) ?_
+  rintro r m1 ⟨x, h1⟩ - ⟨hU, hx⟩
+  cases hx
+  obtain ⟨hrel, hkept, hown⟩ := h_own _ _ hU
+  sim_if (Equiv.i64_nonneg r)
+  · refine Equiv.Sim.assoc (Equiv.Sim.call (@S0@ h1 m1 _ K d hkept (.obj @P0@ 0) v_s N hrel _ @Equiv.Host.mpMsg@) (by sim_fuel_mono) ?_)
+    rintro _ m2 ⟨h2, s2⟩ - ⟨hB, hR⟩
+    sim_norm
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨.from hown hR, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
+  · sim_norm
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun _ => ⟨.from hown hrel.after_self, rfl⟩, fun h => absurd h (by decide), fun h => absurd rfl h⟩
+by_cases h1 : @P1@ = 1
+· subst h1
+  obtain ⟨o, h1, h2, h_name, h_prot, h_rs⟩ := h_protocol
+  obtain ⟨m0, hm0, hx⟩ := id h_statics
+  snapshot hm0 as h_walk
+  obtain ⟨V, hV, h_tab, h_len⟩ : ∃ V, @RR@.stream_lavf.has_read_seek = .ok V ∧ Equiv.StrList m @CR@.Statics.s_Stream_Stream_lavf_c_control_has_read_seek V.val ∧ V.val.length < 64 := by
+    clear * - h_walk hm0 hx
+    port_rows
+    rename_i hv
+    refine ⟨?_, by have h7 := congrArg List.length hv; rw [Equiv.rowText, List.length_map] at h7; rw [h7]; decide⟩
+    show Equiv.StrList _ (Achates.Ptr.obj _ 0) _
+    static_row h_walk hm0 hx hv
+  refine Equiv.Sim.port (r' := Aeneas.Std.bind (@RR@.stream_lavf.control_has_avseek_loop o (rs != Achates.Ptr.null) V false 0#usize) fun b => .ok (if b then 1#i32 else (-1)#i32, h2, v_s, v_arg)) ((Equiv.Control.has_eq inst h h_s_priv _).trans (by rw [h_name, Aeneas.Std.bind_ok, h_rs, Aeneas.Std.bind_ok, hV, Aeneas.Std.bind_ok])) ?_
+  have h_null : Equiv.NameIs m Achates.Ptr.null none := rfl
+  rcases h_prot with ⟨rfl, rfl⟩ | ⟨h_cls, f1, hf1, h_prot⟩
+  · have hp := h_null
+    sim_in h_c_class.first
+    sim_norm
+    sim_search m V h_tab h_c_read_seek hp
+  · obtain ⟨clb, clo, rfl, -⟩ := hf1.obj
+    sim_in h_c_class.first
+    sim_norm
+    sim_in h_c_class.first
+    sim_in hf1.reads.1
+    sim_in hf1.reads.2
+    sim_norm
+    rcases h_prot with ⟨rfl, rfl⟩ | ⟨h_f1, child, h_next, h_prot⟩
+    · have hp := h_null
+      sim_norm
+      sim_search m V h_tab h_c_read_seek hp
+    · rw [Equiv.bne_null h_f1]
+      sim_norm
+      sim_in h_c_class.first
+      sim_in hf1.reads.1
+      sim_in hf1.reads.2
+      refine Equiv.Sim.step (Equiv.past_null (g := fun q => @CR@.Ext.«void*(*)(void*,void*)».call q (.obj cb co) .null) h_f1 h_next) ?_
+      sim_norm
+      rcases h_prot with ⟨rfl, rfl⟩ | ⟨h_ch, cl, h_cl, h_item⟩
+      · have hp := h_null
+        sim_norm
+        sim_search m V h_tab h_c_read_seek hp
+      · rw [Equiv.bne_null h_ch]
+        obtain ⟨chb, cho, rfl, -⟩ := h_cl.obj
+        sim_norm
+        sim_in h_cl.first
+        sim_norm
+        rcases h_item with ⟨rfl, rfl⟩ | ⟨h_cl0, f2, hf2, h_item⟩
+        · have hp := h_null
+          sim_norm
+          sim_search m V h_tab h_c_read_seek hp
+        · obtain ⟨cb2, co2, rfl, -⟩ := hf2.obj
+          sim_norm
+          sim_in hf2.reads.1
+          sim_in hf2.reads.2
+          sim_norm
+          rcases h_item with ⟨rfl, rfl⟩ | ⟨h_f2, p, h_run, h_name'⟩
+          · have hp := h_null
+            sim_norm
+            sim_search m V h_tab h_c_read_seek hp
+          · have hp : Equiv.NameIs m p o := h_name'
+            rw [Equiv.bne_null h_f2]
+            sim_norm
+            sim_in hf2.reads.1
+            sim_in hf2.reads.2
+            refine Equiv.Sim.step (Equiv.past_null (g := fun q => @CR@.Ext.«const_char*(*)(void*)».call q (.obj chb cho)) h_f2 h_run) ?_
+            sim_norm
+            sim_search m V h_tab h_c_read_seek hp
+by_cases h2 : @P1@ = 2
+· subst h2
+  obtain ⟨⟨t, rfl⟩, hw⟩ := h_arg.2 rfl
+  refine Equiv.Sim.port (Equiv.Control.tags_eq inst h _ _) ?_
+  sim_norm
+  refine Equiv.Sim.assoc (Equiv.Sim.call (@S1@ h _ names m h_statics h_parents @P0@ v_s pb h_s_priv log gp _ cls h_s_log h_s_global h_s_names h_s_c h_c_names h_c_class h_class h_texts _ @Equiv.Host.avFreeText@ _ @Equiv.Contract.avLog2@ _ @Equiv.Host.avOptGet@ _ @Equiv.Host.avOptSet@ _ @Equiv.Contract.strncasecmp@ _ @Equiv.Host.configMetaCp@ _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_)
+  rintro r m1 ⟨y, h1, s1⟩ - ⟨hN, rfl⟩
+  obtain ⟨m2, hst, hld, hU, hF⟩ := Equiv.ptr_out hw (v := r) (by
+    cases y with
+    | none => exact .inl hN.1
+    | some v => obtain ⟨t, h, -⟩ := hN; exact .inr ⟨t, h⟩) hN.old.2
+  sim_in hst
+  sim_in hld
+  rw [hN.null_test]
+  cases y
+  · sim_norm
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun h => absurd h (by decide), fun _ => ⟨rfl, _, _, _, rfl, hN, hU, hF⟩, fun _ h => absurd rfl h⟩
+  · sim_norm
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun h => absurd h (by decide), fun _ => ⟨rfl, _, _, _, rfl, hN, hU, hF⟩, fun _ h => absurd rfl h⟩
+· have ht : (if (@P1@ == 0) = true then 0 else if (@P1@ == 1) = true then 1 else if (@P1@ == 2) = true then 2 else 3) = 3 := by
+    rw [ite_eq_right (by simpa using h0), ite_eq_right (by simpa using h1), ite_eq_right (by simpa using h2)]
+  simp only [ht, show ¬ (3 : Nat) ≤ 0 by decide, show ¬ (3 : Nat) ≤ 1 by decide, show ¬ (3 : Nat) ≤ 2 by decide, ite_false]
+  have hne : ∀ {k : Achates.I32}, ¬ @P1@ = k → Equiv.i32 @P1@ ≠ Equiv.i32 k := fun h he => h (by cases @P1@; cases ‹Achates.I32›; simpa [Equiv.i32] using he)
+  refine Equiv.Sim.port (Equiv.Control.other_eq inst h v_s v_arg (hne h0) (hne h1) (hne h2)) ?_
+  sim_norm
+  exact Equiv.Sim.leaf ⟨_, rfl, rfl, fun h => absurd h h0, fun h => absurd h h2, fun _ _ => ⟨rfl, rfl, rfl⟩⟩

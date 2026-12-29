@@ -38,6 +38,9 @@ def memmove (dst src : Ptr) (n : U64) : M Ptr := do
 
 def memset (dst : Ptr) (c : I32) (n : U64) : M Ptr := do
   if dst == .null then ub "memset with a null pointer"
+  -- Checked before the bytes are made: a count the object has no room for
+  -- is undefined whatever it is, and may be too large to build.
+  discard <| Mem.access dst n.toNat 1 true
   Mem.fill dst n.toNat (.byte (UInt8.ofNat (SInt.toU 8 c).toNat))
   pure dst
 

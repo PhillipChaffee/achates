@@ -27,7 +27,17 @@ achates emit --compile-commands PATH --select misc/ --out DIR --name Misc
 ```
 
 writes a Lake project to `DIR` and prints, for every function, whether it was
-emitted and why not. `lean/` holds the runtime; `pilot/misc/` holds the
+emitted and why not. `--select` may be given more than once. A selector names
+a folder (`misc/`), a file (`misc/bstr.c`), or single functions of a file
+(`common/common.c:mp_log2,mp_round_next_power_of_2`): those functions and the
+functions of the same file they call. `make pilot-emit` adds
+`mp_round_next_power_of_2` of `common/common.c` to `misc/` this way.
+`--with` takes selectors too, for files emitted beside the selection:
+their functions come after the selection's own, and their static objects
+are numbered after its own, so the selection's definitions stay as they
+were. `make pilot-emit` emits the `misc/` functions that `stream/` calls
+and that read `misc/`'s static objects beside `stream/` this way, so that
+they read `stream/`'s copies of those objects. `lean/` holds the runtime; `pilot/misc/` holds the
 output for mpv's `misc/`; `make ci` builds both.
 
 ```sh
@@ -45,3 +55,9 @@ The equality theorems between the emitted `misc/` and the rmpv port's Aeneas
 output, their generator (`achates equiv`) and the measured proof rate are
 described in [docs/equiv-report.md](docs/equiv-report.md); the bridge Lake
 project is `equiv/`.
+
+The second target is mpv's `stream/`: `pilot/stream/` holds the emitted
+Lean, `make check-stream` checks it against the compiled C, and
+`pilot/stream-checks/` drives a live `struct stream` on both sides. What
+is emitted, what is not and why is in
+[docs/pilot-stream.md](docs/pilot-stream.md).

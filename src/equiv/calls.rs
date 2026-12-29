@@ -12,9 +12,13 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::equiv::blocks::with_block;
 use crate::equiv::lean::Def;
 use crate::equiv::loops::{Alloca, block, bstr_local, cut, has, rust_loop, short};
 use crate::equiv::shape::Passed;
+
+mod count;
+pub(crate) use count::Count;
 
 /// The theorem of a C function the caller calls, for use as a step.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,6 +35,25 @@ pub(crate) struct Summary {
     pub(crate) unfold: Vec<String>,
     /// The Rust function.
     pub(crate) rust: String,
+    /// Modules of other selections' proofs the tactic uses.
+    pub(crate) imports: Vec<String>,
+    /// Its proof merges the branches (`equiv_tier2m`): unfolded in a
+    /// caller, it would cost the caller as much. For a theorem proved by
+    /// another selection's theorem of the same function, that theorem's
+    /// proof.
+    pub(crate) merged: bool,
+    /// Where `tactic` applies another selection's theorem of the same
+    /// function: the tactic that proves this theorem stated again with
+    /// more facts than that theorem has (`blocks::with_block`), by that
+    /// theorem's own script.
+    pub(crate) restated: Option<String>,
+}
+
+impl Summary {
+    /// Whether it is the theorem of the C function with the full name `n`.
+    pub(crate) fn is_of(&self, n: &str) -> bool {
+        n.ends_with(&format!(".{}", self.name))
+    }
 }
 
 impl Summary {
@@ -48,11 +71,14 @@ impl Summary {
         let (statement, _) = after.split_once(" := by\n")?;
         Some(Self {
             name: name.to_owned(),
-            binders: binders.trim().to_owned(),
+            binders: explicit_instances(super::world::shared_world(binders.trim())),
             statement: statement.split_whitespace().collect::<Vec<_>>().join(" "),
+            merged: tactic.starts_with("equiv_tier2m "),
             tactic,
             unfold,
             rust: rust.to_owned(),
+            imports: Vec::new(),
+            restated: None,
         })
     }
 
@@ -89,47 +115,56 @@ impl Summary {
 /// order of their first call.
 pub(crate) fn callees(c: &Def, c_defs: &BTreeMap<String, Def>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for l in c.body.lines() {
-        let mut words = l.split_whitespace().peekable();
-        while let Some(w) = words.next() {
-            if words.peek() != Some(&"fuel") {
-                continue;
-            }
-            let w = w.trim_start_matches('(');
-            let found = c_defs
-                .keys()
-                .find(|n| n.as_str() == w || n.ends_with(&format!(".{w}")));
-            if let Some(n) = found
-                && n != &c.name
-                && !out.contains(n)
-            {
-                out.push(n.clone());
-            }
+    for n in c.body.lines().flat_map(|l| called(l, c, c_defs)) {
+        if !out.contains(n) {
+            out.push(n.clone());
         }
     }
     out
 }
 
+/// The functions among `c_defs` other than `c` that the line `l` of `c`
+/// calls by name (`Misc.Bstr_h.bstr0 fuel tok_v`).
+pub(crate) fn called<'a>(l: &str, c: &Def, c_defs: &'a BTreeMap<String, Def>) -> Vec<&'a String> {
+    let words: Vec<&str> = l.split_whitespace().collect();
+    words
+        .windows(2)
+        .filter_map(|pair| match pair {
+            [w, "fuel"] => Some(w.trim_start_matches('(')),
+            _ => None,
+        })
+        .filter_map(|w| {
+            c_defs
+                .keys()
+                .find(|n| n.as_str() == w || n.ends_with(&format!(".{w}")))
+        })
+        .filter(|n| **n != c.name)
+        .collect()
+}
+
+/// The functions `c` calls that have no theorem among `summaries`, in the
+/// order of their first call.
+pub(crate) fn missing(
+    c: &Def,
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+) -> Vec<String> {
+    let mut out = callees(c, c_defs);
+    out.retain(|n| !summaries.iter().any(|s| s.is_of(n)));
+    out
+}
+
 /// Fails unless every function `c` calls has a theorem among `summaries`;
 /// `none` is what to say where it calls none, if that is a failure too.
-fn all_have_theorems(
+pub(crate) fn all_have_theorems(
     c: &Def,
     summaries: &[Summary],
     c_defs: &BTreeMap<String, Def>,
     none: Option<&str>,
 ) -> Result<(), String> {
-    let called = callees(c, c_defs);
-    let missing: Vec<&str> = called
-        .iter()
-        .filter(|n| {
-            !summaries
-                .iter()
-                .any(|s| n.ends_with(&format!(".{}", s.name)))
-        })
-        .map(String::as_str)
-        .collect();
+    let missing = missing(c, summaries, c_defs);
     match none {
-        Some(none) if called.is_empty() => Err(none.to_owned()),
+        Some(none) if callees(c, c_defs).is_empty() => Err(none.to_owned()),
         _ if missing.is_empty() => Ok(()),
         _ => Err(format!(
             "no theorem to use as a step for `{}`",
@@ -141,7 +176,7 @@ fn all_have_theorems(
 /// The memory at the start of a loop in a function whose locals are
 /// copies of its `bstr` arguments: the caller's blocks and one block for
 /// each, with the bytes `d0`, `d1`, ..
-fn start_memory(n: usize) -> String {
+pub(crate) fn start_memory(n: usize) -> String {
     let mut blocks = "m.blocks".to_owned();
     for i in 0..n {
         let b = block(&format!("d{i}"), 8);
@@ -231,7 +266,20 @@ pub(crate) fn count(
     for h in summaries {
         s.push_str(&h.have(passed));
     }
-    s.push_str(&count_rule(first, passed, &r_loop));
+    let names: Vec<&str> = passed.iter().map(|(n, _)| n.as_str()).collect();
+    let cases = names.iter().fold(String::new(), |mut c, n| {
+        let _ = writeln!(c, "bstr_cases h_{n}");
+        c
+    });
+    let slices: Vec<String> = names.iter().map(|n| format!("s_{n}")).collect();
+    let count = Count {
+        cases: &cases,
+        bstrs: &names,
+        len: &format!("s_{first}.val.length"),
+        args: &slices.join(" "),
+        r_loop: &r_loop,
+    };
+    s.push_str(&count.rule());
     Ok(s)
 }
 
@@ -262,35 +310,174 @@ pub(crate) fn chain(
             Passed::CStr => {
                 let _ = writeln!(s, "cstr_cases h_{n}");
             }
-            Passed::Scalar => {}
+            _ => {}
         }
     }
     s.push_str("ev_run [UNFOLD] 0\nloop_run");
     Ok(s)
 }
 
-/// The theorem of a callee that returns a `bstr`, with what a caller
-/// that returns the result itself needs added: the result points into the
-/// block one of the callee's `bstr` arguments points into (`SameBlock`),
-/// so it is not in the caller's locals, which die before the caller
-/// returns.
-fn with_block(h: &Summary) -> Summary {
-    const VIEW: &str = "Equiv.IsBstr m' r y)";
-    let args: Vec<&str> = h
-        .binders
-        .split(" : Equiv.IsBstr m ")
-        .skip(1)
-        .filter_map(|after| after.split_whitespace().next())
-        .collect();
-    let mut h = h.clone();
-    if !args.is_empty() && h.statement.contains(VIEW) {
-        let block = format!(
-            "Equiv.IsBstr m' r y ∧ Equiv.SameBlock [{}] r)",
-            args.join(", ")
-        );
-        h.statement = h.statement.replacen(VIEW, &block, 1);
+/// `binders` with each instance binder `[C]` written `(inst_<name> : C)`:
+/// the caller's script gives a callee's theorem one argument for each
+/// binder in turn (`call_step`), and a local of a class type is an
+/// instance all the same. The class of a function pointer's type is named
+/// by the type, `Ext.«int(*)(void*)»`: the binder keeps its letters.
+fn explicit_instances(binders: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0usize;
+    let mut class: Option<String> = None;
+    for ch in binders.chars() {
+        match (ch, class.as_mut()) {
+            (']', Some(c)) => {
+                let name = c.rsplit('.').next().unwrap_or(c);
+                let name = name.replace(|ch: char| !ch.is_alphanumeric() && ch != '_', "");
+                let _ = write!(out, "(inst_{name} : {c})");
+                class = None;
+            }
+            (_, Some(c)) => c.push(ch),
+            ('[', None) if depth == 0 => class = Some(String::new()),
+            _ => {
+                match ch {
+                    '(' => depth += 1,
+                    ')' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                out.push(ch);
+            }
+        }
     }
-    h
+    out
+}
+
+/// The haves of the callees' theorems, what the caller's arguments hold,
+/// and the run of the steps: the end of the scripts of [`steps`] and
+/// [`contract_steps`].
+pub(crate) fn run(
+    summaries: &[Summary],
+    passed: &[(String, Passed)],
+    statics: &[String],
+    rust: &str,
+) -> String {
+    let mut s = String::new();
+    for h in summaries {
+        s.push_str(&with_block(h).have(passed));
+    }
+    if !statics.is_empty() {
+        let _ = writeln!(s, "static_strings [{}, {rust}]", statics.join(", "));
+    }
+    s.push_str(&cases(passed));
+    let slots = passed
+        .iter()
+        .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut));
+    if slots {
+        s.push_str("other_facts\n");
+    }
+    // A `bstr` through a pointer (`Equiv/BstrRef.lean`), or a callee's
+    // result that may be `(bstr){0}` (`Equiv/NullView.lean`): their run and
+    // their leaves.
+    if slots || s.contains("Equiv.SameBlockOrNull") {
+        s.push_str("ev_run [UNFOLD] 0\nslot_run\n");
+        s.push_str(SLOT_LEAVES);
+    } else {
+        s.push_str("ev_run [UNFOLD] 0\ncalls_run");
+    }
+    s
+}
+
+/// What the caller's arguments hold, one line each: the views, the C
+/// strings and the `bstr`s through pointers taken apart.
+pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
+    let mut s = String::new();
+    for (n, k) in passed {
+        let cases = match k {
+            Passed::Bstr | Passed::BstrBytes => "bstr_cases",
+            Passed::CStr => "cstr_cases",
+            Passed::BstrRef | Passed::BstrRead => "bstr_in_cases",
+            Passed::BstrOut => "slot_cases",
+            Passed::Scalar
+            | Passed::Size
+            | Passed::Bytes
+            | Passed::Count
+            | Passed::Struct
+            | Passed::Buffer
+            | Passed::Parent
+            | Passed::Dropped
+            | Passed::IntOut
+            | Passed::ViewPos
+            | Passed::Tree
+            | Passed::Columns
+            | Passed::Cursor
+            | Passed::Entry
+            | Passed::TaBstr
+            | Passed::TaStr
+            | Passed::StrList
+            | Passed::OptStr
+            | Passed::VaList
+            | Passed::VaArgs => continue,
+        };
+        let _ = writeln!(s, "{cases} h_{n}");
+    }
+    s
+}
+
+/// The functions `c` calls, each of which has a theorem in `summaries`;
+/// or why one cannot be a step.
+fn stepped(
+    c: &Def,
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<Vec<String>, String> {
+    if c.recursive() || c.body.contains("Fuel.mk") {
+        return Err("the function has a loop of its own".to_owned());
+    }
+    let called = callees(c, c_defs);
+    let missing: Vec<&str> = called
+        .iter()
+        .filter(|n| !summaries.iter().any(|s| s.is_of(n)))
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "no theorem to use as a step for `{}`",
+            missing.join("`, `")
+        ));
+    }
+    Ok(called)
+}
+
+/// The leaves of the slot run ([`run`]).
+pub(crate) const SLOT_LEAVES: &str = "all_goals first | slot_leaf | loop_leaf";
+
+/// The script of a function without a loop that calls a callee taken as
+/// a parameter, with a contract that the caller's theorem assumes (the
+/// hypotheses `contracts`, each with the definition of its contract):
+/// each contract unfolded into the hypothesis `call_step` takes, the
+/// theorems of the functions it calls as steps, as in [`steps`], and the
+/// fuel the contracts' calls leave open (`contract_fuel`). `statics` are
+/// the C string literals the function passes, as in [`steps`].
+pub(crate) fn contract_steps(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    summaries: &[Summary],
+    statics: &[String],
+    contracts: &[(String, String)],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    stepped(c, summaries, c_defs)?;
+    let mut s = String::new();
+    for (h, contract) in contracts {
+        let name = h.trim_start_matches("contract_");
+        let _ = writeln!(s, "have h_{name} := {h}\nunfold {contract} at h_{name}");
+    }
+    s.push_str(&run(summaries, passed, statics, rust));
+    // A leaf of the slot run is closed by its rules; the fuel a contract's
+    // call leaves among the leaves is any.
+    if s.ends_with(SLOT_LEAVES) {
+        s.push_str(" | contract_fuel");
+    }
+    s.push_str("\ncontract_fuel");
+    Ok(s)
 }
 
 /// The script of a function without a loop, on either side or in a
@@ -309,54 +496,17 @@ pub(crate) fn steps(
     statics: &[String],
     c_defs: &BTreeMap<String, Def>,
 ) -> Result<String, String> {
-    if c.recursive() || c.body.contains("Fuel.mk") {
-        return Err("the function has a loop of its own".to_owned());
-    }
-    let called = callees(c, c_defs);
-    let missing: Vec<&str> = called
-        .iter()
-        .filter(|n| {
-            !summaries
-                .iter()
-                .any(|s| n.ends_with(&format!(".{}", s.name)))
-        })
-        .map(String::as_str)
-        .collect();
-    if called.is_empty() {
+    if stepped(c, summaries, c_defs)?.is_empty() {
         return Err("the function calls no function".to_owned());
     }
-    if !missing.is_empty() {
-        return Err(format!(
-            "no theorem to use as a step for `{}`",
-            missing.join("`, `")
-        ));
-    }
-    if !summaries
+    // A `bstr` through a pointer has no other template.
+    let slots = passed
         .iter()
-        .any(|h| h.tactic.starts_with("equiv_tier2m "))
-    {
+        .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut));
+    if !slots && !summaries.iter().any(|h| h.merged) {
         return Err("no callee takes the tier with branches merged".to_owned());
     }
-    let mut s = String::new();
-    for h in summaries {
-        s.push_str(&with_block(h).have(passed));
-    }
-    if !statics.is_empty() {
-        let _ = writeln!(s, "static_strings [{}, {rust}]", statics.join(", "));
-    }
-    for (n, k) in passed {
-        match k {
-            Passed::Bstr => {
-                let _ = writeln!(s, "bstr_cases h_{n}");
-            }
-            Passed::CStr => {
-                let _ = writeln!(s, "cstr_cases h_{n}");
-            }
-            Passed::Scalar => {}
-        }
-    }
-    s.push_str("ev_run [UNFOLD] 0\ncalls_run");
-    Ok(s)
+    Ok(run(summaries, passed, statics, rust))
 }
 
 /// A Rust search whose result is below the length of its first argument:
@@ -616,44 +766,6 @@ fn scan_rule(p: &str, callee: &str, r_loop: &str) -> String {
     )
 }
 
-/// The script of [`count`] after the callee theorems: the loop rule with
-/// its invariant.
-fn count_rule(first: &str, passed: &[(String, Passed)], r_loop: &str) -> String {
-    let mut s = String::new();
-    for (n, _) in passed {
-        let _ = writeln!(s, "bstr_cases h_{n}");
-    }
-    let len = format!("s_{first}.val.length");
-    let _ = writeln!(s, "loop_intro [UNFOLD] ({len} + 1)\nloop_run");
-    let data: Vec<String> = (0..passed.len()).map(|i| format!("d{i}")).collect();
-    let sizes: Vec<String> = data.iter().map(|d| format!("{d}.size = 16")).collect();
-    let locals: Vec<String> = passed
-        .iter()
-        .zip(&data)
-        .map(|((n, _), d)| bstr_local(d, n, &format!("h_{n}_o"), &format!("s_{n}.val.length")))
-        .collect();
-    let slices: Vec<String> = passed.iter().map(|(n, _)| format!("s_{n}")).collect();
-    let state = "(b : Option Achates.I32 × Achates.I32) m'";
-    let start = format!("Equiv.Unchanged {} m'", start_memory(passed.len()));
-    let _ = write!(
-        s,
-        "loop_rule (rf := fun (i : Aeneas.Std.I32) => {r_loop} {} i)\n  \
-         (inv := fun {state} (i : Aeneas.Std.I32) => ∃ {}, {start} ∧ {} ∧ {} ∧ \
-         b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ {len})\n  \
-         (post := fun {state} (y : Aeneas.Std.I32) => ∃ ({} : Array Achates.MByte) \
-         (r : Option Achates.I32) (i : Aeneas.Std.I32), {start} ∧ b = (r, Equiv.Loop.cI32 i) ∧ \
-         (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))\n  \
-         (measure := fun i => {len} - i.val.toNat) (start := 0#i32)\n  \
-         (eq := {r_loop}.eq_1) (out := y) [UNFOLD]\nloop_run",
-        slices.join(" "),
-        data.join(" "),
-        sizes.join(" ∧ "),
-        locals.join(" ∧ "),
-        data.join(" "),
-    );
-    s
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -876,6 +988,7 @@ mod tests {
 
     fn merged(mut h: Summary) -> Summary {
         h.tactic = h.tactic.replacen("equiv_tier2 ", "equiv_tier2m ", 1);
+        h.merged = true;
         h
     }
 
@@ -905,6 +1018,77 @@ mod tests {
             !steps_of(&splice, &[])
                 .unwrap_or_default()
                 .contains("static_strings")
+        );
+    }
+
+    #[test]
+    fn a_contract_is_unfolded_and_its_calls_leave_the_fuel() {
+        let c_defs = defs(STEPS);
+        let c = c_defs.get("Misc.Misc.Bstr_c.strip").expect("strip");
+        let passed = [("str".to_owned(), Passed::Bstr)];
+        let contracts = [(
+            "contract_strncasecmp".to_owned(),
+            "Equiv.Contract.strncasecmp".to_owned(),
+        )];
+        // Every callee needs its theorem, but none needs to merge.
+        let splice: Vec<Summary> = summaries().into_iter().take(1).collect();
+        let s =
+            contract_steps(c, "r", &passed, &splice, &[], &contracts, &c_defs).expect("a script");
+        let lines: Vec<&str> = s.lines().collect();
+        assert_eq!(
+            lines.get(..2),
+            Some(
+                [
+                    "have h_strncasecmp := contract_strncasecmp",
+                    "unfold Equiv.Contract.strncasecmp at h_strncasecmp"
+                ]
+                .as_slice()
+            )
+        );
+        assert!(
+            lines
+                .get(2)
+                .is_some_and(|l| l.starts_with("have h_bstr_splice "))
+        );
+        assert_eq!(
+            lines.get(lines.len().saturating_sub(4)..),
+            Some(
+                [
+                    "bstr_cases h_str",
+                    "ev_run [UNFOLD] 0",
+                    "calls_run",
+                    "contract_fuel"
+                ]
+                .as_slice()
+            )
+        );
+        assert!(!s.contains("static_strings"));
+        // The string literals it passes are related to the Rust side's.
+        let statics = ["Misc.Statics.str_19".to_owned()];
+        let s = contract_steps(c, "r", &passed, &splice, &statics, &contracts, &c_defs)
+            .expect("a script");
+        assert!(s.contains("static_strings [Misc.Statics.str_19, r]\nbstr_cases h_str"));
+        assert!(contract_steps(c, "r", &passed, &[], &[], &contracts, &c_defs).is_err());
+        // With a `bstr` through a pointer, the fuel is closed among the
+        // slot run's leaves, where it is left.
+        let slot = [
+            ("str".to_owned(), Passed::Bstr),
+            ("rest".to_owned(), Passed::BstrOut),
+        ];
+        let s = contract_steps(c, "r", &slot, &splice, &[], &contracts, &c_defs).expect("a script");
+        assert!(s.ends_with(
+            "slot_run\nall_goals first | slot_leaf | loop_leaf | contract_fuel\ncontract_fuel"
+        ));
+    }
+
+    #[test]
+    fn a_callees_instance_binders_are_explicit_in_its_summary() {
+        assert_eq!(
+            explicit_instances(
+                "(m : Achates.Mem) (h : Equiv.SameBlock [a] r) [Misc.Ext.strncasecmp] (c : P)"
+            ),
+            "(m : Achates.Mem) (h : Equiv.SameBlock [a] r) \
+             (inst_strncasecmp : Misc.Ext.strncasecmp) (c : P)"
         );
     }
 

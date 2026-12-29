@@ -3,11 +3,9 @@ import Equiv.Libc
 import Equiv.Port
 import Equiv.Budget
 import Equiv.CStr
-import Misc
 /-!
 Tier 2: general lemmas, each proved once, and the tactic that uses them.
-Also the one precondition that needs the emitted project: the static
-objects.
+Also the one precondition about the emitted project: the static objects.
 -/
 namespace Equiv
 
@@ -16,27 +14,32 @@ def Extends (m m' : Achates.Mem) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧ ∀ i (h : i < m.blocks.size), m'.blocks[i]? = some m.blocks[i]
 
 /-- The memory starts with the static objects (string literals and
-file-scope variables) as `Statics.init` leaves them; the emitted code
-refers to them by their block numbers. -/
-def StaticsReady (m : Achates.Mem) : Prop :=
-  ∃ m0, Misc.Statics.init.run {} = .ok ((), m0) ∧ Extends m0 m
+file-scope variables) as `init`, the selection's `Statics.init`, leaves
+them; the emitted code refers to them by their block numbers. -/
+def StaticsReady (init : Achates.M Unit) (m : Achates.Mem) : Prop :=
+  ∃ m0, init.run {} = .ok ((), m0) ∧ Extends m0 m
 
 end Equiv
 
 open Lean Elab Tactic Meta in
 /-- Adds `s.val.length < 2 ^ 64` for every byte slice `s` in the context:
-`omega` relates C `size_t` lengths to slice lengths only with it. -/
+`omega` relates C `size_t` lengths to slice lengths only with it. A slice
+of another element type (a list of C strings, `Slice (Vec U8)`) is left
+alone: `length_lt` is about bytes. -/
 elab "add_len_bounds" : tactic => withMainContext do
   let lctx ← getLCtx
   for d in lctx do
     if d.isImplementationDetail then continue
     let ty ← whnfR (← instantiateMVars d.type)
+    -- Two `if`s: a `←` in the condition of one `if ... && ...` would run
+    -- before the test of the head, on every hypothesis.
     if ty.isAppOfArity ``Aeneas.Std.Slice 1 then
-      let pf ← mkAppM ``Equiv.length_lt #[d.toExpr]
-      liftMetaTactic fun g => do
-        let g ← g.assert `h_len (← inferType pf) pf
-        let (_, g) ← g.intro1P
-        return [g]
+      if (← withReducible (isDefEq ty.appArg! (mkConst ``Aeneas.Std.U8))) then
+        let pf ← mkAppM ``Equiv.length_lt #[d.toExpr]
+        liftMetaTactic fun g => do
+          let g ← g.assert `h_len (← inferType pf) pf
+          let (_, g) ← g.intro1P
+          return [g]
 
 open Lean Elab Tactic Meta in
 /-- Names the block and offset of one region whose pointer is a variable:
@@ -320,6 +323,6 @@ macro "tier2_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tact
       try unfold Equiv.IsBstr at *
       try casesm* _ ∧ _, ∃ _, _
       add_len_bounds
-      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
+      try simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
       refine ⟨0, fun _ _ => ?_⟩
       simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))

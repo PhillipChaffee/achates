@@ -12,7 +12,7 @@ static N: AtomicUsize = AtomicUsize::new(0);
 
 /// Writes `files` into a fresh directory with a one-entry
 /// `compile_commands.json` for `main.c`, gcc-style flags included.
-fn fixture(files: &[(&str, &str)]) -> (PathBuf, Vec<Entry>) {
+pub(crate) fn fixture(files: &[(&str, &str)]) -> (PathBuf, Vec<Entry>) {
     let dir = std::env::temp_dir().join(format!(
         "achates-test-{}-{}",
         std::process::id(),
@@ -123,6 +123,42 @@ int last(void) { return header_helper2(1); }
     let after = l.tu.functions.iter().find(|f| f.name == "after").unwrap();
     assert_eq!(after.lines, 1);
     assert_eq!(after.loc.as_ref().unwrap().line, 3);
+}
+
+#[test]
+fn a_file_taken_in_part_keeps_the_named_functions_and_their_callees() {
+    let main = "\
+int table = 3;
+static int helper(int x) { return x + table; }
+int named(int a) { return helper(a); }
+int other(int a) { return a; }
+int also(int a) { return a * 2; }
+";
+    let (_dir, entries) = fixture(&[("main.c", main)]);
+    let sel = |s: &[&str]| {
+        let s: Vec<String> = s.iter().map(|x| (*x).to_owned()).collect();
+        compdb::select_all(&entries, &s)
+    };
+    let part = sel(&["main.c:named"]).unwrap();
+    let l = frontend::load(part.first().unwrap(), true).unwrap();
+    assert_eq!(names(&l), ["helper", "named"]);
+    // Only the global a kept function names, not every one the file
+    // defines.
+    assert_eq!(l.tu.globals.keys().collect::<Vec<_>>(), ["table"]);
+    // Two parts of one file are their union; the whole file wins.
+    let two = sel(&["main.c:named", "main.c:also"]).unwrap();
+    let l = frontend::load(two.first().unwrap(), true).unwrap();
+    assert_eq!(names(&l), ["helper", "named", "also"]);
+    let whole = sel(&["main.c:named", "main.c"]).unwrap();
+    assert_eq!(whole.len(), 1);
+    assert!(whole.first().unwrap().only.is_none());
+    let whole = sel(&["main.c", "main.c:named"]).unwrap();
+    assert!(whole.first().unwrap().only.is_none());
+    // A name the file does not define, or none, is an error.
+    let missing = sel(&["main.c:nowhere"]).unwrap();
+    let e = frontend::load(missing.first().unwrap(), true).unwrap_err();
+    assert!(format!("{e:#}").contains("defines no function or object `nowhere`"));
+    assert!(sel(&["main.c:"]).is_err());
 }
 
 #[test]
@@ -519,7 +555,7 @@ void cleanup_fn(void) { void done(int *); int v __attribute__((cleanup(done))) =
         ("range", "CaseStmt"),
         ("computed", "AddrLabelExpr"),
         ("anon_size", "UnaryExprOrTypeTraitExpr"),
-        ("off", "OffsetOfExpr"),
+        ("off", ""),
         ("cleanup_fn", "VarDecl"),
         ("literal_anon", "type"),
     ];

@@ -95,7 +95,9 @@ def ta_free_children (p : Ptr) : M Unit := do
 
 /-- Always moves the allocation to a new block, so every pointer into the
 old one becomes dangling, as C says it may. Children, parent and destructor
-follow the allocation. -/
+follow the allocation. Its children are the live blocks that name it: a
+block that was freed is on no list of children, and nothing reads the parent
+the model keeps of it. -/
 def ta_realloc_size (parent p : Ptr) (size : U64) : M Ptr := do
   if size.toNat ≥ Mem.allocLimit then unsupported s!"allocation of {size.toNat} bytes"
   if size.toNat = 0 then
@@ -109,7 +111,7 @@ def ta_realloc_size (parent p : Ptr) (size : U64) : M Ptr := do
   Mem.storeBytes q (old.data.extract 0 (min old.data.size size.toNat))
   modify fun m => { m with blocks := (m.blocks.modify nb fun blk =>
       { blk with parent := old.parent, dtor := old.dtor }).map fun blk =>
-        if blk.parent == some b then { blk with parent := some nb } else blk }
+        if blk.live && blk.parent == some b then { blk with parent := some nb } else blk }
   Mem.popFrame [p]
   pure q
 
@@ -142,6 +144,19 @@ def ta_xstrdup (parent s : Ptr) : M Ptr := do
   if s == .null then return .null
   let bs ← Libc.cstr s
   ta_xstrndup parent s (UInt.ofNat 64 bs.length)
+
+/-- talloc's `ta_xmemdup` (`ta/ta_utils.c`, `ta_memdup` with `ta_oom_b`): a
+copy of `size` bytes at `p` in a new allocation under `parent`, or null for
+a null `p`, where a size other than 0 fails `ta_memdup`'s `assert`.
+Allocation does not fail in the model, so the abort on failure is never
+reached. -/
+def ta_xmemdup (parent p : Ptr) (size : U64) : M Ptr := do
+  if p == .null then
+    if size.toNat != 0 then throw (.assertFail "!size" "ta/ta_utils.c" 68 "ta_memdup")
+    return .null
+  let r ← ta_alloc_size parent size
+  discard <| Libc.memcpy r p size
+  pure r
 
 def ta_calc_array_size (elementSize count : U64) : M U64 := do
   if elementSize.toNat = 0 then ub "division by zero"

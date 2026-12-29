@@ -157,6 +157,9 @@ pub(crate) struct Unit<'r> {
     fn_decls: &'r HashMap<String, FnDeclInfo>,
     /// Results of the clang probes, keyed by the C expression probed.
     pub(crate) probes: HashMap<String, Result<u64, String>>,
+    /// The `__builtin_offsetof` expression of each `OffsetOfExpr`, by node
+    /// id (`crate::offsetof`).
+    pub(crate) offsetofs: HashMap<String, Result<String, String>>,
 }
 
 fn tag_kind(keyword: &str) -> Option<TagKind> {
@@ -188,6 +191,7 @@ impl<'r> Unit<'r> {
             globals_by_name: HashMap::new(),
             fn_decls: &raw.fn_decls,
             probes: HashMap::new(),
+            offsetofs: HashMap::new(),
         };
         let mut typedef_owned: HashMap<String, String> = HashMap::new();
         for d in &raw.decls {
@@ -430,7 +434,13 @@ impl<'r> Unit<'r> {
         }
     }
 
-    pub(crate) fn global(&mut self, name: &str, main: &dyn Fn(&str) -> bool) -> Option<Global> {
+    /// The file-scope variable `name`, with the file-scope variables its
+    /// initialiser names.
+    pub(crate) fn global(
+        &mut self,
+        name: &str,
+        main: &dyn Fn(&str) -> bool,
+    ) -> Option<(Global, BTreeSet<String>)> {
         let decls = self.globals_by_name.get(name)?.clone();
         let def = decls
             .iter()
@@ -447,19 +457,25 @@ impl<'r> Unit<'r> {
         };
         let ty = type_of(&mut self.types, def.get("type"));
         let in_main_file = node_loc(def).is_some_and(|l| main(&l.file));
+        let mut named = BTreeSet::new();
         let init = if text(def, "init").is_some() {
             let mut fx = FnCx::new(self);
-            inner(def).iter().find(|c| !is_attr(c)).map(|e| fx.expr(e))
+            let init = inner(def).iter().find(|c| !is_attr(c)).map(|e| fx.expr(e));
+            named = std::mem::take(&mut fx.globals);
+            init
         } else {
             None
         };
-        Some(Global {
-            name: name.to_owned(),
-            ty,
-            storage,
-            init,
-            in_main_file,
-        })
+        Some((
+            Global {
+                name: name.to_owned(),
+                ty,
+                storage,
+                init,
+                in_main_file,
+            },
+            named,
+        ))
     }
 }
 

@@ -1,7 +1,7 @@
 //! Reading `compile_commands.json`, choosing entries, and turning a gcc
 //! command line into one clang accepts.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail};
@@ -25,6 +25,9 @@ pub(crate) struct Entry {
     pub(crate) path: PathBuf,
     /// Full argument vector, compiler included.
     pub(crate) argv: Vec<String>,
+    /// The functions to take from the file, with those of its functions
+    /// they call; every function when `None`.
+    pub(crate) only: Option<BTreeSet<String>>,
 }
 
 pub(crate) fn load(path: &Path) -> Result<Vec<Entry>> {
@@ -52,6 +55,7 @@ pub(crate) fn load(path: &Path) -> Result<Vec<Entry>> {
                 file: r.file,
                 path: file_path,
                 argv,
+                only: None,
             });
         }
     }
@@ -97,6 +101,44 @@ pub(crate) fn select<'a>(entries: &'a [Entry], selector: &str) -> Result<Vec<&'a
         bail!("selector `{selector}` matches no file in the compilation database");
     }
     Ok(picked)
+}
+
+/// The entries of several selectors, each file once. A selector
+/// `<files>:<f>,<g>` takes only the functions `f` and `g` of the files
+/// `<files>` selects (and the functions of the file they call); a file
+/// that one selector takes whole stays whole.
+pub(crate) fn select_all(entries: &[Entry], selectors: &[String]) -> Result<Vec<Entry>> {
+    let mut out: Vec<Entry> = Vec::new();
+    for sel in selectors {
+        let (files, only) = match sel.split_once(':') {
+            Some((files, names)) => {
+                let names: BTreeSet<String> = names
+                    .split(',')
+                    .filter(|n| !n.is_empty())
+                    .map(str::to_owned)
+                    .collect();
+                if names.is_empty() {
+                    bail!("selector `{sel}` names no function after `:`");
+                }
+                (files, Some(names))
+            }
+            None => (sel.as_str(), None),
+        };
+        for e in select(entries, files)? {
+            match out.iter_mut().find(|o| o.path == e.path) {
+                None => out.push(Entry {
+                    only: only.clone(),
+                    ..e.clone()
+                }),
+                Some(o) => match (&mut o.only, &only) {
+                    (Some(have), Some(more)) => have.extend(more.iter().cloned()),
+                    (have @ Some(_), None) => *have = None,
+                    (None, _) => {}
+                },
+            }
+        }
+    }
+    Ok(out)
 }
 
 fn suffixes(p: &Path) -> Vec<String> {
@@ -332,6 +374,7 @@ mod tests {
             path: PathBuf::from("/s/a.c"),
             argv: shell_split("cc -I. -MD -MQ x.o -MF x.d -fconserve-stack -O2 -o x.o -c ../s/a.c")
                 .unwrap(),
+            only: None,
         };
         let a = clang_args(&e).unwrap();
         assert_eq!(

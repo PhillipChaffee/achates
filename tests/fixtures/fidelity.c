@@ -3,6 +3,7 @@
  * Cases whose behaviour C leaves undefined are run in Lean only. */
 #include <assert.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -27,6 +28,11 @@ ll t_uchar_compound(void) { unsigned char c = 250; c += 10; return c; }
 ll t_plain_char_is_signed(void) { char c = (char)200; return c; }
 ll t_negate_unsigned(void) { unsigned u = 1; return -u; }
 ll t_bitops(void) { int a = -8; unsigned b = 0xf0f0u; return (a & 0xff) + (b ^ 0xffu) + (~a) + (b | 1); }
+/* __builtin_clz: the zero bits above the highest set bit, undefined for 0. */
+static int clz32(unsigned v) { return __builtin_clz(v); }
+static int clz64(unsigned long v) { return __builtin_clzl(v); }
+ll t_clz(void) { return clz64(1ul) * 1000000 + clz32(1) * 10000 + clz32(0x80000000u) * 100 + clz32(0x00f00000u); }
+ll t_clz_zero(void) { return clz32(0); }
 
 /* Signed overflow and division. */
 static int add_int(int a, int b) { return a + b; }
@@ -571,6 +577,56 @@ ll t_order_indirect_readers(void) {
     int x = 5;
     return order_fns[0](&x, 1, 2) * 100 + order_fns[1](&x, 3, 4);
 }
+/* An operand that only reads, beside a call through a pointer whose body
+ * may write what it reads: C reads it before that body or after it. The
+ * model reads it before every operand and after them, and goes on when the
+ * two agree or stops when the call changed it. */
+struct order_box { int v; int (*step)(struct order_box *); };
+static int order_keep(struct order_box *b) { return b->v * 2; }
+static int order_bump(struct order_box *b) { return ++b->v; }
+static int order_mix(int a, int b) { return a * 100 + b; }
+ll t_order_reread_kept(void) {
+    struct order_box b = {4, order_keep};
+    return order_mix(b.v, b.step(&b));
+}
+ll t_order_reread_binary(void) {
+    struct order_box b = {3, order_keep};
+    return b.step(&b) - b.v;
+}
+ll t_order_reread_changed(void) {
+    struct order_box b = {4, order_bump};
+    return order_mix(b.v, b.step(&b));
+}
+/* A member of a packed record sits at any address, and is accessed at the
+ * alignment the record gives it; libav's unaligned reads go through one. */
+union unaligned_64 { unsigned long long l; } __attribute__((packed, may_alias));
+struct packed_rec { char c; int v; long long w; } __attribute__((packed));
+struct packed_outer { char c; struct packed_rec in; } __attribute__((packed));
+ll t_packed_union_read(void) {
+    unsigned char buf[16];
+    for (int i = 0; i < 16; i++) buf[i] = (unsigned char)(i * 17 + 1);
+    return (ll)(((const union unaligned_64 *)(buf + 3))->l >> 8);
+}
+ll t_packed_union_write(void) {
+    unsigned char buf[16] = {0};
+    ((union unaligned_64 *)(buf + 5))->l = 0x0102030405060708ull;
+    return buf[5] * 1000 + buf[12] * 10 + buf[4];
+}
+ll t_packed_member(void) {
+    struct packed_outer o;
+    o.c = 1;
+    o.in.c = 2;
+    o.in.v = 0x12345678;
+    o.in.w = -5;
+    o.in.v += 3;
+    struct packed_rec *r = &o.in;
+    r->w *= 7;
+    return o.in.v + r->w + o.c + r->c + (ll)sizeof o;
+}
+ll t_packed_initialiser(void) {
+    struct packed_rec r = {1, 2};
+    return r.c + r.v * 10 + r.w * 100;
+}
 /* The model keeps no NaN payload or sign, so it cannot give a NaN's bytes. */
 ll t_nan_bytes(void) {
     volatile double zero = 0.0;
@@ -625,4 +681,285 @@ ll t_distinct_objects(void) {
 ll t_one_past_same_object(void) {
     int a[3];
     return ptr_same(a + 3, a + 3) + 10 * ptr_differ(a + 3, a + 2);
+}
+
+/* Bit-fields. `image` reads every byte of the struct, so a case's result
+ * shows where the compiler put each field and which bits a write changed. */
+enum shade { DARK, MID, LIGHT };
+struct bf {
+    char c;
+    _Bool a : 1;
+    _Bool b : 1;
+    int : 3;
+    int x : 5;
+    unsigned y : 13;
+    int : 0;
+    long z : 40;
+    enum shade e : 2;
+    unsigned char tail;
+};
+static ll image(const void *p, size_t n) {
+    const unsigned char *b = p;
+    unsigned long h = 1469598103934665603ul;
+    for (size_t i = 0; i < n; i++)
+        h = (h ^ b[i]) * 1099511628211ul;
+    return (ll)(h >> 1);
+}
+ll t_bits_layout(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    s.c = 'q';
+    s.a = 1;
+    s.x = -3;
+    s.y = 5000;
+    s.z = -2;
+    s.e = LIGHT;
+    s.tail = 9;
+    return image(&s, sizeof s);
+}
+/* One field set to all ones in a zeroed struct, for each field in turn. */
+ll t_bits_each_field(void) {
+    struct bf s;
+    ll h = 0;
+    memset(&s, 0, sizeof s); s.a = 1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.b = 1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.x = -1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.y = 8191; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.z = -1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.e = 3; h = h * 31 + image(&s, sizeof s) % 1000003;
+    return h;
+}
+/* One field cleared in a struct of all ones: every other bit must stay. */
+ll t_bits_clear_each_field(void) {
+    struct bf s;
+    ll h = 0;
+    memset(&s, 255, sizeof s); s.a = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.b = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.x = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.y = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.z = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.e = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    return h;
+}
+/* Fields read out of bytes written as bytes. */
+ll t_bits_read(void) {
+    struct bf s;
+    unsigned char *b = (unsigned char *)&s;
+    for (size_t i = 0; i < sizeof s; i++)
+        b[i] = (unsigned char)(i * 37 + 0x5a);
+    return s.a + 2 * s.b + 4 * (s.x + 16) + 128 * (ll)s.y + 1048576 * (ll)s.e + 4194304 * (s.z % 100000);
+}
+ll t_bits_sign(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    s.x = 15;
+    s.z = (1l << 39) - 1;
+    ll r = s.x * 1000 + (s.z > 0);
+    s.x = -16;
+    s.z = -(1l << 39);
+    return r * 1000 + s.x + (s.z < 0) * 100;
+}
+/* A value that does not fit is reduced modulo two to the width, and the
+ * assignment's value is what the field then holds. */
+ll t_bits_truncate(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    ll r = (s.y = 0x12345);
+    r = r * 100 + (s.x = 17);
+    volatile int two = 2;
+    r = r * 10 + (s.a = two);
+    r = r * 10 + (s.e = 7);
+    return r * 100000 + s.y;
+}
+ll t_bits_compound(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    s.y = 8000;
+    s.x = 15;
+    ll r = (s.y += 200);
+    r = r * 100 + s.x++;
+    r = r * 100 + s.x;
+    r = r * 100 + --s.x;
+    s.y <<= 3;
+    s.z -= 5;
+    s.e |= 2;
+    return r * 100000 + s.y + s.z + s.e;
+}
+static void bf_set(struct bf *p, int v) {
+    p->b = v;
+    p->y = (unsigned)v * 3;
+}
+ll t_bits_through_pointer(void) {
+    struct bf *p = calloc(2, sizeof *p);
+    bf_set(p + 1, 77);
+    ll r = p[1].b + p[1].y * 10 + p[0].y;
+    free(p);
+    return r;
+}
+static struct bf bf_static = {.a = 1, .x = -3, .y = 5000, .z = -2, .e = LIGHT, .tail = 9};
+ll t_bits_static_init(void) {
+    bf_static.b = 1;
+    return image(&bf_static, sizeof bf_static) % 1000000007 + bf_static.x;
+}
+union bfu {
+    unsigned lo : 4;
+    unsigned mid : 12;
+    unsigned whole;
+};
+ll t_bits_union(void) {
+    union bfu u;
+    u.whole = 0xabcdef12u;
+    ll r = u.lo * 10000 + u.mid;
+    u.mid = 0;
+    return r * 16 + (u.whole >> 28);
+}
+/* Fields that fill their bytes need no earlier value of them. */
+struct bf_bytes {
+    unsigned lo : 8;
+    unsigned hi : 8;
+    unsigned wide : 16;
+};
+ll t_bits_whole_bytes(void) {
+    struct bf_bytes s;
+    s.lo = 300;
+    s.hi = 2;
+    s.wide = 70000;
+    return s.lo + 1000 * s.hi + 1000000 * (ll)s.wide;
+}
+/* The model keeps a byte whole: it cannot write three bits of a byte that
+ * was never written. The C is defined. */
+ll t_bits_partial_byte(void) {
+    struct bf s;
+    s.x = 3;
+    return s.x;
+}
+ll t_bits_uninitialised_read(void) {
+    struct bf s;
+    s.c = 0;
+    return s.a;
+}
+
+/* Case labels that are constant expressions with operators. */
+#define ORIGIN(n) ((n) << 2)
+static int origin_kind(int v) {
+    switch (v) {
+    case ORIGIN(1):
+    case ORIGIN(4):
+        return 1;
+    case ORIGIN(2) | 1:
+        return 2;
+    case -(3 << 2) + 1:
+        return 3;
+    case sizeof(int) * 10:
+        return 4;
+    case 'a' + 1:
+        return 5;
+    case 1 ? 100 / 3 : 200:
+        return 6;
+    case (unsigned char)300 + (7 > 2) + !0:
+        return 7;
+    }
+    return 0;
+}
+static int operator_kind(int v) {
+    switch (v) {
+    case (17 % 5) ^ 8:
+        return 1;
+    case (0xff & 0x30) >> 2:
+        return 2;
+    case ~5 + (3 <= 3) + (4 >= 5) + (1 != 2) + (2 == 2) + (1 < 0):
+        return 3;
+    case (0 && 9) + (5 || 0) + (2 && 0) + (0 || 7) + 60:
+        return 4;
+    case 0 ? 1 : +70 - 1:
+        return 5;
+    case 5u - 6u == 0xffffffffu ? 80 : 81:
+        return 6;
+    case __extension__ 90:
+        return 7;
+    }
+    return 0;
+}
+ll t_case_constant_expressions(void) {
+    static const int probes[] = {4, 16, 9, -11, 40, 'b', 33, 46, 8, 0, 5};
+    ll r = 0;
+    for (size_t i = 0; i < sizeof probes / sizeof probes[0]; i++)
+        r = r * 8 + origin_kind(probes[i]);
+    static const int more[] = {10, 12, -3, 62, 69, 80, 90, 81, 1};
+    for (size_t i = 0; i < sizeof more / sizeof more[0]; i++)
+        r = r * 8 + operator_kind(more[i]);
+    return r;
+}
+
+/* An object named before its definition, and compound literals in the
+ * initialisers of objects with static storage, which are static too. */
+struct proto {
+    const char *name;
+    const char *const *aliases;
+    int *counter;
+};
+extern const struct proto proto_late;
+static const struct proto *const proto_table[] = {
+    &proto_late,
+    &(const struct proto){"lit", (const char *const[]){"x", "yz", 0}, (int[]){7, 8}},
+};
+const struct proto proto_late = {"late", (const char *const[]){"l8", 0}, (int[]){40}};
+ll t_static_forward_and_literals(void) {
+    const struct proto *a = proto_table[0], *b = proto_table[1];
+    b->counter[1] += 3;
+    return a->name[0] + (ll)strlen(a->aliases[0]) * 1000 + a->counter[0] * 10 + b->aliases[1][1]
+        + b->counter[1] * 100000 + (b->aliases[2] == 0);
+}
+ll t_static_literal_is_const(void) {
+    struct proto *p = (struct proto *)proto_table[1];
+    p->name = "changed";
+    return 0;
+}
+
+/* An enum without a name, as the type of a member. */
+struct icy {
+    unsigned long n;
+    enum { ICY_DATA, ICY_LEN, ICY_META } state;
+    enum { ICY_NEG = -1, ICY_POS = 1 } sign;
+};
+ll t_unnamed_enum_member(void) {
+    struct icy s = {0};
+    s.state = ICY_META;
+    s.sign = ICY_NEG;
+    unsigned u = s.state;
+    return u + 10 * (s.sign < 0) + 100 * (s.state == ICY_META) + 1000 * (s.state - 3 < 0) + 10000 * (s.sign - 1 < 0);
+}
+
+/* `offsetof`, through the macro of <stddef.h>, in a function and in a static
+ * initialiser, with a designator that goes through arrays and members. */
+struct ofs {
+    char a;
+    struct ofs_in { char c[5]; long y; } in[3];
+    short z;
+};
+ll t_offsetof(void) { return offsetof(struct ofs, in[2].y) * 1000 + offsetof(struct ofs, z); }
+static const size_t ofs_table[] = { offsetof(struct ofs, a), offsetof(struct ofs, in[1].c[3]), offsetof(struct ofs, in) };
+ll t_offsetof_static(void) { return ofs_table[0] + ofs_table[1] * 100 + ofs_table[2] * 10000; }
+
+/* A constant condition in a static initialiser decides at compile time:
+ * mpv's option macros check types with `0 && (...)`. */
+static const int fold_table[] = { 32 + (0 && ((char *)0 + 32 != 0)), 1 ? 7 : 9, 0 || 3, 1 && 2, 0 ? 4 : 6 };
+ll t_static_fold(void) { return fold_table[0] * 10000 + fold_table[1] * 1000 + fold_table[2] * 100 + fold_table[3] * 10 + fold_table[4]; }
+
+/* Objects defined outside the selection: the test's `main.c` defines them.
+ * Their addresses can be taken, stored by a static initialiser, compared and
+ * offset; what they hold is not known until the code writes it. */
+extern int fid_outside;
+extern struct ofs fid_outside_rec;
+static int *const fid_ref = &fid_outside;
+static char *const fid_member = &fid_outside_rec.in[1].c[2];
+ll t_outside_address(void) {
+    return (fid_ref == &fid_outside) + 10 * (fid_member - (char *)&fid_outside_rec)
+        + 1000 * ((void *)fid_ref != (void *)&fid_outside_rec);
+}
+ll t_outside_read(void) { return fid_outside; }
+ll t_outside_write_then_read(void) {
+    *fid_ref = 41;
+    fid_outside_rec.z = 3;
+    return fid_outside + fid_outside_rec.z * 100;
 }

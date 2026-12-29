@@ -229,6 +229,16 @@ theorem Eff.allocString_other {b e : Nat} (bytes : List Nat) (size : Nat) (pre :
   Eff.bind (Eff.allocStatic_other size 1 pre hne) fun _ _ =>
     Eff.bind (Eff.storeBytes_other 0 _ _ pre hne) fun _ _ => Eff.setReadonly_other pre hne
 
+theorem Eff.allocOpaque_same (b size align : Nat) (pre : Option Block) :
+    Eff b (Mem.allocOpaque b size align) (fun _ => True) pre
+      (some ⟨write (Array.replicate size (.byte 0)) 0 (Array.replicate size Mem.opaqueByte), align,
+        true, false, .static, none, none⟩) :=
+  Eff.bind (Eff.allocStatic_same b size align pre) fun _ _ => Eff.storeBytes_same b 0 _ _ _ _ _ _ _ _ _
+
+theorem Eff.allocOpaque_other {b e : Nat} (size align : Nat) (pre : Option Block) (hne : b ≠ e) :
+    Eff b (Mem.allocOpaque e size align) (fun _ => True) pre pre :=
+  Eff.bind (Eff.allocStatic_other size align pre hne) fun _ _ => Eff.storeBytes_other 0 _ _ pre hne
+
 theorem live_ok {b : Nat} {off : Int} {m : Mem} {x m'}
     (h : (Ptr.live (.obj b off)).run m = .ok (x, m')) :
     m' = m ∧ ∃ size : Nat, x = some (b, off, size) := by
@@ -257,6 +267,15 @@ theorem Eff.add (b e : Nat) (off : Int) (es : Nat) (i : Int) (pre : Option Block
   refine ⟨fun m r m' h hpre => ?_⟩
   obtain ⟨rfl, rfl⟩ := add_ok h
   exact ⟨rfl, hpre⟩
+
+/-- An integer operation that can fail (`SInt.shl`), lifted into `M`:
+no block changes. -/
+theorem Eff.lift {α : Type} (b : Nat) (e : Except Err α) (pre : Option Block) :
+    Eff b (liftM e : M α) (fun _ => True) pre pre := by
+  refine ⟨fun m r m' h hpre => ?_⟩
+  cases e with
+  | error _ => cases h
+  | ok a => cases h; exact ⟨trivial, hpre⟩
 
 /-- What `f`, run from the empty memory, leaves in block `b`. -/
 theorem Eff.init {b : Nat} {f : M Unit} {Q post} (h : Eff b f Q none post) {m0 : Mem}
@@ -287,8 +306,8 @@ open Lean Elab Tactic Meta in
 /-- One rule of the effect of a static initialiser on one block, chosen by
 the head of the computation (never by unification, which would unfold the
 runtime's definitions): a bind, a `pure`, one of the runtime's operations
-on a block that is or is not the one followed, or a constant of
-`Statics`, which is unfolded. -/
+on a block that is or is not the one followed, an integer operation lifted
+into `M`, or a constant of `Statics`, which is unfolded. -/
 elab "eff_rule" : tactic => withMainContext do
   let g ← getMainGoal
   let t ← instantiateMVars (← g.getType)
@@ -328,6 +347,9 @@ elab "eff_rule" : tactic => withMainContext do
   else if f.isAppOfArity ``Achates.Mem.allocString 3 then
     if ← same (f.getArg! 0) then evalTactic (← `(tactic| exact Equiv.Eff.allocString_same _ _ _ _))
     else evalTactic (← `(tactic| exact Equiv.Eff.allocString_other _ _ _ (by decide)))
+  else if f.isAppOfArity ``Achates.Mem.allocOpaque 3 then
+    if ← same (f.getArg! 0) then evalTactic (← `(tactic| exact Equiv.Eff.allocOpaque_same _ _ _ _))
+    else evalTactic (← `(tactic| exact Equiv.Eff.allocOpaque_other _ _ _ (by decide)))
   else if f.isAppOfArity ``Achates.Mem.setReadonly 1 then
     if ← same (f.getArg! 0) then evalTactic (← `(tactic| exact Equiv.Eff.setReadonly_same _ _ _ _ _ _ _ _))
     else evalTactic (← `(tactic| exact Equiv.Eff.setReadonly_other _ (by decide)))
@@ -349,6 +371,8 @@ elab "eff_rule" : tactic => withMainContext do
     else evalTactic (← `(tactic| exact Equiv.Eff.zero_other _ _ _ (by decide)))
   else if f.isAppOfArity ``Achates.Ptr.add 3 then
     evalTactic (← `(tactic| exact Equiv.Eff.add _ _ _ _ _ _))
+  else if f.isAppOfArity ``liftM 5 then
+    evalTactic (← `(tactic| exact Equiv.Eff.lift _ _ _))
   else throwError "eff_rule: no rule for {f.getAppFn}"
 
 open Lean Elab Tactic in
@@ -815,7 +839,7 @@ elab "holdspre_run" : tactic => do Equiv.runRules (← `(tactic| holdspre_rule))
 open Lean Elab Tactic in
 elab "holds_run" : tactic => do Equiv.runRules (← `(tactic| holds_rule))
 
-/-- Proves `IsTable m p R` from `h : StaticsReady m`: follows `Statics.init`
+/-- Proves `IsTable m p R` from `h : StaticsReady init m`: follows `init`
 on the block of `p` (`eff_run`), reads the writes it finds there as a list
 of integers (`holds_run`), and has the kernel compare that list with the
 Rust constant's. -/
@@ -1322,8 +1346,8 @@ theorem Region.of_block {m0 m : Achates.Mem} {b : Nat} {d : Array Achates.MByte}
 end Equiv
 
 /-- Proves `Region m p bs` (or `IsCStr m p s`) for a static object `p` (a
-string literal or a `static const char` array) from `h : StaticsReady m`:
-follows `Statics.init` on the block of `p` (`eff_run`) and has the kernel
+string literal or a `static const char` array) from `h : StaticsReady init m`:
+follows `init` on the block of `p` (`eff_run`) and has the kernel
 compare the block's first bytes with `bs`. -/
 macro "static_region " h:ident : tactic => `(tactic| (
   obtain ⟨m0, h0, hx⟩ := $h
@@ -1363,9 +1387,9 @@ elab_rules : tactic
     let some hd := (← getLCtx).findFromUserName? `h_statics
       | throwError "equiv_tables_auto: no hypothesis h_statics"
     let hty ← whnfR (← instantiateMVars hd.type)
-    unless hty.isAppOfArity ``Equiv.StaticsReady 1 do
+    unless hty.isAppOfArity ``Equiv.StaticsReady 2 do
       throwError "equiv_tables_auto: h_statics is not StaticsReady"
-    let m ← Term.exprToSyntax (hty.getArg! 0)
+    let m ← Term.exprToSyntax (hty.getArg! 1)
     for (c, cn) in cs do
       for (r, rn) in rs do
         if (norm cn).endsWith (norm rn) then

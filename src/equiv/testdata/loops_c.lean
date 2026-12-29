@@ -192,5 +192,52 @@ def count_and_write (fuel : Nat) (str : Agg) (accept : Ptr) : M I32 := do
   Mem.popFrame [str_p, i_1]
   pure result
 
+def bstr_split (fuel : Nat) (str : Agg) (sep : Ptr) (rest : Ptr) : M Agg := do
+  let str_p ← Mem.alloca 16 8
+  let start_1 ← Mem.alloca 4 4
+  let result : Agg ← (do
+    Mem.storeAgg str_p str 8
+    let mut sep_v : Ptr := sep
+    let mut rest_v : Ptr := rest
+    Mem.undefine start_1 4
+    let t1 : I32 := (0 : I32)
+    Mem.store start_1 t1
+    for _ in Fuel.mk fuel do
+      let t2 : I32 ← Mem.load I32 start_1
+      let t3 : Ptr ← Ptr.add str_p 1 8
+      let t4 : U64 ← Mem.load U64 t3
+      if !(decide ((SInt.toU 64 t2) < t4)) then break
+      let mut j10 := false
+      for _ in Once.mk do
+        let t5 : Ptr ← Mem.load Ptr str_p
+        let t6 : I32 ← Mem.load I32 start_1
+        let t7 : Ptr ← Ptr.add t5 1 (SInt.toInt t6)
+        let t8 : U8 ← Mem.load U8 t7
+        let t9 : Ptr ← Libc.strchr sep_v (UInt.toS 32 t8)
+        if (!(t9 != Ptr.null)) then
+          j10 := true
+          break
+      if j10 then break
+      let t11 : I32 ← Mem.load I32 start_1
+      let t12 : I32 ← SInt.add t11 1
+      Mem.store start_1 t12
+    let t13 : Agg ← Mem.loadAgg str_p 16 8
+    let t14 : I32 ← Mem.load I32 start_1
+    let t15 : Agg ← Misc.Bstr_h.bstr_cut fuel t13 t14
+    Mem.storeAgg str_p t15 8
+    let t16 : Agg ← Mem.loadAgg str_p 16 8
+    let t17 : I32 ← Misc.Bstr_c.bstrcspn fuel t16 sep_v
+    let mut v_end_2 : I32 := t17
+    if (rest_v != Ptr.null) then
+      let t18 : Agg ← Mem.loadAgg str_p 16 8
+      let t19 : Agg ← Misc.Bstr_h.bstr_cut fuel t18 v_end_2
+      Mem.storeAgg rest_v t19 8
+    let t20 : Agg ← Mem.loadAgg str_p 16 8
+    let t21 : Agg ← Misc.Bstr_c.bstr_splice fuel t20 (0 : I32) v_end_2
+    return t21
+    : M Agg)
+  Mem.popFrame [str_p, start_1]
+  pure result
+
 end Misc.Bstr_c
 end Misc

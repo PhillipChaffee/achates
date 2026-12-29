@@ -9,16 +9,66 @@
 //! there, as the port's conventions say. A function the rule does not find
 //! is reported, never guessed.
 
+mod arrays;
+mod asserts;
+mod blocks;
+mod byvalue;
 mod cache;
+mod callbacks;
+mod calleefn;
 mod calls;
+mod carry;
+mod chain;
+mod closed;
+mod closing;
+mod cstr_views;
+mod dispatch;
+mod ended;
+mod errno;
+mod handles;
+mod inner;
 mod lean;
+mod links;
+mod logged;
 mod loops;
+mod nullbstr;
+mod opened;
 mod outputs;
+mod owned;
+mod pattern;
+mod privout;
+mod project;
 mod prove;
+mod rebuffer;
+mod ring;
+mod round;
 mod search;
 mod sha256;
 mod shape;
+mod sides;
+mod special;
+mod stated;
+mod strloop;
+mod structs;
+mod tabloop;
+mod taloop;
+mod tree;
+mod tree_add;
+mod tree_eq;
+mod tree_get;
+mod tree_key_add;
+mod tree_make;
+mod tree_map_add;
+mod tree_own;
+mod tree_read;
+mod tree_read_value;
+mod tree_set;
+mod tree_set_bstr;
+mod tree_set_str;
+mod views;
 mod walks;
+mod world;
+mod worldfn;
 
 #[cfg(test)]
 mod pilot_tests;
@@ -33,12 +83,17 @@ use serde_json::Value;
 
 use crate::compdb::Entry;
 use crate::frontend;
+use crate::ir::TranslationUnit;
 use cache::TryRecord;
+use closed::{Closed, Closer};
 use lean::Def;
 use outputs::{summary, write_outputs};
+use project::Project;
 use prove::{Goal, Job, Tier, Try};
-use search::{Args, CLoop, Failure, Next, Reach};
+use search::{CLoop, Failure, Next, Reach};
 use shape::Proto;
+use sides::Sides;
+use structs::Record;
 
 #[derive(Debug)]
 pub(crate) struct Options {
@@ -46,9 +101,12 @@ pub(crate) struct Options {
     pub(crate) c_project: PathBuf,
     /// The Lean file Aeneas wrote.
     pub(crate) rust_lean: PathBuf,
-    /// The bridge Lake project: theorems are written into it and checked
-    /// with its `lake env`.
+    /// The bridge Lake project, which builds both sides of every
+    /// selection: theorems are checked with its `lake env`.
     pub(crate) lake_dir: PathBuf,
+    /// Where the outputs go: the Lake directory itself for the first
+    /// selection, a directory of its own for a later one.
+    pub(crate) out: PathBuf,
     /// Search for the proofs; otherwise only write the statements.
     pub(crate) prove: bool,
     pub(crate) jobs: usize,
@@ -58,12 +116,18 @@ pub(crate) struct Options {
     /// output but the report of their tries (without `prove`, of the
     /// tier each would start at).
     pub(crate) only: Vec<String>,
+    /// Write the module and the cache entry of each of `only` proved.
+    pub(crate) keep: bool,
 }
 
 /// What became of one C function.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 struct Row {
     c: String,
+    /// The theorem's name, when one is generated: the function's name
+    /// unless another file has a function of that name.
+    #[serde(skip)]
+    theorem: Option<String>,
     file: String,
     rust: Option<String>,
     /// `generated`, or why not.
@@ -77,6 +141,26 @@ struct Row {
     adjacency: bool,
     /// Axioms the Rust side reaches.
     rust_axioms: Vec<String>,
+    /// The contracts the theorem assumes about callees it takes as
+    /// parameters, in words.
+    contracts: Vec<String>,
+    /// The callees it gives their emitted definitions, by Lean name.
+    linked: Vec<String>,
+    /// A contract it assumes is a callee's own theorem.
+    #[serde(skip)]
+    stated: bool,
+    #[serde(flatten)]
+    found: Found,
+    /// The closed theorem (`closed`), for a theorem that assumes that
+    /// functions of mpv's do what the port's do. Its absence says that the
+    /// theorem assumes no such thing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    closed: Option<ClosedRow>,
+}
+
+/// What the search found for one theorem.
+#[derive(Debug, Clone, Default, Serialize)]
+struct Found {
     proved: Option<String>,
     open_reason: Option<String>,
     first_error: Option<String>,
@@ -86,28 +170,43 @@ struct Row {
     cached: bool,
 }
 
-fn snake(name: &str) -> String {
-    let mut s = String::new();
-    let mut prev_lower = false;
-    for c in name.chars() {
-        if c.is_ascii_uppercase() {
-            if prev_lower {
-                s.push('_');
-            }
-            s.push(c.to_ascii_lowercase());
-            prev_lower = false;
-        } else {
-            prev_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
-            s.push(c);
-        }
-    }
-    s
+/// The closed theorem of a row's function.
+#[derive(Debug, Clone, Serialize)]
+struct ClosedRow {
+    theorem: String,
+    /// The structure of contracts it assumes.
+    contracts: &'static str,
+    /// It takes that the C run ends.
+    ends: bool,
+    #[serde(flatten)]
+    found: Found,
 }
 
-fn stem(file: &str) -> String {
-    let base = file.rsplit('/').next().unwrap_or(file);
-    let stem = base.split('.').next().unwrap_or(base);
-    stem.replace('-', "_")
+impl Row {
+    /// The row of the C function `c` of `file`, whose `status.json` entry
+    /// is `e`, before anything is known of its pair.
+    fn new(c: &str, file: &str, e: &Value) -> Self {
+        Self {
+            c: c.to_owned(),
+            theorem: None,
+            file: file.to_owned(),
+            rust: None,
+            status: String::new(),
+            shape: None,
+            preconditions: vec![],
+            assumptions: strings(e, "assumptions")
+                .iter()
+                .map(|s| s.split(':').next().unwrap_or(s).to_owned())
+                .collect(),
+            adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
+            rust_axioms: vec![],
+            contracts: vec![],
+            linked: vec![],
+            stated: false,
+            found: Found::default(),
+            closed: None,
+        }
+    }
 }
 
 fn lean_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
@@ -134,10 +233,23 @@ fn defs_of(files: &[PathBuf]) -> Result<BTreeMap<String, Def>> {
 }
 
 /// The C prototypes of the selection, by (file name, function name).
-fn protos(entries: &[&Entry]) -> Result<BTreeMap<(String, String), Proto>> {
-    let mut out = BTreeMap::new();
+type Protos = BTreeMap<(String, String), Proto>;
+
+/// The C side of the selection as the front end reads it: the prototypes
+/// (a `const void *` as what the function reads through it,
+/// [`structs::read_as`]), and the layout of each struct a function takes a pointer to, by its
+/// tag, from the first file that defines it, and of each file's own
+/// `struct priv`, by `priv_<stem>`; and of those structs, the tagged
+/// trees ([`tree`]), by tag.
+fn c_side(entries: &[&Entry]) -> Result<CSide> {
+    let mut protos = Protos::new();
+    let mut records = BTreeMap::new();
+    let mut trees = BTreeMap::new();
+    let mut objects = BTreeMap::new();
     for e in entries {
         let loaded = frontend::load(e, true)?;
+        objects.extend(sides::globals::of_unit(&e.file, &loaded.tu));
+        let mut tags = BTreeSet::new();
         for f in &loaded.tu.functions {
             let base = f
                 .def_file
@@ -145,13 +257,72 @@ fn protos(entries: &[&Entry]) -> Result<BTreeMap<(String, String), Proto>> {
                 .next()
                 .unwrap_or(&f.def_file)
                 .to_owned();
-            out.entry((base, f.name.clone())).or_insert_with(|| Proto {
-                params: f.params.iter().map(|p| p.ty.to_string()).collect(),
-                ret: f.ret.to_string(),
-            });
+            let proto = protos
+                .entry((base, f.name.clone()))
+                .or_insert_with(|| Proto {
+                    params: f
+                        .params
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| structs::read_as(f, i).unwrap_or_else(|| p.ty.to_string()))
+                        .collect(),
+                    ret: f.ret.to_string(),
+                });
+            tags.extend(
+                proto
+                    .params
+                    .iter()
+                    .filter_map(|p| structs::pointee_tag(p))
+                    .filter(|t| !records.contains_key(*t))
+                    .map(str::to_owned),
+            );
+        }
+        add_records(e, &loaded.tu, &tags, &mut records)?;
+        tree::add(e, &loaded.tu, &records, &mut trees)?;
+    }
+    Ok((protos, records, trees, objects))
+}
+
+/// What [`c_side`] gives; last, the file-scope objects, by the suffixes of
+/// their Lean names ([`sides::globals::of_unit`]).
+type CSide = (
+    Protos,
+    BTreeMap<String, Record>,
+    BTreeMap<String, tree::CTree>,
+    BTreeMap<String, sides::globals::CObject>,
+);
+
+/// Adds the layouts `e` gives of the structs `tags` by their tag, and of
+/// the file's own `struct priv`, which a struct's `void *priv` points to
+/// while the file's backend runs it, by `priv_<stem>`.
+fn add_records(
+    e: &Entry,
+    tu: &TranslationUnit,
+    tags: &BTreeSet<String>,
+    records: &mut BTreeMap<String, Record>,
+) -> Result<()> {
+    let stem = Path::new(&e.file).file_stem().and_then(|s| s.to_str());
+    let backend = stem.filter(|_| structs::defines(tu, structs::BACKEND_TAG));
+    let mut wanted = tags.clone();
+    if backend.is_some() {
+        wanted.insert(structs::BACKEND_TAG.to_owned());
+    }
+    if wanted.is_empty() {
+        return Ok(());
+    }
+    for r in structs::records(e, tu, &wanted)? {
+        if let Some(stem) = backend.filter(|_| r.tag == structs::BACKEND_TAG) {
+            let own = Record {
+                owner: Some(stem.to_owned()),
+                ..r.clone()
+            };
+            records.entry(own.key()).or_insert(own);
+        }
+        if tags.contains(&r.tag) {
+            records.entry(r.tag.clone()).or_insert(r);
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 fn strings(e: &Value, key: &str) -> Vec<String> {
@@ -166,465 +337,19 @@ fn strings(e: &Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// What a pair reaches on each side, and what follows from it.
-struct Reached {
-    c: BTreeSet<String>,
-    r: BTreeSet<String>,
-    reach: Reach,
-    /// The digest of every definition reached, for the cache key.
-    sources: String,
-}
-
-/// Both sides, loaded once.
-struct Sides {
-    c_defs: BTreeMap<String, Def>,
-    r_defs: BTreeMap<String, Def>,
-    protos: BTreeMap<(String, String), Proto>,
-    r_prefix: String,
-    /// The `status.json` entry of each C function, by its Lean name.
-    emitted: BTreeMap<String, Value>,
-    /// The tier that proved each theorem in the last search, by the
-    /// theorem's name, as the cache records it.
-    proved: BTreeMap<String, usize>,
-}
-
-impl Sides {
-    fn load(
-        protos: BTreeMap<(String, String), Proto>,
-        opts: &Options,
-        status: &[Value],
-    ) -> Result<Self> {
-        let mut c_files = Vec::new();
-        lean_files(&opts.c_project.join("Misc"), &mut c_files)?;
-        let r_defs = defs_of(std::slice::from_ref(&opts.rust_lean))?;
-        let r_prefix = r_defs
-            .keys()
-            .next()
-            .and_then(|k| k.split('.').next())
-            .unwrap_or("rmpv_misc")
-            .to_owned();
-        let proved = if opts.no_cache {
-            BTreeMap::new()
-        } else {
-            cache::load(&opts.lake_dir.join("tiers.json"))
-                .theorems
-                .into_iter()
-                .filter_map(|(name, e)| Some((name, e.proved?)))
-                .collect()
-        };
-        Ok(Self {
-            proved,
-            c_defs: defs_of(&c_files)?,
-            r_defs,
-            protos,
-            r_prefix,
-            emitted: status
-                .iter()
-                .filter_map(|e| Some((e.get("lean")?.as_str()?.to_owned(), e.clone())))
-                .collect(),
-        })
-    }
-
-    /// Why `rust` is not a Rust function to pair with, if it is not.
-    fn unmatched(&self, rust: &str, c_name: &str) -> Option<String> {
-        if self.r_defs.get(rust).is_some_and(|d| !d.axiom) {
-            return None;
-        }
-        Some(if self.r_defs.get(rust).is_some_and(|d| d.axiom) {
-            format!("not generated: `{rust}` is an Aeneas declaration without a body")
-        } else if let Some(other) = self
-            .r_defs
-            .keys()
-            .find(|k| k.ends_with(&format!(".{}", snake(c_name))))
-        {
-            format!("not matched: naming rule gives `{rust}`, but `{other}` exists")
-        } else {
-            format!("not matched: no `{rust}` in the Aeneas output")
-        })
-    }
-
-    /// What the C definition `c` and the Rust one `rust` reach.
-    fn reached(&self, c: &str, rust: &str) -> Reached {
-        let c_reach = lean::reach(&self.c_defs, c, &[]);
-        let r_reach = lean::reach(&self.r_defs, rust, &[self.r_prefix.as_str()]);
-        let c_bodies = || c_reach.iter().filter_map(|n| self.c_defs.get(n));
-        let r_bodies = || r_reach.iter().filter_map(|n| self.r_defs.get(n));
-        let reach = Reach {
-            // Whether a template takes the loop is known with the
-            // statement.
-            c_loop: if c_bodies().any(|d| d.recursive() || d.body.contains("Fuel.mk")) {
-                CLoop::NoTemplate(String::new())
-            } else {
-                CLoop::None
-            },
-            c_scans: c_bodies().any(|d| search::SCANS.iter().any(|s| d.body.contains(s))),
-            reads_statics: c_bodies().any(|d| d.body.contains("Statics.")),
-            axioms: r_reach
-                .iter()
-                .filter(|n| self.r_defs.get(*n).is_some_and(|d| d.axiom))
-                .cloned()
-                .collect(),
-            branches: c_bodies().chain(r_bodies()).any(Def::branches),
-            args: Args::Scalars,
-            merges: self.c_defs.get(c).map_or(0, Def::merges),
-        };
-        // What the result depends on, of the two generated sides: every
-        // definition either side reaches and, for a theorem that assumes
-        // `StaticsReady`, what `Statics.init` builds.
-        let mut c_deps = c_reach.clone();
-        if reach.reads_statics {
-            c_deps.extend(lean::reach(&self.c_defs, STATICS_INIT, &[]));
-        }
-        let sources = sha256::hex(
-            format!(
-                "{}\n{}",
-                cache::defs_digest(&self.c_defs, &c_deps),
-                cache::defs_digest(&self.r_defs, &r_reach)
-            )
-            .as_bytes(),
-        );
-        Reached {
-            c: c_reach,
-            r: r_reach,
-            reach,
-            sources,
-        }
-    }
-
-    /// The definitions a proof unfolds: every one either side reaches but
-    /// the recursive ones, whose unfolding does not terminate.
-    fn unfold(&self, c_reach: &BTreeSet<String>, r_reach: &BTreeSet<String>) -> Vec<String> {
-        let c_unfold = c_reach
-            .iter()
-            .filter(|n| self.c_defs.get(*n).is_some_and(|d| !d.recursive()));
-        let r_unfold = r_reach.iter().filter(|n| {
-            self.r_defs
-                .get(*n)
-                .is_some_and(|d| !d.recursive() && !d.axiom)
-        });
-        let unfold: BTreeSet<String> = c_unfold.chain(r_unfold).cloned().collect();
-        unfold.into_iter().collect()
-    }
-
-    /// The theorem of the emitted C function `lean_name`, to use as a
-    /// step where a caller calls it, with the tactic that proves it: the
-    /// one its own search would start with. None for a function without
-    /// a theorem, or with one that takes more than its arguments (static
-    /// objects, the layout's answers, axioms of the Rust side), or whose
-    /// loop no template takes.
-    fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
-        let (row, goal) = self.pair(self.emitted.get(lean_name)?);
-        let (goal, reach) = goal?;
-        let plain = !reach.reads_statics && reach.axioms.is_empty() && !row.adjacency;
-        if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_)) {
-            return None;
-        }
-        let rust = row.rust?;
-        let tiers = search::tiers();
-        // The tier that proved it last time, if the cache has one: a
-        // theorem can be proved above the tier its search starts at.
-        let known = self
-            .proved
-            .get(&goal.name)
-            .copied()
-            .filter(|&t| t < tiers.len() && (t != search::LOOP || goal.script.is_some()));
-        let first = known.unwrap_or_else(|| search::predict(&reach));
-        let list = goal.unfold.join(", ");
-        let tactic = |t: usize| {
-            let script = goal.script.as_deref().unwrap_or("skip");
-            let tier = tiers.get(t)?;
-            Some(
-                tier.tactic
-                    .replace("SCRIPT", script)
-                    .replace("UNFOLD", &list),
-            )
-        };
-        // A scalar tier's script, and the next one's where it stops.
-        let tactic = match (tactic(first)?, first) {
-            (t, 0 | 1) => {
-                let tiers = format!("{t} | {}", tactic(first + 1)?);
-                self.steps(lean_name, &goal.unfold).map_or_else(
-                    || format!("first | {tiers}"),
-                    |(stated, run)| {
-                        // The callees' theorems do not say all a branch
-                        // may need (`mp_tolower`: that an upper-case
-                        // letter is one `- 'A' + 'a'` does not overflow
-                        // on), so the tiers come after.
-                        let run = run.join("\n     ");
-                        format!("{stated}first\n  | ({run}\n     done)\n  | {tiers}")
-                    },
-                )
-            }
-            (t, _) => t,
-        };
-        // Everything the callee reaches stays folded in the caller.
-        let Reached { c, r, .. } = self.reached(lean_name, &rust);
-        calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
-    }
-
-    /// The script of a theorem without a loop whose callees stay folded
-    /// ([`calls::steps`]), and the definitions it leaves folded: what the
-    /// callees reach and the static objects.
-    fn steps_script(
-        &self,
-        c_def: &Def,
-        rust: &str,
-        passed: &[(String, shape::Passed)],
-        row: &Row,
-        reach: &mut Reach,
-    ) -> Option<(String, BTreeSet<String>)> {
-        if row.adjacency || !reach.axioms.is_empty() {
-            return None;
-        }
-        let called = calls::callees(c_def, &self.c_defs);
-        let summaries: Vec<calls::Summary> =
-            called.iter().filter_map(|n| self.summary(n)).collect();
-        let statics: Vec<String> = lean::reach(&self.c_defs, &c_def.name, &[])
-            .into_iter()
-            .filter(|n| n.contains(".Statics.") && c_def.body.contains(short_name(n)))
-            .collect();
-        let script = calls::steps(c_def, rust, passed, &summaries, &statics, &self.c_defs).ok()?;
-        let mut folded: BTreeSet<String> =
-            summaries.iter().flat_map(|h| h.unfold.clone()).collect();
-        folded.extend(statics);
-        reach.c_loop = CLoop::Template;
-        Some((script, folded))
-    }
-
-    /// The proof of a scalar function's theorem by the theorems of the
-    /// functions it calls, if it calls any and each has one: far fewer
-    /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
-    /// for 3 million). `unfold` is what the theorem's own proof unfolds.
-    /// Returns the callees' theorems as the script states them, and the
-    /// steps after them.
-    fn steps(&self, lean_name: &str, unfold: &[String]) -> Option<(String, Vec<String>)> {
-        let c_def = self.c_defs.get(lean_name)?;
-        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
-            .iter()
-            .filter_map(|n| self.summary(n))
-            .collect();
-        let script = calls::chain(c_def, &[], &summaries, &self.c_defs).ok()?;
-        let own: Vec<&str> = unfold
-            .iter()
-            .filter(|n| !summaries.iter().any(|h| h.unfold.contains(n)))
-            .map(String::as_str)
-            .collect();
-        let script = script.replace("UNFOLD", &own.join(", "));
-        // The callees' theorems, and the steps that use them.
-        let mut stated = String::new();
-        let mut run = Vec::new();
-        for l in script.lines() {
-            if run.is_empty() && (l.starts_with("have h_") || l.starts_with(' ')) {
-                let _ = writeln!(stated, "{l}");
-            } else {
-                run.push(l.to_owned());
-            }
-        }
-        Some((stated, run))
-    }
-
-    /// The loop script of a theorem whose C side has a loop, if a
-    /// template fits, and the definitions it leaves folded; `reach` then
-    /// says so, or why none does.
-    fn loop_script(
-        &self,
-        c_def: &Def,
-        rust: &str,
-        passed: &[(String, shape::Passed)],
-        row: &Row,
-        reach: &mut Reach,
-    ) -> Option<(String, BTreeSet<String>)> {
-        if reach.c_loop == CLoop::None {
-            return self.steps_script(c_def, rust, passed, row, reach);
-        }
-        // The templates were checked without these.
-        let special = if reach.reads_statics {
-            Some("the C side also reads static objects")
-        } else if row.adjacency {
-            Some("the C side also compares pointers the layout may make equal")
-        } else {
-            None
-        };
-        let why = match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
-            Ok(s) => {
-                reach.c_loop = CLoop::Template;
-                return Some((s, BTreeSet::new()));
-            }
-            Err(why) => why,
-        };
-        if row.adjacency {
-            reach.c_loop = CLoop::NoTemplate(why);
-            return None;
-        }
-        // The functions it calls stay folded and their theorems are steps.
-        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
-            .iter()
-            .filter_map(|n| self.summary(n))
-            .collect();
-        let mut folded: BTreeSet<String> =
-            summaries.iter().flat_map(|h| h.unfold.clone()).collect();
-        if reach.reads_statics {
-            // The one template that reads a static object.
-            let scan = calls::scan(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs);
-            return match scan {
-                Ok((s, object)) => {
-                    reach.c_loop = CLoop::Template;
-                    folded.insert(object);
-                    Some((s, folded))
-                }
-                Err(scan) => {
-                    reach.c_loop =
-                        CLoop::NoTemplate(format!("{why}; below a search's result: {scan}"));
-                    None
-                }
-            };
-        }
-        if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
-            reach.c_loop = CLoop::Template;
-            return Some((s, folded));
-        }
-        let nested = match walks::script(c_def, rust, passed, &summaries, &self.r_defs) {
-            Ok(s) => {
-                reach.c_loop = CLoop::Template;
-                folded.insert(format!("{}.clib.cstr_at", self.r_prefix));
-                return Some((s, folded));
-            }
-            Err(nested) => nested,
-        };
-        match calls::count(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs) {
-            Ok(s) => {
-                reach.c_loop = CLoop::Template;
-                Some((s, folded))
-            }
-            Err(called) => {
-                reach.c_loop = CLoop::NoTemplate(format!(
-                    "{why}; with loops inside: {nested}; with calls as steps: {called}"
-                ));
-                None
-            }
-        }
-    }
-
-    /// The row of one `status.json` entry, and its goal if a template applies.
-    fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
-        let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-        let (c_name, file, lean_name) = (get("function"), get("file"), get("lean"));
-        let rust = format!("{}.{}.{}", self.r_prefix, stem(&file), snake(&c_name));
-        let mut row = Row {
-            c: c_name.clone(),
-            file: file.clone(),
-            rust: None,
-            status: String::new(),
-            shape: None,
-            preconditions: vec![],
-            assumptions: strings(e, "assumptions")
-                .iter()
-                .map(|s| s.split(':').next().unwrap_or(s).to_owned())
-                .collect(),
-            adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
-            rust_axioms: vec![],
-            proved: None,
-            open_reason: None,
-            first_error: None,
-            tries: vec![],
-            cached: false,
-        };
-        if let Some(why) = self.unmatched(&rust, &c_name) {
-            row.status = why;
-            return (row, None);
-        }
-        row.rust = Some(rust.clone());
-        let externals = strings(e, "externals");
-        let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
-        let found = (
-            self.c_defs.get(&lean_name),
-            self.protos.get(&(base, c_name)),
-            self.r_defs.get(&rust),
-        );
-        let (Some(c_def), Some(proto), Some(r_def)) = found else {
-            row.status = if get("status") == "emitted" {
-                "not generated: C definition or prototype not found".to_owned()
-            } else {
-                "not generated: the C side is not emitted".to_owned()
-            };
-            return (row, None);
-        };
-        if !externals.is_empty() {
-            row.status = format!(
-                "not generated: the C side takes external functions as parameters ({})",
-                externals.join(", ")
-            );
-            return (row, None);
-        }
-        let Reached {
-            c: c_reach,
-            r: r_reach,
-            mut reach,
-            sources,
-        } = self.reached(&lean_name, &rust);
-        row.rust_axioms.clone_from(&reach.axioms);
-        let thm = lean_name
-            .rsplit('.')
-            .next()
-            .unwrap_or(&lean_name)
-            .to_owned();
-        match shape::statement(
-            &thm,
-            c_def,
-            proto,
-            r_def,
-            reach.reads_statics,
-            row.adjacency,
-            "TACTIC",
-        ) {
-            Err(why) => {
-                row.status = format!("no template yet: {why}");
-                (row, None)
-            }
-            Ok(st) => {
-                "generated".clone_into(&mut row.status);
-                reach.args = if st.bstr_arg {
-                    Args::Bstrs
-                } else if st.cstr_arg {
-                    Args::CStrings
-                } else {
-                    Args::Scalars
-                };
-                row.shape = Some(st.shape);
-                row.preconditions = st.preconditions;
-                let (script, folded) = self
-                    .loop_script(c_def, &rust, &st.passed, &row, &mut reach)
-                    .unzip();
-                let mut unfold = self.unfold(&c_reach, &r_reach);
-                unfold.retain(|n| folded.as_ref().is_none_or(|f| !f.contains(n)));
-                let goal = Goal {
-                    name: thm,
-                    text: st.text,
-                    unfold,
-                    sources,
-                    script,
-                };
-                (row, Some((goal, reach)))
-            }
-        }
-    }
-}
-
-/// The last part of a dotted name.
-fn short_name(name: &str) -> &str {
-    name.rsplit('.').next().unwrap_or(name)
-}
-
-/// The definition that builds the static objects, which `StaticsReady`
-/// names.
-const STATICS_INIT: &str = "Misc.Statics.init";
-
 pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     let status: Vec<Value> = serde_json::from_str(
         &std::fs::read_to_string(opts.c_project.join("status.json"))
             .context("reading status.json")?,
     )?;
-    let sides = Sides::load(protos(entries)?, opts, &status)?;
+    std::fs::create_dir_all(&opts.out)?;
+    let (protos, records, trees, objects) = c_side(entries)?;
+    let sides = Sides::load(protos, &records, &trees, objects, opts, &status)?;
+    // The attempts of struct theorems import it.
+    sides.write_structs()?;
+    sides.write_trees()?;
+    sides.write_closings()?;
+    sides.write_strings()?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();
@@ -636,17 +361,83 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
             reach.push(r);
         }
     }
+    // The attempts of the theorems that state contracts import them.
+    sides.state_contracts(&mut goals);
+    sides.write_stated()?;
     let tiers = search::tiers();
+    let project = &sides.project;
+    let closing = Closer::load(project)?;
+    let mut closed = closing.as_ref().map_or_else(Vec::new, |c| c.close(&goals));
     if !opts.only.is_empty() {
-        return search_only(opts, &goals, &reach, &tiers);
+        for c in closed {
+            match c.goal {
+                Ok(g) => {
+                    goals.push(g);
+                    reach.push(closed::reach());
+                }
+                Err(why) if opts.only.contains(&closed::name(&c.open)) => {
+                    anyhow::bail!("--only {}: {why}", closed::name(&c.open));
+                }
+                Err(_) => {}
+            }
+        }
+        return search_only(opts, project, &goals, &reach, &tiers);
     }
-    let outcomes = if opts.prove {
-        Some(search_all(opts, &goals, &reach, &tiers)?)
-    } else {
-        None
-    };
-    write_outputs(opts, &goals, &tiers, outcomes.as_ref(), &mut rows)?;
+    add_closed(&mut rows, &closed);
+    if !opts.prove {
+        write_outputs(opts, project, &goals, &tiers, None, &mut rows)?;
+        return Ok(summary(&rows, &tiers));
+    }
+    clear_attempts(&project.out.join("attempts"));
+    let mut outcomes = search_all(opts, project, (&goals, &reach), &tiers, &closed::is_closed)?;
+    write_outputs(opts, project, &goals, &tiers, Some(&outcomes), &mut rows)?;
+    // The closed theorems' proofs import the open ones' modules, so they
+    // are searched once those are written, and only where there is one.
+    closed.retain(|c| {
+        rows.iter()
+            .any(|r| r.found.proved.is_some() && r.theorem.as_ref() == Some(&c.open))
+    });
+    let own: Vec<Goal> = closing
+        .iter()
+        .flat_map(|c| c.close(&goals))
+        .filter(|c| closed.iter().any(|d| d.open == c.open))
+        .filter_map(|c| c.goal.ok())
+        .collect();
+    if !own.is_empty() {
+        let carried = |n: &str| goals.iter().any(|g| g.name == n);
+        let reach = vec![closed::reach(); own.len()];
+        let more = search_all(opts, project, (&own, &reach), &tiers, &carried)?;
+        outcomes.extend(more);
+        goals.extend(own);
+        write_outputs(opts, project, &goals, &tiers, Some(&outcomes), &mut rows)?;
+    }
     Ok(summary(&rows, &tiers))
+}
+
+/// Notes in each row the closed theorem its function has, before anything
+/// is known of its proof.
+fn add_closed(rows: &mut [Row], closed: &[Closed]) {
+    for c in closed {
+        let Some(row) = rows
+            .iter_mut()
+            .find(|r| r.theorem.as_ref() == Some(&c.open))
+        else {
+            continue;
+        };
+        let (theorem, why) = match &c.goal {
+            Ok(g) => (g.name.clone(), None),
+            Err(why) => (String::new(), Some(why.clone())),
+        };
+        row.closed = Some(ClosedRow {
+            theorem,
+            contracts: c.host,
+            ends: c.ends,
+            found: Found {
+                open_reason: why,
+                ..Found::default()
+            },
+        });
+    }
 }
 
 /// What became of one theorem in a run.
@@ -674,7 +465,7 @@ fn record(t: &Try) -> TryRecord {
         Some(Failure::Unsolved(_)) => "unsolved goals".to_owned(),
         Some(Failure::Script(line)) => format!("script step failed: {line}"),
         Some(Failure::Axioms(a)) => format!("axioms not Lean's own: {a}"),
-        Some(Failure::Stopped(why)) => format!("stopped: {why}"),
+        Some(Failure::Stopped(why)) => format!("{}{why}", cache::STOPPED),
     };
     TryRecord {
         tier: t.tier,
@@ -720,7 +511,13 @@ fn open_reason(tries: &[Try], r: &Reach, tiers: &[Tier]) -> String {
 /// predicted tier, with neither the cache nor any output file: a report
 /// of the tries. Without `--prove`, only the tier each would start at
 /// and, for a C loop no template takes, the reason.
-fn search_only(opts: &Options, goals: &[Goal], reach: &[Reach], tiers: &[Tier]) -> Result<String> {
+fn search_only(
+    opts: &Options,
+    project: &Project,
+    goals: &[Goal],
+    reach: &[Reach],
+    tiers: &[Tier],
+) -> Result<String> {
     let mut first = Vec::new();
     for name in &opts.only {
         let Some(i) = goals.iter().position(|g| &g.name == name) else {
@@ -743,18 +540,11 @@ fn search_only(opts: &Options, goals: &[Goal], reach: &[Reach], tiers: &[Tier]) 
         }
         return Ok(s);
     }
-    prove::build_imports(&opts.lake_dir)?;
+    // What these theorems' files import; the others' imports stay as they are.
+    prove::build_imports(project, first.iter().filter_map(|j| goals.get(j.goal)))?;
     let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);
-    let work = opts.lake_dir.join("attempts");
-    let tries = prove::run(
-        goals,
-        tiers,
-        &first,
-        &next,
-        &opts.lake_dir,
-        &work,
-        opts.jobs,
-    )?;
+    let work = project.out.join("attempts");
+    let tries = prove::run(goals, tiers, &first, &next, project, &work, opts.jobs)?;
     let mut s = String::new();
     for job in &first {
         let (Some(g), Some(r), Some(ts)) = (
@@ -782,32 +572,72 @@ fn search_only(opts: &Options, goals: &[Goal], reach: &[Reach], tiers: &[Tier]) 
             let _ = writeln!(s, "{}: open: {}", g.name, open_reason(ts, r, tiers));
         }
     }
+    if opts.keep {
+        let found: Vec<(&Goal, &Reach, &[Try])> = first
+            .iter()
+            .filter_map(|j| {
+                let ts = tries.get(j.goal)?.as_slice();
+                Some((goals.get(j.goal)?, reach.get(j.goal)?, ts))
+            })
+            .collect();
+        keep_proved(opts, project, tiers, &found)?;
+    }
     Ok(s)
+}
+
+/// Writes the module and the cache entry of each theorem of `found` that
+/// its tries proved, as [`search_all`] would; the other entries and
+/// modules stay as they are.
+fn keep_proved(
+    opts: &Options,
+    project: &Project,
+    tiers: &[Tier],
+    found: &[(&Goal, &Reach, &[Try])],
+) -> Result<()> {
+    let cache_path = project.out.join("tiers.json");
+    let running = cache::Running::new(&cache_path, &cache::load(&cache_path));
+    let global = cache::global_key(project, tiers, &toolchain(&opts.lake_dir)?)?;
+    for (g, r, ts) in found {
+        let entry = searched(&cache::key(&global, g), ts, r, tiers).entry;
+        let Some(tier) = entry.proved.and_then(|t| tiers.get(t)) else {
+            continue;
+        };
+        outputs::write_module(project, g, tier, entry.axioms.as_deref())?;
+        running.keep(&g.name, entry);
+    }
+    Ok(())
 }
 
 /// The search: theorems whose cache entry holds for their key now are
 /// not run; the rest start at their predicted tier, the longest expected
-/// first.
+/// first. The cache keeps the entries of the theorems searched, and those
+/// whose names `carried` takes.
 fn search_all(
     opts: &Options,
-    goals: &[Goal],
-    reach: &[Reach],
+    project: &Project,
+    (goals, reach): (&[Goal], &[Reach]),
     tiers: &[Tier],
+    carried: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<Outcome>> {
-    prove::build_imports(&opts.lake_dir)?;
-    let cache_path = opts.lake_dir.join("tiers.json");
-    let old = if opts.no_cache {
-        cache::Cache::default()
-    } else {
-        cache::load(&cache_path)
-    };
-    let global = cache::global_key(&opts.lake_dir, tiers, &toolchain(&opts.lake_dir)?)?;
+    prove::build_imports(project, goals)?;
+    let cache_path = project.out.join("tiers.json");
+    let mut old = cache::load(&cache_path);
+    let mut new_cache = cache::Cache::default();
+    for (name, e) in &old.theorems {
+        if carried(name) {
+            new_cache.theorems.insert(name.clone(), e.clone());
+        }
+    }
+    if opts.no_cache {
+        old.theorems.retain(|n, _| carried(n));
+    }
+    let global = cache::global_key(project, tiers, &toolchain(&opts.lake_dir)?)?;
     let keys: Vec<String> = goals.iter().map(|g| cache::key(&global, g)).collect();
     let mut out: Vec<Option<Outcome>> = vec![None; goals.len()];
     let mut first = Vec::new();
     for (i, (g, k)) in goals.iter().zip(&keys).enumerate() {
         let entry = old.theorems.get(&g.name);
-        if let (Some(e), Some(slot)) = (entry.filter(|e| &e.key == k), out.get_mut(i)) {
+        if let (Some(e), Some(slot)) = (entry.filter(|e| e.holds_for(k)), out.get_mut(i)) {
             *slot = Some(Outcome {
                 entry: e.clone(),
                 cached: true,
@@ -828,19 +658,19 @@ fn search_all(
         goals.len() - first.len(),
         first.len()
     ));
-    let work = opts.lake_dir.join("attempts");
-    clear_attempts(&work);
-    let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);
-    let tries = prove::run(
-        goals,
-        tiers,
-        &first,
-        &next,
-        &opts.lake_dir,
-        &work,
-        opts.jobs,
-    )?;
-    let mut new_cache = cache::Cache::default();
+    let work = project.out.join("attempts");
+    // Each theorem's entry is saved as its search ends, so that a run
+    // stopped part way leaves what it found to the next.
+    let running = cache::Running::new(&cache_path, &old);
+    let next = |g: usize, ts: &[Try]| {
+        let r = reach.get(g)?;
+        let n = next_tier(ts, r);
+        if let (None, Some(goal), Some(k)) = (n, goals.get(g), keys.get(g)) {
+            running.keep(&goal.name, searched(k, ts, r, tiers).entry);
+        }
+        n
+    };
+    let tries = prove::run(goals, tiers, &first, &next, project, &work, opts.jobs)?;
     for (i, g) in goals.iter().enumerate() {
         let (Some(slot), Some(k)) = (out.get_mut(i), keys.get(i)) else {
             continue;
@@ -850,14 +680,11 @@ fn search_all(
             let r = reach.get(i).cloned().unwrap_or_default();
             *slot = Some(searched(k, ts, &r, tiers));
         }
-        // A Lean run that stopped says nothing about the theorem: it is
-        // not kept, so the next run searches it again.
-        let stopped = ts
-            .last()
-            .is_some_and(|t| matches!(t.failure, Some(Failure::Stopped(_))));
-        if let Some(o) = slot
-            && !stopped
-        {
+        // A Lean run that stopped says nothing about the theorem: its entry
+        // is kept, so that the outputs can be written from the cache again,
+        // but the next run does not take it (`Entry::holds_for`) and
+        // searches the theorem again.
+        if let Some(o) = slot {
             new_cache.theorems.insert(g.name.clone(), o.entry.clone());
         }
     }
@@ -917,7 +744,7 @@ mod tests {
     #[test]
     fn a_theorem_gets_at_most_two_tries() {
         let r = Reach {
-            args: Args::Bstrs,
+            args: search::Args::Bstrs,
             branches: true,
             ..Reach::default()
         };
@@ -949,12 +776,15 @@ mod tests {
     }
 
     #[test]
-    fn the_naming_rule() {
-        assert_eq!(snake("ucdLookup"), "ucd_lookup");
-        assert_eq!(snake("ucdToCharacterWidth"), "ucd_to_character_width");
-        assert_eq!(snake("bstr_find"), "bstr_find");
-        assert_eq!(snake("mp_rand_next"), "mp_rand_next");
-        assert_eq!(stem("../.mpv/misc/bstr.h"), "bstr");
-        assert_eq!(stem("../.mpv/osdep/threads-posix.h"), "threads_posix");
+    fn a_try_whose_lean_stopped_is_kept_but_not_taken_from_the_cache() {
+        let r = Reach::default();
+        let tiers = search::tiers();
+        let stopped = failed(9, Failure::Stopped("lean exited with signal: 9".into()));
+        let o = searched("k", &[stopped], &r, &tiers);
+        assert!(o.entry.stopped());
+        assert!(!o.entry.holds_for("k"));
+        let open = searched("k", &[failed(9, Failure::Script("e".into()))], &r, &tiers);
+        assert!(!open.entry.stopped());
+        assert!(open.entry.holds_for("k"));
     }
 }

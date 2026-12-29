@@ -14,7 +14,7 @@ namespace Misc.Sys.Stdlib_bsearch_h
 
 /-- C function `bsearch`, /usr/include/x86_64-linux-gnu/bits/stdlib-bsearch.h:20.
 -/
-def bsearch [Ext.Misc_Language_c_lang_compare] (fuel : Nat) (v___key : Ptr) (v___base : Ptr) (v___nmemb : U64) (v___size : U64) (v___compar : Ptr) : M Ptr := do
+def bsearch [Ext.Misc_Language_c_lang_compare] [Ext.«int(*)(const_void*,const_void*)»] (fuel : Nat) (v___key : Ptr) (v___base : Ptr) (v___nmemb : U64) (v___size : U64) (v___compar : Ptr) : M Ptr := do
   let v___l_1 ← Mem.alloca 8 8
   let v___u_2 ← Mem.alloca 8 8
   let v___idx_3 ← Mem.alloca 8 8
@@ -49,7 +49,7 @@ def bsearch [Ext.Misc_Language_c_lang_compare] (fuel : Nat) (v___key : Ptr) (v__
       let t10 : I32 ← (match v___compar_v with
         | Ptr.fn "Misc.Language_c.lang_compare" => Ext.Misc_Language_c_lang_compare.call v___key_v t9
         | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+        | _ => Ext.«int(*)(const_void*,const_void*)».call v___compar_v v___key_v t9)
       Mem.store v___comparison_5 t10
       let t11 : I32 ← Mem.load I32 v___comparison_5
       if (decide (t11 < (0 : I32))) then

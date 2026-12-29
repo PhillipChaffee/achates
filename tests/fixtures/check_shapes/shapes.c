@@ -27,6 +27,11 @@ struct flags {
     unsigned on : 1;
 };
 
+struct moded {
+    enum { MODE_OFF, MODE_ON, MODE_AUTO } mode;
+    int level;
+};
+
 struct holder {
     int *p;
 };
@@ -75,6 +80,8 @@ int read_through(const int *p) { return *p + 1; }
 
 enum color next_color(enum color c) { return c == BLUE ? RED : (enum color)(c + 1); }
 
+int mode_level(struct moded m) { return m.mode == MODE_AUTO ? -1 : m.mode * m.level; }
+
 double half(double x) { return x / 2; }
 
 float scaled(float x) { return x * 3.0f; }
@@ -111,9 +118,16 @@ int bytes_first(unsigned char *b) { return b[0]; }
 
 int raw_pointer(void *p) { return p != NULL; }
 
+/* A callback's context: the buffer is what malloc gives, aligned for any
+   record. */
+struct ctx_rec { int a; long long b; };
+long long void_record(void *p) { struct ctx_rec *r = p; return r->b + r->a; }
+
 int indexed(int *a) { return a[1]; }
 
 int flag_on(struct flags f) { return f.on; }
+
+size_t offset_of_b(void) { return offsetof(struct pair, b); }
 
 int held(struct holder h) { return h.p != NULL; }
 

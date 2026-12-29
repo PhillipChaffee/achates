@@ -1,0 +1,57 @@
+open Achates Equiv @RR@ Equiv.StreamGen in
+refine Sim.equal ?_
+generalize hP : Ret _ = P0
+unfold @C@ @R@
+join_head
+obtain ⟨c', hc', hcv⟩ := cstr_cnt url
+rw [show global.global_share g = .ok g from rfl, show cancel.cancel_share c = .ok c from rfl, hc']
+tree_port
+rw [to_vec_u8]
+tree_port
+obtain ⟨M1, e1, hB1⟩ := (ArgLocals.nil m).alloca (j := 0) rfl (n := 48) (al := 8) (by decide)
+join_by e1
+obtain ⟨M2, e2, hB2⟩ := hB1.alloca (j := 1) rfl (n := 8) (al := 8) (by decide)
+join_by e2
+have hS := (hB2.fresh (n := 2) rfl).raw_struct (j := 0) (cs := newArgs) rfl rfl (by simp [newArgs, anyC])
+clear e1 e2 hB1 hB2
+obtain ⟨M3, e, hS⟩ := hS.put_val (j := 0) rfl 0 (x := gp) (o := 0) (by obtain ⟨-, i, _, rfl, -⟩ := h_global; exact CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 8 (by decide))
+have hcd : CVal.decode (CVal.encode cp) = .ok cp := by
+  cases hcp : c.ptr with
+  | none => rw [hcp] at h_cancel; cases h_cancel; rfl
+  | some n => rw [hcp] at h_cancel; exact h_names_kept _ _ h_cancel
+obtain ⟨M4, e, hS⟩ := hS.put_val (j := 0) rfl 1 (o := 8) hcd ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 16 (by decide))
+obtain ⟨M5, e, hS⟩ := hS.put_val (j := 0) rfl 2 (x := up) (o := 16) (by obtain ⟨_, _, rfl, -⟩ := h_url; exact CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 24 (by decide))
+obtain ⟨M6, e, hS⟩ := hS.put_val (j := 0) rfl 3 (x := imI32 fl) (o := 24) (decode_encode_i32 _) ⟨_, rfl⟩ rfl rfl rfl (by decide) (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 32 (by decide))
+obtain ⟨M7, e, hS⟩ := hS.put_zero (j := 0) rfl 4 (o := 32) ⟨_, rfl⟩ rfl (by decide)
+join_by e
+join_by (hS.at_member (j := 0) rfl 40 (by decide))
+obtain ⟨M8, e, hS⟩ := hS.put_zero (j := 0) rfl 5 (o := 40) ⟨_, rfl⟩ rfl (by decide)
+join_by e
+obtain ⟨M9, e, hS⟩ := hS.undefine (j := 1) rfl
+join_by e
+have hF := hS.world
+have hr := hS.access (j := 1) rfl (off := 0) (sz := 8) (a := 8) (w := true) (by decide) (by decide) (.inr ⟨rfl, rfl⟩)
+have hu := h_url.cnt
+rw [← hcv] at hu
+have hA := args_ready (a := ⟨g, c, ⟨c'⟩, fl, none, .Null⟩) (G := []) (jr := 1) hS (ja := 0) rfl (by decide) h_kept h_global h_cancel hu rfl (by simp) ⟨rfl, rfl⟩
+refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
+    c3 h_close K [] M9 _ 0 _ _ (by intro _ h; cases h) (hF.kept h_kept) (hF.parents h_parents) hr (fun hi => by have := h_kept.1 _ hi; omega)
+    hA (by rw [show (Aeneas.Std.alloc.vec.Vec.val ⟨c'⟩) = c'.val from rfl, hcv]; exact Nat.lt_of_le_of_lt (Nat.add_le_add_right (Loop.cnt_length_le _) 8) h_url_short) ⟨fun _ => rfl, by intro _ _ h; cases h⟩
+    _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
+    _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
+    _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (with_mono h_open h_close _ _) ?_
+rintro r M' ⟨⟨r', o⟩, h1, a1⟩ - ⟨k1, k2, k3, k4, kp⟩
+tree_port
+obtain ⟨p, e, -, M'', e', hM⟩ := k4.pop hF (by decide) (by simp) h_kept.1 hr
+join_by e
+refine Sim.step e' ?_
+subst hP
+exact Sim.leaf ⟨_, rfl, hM, kp⟩

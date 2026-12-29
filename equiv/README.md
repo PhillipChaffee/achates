@@ -1,15 +1,20 @@
-# equiv: C and Rust sides of misc/ in one Lean project
+# equiv: C and Rust sides of each selection in one Lean project
 
-This Lake project builds both halves of the equality theorems:
+This Lake project builds both halves of the equality theorems, for every
+selection:
 
 | Library | Source | What |
 | --- | --- | --- |
 | `Misc` | `../pilot/misc` | mpv's `misc/` as Achates emits it, on the runtime in `../lean` |
 | `MiscRec` | `../../rmpv/pilot/misc-lean` | the rmpv port as Aeneas translates it (`-loops-to-rec`) |
-| `Equiv` | here | the correspondence, the proof tiers, the general lemmas, and the proved theorems |
+| `Stream` | `../pilot/stream` | mpv's `stream/` as Achates emits it |
+| `StreamRec` | `../../rmpv/pilot/stream-lean` | the port of `stream/`, which holds its own translation of `misc` (`rmpv_stream.rmpv_misc`) |
+| `Equiv` | here | the correspondence, the proof tiers, the general lemmas, and the proved theorems of `misc/` |
+| `StreamEquiv` | `stream/` | the proved theorems of `stream/` |
 
-Both generated sides are libraries of this package, not required packages,
-because both of their Lake packages are called `misc`. Neither is edited.
+The generated sides are libraries of this package, not required packages,
+because their Lake packages share names (both of `misc`'s are called
+`misc`). None is edited.
 
 | File | Content |
 | --- | --- |
@@ -29,21 +34,64 @@ because both of their Lake packages are called `misc`. Neither is edited.
 | `Equiv/Attr.lean`, `Equiv/LoopAttr.lean` | The simp sets, declared apart from their lemmas |
 | `Equiv/Rotl.lean` | The simproc that repairs the `Decidable` instance of an `if` whose condition was rewritten |
 | `Equiv/Tables.lean` | The tables tier: a C `static const` integer array against the Aeneas constant array, and `static_region` for string literals |
+| `Equiv/Global.lean` | Static objects against the port's constants: `StrTable` (an array of `char *` against a function from an index to a byte slice), `static_global` (any of `StrTable`, `IsTable` and `IsCStr`, from `StaticsReady`), the loop tier's step at a table and at a C `int` count held as a `usize` (`table_step`, `cI32u`), and the leaf closer of an optional C string (`optcstr_leaf`) |
+| `Equiv/CStrBack.lean` | A C string the function writes in place and gives back: `strlen` on both sides at a string whose slice may hold a NUL before its end, the port's read and write of a byte against the C side's load and store (the store undefined where the block is not writable), and the leaves (`cstr_back_step`, `cstr_back_leaf`) |
+| `Equiv/TaBuf.lean` | A talloc buffer that grows, against the port's `Vec<u8>`: the relation (`TaBuf`, `TaBstr`), the hypotheses (`TaFits`, `TaApart`, `TaRoom`, `NotStatic`), the frame of the call (`TaGrown`, built one push, store, move and `kill` at a time by `TaFr`), the buffer after it (`TaFresh`), and the runtime's `talloc_get_size`, `talloc_realloc_size` and `memmove` as lemmas |
+| `Equiv/TaGrow.lean` | The allocation tier's steps and leaf for such a buffer, tried first in the theorems that import it: `TaBstr` taken apart once (`tabuf_open`), the talloc calls and the port's vector (`sym_step_tabuf`), and the leaf (`tabuf_leaf`), which also shows that the allocation after the call fits its length (`TaFits`) |
+| `Equiv/TaLoop.lean` | Calls in a row on one talloc buffer: the buffer's facts from call to call (`TaChain`), the static objects past a growth (`staticsReady_taGrown`, `Keeps`), a literal apart from the buffer (`taApart_static`), and the tactics of the loop template for a caller that grows its buffer by calls (`src/equiv/taloop.rs`: `ta_replay`, `ta_run`, `known_call_step`, `ta_count`) |
+| `Equiv/Measure.lean` | The loop tier's run that stores into memory a callee left under the fuel bound (`ev_run_store`), and the steps of the two functions that need it: `split_ext` (a view measured from the start of its argument, the tests of the measure, and the leaf with `(bstr){0}` and the compound literal stored into `*root`) and `bstr_split_tok` (the port's casts of an `int` position as C's, and two `bstr`s stored through pointers) |
 | `Equiv/Loop.lean` | The loop rule `forIn_agree`: a fuel-bounded C loop against the Aeneas recursive function, by one induction on a measure |
 | `Equiv/LoopStore.lean`, `LoopRegion.lean`, `LoopFrame.lean` | Loop tier memory: locals stored more than once, a pointer walking a caller's region, bodies whose callees have frames |
 | `Equiv/LoopCStr.lean`, `LoopLibc.lean`, `LoopWalk.lean` | Loop tier: `strchr`, `memchr` and pointer difference, walks over C strings |
 | `Equiv/LoopTactic.lean` | The loop tier's script (`loop_rule`, `call_step`, `split_contra`) and `equiv_tier3` |
-| `Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, and a check of its axioms |
+| `Equiv/Enum.lean` | The enumeration tier `equiv_enum`: a function of one 8-bit argument, on each of its 256 values |
+| `Equiv/Write.lean` | Writes the C side completes: the memory after a write (`wr`), each store, addition, read and `memcpy` as defined or undefined (`run_storeBytes_if`, `run_add_if`, `run_loadBytes_if`, `run_memcpy_if`), reads after writes (`run_load_wr_apart`, `run_load_wr_encode`), what a write leaves in a region (`region_wr_in`, `region_wr_apart`, `region_nil_wr`), `ApartAt` and `UnchangedIn` (memory unchanged but for the bytes of some regions, kept by writes inside them: `unchangedIn_wr_of`, `Covers`) |
+| `Equiv/Struct.lean` | A C struct in memory against a Rust struct, member by member (`FieldIs`, `BitsAre`, `CStrField`, `OptCStrField`, `BytesField`, `BstrField`, `BstrAt`), the apartness of a buffer from a struct (`FieldApart`), and the struct tier `equiv_struct` with its steps for writes (`struct_objs`, `mem_if`, `unchanged_wr`, `bstr_nil`), for a backend's state (`fields_back`, `proj_mk`), and `struct_step`, the step a later module gives it (`host_call` in `Equiv/Host.lean`) |
+| `Equiv/Copy.lean` | The struct tier's locals and copies: a block pushed and ended (`s_alloca_lt`, `s_popFrame`), a `struct` copied whole and read back, `memcpy` bounded by the regions a claim names (`write_bounds`) against the port's `copy_from_slice` (`region_wr_copy`) |
+| `Equiv/Contracts.lean` | Callees taken as parameters: a theorem of another selection moved to a C side whose binders have values (`equal_c_congr`), and the contracts of the libc functions the port models (`strncasecmp`) |
+| `Equiv/Host.lean` | The contracts between the C callees of the outside world (`mp_msg`, `fstat`, `read`, `avio_size`, ...) and the methods of the port's `Host` (`rmpv_stream.host.Host`), and `host_call`, the struct tier's step that applies one. It imports `StreamRec`, so it is a root of its own, which `Equiv` does not import |
+| `Equiv/Ring.lean` | A ring buffer a struct points to (`RingField`, `RingAt`: its bytes before `buf_end`, a length of `buffer_mask + 1` that is a power of 2, a talloc block with no destructor and nothing under it), its apartness from the other members' strings (`RingApart`), the frame of a call that may replace it (`Rebuffered`), and the struct tier's closer of `RingAt` (`ring_frame`) |
+| `Equiv/Rebuffer.lean` | The struct tier's closer of `Rebuffered` (`rebuffered_frame`), imported by the theorems whose C side reaches `stream_resize_buffer` |
+| `Equiv/Structs.lean` | Generated when some theorem takes a struct by pointer (only `stream/` has one now): the relation (`Rel_<tag>`) of each such C struct to its Rust struct, and the maps from the port's `*Fn` enums to C function pointers |
+| `Equiv/Proved/` | Generated: one module for each theorem some tier proved, with that tier's script and budget, and a check of its axioms |
+| `Equiv/Proved.lean` | Generated: imports every module of `Equiv/Proved/` |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |
 | `tiers.json` | Generated: the search cache, per theorem its outcome, tries, budgets and times, under a key of everything the outcome depends on |
 | `attempts/` | Generated, not committed: one Lean file per try |
+| `stream/` | The same generated files for `stream/`, with its proofs in `stream/StreamEquiv/Proved/` and its relations in `stream/StreamEquiv/Structs.lean` |
+| `stream/StreamEquiv/Io.lean`, `IoAll.lean`, `Op.lean`, `OpAll.lean` | mpv's own functions behind a stream's pointers, and the induction that they do what the port's do. The closed theorems (`stream/StreamEquiv/Proved/<name>_closed.lean`) stand on it |
+| `stream/StreamEquiv/World.lean`, `WorldHolds.lean`, `WorldRun.lean` | One world in which every contract of the closed theorems holds, and runs of mpv's C in it |
 
-`make equiv` (in the repository root) regenerates the generated files and
-builds the project; `make equiv-build` only builds it, which checks the
-committed proofs and their axioms. A theorem whose `tiers.json` entry still
-holds is not run again; `achates equiv --prove --no-cache` searches every
-theorem. The report is `../docs/equiv-report.md`.
+`make equiv` (in the repository root) regenerates the generated files of
+`misc/` and builds the project, `make equiv-stream` those of `stream/`;
+`make equiv-build` only builds it, which checks the committed proofs and
+their axioms. A theorem whose `tiers.json` entry still holds is not run
+again; `achates equiv --prove --no-cache` searches every theorem. The report
+is `../docs/equiv-report.md`.
+
+`achates equiv --out DIR` writes a selection's files into `DIR`, which must
+be the source directory of a library `<Root>Equiv` of this project (`Root`
+being the C side's root namespace). Without it the files go here, and the
+proofs into `Equiv`. A theorem of such a selection about a function the
+first selection proved too (`stream/`'s copy of `bstr_cut`) is proved by
+that theorem, imported from `Equiv/Proved/` (the transport tier), and a
+caller uses it as a step the same way.
+
+A function that takes a struct by pointer gets a theorem when the generator
+can relate the struct: from clang's layout of the C struct and the Aeneas
+definition of the Rust struct, it writes `Rel_<tag>`, one fact for each
+member whose C type and Rust field type it knows (integers, `_Bool`
+bit-fields, `char *` as a byte vector or an optional one, `unsigned char *`
+as a byte vector, and function pointers as the port's `*Fn` enums). The
+relation's doc names the members it leaves out; a theorem holds whatever
+the C side keeps there. A function that only reads the struct is stated
+with the memory unchanged; one whose Rust side returns the struct with its
+result, with the memory unchanged but for the struct's bytes and the struct
+still related afterwards. A `void *` buffer against a `&mut [u8]` is a
+region holding the slice's bytes, at least as long as the C length
+argument and apart from the struct; the theorem says the C side writes
+nowhere else and leaves there the bytes of the slice Rust gives back.
 
 ## Setting up
 
@@ -57,5 +105,6 @@ mkdir -p equiv/.lake
 ln -s /home/user/spike-aeneas/lean/.lake/packages equiv/.lake/packages
 ```
 
-`lake build` from clean then takes about 4 minutes on 4 cores, most of it
-the Aeneas output (`MiscRec.RmpvMisc`, 3.5 minutes).
+`lake build` from clean then takes about 4 minutes on 4 cores for `misc/`,
+most of it the Aeneas output (`MiscRec.RmpvMisc`, 3.5 minutes), and as much
+again for `StreamRec.RmpvStream`.

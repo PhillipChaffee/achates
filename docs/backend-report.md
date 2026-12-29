@@ -487,9 +487,16 @@ order analysis needed to know that they only allocate; they follow
 `ta/ta_utils.c` (`strnlen`, a new allocation of the length plus one, a
 terminator, then `ta_set_parent`).
 
-What the talloc model omits: destructors are recorded but never run, and
-freeing an allocation that has one (directly or through a parent) fails as
-`unsupported`; allocation never fails (2^26 bytes or more fails as
+What the talloc model omits: `ta_free` runs no destructor, and freeing an
+allocation that has one (directly or through a parent) with it fails as
+`unsupported`. The Lean runtime cannot call back into emitted code, so an
+emitted function that frees a pointer whose C type says that its tree may
+hold a destructor calls `ta_free_run` instead
+(`lean/Achates/Destructor.lean`, `src/emit/destructors.rs`), and passes it
+the emitted functions the destructor may be. `ta_free_run` runs the one
+destructor of the tree and then frees the tree, under the assumption
+`talloc-destructor` (below); a tree with two destructors, or with one that
+is not known at that call, still fails as `unsupported`. Allocation never fails (2^26 bytes or more fails as
 `unsupported`; this was 2^47 until `achates check` ran out of memory on a
 request the model tried to hold, see `docs/check-report.md`); the leak report and the canaries do not exist;
 `ta_realloc_size` always moves the block. Parent ownership is modelled.
@@ -505,8 +512,14 @@ its C body, and the check supplies its emitted definition.
 The address of a function is `Ptr.fn key`. A call through a pointer is a
 `match` over every function whose address is taken anywhere in the
 selection and whose Lean type equals the call's: an emitted function is
-called directly, any other goes to its `Ext` class. A null pointer is `ub`;
-any other pointer is `unsupported`.
+called directly, any other goes to its `Ext` class. A null pointer is `ub`.
+Any other pointer, a function outside the program (a libmpv client's
+callback), goes to the class of calls through a pointer of that C type,
+named by the type with its spaces taken out
+(`Ext.«long(*)(void*,char*,unsigned_long)»`), whose `call` takes the
+pointer and then the call's arguments. `Externals.lean` documents each
+such class ("Calls through a pointer of C type ..."). A C type whose
+class cannot be declared keeps the old `unsupported`.
 
 ### Named assumptions
 
@@ -517,6 +530,7 @@ inherited by callers:
 | --- | --- | ---: |
 | `talloc-model` | talloc as described above | 50 |
 | `alloc-succeeds` | allocation never returns null | 45 |
+| `talloc-destructor` | where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one not known at the call, stop as `unsupported` | 1 (`mp_thread_pool_create`), and 18 of `stream/` |
 | `cmp-byte-difference` | `memcmp`, `strcmp`, `strncmp` return the difference of the first differing bytes; C fixes only the sign | 31 |
 | `sequential-atomics` | an atomic load or store is a plain one; no other thread runs | 11 |
 | `external-order` | where an external call and a memory read are unsequenced, the external does not write what is read | 3 |
@@ -950,8 +964,11 @@ Limits of the emitter:
   an `Ext` class instead of the model.
 - A selection function out of import reach is a parameter of its callers,
   which lowers what "emitted" means for 11 functions.
-- An object defined outside the selection makes its users not emitted
-  (none in `misc/`).
+- An object defined outside the selection is a block of the size and
+  alignment clang gives its type. Its address is known; its bytes are
+  not, so a load from it stops as unsupported until the function stores
+  there first (none in `misc/`; `stream/` has `mp_null_log`,
+  `demux_conf` and the `m_option_type_*` objects).
 - Symbol redirection (`strtoll`) is not read; see trust item 9.
 - The IR is clang's; mpv is built by gcc.
 

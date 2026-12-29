@@ -60,7 +60,7 @@ fn parse(text: &str) -> BTreeMap<String, String> {
 
 /// Emits `source` as a project named `Fix` under a fresh directory and
 /// returns the directory and the summary.
-fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
+pub(super) fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
     let dir = std::env::temp_dir().join(format!("achates-emit-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -78,7 +78,7 @@ fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
         name: "Fix".into(),
         runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
     };
-    let summary = emit::run(&picked, &opts).map_err(|e| format!("{e:#}"))?;
+    let summary = emit::run(&picked, &[], &opts).map_err(|e| format!("{e:#}"))?;
     Ok((dir, summary))
 }
 
@@ -120,6 +120,13 @@ fn run_all() -> Result<Outcome, String> {
         }
     }
     let project = dir.join("lean");
+    let externals =
+        std::fs::read_to_string(project.join("Fix/Externals.lean")).map_err(|e| e.to_string())?;
+    let runner = runner.replacen(
+        "def main",
+        &format!("{}def main", pointer_instances(&externals)),
+        1,
+    );
     std::fs::write(project.join("Run.lean"), runner).map_err(|e| e.to_string())?;
     tools::build_runtime(&Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"))
         .map_err(|e| format!("{e:#}"))?;
@@ -150,6 +157,7 @@ fn run_all() -> Result<Outcome, String> {
         let _ = writeln!(main, "    printf(\"{name} ok %lld\\n\", {name}());");
     }
     main.push_str("    return 0;\n}\n");
+    main.push_str(OUTSIDE);
     std::fs::write(dir.join("main.c"), main).map_err(|e| e.to_string())?;
     sh(
         Command::new(tools::cc().map_err(|e| format!("{e:#}"))?)
@@ -164,6 +172,36 @@ fn run_all() -> Result<Outcome, String> {
     let _ = std::fs::remove_dir_all(&dir);
     Ok(Outcome { c, lean })
 }
+
+/// An instance of each class of calls through a pointer to a function the
+/// fixture does not define (`Externals.lean`): no case makes such a call,
+/// and one that did would stop as `unsupported`.
+fn pointer_instances(externals: &str) -> String {
+    let mut out = String::new();
+    let mut lines = externals.lines();
+    while let Some(l) = lines.next() {
+        let Some(class) = l
+            .strip_prefix("class ")
+            .and_then(|r| r.strip_suffix(" where"))
+            .filter(|c| c.contains("(*)"))
+        else {
+            continue;
+        };
+        let Some(sig) = lines.next().and_then(|c| c.trim().strip_prefix("call : ")) else {
+            continue;
+        };
+        let _ = writeln!(
+            out,
+            "instance : Fix.{class} := ⟨fun{} => unsupported \"no function of the fixture\"⟩",
+            " _".repeat(sig.matches('→').count())
+        );
+    }
+    out
+}
+
+/// The objects `fidelity.c` declares and does not define, defined beside it
+/// in the compiled C only.
+const OUTSIDE: &str = "int fid_outside = 7;\nstruct ofs fid_outside_rec;\n";
 
 fn check(name: &str) {
     static RUN: OnceLock<Result<Outcome, String>> = OnceLock::new();
@@ -230,6 +268,8 @@ cases! {
     t_plain_char_is_signed => SameAsC,
     t_negate_unsigned => SameAsC,
     t_bitops => SameAsC,
+    t_clz => SameAsC,
+    t_clz_zero => Ub("__builtin_clz of 0"),
     t_signed_overflow => Ub("signed overflow in addition"),
     t_div_truncates => SameAsC,
     t_div_zero => Ub("division by zero"),
@@ -328,11 +368,41 @@ cases! {
     t_va_missing_end => Ub("did not va_end"),
     t_va_used_after_passing => Ub("passed to a function that read from it"),
     t_va_start_twice => Ub("va_start into a va_list that was not ended"),
+    t_bits_layout => SameAsC,
+    t_bits_each_field => SameAsC,
+    t_bits_clear_each_field => SameAsC,
+    t_bits_read => SameAsC,
+    t_bits_sign => SameAsC,
+    t_bits_truncate => SameAsC,
+    t_bits_compound => SameAsC,
+    t_bits_through_pointer => SameAsC,
+    t_bits_static_init => SameAsC,
+    t_bits_union => SameAsC,
+    t_bits_whole_bytes => SameAsC,
+    t_bits_partial_byte => Stops("unsupported bit-field in a byte never written"),
+    t_bits_uninitialised_read => Stops("unsupported bit-field in a byte never written"),
+    t_case_constant_expressions => SameAsC,
+    t_static_forward_and_literals => SameAsC,
+    t_static_literal_is_const => Ub("write to a string literal or a const object"),
+    t_unnamed_enum_member => SameAsC,
+    t_offsetof => SameAsC,
+    t_offsetof_static => SameAsC,
+    t_static_fold => SameAsC,
+    t_outside_address => SameAsC,
+    t_outside_read => Stops("unsupported read of a stored pointer's bytes as an integer"),
+    t_outside_write_then_read => SameAsC,
     t_va_end_twice => Ub("va_end on an object that holds no va_list"),
     t_order_disjoint_members => SameAsC,
     t_order_allocation_beside_reads => SameAsC,
     t_order_two_allocations => SameAsC,
     t_order_indirect_readers => SameAsC,
+    t_order_reread_kept => SameAsC,
+    t_order_reread_binary => SameAsC,
+    t_order_reread_changed => Stops("unsupported operands C does not sequence"),
+    t_packed_union_read => SameAsC,
+    t_packed_union_write => SameAsC,
+    t_packed_member => SameAsC,
+    t_packed_initialiser => SameAsC,
     t_nan_bytes => Stops("unsupported store of a NaN"),
     t_va_qualified_pointer => Stops("unsupported va_arg of type const char * for an argument of type char *"),
     t_one_past_globals => OneLayout,
@@ -486,6 +556,45 @@ fn takes_adjacency_only_where_the_layout_may_decide() {
 }
 
 #[test]
+fn a_call_through_a_pointer_takes_the_class_of_its_type() {
+    let src = "int twice(int x) { return 2 * x; }\nint (*pick(int k))(int) { return k ? twice : 0; }\n\
+        long f(long (*cb)(void *, char *, unsigned long), void *c, char *b) { return cb(c, b, 4); }\n\
+        int g(int k) { return pick(k)(3); }\n";
+    let (dir, summary) = emit_fixture("pointer", src).expect("emission runs");
+    let externals =
+        std::fs::read_to_string(dir.join("lean/Fix/Externals.lean")).expect("externals written");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(
+        summary.contains(" f: emitted") && summary.contains(" g: emitted"),
+        "{summary}"
+    );
+    assert!(
+        externals.contains(
+            "/-- Calls through a pointer of C type `long(*)(void*,char*,unsigned_long)` to a \
+             function the selection does not define: the pointer, then the call's arguments. -/\n\
+             class Ext.«long(*)(void*,char*,unsigned_long)» where\n  call : Ptr → Ptr → Ptr → U64 → M I64"
+        ),
+        "{externals}"
+    );
+    assert!(
+        module.contains("def f [Ext.«long(*)(void*,char*,unsigned_long)»] (fuel : Nat)"),
+        "{module}"
+    );
+    assert!(
+        module.contains("| _ => Ext.«long(*)(void*,char*,unsigned_long)».call cb_v c_v b_v"),
+        "{module}"
+    );
+    // A known function of the type keeps its own arm before the class's.
+    assert!(
+        module.contains("| Ptr.fn \"twice\" => Fidelity_c.twice fuel")
+            && module.contains("| _ => Ext.«int(*)(int)».call"),
+        "{module}"
+    );
+}
+
+#[test]
 fn refuses_backward_goto() {
     let src = "int f(int n) { int i = 0; again: i++; if (i < n) goto again; return i; }\n";
     let line = refusal_of("goto", src, "f");
@@ -528,4 +637,127 @@ fn unemitted_callee_becomes_a_parameter() {
         module.contains("def g [Ext.puts] (fuel : Nat) : M I32"),
         "{module}"
     );
+}
+
+#[test]
+fn a_call_through_a_pointer_reaches_only_functions_of_a_compatible_type() {
+    // Both take a pointer and return an `int`, so their Lean types are
+    // the same; C calls `via_void` through an `int (*)(int *)` only with
+    // undefined behaviour.
+    let src = "static int via_int(int *p) { return *p + 1; }\nstatic int via_void(void *p) { return p != 0; }\nint (*keep)(void *) = via_void;\nint call(int (*f)(int *), int *x) { return f(x); }\nint take(int *x) { return call(via_int, x); }\n";
+    let (dir, summary) = emit_fixture("by_type", src).expect("emission runs");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(summary.contains(" call: emitted"), "{summary}");
+    let call = module
+        .split("def call")
+        .nth(1)
+        .and_then(|r| r.split("\ndef ").next())
+        .unwrap_or("");
+    assert!(call.contains("Ptr.fn \"Fidelity_c.via_int\""), "{module}");
+    assert!(!call.contains("via_void"), "{module}");
+}
+
+#[test]
+fn a_constant_condition_leaves_no_branch_in_a_static_initialiser() {
+    let src = "static const int t[] = { 32 + (0 && ((char *)0 + 32 != 0)), 1 ? 7 : 9, 0 || 3 };\nint f(int i) { return t[i]; }\nint g(int i) { return i && (i ? 2 : 3); }\n";
+    let (dir, summary) = emit_fixture("fold", src).expect("emission runs");
+    let statics =
+        std::fs::read_to_string(dir.join("lean/Fix/Statics.lean")).expect("statics written");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(summary.contains(" f: emitted"), "{summary}");
+    let init = statics.split_once("def init").map_or("", |(_, rest)| rest);
+    assert!(!init.contains("if "), "{statics}");
+    assert!(!init.contains("let mut"), "{statics}");
+    assert!(module.contains("if "), "{module}");
+}
+
+/// Emits the C files `files` (name and text) as `Fix`, the last `beside`
+/// of them given beside the others, and returns the project's
+/// `Statics.lean` and the module of the first file. `side.c:a,b` takes only
+/// `a` and `b` of a file.
+fn emit_files(tag: &str, files: &[(&str, &str)], beside: usize) -> (String, String) {
+    let dir = std::env::temp_dir().join(format!("achates-emit-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("fixture directory");
+    let mut db = Vec::new();
+    for (name, text) in files {
+        let name = name.split(':').next().unwrap_or(name);
+        std::fs::write(dir.join(name), text).expect("fixture written");
+        db.push(format!(
+            r#"{{"directory": "{}", "file": "{name}", "command": "cc -std=c11 -O1 -c {name}"}}"#,
+            dir.display()
+        ));
+    }
+    std::fs::write(
+        dir.join("compile_commands.json"),
+        format!("[{}]", db.join(",")),
+    )
+    .expect("database written");
+    let entries = compdb::load(&dir.join("compile_commands.json")).expect("database");
+    let mut picked = Vec::new();
+    for (name, _) in files {
+        let name = [(*name).to_owned()];
+        picked.extend(compdb::select_all(&entries, &name).expect("file selected"));
+    }
+    let given: Vec<PathBuf> = picked
+        .iter()
+        .skip(files.len() - beside)
+        .map(|e| e.path.clone())
+        .collect();
+    let opts = Options {
+        out: dir.join("lean"),
+        name: "Fix".into(),
+        runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
+    };
+    let picked: Vec<&compdb::Entry> = picked.iter().collect();
+    emit::run(&picked, &given, &opts).expect("emission runs");
+    let read = |p: &str| std::fs::read_to_string(dir.join("lean/Fix").join(p)).expect(p);
+    let out = (read("Statics.lean"), read("Main_c.lean"));
+    let _ = std::fs::remove_dir_all(dir);
+    out
+}
+
+#[test]
+fn a_file_given_beside_numbers_its_objects_after_the_selection() {
+    let main = "const char *m(int i) { return i ? \"one\" : \"two\"; }\n";
+    let side = "static const int table[2] = {1, 2};\nconst char *s(int i) { return table[i] ? \"three\" : \"one\"; }\n";
+    let (alone, module) = emit_files("alone", &[("main.c", main)], 0);
+    let (with, module_with) = emit_files("beside", &[("main.c", main), ("side.c", side)], 1);
+    let (plain, module_plain) = emit_files("plain", &[("main.c", main), ("side.c", side)], 0);
+    assert_eq!(module, module_with);
+    let objects = |s: &str| -> Vec<String> {
+        s.lines()
+            .filter(|l| l.starts_with("def str_") || l.starts_with("def g_"))
+            .map(str::to_owned)
+            .collect()
+    };
+    let (mine, all) = (objects(&alone), objects(&with));
+    assert_eq!(all.get(..mine.len()), Some(mine.as_slice()), "{with}");
+    assert!(
+        all.iter()
+            .any(|l| l.contains("table") && l.ends_with(".obj 2 0")),
+        "{with}"
+    );
+    assert!(all.iter().any(|l| l.ends_with(".obj 3 0")), "{with}");
+    assert_ne!(module, module_plain, "{plain}");
+}
+
+#[test]
+fn an_object_of_a_file_given_beside_has_its_value() {
+    let main = "extern int *const quiet;\nextern int loud;\n\
+                int m(int i) { return i ? quiet == 0 : loud; }\n";
+    let side = "int *const quiet = 0;\nint loud = 7;\nint other(void) { return loud; }\n";
+    let (alone, _) = emit_files("object-alone", &[("main.c", main)], 0);
+    assert!(alone.contains("def x_quiet : "), "{alone}");
+    let files = [("main.c", main), ("side.c:quiet", side)];
+    let (with, module) = emit_files("object", &files, 1);
+    // The object asked for is one of the program's, and no other of the file.
+    assert!(!with.contains("def x_quiet : "), "{with}");
+    assert!(with.contains("def g_quiet : "), "{with}");
+    assert!(with.contains("def x_loud : "), "{with}");
+    assert!(module.contains("Statics.g_quiet"), "{module}");
 }

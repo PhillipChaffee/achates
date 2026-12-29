@@ -50,19 +50,6 @@ def memrchr (s : Ptr) (c : I32) (n : U64) : M Ptr := do
   | some i => s.add 1 i
   | none => pure .null
 
-/-- mpv's `mp_log2` (`common/common.c`): the position of the highest set
-bit, and 0 for 0. -/
-def mp_log2 (v : U32) : M U32 := pure (UInt.ofNat 32 v.toNat.log2)
-
-/-- mpv's `mp_round_next_power_of_2` (`common/common.c`): `v` if it is a
-power of two, 1 for 0, the next power of two otherwise, and 0 when that is
-2^32. -/
-def mp_round_next_power_of_2 (v : U32) : M U32 :=
-  let n := v.toNat
-  if n = 0 then pure 1
-  else if 2 ^ n.log2 = n then pure v
-  else pure (UInt.ofNat 32 (2 ^ (n.log2 + 1)))
-
 /-- The value of a digit character in bases up to 36. -/
 def digit (b : UInt8) : Option Nat :=
   let n := b.toNat
@@ -133,5 +120,24 @@ def strtoll (s endp : Ptr) (base : I32) : M I64 := strtollWith true s endp base
 /-- `strtoll` as C17 and earlier define it, without the `0b` prefix. Kept to
 show that the check tells the two apart. -/
 def strtollC17 (s endp : Ptr) (base : I32) : M I64 := strtollWith false s endp base
+
+/-- What the check's streams hold where the C harness stores mpv's
+`mp_null_log`, the log that prints nothing. It designates no object, as the
+emitted code never looks into a log. -/
+def nullLog : Ptr := .addr 0x6c6f67
+
+/-- mpv's `mp_msg` (`common/msg.c`) on `mp_null_log`: `mp_msg_level` gives
+that log the level -1, so a message of level 0 or more is dropped before its
+format is read, and nothing changes. Any other log, and a negative level,
+are unsupported. -/
+def mp_msg (log : Ptr) (lev : I32) (_format : Ptr) (_args : List VArg) : M Unit := do
+  if log != nullLog then unsupported "mp_msg on a log other than mp_null_log"
+  if lev.toInt < 0 then unsupported "mp_msg with a negative level"
+
+/-- mpv's `mp_cancel_test` (`misc/thread_tools.c`) without a cancel object:
+false. With one it reads an atomic flag another thread may set, which the
+check does not make. -/
+def mp_cancel_test (c : Ptr) : M Bool :=
+  if c == .null then pure false else unsupported "mp_cancel_test on a cancel object"
 
 end AchatesCheck.Models
