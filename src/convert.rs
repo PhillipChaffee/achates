@@ -166,17 +166,19 @@ fn tag_kind(keyword: &str) -> Option<TagKind> {
     TagKind::from_keyword(keyword)
 }
 
-/// Records `node` under `key`, unless a complete definition is there and
-/// this is not one.
+/// Records `node` under `key`. The one complete definition a tag has stays,
+/// whatever declarations come before or after it.
 fn keep_complete<'r, K: std::hash::Hash + Eq>(
     map: &mut HashMap<K, RawTag<'r>>,
     key: K,
     node: &'r Value,
     complete: bool,
 ) {
-    let e = map.entry(key).or_insert(RawTag { node, complete });
-    if complete && !e.complete {
-        *e = RawTag { node, complete };
+    let tag = RawTag { node, complete };
+    if complete {
+        map.insert(key, tag);
+    } else {
+        map.entry(key).or_insert(tag);
     }
 }
 
@@ -318,18 +320,14 @@ impl<'r> Unit<'r> {
         v
     }
 
-    fn linkage(&self, id: Option<&str>, node: &Value) -> Linkage {
+    /// The linkage of the function `node` declares: internal where it or a
+    /// declaration before it is `static`.
+    fn linkage(&self, node: &Value) -> Linkage {
         let mut is_static = text(node, "storageClass") == Some("static");
-        let mut cur = text(node, "previousDecl").map(String::from);
-        let mut steps = 0;
-        // `steps` guards against a cycle in clang's redeclaration chain.
-        while let Some(info) = cur.as_deref().and_then(|p| self.fn_decls.get(p)) {
+        let mut before = text(node, "previousDecl");
+        while let Some(info) = before.and_then(|p| self.fn_decls.get(p)) {
             is_static |= info.is_static;
-            if steps > 1000 || info.previous.as_deref() == id {
-                break;
-            }
-            cur.clone_from(&info.previous);
-            steps += 1;
+            before = info.previous.as_deref();
         }
         if is_static {
             Linkage::Internal
@@ -372,7 +370,7 @@ impl<'r> Unit<'r> {
             name: text(v, "name").unwrap_or("").to_owned(),
             origin,
             def_file,
-            linkage: fx.unit.linkage(text(v, "id"), v),
+            linkage: fx.unit.linkage(v),
             inline: flag(v, "inline"),
             params,
             ret,
@@ -789,5 +787,51 @@ pub(crate) fn raw_function_refs(v: &Value, out: &mut BTreeSet<String>) {
         for c in a {
             raw_function_refs(c, out);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_key_clang_adds_to_a_node_is_noticed() {
+        // Each kind, with every key the converter reads on it.
+        for (kind, known) in [
+            ("ReturnStmt", &[][..]),
+            ("CaseStmt", &["isGNURange"]),
+            ("SwitchStmt", &["hasInit", "hasVar"]),
+            ("WhileStmt", &["hasVar"]),
+            ("IfStmt", &["hasElse", "hasInit", "hasVar"]),
+            ("LabelStmt", &["declId", "name"]),
+            ("GotoStmt", &["targetLabelDeclId"]),
+            ("ConstantExpr", &["value"]),
+            ("PredefinedExpr", &["name"]),
+            ("DeclRefExpr", &["referencedDecl", "nonOdrUseReason"]),
+            ("ImplicitCastExpr", &["castKind", "isPartOfExplicitCast"]),
+            ("CStyleCastExpr", &["castKind"]),
+            ("UnaryOperator", &["opcode", "isPostfix", "canOverflow"]),
+            ("BinaryOperator", &["opcode"]),
+            (
+                "CompoundAssignOperator",
+                &["opcode", "computeLHSType", "computeResultType"],
+            ),
+            ("MemberExpr", &["name", "isArrow", "referencedMemberDecl"]),
+            ("UnaryExprOrTypeTraitExpr", &["name", "argType"]),
+            ("InitListExpr", &["array_filler", "field"]),
+            ("VarDecl", &["init", "storageClass", "tls"]),
+        ] {
+            let mut node = json!({"kind": kind, "id": "1", "type": {}});
+            for k in known {
+                node[*k] = json!(true);
+            }
+            assert_eq!(unknown_key(&node), None, "{kind}");
+            node["added"] = json!(true);
+            assert_eq!(unknown_key(&node).as_deref(), Some("added"), "{kind}");
+        }
+        // A kind the converter does not take is reported as a whole.
+        assert_eq!(unknown_key(&json!({"kind": "New", "added": true})), None);
     }
 }

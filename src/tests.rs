@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::compdb::{self, Entry};
 use crate::frontend::{self, Loaded};
-use crate::ir::Origin;
+use crate::ir::{Linkage, Origin};
 use crate::{dump, scan, survey};
 
 static N: AtomicUsize = AtomicUsize::new(0);
@@ -130,6 +130,27 @@ int last(void) { return header_helper2(1); }
     let after = l.tu.functions.iter().find(|f| f.name == "after").unwrap();
     assert_eq!(after.lines, 1);
     assert_eq!(after.loc.as_ref().unwrap().line, 3);
+}
+
+#[test]
+fn an_earlier_declaration_gives_a_function_its_linkage_and_attributes() {
+    let main = "\
+static int hidden(int);
+int hidden(int);
+int hidden(int x) { return x; }
+int seen(int);
+int seen(int x) { return hidden(x); }
+extern void exit(int) __attribute__((noreturn));
+_Noreturn void stop(void) { exit(1); }
+__attribute__((noreturn)) void halt(void) { exit(2); }
+";
+    let l = load(&[("main.c", main)]);
+    let of = |name: &str| l.tu.functions.iter().find(|f| f.name == name).unwrap();
+    assert_eq!(of("hidden").linkage, Linkage::Internal);
+    assert_eq!(of("seen").linkage, Linkage::External);
+    for (name, noreturn) in [("seen", false), ("stop", true), ("halt", true)] {
+        assert_eq!(of(name).noreturn, noreturn, "{name}");
+    }
 }
 
 #[test]

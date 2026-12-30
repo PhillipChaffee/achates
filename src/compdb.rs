@@ -231,7 +231,7 @@ pub(crate) struct ClangArgs {
 fn is_stripped(a: &str) -> bool {
     let output_or_dep = matches!(a, "-c" | "-M" | "-MM" | "-MD" | "-MMD" | "-MP" | "-MG")
         || a.starts_with("-Wp,-M")
-        || (a.starts_with("-o") && a.len() > 2);
+        || a.starts_with("-o");
     output_or_dep
         || GCC_ONLY_FLAGS.contains(&a)
         || GCC_ONLY_PREFIXES.iter().any(|p| a.starts_with(p))
@@ -404,6 +404,20 @@ mod tests {
                 "-c"
             ]
         );
+    }
+
+    #[test]
+    fn an_argument_of_another_argument_is_kept_as_it_is() {
+        let e = Entry {
+            directory: PathBuf::from("/b"),
+            file: "a.c".into(),
+            path: PathBuf::from("/b/a.c"),
+            argv: shell_split("cc -Xclang -MP -include a.c -oa.o -Wp,-MD,a.d a.c").unwrap(),
+            only: None,
+        };
+        let a = clang_args(&e).unwrap();
+        assert_eq!(a.flags[..4], ["-Xclang", "-MP", "-include", "a.c"]);
+        assert_eq!(a.stripped, ["-oa.o", "-Wp,-MD,a.d"]);
     }
 
     #[test]
