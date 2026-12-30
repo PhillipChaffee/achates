@@ -251,8 +251,7 @@ impl Sides {
         Ok(out)
     }
 
-    /// The script of a loop that reads static objects: a scan below a
-    /// search's result ([`calls::scan`]) or a loop over tables of strings
+    /// The script of a loop that reads static objects, tables of strings
     /// ([`Sides::table_loop`]); or none, with why after `why` in `reach`.
     pub(super) fn statics_loop(
         &self,
@@ -263,26 +262,13 @@ impl Sides {
         why: &str,
         reach: &mut Reach,
     ) -> Option<Scripted> {
-        let scan = calls::scan(c_def, rust, passed, summaries, &self.c_defs, &self.r_defs);
-        let found = match scan {
-            Ok((s, object)) => {
-                let mut s = Scripted::of(s, summaries);
-                s.folded.insert(object);
-                Ok(s)
-            }
-            Err(scan) => self
-                .table_loop(c_def, rust, passed, summaries)
-                .map_err(|table| {
-                    format!("{why}; below a search's result: {scan}; over tables: {table}")
-                }),
-        };
-        match found {
+        match self.table_loop(c_def, rust, passed, summaries) {
             Ok(s) => {
                 reach.c_loop = CLoop::Template;
                 Some(s)
             }
-            Err(why) => {
-                reach.c_loop = CLoop::NoTemplate(why);
+            Err(table) => {
+                reach.c_loop = CLoop::NoTemplate(format!("{why}; over tables: {table}"));
                 None
             }
         }
