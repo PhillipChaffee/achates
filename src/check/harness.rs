@@ -98,7 +98,7 @@ fn lean_format_arg(a: format::Arg, x: &str) -> (String, String) {
     }
 }
 
-fn is_agg(s: &Shape) -> bool {
+const fn is_agg(s: &Shape) -> bool {
     matches!(s, Shape::Bstr | Shape::Struct { .. } | Shape::Array { .. })
 }
 
@@ -340,6 +340,7 @@ const C_RUNTIME: &str = r#"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -613,7 +614,9 @@ static void ck_case(int expect_abort);
 /* Each input line is `INDEX MODE TOKENS`. Mode `R` runs the call and prints
    what it left; mode `A` runs it in a child process and prints whether the
    child died from abort(), for inputs on which the model stops at a failed
-   assertion or an abort. */
+   assertion or an abort. The child leaves no core dump: a machine that pipes
+   dumps to a crash reporter may handle one at a time, and the wait for it
+   counts against the limit of the call. */
 int main(int argc, char **argv)
 {
     if (argc != 2)
@@ -864,7 +867,7 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
     }
     let _ = write!(
         s,
-        "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            (void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
+        "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            prctl(PR_SET_DUMPABLE, 0);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            (void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
     );
     if let Some((ty, o)) = &ret {
         // The function may return `const char *`; the harness only reads it.

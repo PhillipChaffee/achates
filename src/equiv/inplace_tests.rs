@@ -1,6 +1,11 @@
 //! Tests of the template for a `struct bstr` whose bytes the C side
 //! writes.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::super::{Passed, Proto, StructArgs, statement};
 use crate::equiv::lean::Def;
 

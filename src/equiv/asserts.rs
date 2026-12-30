@@ -118,6 +118,11 @@ fn part_text(c_root: &str, blocks: &[u64]) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

@@ -1,5 +1,10 @@
 //! Tests of the goals written out whole.
 
+#![expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::{Library, Marks, WHOLES, literals, needed_by, own_rules, whole};
 use crate::equiv::calls::Summary;
 use crate::equiv::lean::{self, Def};

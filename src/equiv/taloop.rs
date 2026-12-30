@@ -274,6 +274,10 @@ pub(crate) fn script(
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::lean;

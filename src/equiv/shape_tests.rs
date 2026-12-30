@@ -1,5 +1,11 @@
 //! Tests of the templates.
 
+#![expect(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::*;
 
 fn def(name: &str, params: &[(&str, &str)], ret: &str) -> Def {

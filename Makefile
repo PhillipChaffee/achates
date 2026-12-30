@@ -45,12 +45,11 @@ fmt:
 	cargo fmt --all
 	taplo fmt
 
+# full-lint's gates, without the two that run the tests, and the one check it
+# does not have.
 lint:
-	cargo fmt --all --check
+	./gates format lint doc cognitive file-length hygiene
 	taplo fmt --check
-	typos
-	cargo clippy --all-targets --all-features --locked -- -D warnings
-	cargo deny check
 
 test:
 	cargo test --all-features --locked

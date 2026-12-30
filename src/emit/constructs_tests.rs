@@ -2,6 +2,11 @@
 //! and the ones it refuses, with the reason for each refusal. The emitted
 //! project must build, and every function must dump as text and JSON.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;

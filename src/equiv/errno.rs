@@ -358,6 +358,10 @@ pub(crate) fn after(failed: &str, world: &str) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

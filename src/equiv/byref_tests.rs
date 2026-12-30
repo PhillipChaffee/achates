@@ -1,5 +1,10 @@
 //! Tests of the template for an integer through a pointer.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::super::*;
 
 fn def(name: &str, params: &[(&str, &str)], ret: &str) -> Def {

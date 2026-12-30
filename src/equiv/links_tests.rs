@@ -1,5 +1,11 @@
 //! Tests of the linker: the value each binder of a callee gets.
 
+#![expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::*;
 use crate::equiv::lean;
 

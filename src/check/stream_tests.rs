@@ -3,6 +3,12 @@
 //! a wrong emitted definition disagrees, and a function that reaches
 //! something the check has no model of is compared on the other inputs.
 
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::path::Path;
 use std::sync::OnceLock;
 

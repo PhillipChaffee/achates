@@ -53,6 +53,10 @@ pub(super) fn fact(ty: &str, o: u64, v: &str, rty: &str) -> Option<String> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

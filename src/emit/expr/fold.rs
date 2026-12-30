@@ -18,7 +18,7 @@ fn fits(v: i128, i: IntType) -> Option<i128> {
 
 /// `v` converted to type `i`: reduced modulo two to the width, which C
 /// requires for an unsigned type and clang does for a signed one.
-fn wrap(v: i128, i: IntType) -> i128 {
+const fn wrap(v: i128, i: IntType) -> i128 {
     let m = v.rem_euclid(1i128 << i.bits);
     if i.signed && m >= (1i128 << (i.bits - 1)) {
         m - (1i128 << i.bits)
@@ -56,7 +56,7 @@ fn arith(op: BinOp, a: i128, b: i128, i: IntType, count: i128) -> Option<i128> {
     }
 }
 
-fn compare(op: BinOp, a: i128, b: i128) -> Option<bool> {
+const fn compare(op: BinOp, a: i128, b: i128) -> Option<bool> {
     Some(match op {
         BinOp::Lt => a < b,
         BinOp::Gt => a > b,

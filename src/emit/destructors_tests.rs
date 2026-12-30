@@ -1,3 +1,8 @@
+#![expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::tests::emit_fixture;
 
 /// Emits `source` and returns the definition of `name`, with the doc

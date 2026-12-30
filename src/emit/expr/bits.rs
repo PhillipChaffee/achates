@@ -46,7 +46,7 @@ impl FnEmitter<'_> {
     }
 
     /// The member at `at` of the record at `ptr + off`.
-    pub(crate) fn member_lv(ptr: String, off: u64, at: FieldAt) -> Lv {
+    pub(crate) const fn member_lv(ptr: String, off: u64, at: FieldAt) -> Lv {
         match at {
             FieldAt::Bytes(o) => Lv::Mem(ptr, off + o),
             FieldAt::Bits { byte, shift, width } => Lv::Bits {

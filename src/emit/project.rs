@@ -24,7 +24,7 @@ pub(crate) fn is_pointer_class(name: &str) -> bool {
     name.contains("(*)")
 }
 
-pub(crate) fn emitted(r: &Row) -> bool {
+pub(crate) const fn emitted(r: &Row) -> bool {
     r.res.reasons.is_empty()
 }
 

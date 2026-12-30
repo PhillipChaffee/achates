@@ -191,7 +191,7 @@ pub(crate) fn printf_args(fmt: &str) -> Vec<Arg> {
 
 /// The argument a `printf` conversion `conv` with length modifier `len`
 /// takes; `None` for `%%` and what the model does not cover.
-fn printf_arg(conv: Option<u8>, len: &[u8]) -> Option<Arg> {
+const fn printf_arg(conv: Option<u8>, len: &[u8]) -> Option<Arg> {
     let signed = matches!(conv, Some(b'd' | b'i'));
     Some(match (conv, len) {
         (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X'), b"l" | b"z" | b"j" | b"t") => {

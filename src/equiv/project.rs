@@ -171,6 +171,10 @@ impl Project {
 
     /// The first project (`Misc`, `rmpv_misc`) in `lake_dir`.
     #[cfg(test)]
+    #[expect(
+        clippy::expect_used,
+        reason = "a test that meets a surprise should fail there"
+    )]
     pub(crate) fn sample(lake_dir: &Path) -> Self {
         let status = [serde_json::json!({"lean": "Misc.Misc.Bstr_h.bstr0"})];
         let r = super::lean::parse("namespace rmpv_misc\n\naxiom f : Nat\n\nend rmpv_misc\n")

@@ -144,6 +144,10 @@ fn script(literals: &[Literal], tables: &[(String, String)]) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

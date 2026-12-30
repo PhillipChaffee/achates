@@ -1,6 +1,12 @@
 //! Tests of the template of a function that draws until a number is in
 //! range.
 
+#![expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::*;
 
 /// The C side, as emitted.

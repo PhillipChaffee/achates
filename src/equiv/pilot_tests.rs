@@ -15,6 +15,11 @@
 //! the committed one, as its configuration names the first selection's C
 //! (`../pilot/misc`), which a later selection's callees may come from.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

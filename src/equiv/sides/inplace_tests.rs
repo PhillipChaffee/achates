@@ -1,5 +1,10 @@
 //! Tests of the in-place loop's script template.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::collections::BTreeMap;
 
 use super::*;

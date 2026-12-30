@@ -262,6 +262,11 @@ pub(crate) fn settle(l: &mut Linked, takes_cbs: bool) -> Result<(), String> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 

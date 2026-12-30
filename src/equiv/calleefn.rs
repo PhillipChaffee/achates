@@ -123,6 +123,10 @@ pub(crate) fn assume(w: &CalleeFn, class: &str, h: &str, out: &mut Linked) {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

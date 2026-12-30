@@ -119,6 +119,10 @@ pub(super) fn held(params: &[Param<'_>], call: &str) -> Vec<(String, String)> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

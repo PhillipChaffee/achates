@@ -1,5 +1,10 @@
 //! Tests of the talloc buffer template.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::super::{Passed, Proto, StructArgs, statement};
 use crate::equiv::lean::Def;
 

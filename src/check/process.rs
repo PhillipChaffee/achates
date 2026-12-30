@@ -229,7 +229,7 @@ impl Runner<'_> {
 /// as a crash. The C harness ends a call itself after `CK_SECONDS`.
 pub(super) const IDLE: Duration = Duration::from_secs(30);
 
-pub(super) fn c_runner(bin: &Path) -> Runner<'_> {
+pub(super) const fn c_runner(bin: &Path) -> Runner<'_> {
     Runner {
         tag: "c",
         prog: bin,
@@ -239,6 +239,10 @@ pub(super) fn c_runner(bin: &Path) -> Runner<'_> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

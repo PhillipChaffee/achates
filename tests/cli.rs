@@ -4,6 +4,11 @@
 //! `ACHATES_LAKE`) whose answer for each theorem is fixed, so the search,
 //! its cache and its reports are tested without Mathlib.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};

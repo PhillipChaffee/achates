@@ -18,7 +18,7 @@ pub(crate) struct Quals {
 }
 
 impl Quals {
-    fn union(self, o: Self) -> Self {
+    const fn union(self, o: Self) -> Self {
         Self {
             is_const: self.is_const || o.is_const,
             is_volatile: self.is_volatile || o.is_volatile,

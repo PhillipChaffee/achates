@@ -1,5 +1,11 @@
 //! Tests of the tagged trees' relation and of the comparison template.
 
+#![expect(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

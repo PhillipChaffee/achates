@@ -198,6 +198,11 @@ pub(crate) fn rust_args(text: &str, rust: &str) -> Option<Vec<String>> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::lean;

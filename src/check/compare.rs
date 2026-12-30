@@ -66,7 +66,7 @@ fn class_one(lean: &str) -> Class {
     }
 }
 
-fn is_word(c: char) -> bool {
+const fn is_word(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '?' | ':' | '+' | '_' | '-')
 }
 

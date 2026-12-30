@@ -180,7 +180,7 @@ impl Cycle {
     }
 
     /// The world's names, when the chain takes them.
-    fn names(&self) -> &'static str {
+    const fn names(&self) -> &'static str {
         if self.member.names { " names" } else { "" }
     }
 

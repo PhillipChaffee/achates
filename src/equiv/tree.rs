@@ -458,7 +458,7 @@ impl Tree {
     /// `double`, which the C model compares with Lean's `Float`, which no
     /// proof can evaluate; not bytes behind a pointer, which `node.c`
     /// reads through the address of the union, not the pointer it holds.
-    pub(crate) fn compared(v: &Variant) -> bool {
+    pub(crate) const fn compared(v: &Variant) -> bool {
         !matches!(v.payload, Payload::Bits(_) | Payload::Bytes)
     }
 

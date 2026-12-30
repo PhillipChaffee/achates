@@ -53,7 +53,7 @@ pub(super) fn c_params<'a>(
 }
 
 /// The name the statement gives the C parameter `name` of kind `arg`.
-pub(super) fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
+pub(super) const fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
     if matches!(arg, Arg::VaArgs(_)) {
         VARIADIC_NAME
     } else {
@@ -188,6 +188,10 @@ pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 
