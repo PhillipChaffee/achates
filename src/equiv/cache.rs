@@ -363,6 +363,10 @@ pub(crate) fn key(global: &str, goal: &Goal) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::lean;

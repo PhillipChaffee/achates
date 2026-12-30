@@ -1,3 +1,8 @@
+#![expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::{Case, Passed, edited, of, with};
 
 const SEED: Case = Case {

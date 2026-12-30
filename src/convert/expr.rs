@@ -452,6 +452,10 @@ fn escape(b: &[u8], i: &mut usize) -> Option<u8> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::decode_c_string;
 

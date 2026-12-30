@@ -767,6 +767,11 @@ fn scan_rule(p: &str, callee: &str, r_loop: &str) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::lean;

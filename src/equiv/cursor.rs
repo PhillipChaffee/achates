@@ -140,6 +140,11 @@ pub(super) fn back_text(p: &Param<'_>, yk: &str) -> (String, String) {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::super::{Def, Passed, Proto, StructArgs, statement};
     use super::*;

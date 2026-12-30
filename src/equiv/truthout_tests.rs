@@ -1,6 +1,11 @@
 //! Tests of the template for a truth value and a value written through a
 //! pointer.
 
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::super::{Passed, Proto, StructArgs, statement};
 use super::uses;
 use crate::equiv::lean::Def;

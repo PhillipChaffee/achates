@@ -1,3 +1,10 @@
+#![expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::super::{Passed, Proto, statement};
 use super::*;
 use crate::equiv::lean;

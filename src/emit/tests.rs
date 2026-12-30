@@ -2,6 +2,12 @@
 //! run as compiled C and as emitted Lean, and the results are compared.
 //! One emission and one Lake build serve all cases.
 
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

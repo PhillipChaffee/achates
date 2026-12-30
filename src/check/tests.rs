@@ -4,6 +4,12 @@
 //! with its reason, and a function whose only mutant is equivalent is not
 //! called sensitive.
 
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 

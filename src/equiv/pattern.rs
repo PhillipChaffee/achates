@@ -54,6 +54,10 @@ pub(crate) fn matched<'a>(text: &'a str, pattern: &'a str) -> Option<Holes<'a>> 
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

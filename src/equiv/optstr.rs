@@ -27,6 +27,10 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::super::{Proto, Statement, StructArgs, statement};
     use crate::equiv::lean::Def;

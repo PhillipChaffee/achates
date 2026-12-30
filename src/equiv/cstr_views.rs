@@ -179,6 +179,10 @@ fn starts_have(line: &str) -> Option<String> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::lean::Def;

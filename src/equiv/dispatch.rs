@@ -345,6 +345,10 @@ pub(crate) fn prelude(haves: &[String], once: &[String]) -> String {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

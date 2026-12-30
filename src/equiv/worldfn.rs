@@ -126,6 +126,11 @@ pub(crate) fn assume(w: &WorldFn, class: &str, root: &str, port: &str, h: &str, 
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

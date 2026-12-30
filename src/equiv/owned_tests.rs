@@ -1,3 +1,8 @@
+#![expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::*;
 use crate::equiv::ring;
 

@@ -51,9 +51,7 @@ print_stdout = "warn"
 print_stderr = "warn"
 allow_attributes_without_reason = "warn"
 doc_paragraphs_missing_punctuation = "warn"
-multiple_crate_versions = "allow"            # exception: duplicate transitive versions are policed by cargo-deny
-missing_const_for_fn = "allow"               # exception: fires on every not-yet-const fn, including main
-redundant_pub_crate = "allow"                # exception: contradicts rustc's unreachable_pub, which this workspace enforces
+redundant_pub_crate = "allow"                # exception: contradicts rustc's unreachable_pub, which is on: in a private module `pub(crate)` fires this lint and the `pub` it asks for fires that one
 allow_attributes = "warn"                    # exception: every suppression is an expect, which fails once it stops firing
 indexing_slicing = "warn"                    # exception: an out-of-range index on C input must be an error, not a panic
 # <<< full-lint managed

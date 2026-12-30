@@ -138,6 +138,10 @@ impl Sides {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::lean;

@@ -1,3 +1,8 @@
+#![expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use super::super::{Proto, Statement, StructArgs, statement};
 use crate::equiv::lean::Def;
 

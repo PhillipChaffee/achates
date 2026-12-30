@@ -347,6 +347,10 @@ pub(crate) fn shell_split(s: &str) -> Result<Vec<String>> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

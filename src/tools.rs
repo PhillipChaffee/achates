@@ -208,6 +208,10 @@ pub(crate) fn build_runtime(runtime: &Path) -> Result<()> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt as _;

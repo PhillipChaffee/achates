@@ -634,6 +634,10 @@ fn group(s: &str) -> Option<(&str, &str)> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::{Closer, Declared, Form, Statement, over, with_own};
     use crate::equiv::project::Project;

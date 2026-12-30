@@ -218,6 +218,10 @@ pub(crate) fn require(text: &mut String, rel: &str, h: &HandleArg) -> Option<Str
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
     use crate::equiv::structs::Member;

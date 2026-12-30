@@ -188,6 +188,10 @@ pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::panic,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 
