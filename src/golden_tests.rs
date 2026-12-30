@@ -86,8 +86,9 @@ pub(crate) fn entries((fixture, units): Group) -> Vec<Entry> {
 pub(crate) fn compare(name: &str, mut now: BTreeMap<PathBuf, String>) {
     // Where the repository is checked out is not part of the output.
     let here = root().display().to_string();
-    now.values_mut()
-        .for_each(|text| *text = text.replace(&here, "REPO"));
+    for text in now.values_mut() {
+        *text = text.replace(&here, "REPO");
+    }
     let kept = root().join("tests/fixtures/golden").join(name);
     if std::env::var_os("ACHATES_GOLDEN").is_some_and(|v| v == "write") {
         let _ = std::fs::remove_dir_all(&kept);
@@ -102,13 +103,13 @@ pub(crate) fn compare(name: &str, mut now: BTreeMap<PathBuf, String>) {
         want.keys().collect::<Vec<_>>(),
         "{name}: the files"
     );
-    for (file, text) in &now {
-        let differs = text
+    for ((file, now), want) in now.iter().zip(want.values()) {
+        let differs = now
             .lines()
-            .zip(want[file].lines())
+            .zip(want.lines())
             .find(|(now, want)| now != want);
         assert_eq!(differs, None, "{name}/{}", file.display());
-        assert_eq!(text.len(), want[file].len(), "{name}/{}", file.display());
+        assert_eq!(now.len(), want.len(), "{name}/{}", file.display());
     }
 }
 
