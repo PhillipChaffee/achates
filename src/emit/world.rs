@@ -97,7 +97,8 @@ fn outside_effect(name: &str) -> CallEffect {
 /// resolves a C name to a selection key where the name means a selection
 /// function; `summary` gives that function's summary. A call through a
 /// pointer may reach any function whose address is taken with that number
-/// of parameters, and does whatever the worst of them does.
+/// of parameters, and does whatever the worst of them does; with none, it
+/// reaches a function outside the selection.
 pub(crate) fn call_effect(
     e: &Expr,
     key_of: &dyn Fn(&str) -> Option<String>,
@@ -117,7 +118,7 @@ pub(crate) fn call_effect(
         return by_name(n);
     }
     let Some(targets) = call_arity(callee).and_then(|a| addr_taken.get(&a)) else {
-        return CallEffect::Known(Summary::default());
+        return CallEffect::External;
     };
     let mut all = Summary::default();
     for t in targets {
