@@ -635,6 +635,16 @@ fn round(sel: &Selection, w: &mut World) -> Vec<Row> {
             }
         }
     }
+    // A later function may have named an external with another type, which
+    // leaves it without a class for the earlier ones too.
+    for r in &mut rows {
+        let clashes = r
+            .res
+            .exts
+            .iter()
+            .filter_map(|e| w.exts.get(e)?.as_ref().err());
+        r.res.reasons.extend(clashes.cloned());
+    }
     rows
 }
 
