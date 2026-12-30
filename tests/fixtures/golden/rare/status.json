@@ -1,0 +1,364 @@
+[
+  {
+    "file": "rare.c",
+    "function": "unit_of",
+    "line": 24,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.unit_of",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Rare_h.depends_on_unit"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "empty_union",
+    "line": 28,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "union initialiser Achates cannot match to a member"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "braced_bits",
+    "line": 33,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.braced_bits",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "bits_of_each_kind",
+    "line": 38,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.bits_of_each_kind",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "one_dimension_filled",
+    "line": 45,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.one_dimension_filled",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "calls_among_elements",
+    "line": 51,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.calls_among_elements",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "long_list",
+    "line": 57,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.long_list",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "statics",
+    "line": 72,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.statics",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "through_elsewhere",
+    "line": 80,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "not_of_bool",
+    "line": 84,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.not_of_bool",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "negated_pointer",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.negated_pointer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "truth_of_float",
+    "line": 91,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.truth_of_float",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "pointer_as_long",
+    "line": 93,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.pointer_as_long",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "pointer_as_unsigned",
+    "line": 95,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.pointer_as_unsigned",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "long_as_pointer",
+    "line": 97,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.long_as_pointer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "folded",
+    "line": 99,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.folded",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "packed_record_member",
+    "line": 115,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.packed_record_member",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "packed_float_read",
+    "line": 123,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.packed_float_read",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "packed_float_write",
+    "line": 125,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "store of a floating value to a member of a packed record"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "atomic_members",
+    "line": 133,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.atomic_members",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "volatile_beside_call",
+    "line": 141,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.volatile_beside_call",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right"
+    ],
+    "externals": [
+      "int(*)(int,int,int,int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "use_undecided",
+    "line": 148,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "`undecided` is declared with two types: I32 → M I32 and I64 → M I64"
+    ],
+    "assumptions": [],
+    "externals": [
+      "undecided"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "./rare.h",
+    "function": "depends_on_unit",
+    "line": 2,
+    "origin": "ProjectHeader",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "defined differently in rare.c and rare_too.c"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "./rare.h",
+    "function": "same_everywhere",
+    "line": 5,
+    "origin": "ProjectHeader",
+    "lean": "Fix.Rare_h.same_everywhere",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare_too.c",
+    "function": "unit_of_too",
+    "line": 5,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_too_c.unit_of_too",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Rare_h.depends_on_unit"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare_too.c",
+    "function": "use_undecided_too",
+    "line": 8,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "`undecided` is declared with two types: I32 → M I32 and I64 → M I64"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  }
+]

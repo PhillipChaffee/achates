@@ -127,8 +127,9 @@ fn check(name: &str, group: Group) {
     let mut now = texts(&opts.out);
     std::fs::remove_dir_all(&opts.out).unwrap();
     now.insert("summary.txt".into(), summary);
-    let survey = survey::run(&picked, true).unwrap();
-    now.insert("survey.txt".into(), survey::render(&survey));
+    let survey =
+        survey::run(&picked, true).map_or_else(|why| format!("{why:#}\n"), |s| survey::render(&s));
+    now.insert("survey.txt".into(), survey);
     let mut dumps = String::new();
     for entry in &picked {
         let loaded = frontend::load(entry, true).unwrap();
@@ -156,6 +157,20 @@ fn constructs() {
                 ("floats.c", "-O1 -fno-signed-zeros"),
                 ("fast.c", "-O1 -ffast-math"),
                 ("edges.c", "-std=c11 -O1"),
+            ],
+        ),
+    );
+}
+
+#[test]
+fn rare_forms() {
+    check(
+        "rare",
+        (
+            "constructs",
+            &[
+                ("rare.c", "-std=gnu11 -O1"),
+                ("rare_too.c", "-std=gnu11 -O1"),
             ],
         ),
     );

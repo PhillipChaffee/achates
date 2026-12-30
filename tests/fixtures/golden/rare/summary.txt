@@ -1,0 +1,56 @@
+rare.c:24 unit_of: emitted
+rare.c:28 empty_union: not emitted: union initialiser Achates cannot match to a member
+rare.c:33 braced_bits: emitted
+rare.c:38 bits_of_each_kind: emitted
+rare.c:45 one_dimension_filled: emitted
+rare.c:51 calls_among_elements: emitted
+rare.c:57 long_list: emitted
+rare.c:72 statics: emitted
+rare.c:80 through_elsewhere: not emitted: object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque
+rare.c:84 not_of_bool: emitted
+rare.c:89 negated_pointer: emitted
+rare.c:91 truth_of_float: emitted
+rare.c:93 pointer_as_long: emitted
+rare.c:95 pointer_as_unsigned: emitted
+rare.c:97 long_as_pointer: emitted
+rare.c:99 folded: emitted
+rare.c:115 packed_record_member: emitted
+rare.c:123 packed_float_read: emitted
+rare.c:125 packed_float_write: not emitted: store of a floating value to a member of a packed record
+rare.c:133 atomic_members: emitted
+rare.c:141 volatile_beside_call: emitted
+rare.c:148 use_undecided: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
+./rare.h:2 depends_on_unit: not emitted: defined differently in rare.c and rare_too.c
+./rare.h:5 same_everywhere: emitted
+rare_too.c:5 unit_of_too: emitted
+rare_too.c:8 use_undecided_too: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
+
+Selected functions, emitted of total, per file:
+    18 / 22   rare.c
+     1 / 2    rare_too.c
+    19 / 24   total
+
+Header functions, emitted of total, per file:
+     1 / 2    ./rare.h
+     1 / 2    total
+
+Emitted without taking any selection function as a parameter: 18
+
+Reasons a function was not emitted, by number of functions:
+     2  `undecided` is declared with two types: I32 → M I32 and I64 → M I64
+     1  defined differently in rare.c and rare_too.c
+     1  object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque
+     1  store of a floating value to a member of a packed record
+     1  union initialiser Achates cannot match to a member
+
+Assumptions, by number of emitted functions that rest on them:
+     1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
+     1  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
+
+Modelled functions, by number of emitted functions that depend on them:
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     2  Rare_h.depends_on_unit (in the selection: not emitted, or in a call cycle across files)
+     1  int(*)(int,int,int,int) (calls through a pointer of this type to a function the selection does not define)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 0
