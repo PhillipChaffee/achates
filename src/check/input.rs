@@ -31,7 +31,7 @@ impl Rng {
         Self(seed ^ h)
     }
 
-    pub(crate) fn next(&mut self) -> u64 {
+    pub(crate) const fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -40,11 +40,11 @@ impl Rng {
     }
 
     /// Uniform in `0..n`; 0 when `n` is 0.
-    pub(crate) fn below(&mut self, n: u64) -> u64 {
+    pub(crate) const fn below(&mut self, n: u64) -> u64 {
         if n == 0 { 0 } else { self.next() % n }
     }
 
-    fn chance(&mut self, num: u64, den: u64) -> bool {
+    const fn chance(&mut self, num: u64, den: u64) -> bool {
         self.below(den) < num
     }
 
@@ -531,7 +531,7 @@ impl<'d> Gen<'d> {
     }
 
     /// A length a buffer of `n` bytes has room for: often all of it.
-    fn within(&mut self, n: u64) -> u64 {
+    const fn within(&mut self, n: u64) -> u64 {
         match self.rng.below(4) {
             0 => n,
             1 => 0,

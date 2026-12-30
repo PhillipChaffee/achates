@@ -72,7 +72,7 @@ pub(super) fn outputs(
 }
 
 /// The type of the integer the port returns for such a parameter.
-fn integer(p: &Param<'_>) -> Option<&'static str> {
+const fn integer(p: &Param<'_>) -> Option<&'static str> {
     match p.arg {
         Arg::IntOut(ty) => Some(ty),
         _ => None,

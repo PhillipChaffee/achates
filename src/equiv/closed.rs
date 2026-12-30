@@ -57,7 +57,7 @@ enum Form {
 
 impl Form {
     /// The structure that holds the contracts.
-    fn host(self) -> &'static str {
+    const fn host(self) -> &'static str {
         match self {
             Self::Io => "IoHost",
             Self::Op => "OpHost",
@@ -65,7 +65,7 @@ impl Form {
     }
 
     /// The module that declares it, in the proofs' library.
-    fn module(self) -> &'static str {
+    const fn module(self) -> &'static str {
         match self {
             Self::Io => "IoAll",
             Self::Op => "OpAll",
@@ -114,7 +114,7 @@ impl Family {
     }
 
     /// mpv's own functions of this family.
-    fn own(self) -> &'static str {
+    const fn own(self) -> &'static str {
         match self {
             Self::Fill => "ioFill",
             Self::Seek => "ioSeek",

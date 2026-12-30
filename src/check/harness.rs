@@ -98,7 +98,7 @@ fn lean_format_arg(a: format::Arg, x: &str) -> (String, String) {
     }
 }
 
-fn is_agg(s: &Shape) -> bool {
+const fn is_agg(s: &Shape) -> bool {
     matches!(s, Shape::Bstr | Shape::Struct { .. } | Shape::Array { .. })
 }
 

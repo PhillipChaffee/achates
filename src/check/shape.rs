@@ -175,7 +175,7 @@ struct Uses {
 }
 
 impl Uses {
-    fn other(&self) -> usize {
+    const fn other(&self) -> usize {
         self.total.saturating_sub(
             self.args.len()
                 + self.reads

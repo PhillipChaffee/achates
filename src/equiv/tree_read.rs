@@ -35,7 +35,7 @@ pub(crate) struct More {
 
 impl More {
     /// The nodes the reader makes, as the tree's relation takes them.
-    pub(crate) fn made(&self) -> &'static str {
+    pub(crate) const fn made(&self) -> &'static str {
         if self.depth.is_some() { VALUE } else { STRING }
     }
 }

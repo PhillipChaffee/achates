@@ -13,7 +13,7 @@ pub(crate) enum VarKey {
     Local(u32),
 }
 
-pub(crate) fn var_key(v: &VarRef) -> Option<VarKey> {
+pub(crate) const fn var_key(v: &VarRef) -> Option<VarKey> {
     match v {
         VarRef::Param { index, .. } => Some(VarKey::Param(*index)),
         VarRef::Local { id, .. } => Some(VarKey::Local(*id)),
@@ -54,7 +54,7 @@ fn decayed_root(e: &Expr) -> Option<VarKey> {
     }
 }
 
-fn scalar_value(t: &QualType) -> bool {
+const fn scalar_value(t: &QualType) -> bool {
     !t.quals.is_volatile
         && matches!(
             t.ty,
@@ -211,7 +211,7 @@ pub(crate) struct Locs {
 }
 
 impl Locs {
-    fn is_empty(&self) -> bool {
+    const fn is_empty(&self) -> bool {
         !self.any && self.fields.is_empty()
     }
 
@@ -339,7 +339,7 @@ pub(crate) fn node(e: &Expr) -> usize {
 
 /// A value the model can read twice and compare: a scalar that is not a
 /// floating-point number, which can differ from itself.
-fn comparable(t: &QualType) -> bool {
+const fn comparable(t: &QualType) -> bool {
     !t.quals.is_volatile
         && matches!(
             t.ty,
@@ -377,7 +377,7 @@ impl Effects {
             && !self.relies
     }
 
-    fn touches_memory(&self) -> bool {
+    const fn touches_memory(&self) -> bool {
         !self.reads.is_empty() || !self.writes.is_empty() || self.allocates || self.calls_external
     }
 
@@ -395,12 +395,12 @@ impl Effects {
     }
 
     /// An external call beside an operand that only reads memory.
-    fn external_beside_read(&self, o: &Self) -> bool {
+    const fn external_beside_read(&self, o: &Self) -> bool {
         (self.calls_external && !o.reads.is_empty()) || (o.calls_external && !self.reads.is_empty())
     }
 
     /// Both operands may create objects.
-    fn both_allocate(&self, o: &Self) -> bool {
+    const fn both_allocate(&self, o: &Self) -> bool {
         (self.allocates || self.calls_external) && (o.allocates || o.calls_external)
     }
 }

@@ -273,7 +273,7 @@ impl Shape {
     /// initial memory, `ROOT` the port's namespace, `BUF` the caller's buffer, `NUM1` and
     /// `NUM2` the first two numbers. None for the proof that runs both sides from end
     /// to end.
-    fn text(self) -> Option<&'static str> {
+    const fn text(self) -> Option<&'static str> {
         match self {
             Self::Copy => Some(include_str!("owned/copy.lean")),
             Self::Replace => Some(include_str!("owned/replace.lean")),
@@ -297,7 +297,7 @@ impl Shape {
     }
 
     /// In words, for the report.
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::Copy => "stream by its blocks, bytes out of the ring",
             Self::Replace => "stream by its blocks, a new ring",
@@ -323,7 +323,7 @@ impl Shape {
 
 impl Shape {
     /// The module of the proof engine that a proof of this shape imports.
-    pub(crate) fn engine(self) -> &'static str {
+    pub(crate) const fn engine(self) -> &'static str {
         match self {
             Self::Changes => CHANGER,
             Self::Passes | Self::Strung | Self::Finds => WRAPPER,

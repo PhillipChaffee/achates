@@ -124,7 +124,7 @@ pub(crate) enum Takes {
 
 impl Takes {
     /// The argument, as the predicate's application names it.
-    pub(crate) fn arg(self) -> &'static str {
+    pub(crate) const fn arg(self) -> &'static str {
         match self {
             Self::Names => "names",
             Self::Callbacks => "cbs",
@@ -132,7 +132,7 @@ impl Takes {
     }
 
     /// The theorem's binder of the argument.
-    fn binder(self) -> &'static str {
+    const fn binder(self) -> &'static str {
         match self {
             Self::Names => NAMES_BINDER,
             Self::Callbacks => super::callbacks::CALLBACKS_BINDER,

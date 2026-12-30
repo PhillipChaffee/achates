@@ -53,7 +53,7 @@ pub(super) fn c_params<'a>(
 }
 
 /// The name the statement gives the C parameter `name` of kind `arg`.
-pub(super) fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
+pub(super) const fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
     if matches!(arg, Arg::VaArgs(_)) {
         VARIADIC_NAME
     } else {

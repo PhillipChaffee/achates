@@ -71,7 +71,7 @@ struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     /// Notes that the byte at `i` is a line break.
-    fn newline(&mut self, i: usize) {
+    const fn newline(&mut self, i: usize) {
         self.line += 1;
         self.line_start = i + 1;
     }

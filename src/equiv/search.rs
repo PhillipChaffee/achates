@@ -129,7 +129,7 @@ pub(crate) enum Args {
 impl Args {
     /// The statement passes memory: a `bstr` or a C string, or the C side
     /// allocates.
-    fn memory(self) -> bool {
+    const fn memory(self) -> bool {
         matches!(self, Self::Bstrs | Self::CStrings | Self::Alloc)
     }
 }

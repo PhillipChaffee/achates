@@ -464,7 +464,7 @@ struct Fact {
 }
 
 impl Fact {
-    fn plain(text: String) -> Self {
+    const fn plain(text: String) -> Self {
         Self {
             text,
             map: None,
