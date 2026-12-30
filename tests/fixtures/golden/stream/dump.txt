@@ -1,0 +1,822 @@
+function bs_fill_buffer(s: ptr<struct stream>, buffer: ptr<void>, len: int:i32) -> int:i32
+  linkage internal, defined in main file, at stream.c:37:12, 10 lines
+compound
+  decl
+    local p#1 : ptr<struct bstr_priv>
+      init:
+        implicit-cast BitCast : ptr<struct bstr_priv>
+          implicit-cast LValueToRValue : ptr<void>
+            member ->priv : ptr<void> lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+  if
+    cond:
+      logical || (rhs only if lhs zero) : int:i32
+        binary < : int:i32
+          implicit-cast LValueToRValue : long:i64
+            member ->pos : long:i64 lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+          implicit-cast IntegralCast : long:i64
+            int 0 : int:i32
+        binary > : int:i32
+          cast IntegralCast : unsigned long:u64
+            implicit-cast LValueToRValue : long:i64
+              member ->pos : long:i64 lvalue
+                implicit-cast LValueToRValue : ptr<struct stream>
+                  var param s (#0) : ptr<struct stream> lvalue
+          implicit-cast LValueToRValue : unsigned long:u64
+            member .len : unsigned long:u64 lvalue
+              member ->data : struct bstr lvalue
+                implicit-cast LValueToRValue : ptr<struct bstr_priv>
+                  var local p#1 : ptr<struct bstr_priv> lvalue
+    then:
+      return
+        int 0 : int:i32
+  if
+    cond:
+      binary > : int:i32
+        cast IntegralCast : unsigned long:u64
+          implicit-cast LValueToRValue : int:i32
+            var param len (#2) : int:i32 lvalue
+        binary - : unsigned long:u64
+          implicit-cast LValueToRValue : unsigned long:u64
+            member .len : unsigned long:u64 lvalue
+              member ->data : struct bstr lvalue
+                implicit-cast LValueToRValue : ptr<struct bstr_priv>
+                  var local p#1 : ptr<struct bstr_priv> lvalue
+          implicit-cast IntegralCast : unsigned long:u64
+            implicit-cast LValueToRValue : long:i64
+              member ->pos : long:i64 lvalue
+                implicit-cast LValueToRValue : ptr<struct stream>
+                  var param s (#0) : ptr<struct stream> lvalue
+    then:
+      assign = : int:i32
+        var param len (#2) : int:i32 lvalue
+        implicit-cast IntegralCast : int:i32
+          binary - : unsigned long:u64
+            implicit-cast LValueToRValue : unsigned long:u64
+              member .len : unsigned long:u64 lvalue
+                member ->data : struct bstr lvalue
+                  implicit-cast LValueToRValue : ptr<struct bstr_priv>
+                    var local p#1 : ptr<struct bstr_priv> lvalue
+            implicit-cast IntegralCast : unsigned long:u64
+              implicit-cast LValueToRValue : long:i64
+                member ->pos : long:i64 lvalue
+                  implicit-cast LValueToRValue : ptr<struct stream>
+                    var param s (#0) : ptr<struct stream> lvalue
+  call direct memcpy : ptr<void>
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<const void>, unsigned long:u64) -> ptr<void>>
+      function memcpy : fn(ptr<void>, ptr<const void>, unsigned long:u64) -> ptr<void>
+    implicit-cast LValueToRValue : ptr<void>
+      var param buffer (#1) : ptr<void> lvalue
+    implicit-cast BitCast : ptr<const void>
+      binary + : ptr<unsigned char:u8>
+        implicit-cast LValueToRValue : ptr<unsigned char:u8>
+          member .start : ptr<unsigned char:u8> lvalue
+            member ->data : struct bstr lvalue
+              implicit-cast LValueToRValue : ptr<struct bstr_priv>
+                var local p#1 : ptr<struct bstr_priv> lvalue
+        implicit-cast LValueToRValue : long:i64
+          member ->pos : long:i64 lvalue
+            implicit-cast LValueToRValue : ptr<struct stream>
+              var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast IntegralCast : unsigned long:u64
+      implicit-cast LValueToRValue : int:i32
+        var param len (#2) : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param len (#2) : int:i32 lvalue
+struct bstr
+  field start : ptr<unsigned char:u8>
+  field len : unsigned long:u64
+struct bstr_priv
+  field data : struct bstr
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function bs_get_size(s: ptr<struct stream>) -> long:i64
+  linkage internal, defined in main file, at stream.c:48:16, 5 lines
+compound
+  decl
+    local p#1 : ptr<struct bstr_priv>
+      init:
+        implicit-cast BitCast : ptr<struct bstr_priv>
+          implicit-cast LValueToRValue : ptr<void>
+            member ->priv : ptr<void> lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+  return
+    implicit-cast IntegralCast : long:i64
+      implicit-cast LValueToRValue : unsigned long:u64
+        member .len : unsigned long:u64 lvalue
+          member ->data : struct bstr lvalue
+            implicit-cast LValueToRValue : ptr<struct bstr_priv>
+              var local p#1 : ptr<struct bstr_priv> lvalue
+struct bstr
+  field start : ptr<unsigned char:u8>
+  field len : unsigned long:u64
+struct bstr_priv
+  field data : struct bstr
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function stream_bstr_open2(s: ptr<struct stream>, args: ptr<void>, data: struct bstr) -> int:i32
+  linkage external, defined in main file, at stream.c:54:5, 12 lines
+compound
+  cast ToVoid : void
+    implicit-cast LValueToRValue : ptr<void>
+      var param args (#1) : ptr<void> lvalue
+  assign = : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+    member ->fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32> lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+      function bs_fill_buffer : fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32
+  assign = : ptr<fn(ptr<struct stream>) -> long:i64>
+    member ->get_size : ptr<fn(ptr<struct stream>) -> long:i64> lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct stream>) -> long:i64>
+      function bs_get_size : fn(ptr<struct stream>) -> long:i64
+  assign = : _Bool:u8
+    member ->seekable : _Bool:u8 lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast IntegralToBoolean : _Bool:u8
+      int 1 : int:i32
+  decl
+    local p#1 : ptr<struct bstr_priv>
+      init:
+        implicit-cast BitCast : ptr<struct bstr_priv>
+          call direct ta_zalloc_size : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64) -> ptr<void>>
+              function ta_zalloc_size : fn(ptr<void>, unsigned long:u64) -> ptr<void>
+            implicit-cast BitCast : ptr<void>
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+            sizeof = 16 (operand not evaluated) : unsigned long:u64
+              unary deref * : struct bstr_priv lvalue
+                implicit-cast LValueToRValue : ptr<struct bstr_priv>
+                  var local p#1 : ptr<struct bstr_priv> lvalue
+  assign = : ptr<void>
+    member ->priv : ptr<void> lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<struct bstr_priv>
+        var local p#1 : ptr<struct bstr_priv> lvalue
+  call direct ta_set_parent : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<void>) -> void>
+      function ta_set_parent : fn(ptr<void>, ptr<void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<unsigned char:u8>
+        member .start : ptr<unsigned char:u8> lvalue
+          var param data (#2) : struct bstr lvalue
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<struct bstr_priv>
+        var local p#1 : ptr<struct bstr_priv> lvalue
+  assign = : struct bstr
+    member ->data : struct bstr lvalue
+      implicit-cast LValueToRValue : ptr<struct bstr_priv>
+        var local p#1 : ptr<struct bstr_priv> lvalue
+    implicit-cast LValueToRValue : struct bstr
+      var param data (#2) : struct bstr lvalue
+  return
+    int 0 : int:i32
+struct bstr
+  field start : ptr<unsigned char:u8>
+  field len : unsigned long:u64
+struct bstr_priv
+  field data : struct bstr
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function stream_read_some(s: ptr<struct stream>, buf: ptr<void>, len: int:i32) -> int:i32
+  linkage external, defined in main file, at stream.c:68:5, 13 lines
+compound
+  if
+    cond:
+      logical || (rhs only if lhs zero) : int:i32
+        binary <= : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param len (#2) : int:i32 lvalue
+          int 0 : int:i32
+        unary ! : int:i32
+          implicit-cast LValueToRValue : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+            member ->fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32> lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+    then:
+      return
+        int 0 : int:i32
+  decl
+    local r#1 : int:i32
+      init:
+        call indirect : int:i32
+          implicit-cast LValueToRValue : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+            member ->fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32> lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+          implicit-cast LValueToRValue : ptr<struct stream>
+            var param s (#0) : ptr<struct stream> lvalue
+          implicit-cast LValueToRValue : ptr<void>
+            var param buf (#1) : ptr<void> lvalue
+          implicit-cast LValueToRValue : int:i32
+            var param len (#2) : int:i32 lvalue
+  if
+    cond:
+      binary <= : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local r#1 : int:i32 lvalue
+        int 0 : int:i32
+    then:
+      compound
+        assign = : int:i32
+          member ->eof : int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<struct stream>
+              var param s (#0) : ptr<struct stream> lvalue
+          int 1 : int:i32
+        return
+          int 0 : int:i32
+  assign = : int:i32
+    member ->eof : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    int 0 : int:i32
+  compound-assign += : long:i64
+    computed-as long:i64 -> long:i64
+    member ->pos : long:i64 lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast IntegralCast : long:i64
+      implicit-cast LValueToRValue : int:i32
+        var local r#1 : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local r#1 : int:i32 lvalue
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function window_first(s: ptr<struct stream>) -> int:i32
+  linkage external, defined in main file, at stream.c:94:5, 8 lines
+compound
+  decl
+    local p#1 : ptr<struct priv>
+      init:
+        implicit-cast BitCast : ptr<struct priv>
+          implicit-cast LValueToRValue : ptr<void>
+            member ->priv : ptr<void> lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+  decl
+    local c#2 : unsigned char:u8
+      init:
+        implicit-cast IntegralCast : unsigned char:u8
+          int 0 : int:i32
+  assign = : long:i64
+    member ->pos : long:i64 lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        member ->inner : ptr<struct stream> lvalue
+          implicit-cast LValueToRValue : ptr<struct priv>
+            var local p#1 : ptr<struct priv> lvalue
+    implicit-cast LValueToRValue : long:i64
+      member ->skip : long:i64 lvalue
+        implicit-cast LValueToRValue : ptr<struct priv>
+          var local p#1 : ptr<struct priv> lvalue
+  call direct mp_msg : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct mp_log>, int:i32, ptr<const char:i8>, ...) -> void>
+      function mp_msg : fn(ptr<struct mp_log>, int:i32, ptr<const char:i8>, ...) -> void
+    implicit-cast LValueToRValue : ptr<struct mp_log>
+      member ->log : ptr<struct mp_log> lvalue
+        implicit-cast LValueToRValue : ptr<struct stream>
+          var param s (#0) : ptr<struct stream> lvalue
+    int 1 : int:i32
+    implicit-cast NoOp : ptr<const char:i8>
+      implicit-cast ArrayToPointerDecay : ptr<char:i8>
+        string "reading %s\n" : array<char:i8; 12> lvalue
+    implicit-cast LValueToRValue : ptr<const char:i8>
+      member ->name : ptr<const char:i8> lvalue
+        implicit-cast LValueToRValue : ptr<struct priv>
+          var local p#1 : ptr<struct priv> lvalue
+  return
+    conditional ?: : int:i32
+      call direct stream_read_some : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+          function stream_read_some : fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32
+        implicit-cast LValueToRValue : ptr<struct stream>
+          member ->inner : ptr<struct stream> lvalue
+            implicit-cast LValueToRValue : ptr<struct priv>
+              var local p#1 : ptr<struct priv> lvalue
+        implicit-cast BitCast : ptr<void>
+          unary address-of & : ptr<unsigned char:u8>
+            var local c#2 : unsigned char:u8 lvalue
+        int 1 : int:i32
+      implicit-cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : unsigned char:u8
+          var local c#2 : unsigned char:u8 lvalue
+      unary - : int:i32
+        int 1 : int:i32
+struct mp_log (no definition in this unit)
+struct priv
+  field skip : long:i64
+  field inner : ptr<struct stream>
+  field parts : ptr<ptr<struct stream>>
+  field num_parts : int:i32
+  field name : ptr<const char:i8>
+  field cancel : ptr<struct mp_cancel>
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function joined_size(s: ptr<struct stream>) -> long:i64
+  linkage external, defined in main file, at stream.c:104:9, 12 lines
+compound
+  decl
+    local p#1 : ptr<struct priv>
+      init:
+        implicit-cast BitCast : ptr<struct priv>
+          implicit-cast LValueToRValue : ptr<void>
+            member ->priv : ptr<void> lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+  decl
+    local total#2 : long:i64
+      init:
+        implicit-cast IntegralCast : long:i64
+          int 0 : int:i32
+  for
+    init:
+      decl
+        local n#3 : int:i32
+          init:
+            int 0 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local n#3 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          member ->num_parts : int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<struct priv>
+              var local p#1 : ptr<struct priv> lvalue
+    inc:
+      unary post++ : int:i32
+        var local n#3 : int:i32 lvalue
+    body:
+      compound
+        decl
+          local part#4 : ptr<struct stream>
+            init:
+              implicit-cast LValueToRValue : ptr<struct stream>
+                index : ptr<struct stream> lvalue
+                  implicit-cast LValueToRValue : ptr<ptr<struct stream>>
+                    member ->parts : ptr<ptr<struct stream>> lvalue
+                      implicit-cast LValueToRValue : ptr<struct priv>
+                        var local p#1 : ptr<struct priv> lvalue
+                  implicit-cast LValueToRValue : int:i32
+                    var local n#3 : int:i32 lvalue
+        if
+          cond:
+            unary ! : int:i32
+              implicit-cast LValueToRValue : ptr<fn(ptr<struct stream>) -> long:i64>
+                member ->get_size : ptr<fn(ptr<struct stream>) -> long:i64> lvalue
+                  implicit-cast LValueToRValue : ptr<struct stream>
+                    var local part#4 : ptr<struct stream> lvalue
+          then:
+            return
+              implicit-cast IntegralCast : long:i64
+                unary - : int:i32
+                  int 1 : int:i32
+        compound-assign += : long:i64
+          computed-as long:i64 -> long:i64
+          var local total#2 : long:i64 lvalue
+          call indirect : long:i64
+            implicit-cast LValueToRValue : ptr<fn(ptr<struct stream>) -> long:i64>
+              member ->get_size : ptr<fn(ptr<struct stream>) -> long:i64> lvalue
+                implicit-cast LValueToRValue : ptr<struct stream>
+                  var local part#4 : ptr<struct stream> lvalue
+            implicit-cast LValueToRValue : ptr<struct stream>
+              var local part#4 : ptr<struct stream> lvalue
+  return
+    implicit-cast LValueToRValue : long:i64
+      var local total#2 : long:i64 lvalue
+struct priv
+  field skip : long:i64
+  field inner : ptr<struct stream>
+  field parts : ptr<ptr<struct stream>>
+  field num_parts : int:i32
+  field name : ptr<const char:i8>
+  field cancel : ptr<struct mp_cancel>
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function state_of(s: ptr<struct stream>) -> int:i32
+  linkage external, defined in main file, at stream.c:118:5, 11 lines
+compound
+  if
+    cond:
+      unary ! : int:i32
+        implicit-cast LValueToRValue : ptr<struct stream>
+          var param s (#0) : ptr<struct stream> lvalue
+    then:
+      return
+        unary - : int:i32
+          int 1 : int:i32
+  decl
+    local fwd#1 : int:i32
+      init:
+        implicit-cast IntegralCast : int:i32
+          binary - : unsigned int:u32
+            implicit-cast LValueToRValue : unsigned int:u32
+              member ->buf_end : unsigned int:u32 lvalue
+                implicit-cast LValueToRValue : ptr<struct stream>
+                  var param s (#0) : ptr<struct stream> lvalue
+            implicit-cast LValueToRValue : unsigned int:u32
+              member ->buf_cur : unsigned int:u32 lvalue
+                implicit-cast LValueToRValue : ptr<struct stream>
+                  var param s (#0) : ptr<struct stream> lvalue
+  if
+    cond:
+      logical && (rhs only if lhs nonzero) : int:i32
+        implicit-cast LValueToRValue : ptr<unsigned char:u8>
+          member ->buffer : ptr<unsigned char:u8> lvalue
+            implicit-cast LValueToRValue : ptr<struct stream>
+              var param s (#0) : ptr<struct stream> lvalue
+        binary < : int:i32
+          implicit-cast LValueToRValue : unsigned int:u32
+            member ->buf_cur : unsigned int:u32 lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+          implicit-cast LValueToRValue : unsigned int:u32
+            member ->buf_end : unsigned int:u32 lvalue
+              implicit-cast LValueToRValue : ptr<struct stream>
+                var param s (#0) : ptr<struct stream> lvalue
+    then:
+      compound-assign += : int:i32
+        computed-as int:i32 -> int:i32
+        var local fwd#1 : int:i32 lvalue
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : unsigned char:u8
+            index : unsigned char:u8 lvalue
+              implicit-cast LValueToRValue : ptr<unsigned char:u8>
+                member ->buffer : ptr<unsigned char:u8> lvalue
+                  implicit-cast LValueToRValue : ptr<struct stream>
+                    var param s (#0) : ptr<struct stream> lvalue
+              binary & : unsigned int:u32
+                implicit-cast LValueToRValue : unsigned int:u32
+                  member ->buf_cur : unsigned int:u32 lvalue
+                    implicit-cast LValueToRValue : ptr<struct stream>
+                      var param s (#0) : ptr<struct stream> lvalue
+                implicit-cast LValueToRValue : unsigned int:u32
+                  member ->buffer_mask : unsigned int:u32 lvalue
+                    implicit-cast LValueToRValue : ptr<struct stream>
+                      var param s (#0) : ptr<struct stream> lvalue
+  if
+    cond:
+      logical && (rhs only if lhs nonzero) : int:i32
+        implicit-cast LValueToRValue : ptr<char:i8>
+          member ->url : ptr<char:i8> lvalue
+            implicit-cast LValueToRValue : ptr<struct stream>
+              var param s (#0) : ptr<struct stream> lvalue
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : char:i8
+            index : char:i8 lvalue
+              implicit-cast LValueToRValue : ptr<char:i8>
+                member ->url : ptr<char:i8> lvalue
+                  implicit-cast LValueToRValue : ptr<struct stream>
+                    var param s (#0) : ptr<struct stream> lvalue
+              int 0 : int:i32
+    then:
+      compound-assign += : int:i32
+        computed-as int:i32 -> int:i32
+        var local fwd#1 : int:i32 lvalue
+        int 1000 : int:i32
+  return
+    binary + : int:i32
+      binary + : int:i32
+        binary + : int:i32
+          binary + : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var local fwd#1 : int:i32 lvalue
+            binary * : int:i32
+              implicit-cast IntegralCast : int:i32
+                implicit-cast LValueToRValue : _Bool:u8
+                  member ->seekable : _Bool:u8 lvalue
+                    implicit-cast LValueToRValue : ptr<struct stream>
+                      var param s (#0) : ptr<struct stream> lvalue
+              int 2 : int:i32
+          binary * : int:i32
+            implicit-cast IntegralCast : int:i32
+              implicit-cast LValueToRValue : _Bool:u8
+                member ->fast_skip : _Bool:u8 lvalue
+                  implicit-cast LValueToRValue : ptr<struct stream>
+                    var param s (#0) : ptr<struct stream> lvalue
+            int 4 : int:i32
+        binary * : int:i32
+          implicit-cast IntegralCast : int:i32
+            implicit-cast LValueToRValue : unsigned int:u32
+              member ->kind : unsigned int:u32 lvalue
+                implicit-cast LValueToRValue : ptr<struct stream>
+                  var param s (#0) : ptr<struct stream> lvalue
+          int 8 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        member ->requested_buffer_size : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct stream>
+            var param s (#0) : ptr<struct stream> lvalue
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function drop_or_close(s: ptr<struct stream>) -> void
+  linkage external, defined in main file, at stream.c:131:6, 9 lines
+compound
+  call direct ta_free : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> void>
+      function ta_free : fn(ptr<void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<unsigned char:u8>
+        member ->buffer : ptr<unsigned char:u8> lvalue
+          implicit-cast LValueToRValue : ptr<struct stream>
+            var param s (#0) : ptr<struct stream> lvalue
+  assign = : ptr<unsigned char:u8>
+    member ->buffer : ptr<unsigned char:u8> lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast NullToPointer : ptr<unsigned char:u8>
+      cast NullToPointer : ptr<void>
+        int 0 : int:i32
+  assign = : unsigned int:u32
+    member ->buf_start : unsigned int:u32 lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    assign = : unsigned int:u32
+      member ->buf_cur : unsigned int:u32 lvalue
+        implicit-cast LValueToRValue : ptr<struct stream>
+          var param s (#0) : ptr<struct stream> lvalue
+      assign = : unsigned int:u32
+        member ->buf_end : unsigned int:u32 lvalue
+          implicit-cast LValueToRValue : ptr<struct stream>
+            var param s (#0) : ptr<struct stream> lvalue
+        implicit-cast IntegralCast : unsigned int:u32
+          int 0 : int:i32
+  assign = : unsigned int:u32
+    member ->buffer_mask : unsigned int:u32 lvalue
+      implicit-cast LValueToRValue : ptr<struct stream>
+        var param s (#0) : ptr<struct stream> lvalue
+    implicit-cast IntegralCast : unsigned int:u32
+      int 0 : int:i32
+  if
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        member ->eof : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct stream>
+            var param s (#0) : ptr<struct stream> lvalue
+    then:
+      call direct ta_free : void
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> void>
+          function ta_free : fn(ptr<void>) -> void
+        implicit-cast BitCast : ptr<void>
+          implicit-cast LValueToRValue : ptr<struct stream>
+            var param s (#0) : ptr<struct stream> lvalue
+struct stream
+  field fill_buffer : ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>
+  field get_size : ptr<fn(ptr<struct stream>) -> long:i64>
+  field pos : long:i64
+  field eof : int:i32
+  field priv : ptr<void>
+  field url : ptr<char:i8>
+  field seekable : _Bool:u8 : 1 bits
+  field fast_skip : _Bool:u8 : 1 bits
+  field kind : unsigned int:u32 : 3 bits
+  field log : ptr<struct mp_log>
+  field cancel : ptr<struct mp_cancel>
+  field requested_buffer_size : int:i32
+  field buf_start : unsigned int:u32
+  field buf_cur : unsigned int:u32
+  field buf_end : unsigned int:u32
+  field buffer_mask : unsigned int:u32
+  field buffer : ptr<unsigned char:u8>
+
+function fill_bytes(dst: ptr<void>, n: int:i32, c: int:i32) -> int:i32
+  linkage external, defined in main file, at stream.c:142:5, 7 lines
+compound
+  if
+    cond:
+      logical || (rhs only if lhs zero) : int:i32
+        unary ! : int:i32
+          implicit-cast LValueToRValue : ptr<void>
+            var param dst (#0) : ptr<void> lvalue
+        binary <= : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param n (#1) : int:i32 lvalue
+          int 0 : int:i32
+    then:
+      return
+        int 0 : int:i32
+  call direct memset : ptr<void>
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, int:i32, unsigned long:u64) -> ptr<void>>
+      function memset : fn(ptr<void>, int:i32, unsigned long:u64) -> ptr<void>
+    implicit-cast LValueToRValue : ptr<void>
+      var param dst (#0) : ptr<void> lvalue
+    implicit-cast LValueToRValue : int:i32
+      var param c (#2) : int:i32 lvalue
+    implicit-cast IntegralCast : unsigned long:u64
+      implicit-cast LValueToRValue : int:i32
+        var param n (#1) : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param n (#1) : int:i32 lvalue
+
+function has_cancel(c: ptr<struct mp_cancel>) -> int:i32
+  linkage external, defined in main file, at stream.c:151:5, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : ptr<struct mp_cancel>
+        var param c (#0) : ptr<struct mp_cancel> lvalue
+      int 1 : int:i32
+      int 0 : int:i32
+struct mp_cancel (no definition in this unit)
+
+function through_outside(x: int:i32) -> int:i32
+  linkage external, defined in main file, at stream.c:156:5, 6 lines
+compound
+  if
+    cond:
+      binary > : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        int 40 : int:i32
+    then:
+      return
+        call direct outside : int:i32
+          implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+            function outside : fn(int:i32) -> int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param x (#0) : int:i32 lvalue
+  return
+    binary * : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+      int 3 : int:i32
+
+function two(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at stream.c:163:12, 1 lines
+compound
+  return
+    assign = : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+      int 2 : int:i32
+
+function unsequenced(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at stream.c:166:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      binary * : int:i32
+        call direct two : int:i32
+          implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+            function two : fn(ptr<int:i32>) -> int:i32
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+        int 10 : int:i32
+      call direct two : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function two : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function calls_refused(x: int:i32) -> int:i32
+  linkage external, defined in main file, at stream.c:169:5, 5 lines
+compound
+  decl
+    local v#1 : int:i32
+      init:
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+  return
+    conditional ?: : int:i32
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        int 0 : int:i32
+      call direct unsequenced : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function unsequenced : fn(ptr<int:i32>) -> int:i32
+        unary address-of & : ptr<int:i32>
+          var local v#1 : int:i32 lvalue
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+

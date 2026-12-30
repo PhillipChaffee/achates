@@ -15,6 +15,8 @@ mod supply;
 mod through;
 
 #[cfg(test)]
+mod golden_tests;
+#[cfg(test)]
 mod stream_tests;
 #[cfg(test)]
 mod tests;

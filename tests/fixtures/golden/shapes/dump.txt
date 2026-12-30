@@ -1,0 +1,701 @@
+function bstr_size(s: struct bstr) -> unsigned long:u64
+  linkage external, defined in main file, at shapes.c:56:8, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : unsigned long:u64
+      member .len : unsigned long:u64 lvalue
+        var param s (#0) : struct bstr lvalue
+struct bstr
+  field start : ptr<unsigned char:u8>
+  field len : unsigned long:u64
+
+function bstr_rest(s: struct bstr) -> struct bstr
+  linkage external, defined in main file, at shapes.c:58:13, 5 lines
+compound
+  if
+    cond:
+      binary == : int:i32
+        implicit-cast LValueToRValue : unsigned long:u64
+          member .len : unsigned long:u64 lvalue
+            var param s (#0) : struct bstr lvalue
+        implicit-cast IntegralCast : unsigned long:u64
+          int 0 : int:i32
+    then:
+      return
+        implicit-cast LValueToRValue : struct bstr
+          var param s (#0) : struct bstr lvalue
+  return
+    implicit-cast LValueToRValue : struct bstr
+      compound-literal : struct bstr lvalue
+        init-list : struct bstr
+          binary + : ptr<unsigned char:u8>
+            implicit-cast LValueToRValue : ptr<unsigned char:u8>
+              member .start : ptr<unsigned char:u8> lvalue
+                var param s (#0) : struct bstr lvalue
+            int 1 : int:i32
+          binary - : unsigned long:u64
+            implicit-cast LValueToRValue : unsigned long:u64
+              member .len : unsigned long:u64 lvalue
+                var param s (#0) : struct bstr lvalue
+            implicit-cast IntegralCast : unsigned long:u64
+              int 1 : int:i32
+struct bstr
+  field start : ptr<unsigned char:u8>
+  field len : unsigned long:u64
+
+function c_length(s: ptr<const char:i8>) -> int:i32
+  linkage external, defined in main file, at shapes.c:64:5, 1 lines
+compound
+  return
+    cast IntegralCast : int:i32
+      call direct strlen : unsigned long:u64
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const char:i8>) -> unsigned long:u64>
+          function strlen : fn(ptr<const char:i8>) -> unsigned long:u64
+        implicit-cast LValueToRValue : ptr<const char:i8>
+          var param s (#0) : ptr<const char:i8> lvalue
+
+function after_first(s: ptr<const char:i8>) -> ptr<const char:i8>
+  linkage external, defined in main file, at shapes.c:66:13, 1 lines
+compound
+  return
+    conditional ?: : ptr<const char:i8>
+      implicit-cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : char:i8
+          index : const char:i8 lvalue
+            implicit-cast LValueToRValue : ptr<const char:i8>
+              var param s (#0) : ptr<const char:i8> lvalue
+            int 0 : int:i32
+      binary + : ptr<const char:i8>
+        implicit-cast LValueToRValue : ptr<const char:i8>
+          var param s (#0) : ptr<const char:i8> lvalue
+        int 1 : int:i32
+      implicit-cast LValueToRValue : ptr<const char:i8>
+        var param s (#0) : ptr<const char:i8> lvalue
+
+function pair_sum(p: struct pair) -> int:i32
+  linkage external, defined in main file, at shapes.c:68:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      binary + : int:i32
+        binary + : int:i32
+          binary + : int:i32
+            implicit-cast LValueToRValue : int:i32
+              member .a : int:i32 lvalue
+                var param p (#0) : struct pair lvalue
+            implicit-cast IntegralCast : int:i32
+              implicit-cast LValueToRValue : short:i16
+                member .b : short:i16 lvalue
+                  var param p (#0) : struct pair lvalue
+          implicit-cast IntegralCast : int:i32
+            implicit-cast LValueToRValue : unsigned char:u8
+              index : unsigned char:u8 lvalue
+                implicit-cast ArrayToPointerDecay : ptr<unsigned char:u8>
+                  member .tag : array<unsigned char:u8; 3> lvalue
+                    var param p (#0) : struct pair lvalue
+                int 0 : int:i32
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : unsigned char:u8
+            index : unsigned char:u8 lvalue
+              implicit-cast ArrayToPointerDecay : ptr<unsigned char:u8>
+                member .tag : array<unsigned char:u8; 3> lvalue
+                  var param p (#0) : struct pair lvalue
+              int 2 : int:i32
+      binary > : int:i32
+        implicit-cast LValueToRValue : double:f64
+          member .w : double:f64 lvalue
+            var param p (#0) : struct pair lvalue
+        implicit-cast IntegralToFloating : double:f64
+          int 0 : int:i32
+struct pair
+  field a : int:i32
+  field b : short:i16
+  field tag : array<unsigned char:u8; 3>
+  field w : double:f64
+
+function pair_set(out: ptr<struct pair>, x: int:i32) -> void
+  linkage external, defined in main file, at shapes.c:70:6, 8 lines
+compound
+  assign = : int:i32
+    member ->a : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct pair>
+        var param out (#0) : ptr<struct pair> lvalue
+    implicit-cast LValueToRValue : int:i32
+      var param x (#1) : int:i32 lvalue
+  assign = : short:i16
+    member ->b : short:i16 lvalue
+      implicit-cast LValueToRValue : ptr<struct pair>
+        var param out (#0) : ptr<struct pair> lvalue
+    implicit-cast IntegralCast : short:i16
+      int 2 : int:i32
+  assign = : unsigned char:u8
+    index : unsigned char:u8 lvalue
+      implicit-cast ArrayToPointerDecay : ptr<unsigned char:u8>
+        member ->tag : array<unsigned char:u8; 3> lvalue
+          implicit-cast LValueToRValue : ptr<struct pair>
+            var param out (#0) : ptr<struct pair> lvalue
+      int 0 : int:i32
+    implicit-cast IntegralCast : unsigned char:u8
+      int 1 : int:i32
+  assign = : unsigned char:u8
+    index : unsigned char:u8 lvalue
+      implicit-cast ArrayToPointerDecay : ptr<unsigned char:u8>
+        member ->tag : array<unsigned char:u8; 3> lvalue
+          implicit-cast LValueToRValue : ptr<struct pair>
+            var param out (#0) : ptr<struct pair> lvalue
+      int 1 : int:i32
+    implicit-cast IntegralCast : unsigned char:u8
+      int 2 : int:i32
+  assign = : unsigned char:u8
+    index : unsigned char:u8 lvalue
+      implicit-cast ArrayToPointerDecay : ptr<unsigned char:u8>
+        member ->tag : array<unsigned char:u8; 3> lvalue
+          implicit-cast LValueToRValue : ptr<struct pair>
+            var param out (#0) : ptr<struct pair> lvalue
+      int 2 : int:i32
+    implicit-cast IntegralCast : unsigned char:u8
+      int 3 : int:i32
+  assign = : double:f64
+    member ->w : double:f64 lvalue
+      implicit-cast LValueToRValue : ptr<struct pair>
+        var param out (#0) : ptr<struct pair> lvalue
+    float 0.5 (bits 0x3fe0000000000000) : double:f64
+struct pair
+  field a : int:i32
+  field b : short:i16
+  field tag : array<unsigned char:u8; 3>
+  field w : double:f64
+
+function read_through(p: ptr<const int:i32>) -> int:i32
+  linkage external, defined in main file, at shapes.c:79:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : const int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<const int:i32>
+            var param p (#0) : ptr<const int:i32> lvalue
+      int 1 : int:i32
+
+function next_color(c: enum color) -> enum color
+  linkage external, defined in main file, at shapes.c:81:12, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : enum color
+      conditional ?: : unsigned int:u32
+        binary == : int:i32
+          implicit-cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : enum color
+              var param c (#0) : enum color lvalue
+          implicit-cast IntegralCast : unsigned int:u32
+            enum-constant BLUE = 2 : int:i32
+        implicit-cast IntegralCast : unsigned int:u32
+          enum-constant RED = 0 : int:i32
+        implicit-cast IntegralCast : unsigned int:u32
+          cast IntegralCast : enum color
+            binary + : unsigned int:u32
+              implicit-cast IntegralCast : unsigned int:u32
+                implicit-cast LValueToRValue : enum color
+                  var param c (#0) : enum color lvalue
+              implicit-cast IntegralCast : unsigned int:u32
+                int 1 : int:i32
+enum color : unsigned int:u32
+  RED = 0
+  GREEN = 1
+  BLUE = 2
+
+function mode_level(m: struct moded) -> int:i32
+  linkage external, defined in main file, at shapes.c:83:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      conditional ?: : unsigned int:u32
+        binary == : int:i32
+          implicit-cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : enum (anonymous at shapes.c:31:5)
+              member .mode : enum (anonymous at shapes.c:31:5) lvalue
+                var param m (#0) : struct moded lvalue
+          implicit-cast IntegralCast : unsigned int:u32
+            enum-constant MODE_AUTO = 2 : int:i32
+        implicit-cast IntegralCast : unsigned int:u32
+          unary - : int:i32
+            int 1 : int:i32
+        binary * : unsigned int:u32
+          implicit-cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : enum (anonymous at shapes.c:31:5)
+              member .mode : enum (anonymous at shapes.c:31:5) lvalue
+                var param m (#0) : struct moded lvalue
+          implicit-cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : int:i32
+              member .level : int:i32 lvalue
+                var param m (#0) : struct moded lvalue
+struct moded
+  field mode : enum (anonymous at shapes.c:31:5)
+  field level : int:i32
+enum (anonymous at shapes.c:31:5) : unsigned int:u32
+  MODE_OFF = 0
+  MODE_ON = 1
+  MODE_AUTO = 2
+
+function half(x: double:f64) -> double:f64
+  linkage external, defined in main file, at shapes.c:85:8, 1 lines
+compound
+  return
+    binary / : double:f64
+      implicit-cast LValueToRValue : double:f64
+        var param x (#0) : double:f64 lvalue
+      implicit-cast IntegralToFloating : double:f64
+        int 2 : int:i32
+
+function scaled(x: float:f32) -> float:f32
+  linkage external, defined in main file, at shapes.c:87:7, 1 lines
+compound
+  return
+    binary * : float:f32
+      implicit-cast LValueToRValue : float:f32
+        var param x (#0) : float:f32 lvalue
+      float 3 (bits 0x40400000) : float:f32
+
+function both(a: _Bool:u8, b: _Bool:u8) -> _Bool:u8
+  linkage external, defined in main file, at shapes.c:89:6, 1 lines
+compound
+  return
+    implicit-cast IntegralToBoolean : _Bool:u8
+      logical && (rhs only if lhs nonzero) : int:i32
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : _Bool:u8
+            var param a (#0) : _Bool:u8 lvalue
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : _Bool:u8
+            var param b (#1) : _Bool:u8 lvalue
+
+function widen(a: signed char:i8, b: unsigned short:u16, c: unsigned long:u64) -> long:i64
+  linkage external, defined in main file, at shapes.c:91:9, 1 lines
+compound
+  return
+    binary + : long:i64
+      implicit-cast IntegralCast : long:i64
+        binary + : int:i32
+          implicit-cast IntegralCast : int:i32
+            implicit-cast LValueToRValue : signed char:i8
+              var param a (#0) : signed char:i8 lvalue
+          implicit-cast IntegralCast : int:i32
+            implicit-cast LValueToRValue : unsigned short:u16
+              var param b (#1) : unsigned short:u16 lvalue
+      cast IntegralCast : long:i64
+        binary & : unsigned long:u64
+          implicit-cast LValueToRValue : unsigned long:u64
+            var param c (#2) : unsigned long:u64 lvalue
+          implicit-cast IntegralCast : unsigned long:u64
+            int 7 : int:i32
+
+function count_strings(list: ptr<ptr<char:i8>>) -> int:i32
+  linkage external, defined in main file, at shapes.c:93:5, 6 lines
+compound
+  decl
+    local n#1 : int:i32
+      init:
+        int 0 : int:i32
+  while
+    cond:
+      implicit-cast LValueToRValue : ptr<char:i8>
+        index : ptr<char:i8> lvalue
+          implicit-cast LValueToRValue : ptr<ptr<char:i8>>
+            var param list (#0) : ptr<ptr<char:i8>> lvalue
+          implicit-cast LValueToRValue : int:i32
+            var local n#1 : int:i32 lvalue
+    body:
+      unary post++ : int:i32
+        var local n#1 : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local n#1 : int:i32 lvalue
+
+function skip_spaces(s: ptr<ptr<char:i8>>) -> int:i32
+  linkage external, defined in main file, at shapes.c:100:5, 8 lines
+compound
+  decl
+    local n#1 : int:i32
+      init:
+        int 0 : int:i32
+  while
+    cond:
+      binary == : int:i32
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : char:i8
+            unary deref * : char:i8 lvalue
+              implicit-cast LValueToRValue : ptr<char:i8>
+                unary deref * : ptr<char:i8> lvalue
+                  implicit-cast LValueToRValue : ptr<ptr<char:i8>>
+                    var param s (#0) : ptr<ptr<char:i8>> lvalue
+        char 32 : int:i32
+    body:
+      compound
+        unary post++ : ptr<char:i8>
+          unary deref * : ptr<char:i8> lvalue
+            implicit-cast LValueToRValue : ptr<ptr<char:i8>>
+              var param s (#0) : ptr<ptr<char:i8>> lvalue
+        unary post++ : int:i32
+          var local n#1 : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local n#1 : int:i32 lvalue
+
+function clear_slot(out: ptr<ptr<int:i32>>) -> void
+  linkage external, defined in main file, at shapes.c:109:6, 1 lines
+compound
+  assign = : ptr<int:i32>
+    unary deref * : ptr<int:i32> lvalue
+      implicit-cast LValueToRValue : ptr<ptr<int:i32>>
+        var param out (#0) : ptr<ptr<int:i32>> lvalue
+    implicit-cast NullToPointer : ptr<int:i32>
+      cast NullToPointer : ptr<void>
+        int 0 : int:i32
+
+function no_object(x: int:i32) -> ptr<int:i32>
+  linkage external, defined in main file, at shapes.c:111:6, 1 lines
+compound
+  return
+    implicit-cast BitCast : ptr<int:i32>
+      conditional ?: : ptr<void>
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+
+function union_value(n: union num) -> int:i32
+  linkage external, defined in main file, at shapes.c:113:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      member .i : int:i32 lvalue
+        var param n (#0) : union num lvalue
+union num
+  field i : int:i32
+  field f : float:f32
+
+function call_it(f: ptr<fn(int:i32) -> int:i32>) -> int:i32
+  linkage external, defined in main file, at shapes.c:115:5, 1 lines
+compound
+  return
+    call indirect : int:i32
+      implicit-cast LValueToRValue : ptr<fn(int:i32) -> int:i32>
+        var param f (#0) : ptr<fn(int:i32) -> int:i32> lvalue
+      int 1 : int:i32
+
+function bytes_first(b: ptr<unsigned char:u8>) -> int:i32
+  linkage external, defined in main file, at shapes.c:117:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : unsigned char:u8
+        index : unsigned char:u8 lvalue
+          implicit-cast LValueToRValue : ptr<unsigned char:u8>
+            var param b (#0) : ptr<unsigned char:u8> lvalue
+          int 0 : int:i32
+
+function raw_pointer(p: ptr<void>) -> int:i32
+  linkage external, defined in main file, at shapes.c:119:5, 1 lines
+compound
+  return
+    binary != : int:i32
+      implicit-cast LValueToRValue : ptr<void>
+        var param p (#0) : ptr<void> lvalue
+      cast NullToPointer : ptr<void>
+        int 0 : int:i32
+
+function void_record(p: ptr<void>) -> long long:i64
+  linkage external, defined in main file, at shapes.c:124:11, 1 lines
+compound
+  decl
+    local r#1 : ptr<struct ctx_rec>
+      init:
+        implicit-cast BitCast : ptr<struct ctx_rec>
+          implicit-cast LValueToRValue : ptr<void>
+            var param p (#0) : ptr<void> lvalue
+  return
+    binary + : long long:i64
+      implicit-cast LValueToRValue : long long:i64
+        member ->b : long long:i64 lvalue
+          implicit-cast LValueToRValue : ptr<struct ctx_rec>
+            var local r#1 : ptr<struct ctx_rec> lvalue
+      implicit-cast IntegralCast : long long:i64
+        implicit-cast LValueToRValue : int:i32
+          member ->a : int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<struct ctx_rec>
+              var local r#1 : ptr<struct ctx_rec> lvalue
+struct ctx_rec
+  field a : int:i32
+  field b : long long:i64
+
+function indexed(a: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at shapes.c:126:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      index : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param a (#0) : ptr<int:i32> lvalue
+        int 1 : int:i32
+
+function flag_on(f: struct flags) -> int:i32
+  linkage external, defined in main file, at shapes.c:128:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : unsigned int:u32
+        member .on : unsigned int:u32 lvalue
+          var param f (#0) : struct flags lvalue
+struct flags
+  field on : unsigned int:u32 : 1 bits
+
+function offset_of_b() -> unsigned long:u64
+  linkage external, defined in main file, at shapes.c:130:8, 1 lines
+compound
+  return
+    int 4 : unsigned long:u64
+
+function held(h: struct holder) -> int:i32
+  linkage external, defined in main file, at shapes.c:132:5, 1 lines
+compound
+  return
+    binary != : int:i32
+      implicit-cast LValueToRValue : ptr<int:i32>
+        member .p : ptr<int:i32> lvalue
+          var param h (#0) : struct holder lvalue
+      implicit-cast BitCast : ptr<int:i32>
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+struct holder
+  field p : ptr<int:i32>
+
+function opaque_null(o: ptr<struct opaque>) -> int:i32
+  linkage external, defined in main file, at shapes.c:134:5, 1 lines
+compound
+  return
+    binary == : int:i32
+      implicit-cast LValueToRValue : ptr<struct opaque>
+        var param o (#0) : ptr<struct opaque> lvalue
+      implicit-cast BitCast : ptr<struct opaque>
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+struct opaque (no definition in this unit)
+
+function pass_on(pp: ptr<ptr<int:i32>>) -> int:i32
+  linkage external, defined in main file, at shapes.c:136:5, 1 lines
+compound
+  return
+    call direct read_through : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const int:i32>) -> int:i32>
+        function read_through : fn(ptr<const int:i32>) -> int:i32
+      implicit-cast NoOp : ptr<const int:i32>
+        implicit-cast LValueToRValue : ptr<int:i32>
+          unary deref * : ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<ptr<int:i32>>
+              var param pp (#0) : ptr<ptr<int:i32>> lvalue
+
+function sum_args(n: int:i32, ...) -> int:i32
+  linkage external, defined in main file, at shapes.c:138:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param n (#0) : int:i32 lvalue
+
+function copy_name(ctx: ptr<void>, name: ptr<const char:i8>) -> ptr<char:i8>
+  linkage external, defined in main file, at shapes.c:140:7, 1 lines
+compound
+  return
+    call direct ta_strdup : ptr<char:i8>
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<const char:i8>) -> ptr<char:i8>>
+        function ta_strdup : fn(ptr<void>, ptr<const char:i8>) -> ptr<char:i8>
+      implicit-cast LValueToRValue : ptr<void>
+        var param ctx (#0) : ptr<void> lvalue
+      implicit-cast LValueToRValue : ptr<const char:i8>
+        var param name (#1) : ptr<const char:i8> lvalue
+reaches header functions: ta_alloc_size, ta_strdup
+
+function new_block(ctx: ptr<void>) -> ptr<void>
+  linkage external, defined in main file, at shapes.c:142:7, 1 lines
+compound
+  return
+    call direct ta_alloc_size : ptr<void>
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64) -> ptr<void>>
+        function ta_alloc_size : fn(ptr<void>, unsigned long:u64) -> ptr<void>
+      implicit-cast LValueToRValue : ptr<void>
+        var param ctx (#0) : ptr<void> lvalue
+      implicit-cast IntegralCast : unsigned long:u64
+        int 16 : int:i32
+reaches header functions: ta_alloc_size
+
+function block_via(ctx: ptr<void>) -> ptr<void>
+  linkage external, defined in main file, at shapes.c:144:7, 1 lines
+compound
+  return
+    call direct new_block : ptr<void>
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> ptr<void>>
+        function new_block : fn(ptr<void>) -> ptr<void>
+      implicit-cast LValueToRValue : ptr<void>
+        var param ctx (#0) : ptr<void> lvalue
+
+function never_defined(x: int:i32) -> int:i32
+  linkage external, defined in main file, at shapes.c:146:5, 5 lines
+compound
+  decl
+    local zero#1 : int:i32
+      init:
+        int 0 : int:i32
+  return
+    binary / : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+      implicit-cast LValueToRValue : int:i32
+        var local zero#1 : int:i32 lvalue
+
+function with_dead_branch(x: int:i32) -> int:i32
+  linkage external, defined in main file, at shapes.c:152:5, 7 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+      int 1 : int:i32
+
+function pick_fn(x: int:i32) -> ptr<fn(int:i32) -> int:i32>
+  linkage external, defined in main file, at shapes.c:160:7, 1 lines
+compound
+  return
+    implicit-cast BitCast : ptr<fn(int:i32) -> int:i32>
+      conditional ?: : ptr<void>
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+
+function make_num(x: int:i32) -> union num
+  linkage external, defined in main file, at shapes.c:162:11, 5 lines
+compound
+  decl
+    local n#1 : union num
+  assign = : int:i32
+    member .i : int:i32 lvalue
+      var local n#1 : union num lvalue
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : union num
+      var local n#1 : union num lvalue
+union num
+  field i : int:i32
+  field f : float:f32
+
+function nest_first(n: struct nest) -> int:i32
+  linkage external, defined in main file, at shapes.c:168:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      member .a : int:i32 lvalue
+        index : struct pair lvalue
+          implicit-cast ArrayToPointerDecay : ptr<struct pair>
+            member .ps : array<struct pair; 2> lvalue
+              var param n (#0) : struct nest lvalue
+          int 0 : int:i32
+struct nest
+  field ps : array<struct pair; 2>
+struct pair
+  field a : int:i32
+  field b : short:i16
+  field tag : array<unsigned char:u8; 3>
+  field w : double:f64
+
+function anon_a(a: struct anon) -> int:i32
+  linkage external, defined in main file, at shapes.c:170:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      member .a : int:i32 lvalue
+        var param a (#0) : struct anon lvalue
+struct anon
+  field a : int:i32
+  field <anonymous> : struct (anonymous at shapes.c:47:5)
+
+function atom_read(a: ptr<struct atom>) -> int:i32
+  linkage external, defined in main file, at shapes.c:172:5, 1 lines
+compound
+  return
+    implicit-cast AtomicToNonAtomic : int:i32
+      implicit-cast LValueToRValue : _Atomic<int:i32>
+        member ->a : _Atomic<int:i32> lvalue
+          implicit-cast LValueToRValue : ptr<struct atom>
+            var param a (#0) : ptr<struct atom> lvalue
+struct atom
+  field a : _Atomic<int:i32>
+
+function list_first(ap: ptr<struct __va_list_tag>, n: int:i32) -> int:i32
+  linkage external, defined in main file, at shapes.c:174:5, 4 lines
+compound
+  cast ToVoid : void
+    implicit-cast LValueToRValue : ptr<struct __va_list_tag>
+      var param ap (#0) : ptr<struct __va_list_tag> lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param n (#1) : int:i32 lvalue
+struct __va_list_tag (no definition in this unit)
+
+function ta_alloc_size(ctx: ptr<void>, size: unsigned long:u64) -> ptr<void>
+  linkage internal, defined in project header, inline, at ./ta/ta.h:7:21, 5 lines
+compound
+  cast ToVoid : void
+    implicit-cast LValueToRValue : ptr<void>
+      var param ctx (#0) : ptr<void> lvalue
+  return
+    call direct malloc : ptr<void>
+      implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+        function malloc : fn(unsigned long:u64) -> ptr<void>
+      conditional ?: : unsigned long:u64
+        implicit-cast LValueToRValue : unsigned long:u64
+          var param size (#1) : unsigned long:u64 lvalue
+        implicit-cast LValueToRValue : unsigned long:u64
+          var param size (#1) : unsigned long:u64 lvalue
+        implicit-cast IntegralCast : unsigned long:u64
+          int 1 : int:i32
+
+function ta_strdup(ctx: ptr<void>, s: ptr<const char:i8>) -> ptr<char:i8>
+  linkage internal, defined in project header, inline, at ./ta/ta.h:15:21, 5 lines
+compound
+  decl
+    local p#1 : ptr<char:i8>
+      init:
+        implicit-cast BitCast : ptr<char:i8>
+          call direct ta_alloc_size : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64) -> ptr<void>>
+              function ta_alloc_size : fn(ptr<void>, unsigned long:u64) -> ptr<void>
+            implicit-cast LValueToRValue : ptr<void>
+              var param ctx (#0) : ptr<void> lvalue
+            binary + : unsigned long:u64
+              call direct strlen : unsigned long:u64
+                implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const char:i8>) -> unsigned long:u64>
+                  function strlen : fn(ptr<const char:i8>) -> unsigned long:u64
+                implicit-cast LValueToRValue : ptr<const char:i8>
+                  var param s (#1) : ptr<const char:i8> lvalue
+              implicit-cast IntegralCast : unsigned long:u64
+                int 1 : int:i32
+  return
+    conditional ?: : ptr<char:i8>
+      implicit-cast LValueToRValue : ptr<char:i8>
+        var local p#1 : ptr<char:i8> lvalue
+      call direct strcpy : ptr<char:i8>
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<char:i8>, ptr<const char:i8>) -> ptr<char:i8>>
+          function strcpy : fn(ptr<char:i8>, ptr<const char:i8>) -> ptr<char:i8>
+        implicit-cast LValueToRValue : ptr<char:i8>
+          var local p#1 : ptr<char:i8> lvalue
+        implicit-cast LValueToRValue : ptr<const char:i8>
+          var param s (#1) : ptr<const char:i8> lvalue
+      implicit-cast NullToPointer : ptr<char:i8>
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+reaches header functions: ta_alloc_size
+

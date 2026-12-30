@@ -1,5 +1,6 @@
 .PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast check-stream \
-	check-stream-fast stream-scenario ci equiv equiv-stream equiv-build
+	check-stream-fast stream-scenario ci equiv equiv-stream equiv-build \
+	golden
 
 # Lean may be unpacked under ~/.local/lean. It goes last: that directory also
 # holds a clang without system headers, which must not shadow the real one.
@@ -53,6 +54,10 @@ lint:
 
 test:
 	cargo test --all-features --locked
+
+# Writes tests/fixtures/golden again, after a change to the output that is meant.
+golden:
+	ACHATES_GOLDEN=write cargo test --locked --bin achates golden_tests
 
 lean:
 	cd lean && lake build --wfail

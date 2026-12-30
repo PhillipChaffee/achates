@@ -1,0 +1,122 @@
+[
+  {
+    "file": "reader.c",
+    "function": "bs_fill_buffer",
+    "line": 12,
+    "origin": "MainFile",
+    "lean": "Fix.Reader_c.bs_fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "reader.c",
+    "function": "stream_bstr_open2",
+    "line": 23,
+    "origin": "MainFile",
+    "lean": "Fix.Reader_c.stream_bstr_open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_set_parent",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "reader.c",
+    "function": "stream_read_some",
+    "line": 34,
+    "origin": "MainFile",
+    "lean": "Fix.Reader_c.stream_read_some",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Window_c.window_fill",
+      "int(*)(struct_stream*,void*,int)"
+    ],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "reader.c",
+    "function": "stream_size",
+    "line": 48,
+    "origin": "MainFile",
+    "lean": "Fix.Reader_c.stream_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Window_c.window_size",
+      "long(*)(struct_stream*)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "window.c",
+    "function": "window_fill",
+    "line": 11,
+    "origin": "MainFile",
+    "lean": "Fix.Window_c.window_fill",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Window_c.window_fill",
+      "int(*)(struct_stream*,void*,int)"
+    ],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "window.c",
+    "function": "window_size",
+    "line": 20,
+    "origin": "MainFile",
+    "lean": "Fix.Window_c.window_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Window_c.window_size",
+      "long(*)(struct_stream*)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "window.c",
+    "function": "window_open",
+    "line": 27,
+    "origin": "MainFile",
+    "lean": "Fix.Window_c.window_open",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  }
+]

@@ -1,0 +1,47 @@
+with_dead_branch via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+0
+4095
+708676191
+-2147483648
+18
+25
+-2
+45
+-2
+-1285796302
+-1333919848
+0
+60
+2
+1
+1780907674
+2
+2
+22
+20
+2
+30
+0
+25
+2
+0
+30
+0
+49
+1118890688
+2147483647
+28
+48
+540050712
+1
+-1296443446
+27
+2
+2
+-62117483
+Region { function: "with_dead_branch", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 152, lines: 7 }: 5
+155:16 constant `3` -> `4`: return x * 4 + 4;
+155:18 arithmetic `+` -> `-`: return x * 3 - 4;
+155:20 constant `4` -> `5`: return x * 3 + 5;
+157:14 arithmetic `+` -> `-`: return x - 1;
+157:16 constant `1` -> `2`: return x + 2;

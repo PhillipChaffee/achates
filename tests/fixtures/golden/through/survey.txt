@@ -1,0 +1,18 @@
+reader.c  bs_fill_buffer       10 lines  ok
+reader.c  stream_bstr_open2    10 lines  ok
+reader.c  stream_read_some     13 lines  ok
+reader.c  stream_size           4 lines  ok
+window.c  window_fill           8 lines  ok
+window.c  window_size           6 lines  ok
+window.c  window_open           9 lines  ok
+
+reader.c: 4 of 4 functions fully represented (100.0%)
+window.c: 3 of 3 functions fully represented (100.0%)
+total: 7 of 7 functions fully represented (100.0%), in 2 files
+total with reachable header functions: 7 of 7 functions fully represented together with every header function they reach (100.0%)
+
+external functions: 3 named but defined nowhere in the selection
+selected callers  header callers  places  function
+               2               0       2  ta_zalloc_size
+               1               0       1  memcpy
+               1               0       1  ta_set_parent

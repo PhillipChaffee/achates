@@ -1,0 +1,44 @@
+never_defined via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+17
+67108864
+4194305
+-1
+-1
+536870913
+131071
+8191
+882295531
+3
+-1
+404192153
+0
+1
+989746458
+1
+37
+15
+28
+44
+988685144
+-1647468622
+1
+-1
+67
+0
+-1
+1
+134217728
+-469377784
+14
+12
+60
+1767627784
+-1854176036
+-1
+-3
+60
+58
+7
+Region { function: "never_defined", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 146, lines: 5 }: 2
+148:16 constant `0` -> `1`: int zero = 1;
+149:14 arithmetic `/` -> `*`: return x * zero;

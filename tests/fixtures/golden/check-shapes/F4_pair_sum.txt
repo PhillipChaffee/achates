@@ -1,0 +1,50 @@
+pair_sum via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+34 -1 22 185 134 0
+19 0 153 20 101 41f0000000000000
+16777217 57 64 215 50 43abc16d674ec800
+66 -2 59 57 47 3fe0000000000000
+1 9540 6 12 49 42c05a16638a7f34
+18 3 14 211 31 c08be43d70a3d70a
+21 -32768 28 142 4 c074dac083126e98
+-1 25452 43 222 40 4000000000000000
+-436831401 60 47 58 22 4062700000000000
+17 69 181 199 188 4053e00000000000
+0 1 178 224 165 a34afcc34be46166
+-2 10 4 127 148 c0634ee978d4fdf4
+1 -32768 70 47 33 43e0000000000000
+32768 43 16 233 223 8709008e5fbd3377
+2147483647 1 80 76 27 30d19d76e5db5d17
+43 18 254 39 73 dc40b64013ab0fe9
+31 58 253 29 65 406e280000000000
+0 33 14 56 201 c069b00000000000
+1 6053 40 250 33 c0895b6e978d4fdf
+511 17289 78 25 77 c1f544b8796f6ae6
+37 7 13 217 237 47cc47ef18e011dd
+2147483647 3 57 42 35 c085fd189374bc6a
+34 4097 6 145 62 c062e00000000000
+1758236501 -1 1 59 253 8000000000000000
+0 -32768 249 27 197 c3e158e460913d00
+60906610 5 7 86 53 c07f1e3d70a3d70a
+16 1 8 199 55 4055000000000000
+1 70 249 68 4 4f0ea45a330bde76
+961200717 3 26 44 7 3fe608b1e0d7eb5c
+3 30 68 254 2 c06e280000000000
+0 37 12 30 38 10000000000000
+32 1985 252 228 48 c068900000000000
+2047 7 73 59 205 8000000000000000
+-1378031592 49 150 195 8 41cdcd6500000000
+14 16385 64 55 111 3fe0000000000000
+-1 -20861 19 45 173 c05ff00000000000
+1705919553 29 125 124 12 4062600000000000
+64 47 60 130 120 0
+-2147483648 -31345 70 43 181 0
+1 -1 64 237 26 c066100000000000
+Region { function: "pair_sum", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 68, lines: 1 }: 8
+68:42 arithmetic `+` -> `-`: int pair_sum(struct pair p) { return p.a - p.b + p.tag[0] + p.tag[2] + (p.w > 0); }
+68:48 arithmetic `+` -> `-`: int pair_sum(struct pair p) { return p.a + p.b - p.tag[0] + p.tag[2] + (p.w > 0); }
+68:56 constant `0` -> `1`: int pair_sum(struct pair p) { return p.a + p.b + p.tag[1] + p.tag[2] + (p.w > 0); }
+68:59 arithmetic `+` -> `-`: int pair_sum(struct pair p) { return p.a + p.b + p.tag[0] - p.tag[2] + (p.w > 0); }
+68:67 constant `2` -> `3`: int pair_sum(struct pair p) { return p.a + p.b + p.tag[0] + p.tag[3] + (p.w > 0); }
+68:70 arithmetic `+` -> `-`: int pair_sum(struct pair p) { return p.a + p.b + p.tag[0] + p.tag[2] - (p.w > 0); }
+68:77 comparison `>` -> `>=`: int pair_sum(struct pair p) { return p.a + p.b + p.tag[0] + p.tag[2] + (p.w >= 0); }
+68:79 constant `0` -> `1`: int pair_sum(struct pair p) { return p.a + p.b + p.tag[0] + p.tag[2] + (p.w > 1); }
