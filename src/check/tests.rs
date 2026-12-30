@@ -226,7 +226,7 @@ fn undefined_inputs_are_counted_and_not_compared() {
 #[test]
 fn a_failed_assertion_must_abort_the_compiled_c_too() {
     let f = result(honest(), "half");
-    assert_eq!(f.status, Status::CheckedSensitive);
+    assert_eq!(f.status, Status::CheckedSensitive, "{f:?}");
     assert!(f.aborts > 0 && f.compared > 0, "{f:?}");
 }
 
