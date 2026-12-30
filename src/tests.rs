@@ -154,6 +154,37 @@ __attribute__((noreturn)) void halt(void) { exit(2); }
 }
 
 #[test]
+fn a_file_selected_and_given_beside_is_selected() {
+    let (_dir, entries) = fixture_multi(
+        &[("a.c", ""), ("b.c", ""), ("c.c", "")],
+        &[("a.c", ""), ("b.c", ""), ("c.c", "")],
+    );
+    let globs = |s: &[&str]| s.iter().map(|g| (*g).to_owned()).collect::<Vec<_>>();
+    let (picked, beside) =
+        crate::with_beside(&entries, &globs(&["a.c"]), &globs(&["a.c", "c.c"])).unwrap();
+    let files: Vec<&str> = picked.iter().map(|e| e.file.as_str()).collect();
+    assert_eq!(files, ["a.c", "c.c"]);
+    assert_eq!(beside, [entries.last().unwrap().path.clone()]);
+}
+
+#[test]
+fn a_header_function_of_two_files_is_dumped_once() {
+    let main = "#include \"h.h\"\nint use(int x) { return twice(x); }\n";
+    let (_dir, entries) = fixture_multi(
+        &[
+            ("h.h", "static inline int twice(int x) { return 2 * x; }\n"),
+            ("a.c", main),
+            ("b.c", &main.replace("use", "use_too")),
+        ],
+        &[("a.c", ""), ("b.c", "")],
+    );
+    let picked: Vec<&Entry> = entries.iter().collect();
+    let dumped = crate::run_dump(&picked, "twice", true, false).unwrap();
+    assert_eq!(dumped.matches("function twice(").count(), 1, "{dumped}");
+    assert!(!dumped.contains("function use"), "{dumped}");
+}
+
+#[test]
 fn a_file_taken_in_part_keeps_the_named_functions_and_their_callees() {
     let main = "\
 int table = 3;

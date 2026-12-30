@@ -155,6 +155,39 @@ fn dump_prints_a_function_as_text_or_json_and_refuses_an_unknown_one() -> R<()> 
     Ok(())
 }
 
+/// `shapes.c` calls functions of two headers; they count as part of the
+/// file unless `--no-reachable-inlines` leaves them out.
+#[test]
+fn header_functions_are_shown_unless_left_out() -> R<()> {
+    let dir = project(
+        "inlines",
+        "shapes.c",
+        &fixtures().join("check_shapes/shapes.c"),
+    )?;
+    for header in ["misc/bstr.h", "ta/ta.h"] {
+        let to = dir.join(header);
+        std::fs::create_dir_all(to.parent().ok_or("a file in a directory")?)?;
+        std::fs::copy(fixtures().join("check_shapes").join(header), to)?;
+    }
+    let db = dir.join("compile_commands.json");
+    let text = std::fs::read_to_string(&db)?;
+    std::fs::write(&db, text.replace("-O1", "-O1 -I."))?;
+    let run = |command: &[&str], more: &[&str]| {
+        let base = ["--compile-commands", "compile_commands.json", "--select"];
+        achates(&dir, &[command, &base, &["shapes.c"], more].concat(), &[])
+    };
+    let left_out = "--no-reachable-inlines";
+    let survey = ok(&run(&["survey"], &[])?);
+    assert!(survey.contains("ta_strdup  project header"), "{survey}");
+    let survey = ok(&run(&["survey"], &[left_out])?);
+    assert!(!survey.contains("project header"), "{survey}");
+    let dump = ["dump", "--function", "ta_strdup"];
+    assert!(ok(&run(&dump, &[])?).starts_with("function ta_strdup("));
+    let err = failed(&run(&dump, &[left_out])?);
+    assert!(err.contains("no function named `ta_strdup`"), "{err}");
+    Ok(())
+}
+
 #[test]
 fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
     let dir = project("check", "check.c", &check_c())?;
