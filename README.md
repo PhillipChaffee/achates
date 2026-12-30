@@ -61,3 +61,9 @@ Lean, `make check-stream` checks it against the compiled C, and
 `pilot/stream-checks/` drives a live `struct stream` on both sides. What
 is emitted, what is not and why is in
 [docs/pilot-stream.md](docs/pilot-stream.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The Lean under `pilot/` and `equiv/` that is
+translated from mpv keeps mpv's license, which is LGPL 2.1 or later for most
+of those files.

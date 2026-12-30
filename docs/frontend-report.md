@@ -390,8 +390,7 @@ what the build sees.
     defined in another selected file is not external.
 28. **Repository config.** `typos.toml` accepts `Parm` (clang's
     `ParmVarDecl`) and `implicits` (a Lean term in another agent's
-    `docs/research/aeneas.md`, which otherwise fails `make ci`). `deny.toml` ignores the license of unpublished crates,
-    because no license has been chosen for Achates.
+    `docs/research/aeneas.md`, which otherwise fails `make ci`).
 
 Constructs Achates deliberately reports as `Unsupported`, with the reason it
 gives (none occur in `misc/`; a test checks each). `va_arg` was one until the
