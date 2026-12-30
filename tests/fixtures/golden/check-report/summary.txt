@@ -1,0 +1,59 @@
+main.c:18 endless: disagrees; 50 inputs, 49 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%
+  1 disagreement(s); first at input 3:
+    input: 58
+    lean:  fuel
+    c:     not run
+main.c:2 half: checked and sensitive; 50 inputs, 38 compared, 12 aborts confirmed, 0 undefined, 0 unsupported, out of contract 24%; mutants caught 5 of 8 generated (0 by timeout; 3 equivalent; 5 compiled, 8 candidates)
+main.c:10 positive: checked and sensitive; 50 inputs, 50 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 2 of 3 generated (1 by timeout; 0 equivalent; 3 compiled, 9 candidates)
+  survivor DIR/main.c:12:14 (in positive) comparison: `>` -> `>=` (timed out)
+main.c:14 same: not emitted: a goto; a union
+main.c:16 stops on a stream of other.c: checked, agreement not shown to be sensitive; 50 inputs, 20 compared, 0 aborts confirmed, 10 undefined, 20 unsupported, out of contract 20%, 10 with a result that depends on the layout; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 10 inputs: ub overflow
+  stopped: 10 inputs: unsupported a goto
+  stopped: 10 inputs: unsupported a union
+main.c:17 undefined: not checkable: no generated input has a defined result in the model (50 undefined, 0 unsupported of 50); 50 inputs: ub overflow
+main.c:15 wrong: disagrees; 50 inputs, 44 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%
+  6 disagreement(s); first at input 4:
+    input: -1395205038
+    lean:  ok ret=1
+    c:     ok ret=-1395205038
+main.c:15 wrong: not checkable: no harness
+  6 disagreement(s); first at input 4:
+    input: -1395205038
+    lean:  ok ret=1
+    c:     ok ret=-1395205038
+main.c:15 wrong: not checkable: no harness
+  6 disagreement(s); first at input 4:
+    input: -1395205038
+    lean:  ok ret=1
+    c:     ok ret=-1395205038
+
+Selected functions by status (7 in all):
+     1  checked and sensitive
+     0  checked, agreement not shown to be sensitive
+     2  disagrees
+     3  not checkable
+     1  not emitted
+
+Header functions by status (1 in all):
+     1  checked and sensitive
+     0  checked, agreement not shown to be sensitive
+     0  disagrees
+     0  not checkable
+     0  not emitted
+
+Calls on a stream of another file by status (1 in all):
+     0  checked and sensitive
+     1  checked, agreement not shown to be sensitive
+     0  disagrees
+     0  not checkable
+     0  not emitted
+
+Reasons a function is not checkable, by number of functions:
+     2  no harness
+     1  50 inputs: ub overflow
+     1  no generated input has a defined result in the model (50 undefined, 0 unsupported of 50)
+
+Inputs: 450 run through the model for 9 functions; 339 compared with compiled C, 12 aborts confirmed, 60 undefined, 20 unsupported, 19 disagreements; 10 with a result that depends on the layout.
+Mutants: 11 generated of 17 candidates, 3 set aside as equivalent, 8 compiled, 7 caught (1 of them by timeout only), 1 survived (1 timed out where that does not count).
+Seed 1, 50 inputs per function, at most 100 mutants per function. Time: 8 s, of which 2 s building the Lean driver.

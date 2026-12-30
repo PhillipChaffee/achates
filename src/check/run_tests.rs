@@ -14,7 +14,7 @@ use std::time::Duration;
 use super::input::Dictionary;
 use super::supply::Supply;
 use super::{Ctx, FnResult, Options, Status, Trial, Verdict, own_cflags, plan_all, report, rsp};
-use crate::ir::ExprKind;
+use crate::ir::{ExprKind, Origin};
 use crate::{emit, tools};
 
 const C: &str = "\
@@ -184,6 +184,52 @@ fn without_planted_bugs_agreement_is_not_shown_to_be_sensitive() {
     let half = r.get("half").unwrap();
     assert!(half.mutants.is_none());
     assert_eq!(half.status, Status::CheckedNotShownSensitive);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The summary for people and the JSON for programs, of functions of each
+/// status, one of a header and one called on another file's stream.
+#[test]
+fn a_report_says_what_was_found() {
+    let (dir, r) = results(100);
+    let mut functions: Vec<FnResult> = r.into_values().collect();
+    for f in &mut functions {
+        match f.function.as_str() {
+            "half" => f.origin = Origin::ProjectHeader,
+            "stops" => f.via = Some("other.c".into()),
+            "positive" => {
+                f.models = vec!["strlen".into()];
+                let m = f.mutants.as_mut().unwrap();
+                (m.candidates, m.caught_by_timeout, m.timeouts_not_counted) = (9, 1, 1);
+                m.survivors.first_mut().unwrap().note = Some("timed out".into());
+            }
+            "same" => {
+                f.status = Status::NotEmitted;
+                f.reasons = vec!["a goto".into(), "a union".into()];
+            }
+            _ => {}
+        }
+    }
+    let mut unlike = functions.last().unwrap().clone();
+    unlike.status = Status::NotCheckable;
+    unlike.reasons = vec!["no harness".into()];
+    functions.extend([unlike.clone(), unlike]);
+    let report = report::Report {
+        seed: 1,
+        count: COUNT,
+        mutant_cap: 100,
+        models: [("strlen".to_owned(), "the length".to_owned())].into(),
+        functions,
+        build_seconds: 2.4,
+        seconds: 7.6,
+    };
+    assert!(report.any_disagreement());
+    let texts = [
+        ("summary.txt", report.summary()),
+        ("report.json", report.json().unwrap()),
+    ];
+    let texts = texts.map(|(file, text)| (file.into(), text.replace(dir.to_str().unwrap(), "DIR")));
+    crate::golden_tests::compare("check-report", texts.into());
     std::fs::remove_dir_all(dir).unwrap();
 }
 
