@@ -792,7 +792,7 @@ pub(crate) fn raw_function_refs(v: &Value, out: &mut BTreeSet<String>) {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Map, json};
 
     use super::*;
 
@@ -823,13 +823,19 @@ mod tests {
             ("InitListExpr", &["array_filler", "field"]),
             ("VarDecl", &["init", "storageClass", "tls"]),
         ] {
-            let mut node = json!({"kind": kind, "id": "1", "type": {}});
-            for k in known {
-                node[*k] = json!(true);
-            }
-            assert_eq!(unknown_key(&node), None, "{kind}");
-            node["added"] = json!(true);
-            assert_eq!(unknown_key(&node).as_deref(), Some("added"), "{kind}");
+            let node = |more: &[&str]| {
+                let read = ["id", "type"].iter().chain(known).chain(more);
+                let mut keys: Map<String, Value> =
+                    read.map(|k| ((*k).to_owned(), true.into())).collect();
+                keys.insert("kind".to_owned(), kind.into());
+                Value::Object(keys)
+            };
+            assert_eq!(unknown_key(&node(&[])), None, "{kind}");
+            assert_eq!(
+                unknown_key(&node(&["added"])).as_deref(),
+                Some("added"),
+                "{kind}"
+            );
         }
         // A kind the converter does not take is reported as a whole.
         assert_eq!(unknown_key(&json!({"kind": "New", "added": true})), None);

@@ -416,7 +416,8 @@ mod tests {
             only: None,
         };
         let a = clang_args(&e).unwrap();
-        assert_eq!(a.flags[..4], ["-Xclang", "-MP", "-include", "a.c"]);
+        let kept: Vec<&String> = a.flags.iter().take(4).collect();
+        assert_eq!(kept, ["-Xclang", "-MP", "-include", "a.c"]);
         assert_eq!(a.stripped, ["-oa.o", "-Wp,-MD,a.d"]);
     }
 
