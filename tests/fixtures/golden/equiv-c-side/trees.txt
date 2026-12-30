@@ -1,0 +1,109 @@
+{
+    "node": CTree {
+        record: Record {
+            tag: "node",
+            size: 16,
+            align: 8,
+            members: [
+                Member {
+                    name: "kind",
+                    ty: "enum kind",
+                    byte: 0,
+                    bits: None,
+                },
+                Member {
+                    name: "value",
+                    ty: "union value",
+                    byte: 8,
+                    bits: None,
+                },
+            ],
+            owner: None,
+        },
+        kind: "kind",
+        union: "value",
+        members: [
+            (
+                "text",
+                "ptr<char:i8>",
+            ),
+            (
+                "whole",
+                "long:i64",
+            ),
+            (
+                "list",
+                "ptr<struct list>",
+            ),
+            (
+                "blob",
+                "ptr<struct blob>",
+            ),
+            (
+                "kept",
+                "ptr<const struct blob>",
+            ),
+        ],
+        constants: [
+            (
+                "KIND_NONE",
+                0,
+            ),
+            (
+                "KIND_TEXT",
+                1,
+            ),
+            (
+                "KIND_WHOLE",
+                4,
+            ),
+            (
+                "KIND_LIST",
+                7,
+            ),
+        ],
+        kind_ty: "U32",
+        pointees: {
+            "blob": Record {
+                tag: "blob",
+                size: 16,
+                align: 8,
+                members: [
+                    Member {
+                        name: "data",
+                        ty: "ptr<void>",
+                        byte: 0,
+                        bits: None,
+                    },
+                    Member {
+                        name: "size",
+                        ty: "unsigned long:u64",
+                        byte: 8,
+                        bits: None,
+                    },
+                ],
+                owner: None,
+            },
+            "list": Record {
+                tag: "list",
+                size: 16,
+                align: 8,
+                members: [
+                    Member {
+                        name: "count",
+                        ty: "int:i32",
+                        byte: 0,
+                        bits: None,
+                    },
+                    Member {
+                        name: "nodes",
+                        ty: "ptr<struct node>",
+                        byte: 8,
+                        bits: None,
+                    },
+                ],
+                owner: None,
+            },
+        },
+    },
+}

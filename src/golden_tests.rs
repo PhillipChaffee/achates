@@ -11,14 +11,18 @@
     reason = "a test that meets a surprise should fail there"
 )]
 
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::compdb::{self, Entry};
 use crate::emit::{self, Options};
 use crate::{dump, frontend, survey};
+
+#[path = "../tests/common/golden.rs"]
+mod kept;
+
+use kept::texts;
+pub(crate) use kept::{compare, root};
 
 /// A directory of `tests/fixtures`, and each of its C files with its flags.
 pub(crate) type Group = (&'static str, &'static [(&'static str, &'static str)]);
@@ -33,28 +37,6 @@ pub(crate) const THROUGH: Group = (
         ("window.c", "-std=c11 -O1 -I../check_stream"),
     ],
 );
-
-pub(crate) fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
-/// Every file under `dir`, by its path there.
-fn texts(dir: &Path) -> BTreeMap<PathBuf, String> {
-    let mut out = BTreeMap::new();
-    let mut todo = vec![dir.to_path_buf()];
-    while let Some(at) = todo.pop() {
-        for entry in std::fs::read_dir(at).unwrap() {
-            let path = entry.unwrap().path();
-            if path.is_dir() {
-                todo.push(path);
-            } else {
-                let name = path.strip_prefix(dir).unwrap().to_path_buf();
-                out.insert(name, std::fs::read_to_string(&path).unwrap());
-            }
-        }
-    }
-    out
-}
 
 /// The C files of `group`, as a compilation database that names them where
 /// they are.
@@ -79,38 +61,6 @@ pub(crate) fn entries((fixture, units): Group) -> Vec<Entry> {
     let entries = compdb::load(&db).unwrap();
     std::fs::remove_file(&db).unwrap();
     entries
-}
-
-/// Fails unless `now` is what `tests/fixtures/golden/<name>` holds, or
-/// makes it so when `make golden` asks for that.
-pub(crate) fn compare(name: &str, mut now: BTreeMap<PathBuf, String>) {
-    // Where the repository is checked out is not part of the output.
-    let here = root().display().to_string();
-    for text in now.values_mut() {
-        *text = text.replace(&here, "REPO");
-    }
-    let kept = root().join("tests/fixtures/golden").join(name);
-    if std::env::var_os("ACHATES_GOLDEN").is_some_and(|v| v == "write") {
-        let _ = std::fs::remove_dir_all(&kept);
-        for (file, text) in &now {
-            crate::fsx::put(&kept.join(file), text).unwrap();
-        }
-        return;
-    }
-    let want = texts(&kept);
-    assert_eq!(
-        now.keys().collect::<Vec<_>>(),
-        want.keys().collect::<Vec<_>>(),
-        "{name}: the files"
-    );
-    for ((file, now), want) in now.iter().zip(want.values()) {
-        let differs = now
-            .lines()
-            .zip(want.lines())
-            .find(|(now, want)| now != want);
-        assert_eq!(differs, None, "{name}/{}", file.display());
-        assert_eq!(now.len(), want.len(), "{name}/{}", file.display());
-    }
 }
 
 fn check(name: &str, group: Group) {

@@ -71,6 +71,8 @@ mod world;
 mod worldfn;
 
 #[cfg(test)]
+mod golden_tests;
+#[cfg(test)]
 mod pilot_tests;
 
 use std::collections::{BTreeMap, BTreeSet};

@@ -1,0 +1,107 @@
+{
+    (
+        "sides.c",
+        "compare",
+    ): Proto {
+        params: [
+            "ptr<const struct text>",
+            "ptr<const struct blob>",
+        ],
+        ret: "int:i32",
+    },
+    (
+        "sides.c",
+        "handle_at",
+    ): Proto {
+        params: [
+            "ptr<struct handle>",
+        ],
+        ret: "long:i64",
+    },
+    (
+        "sides.c",
+        "kind_of",
+    ): Proto {
+        params: [
+            "ptr<const struct node>",
+            "ptr<struct unknown>",
+        ],
+        ret: "int:i32",
+    },
+    (
+        "sides.c",
+        "others",
+    ): Proto {
+        params: [
+            "ptr<struct two_kinds>",
+            "ptr<struct two_values>",
+            "ptr<struct untagged>",
+        ],
+        ret: "int:i32",
+    },
+    (
+        "sides.c",
+        "read_int",
+    ): Proto {
+        params: [
+            "ptr<const void>",
+        ],
+        ret: "int:i32",
+    },
+    (
+        "sides.c",
+        "read_objects",
+    ): Proto {
+        params: [
+            "int:i32",
+        ],
+        ret: "int:i32",
+    },
+    (
+        "sides.c",
+        "read_or_null",
+    ): Proto {
+        params: [
+            "ptr<const void>",
+        ],
+        ret: "_Bool:u8",
+    },
+    (
+        "sides.c",
+        "read_same",
+    ): Proto {
+        params: [
+            "ptr<const struct text>",
+            "ptr<void>",
+        ],
+        ret: "unsigned long:u64",
+    },
+    (
+        "sides.c",
+        "read_twice",
+    ): Proto {
+        params: [
+            "ptr<const void>",
+        ],
+        ret: "unsigned long:u64",
+    },
+    (
+        "sides_too.c",
+        "handle_open",
+    ): Proto {
+        params: [
+            "ptr<struct handle>",
+        ],
+        ret: "_Bool:u8",
+    },
+    (
+        "sides_too.c",
+        "text_length",
+    ): Proto {
+        params: [
+            "struct text",
+            "ptr<struct text>",
+        ],
+        ret: "int:i32",
+    },
+}

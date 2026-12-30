@@ -18,6 +18,9 @@ use anyhow as _;
 use clap as _;
 use serde as _;
 
+#[path = "common/golden.rs"]
+mod golden;
+
 type R<T> = Result<T, Box<dyn std::error::Error>>;
 
 static N: AtomicUsize = AtomicUsize::new(0);
@@ -442,5 +445,67 @@ fn equiv_prove_fails_on_an_error_outside_the_theorem_or_a_failed_build() -> R<()
         &[("ACHATES_LAKE", lake.as_str()), ("FAKE_BUILD_FAILS", "1")],
     )?);
     assert!(err.contains("failed:"), "{err}");
+    Ok(())
+}
+
+/// Every file of `dir`'s Lake project that `equiv` wrote, without the
+/// measured times.
+fn written(dir: &Path) -> std::collections::BTreeMap<PathBuf, String> {
+    let mut files = golden::texts(&dir.join("lake"));
+    files.retain(|file, _| !file.starts_with("runtime") && !file.starts_with("Equiv/Sub"));
+    for text in files.values_mut() {
+        let lines = text.lines().map(|l| match l.split_once("\"seconds\": ") {
+            Some((before, _)) => format!("{before}\"seconds\": _,\n"),
+            None => format!("{l}\n"),
+        });
+        *text = lines.collect();
+    }
+    files
+}
+
+#[test]
+fn equiv_writes_the_committed_files() -> R<()> {
+    let dir = equiv_project("equiv-golden")?;
+    let lake = fake_lake();
+    let env = [("ACHATES_LAKE", lake.as_str())];
+    let out = ok(&achates(&dir, &[&EQUIV[..], &["--prove"]].concat(), &env)?);
+    let mut now = written(&dir);
+    now.insert("stdout.txt".into(), out);
+    golden::compare("equiv-prove", now);
+    Ok(())
+}
+
+/// `--only --keep` writes what a whole search would of the theorems it
+/// names and proves, and nothing of the others.
+#[test]
+fn equiv_keep_writes_the_proofs_of_the_named_theorems() -> R<()> {
+    let dir = equiv_project("equiv-keep")?;
+    let lake = fake_lake();
+    let env = [("ACHATES_LAKE", lake.as_str())];
+    let prove = [&EQUIV[..], &["--prove"]].concat();
+    let module = |name: &str| PathBuf::from(format!("Equiv/Proved/{name}.lean"));
+    let cache = |files: &std::collections::BTreeMap<PathBuf, String>| -> R<serde_json::Value> {
+        let text = files[Path::new("tiers.json")].replace("_,", "0,");
+        Ok(serde_json::from_str::<serde_json::Value>(&text)?["theorems"].take())
+    };
+    let named = ["--only", "add_one,is_small"];
+    ok(&achates(&dir, &[&prove[..], &named].concat(), &env)?);
+    assert!(!written(&dir).contains_key(Path::new("tiers.json")));
+
+    ok(&achates(
+        &dir,
+        &[&prove[..], &named, &["--keep"]].concat(),
+        &env,
+    )?);
+    let alone = written(&dir);
+    assert!(!alone.contains_key(&module("is_small")));
+    let kept = cache(&alone)?;
+    assert_eq!(kept.as_object().map(serde_json::Map::len), Some(1));
+
+    let out = ok(&achates(&dir, &prove, &env)?);
+    assert!(out.contains("not run again: 1"), "{out}");
+    let whole = written(&dir);
+    assert_eq!(alone[&module("add_one")], whole[&module("add_one")]);
+    assert_eq!(kept["add_one"], cache(&whole)?["add_one"]);
     Ok(())
 }
