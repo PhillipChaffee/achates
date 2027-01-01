@@ -251,7 +251,7 @@ pub(super) fn open(pilot: &Pilot) -> (PathBuf, Options, Vec<Value>, Sides) {
         c_project: root().join(pilot.c_project),
         rust_lean: root().join("src/equiv/testdata").join(pilot.rust_lean),
         lake_dir,
-        out: out.clone(),
+        out,
         prove: true,
         jobs: 1,
         no_cache: false,

@@ -97,18 +97,35 @@ type Given<'a> = ((&'a str, &'a str), Vec<&'a str>);
 /// The statement of a function of `given` that returns `ret` and gives
 /// `backs` back.
 fn stated(given: &[Given<'_>], ret: Given<'_>, backs: &[&str]) -> Result<Statement, String> {
+    stated_in(None, given, ret, backs)
+}
+
+/// [`stated`], where the port takes the outside world and gives it back as
+/// the part `world` of its result, if it is one.
+fn stated_in(
+    world: Option<usize>,
+    given: &[Given<'_>],
+    ret: Given<'_>,
+    backs: &[&str],
+) -> Result<Statement, String> {
     let names = ["a", "b", "c"];
     let mut c_params = vec![("fuel", "Nat")];
     let (mut irs, mut r_params) = (Vec::new(), Vec::new());
+    if world.is_some() {
+        r_params.extend([("inst", "host.Host H"), ("h", "H")]);
+    }
     for (n, ((lean, ir), rust)) in names.iter().zip(given) {
         c_params.push((n, lean));
         irs.push((*ir).to_owned());
         r_params.extend(rust.iter().map(|r| (*n, *r)));
     }
     let ((lean, ir), rust) = ret;
-    let parts: Vec<String> = rust
+    let mut types: Vec<&str> = rust.iter().chain(backs).copied().collect();
+    if let Some(at) = world {
+        types.insert(at, "H");
+    }
+    let parts: Vec<String> = types
         .iter()
-        .chain(backs)
         .map(|t| {
             if t.contains(' ') {
                 format!("({t})")
@@ -172,40 +189,49 @@ fn told(why: &str) -> bool {
     why.contains(": ") && !why.starts_with("parameter lists differ")
 }
 
-#[test]
-fn every_type_against_every_type() {
-    let mut arguments = String::new();
-    for c in C_TYPES {
-        for ((_, rust), back, st) in taken(*c) {
-            let head = format!("{} ↔ {} back {back:?}", c.1, rust.join(", "));
-            match st {
-                Ok(st) => writeln!(arguments, "{head}: {}", says(&st)),
-                Err(why) if told(&why) => writeln!(arguments, "{head}: not: {why}\n"),
-                Err(_) => Ok(()),
-            }
-            .unwrap();
-        }
+/// Adds to `out` what came of the pair `head`, unless it is a plain refusal.
+fn note(out: &mut String, head: &str, st: Result<Statement, String>) {
+    match st {
+        Ok(st) => writeln!(out, "{head}: {}", says(&st)).unwrap(),
+        Err(why) if told(&why) => writeln!(out, "{head}: not: {why}\n").unwrap(),
+        Err(_) => {}
     }
-    let mut results = String::new();
+}
+
+#[test]
+fn every_type_as_an_argument() {
+    let mut out = String::new();
+    for ((c, rust), back, st) in C_TYPES.iter().flat_map(|c| taken(*c)) {
+        let head = format!("{} ↔ {} back {back:?}", c.1, rust.join(", "));
+        note(&mut out, &head, st);
+    }
+    compare("equiv-types/arguments", [("all.txt".into(), out)].into());
+}
+
+#[test]
+fn every_type_as_a_result() {
+    let mut out = String::new();
+    let bytes = || (("Agg", "struct bstr"), vec!["Slice Std.U8"]);
     for c in C_TYPES {
         for rust in RUST_TYPES {
-            let bytes = (("Agg", "struct bstr"), vec!["Slice Std.U8"]);
-            for given in [vec![], vec![bytes]] {
+            for given in [vec![], vec![bytes()]] {
                 let head = format!("{} ↔ {rust} of {} arguments", c.1, given.len());
-                match stated(&given, (*c, vec![*rust]), &[]) {
-                    Ok(st) => writeln!(results, "{head}: {}", says(&st)),
-                    Err(why) if told(&why) => writeln!(results, "{head}: not: {why}\n"),
-                    Err(_) => Ok(()),
-                }
-                .unwrap();
+                note(&mut out, &head, stated(&given, (*c, vec![*rust]), &[]));
             }
         }
     }
-    let now = [
-        ("arguments.txt".into(), arguments),
-        ("results.txt".into(), results),
-    ];
-    compare("equiv-types", now.into());
+    compare("equiv-types/results", [("all.txt".into(), out)].into());
+}
+
+/// The lines of what `st` says that name both `a` and `b`, and the relation
+/// of the two outcomes.
+fn of_both(st: &Statement) -> String {
+    let all = says(st);
+    let both = all.lines().filter(|l| {
+        let names = |n: &str| l.split(|c: char| !c.is_alphanumeric()).any(|w| w == n);
+        names("a") && names("b") || l.contains("Equiv.Equal")
+    });
+    both.fold(String::new(), |out, l| out + "  " + l.trim() + "\n")
 }
 
 /// What a statement adds for two arguments that it says of neither alone:
@@ -222,33 +248,49 @@ fn every_argument_beside_every_other() {
         .map(|(given, back, _)| (given, back))
         .collect();
     let int: Given<'_> = (("I32", "int:i32"), vec!["Std.I32"]);
+    let text = |(g, back): &(Given<'_>, Option<&str>)| {
+        let back = back.map_or("", |_| " back");
+        format!("{} ↔ {}{back}", g.0.1, g.1.join(", "))
+    };
     let mut out = String::new();
-    for (a, a_back) in &ways {
-        for (b, b_back) in &ways {
-            let backs: Vec<&str> = a_back.iter().chain(b_back).copied().collect();
-            let text = |g: &Given<'_>, back: &Option<&str>| {
-                let back = if back.is_some() { " back" } else { "" };
-                format!("{} ↔ {}{back}", g.0.1, g.1.join(", "))
-            };
-            let head = format!("{}; {}", text(a, a_back), text(b, b_back));
-            match stated(&[a.clone(), b.clone()], int.clone(), &backs) {
-                Ok(st) => {
-                    let all = says(&st);
-                    let both = all.lines().filter(|l| {
-                        let names =
-                            |n: &str| l.split(|c: char| !c.is_alphanumeric()).any(|w| w == n);
-                        names("a") && names("b") || l.contains("Equiv.Equal")
-                    });
-                    writeln!(out, "{head}").unwrap();
-                    for l in both {
-                        writeln!(out, "  {}", l.trim()).unwrap();
-                    }
-                }
-                Err(why) => {
-                    writeln!(out, "{head}\n  not: {why}").unwrap();
+    for a in &ways {
+        for b in &ways {
+            let backs: Vec<&str> = a.1.iter().chain(&b.1).copied().collect();
+            let st = stated(&[a.0.clone(), b.0.clone()], int.clone(), &backs);
+            let said = st.map_or_else(|why| format!("  not: {why}\n"), |st| of_both(&st));
+            write!(out, "{}; {}\n{said}", text(a), text(b)).unwrap();
+        }
+    }
+    compare("equiv-pairs", [("pairs.txt".into(), out)].into());
+}
+
+/// The world among the parts of the port's result: each other part is
+/// where the world's place leaves it.
+#[test]
+fn every_argument_beside_the_world() {
+    let int: Given<'_> = (("I32", "int:i32"), vec!["Std.I32"]);
+    let mut out = String::new();
+    for c in C_TYPES {
+        for (given, back, st) in taken(*c) {
+            if st.is_err() {
+                continue;
+            }
+            let backs: Vec<&str> = back.into_iter().collect();
+            for ret in [&VOID, &int] {
+                for at in 0..=ret.1.len() + backs.len() {
+                    let given_alone = std::slice::from_ref(&given);
+                    let said = stated_in(Some(at), given_alone, ret.clone(), &backs);
+                    let text = said.map_or_else(|why| format!("not: {why}\n"), |st| says(&st));
+                    let (ir, rust) = (given.0.1, given.1.join(", "));
+                    writeln!(
+                        out,
+                        "{ir} ↔ {rust} back {back:?}, {}, world {at}: {text}",
+                        ret.0.1
+                    )
+                    .unwrap();
                 }
             }
         }
     }
-    compare("equiv-pairs", [("pairs.txt".into(), out)].into());
+    compare("equiv-world", [("world.txt".into(), out)].into());
 }
