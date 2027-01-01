@@ -20,6 +20,7 @@ use std::fmt::Write as _;
 
 use super::lean::Def;
 use super::ring::Ring;
+use super::seen;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
@@ -48,13 +49,16 @@ pub(crate) const MODULES: [&str; 21] = [
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
-pub(crate) const FILES: [&str; 6] = [
+pub(crate) const FILES: [&str; 9] = [
     "Equiv/AllocRoom.lean",
+    "Equiv/HostSeen.lean",
     "Equiv/Image.lean",
     "Equiv/ImageOmega.lean",
     "Equiv/ImageWide.lean",
+    "Equiv/Inward.lean",
     "Equiv/Owned.lean",
     "Equiv/ReadBuf.lean",
+    "Equiv/SimSeen.lean",
 ];
 
 /// The module of the proof engine, which imports those before it.
@@ -173,6 +177,8 @@ pub(crate) struct Form<'a> {
     pub(crate) ask: Option<String>,
     /// Of which backend it is, if a stream's member points to it.
     pub(crate) backend: Option<Backend>,
+    /// The theorem is about a world that goes on between calls ([`seen`]).
+    pub(crate) seen: bool,
 }
 
 /// The value of one instance binder.
@@ -272,7 +278,8 @@ impl Shape {
     /// theorem's own take: `PORT` the Rust function, `INIT` the statics'
     /// initial memory, `ROOT` the port's namespace, `BUF` the caller's buffer, `NUM1` and
     /// `NUM2` the first two numbers. None for the proof that runs both sides from end
-    /// to end.
+    /// to end. What only the proof for a world that goes on has is marked
+    /// ([`seen::resolve`]).
     const fn text(self) -> Option<&'static str> {
         match self {
             Self::Copy => Some(include_str!("owned/copy.lean")),
@@ -539,7 +546,9 @@ impl Form<'_> {
         for v in &self.values {
             if let Value::Taken(class, contract) = v {
                 let _ = write!(out, " [{class}]");
-                if let Some(c) = contract {
+                let own = contract.as_ref().filter(|_| !self.seen).cloned();
+                let on = || contract.as_deref().and_then(seen::contract);
+                if let Some(c) = own.or_else(on) {
                     let _ = write!(out, " {c}");
                 }
             }
@@ -548,7 +557,8 @@ impl Form<'_> {
             if self.takes(member) {
                 let _ = write!(
                     out,
-                    " (c_{member} : {ty}) ({h} : {pred} {} wd K d inst c_{member})",
+                    " (c_{member} : {ty}) ({h} : {pred}{} {} wd K d inst c_{member})",
+                    if self.seen { "Seen sees" } else { "" },
                     self.init
                 );
             }
@@ -641,6 +651,33 @@ impl Form<'_> {
         Ok(out)
     }
 
+    /// Whether the function has a theorem for a world that goes on between
+    /// calls: its proof has the parts for one, and `Equiv/HostSeen.lean` has
+    /// each contract it takes.
+    pub(crate) fn goes_on(&self) -> bool {
+        self.hosted()
+            && self
+                .shape
+                .text()
+                .map_or(self.shape == Shape::Steps, seen::has_marks)
+            && self.values.iter().all(|v| match v {
+                Value::Taken(_, Some(c)) => seen::contract(c).is_some(),
+                Value::Backend(m, _) => m == "fill_buffer",
+                Value::Taken(_, None) | Value::Given(_) => true,
+            })
+    }
+
+    /// Whether the port's function takes the world.
+    pub(crate) fn hosted(&self) -> bool {
+        let world = |t: &str| t.contains("host.Host H");
+        self.r.params.iter().any(|(_, t)| world(t))
+    }
+
+    /// Whether the function reads into a caller's buffer.
+    pub(crate) fn reads(&self) -> bool {
+        self.buffer().is_some_and(|b| b.written)
+    }
+
     /// What both sides return, and what the theorem says of the memory and
     /// the stream after.
     fn result(&self) -> Result<String, String> {
@@ -649,6 +686,9 @@ impl Form<'_> {
         let rets = parts(&self.r.ret);
         let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
         let after = at("stream_h.Stream").unwrap_or_else(|| "v_s".to_owned());
+        let state = self
+            .seen
+            .then(|| at("H").unwrap_or_else(|| "h".to_owned()));
         if let Some(x) = self.context() {
             return Ok(format!(
                 "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after} ∧ ShortOf (Equiv.i32 {}) y.1",
@@ -675,10 +715,14 @@ impl Form<'_> {
             };
             let bytes = at("Slice Std.U8").ok_or("no bytes of the buffer's")?;
             if self.backend.is_some() {
-                return Ok(format!(
+                let said = format!(
                     "ReadOf wd K {depth} m {own} q N {p} {l} s_buf.val r m' y.1 {after} {bytes}.val \
                      ∧ {after} = withPriv v_s {after}.priv_"
-                ));
+                );
+                return Ok(match state {
+                    Some(h) => seen::result(&said, None, &h),
+                    None => said,
+                });
             }
             said = format!("Got {p} {len} s_buf.val r m' y.1 {bytes}.val");
             span = format!("(Span {p} (SInt.toInt r).toNat)");
@@ -710,16 +754,23 @@ impl Form<'_> {
                 format!("After wd K {depth} m {own} N {span} m' {after}"),
             ),
         };
-        Ok(format!("{said} ∧ {end}"))
+        Ok(match state {
+            Some(h) => seen::result(&said, Some(&end), &h),
+            None => format!("{said} ∧ {end}"),
+        })
     }
 
     /// The statement, with `TACTIC` where the proof goes.
     pub(crate) fn statement(&self) -> Result<String, String> {
         let own = self.owner();
         let root = self.root;
-        let hosted = self.r.params.iter().any(|(_, t)| t.contains("host.Host H"));
-        let world = if hosted {
-            format!(" (H : Type) (inst : {root}.host.Host H) (h : H)")
+        let (sees, start) = if self.seen {
+            (seen::RELATION, seen::START)
+        } else {
+            ("", "")
+        };
+        let world = if self.hosted() {
+            format!(" (H : Type) (inst : {root}.host.Host H) (h : H){sees}")
         } else {
             String::new()
         };
@@ -736,7 +787,7 @@ impl Form<'_> {
             format!(" (h_fn : v_s.{} = .{})", b.member, b.variant)
         });
         Ok(format!(
-            "theorem {}{world} (m : Achates.Mem) (wd : World) (K : Nat → Prop) (d : Nat) \
+            "theorem {}{world} (m : Achates.Mem){start} (wd : World) (K : Nat → Prop) (d : Nat) \
              (h_statics : KeptIn {} K m) ({own} : Achates.Ptr){more} (v_s : {root}.stream_h.Stream) \
              (N : List Nat) (h_s : {rel}){backend}{}{} :\n    \
              Equiv.Equal (fun r m' y => {})\n      (fun fuel => {}) m\n      ({}) := by\n  TACTIC\n",
@@ -877,7 +928,8 @@ impl Form<'_> {
         let buffer = self.buffer().map_or("BUF", |b| b.ptr);
         let numbers: Vec<&str> = self.numbers().map(|(n, _)| n).collect();
         let tables = self.tables().unwrap_or_default();
-        let text = self.shape.text().unwrap_or(RUN).replace("BACK\n", &back);
+        let text = self.shape.text().unwrap_or(RUN);
+        let text = seen::resolve(text, self.seen).replace("BACK\n", &back);
         for word in words(&text) {
             let word = word.strip_prefix("PORT_").map_or(word, |helper| {
                 let _ = write!(out, "{}_", self.r.name);

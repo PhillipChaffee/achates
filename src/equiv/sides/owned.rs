@@ -58,7 +58,7 @@ impl Sides {
 
     /// The functions of the selection that the C definition `c` calls; it
     /// may name others, whose address it takes.
-    fn called(&self, c: &Def) -> Vec<&Def> {
+    pub(super) fn called(&self, c: &Def) -> Vec<&Def> {
         lean::named_in(&self.c_defs, &c.name, &c.body)
             .iter()
             .filter(|n| **n != c.name && owned::calls(c, short_name(n)))
@@ -225,18 +225,7 @@ impl Sides {
         linked: &Linked,
         row: &mut Row,
     ) -> Option<(Goal, Reach)> {
-        let backend = self.backend_of(&c.name);
-        let form = Form {
-            thm,
-            c,
-            r,
-            shape,
-            root: &self.project.r_root,
-            init: self.project.statics_init(),
-            values: self.owned_values(c, linked, backend.as_ref()),
-            ask: self.ring_ask(&c.name),
-            backend,
-        };
+        let form = self.owned_form(thm, (c, r), shape, linked);
         let text = match form.statement() {
             Ok(t) => t,
             Err(why) => {
@@ -249,20 +238,53 @@ impl Sides {
         row.shape = Some(shape.label().to_owned());
         row.preconditions = form.preconditions();
         row.contracts = form.contracts();
+        Some(self.owned_goal(&form, text, reached))
+    }
+
+    /// The C function `c`, paired with `r`, as a theorem of this form of the
+    /// name `thm` takes it.
+    pub(super) fn owned_form<'a>(
+        &'a self,
+        thm: &'a str,
+        (c, r): (&'a Def, &'a Def),
+        shape: Shape,
+        linked: &Linked,
+    ) -> Form<'a> {
+        let backend = self.backend_of(&c.name);
+        Form {
+            thm,
+            c,
+            r,
+            shape,
+            root: &self.project.r_root,
+            init: self.project.statics_init(),
+            values: self.owned_values(c, linked, backend.as_ref()),
+            ask: self.ring_ask(&c.name),
+            backend,
+            seen: false,
+        }
+    }
+
+    /// The goal of `form`, whose statement is `text`.
+    pub(super) fn owned_goal(&self, form: &Form<'_>, text: String, reached: &Reached) -> (Goal, Reach) {
+        let shape = form.shape;
         let lib = self.project.proved_lib();
         let mut imports = BTreeSet::from([
             self.project.structs_module(),
             format!("{lib}.{}", shape.engine()),
         ]);
-        for d in self.called(c) {
+        for d in self.called(form.c) {
             if matches!(shape, Shape::Looks | Shape::Changes) || self.owned_shape(&d.name).is_some()
             {
                 imports.extend(self.owned_module(&d.name));
             }
+            if form.seen {
+                imports.extend(self.seen_module(&d.name));
+            }
         }
         let imports: Vec<String> = imports.into_iter().collect();
         let goal = Goal {
-            name: thm.to_owned(),
+            name: form.thm.to_owned(),
             text,
             unfold: Vec::new(),
             sources: self.owned_sources(reached, &imports),
@@ -280,7 +302,7 @@ impl Sides {
             },
             ..reached.reach.clone()
         };
-        Some((goal, reach))
+        (goal, reach)
     }
 
     /// The module of the proof of the C function `lean_name`, if the last

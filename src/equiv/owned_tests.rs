@@ -164,6 +164,7 @@ fn form<'a>(c: &'a Def, r: &'a Def, shape: Shape) -> Form<'a> {
         values: Vec::new(),
         ask: None,
         backend: None,
+        seen: false,
     }
 }
 
@@ -269,4 +270,86 @@ fn a_backend_that_wraps_a_stream_is_one_deeper() {
     let asks = f.preconditions().join("\n");
     assert!(asks.contains("at most `d + 1` deep"), "{asks}");
     assert!(asks.contains("`len` is above 0"), "{asks}");
+}
+
+/// A stream's read into a caller's buffer, on both sides.
+fn a_read() -> (Def, Def) {
+    let c = def("M.f", &[("fuel", "Nat"), STREAM, BUF, LEN], "M I32", "x\n");
+    let r = def(
+        "port.f",
+        &[
+            ("inst", "host.Host H"),
+            ("h", "H"),
+            PORT,
+            ("buf", "Slice Std.U8"),
+            ("len", "Std.I32"),
+        ],
+        "Result (Std.I32 × H × stream_h.Stream × (Slice Std.U8))",
+        "",
+    );
+    (c, r)
+}
+
+fn taken(contract: &str) -> Value {
+    let text = format!("(contract_x : Equiv.Host.{contract} M.Ext.x.call inst.x)");
+    Value::Taken("M.Ext.x".to_owned(), Some(text))
+}
+
+#[test]
+fn a_statement_for_a_world_that_goes_on_relates_it_before_and_after() {
+    let (c, r) = a_read();
+    let mut f = form(&c, &r, Shape::Steps);
+    f.values = vec![
+        Value::Backend("fill_buffer".to_owned(), "FileFillBuffer".to_owned()),
+        taken("cancelTest wd.names"),
+    ];
+    f.seen = true;
+    let text = f.statement().expect("a theorem");
+    for part in [
+        "(h : H) (sees : Nat → H → Prop) (m : Achates.Mem) (h_sees : sees m.world h)",
+        "(contract_x : Equiv.Host.Seen.cancelTest sees wd.names M.Ext.x.call inst.x)",
+        "(h_fill : AllFillSeen sees M.Statics.init wd K d inst c_fill_buffer)",
+        "y.2.2.2.val ∧ sees m'.world y.2.1) ∧ After wd K d m s N",
+    ] {
+        assert!(text.contains(part), "`{part}` is not in\n{text}");
+    }
+    f.backend = Some(backend("fill_buffer", false));
+    let text = f.statement().expect("a theorem");
+    assert!(
+        text.contains("(fun r m' y => (ReadOf wd K d")
+            && text.contains("y.2.2.1.priv_) ∧ sees m'.world y.2.1)\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_world_goes_on_where_the_proof_and_every_contract_allow_it() {
+    let (c, r) = a_read();
+    let goes = |shape: Shape, v: Value| {
+        let mut f = form(&c, &r, shape);
+        f.values = vec![v];
+        f.goes_on()
+    };
+    assert!(goes(Shape::Steps, taken("read")));
+    assert!(goes(Shape::Retries, taken("read")));
+    assert!(!goes(Shape::Reads, taken("read")), "its proof has no marks");
+    assert!(!goes(Shape::Steps, taken("avioSeek")), "no such contract");
+    let seek = Value::Backend("seek".to_owned(), "V".to_owned());
+    assert!(!goes(Shape::Steps, seek), "only `fill_buffer` has one");
+    let alone = def("port.f", &[PORT], "Result stream_h.Stream", "");
+    assert!(!form(&c, &alone, Shape::Steps).goes_on(), "it has no world");
+}
+
+#[test]
+fn a_script_has_the_steps_of_its_own_theorem_only() {
+    let (c, r) = a_read();
+    let mut f = form(&c, &r, Shape::Retries);
+    let own = f.script();
+    f.seen = true;
+    let seen = f.script();
+    assert!(!own.contains("h_sees"), "{own}");
+    assert!(seen.contains("Sim.scope_seen"), "{seen}");
+    for s in [own, seen] {
+        assert!(!s.contains(['⟪', '⟫']), "{s}");
+    }
 }

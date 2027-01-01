@@ -43,6 +43,7 @@ mod rebuffer;
 mod ring;
 mod round;
 mod search;
+mod seen;
 mod sha256;
 mod shape;
 mod sides;
@@ -158,6 +159,10 @@ struct Row {
     /// theorem assumes no such thing.
     #[serde(skip_serializing_if = "Option::is_none")]
     closed: Option<ClosedRow>,
+    /// The theorem for a world that goes on between calls ([`seen`]), where
+    /// the function has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    seen: Option<SeenRow>,
 }
 
 /// What the search found for one theorem.
@@ -180,6 +185,14 @@ struct ClosedRow {
     contracts: &'static str,
     /// It takes that the C run ends.
     ends: bool,
+    #[serde(flatten)]
+    found: Found,
+}
+
+/// The theorem of a row's function for a world that goes on between calls.
+#[derive(Debug, Clone, Serialize)]
+struct SeenRow {
+    theorem: String,
     #[serde(flatten)]
     found: Found,
 }
@@ -207,6 +220,7 @@ impl Row {
             stated: false,
             found: Found::default(),
             closed: None,
+            seen: None,
         }
     }
 }
@@ -370,6 +384,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     let project = &sides.project;
     let closing = Closer::load(project)?;
     let mut closed = closing.as_ref().map_or_else(Vec::new, |c| c.close(&goals));
+    add_seen(&sides, &status, (&mut rows, &mut goals, &mut reach));
     if !opts.only.is_empty() {
         for c in closed {
             match c.goal {
@@ -439,6 +454,26 @@ fn add_closed(rows: &mut [Row], closed: &[Closed]) {
                 ..Found::default()
             },
         });
+    }
+}
+
+/// Adds the theorems for a world that goes on between calls to the goals,
+/// and notes each in its function's row.
+fn add_seen(
+    sides: &Sides,
+    status: &[Value],
+    (rows, goals, reach): (&mut [Row], &mut Vec<Goal>, &mut Vec<Reach>),
+) {
+    for (e, row) in status.iter().zip(rows) {
+        let Some((g, r)) = sides.seen_pair(e) else {
+            continue;
+        };
+        row.seen = Some(SeenRow {
+            theorem: g.name.clone(),
+            found: Found::default(),
+        });
+        goals.push(g);
+        reach.push(r);
     }
 }
 
