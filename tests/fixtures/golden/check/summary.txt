@@ -1,0 +1,38 @@
+check.c:18 clamp_add: emitted
+check.c:28 twice: emitted
+check.c:33 count_a: emitted
+check.c:43 order: emitted
+check.c:52 same: emitted
+check.c:59 via_union: emitted
+check.c:64 half: emitted
+check.c:70 bump: emitted
+check.c:80 many_calls: emitted
+check.c:89 vformat_sum: emitted
+check.c:99 format_sum: emitted
+check.c:109 list_chars: emitted
+check.c:118 scan_into: emitted
+check.c:129 follows: emitted
+
+Selected functions, emitted of total, per file:
+    14 / 14   check.c
+    14 / 14   total
+
+Header functions, emitted of total, per file:
+     0 / 0    total
+
+Emitted without taking any selection function as a parameter: 14
+
+Reasons a function was not emitted, by number of functions:
+
+Assumptions, by number of emitted functions that rest on them:
+
+Modelled functions, by number of emitted functions that depend on them:
+     1  __assert_fail
+     1  strlen
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     2  vsnprintf
+     1  vsscanf
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 1
+  check.c:129 follows

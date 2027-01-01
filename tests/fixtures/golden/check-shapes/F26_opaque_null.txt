@@ -1,0 +1,43 @@
+opaque_null via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "opaque_null", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 134, lines: 1 }: 1
+134:46 comparison `==` -> `!=`: int opaque_null(struct opaque *o) { return o != NULL; }

@@ -1,0 +1,311 @@
+[
+  {
+    "c": "add_one",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.add_one",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "tier 1",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 100,
+        "seconds": _,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "twice_plus",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.twice_plus",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 999999999999,
+        "seconds": _,
+        "result": "out of heartbeats at `the callees' theorems and the theorem together`"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "is_small",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.is_small",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "tier 0's script does not apply: type mismatch",
+    "first_error": "type mismatch\n",
+    "tries": [
+      {
+        "tier": 0,
+        "budget": 400000,
+        "heartbeats": null,
+        "seconds": _,
+        "result": "script step failed: type mismatch"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "pick",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.pick",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "tier 3",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": null,
+        "seconds": _,
+        "result": "unsolved goals"
+      },
+      {
+        "tier": 3,
+        "budget": 1000000,
+        "heartbeats": 200,
+        "seconds": _,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "from_table",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.from_table",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (400000) has been reached\n",
+    "tries": [
+      {
+        "tier": 4,
+        "budget": 8000000,
+        "heartbeats": null,
+        "seconds": _,
+        "result": "out of heartbeats at `whnf`"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "sum_to",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.sum_to",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": null,
+        "seconds": _,
+        "result": "stopped: lean exited with exit status: 137 and no report: "
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "no_counterpart",
+    "file": "misc/fix.c",
+    "rust": null,
+    "status": "not matched: no `rmpv_misc.fix.no_counterpart` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "declared_only",
+    "file": "misc/fix.c",
+    "rust": null,
+    "status": "not generated: `rmpv_misc.fix.declared_only` is an Aeneas declaration without a body",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "wrong_name",
+    "file": "misc/fix.c",
+    "rust": null,
+    "status": "not matched: naming rule gives `rmpv_misc.fix.wrong_name`, but `rmpv_misc.fix2.wrong_name` exists",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "apply",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.apply",
+    "status": "no template yet: argument `ptr<fn(int:i32) -> int:i32>` ↔ `Std.I32 -> Result Std.I32`",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "low_byte",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.low_byte",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.Gen.low_byte' depends on axioms: [propext, sorryAx]",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 0,
+        "budget": 400000,
+        "heartbeats": null,
+        "seconds": _,
+        "result": "axioms not Lean's own: 'Equiv.Gen.low_byte' depends on axioms: [propext, sorryAx]"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "blen",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.blen",
+    "status": "no template yet: result `unsigned long:u64` ↔ `Std.Usize`",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "counter_total",
+    "file": "misc/fix.c",
+    "rust": "rmpv_misc.fix.counter_total",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result",
+    "preconditions": [
+      "`c` (`ptr<struct counter>`) points to a struct whose members hold the fields of `v_c`, as `Equiv.Gen.Rel_counter` relates them"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (400000) has been reached\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": null,
+        "seconds": _,
+        "result": "out of heartbeats at `whnf`"
+      }
+    ],
+    "cached": false
+  }
+]

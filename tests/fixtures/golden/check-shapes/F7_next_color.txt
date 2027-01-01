@@ -1,0 +1,45 @@
+next_color via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+0
+19
+4294967295
+2147483648
+62
+0
+755707460
+3301387966
+64
+40
+0
+38
+10
+4294967295
+2147483648
+26
+1
+4294967294
+2
+838118932
+41
+2844687376
+4294967295
+48
+8
+26
+1
+1
+127
+2
+1798713575
+0
+2881749320
+1
+2
+68
+3
+1353642861
+2147483647
+1439697654
+Region { function: "next_color", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 81, lines: 1 }: 3
+81:48 comparison `==` -> `!=`: enum color next_color(enum color c) { return c != BLUE ? RED : (enum color)(c + 1); }
+81:79 arithmetic `+` -> `-`: enum color next_color(enum color c) { return c == BLUE ? RED : (enum color)(c - 1); }
+81:81 constant `1` -> `2`: enum color next_color(enum color c) { return c == BLUE ? RED : (enum color)(c + 2); }

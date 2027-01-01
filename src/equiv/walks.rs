@@ -449,4 +449,141 @@ mod tests {
         let e = script_of(&TWO, "rmpv_misc.natural_sort.none").unwrap_err();
         assert!(e.contains("has no"), "{e}");
     }
+
+    #[test]
+    fn each_helper_loop_has_its_kind() {
+        let at = |text: &str, name: &str| {
+            let d = defs(text).remove(&format!("rmpv_misc.natural_sort.{name}_loop"));
+            kind(&d.expect("a loop"), "rmpv_misc")
+        };
+        assert!(matches!(at(RUST, "skip_zeros"), Some(Kind::SkipByte)));
+        let digit = at(RUST, "skip_digits");
+        assert!(matches!(digit, Some(Kind::SkipTest(t)) if t == "rmpv_misc.ctype.mp_isdigit"));
+        assert!(matches!(at(RUST, "cmp_digit_runs"), Some(Kind::Compare)));
+        for (name, old, new) in [
+            ("skip_zeros", "clib.cstr_at", "clib.other"),
+            ("skip_zeros", "i1 = 48#u8", "i1 = 48#u32"),
+            ("skip_digits", "  if b\n", "  if b1\n"),
+            ("skip_digits", "let b ← ctype", "let c ← ctype"),
+            ("cmp_digit_runs", "if ret = 0#i32", "if ret = 1#i32"),
+            ("cmp_digit_runs", "else ok ret", "else ok i1"),
+        ] {
+            assert!(at(&RUST.replace(old, new), name).is_none(), "{new}");
+        }
+    }
+
+    #[test]
+    fn a_helper_is_followed_three_calls_deep_and_with_all_its_arguments() {
+        let text = |call: &str| {
+            let skip = RUST
+                .split("/-- [rmpv_misc::natural_sort::skip_digits]")
+                .next();
+            let helper = |n: usize| {
+                let m = n + 1;
+                format!(
+                    "def h{n} (s : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do\n  let r ← h{m} s i\n  ok r\n\n"
+                )
+            };
+            let helpers: String = (1..=4).map(helper).collect();
+            format!(
+                "{}{helpers}def h5 (s : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do\n  \
+                 let r ← natural_sort.skip_zeros s i\n  ok r\n\n\
+                 def top (a : Slice Std.U8) (k : Std.Usize) : Result Std.Usize := do\n  let r ← {call}\n  ok r\n\nend rmpv_misc\n",
+                skip.unwrap_or_default()
+            )
+        };
+        let slices = |call: &str| -> Vec<String> {
+            let r_defs = defs(&text(call));
+            let top = r_defs.get("rmpv_misc.top").expect("the caller");
+            let found = inner(top, &r_defs, "rmpv_misc");
+            found.into_iter().map(|l| l.slice).collect()
+        };
+        assert_eq!(slices("natural_sort.skip_zeros a k"), ["a"]);
+        assert_eq!(slices("h3 a k"), ["a"]);
+        assert!(slices("h2 a k").is_empty());
+        assert!(slices("h5 a").is_empty());
+    }
+
+    #[test]
+    fn a_helper_is_followed_three_calls_deep() {
+        let text = |deepest: usize| {
+            let mut s = String::from("namespace k\n\n");
+            for i in 0..deepest {
+                s.push_str(
+                    &[
+                        "def m.g",
+                        &i.to_string(),
+                        " (s : Slice Std.U8) : Result Std.Usize := do\n",
+                    ]
+                    .concat(),
+                );
+                s.push_str(&["  let r ← m.g", &(i + 1).to_string(), " s\n  ok r\n\n"].concat());
+            }
+            s.push_str(
+                &[
+                    "def m.g",
+                    &deepest.to_string(),
+                    " (s : Slice Std.U8) : Result Std.Usize := do\n",
+                ]
+                .concat(),
+            );
+            s.push_str("  let r ← natural_sort.skip_zeros s\n  ok r\n\nend k\n");
+            s
+        };
+        let found = |deepest: usize| {
+            let mut r_defs = defs(&RUST.replace("rmpv_misc", "k"));
+            r_defs.extend(defs(&text(deepest)));
+            let outer = r_defs.get("k.m.g0").expect("the outer one").clone();
+            inner(&outer, &r_defs, "k").len()
+        };
+        assert_eq!(found(0), 1);
+        assert_eq!(found(HELPER_DEPTH), 1);
+        assert_eq!(found(HELPER_DEPTH + 1), 0);
+    }
+
+    #[test]
+    fn the_c_side_has_six_loops_and_compares_its_pointers_five_times() {
+        let of = |from: &str, to: &str| {
+            let text = C.replacen(from, to, 1);
+            let (c_defs, r_defs) = (defs(&text), defs(RUST));
+            let passed = TWO.map(|(n, k)| (n.to_owned(), k));
+            script(
+                c_defs.get(NAME).expect("C"),
+                R_NAME,
+                &passed,
+                &summaries(),
+                &r_defs,
+            )
+        };
+        assert!(of("Fuel.mk fuel", "Fuel.mk fuel").is_ok());
+        for (from, to) in [
+            ("Fuel.mk fuel", "Fuel.of fuel"),
+            ("Ptr.diff ", "Ptr.sub "),
+            ("Ptr.lt ", "Ptr.le "),
+        ] {
+            let e = of(from, to).unwrap_err();
+            assert!(
+                e.contains("is not one loop with five inside it"),
+                "{from}: {e}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_walk_reads_its_string() {
+        let of = |name: &str, from: &str, to: &str| {
+            let mut d = defs(RUST)
+                .remove(&format!("rmpv_misc.natural_sort.{name}"))
+                .expect("a loop");
+            assert!(d.body.contains(from), "{from}");
+            d.body = d.body.replace(from, to);
+            kind(&d, "rmpv_misc").is_some()
+        };
+        for name in ["skip_zeros_loop", "skip_digits_loop"] {
+            assert!(of(name, "clib.cstr_at", "clib.cstr_at"));
+            assert!(!of(name, "clib.cstr_at", "clib.other"), "{name}");
+        }
+        assert!(!of("skip_zeros_loop", "#u8\n", "#u8 \n"));
+        assert!(!of("skip_digits_loop", "if b\n", "if c\n"));
+    }
 }

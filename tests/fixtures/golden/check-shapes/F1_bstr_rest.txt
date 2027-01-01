@@ -1,0 +1,48 @@
+bstr_rest via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+H30:1
+H2b30303735303637373237663030363436343535323130303637:1
+H8988bf315275057b9c2bc8362c1ed402424ba50fb073772bd5465d00
+H2a725fa9a879510bdc4f1ce0d5:7
+H6c7a:16
+H3b27396f:7
+Hefbbbfe282ace4b8ade282acf09f9880eda080c3f888:7
+H6c2f3858464e4c2247:16
+H
+H:40
+H
+H7268090a63616f80:40
+H80fffee282e4b8ad
+Hfefffffef09f9880cc81cc81e2808d80e2808dfeffefbbbff09f9880
+H
+H37650d7a6e6869
+H3844:40
+H0452fead50ac412fc48b6877d7b7edeb62
+H582c
+H77f9f4a8
+Hc080e282acfeffeda080eda080c3a9c3c3f888808080e282ace4b8adc080e2808dc3a9e4b8adf4908080e08080f888808080c3a9c080e282ace282e282f09f9880eda080f4908080e4b8adefbbbfe282acc3a9e4b8adc080e28280feffefbbbfc3e2808de2808df888808080f09f9880fffec3e2808de282e08080e4b8adc080c3:16
+He2808de4b8ade2808dfffefeff80fffefffe61:2
+H6d6d6265617900357358616e205f7666756a6a350037:16
+Hfffe61efbbbfefbbbff888808080c3a9e4b8adcc81fefff88880:1
+H62
+H5c65bfe2c23335ef:1
+H580000
+Ha69e29a9d028b065a6ec73a81f7c9d6d
+H:16
+H7a5f5b4f6425496e3f7030616c6e7c365f694266:40
+H:16
+Hc4cd62
+H0a610a2f0074e25fff3866097a736137ff:40
+Hfffee080
+Hf00d336c6e41
+H6f71776e6558643064ff306e7864614237336b
+He4b8adf09f9880:40
+Hc3
+He282c080e2808d80efbbbff09f9880e282f888808080f09f9880c3a9806161feff80f888808080f490808080e282c3f09f98fffefffef09f98c080fffec080e282f888808080f09f98e282acc3a961feffcc81c080f09f9880cc81eda080f88880808080f09f9880f09f98c361feffc080e2808df09f9880e282f09f9880f490:1
+H20304230313161313030313133:2
+Region { function: "bstr_rest", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 58, lines: 5 }: 6
+59:15 comparison `==` -> `!=`: if (s.len != 0)
+59:18 constant `0` -> `1`: if (s.len == 1)
+61:34 arithmetic `+` -> `-`: return (struct bstr){s.start - 1, s.len - 1};
+61:36 constant `1` -> `2`: return (struct bstr){s.start + 2, s.len - 1};
+61:45 arithmetic `-` -> `+`: return (struct bstr){s.start + 1, s.len + 1};
+61:47 constant `1` -> `2`: return (struct bstr){s.start + 1, s.len - 2};

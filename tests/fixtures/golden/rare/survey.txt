@@ -1,0 +1,1 @@
+header function `depends_on_unit` in REPO/tests/fixtures/constructs/rare.h has different bodies in rare.c and rare_too.c (an `#if` that differs between the two)

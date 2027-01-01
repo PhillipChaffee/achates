@@ -1,0 +1,1644 @@
+[
+  {
+    "file": "constructs.c",
+    "function": "atomic_bump",
+    "line": 37,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.atomic_bump",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "float_step",
+    "line": 43,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.float_step",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "float_ops",
+    "line": 49,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.float_ops",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "nan_tests",
+    "line": 51,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "compiler builtin `__builtin_isinf` is not modelled"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "expected",
+    "line": 53,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.expected",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "unreachable",
+    "line": 59,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.unreachable",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "popcount",
+    "line": 65,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "compiler builtin `__builtin_popcount` is not modelled"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "not_of",
+    "line": 67,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.not_of",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "complement",
+    "line": 69,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.complement",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "to_integer",
+    "line": 71,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.to_integer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "from_integer",
+    "line": 73,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.from_integer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "from_bool",
+    "line": 75,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.from_bool",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "narrow",
+    "line": 77,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.narrow",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "compound_shift",
+    "line": 79,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.compound_shift",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "advance",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.advance",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "ptr_diff",
+    "line": 95,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.ptr_diff",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "scalar_braces",
+    "line": 97,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "initialiser used as a value"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "array_fill",
+    "line": 102,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.array_fill",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "union_init",
+    "line": 108,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.union_init",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "bits_init",
+    "line": 113,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.bits_init",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "anonymous_bits",
+    "line": 125,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "member `inner` of struct (anonymous at constructs.c:120:5): bit-field of a record without a C name, whose layout clang was not asked"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "make_bits",
+    "line": 129,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.make_bits",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "bits_of_value",
+    "line": 134,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "bit-field `b` of struct bits read from a record that is a value"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "struct_ops",
+    "line": 138,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.struct_ops",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "comma_effects",
+    "line": 146,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.comma_effects",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "conditional_kinds",
+    "line": 153,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.conditional_kinds",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "big_constant",
+    "line": 155,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.big_constant",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "char_constant",
+    "line": 157,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.char_constant",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "string_index",
+    "line": 159,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.string_index",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "name_count",
+    "line": 161,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.name_count",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "with_static",
+    "line": 168,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.with_static",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "sum_va",
+    "line": 173,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.sum_va",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "va_double",
+    "line": 183,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.va_double",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "call_va",
+    "line": 191,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.call_va",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "pass_struct_va",
+    "line": 193,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.pass_struct_va",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "apply_op",
+    "line": 200,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.apply_op",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Edges_c.inc1",
+      "int(*)(int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "twice_of",
+    "line": 202,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.twice_of",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "apply_known",
+    "line": 204,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.apply_known",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Edges_c.inc1",
+      "int(*)(int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "fn_compare",
+    "line": 206,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.fn_compare",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": true
+  },
+  {
+    "file": "constructs.c",
+    "function": "sizeofs",
+    "line": 208,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "layout: type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) has no size",
+      "UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "goto_loop",
+    "line": 214,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "goto that is not a forward jump out to a label of an enclosing block",
+      "goto outside any statement it can leave"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "nested_switch",
+    "line": 223,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "CaseStmt: GNU case range `case a ... b`"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "do_loop",
+    "line": 240,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.do_loop",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "math_call",
+    "line": 250,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [
+      "fabs",
+      "sqrt"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "float_compare",
+    "line": 252,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.float_compare",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "bool_ops",
+    "line": 254,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.bool_ops",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "assign_in_condition",
+    "line": 260,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.assign_in_condition",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "wrap_char",
+    "line": 267,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.wrap_char",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "stmt_expr",
+    "line": 273,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "StmtExpr: GNU statement expression `({ ... })`"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "address_of_param",
+    "line": 280,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.address_of_param",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "matrix",
+    "line": 286,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.matrix",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "pick_name",
+    "line": 292,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.pick_name",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "local_union",
+    "line": 294,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.local_union",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "escapes",
+    "line": 300,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.escapes",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "wide_string",
+    "line": 302,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "expression used as an object that Achates does not treat as one"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "alignments",
+    "line": 304,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.alignments",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "choose",
+    "line": 306,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "ChooseExpr: `__builtin_choose_expr`"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "falls",
+    "line": 308,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.falls",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "registers",
+    "line": 320,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.registers",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "thread_counter",
+    "line": 325,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "VarDecl: thread-local variable",
+      "expression used as an object that Achates does not treat as one"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "block_extern",
+    "line": 330,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "VarDecl: clang attribute `parentDeclContextId` is not understood",
+      "expression used as an object that Achates does not treat as one"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "real_part",
+    "line": 335,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart",
+      "layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size",
+      "type unsupported-type(``: function without a function type) has no Lean counterpart",
+      "expression used as an object that Achates does not treat as one"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "label_address",
+    "line": 337,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "AddrLabelExpr: address of a label (`&&label`)",
+      "IndirectGotoStmt: computed goto (`goto *p`)"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "member_offset",
+    "line": 344,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.member_offset",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "generic",
+    "line": 346,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "GenericSelectionExpr: `_Generic` selection"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "inline_asm",
+    "line": 348,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "GCCAsmStmt: inline assembly"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "unsigned_wrap",
+    "line": 353,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.unsigned_wrap",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "mixed_widths",
+    "line": 355,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.mixed_widths",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "pointer_compare",
+    "line": 357,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.pointer_compare",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "nested_ternary",
+    "line": 359,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.nested_ternary",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "out_params",
+    "line": 361,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.out_params",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "use_out",
+    "line": 367,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.use_out",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "make_point",
+    "line": 375,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.make_point",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "point_sum",
+    "line": 380,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.point_sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "loop_kinds",
+    "line": 387,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.loop_kinds",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "constructs.c",
+    "function": "other_file_object",
+    "line": 405,
+    "origin": "MainFile",
+    "lean": "Fix.Constructs_c.other_file_object",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "floats.c",
+    "function": "scale",
+    "line": 3,
+    "origin": "MainFile",
+    "lean": "Fix.Floats_c.scale",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "floats.c",
+    "function": "truncate",
+    "line": 5,
+    "origin": "MainFile",
+    "lean": "Fix.Floats_c.truncate",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fast.c",
+    "function": "fast_scale",
+    "line": 3,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "floating-point arithmetic compiled with -ffast-math"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "make_pt",
+    "line": 12,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.make_pt",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "if_else",
+    "line": 17,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.if_else",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "int_plus_pointer",
+    "line": 25,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.int_plus_pointer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "bool_condition",
+    "line": 27,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.bool_condition",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "inc1",
+    "line": 33,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.inc1",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "call_address",
+    "line": 35,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.call_address",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "rvalue_member",
+    "line": 40,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.rvalue_member",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "enum_param",
+    "line": 42,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.enum_param",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "ternary_pointer",
+    "line": 44,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.ternary_pointer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "switch_no_block",
+    "line": 46,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "switch whose body is not a block"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "switch_stmt_first",
+    "line": 52,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "statement before the first case label of a switch"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "nested_case",
+    "line": 61,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "case label nested inside a statement of its switch"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "label_in_if",
+    "line": 71,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "label that is not directly in a block",
+      "goto that is not a forward jump out to a label of an enclosing block",
+      "goto outside any statement it can leave"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "aligned_local",
+    "line": 80,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "attribute on local `a`"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "two_externals",
+    "line": 85,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [
+      "rand"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "write_beside_read",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "packed_nested_initialiser",
+    "line": 95,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "initialiser of a record or array in a packed record"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "pointer_to_bool",
+    "line": 100,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.pointer_to_bool",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "negate_chain",
+    "line": 102,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.negate_chain",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "shift_assign",
+    "line": 104,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.shift_assign",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "char_inc",
+    "line": 114,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.char_inc",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "float_inc",
+    "line": 121,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.float_inc",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "pointer_inc",
+    "line": 127,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.pointer_inc",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "while_break",
+    "line": 133,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.while_break",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "atomic_swap",
+    "line": 145,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "atomic operation __c11_atomic_exchange"
+    ],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "atomic_add",
+    "line": 147,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "atomic operation __atomic_fetch_add"
+    ],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "complex_add",
+    "line": 149,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size",
+      "ImplicitCastExpr: cast kind FloatingRealToComplex",
+      "type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart",
+      "store of a value without a type",
+      "load of a value without a type",
+      "operator on unsupported-type(`_Complex double`: `_Complex` types are not represented)",
+      "expression used as an object that Achates does not treat as one"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "long_double_inc",
+    "line": 155,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no Lean counterpart",
+      "layout: type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no size",
+      "type unsupported-type(``: function without a function type) has no Lean counterpart",
+      "parameter `x` without storage",
+      "load of a value without a type",
+      "increment of unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented)",
+      "store of a value without a type",
+      "conversion from unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) to int:i32"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "no_prototype",
+    "line": 160,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "call through a function type without a prototype",
+      "call of something that is not a function with a prototype"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "local_assert",
+    "line": 165,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "StaticAssertDecl: declaration kind StaticAssertDecl is not represented"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "local_extern",
+    "line": 170,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "VarDecl: clang attribute `parentDeclContextId` is not understood",
+      "expression used as an object that Achates does not treat as one"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "read_extern",
+    "line": 177,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.read_extern",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "tail_call",
+    "line": 179,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "AttributedStmt: statement attributes [\"MustTail\"]"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "scalar_member_braces",
+    "line": 185,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.scalar_member_braces",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "use_early_names",
+    "line": 202,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.use_early_names",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "use_names_bad",
+    "line": 204,
+    "origin": "MainFile",
+    "lean": "Fix.Edges_c.use_names_bad",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "incomplete_extern",
+    "line": 208,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `only_incomplete` is defined outside the selection: no layout for struct never_defined"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "edges.c",
+    "function": "local_offset",
+    "line": 210,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope)",
+      "OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  }
+]

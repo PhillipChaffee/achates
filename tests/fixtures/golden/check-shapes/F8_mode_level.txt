@@ -1,0 +1,44 @@
+mode_level via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+15 20
+55 33
+19 13
+1 34
+1 2
+524287 2
+48 2
+0 2
+2730584711 262145
+8 2147483647
+3 50
+2864329722 27
+61 -1035644076
+2983343449 2
+36 16
+47 1
+1073741823 -2
+6 24
+2 14
+2 0
+1023150636 48
+1334740758 40
+1833145944 34
+68 2147483647
+2803017448 460427844
+313292241 769005753
+1 0
+60 -285695856
+134217728 300431603
+2 47
+1048577 40
+43 129
+32 34
+54 9
+52 -349865017
+11 2103975280
+14 0
+1024 0
+2 58
+41 3
+Region { function: "mode_level", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 83, lines: 1 }: 2
+83:48 comparison `==` -> `!=`: int mode_level(struct moded m) { return m.mode != MODE_AUTO ? -1 : m.mode * m.level; }
+83:64 constant `1` -> `2`: int mode_level(struct moded m) { return m.mode == MODE_AUTO ? -2 : m.mode * m.level; }

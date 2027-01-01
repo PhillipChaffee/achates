@@ -15,6 +15,12 @@ mod supply;
 mod through;
 
 #[cfg(test)]
+mod golden_tests;
+#[cfg(test)]
+mod run_tests;
+#[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod stream_tests;
 #[cfg(test)]
 mod tests;
@@ -356,9 +362,7 @@ impl Ctx<'_> {
         let cases: Vec<String> = (0..self.opts.count)
             .map(|_| generator.case(&t.plan.params))
             .collect();
-        let began = Instant::now();
         let lean = self.run_lean(t, &dir, &cases)?;
-        res.lean_seconds = began.elapsed().as_secs_f64();
         res.inputs = cases.len();
         let (c_input, mut bad) = sort_cases(&mut res, &cases, &lean);
         if !c_input.is_empty() && !self.run_c(t, &dir, &c_input, &lean, &mut res, &mut bad)? {
@@ -869,7 +873,6 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
     // path the check writes must not depend on the current one.
     let opts = &Options {
         work: crate::fsx::absolute(&opts.work)?,
-        runtime: crate::fsx::absolute(&opts.runtime)?,
         ..opts.clone()
     };
     let a = emit::analyse(entries, &[])?;

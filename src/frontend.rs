@@ -147,7 +147,6 @@ fn unnamed_enum_members(
         records: &BTreeMap<(RecordKind, TagName), RecordDef>,
         def: &RecordDef,
         path: &str,
-        depth: usize,
         out: &mut BTreeMap<TagName, String>,
     ) {
         for f in def.fields.iter().flatten() {
@@ -164,9 +163,9 @@ fn unnamed_enum_members(
                 Type::Record {
                     kind,
                     name: name @ TagName::Anon(_),
-                } if depth < 8 => {
+                } => {
                     if let Some(d) = records.get(&(*kind, name.clone())) {
-                        walk(records, d, &format!("{here}."), depth + 1, out);
+                        walk(records, d, &format!("{here}."), out);
                     }
                 }
                 _ => {}
@@ -180,7 +179,7 @@ fn unnamed_enum_members(
             name: def.name.clone(),
         });
         if let Some(c) = to_c(&ty) {
-            walk(records, def, &format!("(({c} *)0)->"), 0, &mut out);
+            walk(records, def, &format!("(({c} *)0)->"), &mut out);
         }
     }
     out.into_iter().filter(|(n, _)| enums.contains(n)).collect()

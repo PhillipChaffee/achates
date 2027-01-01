@@ -489,4 +489,75 @@ mod tests {
         );
         assert_eq!(prelude(&[], &[]), "keep_rels");
     }
+
+    #[test]
+    fn each_struct_argument_of_a_relation_gets_its_own_hypothesis() {
+        let backends = BTreeMap::from([("c".to_owned(), backend("N.Backend_c", None))]);
+        let made = members(&relation(), "k.S", &backends, "N", &target);
+        let ms: Vec<Member> = made.into_iter().map(|(m, _)| m).collect();
+        let used = dispatched(&ms, &["  | Ptr.fn \"S.C_c.get\" => x"]);
+        let arg =
+            |n: &str| format!(" ({n} : Achates.Ptr) (v_{n} : k.S) (h_{n} : N.Rel_s m {n} v_{n})");
+        let head = format!("theorem f {NAMES_BINDER} (m : Achates.Mem)");
+        // A hypothesis that only names the relation is none of an argument.
+        let other = " (h_x : N.Rel_s m y v_y)";
+        let mut text = format!("{head}{other}{}{} :", arg("s"), arg("t"));
+        let words: Vec<String> = require(&mut text, &used)
+            .into_iter()
+            .map(|(_, w)| w)
+            .collect();
+        let more = |n: &str| format!(" (h_{n}_backends_get : N.Backends_s_get names m {n} v_{n})");
+        let want = format!(
+            "{head}{other}{}{}{}{} :",
+            arg("s"),
+            more("s"),
+            arg("t"),
+            more("t")
+        );
+        assert_eq!(text, want);
+        assert!(matches!(words.as_slice(), [a, b] if a.contains("`s`") && b.contains("`t`")));
+        // No struct argument: the statement needs no names of the world either.
+        let mut none = "theorem f (m : Achates.Mem) :".to_owned();
+        assert!(require(&mut none, &used).is_empty());
+        assert_eq!(none, "theorem f (m : Achates.Mem) :");
+    }
+
+    #[test]
+    fn every_struct_argument_gets_its_backends_and_only_a_predicate_with_names_the_names() {
+        let member = |names| Member {
+            rel: "N.Rel_s".to_owned(),
+            field: "get".to_owned(),
+            pred: "N.Backends_s_get".to_owned(),
+            names,
+            keys: Vec::new(),
+            variants: Vec::new(),
+            callees: Vec::new(),
+            folded: Vec::new(),
+        };
+        let of = |names, binders: &str| {
+            let mut text = format!("theorem f (m : Achates.Mem) {binders} :\n");
+            let used = require(&mut text, &[&member(names)]).len();
+            (used, text)
+        };
+        let two = "(h_s : N.Rel_s m s v_s) (h_t : N.Rel_s m t v_t)";
+        assert_eq!(
+            of(false, two),
+            (
+                2,
+                "theorem f (m : Achates.Mem) (h_s : N.Rel_s m s v_s) \
+                 (h_s_backends_get : N.Backends_s_get m s v_s) (h_t : N.Rel_s m t v_t) \
+                 (h_t_backends_get : N.Backends_s_get m t v_t) :\n"
+                    .to_owned()
+            )
+        );
+        let (used, text) = of(true, two);
+        assert_eq!(used, 2);
+        assert_eq!(text.matches(NAMES_BINDER).count(), 1, "{text}");
+        // No struct argument of this relation: the statement stays.
+        let other = "(h_s : N.Rel_r m s v_s)";
+        assert_eq!(
+            of(true, other),
+            (0, format!("theorem f (m : Achates.Mem) {other} :\n"))
+        );
+    }
 }

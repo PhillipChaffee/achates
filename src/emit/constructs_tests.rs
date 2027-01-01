@@ -15,7 +15,7 @@ use crate::compdb;
 use crate::emit::{self, Options};
 use crate::{dump, frontend, survey, tools};
 
-const FILES: [(&str, &str, &str); 4] = [
+const FILES: [(&str, &str, &str); 8] = [
     (
         "constructs.c",
         include_str!("../../tests/fixtures/constructs/constructs.c"),
@@ -35,6 +35,27 @@ const FILES: [(&str, &str, &str); 4] = [
         "edges.c",
         include_str!("../../tests/fixtures/constructs/edges.c"),
         "-std=c11 -O1",
+    ),
+    (
+        "rare.c",
+        include_str!("../../tests/fixtures/constructs/rare.c"),
+        "-std=gnu11 -O1",
+    ),
+    (
+        "rare_too.c",
+        include_str!("../../tests/fixtures/constructs/rare_too.c"),
+        "-std=gnu11 -O1",
+    ),
+    // Not units: the database's `*.c` leaves them out.
+    (
+        "rare.h",
+        include_str!("../../tests/fixtures/constructs/rare.h"),
+        "",
+    ),
+    (
+        "rare_system.h",
+        include_str!("../../tests/fixtures/constructs/rare_system.h"),
+        "",
     ),
 ];
 
@@ -64,7 +85,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
     summary
         .lines()
         .filter_map(|l| {
-            let (_, rest) = l.split_once(".c:")?;
+            let (_, rest) = l.split_once(".c:").or_else(|| l.split_once(".h:"))?;
             let (_, rest) = rest.split_once(' ')?;
             let (name, what) = rest.split_once(": ")?;
             Some((name.to_owned(), what.to_owned()))
@@ -72,7 +93,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 37] = [
+const REFUSED: [(&str, &str); 44] = [
     (
         "nan_tests",
         "compiler builtin `__builtin_isinf` is not modelled",
@@ -194,6 +215,34 @@ const REFUSED: [(&str, &str); 37] = [
         "write_beside_read",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
     ),
+    (
+        "members_that_meet",
+        "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
+    ),
+    (
+        "empty_union",
+        "union initialiser Achates cannot match to a member",
+    ),
+    (
+        "through_elsewhere",
+        "object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque",
+    ),
+    (
+        "packed_float_write",
+        "store of a floating value to a member of a packed record",
+    ),
+    (
+        "depends_on_unit",
+        "defined differently in rare.c and rare_too.c",
+    ),
+    (
+        "use_undecided",
+        "`undecided` is declared with two types: I32 → M I32 and I64 → M I64",
+    ),
+    (
+        "use_undecided_too",
+        "`undecided` is declared with two types: I32 → M I32 and I64 → M I64",
+    ),
 ];
 
 #[test]
@@ -208,7 +257,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &[], &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 117, "{summary}");
+    assert_eq!(got.len(), 166, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()
@@ -216,7 +265,12 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
             .map_or_else(|| "emitted".to_owned(), |r| format!("not emitted: {}", r.1));
         assert_eq!(what, &want, "{name}");
     }
-    for assumption in ["sequential-atomics: ", "signed-zeros: "] {
+    for assumption in [
+        "sequential-atomics: ",
+        "signed-zeros: ",
+        // `volatile_beside_call`: the pointer reaches an outside function.
+        "external-order: ",
+    ] {
         assert!(summary.contains(assumption), "{summary}");
     }
 
@@ -247,7 +301,16 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
         }
     }
     assert!(dumped >= got.len());
-    let listed = survey::render(&survey::run(&picked, true).unwrap());
+    let survey = |file: &str| {
+        let picked = compdb::select(&entries, file).unwrap();
+        survey::render(&survey::run(&picked, true).unwrap())
+    };
+    let listed = survey("constructs.c");
     assert!(listed.contains("atomic_bump"), "{listed}");
+    // A header function with two bodies is seen in both units.
+    for file in ["rare.c", "rare_too.c"] {
+        let listed = survey(file);
+        assert!(listed.contains("depends_on_unit"), "{listed}");
+    }
     let _ = std::fs::remove_dir_all(dir);
 }

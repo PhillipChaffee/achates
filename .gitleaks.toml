@@ -3,10 +3,14 @@
 # equiv/stream/) is the proof-search cache `achates equiv --prove` writes: each
 # theorem's entry is keyed by a sha256 of everything it depends on, and the
 # generic-api-key rule reads those 64-hex digests as keys. No credential is
-# stored there.
+# stored there. tests/fixtures/golden/equiv-prove/tiers.json is what a test
+# expects that command to write, for a made-up selection.
 [extend]
 useDefault = true
 
 [allowlist]
 description = "generated proof-search cache keyed by sha256 digests"
-paths = ['''^equiv/([^/]+/)?tiers\.json$''']
+paths = [
+  '''^equiv/([^/]+/)?tiers\.json$''',
+  '''^tests/fixtures/golden/equiv-prove/tiers\.json$''',
+]

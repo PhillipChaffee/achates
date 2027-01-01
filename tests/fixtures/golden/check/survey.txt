@@ -1,0 +1,29 @@
+check.c  clamp_add       9 lines  ok
+check.c  twice           4 lines  ok
+check.c  count_a         9 lines  ok
+check.c  order           8 lines  ok
+check.c  same            6 lines  ok
+check.c  via_union       4 lines  ok
+check.c  half            5 lines  ok
+check.c  bump            7 lines  ok
+check.c  many_calls      7 lines  ok
+check.c  vformat_sum     9 lines  ok
+check.c  format_sum      8 lines  ok
+check.c  list_chars      7 lines  ok
+check.c  scan_into       8 lines  ok
+check.c  follows         5 lines  ok
+
+check.c: 14 of 14 functions fully represented (100.0%)
+total: 14 of 14 functions fully represented (100.0%), in 1 files
+total with reachable header functions: 14 of 14 functions fully represented together with every header function they reach (100.0%)
+
+compiler builtins and atomic operations in selected functions (represented as calls; functions using each)
+        2  __builtin_va_end
+        2  __builtin_va_start
+
+external functions: 4 named but defined nowhere in the selection
+selected callers  header callers  places  function
+               1               0       1  __assert_fail
+               1               0       1  strlen
+               1               0       1  vsnprintf
+               1               0       1  vsscanf

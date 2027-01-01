@@ -1,6 +1,7 @@
 [files]
-# pilot/ is emitted from mpv's source, whose identifiers are not ours to respell.
-extend-exclude = ["Cargo.lock", "pilot/"]
+# pilot/ is emitted from mpv's source, whose identifiers are not ours to respell;
+# tests/fixtures/golden/ holds random inputs, some of which look like words.
+extend-exclude = ["Cargo.lock", "pilot/", "tests/fixtures/golden/"]
 
 [default]
 extend-ignore-re = [

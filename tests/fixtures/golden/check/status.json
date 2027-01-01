@@ -1,0 +1,194 @@
+[
+  {
+    "file": "check.c",
+    "function": "clamp_add",
+    "line": 18,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.clamp_add",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "twice",
+    "line": 28,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.twice",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "count_a",
+    "line": 33,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.count_a",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "order",
+    "line": 43,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.order",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "same",
+    "line": 52,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.same",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "via_union",
+    "line": 59,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.via_union",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "half",
+    "line": 64,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.half",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "__assert_fail"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "bump",
+    "line": 70,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.bump",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "many_calls",
+    "line": 80,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.many_calls",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "vformat_sum",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.vformat_sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "vsnprintf"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "format_sum",
+    "line": 99,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.format_sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "vsnprintf"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "list_chars",
+    "line": 109,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.list_chars",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "scan_into",
+    "line": 118,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.scan_into",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "vsscanf"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "check.c",
+    "function": "follows",
+    "line": 129,
+    "origin": "MainFile",
+    "lean": "Fix.Check_c.follows",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": true
+  }
+]

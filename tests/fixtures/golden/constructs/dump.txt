@@ -1,0 +1,2126 @@
+function atomic_bump() -> int:i32
+  linkage external, defined in main file, at constructs.c:37:5, 5 lines
+compound
+  decl
+    local v#1 : int:i32
+      init:
+        atomic __c11_atomic_load : int:i32
+          unary address-of & : ptr<_Atomic<int:i32>>
+            var global counter : _Atomic<int:i32> lvalue
+          int 5 : int:i32
+  atomic __c11_atomic_store : void
+    unary address-of & : ptr<_Atomic<int:i32>>
+      var global counter : _Atomic<int:i32> lvalue
+    int 5 : int:i32
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var local v#1 : int:i32 lvalue
+      int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local v#1 : int:i32 lvalue
+global counter : _Atomic<int:i32>
+
+function float_step(x: float:f32) -> float:f32
+  linkage external, defined in main file, at constructs.c:43:7, 5 lines
+compound
+  unary post++ : float:f32
+    var param x (#0) : float:f32 lvalue
+  compound-assign -= : float:f32
+    computed-as float:f32 -> float:f32
+    var param x (#0) : float:f32 lvalue
+    float 0.5 (bits 0x3f000000) : float:f32
+  return
+    unary post-- : float:f32
+      var param x (#0) : float:f32 lvalue
+
+function float_ops(a: double:f64, b: double:f64) -> double:f64
+  linkage external, defined in main file, at constructs.c:49:8, 1 lines
+compound
+  return
+    binary / : double:f64
+      binary * : double:f64
+        unary - : double:f64
+          implicit-cast LValueToRValue : double:f64
+            var param a (#0) : double:f64 lvalue
+        unary + : double:f64
+          implicit-cast LValueToRValue : double:f64
+            var param b (#1) : double:f64 lvalue
+      binary - : double:f64
+        implicit-cast LValueToRValue : double:f64
+          var param a (#0) : double:f64 lvalue
+        implicit-cast LValueToRValue : double:f64
+          var param b (#1) : double:f64 lvalue
+
+function nan_tests(x: double:f64) -> int:i32
+  linkage external, defined in main file, at constructs.c:51:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      binary + : int:i32
+        call direct __builtin_isnan : int:i32
+          implicit-cast BuiltinFnToFnPtr : ptr<fn(?) -> int:i32>
+            builtin-function __builtin_isnan : fn(?) -> int:i32
+          implicit-cast LValueToRValue : double:f64
+            var param x (#0) : double:f64 lvalue
+        call direct __builtin_isinf : int:i32
+          implicit-cast BuiltinFnToFnPtr : ptr<fn(?) -> int:i32>
+            builtin-function __builtin_isinf : fn(?) -> int:i32
+          implicit-cast LValueToRValue : double:f64
+            var param x (#0) : double:f64 lvalue
+      call direct __builtin_isfinite : int:i32
+        implicit-cast BuiltinFnToFnPtr : ptr<fn(?) -> int:i32>
+          builtin-function __builtin_isfinite : fn(?) -> int:i32
+        implicit-cast LValueToRValue : double:f64
+          var param x (#0) : double:f64 lvalue
+
+function expected(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:53:5, 5 lines
+compound
+  if
+    cond:
+      call direct __builtin_expect : long:i64
+        implicit-cast BuiltinFnToFnPtr : ptr<fn(long:i64, long:i64) -> long:i64>
+          builtin-function __builtin_expect : fn(long:i64, long:i64) -> long:i64
+        implicit-cast IntegralCast : long:i64
+          binary > : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var param x (#0) : int:i32 lvalue
+            int 3 : int:i32
+        implicit-cast IntegralCast : long:i64
+          int 0 : int:i32
+    then:
+      return
+        int 1 : int:i32
+  return
+    int 0 : int:i32
+
+function unreachable(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:59:5, 5 lines
+compound
+  if
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+    then:
+      return
+        int 1 : int:i32
+  call direct __builtin_unreachable : void
+    implicit-cast BuiltinFnToFnPtr : ptr<fn() -> void noreturn>
+      builtin-function __builtin_unreachable : fn() -> void noreturn
+
+function popcount(x: unsigned int:u32) -> int:i32
+  linkage external, defined in main file, at constructs.c:65:5, 1 lines
+compound
+  return
+    call direct __builtin_popcount : int:i32
+      implicit-cast BuiltinFnToFnPtr : ptr<fn(unsigned int:u32) -> int:i32>
+        builtin-function __builtin_popcount : fn(unsigned int:u32) -> int:i32
+      implicit-cast LValueToRValue : unsigned int:u32
+        var param x (#0) : unsigned int:u32 lvalue
+
+function not_of(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:67:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      unary ! : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+      unary ! : int:i32
+        unary ! : int:i32
+          binary & : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var param x (#0) : int:i32 lvalue
+            int 2 : int:i32
+
+function complement(c: unsigned char:u8) -> int:i32
+  linkage external, defined in main file, at constructs.c:69:5, 1 lines
+compound
+  return
+    unary ~ : int:i32
+      implicit-cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : unsigned char:u8
+          var param c (#0) : unsigned char:u8 lvalue
+
+function to_integer(p: ptr<int:i32>) -> long:i64
+  linkage external, defined in main file, at constructs.c:71:10, 1 lines
+compound
+  return
+    cast PointerToIntegral : long:i64
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param p (#0) : ptr<int:i32> lvalue
+
+function from_integer(i: long:i64) -> ptr<int:i32>
+  linkage external, defined in main file, at constructs.c:73:6, 1 lines
+compound
+  return
+    cast IntegralToPointer : ptr<int:i32>
+      implicit-cast LValueToRValue : long:i64
+        var param i (#0) : long:i64 lvalue
+
+function from_bool(b: _Bool:u8) -> double:f64
+  linkage external, defined in main file, at constructs.c:75:8, 1 lines
+compound
+  return
+    implicit-cast IntegralToFloating : double:f64
+      implicit-cast LValueToRValue : _Bool:u8
+        var param b (#0) : _Bool:u8 lvalue
+
+function narrow(d: double:f64) -> float:f32
+  linkage external, defined in main file, at constructs.c:77:7, 1 lines
+compound
+  return
+    cast FloatingCast : float:f32
+      implicit-cast LValueToRValue : double:f64
+        var param d (#0) : double:f64 lvalue
+
+function compound_shift(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:79:5, 9 lines
+compound
+  compound-assign <<= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 2 : int:i32
+  compound-assign >>= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 1 : int:i32
+  compound-assign |= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 3 : int:i32
+  compound-assign &= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 127 : int:i32
+  compound-assign ^= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 5 : int:i32
+  compound-assign %= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 7 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function advance(p: ptr<int:i32>, n: int:i32) -> ptr<int:i32>
+  linkage external, defined in main file, at constructs.c:89:6, 5 lines
+compound
+  compound-assign += : ptr<int:i32>
+    computed-as ptr<int:i32> -> ptr<int:i32>
+    var param p (#0) : ptr<int:i32> lvalue
+    implicit-cast LValueToRValue : int:i32
+      var param n (#1) : int:i32 lvalue
+  compound-assign -= : ptr<int:i32>
+    computed-as ptr<int:i32> -> ptr<int:i32>
+    var param p (#0) : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : ptr<int:i32>
+      var param p (#0) : ptr<int:i32> lvalue
+
+function ptr_diff(a: ptr<int:i32>, b: ptr<int:i32>) -> long:i64
+  linkage external, defined in main file, at constructs.c:95:6, 1 lines
+compound
+  return
+    binary - : long:i64
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param a (#0) : ptr<int:i32> lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param b (#1) : ptr<int:i32> lvalue
+
+function scalar_braces() -> int:i32
+  linkage external, defined in main file, at constructs.c:97:5, 4 lines
+compound
+  decl
+    local x#1 : int:i32
+      init:
+        init-list : int:i32
+          int 3 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local x#1 : int:i32 lvalue
+
+function array_fill() -> int:i32
+  linkage external, defined in main file, at constructs.c:102:5, 5 lines
+compound
+  decl
+    local a#1 : array<int:i32; 20>
+      init:
+        init-list : array<int:i32; 20>
+          filler:
+            zero-init : int:i32
+          int 1 : int:i32
+          int 2 : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          zero-init : int:i32
+          int 5 : int:i32
+  decl
+    local b#2 : array<int:i32; 3>
+      init:
+        init-list : array<int:i32; 3>
+          filler:
+            zero-init : int:i32
+          int 0 : int:i32
+  return
+    binary + : int:i32
+      binary + : int:i32
+        binary + : int:i32
+          implicit-cast LValueToRValue : int:i32
+            index : int:i32 lvalue
+              implicit-cast ArrayToPointerDecay : ptr<int:i32>
+                var local a#1 : array<int:i32; 20> lvalue
+              int 10 : int:i32
+          implicit-cast LValueToRValue : int:i32
+            index : int:i32 lvalue
+              implicit-cast ArrayToPointerDecay : ptr<int:i32>
+                var local b#2 : array<int:i32; 3> lvalue
+              int 2 : int:i32
+        implicit-cast LValueToRValue : int:i32
+          index : int:i32 lvalue
+            implicit-cast ArrayToPointerDecay : ptr<int:i32>
+              var global table : array<int:i32; 100> lvalue
+            int 2 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        index : int:i32 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<int:i32>
+            var global filled : array<int:i32; 10> lvalue
+          int 9 : int:i32
+global filled : array<int:i32; 10> static
+  init:
+    init-list : array<int:i32; 10>
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+      int 7 : int:i32
+global table : array<int:i32; 100> static
+  init:
+    init-list : array<int:i32; 100>
+      filler:
+        zero-init : int:i32
+      int 1 : int:i32
+      int 2 : int:i32
+      int 3 : int:i32
+
+function union_init() -> int:i32
+  linkage external, defined in main file, at constructs.c:108:5, 4 lines
+compound
+  decl
+    local w#1 : union word
+      init:
+        init-list union-member u : union word
+          implicit-cast IntegralCast : unsigned int:u32
+            int 3 : int:i32
+  return
+    binary + : int:i32
+      cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : unsigned int:u32
+          member .u : unsigned int:u32 lvalue
+            var local w#1 : union word lvalue
+      cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : unsigned int:u32
+          member .u : unsigned int:u32 lvalue
+            var global one : union word lvalue
+union word
+  field u : unsigned int:u32
+  field f : float:f32
+  field bytes : array<unsigned char:u8; 4>
+global one : union word static
+  init:
+    init-list union-member f : union word
+      float 1 (bits 0x3f800000) : float:f32
+
+function bits_init() -> int:i32
+  linkage external, defined in main file, at constructs.c:113:5, 4 lines
+compound
+  decl
+    local b#1 : struct bits
+      init:
+        init-list : struct bits
+          implicit-cast IntegralCast : unsigned int:u32
+            int 1 : int:i32
+          implicit-cast IntegralCast : unsigned int:u32
+            int 2 : int:i32
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : unsigned int:u32
+        member .a : unsigned int:u32 lvalue
+          var local b#1 : struct bits lvalue
+struct bits
+  field a : unsigned int:u32 : 3 bits
+  field b : unsigned int:u32 : 5 bits
+
+function anonymous_bits(o: ptr<struct outer_bits>) -> int:i32
+  linkage external, defined in main file, at constructs.c:125:5, 3 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : unsigned int:u32
+        member .inner : unsigned int:u32 lvalue
+          member ->in : struct (anonymous at constructs.c:120:5) lvalue
+            implicit-cast LValueToRValue : ptr<struct outer_bits>
+              var param o (#0) : ptr<struct outer_bits> lvalue
+struct outer_bits
+  field n : int:i32
+  field in : struct (anonymous at constructs.c:120:5)
+struct (anonymous at constructs.c:120:5)
+  field inner : unsigned int:u32 : 3 bits
+
+function make_bits() -> struct bits
+  linkage internal, defined in main file, at constructs.c:129:20, 4 lines
+compound
+  decl
+    local b#1 : struct bits
+      init:
+        init-list : struct bits
+          implicit-cast IntegralCast : unsigned int:u32
+            int 0 : int:i32
+          zero-init : unsigned int:u32
+  return
+    implicit-cast LValueToRValue : struct bits
+      var local b#1 : struct bits lvalue
+struct bits
+  field a : unsigned int:u32 : 3 bits
+  field b : unsigned int:u32 : 5 bits
+
+function bits_of_value() -> int:i32
+  linkage external, defined in main file, at constructs.c:134:5, 3 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      member .b : unsigned int:u32
+        call direct make_bits : struct bits
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> struct bits>
+            function make_bits : fn() -> struct bits
+struct bits
+  field a : unsigned int:u32 : 3 bits
+  field b : unsigned int:u32 : 5 bits
+
+function struct_ops() -> int:i32
+  linkage external, defined in main file, at constructs.c:138:5, 7 lines
+compound
+  decl
+    local p#1 : struct point
+      init:
+        implicit-cast LValueToRValue : struct point
+          var global origin : struct point lvalue
+  decl
+    local q#2 : ptr<struct point>
+      init:
+        unary address-of & : ptr<struct point>
+          var local p#1 : struct point lvalue
+  assign = : int:i32
+    member ->x : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct point>
+        var local q#2 : ptr<struct point> lvalue
+    int 4 : int:i32
+  decl
+    local w#3 : struct with_array
+      init:
+        init-list : struct with_array
+          int 2 : int:i32
+          init-list : array<int:i32; 8>
+            filler:
+              zero-init : int:i32
+            int 1 : int:i32
+            int 2 : int:i32
+  return
+    binary + : int:i32
+      binary + : int:i32
+        binary + : int:i32
+          implicit-cast LValueToRValue : int:i32
+            member .x : int:i32 lvalue
+              var local p#1 : struct point lvalue
+          implicit-cast LValueToRValue : int:i32
+            member ->y : int:i32 lvalue
+              implicit-cast LValueToRValue : ptr<struct point>
+                var local q#2 : ptr<struct point> lvalue
+        implicit-cast LValueToRValue : int:i32
+          index : int:i32 lvalue
+            implicit-cast ArrayToPointerDecay : ptr<int:i32>
+              member .v : array<int:i32; 8> lvalue
+                var local w#3 : struct with_array lvalue
+            int 1 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        member .n : int:i32 lvalue
+          var local w#3 : struct with_array lvalue
+struct point
+  field x : int:i32
+  field y : int:i32
+struct with_array
+  field n : int:i32
+  field v : array<int:i32; 8>
+global origin : struct point static
+  init:
+    init-list : struct point
+      zero-init : int:i32
+      int 2 : int:i32
+
+function comma_effects(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:146:5, 6 lines
+compound
+  decl
+    local y#1 : int:i32
+      init:
+        int 0 : int:i32
+  for
+    init:
+      decl
+        local i#2 : int:i32
+          init:
+            int 0 : int:i32
+        local j#3 : int:i32
+          init:
+            int 1 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local i#2 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+    inc:
+      comma (lhs then rhs) : int:i32
+        unary post++ : int:i32
+          var local i#2 : int:i32 lvalue
+        unary post++ : int:i32
+          var local j#3 : int:i32 lvalue
+    body:
+      compound-assign += : int:i32
+        computed-as int:i32 -> int:i32
+        var local y#1 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          var local j#3 : int:i32 lvalue
+  return
+    comma (lhs then rhs) : int:i32
+      unary post++ : int:i32
+        var param x (#0) : int:i32 lvalue
+      implicit-cast LValueToRValue : int:i32
+        var local y#1 : int:i32 lvalue
+
+function conditional_kinds(x: int:i32, d: double:f64) -> int:i32
+  linkage external, defined in main file, at constructs.c:153:5, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+      cast FloatingToIntegral : int:i32
+        implicit-cast LValueToRValue : double:f64
+          var param d (#1) : double:f64 lvalue
+      conditional ?: : int:i32
+        binary > : int:i32
+          implicit-cast LValueToRValue : double:f64
+            var param d (#1) : double:f64 lvalue
+          float 1 (bits 0x3ff0000000000000) : double:f64
+        int 1 : int:i32
+        int 2 : int:i32
+
+function big_constant() -> unsigned long long:u64
+  linkage external, defined in main file, at constructs.c:155:20, 1 lines
+compound
+  return
+    int 18446744073709551615 : unsigned long long:u64
+
+function char_constant() -> int:i32
+  linkage external, defined in main file, at constructs.c:157:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      binary + : int:i32
+        char 97 : int:i32
+        char 98 : int:i32
+      implicit-cast IntegralCast : int:i32
+        char 99 : unsigned short:u16
+
+function string_index(i: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:159:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : char:i8
+        index : char:i8 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<char:i8>
+            string "hello" : array<char:i8; 6> lvalue
+          binary & : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var param i (#0) : int:i32 lvalue
+            int 3 : int:i32
+
+function name_count() -> int:i32
+  linkage external, defined in main file, at constructs.c:161:5, 6 lines
+compound
+  decl
+    local n#1 : int:i32
+      init:
+        int 0 : int:i32
+  while
+    cond:
+      implicit-cast LValueToRValue : ptr<const char:i8>
+        index : ptr<const char:i8> lvalue
+          implicit-cast ArrayToPointerDecay : ptr<ptr<const char:i8>>
+            var global names : array<ptr<const char:i8>; 3> lvalue
+          implicit-cast LValueToRValue : int:i32
+            var local n#1 : int:i32 lvalue
+    body:
+      unary post++ : int:i32
+        var local n#1 : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local n#1 : int:i32 lvalue
+global names : array<ptr<const char:i8>; 3> static
+  init:
+    init-list : array<ptr<const char:i8>; 3>
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "a" : array<char:i8; 2> lvalue
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "bc" : array<char:i8; 3> lvalue
+      implicit-cast NullToPointer : ptr<const char:i8>
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+
+function with_static() -> int:i32
+  linkage external, defined in main file, at constructs.c:168:5, 4 lines
+compound
+  decl
+    local calls#1 : int:i32 static
+  return
+    unary pre++ : int:i32
+      var local calls#1 : int:i32 lvalue
+
+function sum_va(n: int:i32, ...) -> int:i32
+  linkage external, defined in main file, at constructs.c:173:5, 9 lines
+compound
+  decl
+    local ap#1 : array<struct __va_list_tag; 1>
+  call direct __builtin_va_start : void
+    implicit-cast BuiltinFnToFnPtr : ptr<fn(ptr<struct __va_list_tag>, ...) -> void>
+      builtin-function __builtin_va_start : fn(ptr<struct __va_list_tag>, ...) -> void
+    implicit-cast ArrayToPointerDecay : ptr<struct __va_list_tag>
+      var local ap#1 : array<struct __va_list_tag; 1> lvalue
+    var param n (#0) : int:i32 lvalue
+  decl
+    local s#2 : int:i32
+      init:
+        int 0 : int:i32
+  for
+    init:
+      decl
+        local i#3 : int:i32
+          init:
+            int 0 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local i#3 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+    inc:
+      unary post++ : int:i32
+        var local i#3 : int:i32 lvalue
+    body:
+      compound-assign += : int:i32
+        computed-as int:i32 -> int:i32
+        var local s#2 : int:i32 lvalue
+        va-arg : int:i32
+          implicit-cast ArrayToPointerDecay : ptr<struct __va_list_tag>
+            var local ap#1 : array<struct __va_list_tag; 1> lvalue
+  call direct __builtin_va_end : void
+    implicit-cast BuiltinFnToFnPtr : ptr<fn(ptr<struct __va_list_tag>) -> void>
+      builtin-function __builtin_va_end : fn(ptr<struct __va_list_tag>) -> void
+    implicit-cast ArrayToPointerDecay : ptr<struct __va_list_tag>
+      var local ap#1 : array<struct __va_list_tag; 1> lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local s#2 : int:i32 lvalue
+struct __va_list_tag (no definition in this unit)
+
+function va_double(n: int:i32, ...) -> double:f64
+  linkage external, defined in main file, at constructs.c:183:8, 7 lines
+compound
+  decl
+    local ap#1 : array<struct __va_list_tag; 1>
+  call direct __builtin_va_start : void
+    implicit-cast BuiltinFnToFnPtr : ptr<fn(ptr<struct __va_list_tag>, ...) -> void>
+      builtin-function __builtin_va_start : fn(ptr<struct __va_list_tag>, ...) -> void
+    implicit-cast ArrayToPointerDecay : ptr<struct __va_list_tag>
+      var local ap#1 : array<struct __va_list_tag; 1> lvalue
+    var param n (#0) : int:i32 lvalue
+  decl
+    local d#2 : double:f64
+      init:
+        va-arg : double:f64
+          implicit-cast ArrayToPointerDecay : ptr<struct __va_list_tag>
+            var local ap#1 : array<struct __va_list_tag; 1> lvalue
+  call direct __builtin_va_end : void
+    implicit-cast BuiltinFnToFnPtr : ptr<fn(ptr<struct __va_list_tag>) -> void>
+      builtin-function __builtin_va_end : fn(ptr<struct __va_list_tag>) -> void
+    implicit-cast ArrayToPointerDecay : ptr<struct __va_list_tag>
+      var local ap#1 : array<struct __va_list_tag; 1> lvalue
+  return
+    binary + : double:f64
+      implicit-cast LValueToRValue : double:f64
+        var local d#2 : double:f64 lvalue
+      implicit-cast IntegralToFloating : double:f64
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+struct __va_list_tag (no definition in this unit)
+
+function call_va() -> int:i32
+  linkage external, defined in main file, at constructs.c:191:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      call direct sum_va : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32, ...) -> int:i32>
+          function sum_va : fn(int:i32, ...) -> int:i32
+        int 3 : int:i32
+        int 1 : int:i32
+        int 2 : int:i32
+        int 3 : int:i32
+      cast FloatingToIntegral : int:i32
+        call direct va_double : double:f64
+          implicit-cast FunctionToPointerDecay : ptr<fn(int:i32, ...) -> double:f64>
+            function va_double : fn(int:i32, ...) -> double:f64
+          int 1 : int:i32
+          float 2.5 (bits 0x4004000000000000) : double:f64
+
+function pass_struct_va() -> int:i32
+  linkage external, defined in main file, at constructs.c:193:5, 4 lines
+compound
+  decl
+    local p#1 : struct point
+      init:
+        init-list : struct point
+          int 1 : int:i32
+          int 2 : int:i32
+  return
+    call direct sum_va : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32, ...) -> int:i32>
+        function sum_va : fn(int:i32, ...) -> int:i32
+      int 1 : int:i32
+      implicit-cast LValueToRValue : struct point
+        var local p#1 : struct point lvalue
+struct point
+  field x : int:i32
+  field y : int:i32
+
+function apply_op(f: ptr<fn(int:i32) -> int:i32>, x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:200:5, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : ptr<fn(int:i32) -> int:i32>
+        var param f (#0) : ptr<fn(int:i32) -> int:i32> lvalue
+      call indirect : int:i32
+        implicit-cast LValueToRValue : ptr<fn(int:i32) -> int:i32>
+          var param f (#0) : ptr<fn(int:i32) -> int:i32> lvalue
+        implicit-cast LValueToRValue : int:i32
+          var param x (#1) : int:i32 lvalue
+      implicit-cast LValueToRValue : int:i32
+        var param x (#1) : int:i32 lvalue
+
+function twice_of(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:202:5, 1 lines
+compound
+  return
+    binary * : int:i32
+      int 2 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+
+function apply_known(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:204:5, 1 lines
+compound
+  return
+    call direct apply_op : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<fn(int:i32) -> int:i32>, int:i32) -> int:i32>
+        function apply_op : fn(ptr<fn(int:i32) -> int:i32>, int:i32) -> int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        function twice_of : fn(int:i32) -> int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+
+function fn_compare() -> int:i32
+  linkage external, defined in main file, at constructs.c:206:5, 1 lines
+compound
+  return
+    binary == : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<fn(int:i32) -> int:i32>, int:i32) -> int:i32>
+        function apply_op : fn(ptr<fn(int:i32) -> int:i32>, int:i32) -> int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<fn(int:i32) -> int:i32>, int:i32) -> int:i32>
+        function apply_op : fn(ptr<fn(int:i32) -> int:i32>, int:i32) -> int:i32
+
+function sizeofs(n: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:208:5, 5 lines
+compound
+  decl
+    local vla#1 : unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type)
+  assign = : int:i32
+    index : int:i32 lvalue
+      implicit-cast ArrayToPointerDecay : ptr<int:i32>
+        var local vla#1 : unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) lvalue
+      int 0 : int:i32
+    int 1 : int:i32
+  return
+    binary + : int:i32
+      binary + : int:i32
+        cast IntegralCast : int:i32
+          sizeof = 36 (operand not evaluated) : unsigned long:u64
+            type struct with_array
+        cast IntegralCast : int:i32
+          UNSUPPORTED UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang at constructs.c:211:50 : unsigned long:u64
+      implicit-cast LValueToRValue : int:i32
+        index : int:i32 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<int:i32>
+            var local vla#1 : unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) lvalue
+          int 0 : int:i32
+struct with_array
+  field n : int:i32
+  field v : array<int:i32; 8>
+
+function goto_loop(n: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:214:5, 8 lines
+compound
+  decl
+    local s#1 : int:i32
+      init:
+        int 0 : int:i32
+  label again
+    compound-assign += : int:i32
+      computed-as int:i32 -> int:i32
+      var local s#1 : int:i32 lvalue
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+  if
+    cond:
+      binary > : int:i32
+        unary pre-- : int:i32
+          var param n (#0) : int:i32 lvalue
+        int 0 : int:i32
+    then:
+      goto again
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local s#1 : int:i32 lvalue
+
+function nested_switch(a: int:i32, b: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:223:5, 16 lines
+compound
+  switch
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param a (#0) : int:i32 lvalue
+    body:
+      compound
+        case
+          label:
+            int 0 : int:i32
+          then:
+            switch
+              cond:
+                implicit-cast LValueToRValue : int:i32
+                  var param b (#1) : int:i32 lvalue
+              body:
+                compound
+                  case
+                    label:
+                      int 1 : int:i32
+                    then:
+                      return
+                        int 10 : int:i32
+                  default
+                    then:
+                      break
+        UNSUPPORTED CaseStmt: GNU case range `case a ... b` at constructs.c:233:5
+        default
+          then:
+            return
+              int 30 : int:i32
+
+function do_loop(n: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:240:5, 9 lines
+compound
+  decl
+    local i#1 : int:i32
+      init:
+        int 0 : int:i32
+  do-while
+    body:
+      compound
+        if
+          cond:
+            binary == : int:i32
+              implicit-cast LValueToRValue : int:i32
+                var local i#1 : int:i32 lvalue
+              int 3 : int:i32
+          then:
+            continue
+        compound-assign += : int:i32
+          computed-as int:i32 -> int:i32
+          var local i#1 : int:i32 lvalue
+          int 2 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local i#1 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local i#1 : int:i32 lvalue
+
+function math_call(x: double:f64) -> double:f64
+  linkage external, defined in main file, at constructs.c:250:8, 1 lines
+compound
+  return
+    binary + : double:f64
+      call direct sqrt : double:f64
+        implicit-cast FunctionToPointerDecay : ptr<fn(double:f64) -> double:f64>
+          function sqrt : fn(double:f64) -> double:f64
+        implicit-cast LValueToRValue : double:f64
+          var param x (#0) : double:f64 lvalue
+      call direct fabs : double:f64
+        implicit-cast FunctionToPointerDecay : ptr<fn(double:f64) -> double:f64>
+          function fabs : fn(double:f64) -> double:f64
+        implicit-cast LValueToRValue : double:f64
+          var param x (#0) : double:f64 lvalue
+
+function float_compare(a: float:f32, b: double:f64) -> int:i32
+  linkage external, defined in main file, at constructs.c:252:5, 1 lines
+compound
+  return
+    logical && (rhs only if lhs nonzero) : int:i32
+      binary < : int:i32
+        implicit-cast FloatingCast : double:f64
+          implicit-cast LValueToRValue : float:f32
+            var param a (#0) : float:f32 lvalue
+        implicit-cast LValueToRValue : double:f64
+          var param b (#1) : double:f64 lvalue
+      binary != : int:i32
+        implicit-cast FloatingCast : double:f64
+          implicit-cast LValueToRValue : float:f32
+            var param a (#0) : float:f32 lvalue
+        implicit-cast LValueToRValue : double:f64
+          var param b (#1) : double:f64 lvalue
+
+function bool_ops(a: _Bool:u8, b: _Bool:u8) -> int:i32
+  linkage external, defined in main file, at constructs.c:254:5, 5 lines
+compound
+  decl
+    local c#1 : _Bool:u8
+      init:
+        implicit-cast IntegralToBoolean : _Bool:u8
+          binary ^ : int:i32
+            implicit-cast IntegralCast : int:i32
+              implicit-cast LValueToRValue : _Bool:u8
+                var param a (#0) : _Bool:u8 lvalue
+            implicit-cast IntegralCast : int:i32
+              implicit-cast LValueToRValue : _Bool:u8
+                var param b (#1) : _Bool:u8 lvalue
+  compound-assign |= : _Bool:u8
+    computed-as int:i32 -> int:i32
+    var local c#1 : _Bool:u8 lvalue
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : _Bool:u8
+        var param a (#0) : _Bool:u8 lvalue
+  return
+    binary + : int:i32
+      implicit-cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : _Bool:u8
+          var local c#1 : _Bool:u8 lvalue
+      binary == : int:i32
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : _Bool:u8
+            var param a (#0) : _Bool:u8 lvalue
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : _Bool:u8
+            var param b (#1) : _Bool:u8 lvalue
+
+function assign_in_condition(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at constructs.c:260:5, 6 lines
+compound
+  decl
+    local x#1 : int:i32
+  if
+    cond:
+      binary > : int:i32
+        assign = : int:i32
+          var local x#1 : int:i32 lvalue
+          implicit-cast LValueToRValue : int:i32
+            unary deref * : int:i32 lvalue
+              implicit-cast LValueToRValue : ptr<int:i32>
+                var param p (#0) : ptr<int:i32> lvalue
+        int 0 : int:i32
+    then:
+      return
+        implicit-cast LValueToRValue : int:i32
+          var local x#1 : int:i32 lvalue
+  return
+    unary - : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var local x#1 : int:i32 lvalue
+
+function wrap_char(c: unsigned char:u8) -> unsigned char:u8
+  linkage external, defined in main file, at constructs.c:267:9, 5 lines
+compound
+  compound-assign += : unsigned char:u8
+    computed-as int:i32 -> int:i32
+    var param c (#0) : unsigned char:u8 lvalue
+    int 200 : int:i32
+  compound-assign *= : unsigned char:u8
+    computed-as int:i32 -> int:i32
+    var param c (#0) : unsigned char:u8 lvalue
+    int 3 : int:i32
+  return
+    implicit-cast LValueToRValue : unsigned char:u8
+      var param c (#0) : unsigned char:u8 lvalue
+
+function stmt_expr(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:273:5, 6 lines
+compound
+  return
+    UNSUPPORTED StmtExpr: GNU statement expression `({ ... })` at constructs.c:274:12 : int:i32
+
+function address_of_param(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:280:5, 5 lines
+compound
+  decl
+    local p#1 : ptr<int:i32>
+      init:
+        unary address-of & : ptr<int:i32>
+          var param x (#0) : int:i32 lvalue
+  compound-assign += : int:i32
+    computed-as int:i32 -> int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local p#1 : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function matrix() -> int:i32
+  linkage external, defined in main file, at constructs.c:286:5, 5 lines
+compound
+  decl
+    local m#1 : array<array<int:i32; 3>; 2>
+      init:
+        init-list : array<array<int:i32; 3>; 2>
+          init-list : array<int:i32; 3>
+            int 1 : int:i32
+            int 2 : int:i32
+            int 3 : int:i32
+          init-list : array<int:i32; 3>
+            int 4 : int:i32
+            int 5 : int:i32
+            int 6 : int:i32
+  decl
+    local row#2 : ptr<array<int:i32; 3>>
+      init:
+        binary + : ptr<array<int:i32; 3>>
+          implicit-cast ArrayToPointerDecay : ptr<array<int:i32; 3>>
+            var local m#1 : array<array<int:i32; 3>; 2> lvalue
+          int 1 : int:i32
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        index : int:i32 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<int:i32>
+            unary deref * : array<int:i32; 3> lvalue
+              implicit-cast LValueToRValue : ptr<array<int:i32; 3>>
+                var local row#2 : ptr<array<int:i32; 3>> lvalue
+          int 2 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        index : int:i32 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<int:i32>
+            index : array<int:i32; 3> lvalue
+              implicit-cast ArrayToPointerDecay : ptr<array<int:i32; 3>>
+                var local m#1 : array<array<int:i32; 3>; 2> lvalue
+              int 0 : int:i32
+          int 1 : int:i32
+
+function pick_name(i: int:i32) -> ptr<const char:i8>
+  linkage external, defined in main file, at constructs.c:292:13, 1 lines
+compound
+  return
+    implicit-cast NoOp : ptr<const char:i8>
+      conditional ?: : ptr<char:i8>
+        implicit-cast LValueToRValue : int:i32
+          var param i (#0) : int:i32 lvalue
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "yes" : array<char:i8; 4> lvalue
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "no" : array<char:i8; 3> lvalue
+
+function local_union(f: float:f32) -> int:i32
+  linkage external, defined in main file, at constructs.c:294:5, 5 lines
+compound
+  decl
+    local w#1 : union word
+  assign = : float:f32
+    member .f : float:f32 lvalue
+      var local w#1 : union word lvalue
+    implicit-cast LValueToRValue : float:f32
+      var param f (#0) : float:f32 lvalue
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : unsigned char:u8
+        index : unsigned char:u8 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<unsigned char:u8>
+            member .bytes : array<unsigned char:u8; 4> lvalue
+              var local w#1 : union word lvalue
+          int 0 : int:i32
+union word
+  field u : unsigned int:u32
+  field f : float:f32
+  field bytes : array<unsigned char:u8; 4>
+
+function escapes(i: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:300:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : char:i8
+        index : char:i8 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<char:i8>
+            string "\t\x0d\x07\x08\x0c\x0b\x1b\\'\"?AA" : array<char:i8; 14> lvalue
+          binary & : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var param i (#0) : int:i32 lvalue
+            int 15 : int:i32
+
+function wide_string(i: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:302:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      index : int:i32 lvalue
+        implicit-cast ArrayToPointerDecay : ptr<int:i32>
+          UNSUPPORTED StringLiteral: wide or UTF-16/32 string literal at constructs.c:302:33 : array<int:i32; 3>
+        binary & : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param i (#0) : int:i32 lvalue
+          int 1 : int:i32
+
+function alignments() -> int:i32
+  linkage external, defined in main file, at constructs.c:304:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      binary + : unsigned long:u64
+        __alignof__ = 8 (operand not evaluated) : unsigned long:u64
+          type double:f64
+        _Alignof = 4 (operand not evaluated) : unsigned long:u64
+          type int:i32
+
+function choose() -> int:i32
+  linkage external, defined in main file, at constructs.c:306:5, 1 lines
+compound
+  return
+    UNSUPPORTED ChooseExpr: `__builtin_choose_expr` at constructs.c:306:27 : int:i32
+
+function falls(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:308:5, 11 lines
+compound
+  switch
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+    body:
+      compound
+        case
+          label:
+            int 1 : int:i32
+          then:
+            unary post++ : int:i32
+              var param x (#0) : int:i32 lvalue
+        null
+        case
+          label:
+            int 2 : int:i32
+          then:
+            return
+              implicit-cast LValueToRValue : int:i32
+                var param x (#0) : int:i32 lvalue
+        default
+          then:
+            return
+              int 0 : int:i32
+
+function registers(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:320:5, 4 lines
+compound
+  decl
+    local r#1 : int:i32 register
+      init:
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var local r#1 : int:i32 lvalue
+      int 1 : int:i32
+
+function thread_counter() -> int:i32
+  linkage external, defined in main file, at constructs.c:325:5, 4 lines
+compound
+  decl
+    UNSUPPORTED VarDecl: thread-local variable at constructs.c:326:30
+  return
+    unary pre++ : int:i32
+      UNSUPPORTED DeclRefExpr: reference to `n`, declared nowhere Achates saw at constructs.c:327:14 : int:i32
+
+function block_extern() -> int:i32
+  linkage external, defined in main file, at constructs.c:330:5, 4 lines
+compound
+  decl
+    UNSUPPORTED VarDecl: clang attribute `parentDeclContextId` is not understood at constructs.c:331:16
+  return
+    implicit-cast LValueToRValue : int:i32
+      UNSUPPORTED DeclRefExpr: reference to `counter_elsewhere`, declared nowhere Achates saw at constructs.c:332:12 : int:i32
+
+function real_part(z: unsupported-type(`_Complex double`: `_Complex` types are not represented)) -> unsupported-type(``: function without a function type)
+  linkage external, defined in main file, at constructs.c:335:8, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : double:f64
+      UNSUPPORTED UnaryOperator: unary operator `__real` at constructs.c:335:46 : double:f64
+
+function label_address() -> int:i32
+  linkage external, defined in main file, at constructs.c:337:5, 6 lines
+compound
+  decl
+    local p#1 : ptr<void>
+      init:
+        UNSUPPORTED AddrLabelExpr: address of a label (`&&label`) at constructs.c:338:15 : ptr<void>
+  UNSUPPORTED IndirectGotoStmt: computed goto (`goto *p`) at constructs.c:339:5
+  label done
+    return
+      int 1 : int:i32
+
+function member_offset() -> unsigned long:u64
+  linkage external, defined in main file, at constructs.c:344:8, 1 lines
+compound
+  return
+    int 4 : unsigned long:u64
+
+function generic(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:346:5, 1 lines
+compound
+  return
+    UNSUPPORTED GenericSelectionExpr: `_Generic` selection at constructs.c:346:29 : int:i32
+
+function inline_asm(x: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:348:5, 4 lines
+compound
+  UNSUPPORTED GCCAsmStmt: inline assembly at constructs.c:349:5
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function unsigned_wrap(a: unsigned int:u32, b: unsigned int:u32) -> int:i32
+  linkage external, defined in main file, at constructs.c:353:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      binary + : int:i32
+        binary + : int:i32
+          cast IntegralCast : int:i32
+            binary - : unsigned int:u32
+              implicit-cast LValueToRValue : unsigned int:u32
+                var param a (#0) : unsigned int:u32 lvalue
+              implicit-cast LValueToRValue : unsigned int:u32
+                var param b (#1) : unsigned int:u32 lvalue
+          cast IntegralCast : int:i32
+            binary * : unsigned int:u32
+              implicit-cast LValueToRValue : unsigned int:u32
+                var param a (#0) : unsigned int:u32 lvalue
+              implicit-cast LValueToRValue : unsigned int:u32
+                var param b (#1) : unsigned int:u32 lvalue
+        cast IntegralCast : int:i32
+          binary / : unsigned int:u32
+            implicit-cast LValueToRValue : unsigned int:u32
+              var param a (#0) : unsigned int:u32 lvalue
+            binary | : unsigned int:u32
+              implicit-cast LValueToRValue : unsigned int:u32
+                var param b (#1) : unsigned int:u32 lvalue
+              implicit-cast IntegralCast : unsigned int:u32
+                int 1 : int:i32
+      cast IntegralCast : int:i32
+        binary % : unsigned int:u32
+          implicit-cast LValueToRValue : unsigned int:u32
+            var param a (#0) : unsigned int:u32 lvalue
+          binary | : unsigned int:u32
+            implicit-cast LValueToRValue : unsigned int:u32
+              var param b (#1) : unsigned int:u32 lvalue
+            implicit-cast IntegralCast : unsigned int:u32
+              int 1 : int:i32
+
+function mixed_widths(c: char:i8, s: short:i16, l: long:i64) -> long long:i64
+  linkage external, defined in main file, at constructs.c:355:11, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : long long:i64
+      binary + : long:i64
+        binary - : long:i64
+          binary + : long:i64
+            implicit-cast IntegralCast : long:i64
+              binary * : int:i32
+                implicit-cast IntegralCast : int:i32
+                  implicit-cast LValueToRValue : char:i8
+                    var param c (#0) : char:i8 lvalue
+                implicit-cast IntegralCast : int:i32
+                  implicit-cast LValueToRValue : short:i16
+                    var param s (#1) : short:i16 lvalue
+            implicit-cast LValueToRValue : long:i64
+              var param l (#2) : long:i64 lvalue
+          implicit-cast IntegralCast : long:i64
+            binary >> : int:i32
+              implicit-cast IntegralCast : int:i32
+                implicit-cast LValueToRValue : char:i8
+                  var param c (#0) : char:i8 lvalue
+              int 1 : int:i32
+        implicit-cast IntegralCast : long:i64
+          binary << : int:i32
+            implicit-cast IntegralCast : int:i32
+              implicit-cast LValueToRValue : short:i16
+                var param s (#1) : short:i16 lvalue
+            int 2 : int:i32
+
+function pointer_compare(a: ptr<int:i32>, b: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at constructs.c:357:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      binary + : int:i32
+        binary + : int:i32
+          binary < : int:i32
+            implicit-cast LValueToRValue : ptr<int:i32>
+              var param a (#0) : ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<int:i32>
+              var param b (#1) : ptr<int:i32> lvalue
+          binary >= : int:i32
+            implicit-cast LValueToRValue : ptr<int:i32>
+              var param a (#0) : ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<int:i32>
+              var param b (#1) : ptr<int:i32> lvalue
+        binary == : int:i32
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param a (#0) : ptr<int:i32> lvalue
+          implicit-cast NullToPointer : ptr<int:i32>
+            int 0 : int:i32
+      binary != : int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param b (#1) : ptr<int:i32> lvalue
+        implicit-cast NullToPointer : ptr<int:i32>
+          int 0 : int:i32
+
+function nested_ternary(a: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:359:5, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      binary > : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param a (#0) : int:i32 lvalue
+        int 2 : int:i32
+      conditional ?: : int:i32
+        binary > : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param a (#0) : int:i32 lvalue
+          int 5 : int:i32
+        int 3 : int:i32
+        int 2 : int:i32
+      conditional ?: : int:i32
+        binary < : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param a (#0) : int:i32 lvalue
+          int 0 : int:i32
+        unary - : int:i32
+          int 1 : int:i32
+        int 0 : int:i32
+
+function out_params(a: ptr<int:i32>, d: ptr<double:f64>, c: ptr<char:i8>) -> void
+  linkage external, defined in main file, at constructs.c:361:6, 5 lines
+compound
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param a (#0) : ptr<int:i32> lvalue
+    int 1 : int:i32
+  assign = : double:f64
+    unary deref * : double:f64 lvalue
+      implicit-cast LValueToRValue : ptr<double:f64>
+        var param d (#1) : ptr<double:f64> lvalue
+    float 2.5 (bits 0x4004000000000000) : double:f64
+  assign = : char:i8
+    unary deref * : char:i8 lvalue
+      implicit-cast LValueToRValue : ptr<char:i8>
+        var param c (#2) : ptr<char:i8> lvalue
+    implicit-cast IntegralCast : char:i8
+      char 120 : int:i32
+
+function use_out() -> int:i32
+  linkage external, defined in main file, at constructs.c:367:5, 7 lines
+compound
+  decl
+    local a#1 : int:i32
+  decl
+    local d#2 : double:f64
+  decl
+    local c#3 : char:i8
+  call direct out_params : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>, ptr<double:f64>, ptr<char:i8>) -> void>
+      function out_params : fn(ptr<int:i32>, ptr<double:f64>, ptr<char:i8>) -> void
+    unary address-of & : ptr<int:i32>
+      var local a#1 : int:i32 lvalue
+    unary address-of & : ptr<double:f64>
+      var local d#2 : double:f64 lvalue
+    unary address-of & : ptr<char:i8>
+      var local c#3 : char:i8 lvalue
+  return
+    binary + : int:i32
+      binary + : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local a#1 : int:i32 lvalue
+        cast FloatingToIntegral : int:i32
+          implicit-cast LValueToRValue : double:f64
+            var local d#2 : double:f64 lvalue
+      implicit-cast IntegralCast : int:i32
+        implicit-cast LValueToRValue : char:i8
+          var local c#3 : char:i8 lvalue
+
+function make_point(x: int:i32) -> struct point
+  linkage external, defined in main file, at constructs.c:375:14, 4 lines
+compound
+  decl
+    local p#1 : struct point
+      init:
+        init-list : struct point
+          implicit-cast LValueToRValue : int:i32
+            var param x (#0) : int:i32 lvalue
+          unary - : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var param x (#0) : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : struct point
+      var local p#1 : struct point lvalue
+struct point
+  field x : int:i32
+  field y : int:i32
+
+function point_sum() -> int:i32
+  linkage external, defined in main file, at constructs.c:380:5, 6 lines
+compound
+  decl
+    local p#1 : struct point
+      init:
+        call direct make_point : struct point
+          implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> struct point>
+            function make_point : fn(int:i32) -> struct point
+          int 3 : int:i32
+  decl
+    local q#2 : struct point
+  assign = : struct point
+    var local q#2 : struct point lvalue
+    implicit-cast LValueToRValue : struct point
+      var local p#1 : struct point lvalue
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        member .x : int:i32 lvalue
+          var local q#2 : struct point lvalue
+      member .y : int:i32
+        call direct make_point : struct point
+          implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> struct point>
+            function make_point : fn(int:i32) -> struct point
+          int 1 : int:i32
+struct point
+  field x : int:i32
+  field y : int:i32
+
+function loop_kinds(n: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:387:5, 14 lines
+compound
+  decl
+    local s#1 : int:i32
+      init:
+        int 0 : int:i32
+  while
+    cond:
+      int 1 : int:i32
+    body:
+      compound
+        if
+          cond:
+            binary > : int:i32
+              implicit-cast LValueToRValue : int:i32
+                var local s#1 : int:i32 lvalue
+              implicit-cast LValueToRValue : int:i32
+                var param n (#0) : int:i32 lvalue
+          then:
+            break
+        unary post++ : int:i32
+          var local s#1 : int:i32 lvalue
+  for
+    init: none
+    cond: none
+    inc: none
+    body:
+      compound
+        unary post-- : int:i32
+          var local s#1 : int:i32 lvalue
+        if
+          cond:
+            binary < : int:i32
+              implicit-cast LValueToRValue : int:i32
+                var local s#1 : int:i32 lvalue
+              int 0 : int:i32
+          then:
+            break
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local s#1 : int:i32 lvalue
+
+function other_file_object(i: int:i32) -> int:i32
+  linkage external, defined in main file, at constructs.c:405:5, 3 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        index : const int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<const int:i32>
+            var global limits_view : const ptr<const int:i32> lvalue
+          binary & : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var param i (#0) : int:i32 lvalue
+            int 1 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        index : const int:i32 lvalue
+          implicit-cast ArrayToPointerDecay : ptr<const int:i32>
+            var global shared_limits : array<const int:i32; 3> lvalue
+          int 2 : int:i32
+global limits_view : const ptr<const int:i32> static
+  init:
+    implicit-cast ArrayToPointerDecay : ptr<const int:i32>
+      var global shared_limits : array<const int:i32; 3> lvalue
+global shared_limits : array<const int:i32; 3> extern
+
+function scale(x: double:f64) -> double:f64
+  linkage external, defined in main file, at floats.c:3:8, 1 lines
+compound
+  return
+    binary * : double:f64
+      implicit-cast LValueToRValue : double:f64
+        var param x (#0) : double:f64 lvalue
+      float 1.5 (bits 0x3ff8000000000000) : double:f64
+
+function truncate(x: double:f64) -> int:i32
+  linkage external, defined in main file, at floats.c:5:5, 1 lines
+compound
+  return
+    cast FloatingToIntegral : int:i32
+      implicit-cast LValueToRValue : double:f64
+        var param x (#0) : double:f64 lvalue
+
+function fast_scale(x: double:f64) -> double:f64
+  linkage external, defined in main file, at fast.c:3:8, 1 lines
+compound
+  return
+    binary * : double:f64
+      implicit-cast LValueToRValue : double:f64
+        var param x (#0) : double:f64 lvalue
+      float 1.5 (bits 0x3ff8000000000000) : double:f64
+
+function make_pt(x: int:i32, y: int:i32) -> struct pt
+  linkage internal, defined in main file, at edges.c:12:18, 4 lines
+compound
+  decl
+    local p#1 : struct pt
+      init:
+        init-list : struct pt
+          implicit-cast LValueToRValue : int:i32
+            var param x (#0) : int:i32 lvalue
+          implicit-cast LValueToRValue : int:i32
+            var param y (#1) : int:i32 lvalue
+  return
+    implicit-cast LValueToRValue : struct pt
+      var local p#1 : struct pt lvalue
+struct pt
+  field x : int:i32
+  field y : int:i32
+
+function if_else(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:17:5, 7 lines
+compound
+  if
+    cond:
+      binary > : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        int 0 : int:i32
+    then:
+      assign = : int:i32
+        var param x (#0) : int:i32 lvalue
+        int 1 : int:i32
+    else:
+      assign = : int:i32
+        var param x (#0) : int:i32 lvalue
+        int 2 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function int_plus_pointer(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at edges.c:25:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        binary + : ptr<int:i32>
+          int 1 : int:i32
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+
+function bool_condition(b: _Bool:u8) -> int:i32
+  linkage external, defined in main file, at edges.c:27:5, 5 lines
+compound
+  if
+    cond:
+      implicit-cast LValueToRValue : _Bool:u8
+        var param b (#0) : _Bool:u8 lvalue
+    then:
+      return
+        int 1 : int:i32
+  return
+    int 0 : int:i32
+
+function inc1(x: int:i32) -> int:i32
+  linkage internal, defined in main file, at edges.c:33:12, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+      int 1 : int:i32
+
+function call_address(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:35:5, 4 lines
+compound
+  decl
+    local f#1 : ptr<fn(int:i32) -> int:i32>
+      init:
+        unary address-of & : ptr<fn(int:i32) -> int:i32>
+          function inc1 : fn(int:i32) -> int:i32
+  return
+    call indirect : int:i32
+      implicit-cast LValueToRValue : ptr<fn(int:i32) -> int:i32>
+        var local f#1 : ptr<fn(int:i32) -> int:i32> lvalue
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+
+function rvalue_member(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:40:5, 1 lines
+compound
+  return
+    member .y : int:i32
+      call direct make_pt : struct pt
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32, int:i32) -> struct pt>
+          function make_pt : fn(int:i32, int:i32) -> struct pt
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        int 2 : int:i32
+struct pt
+  field x : int:i32
+  field y : int:i32
+
+function enum_param(c: enum colour) -> int:i32
+  linkage external, defined in main file, at edges.c:42:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      binary + : unsigned int:u32
+        implicit-cast IntegralCast : unsigned int:u32
+          implicit-cast LValueToRValue : enum colour
+            var param c (#0) : enum colour lvalue
+        implicit-cast IntegralCast : unsigned int:u32
+          enum-constant GREEN = 2 : int:i32
+enum colour : unsigned int:u32
+  RED = 1
+  GREEN = 2
+
+function ternary_pointer(a: ptr<int:i32>, b: ptr<int:i32>, x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:44:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        conditional ?: : ptr<int:i32>
+          implicit-cast LValueToRValue : int:i32
+            var param x (#2) : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param a (#0) : ptr<int:i32> lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param b (#1) : ptr<int:i32> lvalue
+
+function switch_no_block(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:46:5, 5 lines
+compound
+  switch
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+    body:
+      return
+        int 1 : int:i32
+  return
+    int 0 : int:i32
+
+function switch_stmt_first(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:52:5, 8 lines
+compound
+  switch
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+    body:
+      compound
+        unary post++ : int:i32
+          var param x (#0) : int:i32 lvalue
+        case
+          label:
+            int 1 : int:i32
+          then:
+            return
+              int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function nested_case(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:61:5, 9 lines
+compound
+  switch
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+    body:
+      compound
+        case
+          label:
+            int 1 : int:i32
+          then:
+            compound
+              case
+                label:
+                  int 2 : int:i32
+                then:
+                  return
+                    int 2 : int:i32
+  return
+    int 0 : int:i32
+
+function label_in_if(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:71:5, 8 lines
+compound
+  if
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+    then:
+      label again
+        unary post-- : int:i32
+          var param x (#0) : int:i32 lvalue
+  if
+    cond:
+      binary > : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        int 3 : int:i32
+    then:
+      goto again
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function aligned_local() -> int:i32
+  linkage external, defined in main file, at edges.c:80:5, 4 lines
+compound
+  decl
+    local a#1 : int:i32 attrs(Aligned)
+      init:
+        int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local a#1 : int:i32 lvalue
+
+function two_externals() -> int:i32
+  linkage external, defined in main file, at edges.c:85:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      call direct rand : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn() -> int:i32>
+          function rand : fn() -> int:i32
+      call direct rand : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn() -> int:i32>
+          function rand : fn() -> int:i32
+
+function write_beside_read(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at edges.c:89:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      assign = : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+        int 3 : int:i32
+
+function packed_nested_initialiser() -> int:i32
+  linkage external, defined in main file, at edges.c:95:5, 4 lines
+compound
+  decl
+    local o#1 : struct packed_out
+      init:
+        init-list : struct packed_out
+          implicit-cast IntegralCast : char:i8
+            int 1 : int:i32
+          init-list : struct packed_in
+            int 2 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      member .v : int:i32 lvalue
+        member .in : struct packed_in lvalue
+          var local o#1 : struct packed_out lvalue
+struct packed_in
+  field v : int:i32
+struct packed_out attrs(Packed)
+  field c : char:i8
+  field in : struct packed_in
+
+function pointer_to_bool(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at edges.c:100:5, 1 lines
+compound
+  return
+    logical && (rhs only if lhs nonzero) : int:i32
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param p (#0) : ptr<int:i32> lvalue
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+
+function negate_chain(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:102:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      unary - : int:i32
+        unary - : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param x (#0) : int:i32 lvalue
+      unary ~ : int:i32
+        unary ~ : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param x (#0) : int:i32 lvalue
+
+function shift_assign(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:104:5, 9 lines
+compound
+  compound-assign <<= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 2 : int:i32
+  compound-assign >>= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 1 : int:i32
+  compound-assign |= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 1 : int:i32
+  compound-assign &= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 7 : int:i32
+  compound-assign ^= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 2 : int:i32
+  compound-assign %= : int:i32
+    computed-as int:i32 -> int:i32
+    var param x (#0) : int:i32 lvalue
+    int 5 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function char_inc(c: unsigned char:u8) -> unsigned char:u8
+  linkage external, defined in main file, at edges.c:114:15, 6 lines
+compound
+  unary post++ : unsigned char:u8
+    var param c (#0) : unsigned char:u8 lvalue
+  unary pre++ : unsigned char:u8
+    var param c (#0) : unsigned char:u8 lvalue
+  unary post-- : unsigned char:u8
+    var param c (#0) : unsigned char:u8 lvalue
+  return
+    implicit-cast LValueToRValue : unsigned char:u8
+      var param c (#0) : unsigned char:u8 lvalue
+
+function float_inc(d: double:f64) -> double:f64
+  linkage external, defined in main file, at edges.c:121:8, 5 lines
+compound
+  unary post++ : double:f64
+    var param d (#0) : double:f64 lvalue
+  unary pre-- : double:f64
+    var param d (#0) : double:f64 lvalue
+  return
+    implicit-cast LValueToRValue : double:f64
+      var param d (#0) : double:f64 lvalue
+
+function pointer_inc(p: ptr<int:i32>) -> ptr<int:i32>
+  linkage external, defined in main file, at edges.c:127:6, 5 lines
+compound
+  unary post++ : ptr<int:i32>
+    var param p (#0) : ptr<int:i32> lvalue
+  compound-assign -= : ptr<int:i32>
+    computed-as ptr<int:i32> -> ptr<int:i32>
+    var param p (#0) : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    unary pre++ : ptr<int:i32>
+      var param p (#0) : ptr<int:i32> lvalue
+
+function while_break(n: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:133:5, 11 lines
+compound
+  decl
+    local i#1 : int:i32
+      init:
+        int 0 : int:i32
+  while
+    cond:
+      int 1 : int:i32
+    body:
+      compound
+        if
+          cond:
+            binary >= : int:i32
+              implicit-cast LValueToRValue : int:i32
+                var local i#1 : int:i32 lvalue
+              implicit-cast LValueToRValue : int:i32
+                var param n (#0) : int:i32 lvalue
+          then:
+            break
+        unary post++ : int:i32
+          var local i#1 : int:i32 lvalue
+        if
+          cond:
+            binary == : int:i32
+              implicit-cast LValueToRValue : int:i32
+                var local i#1 : int:i32 lvalue
+              int 2 : int:i32
+          then:
+            continue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local i#1 : int:i32 lvalue
+
+function atomic_swap(p: ptr<_Atomic<int:i32>>) -> int:i32
+  linkage external, defined in main file, at edges.c:145:5, 1 lines
+compound
+  return
+    atomic __c11_atomic_exchange : int:i32
+      implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+        var param p (#0) : ptr<_Atomic<int:i32>> lvalue
+      int 5 : int:i32
+      int 1 : int:i32
+
+function atomic_add(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at edges.c:147:5, 1 lines
+compound
+  return
+    atomic __atomic_fetch_add : int:i32
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param p (#0) : ptr<int:i32> lvalue
+      int 5 : int:i32
+      int 1 : int:i32
+
+function complex_add(x: double:f64) -> int:i32
+  linkage external, defined in main file, at edges.c:149:5, 5 lines
+compound
+  decl
+    local z#1 : unsupported-type(`_Complex double`: `_Complex` types are not represented)
+      init:
+        UNSUPPORTED ImplicitCastExpr: cast kind FloatingRealToComplex at edges.c:150:25 : unsupported-type(`_Complex double`: `_Complex` types are not represented)
+  assign = : unsupported-type(`_Complex double`: `_Complex` types are not represented)
+    var local z#1 : unsupported-type(`_Complex double`: `_Complex` types are not represented) lvalue
+    binary + : unsupported-type(`_Complex double`: `_Complex` types are not represented)
+      implicit-cast LValueToRValue : unsupported-type(`_Complex double`: `_Complex` types are not represented)
+        var local z#1 : unsupported-type(`_Complex double`: `_Complex` types are not represented) lvalue
+      implicit-cast LValueToRValue : unsupported-type(`_Complex double`: `_Complex` types are not represented)
+        var local z#1 : unsupported-type(`_Complex double`: `_Complex` types are not represented) lvalue
+  return
+    cast FloatingToIntegral : int:i32
+      implicit-cast LValueToRValue : double:f64
+        UNSUPPORTED UnaryOperator: unary operator `__real` at edges.c:152:17 : double:f64
+
+function long_double_inc(x: unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented)) -> unsupported-type(``: function without a function type)
+  linkage external, defined in main file, at edges.c:155:5, 4 lines
+compound
+  unary post++ : unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented)
+    var param x (#0) : unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) lvalue
+  return
+    cast FloatingToIntegral : int:i32
+      implicit-cast LValueToRValue : unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented)
+        var param x (#0) : unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) lvalue
+
+function no_prototype() -> int:i32
+  linkage external, defined in main file, at edges.c:160:5, 4 lines
+compound
+  decl
+    local f#1 : ptr<fn(?) -> int:i32>
+      init:
+        cast BitCast : ptr<fn(?) -> int:i32>
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> int:i32>
+            function rand : fn() -> int:i32
+  return
+    call indirect : int:i32
+      implicit-cast LValueToRValue : ptr<fn(?) -> int:i32>
+        var local f#1 : ptr<fn(?) -> int:i32> lvalue
+
+function local_assert(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:165:5, 4 lines
+compound
+  decl
+    UNSUPPORTED StaticAssertDecl: declaration kind StaticAssertDecl is not represented at edges.c:166:5
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param x (#0) : int:i32 lvalue
+
+function local_extern() -> int:i32
+  linkage external, defined in main file, at edges.c:170:5, 4 lines
+compound
+  decl
+    UNSUPPORTED VarDecl: clang attribute `parentDeclContextId` is not understood at edges.c:171:16
+  return
+    implicit-cast LValueToRValue : int:i32
+      UNSUPPORTED DeclRefExpr: reference to `edge_global`, declared nowhere Achates saw at edges.c:172:12 : int:i32
+
+function read_extern() -> int:i32
+  linkage external, defined in main file, at edges.c:177:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      var global only_extern : int:i32 lvalue
+global only_extern : int:i32 extern
+
+function tail_call(x: int:i32) -> int:i32
+  linkage external, defined in main file, at edges.c:179:5, 5 lines
+compound
+  if
+    cond:
+      binary <= : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param x (#0) : int:i32 lvalue
+        int 0 : int:i32
+    then:
+      return
+        int 0 : int:i32
+  UNSUPPORTED AttributedStmt: statement attributes ["MustTail"] at edges.c:182:5
+
+function scalar_member_braces() -> int:i32
+  linkage external, defined in main file, at edges.c:185:5, 4 lines
+compound
+  decl
+    local p#1 : struct pt
+      init:
+        init-list : struct pt
+          init-list : int:i32
+            int 1 : int:i32
+          int 2 : int:i32
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        member .x : int:i32 lvalue
+          var local p#1 : struct pt lvalue
+      implicit-cast LValueToRValue : int:i32
+        member .y : int:i32 lvalue
+          var local p#1 : struct pt lvalue
+struct pt
+  field x : int:i32
+  field y : int:i32
+
+function use_early_names() -> int:i32
+  linkage external, defined in main file, at edges.c:202:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          unary deref * : const ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<const ptr<int:i32>>
+              unary deref * : const ptr<const ptr<int:i32>> lvalue
+                implicit-cast LValueToRValue : ptr<const ptr<const ptr<int:i32>>>
+                  var global early_names_early : const ptr<const ptr<const ptr<int:i32>>> lvalue
+global early_names_early : const ptr<const ptr<const ptr<int:i32>>>
+  init:
+    unary address-of & : ptr<const ptr<const ptr<int:i32>>>
+      var global early_names_bad : const ptr<const ptr<int:i32>> lvalue
+
+function use_names_bad() -> int:i32
+  linkage external, defined in main file, at edges.c:204:5, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          unary deref * : const ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<const ptr<int:i32>>
+              var global names_bad : const ptr<const ptr<int:i32>> lvalue
+global names_bad : const ptr<const ptr<int:i32>>
+  init:
+    unary address-of & : ptr<const ptr<int:i32>>
+      var global late_bad : const ptr<int:i32> lvalue
+
+function incomplete_extern() -> ptr<void>
+  linkage external, defined in main file, at edges.c:208:7, 1 lines
+compound
+  return
+    implicit-cast BitCast : ptr<void>
+      unary address-of & : ptr<struct never_defined>
+        var global only_incomplete : struct never_defined lvalue
+struct never_defined (no definition in this unit)
+global only_incomplete : struct never_defined extern
+
+function local_offset() -> unsigned long:u64
+  linkage external, defined in main file, at edges.c:210:15, 4 lines
+compound
+  decl
+    UNSUPPORTED RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope) at edges.c:211:12
+  return
+    UNSUPPORTED OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc' at edges.c:212:12 : unsigned long:u64
+

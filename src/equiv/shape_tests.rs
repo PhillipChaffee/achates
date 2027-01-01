@@ -8,7 +8,7 @@
 
 use super::*;
 
-fn def(name: &str, params: &[(&str, &str)], ret: &str) -> Def {
+pub(super) fn def(name: &str, params: &[(&str, &str)], ret: &str) -> Def {
     Def {
         name: name.to_owned(),
         params: params
@@ -58,7 +58,7 @@ fn bstr_arguments_and_an_int_result() {
     assert_eq!(s.passed, passed);
 }
 
-fn structs() -> StructArgs {
+pub(super) fn structs() -> StructArgs {
     let relations = BTreeMap::from([
         (
             ("s".to_owned(), "m.S".to_owned()),

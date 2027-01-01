@@ -1,0 +1,128 @@
+{
+  "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
+  "theorems": {
+    "add_one": {
+      "key": "7454da05531b0228b25f384a1f1936529d1ecc239894f1a98dc976a8a9ad5699",
+      "proved": 1,
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 100,
+          "seconds": _,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.add_one' depends on axioms: [propext]"
+    },
+    "counter_total": {
+      "key": "6832edcda1645acc5de1b51dabe4cebc414ce97a616f447d543474226f558b37",
+      "proved": null,
+      "reason": "budget: out of heartbeats at the top tier for its shape",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": null,
+          "seconds": _,
+          "result": "out of heartbeats at `whnf`",
+          "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (400000) has been reached\n"
+        }
+      ]
+    },
+    "from_table": {
+      "key": "7dad0f4b4c6d77f063f82777b4b5af3695f0fe1ac57e237c33723ff32ddc5a83",
+      "proved": null,
+      "reason": "budget: out of heartbeats at the top tier for its shape",
+      "tries": [
+        {
+          "tier": 4,
+          "budget": 8000000,
+          "heartbeats": null,
+          "seconds": _,
+          "result": "out of heartbeats at `whnf`",
+          "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (400000) has been reached\n"
+        }
+      ]
+    },
+    "is_small": {
+      "key": "b0c9d8334583a73ca005d4423609cd044d0b51b198401bed0bea70568d88a208",
+      "proved": null,
+      "reason": "tier 0's script does not apply: type mismatch",
+      "tries": [
+        {
+          "tier": 0,
+          "budget": 400000,
+          "heartbeats": null,
+          "seconds": _,
+          "result": "script step failed: type mismatch",
+          "first_error": "type mismatch\n"
+        }
+      ]
+    },
+    "low_byte": {
+      "key": "d9c28d2090d7ef3abb8bfa2b6585313223fa119bcd13aad973fa676d3a944396",
+      "proved": null,
+      "reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.Gen.low_byte' depends on axioms: [propext, sorryAx]",
+      "tries": [
+        {
+          "tier": 0,
+          "budget": 400000,
+          "heartbeats": null,
+          "seconds": _,
+          "result": "axioms not Lean's own: 'Equiv.Gen.low_byte' depends on axioms: [propext, sorryAx]"
+        }
+      ]
+    },
+    "pick": {
+      "key": "ded6528958000e9e81428f52db61290fae56e739d58498eaa13fad62767f3258",
+      "proved": 3,
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": null,
+          "seconds": _,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nx : I32\n⊢ rmpv_misc.fix.pick_loop x = y\n"
+        },
+        {
+          "tier": 3,
+          "budget": 1000000,
+          "heartbeats": 200,
+          "seconds": _,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.pick' depends on axioms: [propext, Quot.sound]"
+    },
+    "sum_to": {
+      "key": "467372797709a4f9442beaa1a0c68487d57103e7aff685d72d39328c4565f6c9",
+      "proved": null,
+      "reason": "lean exited with exit status: 137 and no report: ",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": null,
+          "seconds": _,
+          "result": "stopped: lean exited with exit status: 137 and no report: "
+        }
+      ]
+    },
+    "twice_plus": {
+      "key": "f1371393c81fdc440ba8d76174ad3df332f6061c95e2f03bbb6830cc94b6ee78",
+      "proved": null,
+      "reason": "budget: out of heartbeats at the top tier for its shape",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 999999999999,
+          "seconds": _,
+          "result": "out of heartbeats at `the callees' theorems and the theorem together`"
+        }
+      ]
+    }
+  }
+}

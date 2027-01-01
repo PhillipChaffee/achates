@@ -1,0 +1,47 @@
+calls_refused via None, Needs { models: [], own: [], stubs: ["unsequenced"] }, ["-std=c11", "-O1", "-I."]
+2097151
+53
+0
+6
+54
+11
+5
+12
+11
+1
+-1
+65
+2
+43
+57
+-1130588515
+26
+37
+61
+56
+0
+10
+2147483647
+-1780890278
+51
+0
+1048576
+-1
+67108864
+2
+-791366128
+64
+-1
+53
+-1
+1212208627
+23
+35
+3
+1
+Region { function: "calls_refused", file: "REPO/tests/fixtures/check_stream/stream.c", first_line: 169, lines: 5 }: 2
+172:14 comparison `<` -> `<=`: return x <= 0 ? unsequenced(&v) : x;
+172:16 constant `0` -> `1`: return x < 1 ? unsequenced(&v) : x;
+Region { function: "unsequenced", file: "REPO/tests/fixtures/check_stream/stream.c", first_line: 166, lines: 1 }: 2
+166:43 constant `10` -> `11`: int unsequenced(int *p) { return two(p) * 11 + two(p); }
+166:46 arithmetic `+` -> `-`: int unsequenced(int *p) { return two(p) * 10 - two(p); }

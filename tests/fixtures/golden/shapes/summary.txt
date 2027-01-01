@@ -1,0 +1,68 @@
+shapes.c:56 bstr_size: emitted
+shapes.c:58 bstr_rest: emitted
+shapes.c:64 c_length: emitted
+shapes.c:66 after_first: emitted
+shapes.c:68 pair_sum: emitted
+shapes.c:70 pair_set: emitted
+shapes.c:79 read_through: emitted
+shapes.c:81 next_color: emitted
+shapes.c:83 mode_level: emitted
+shapes.c:85 half: emitted
+shapes.c:87 scaled: emitted
+shapes.c:89 both: emitted
+shapes.c:91 widen: emitted
+shapes.c:93 count_strings: emitted
+shapes.c:100 skip_spaces: emitted
+shapes.c:109 clear_slot: emitted
+shapes.c:111 no_object: emitted
+shapes.c:113 union_value: emitted
+shapes.c:115 call_it: emitted
+shapes.c:117 bytes_first: emitted
+shapes.c:119 raw_pointer: emitted
+shapes.c:124 void_record: emitted
+shapes.c:126 indexed: emitted
+shapes.c:128 flag_on: emitted
+shapes.c:130 offset_of_b: emitted
+shapes.c:132 held: emitted
+shapes.c:134 opaque_null: emitted
+shapes.c:136 pass_on: emitted
+shapes.c:138 sum_args: emitted
+shapes.c:140 copy_name: emitted
+shapes.c:142 new_block: emitted
+shapes.c:144 block_via: emitted
+shapes.c:146 never_defined: emitted
+shapes.c:152 with_dead_branch: emitted
+shapes.c:160 pick_fn: emitted
+shapes.c:162 make_num: emitted
+shapes.c:168 nest_first: emitted
+shapes.c:170 anon_a: emitted
+shapes.c:172 atom_read: emitted
+shapes.c:174 list_first: emitted
+./ta/ta.h:7 ta_alloc_size: emitted
+./ta/ta.h:15 ta_strdup: emitted
+
+Selected functions, emitted of total, per file:
+    40 / 40   shapes.c
+    40 / 40   total
+
+Header functions, emitted of total, per file:
+     2 / 2    ./ta/ta.h
+     2 / 2    total
+
+Emitted without taking any selection function as a parameter: 42
+
+Reasons a function was not emitted, by number of functions:
+
+Assumptions, by number of emitted functions that rest on them:
+     5  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+     1  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
+
+Modelled functions, by number of emitted functions that depend on them:
+     5  malloc
+     3  strlen
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     2  strcpy
+     1  int(*)(int) (calls through a pointer of this type to a function the selection does not define)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 0

@@ -471,4 +471,24 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn an_int_position_is_one_that_moves_a_pointer() {
+        let body = "    let t3 : Ptr ← Ptr.add name_p 1 8\n    \
+            let t4 : U64 ← Mem.load U64 t3\n    \
+            let mut i_2 : I32 := (UInt.toS 32 (t4 - (1 : U64)))\n    \
+            let t9 : Ptr ← Ptr.add t8 1 (SInt.toInt i_2)\n";
+        assert!(int_position(&def(body), "name"));
+        assert!(!int_position(&def(body), "other"));
+        // Another index, the same index in another step, another length.
+        for (from, to) in [
+            ("1 (SInt.toInt i_2)", "1 (SInt.toInt j_2)"),
+            ("← Ptr.add t8 1 (", "← Ptr.sub t8 1 ("),
+            ("(t4 - ", "(t5 - "),
+        ] {
+            let other = body.replace(from, to);
+            assert_ne!(other, body);
+            assert!(!int_position(&def(&other), "name"), "{other}");
+        }
+    }
 }

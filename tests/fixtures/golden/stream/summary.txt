@@ -1,0 +1,46 @@
+stream.c:37 bs_fill_buffer: emitted
+stream.c:48 bs_get_size: emitted
+stream.c:54 stream_bstr_open2: emitted
+stream.c:68 stream_read_some: emitted
+stream.c:94 window_first: emitted
+stream.c:104 joined_size: emitted
+stream.c:118 state_of: emitted
+stream.c:131 drop_or_close: emitted
+stream.c:142 fill_bytes: emitted
+stream.c:151 has_cancel: emitted
+stream.c:156 through_outside: emitted
+stream.c:163 two: emitted
+stream.c:166 unsequenced: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+stream.c:169 calls_refused: emitted
+
+Selected functions, emitted of total, per file:
+    13 / 14   stream.c
+    13 / 14   total
+
+Header functions, emitted of total, per file:
+     0 / 0    total
+
+Emitted without taking any selection function as a parameter: 12
+
+Reasons a function was not emitted, by number of functions:
+     1  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+
+Assumptions, by number of emitted functions that rest on them:
+     2  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+     1  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+
+Modelled functions, by number of emitted functions that depend on them:
+     3  memcpy
+     1  memset
+     1  ta_free
+     1  ta_set_parent
+     1  ta_zalloc_size
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     2  int(*)(struct_stream*,void*,int) (calls through a pointer of this type to a function the selection does not define)
+     1  long(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
+     1  mp_msg
+     1  outside
+     1  unsequenced (in the selection: not emitted, or in a call cycle across files)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 0

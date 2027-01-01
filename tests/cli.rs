@@ -18,6 +18,9 @@ use anyhow as _;
 use clap as _;
 use serde as _;
 
+#[path = "common/golden.rs"]
+mod golden;
+
 type R<T> = Result<T, Box<dyn std::error::Error>>;
 
 static N: AtomicUsize = AtomicUsize::new(0);
@@ -155,9 +158,54 @@ fn dump_prints_a_function_as_text_or_json_and_refuses_an_unknown_one() -> R<()> 
     Ok(())
 }
 
+/// `shapes.c` calls functions of two headers; they count as part of the
+/// file unless `--no-reachable-inlines` leaves them out.
+#[test]
+fn header_functions_are_shown_unless_left_out() -> R<()> {
+    let dir = project(
+        "inlines",
+        "shapes.c",
+        &fixtures().join("check_shapes/shapes.c"),
+    )?;
+    for header in ["misc/bstr.h", "ta/ta.h"] {
+        let to = dir.join(header);
+        std::fs::create_dir_all(to.parent().ok_or("a file in a directory")?)?;
+        std::fs::copy(fixtures().join("check_shapes").join(header), to)?;
+    }
+    let db = dir.join("compile_commands.json");
+    let text = std::fs::read_to_string(&db)?;
+    std::fs::write(&db, text.replace("-O1", "-O1 -I."))?;
+    let run = |command: &[&str], more: &[&str]| {
+        let base = ["--compile-commands", "compile_commands.json", "--select"];
+        achates(&dir, &[command, &base, &["shapes.c"], more].concat(), &[])
+    };
+    let left_out = "--no-reachable-inlines";
+    let survey = ok(&run(&["survey"], &[])?);
+    assert!(survey.contains("ta_strdup  project header"), "{survey}");
+    let survey = ok(&run(&["survey"], &[left_out])?);
+    assert!(!survey.contains("project header"), "{survey}");
+    let dump = ["dump", "--function", "ta_strdup"];
+    assert!(ok(&run(&dump, &[])?).starts_with("function ta_strdup("));
+    let err = failed(&run(&dump, &[left_out])?);
+    assert!(err.contains("no function named `ta_strdup`"), "{err}");
+    Ok(())
+}
+
 #[test]
 fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
     let dir = project("check", "check.c", &check_c())?;
+    // The unit is compiled in another directory than the command runs in,
+    // where the relative paths it is given lead.
+    std::fs::create_dir(dir.join("build"))?;
+    std::fs::write(
+        dir.join("compile_commands.json"),
+        format!(
+            r#"[{{"directory": "{}/build", "file": "../check.c", "command": "cc -std=c11 -O1 -c ../check.c"}}]"#,
+            dir.display()
+        ),
+    )?;
+    let runtime = Path::new(env!("CARGO_MANIFEST_DIR")).join("lean");
+    std::os::unix::fs::symlink(runtime, dir.join("runtime"))?;
     // The harness's compiler and linker arguments from files, as
     // `make check-misc` passes mpv's.
     std::fs::write(dir.join("cflags.rsp"), "-std=c11\n\n-O1\n")?;
@@ -174,6 +222,8 @@ fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
             "Fix",
             "--work",
             "work",
+            "--runtime",
+            "runtime",
             "--function",
             "twice",
             "--count",
@@ -194,7 +244,8 @@ fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
     assert!(out.contains("twice"), "{out}");
     let json = std::fs::read_to_string(dir.join("check.json"))?;
     let v: serde_json::Value = serde_json::from_str(&json)?;
-    assert!(v.is_object() || v.is_array(), "{json}");
+    let status = v.pointer("/functions/0/status").and_then(|s| s.as_str());
+    assert_eq!(status, Some("checked-and-sensitive"), "{json}");
     Ok(())
 }
 
@@ -409,5 +460,67 @@ fn equiv_prove_fails_on_an_error_outside_the_theorem_or_a_failed_build() -> R<()
         &[("ACHATES_LAKE", lake.as_str()), ("FAKE_BUILD_FAILS", "1")],
     )?);
     assert!(err.contains("failed:"), "{err}");
+    Ok(())
+}
+
+/// Every file of `dir`'s Lake project that `equiv` wrote, without the
+/// measured times.
+fn written(dir: &Path) -> std::collections::BTreeMap<PathBuf, String> {
+    let mut files = golden::texts(&dir.join("lake"));
+    files.retain(|file, _| !file.starts_with("runtime") && !file.starts_with("Equiv/Sub"));
+    for text in files.values_mut() {
+        let lines = text.lines().map(|l| match l.split_once("\"seconds\": ") {
+            Some((before, _)) => format!("{before}\"seconds\": _,\n"),
+            None => format!("{l}\n"),
+        });
+        *text = lines.collect();
+    }
+    files
+}
+
+#[test]
+fn equiv_writes_the_committed_files() -> R<()> {
+    let dir = equiv_project("equiv-golden")?;
+    let lake = fake_lake();
+    let env = [("ACHATES_LAKE", lake.as_str())];
+    let out = ok(&achates(&dir, &[&EQUIV[..], &["--prove"]].concat(), &env)?);
+    let mut now = written(&dir);
+    now.insert("stdout.txt".into(), out);
+    golden::compare("equiv-prove", now);
+    Ok(())
+}
+
+/// `--only --keep` writes what a whole search would of the theorems it
+/// names and proves, and nothing of the others.
+#[test]
+fn equiv_keep_writes_the_proofs_of_the_named_theorems() -> R<()> {
+    let dir = equiv_project("equiv-keep")?;
+    let lake = fake_lake();
+    let env = [("ACHATES_LAKE", lake.as_str())];
+    let prove = [&EQUIV[..], &["--prove"]].concat();
+    let module = |name: &str| PathBuf::from(format!("Equiv/Proved/{name}.lean"));
+    let cache = |files: &std::collections::BTreeMap<PathBuf, String>| -> R<serde_json::Value> {
+        let text = files[Path::new("tiers.json")].replace("_,", "0,");
+        Ok(serde_json::from_str::<serde_json::Value>(&text)?["theorems"].take())
+    };
+    let named = ["--only", "add_one,is_small"];
+    ok(&achates(&dir, &[&prove[..], &named].concat(), &env)?);
+    assert!(!written(&dir).contains_key(Path::new("tiers.json")));
+
+    ok(&achates(
+        &dir,
+        &[&prove[..], &named, &["--keep"]].concat(),
+        &env,
+    )?);
+    let alone = written(&dir);
+    assert!(!alone.contains_key(&module("is_small")));
+    let kept = cache(&alone)?;
+    assert_eq!(kept.as_object().map(serde_json::Map::len), Some(1));
+
+    let out = ok(&achates(&dir, &prove, &env)?);
+    assert!(out.contains("not run again: 1"), "{out}");
+    let whole = written(&dir);
+    assert_eq!(alone[&module("add_one")], whole[&module("add_one")]);
+    assert_eq!(kept["add_one"], cache(&whole)?["add_one"]);
     Ok(())
 }

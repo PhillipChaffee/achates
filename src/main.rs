@@ -19,6 +19,10 @@ mod tools;
 mod types;
 
 #[cfg(test)]
+mod a_run_of_the_tests;
+#[cfg(test)]
+mod golden_tests;
+#[cfg(test)]
 mod tests;
 
 use std::path::PathBuf;

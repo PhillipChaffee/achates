@@ -12,7 +12,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::compdb::{self, Entry};
 use crate::frontend::{self, Loaded};
-use crate::ir::Origin;
+use crate::ir::{Linkage, Origin};
+use crate::types::IntType;
 use crate::{dump, scan, survey};
 
 static N: AtomicUsize = AtomicUsize::new(0);
@@ -72,7 +73,10 @@ fn header_names(l: &Loaded) -> Vec<(&str, Origin)> {
 }
 
 /// Like [`fixture`], with one database entry per `(file, extra flags)`.
-fn fixture_multi(files: &[(&str, &str)], units: &[(&str, &str)]) -> (PathBuf, Vec<Entry>) {
+pub(crate) fn fixture_multi(
+    files: &[(&str, &str)],
+    units: &[(&str, &str)],
+) -> (PathBuf, Vec<Entry>) {
     let (dir, _) = fixture(files);
     let entries: Vec<String> = units
         .iter()
@@ -133,6 +137,58 @@ int last(void) { return header_helper2(1); }
 }
 
 #[test]
+fn an_earlier_declaration_gives_a_function_its_linkage_and_attributes() {
+    let main = "\
+static int hidden(int);
+int hidden(int);
+int hidden(int x) { return x; }
+int seen(int);
+int seen(int x) { return hidden(x); }
+extern void exit(int) __attribute__((noreturn));
+_Noreturn void stop(void) { exit(1); }
+__attribute__((noreturn)) void halt(void) { exit(2); }
+";
+    let l = load(&[("main.c", main)]);
+    let of = |name: &str| l.tu.functions.iter().find(|f| f.name == name).unwrap();
+    assert_eq!(of("hidden").linkage, Linkage::Internal);
+    assert_eq!(of("seen").linkage, Linkage::External);
+    for (name, noreturn) in [("seen", false), ("stop", true), ("halt", true)] {
+        assert_eq!(of(name).noreturn, noreturn, "{name}");
+    }
+}
+
+#[test]
+fn a_file_selected_and_given_beside_is_selected() {
+    let (_dir, entries) = fixture_multi(
+        &[("a.c", ""), ("b.c", ""), ("c.c", "")],
+        &[("a.c", ""), ("b.c", ""), ("c.c", "")],
+    );
+    let globs = |s: &[&str]| s.iter().map(|g| (*g).to_owned()).collect::<Vec<_>>();
+    let (picked, beside) =
+        crate::with_beside(&entries, &globs(&["a.c"]), &globs(&["a.c", "c.c"])).unwrap();
+    let files: Vec<&str> = picked.iter().map(|e| e.file.as_str()).collect();
+    assert_eq!(files, ["a.c", "c.c"]);
+    assert_eq!(beside, [entries.last().unwrap().path.clone()]);
+}
+
+#[test]
+fn a_header_function_of_two_files_is_dumped_once() {
+    let main = "#include \"h.h\"\nint use(int x) { return twice(x); }\n";
+    let (_dir, entries) = fixture_multi(
+        &[
+            ("h.h", "static inline int twice(int x) { return 2 * x; }\n"),
+            ("a.c", main),
+            ("b.c", &main.replace("use", "use_too")),
+        ],
+        &[("a.c", ""), ("b.c", "")],
+    );
+    let picked: Vec<&Entry> = entries.iter().collect();
+    let dumped = crate::run_dump(&picked, "twice", true, false).unwrap();
+    assert_eq!(dumped.matches("function twice(").count(), 1, "{dumped}");
+    assert!(!dumped.contains("function use"), "{dumped}");
+}
+
+#[test]
 fn a_file_taken_in_part_keeps_the_named_functions_and_their_callees() {
     let main = "\
 int table = 3;
@@ -166,6 +222,68 @@ int also(int a) { return a * 2; }
     let e = frontend::load(missing.first().unwrap(), true).unwrap_err();
     assert!(format!("{e:#}").contains("defines no function or object `nowhere`"));
     assert!(sel(&["main.c:"]).is_err());
+}
+
+#[test]
+fn an_object_can_be_named_where_it_is_defined() {
+    let (_dir, entries) = fixture(&[
+        ("h.h", "int in_header;\n"),
+        (
+            "main.c",
+            "#include \"h.h\"\nextern int elsewhere;\nint here = 1;\nint f(void) { return 0; }\n",
+        ),
+    ]);
+    let load = |name: &str| {
+        let part = compdb::select_all(&entries, &[format!("main.c:{name}")]).unwrap();
+        frontend::load(part.first().unwrap(), true)
+    };
+    let l = load("here").unwrap();
+    assert_eq!(names(&l), <[&str; 0]>::default());
+    assert_eq!(l.tu.globals.keys().collect::<Vec<_>>(), ["here"]);
+    for name in ["elsewhere", "in_header"] {
+        assert!(load(name).is_err(), "{name}");
+    }
+}
+
+/// Another file may name what has external linkage; the rest counts only
+/// where a function uses it.
+#[test]
+fn unused_objects_count_only_with_external_linkage_in_the_file() {
+    let (_dir, entries) = fixture(&[
+        ("h.h", "int in_header;\n"),
+        (
+            "main.c",
+            "#include \"h.h\"\nextern int elsewhere;\nstatic int own;\nstatic int used;\nint shared;\nint f(void) { return used; }\n",
+        ),
+    ]);
+    let l = frontend::load(entries.first().unwrap(), true).unwrap();
+    assert_eq!(l.tu.globals.keys().collect::<Vec<_>>(), ["shared", "used"]);
+}
+
+/// Clang can be asked for the type of a member; an enum without a name that
+/// no such member has is refused, as is one that is only a bit-field's.
+#[test]
+fn an_enum_without_a_name_is_read_from_a_member_of_its_type() {
+    let main = "\
+struct named { int : 3; struct { union { enum { A } deep; } u; } in; enum { B } bits : 2; };
+int deep(struct named *n) { return n->in.u.deep; }
+int bits(struct named *n) { return n->bits; }
+int local(void) { enum { C } x = C; return x; }
+";
+    let (_dir, entries) = fixture(&[("main.c", main)]);
+    let l = frontend::load(entries.first().unwrap(), true).unwrap();
+    let mut types: Vec<&Result<IntType, String>> =
+        l.tu.enums.values().map(|e| &e.underlying).collect();
+    types.sort_by_key(|t| t.is_err());
+    assert_eq!(types.len(), 3);
+    assert_eq!(types.first().unwrap().as_ref().unwrap().bits, 32);
+    for refused in types.iter().skip(1) {
+        let why = refused.as_ref().unwrap_err();
+        assert!(
+            why.starts_with("anonymous enum that is not the type"),
+            "{why}"
+        );
+    }
 }
 
 #[test]

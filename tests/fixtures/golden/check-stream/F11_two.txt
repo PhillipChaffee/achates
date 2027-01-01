@@ -1,0 +1,43 @@
+Stream_c.two via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+P 1
+P 2047
+P 36
+P 2147483647
+P 26
+P -1775266862
+P 40
+P -19292042
+P -1
+N
+P 231758886
+P 6
+P 1
+P 1
+P 941580949
+P -2147483648
+P 1
+P 1
+N
+P 2
+P 852459649
+P -1016746351
+P 1
+P 1025
+P 62
+P 1
+P 10
+P 51
+P 544232248
+P -1306324830
+P -1242661934
+P 8388609
+N
+P 3
+P 1885513861
+P 1
+P 0
+P 19
+N
+P 28
+Region { function: "two", file: "REPO/tests/fixtures/check_stream/stream.c", first_line: 163, lines: 1 }: 1
+163:38 constant `2` -> `3`: static int two(int *p) { return *p = 3; }

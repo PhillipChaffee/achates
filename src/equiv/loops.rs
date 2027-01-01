@@ -923,4 +923,31 @@ mod tests {
         let e = alloc_of("col_dup", &bstr, misc).unwrap_err();
         assert!(e.contains("one C string"), "{e}");
     }
+
+    #[test]
+    fn a_call_with_a_loop_is_one_of_a_definition_that_loops() {
+        let def = |name: &str, body: &str| Def {
+            name: name.to_owned(),
+            params: Vec::new(),
+            ret: "M Unit".to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        let c_defs: BTreeMap<String, Def> = [
+            def("M.A.own", "  for _ in Fuel.mk fuel do"),
+            def("M.A.walk", "  for _ in Fuel.mk fuel do"),
+            def("M.A.plain", "  pure ()"),
+        ]
+        .into_iter()
+        .map(|d| (d.name.clone(), d))
+        .collect();
+        let lines = [
+            "  let a ← A.walk fuel",
+            "  M.A.walk fuel",
+            "  A.plain fuel",
+            "  A.own fuel",
+        ];
+        assert_eq!(looping_calls(&lines, "M.A.own", &c_defs), ["M.A.walk"]);
+    }
 }

@@ -1,0 +1,171 @@
+constructs.c  atomic_bump                   5 lines  ok
+constructs.c  float_step                    5 lines  ok
+constructs.c  float_ops                     1 lines  ok
+constructs.c  nan_tests                     1 lines  ok
+constructs.c  expected                      5 lines  ok
+constructs.c  unreachable                   5 lines  ok
+constructs.c  popcount                      1 lines  ok
+constructs.c  not_of                        1 lines  ok
+constructs.c  complement                    1 lines  ok
+constructs.c  to_integer                    1 lines  ok
+constructs.c  from_integer                  1 lines  ok
+constructs.c  from_bool                     1 lines  ok
+constructs.c  narrow                        1 lines  ok
+constructs.c  compound_shift                9 lines  ok
+constructs.c  advance                       5 lines  ok
+constructs.c  ptr_diff                      1 lines  ok
+constructs.c  scalar_braces                 4 lines  ok
+constructs.c  array_fill                    5 lines  ok
+constructs.c  union_init                    4 lines  ok
+constructs.c  bits_init                     4 lines  ok
+constructs.c  anonymous_bits                3 lines  ok
+constructs.c  make_bits                     4 lines  ok
+constructs.c  bits_of_value                 3 lines  ok
+constructs.c  struct_ops                    7 lines  ok
+constructs.c  comma_effects                 6 lines  ok
+constructs.c  conditional_kinds             1 lines  ok
+constructs.c  big_constant                  1 lines  ok
+constructs.c  char_constant                 1 lines  ok
+constructs.c  string_index                  1 lines  ok
+constructs.c  name_count                    6 lines  ok
+constructs.c  with_static                   4 lines  ok
+constructs.c  sum_va                        9 lines  ok
+constructs.c  va_double                     7 lines  ok
+constructs.c  call_va                       1 lines  ok
+constructs.c  pass_struct_va                4 lines  ok
+constructs.c  apply_op                      1 lines  ok
+constructs.c  twice_of                      1 lines  ok
+constructs.c  apply_known                   1 lines  ok
+constructs.c  fn_compare                    1 lines  ok
+constructs.c  sizeofs                       5 lines  UNSUPPORTED UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang; type: unexpected `>` in type (`int[n > 0 && n < 5 ? n : 1]`)
+constructs.c  goto_loop                     8 lines  ok
+constructs.c  nested_switch                16 lines  UNSUPPORTED CaseStmt: GNU case range `case a ... b`
+constructs.c  do_loop                       9 lines  ok
+constructs.c  math_call                     1 lines  ok
+constructs.c  float_compare                 1 lines  ok
+constructs.c  bool_ops                      5 lines  ok
+constructs.c  assign_in_condition           6 lines  ok
+constructs.c  wrap_char                     5 lines  ok
+constructs.c  stmt_expr                     6 lines  UNSUPPORTED StmtExpr: GNU statement expression `({ ... })`
+constructs.c  address_of_param              5 lines  ok
+constructs.c  matrix                        5 lines  ok
+constructs.c  pick_name                     1 lines  ok
+constructs.c  local_union                   5 lines  ok
+constructs.c  escapes                       1 lines  ok
+constructs.c  wide_string                   1 lines  UNSUPPORTED StringLiteral: wide or UTF-16/32 string literal
+constructs.c  alignments                    1 lines  ok
+constructs.c  choose                        1 lines  UNSUPPORTED ChooseExpr: `__builtin_choose_expr`
+constructs.c  falls                        11 lines  ok
+constructs.c  registers                     4 lines  ok
+constructs.c  thread_counter                4 lines  UNSUPPORTED DeclRefExpr: reference to `n`, declared nowhere Achates saw; VarDecl: thread-local variable
+constructs.c  block_extern                  4 lines  UNSUPPORTED DeclRefExpr: reference to `counter_elsewhere`, declared nowhere Achates saw; VarDecl: clang attribute `parentDeclContextId` is not understood
+constructs.c  real_part                     1 lines  UNSUPPORTED UnaryOperator: unary operator `__real`; type: `_Complex` types are not represented (`_Complex double`); type: function without a function type (``)
+constructs.c  label_address                 6 lines  UNSUPPORTED AddrLabelExpr: address of a label (`&&label`); IndirectGotoStmt: computed goto (`goto *p`)
+constructs.c  member_offset                 1 lines  ok
+constructs.c  generic                       1 lines  UNSUPPORTED GenericSelectionExpr: `_Generic` selection
+constructs.c  inline_asm                    4 lines  UNSUPPORTED GCCAsmStmt: inline assembly
+constructs.c  unsigned_wrap                 1 lines  ok
+constructs.c  mixed_widths                  1 lines  ok
+constructs.c  pointer_compare               1 lines  ok
+constructs.c  nested_ternary                1 lines  ok
+constructs.c  out_params                    5 lines  ok
+constructs.c  use_out                       7 lines  ok
+constructs.c  make_point                    4 lines  ok
+constructs.c  point_sum                     6 lines  ok
+constructs.c  loop_kinds                   14 lines  ok
+constructs.c  other_file_object             3 lines  ok
+floats.c  scale                         1 lines  ok
+floats.c  truncate                      1 lines  ok
+fast.c  fast_scale                    1 lines  ok
+edges.c  make_pt                       4 lines  ok
+edges.c  if_else                       7 lines  ok
+edges.c  int_plus_pointer              1 lines  ok
+edges.c  bool_condition                5 lines  ok
+edges.c  inc1                          1 lines  ok
+edges.c  call_address                  4 lines  ok
+edges.c  rvalue_member                 1 lines  ok
+edges.c  enum_param                    1 lines  ok
+edges.c  ternary_pointer               1 lines  ok
+edges.c  switch_no_block               5 lines  ok
+edges.c  switch_stmt_first             8 lines  ok
+edges.c  nested_case                   9 lines  ok
+edges.c  label_in_if                   8 lines  ok
+edges.c  aligned_local                 4 lines  ok
+edges.c  two_externals                 1 lines  ok
+edges.c  write_beside_read             1 lines  ok
+edges.c  packed_nested_initialiser     4 lines  ok
+edges.c  pointer_to_bool               1 lines  ok
+edges.c  negate_chain                  1 lines  ok
+edges.c  shift_assign                  9 lines  ok
+edges.c  char_inc                      6 lines  ok
+edges.c  float_inc                     5 lines  ok
+edges.c  pointer_inc                   5 lines  ok
+edges.c  while_break                  11 lines  ok
+edges.c  atomic_swap                   1 lines  ok
+edges.c  atomic_add                    1 lines  ok
+edges.c  complex_add                   5 lines  UNSUPPORTED ImplicitCastExpr: cast kind FloatingRealToComplex; UnaryOperator: unary operator `__real`; type: `_Complex` types are not represented (`_Complex double`)
+edges.c  long_double_inc               4 lines  UNSUPPORTED type: `long double` (x87 80-bit extended format) is not represented (`long double`); type: function without a function type (``)
+edges.c  no_prototype                  4 lines  ok
+edges.c  local_assert                  4 lines  UNSUPPORTED StaticAssertDecl: declaration kind StaticAssertDecl is not represented
+edges.c  local_extern                  4 lines  UNSUPPORTED DeclRefExpr: reference to `edge_global`, declared nowhere Achates saw; VarDecl: clang attribute `parentDeclContextId` is not understood
+edges.c  read_extern                   1 lines  ok
+edges.c  tail_call                     5 lines  UNSUPPORTED AttributedStmt: statement attributes ["MustTail"]
+edges.c  scalar_member_braces          4 lines  ok
+edges.c  use_early_names               1 lines  ok
+edges.c  use_names_bad                 1 lines  ok
+edges.c  incomplete_extern             1 lines  ok
+edges.c  local_offset                  4 lines  UNSUPPORTED OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'; RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope)
+
+constructs.c: 65 of 76 functions fully represented (85.5%)
+edges.c: 32 of 38 functions fully represented (84.2%)
+fast.c: 1 of 1 functions fully represented (100.0%)
+floats.c: 2 of 2 functions fully represented (100.0%)
+total: 100 of 117 functions fully represented (85.5%), in 4 files
+total with reachable header functions: 100 of 117 functions fully represented together with every header function they reach (85.5%)
+
+unsupported constructs in selected functions
+functions  occurrences  construct: reason
+        2            2  UnaryOperator: unary operator `__real`
+        2            2  VarDecl: clang attribute `parentDeclContextId` is not understood
+        2            2  type: `_Complex` types are not represented (`_Complex double`)
+        2            2  type: function without a function type (``)
+        1            1  AddrLabelExpr: address of a label (`&&label`)
+        1            1  AttributedStmt: statement attributes ["MustTail"]
+        1            1  CaseStmt: GNU case range `case a ... b`
+        1            1  ChooseExpr: `__builtin_choose_expr`
+        1            1  DeclRefExpr: reference to `counter_elsewhere`, declared nowhere Achates saw
+        1            1  DeclRefExpr: reference to `edge_global`, declared nowhere Achates saw
+        1            1  DeclRefExpr: reference to `n`, declared nowhere Achates saw
+        1            1  GCCAsmStmt: inline assembly
+        1            1  GenericSelectionExpr: `_Generic` selection
+        1            1  ImplicitCastExpr: cast kind FloatingRealToComplex
+        1            1  IndirectGotoStmt: computed goto (`goto *p`)
+        1            1  OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'
+        1            1  RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope)
+        1            1  StaticAssertDecl: declaration kind StaticAssertDecl is not represented
+        1            1  StmtExpr: GNU statement expression `({ ... })`
+        1            1  StringLiteral: wide or UTF-16/32 string literal
+        1            1  UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang
+        1            1  VarDecl: thread-local variable
+        1            1  type: `long double` (x87 80-bit extended format) is not represented (`long double`)
+        1            1  type: unexpected `>` in type (`int[n > 0 && n < 5 ? n : 1]`)
+
+compiler builtins and atomic operations in selected functions (represented as calls; functions using each)
+        1  __atomic_fetch_add
+        1  __builtin_expect
+        1  __builtin_isfinite
+        1  __builtin_isinf
+        1  __builtin_isnan
+        1  __builtin_popcount
+        1  __builtin_unreachable
+        2  __builtin_va_end
+        2  __builtin_va_start
+        1  __c11_atomic_exchange
+        1  __c11_atomic_load
+        1  __c11_atomic_store
+
+external functions: 3 named but defined nowhere in the selection
+selected callers  header callers  places  function
+               2               0       3  rand
+               1               0       1  fabs
+               1               0       1  sqrt

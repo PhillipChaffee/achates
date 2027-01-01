@@ -544,6 +544,14 @@ the six newly emitted functions and their callers carry them.
 `block-numbering` is recorded by the analysis when it is relied on; no
 function of `misc/` needs it.
 
+One assumption has no tag. A call through a pointer is taken to reach the
+selection's functions that take as many arguments and have their address
+taken. Only where there are none is it taken to reach a function outside the
+selection, and then `external-order` applies to it. Where there are some, the
+pointer could still hold an outside function, and no tag says that the
+definition does not cover this. A tag on every such call would be stricter,
+and would withdraw `mp_match_lang`, which is proved.
+
 Any other flag that changes floating-point results (`-ffast-math`,
 `-ffinite-math-only`, `-march=`, ...) makes a function with floating
 arithmetic not emitted. Mutexes and condition variables are not modelled

@@ -505,118 +505,98 @@ enum Tok {
     Attr(String),
 }
 
-/// Finds the `)` matching the `(` at byte `open`.
-fn matching_paren(s: &str, open: usize) -> Option<usize> {
+/// Splits `s`, which starts with a `(`, at the `)` that matches it: what is
+/// before that `)` and what is after.
+fn parenthesised(s: &str) -> Option<(&str, &str)> {
     let mut depth = 0usize;
-    for (i, c) in s.char_indices().skip_while(|(i, _)| *i < open) {
-        match c {
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(i);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
+    s.match_indices(['(', ')']).find_map(|(i, c)| {
+        depth = if c == "(" {
+            depth + 1
+        } else {
+            depth.saturating_sub(1)
+        };
+        (depth == 0).then_some((s.get(..i)?, s.get(i + 1..)?))
+    })
 }
 
 fn tokenize(s: &str) -> Result<Vec<Tok>, String> {
     let mut toks = Vec::new();
-    let mut i = 0;
-    while let Some(c) = s.get(i..).and_then(|r| r.chars().next()) {
-        let rest = s.get(i..).unwrap_or("");
-        i = match c {
-            _ if c.is_whitespace() => i + c.len_utf8(),
-            _ if c.is_ascii_alphabetic() || c == '_' => word(s, i, &mut toks)?,
-            _ if c.is_ascii_digit() => {
-                let len = rest
-                    .find(|ch: char| !ch.is_ascii_digit())
-                    .unwrap_or(rest.len());
-                toks.push(Tok::Num(
-                    rest.get(..len)
-                        .unwrap_or("")
-                        .parse::<u64>()
-                        .map_err(|e| e.to_string())?,
-                ));
-                i + len
+    let mut rest = s.trim_start();
+    while let Some(c) = rest.chars().next() {
+        rest = match c {
+            '0'..='9' => number(rest, &mut toks)?,
+            _ if c.is_ascii_alphabetic() || c == '_' => word(rest, &mut toks)?,
+            _ if rest.starts_with("(unnamed") || rest.starts_with("(anonymous") => {
+                anon(rest, &mut toks)?
             }
-            '(' if rest.starts_with("(unnamed") || rest.starts_with("(anonymous") => {
-                anon(s, i, &mut toks)?
-            }
-            _ if rest.starts_with("...") => {
-                toks.push(Tok::Ellipsis);
-                i + 3
-            }
-            _ => {
-                toks.push(punct(c)?);
-                i + 1
-            }
-        };
+            _ => punct(rest, &mut toks)?,
+        }
+        .trim_start();
     }
     Ok(toks)
 }
 
-/// Reads the anonymous tag whose `(` is at byte `i` of `s`, and returns
-/// where the next token starts.
-fn anon(s: &str, i: usize, toks: &mut Vec<Tok>) -> Result<usize, String> {
-    let close = matching_paren(s, i).ok_or("unbalanced anonymous tag")?;
-    let body = s.get(i + 1..close).unwrap_or("");
-    let loc = body
+/// Reads the anonymous tag `s` starts with, and returns what follows it.
+fn anon<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
+    let (tag, after) = parenthesised(s).ok_or("unbalanced anonymous tag")?;
+    let (_, loc) = tag
         .split_once(" at ")
-        .map(|(_, l)| l)
         .ok_or("anonymous tag without location")?;
     toks.push(Tok::Anon(loc.to_owned()));
-    Ok(close + 1)
+    Ok(after)
 }
 
-/// The token of one punctuation character.
-fn punct(c: char) -> Result<Tok, String> {
-    Ok(match c {
-        '*' => Tok::Star,
-        '(' => Tok::LParen,
-        ')' => Tok::RParen,
-        '[' => Tok::LBracket,
-        ']' => Tok::RBracket,
-        ',' => Tok::Comma,
-        other => return Err(format!("unexpected `{other}` in type")),
-    })
+/// Reads the number `s` starts with, and returns what follows it.
+fn number<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
+    let after = s.trim_start_matches(|d: char| d.is_ascii_digit());
+    let digits = s.strip_suffix(after).unwrap_or(s);
+    toks.push(Tok::Num(digits.parse::<u64>().map_err(|e| e.to_string())?));
+    Ok(after)
 }
 
-/// Reads the word at byte `i` of `s`, and returns where the next token
-/// starts.
-fn word(s: &str, i: usize, toks: &mut Vec<Tok>) -> Result<usize, String> {
-    let rest = s.get(i..).unwrap_or("");
-    let len = rest
-        .find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
-        .unwrap_or(rest.len());
-    let word = rest.get(..len).unwrap_or("");
-    let i = i + len;
-    if s.get(i..).is_some_and(|r| r.starts_with("::")) {
+/// Reads the punctuation `s` starts with, and returns what follows it.
+fn punct<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
+    let marks = [
+        ("...", Tok::Ellipsis),
+        ("*", Tok::Star),
+        ("(", Tok::LParen),
+        (")", Tok::RParen),
+        ("[", Tok::LBracket),
+        ("]", Tok::RBracket),
+        (",", Tok::Comma),
+    ];
+    let found = marks
+        .into_iter()
+        .find_map(|(mark, tok)| Some((tok, s.strip_prefix(mark)?)));
+    let (tok, after) = found.ok_or_else(|| {
+        let other = s.chars().next().unwrap_or_default();
+        format!("unexpected `{other}` in type")
+    })?;
+    toks.push(tok);
+    Ok(after)
+}
+
+/// Reads the word `s` starts with, and returns what follows it.
+fn word<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
+    let after = s.trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_');
+    let word = s.strip_suffix(after).unwrap_or(s);
+    if let Some(after) = after.strip_prefix("::") {
         // `struct outer::(anonymous at ...)`: the qualifier adds nothing
         // beyond the location that follows.
-        return Ok(i + 2);
+        return Ok(after);
     }
     if word != "__attribute__" {
         toks.push(Tok::Ident(word.to_owned()));
-        return Ok(i);
+        return Ok(after);
     }
-    let open = s
-        .get(i..)
-        .and_then(|r| r.find('('))
-        .map(|o| o + i)
-        .ok_or("bad attribute")?;
-    let close = matching_paren(s, open).ok_or("unbalanced attribute")?;
-    let body = s.get(open + 1..close).unwrap_or("");
-    let body = body
-        .trim()
-        .trim_start_matches('(')
-        .trim_end_matches(')')
-        .trim();
+    let open = after.find('(').ok_or("bad attribute")?;
+    let (body, after) = after
+        .get(open..)
+        .and_then(parenthesised)
+        .ok_or("unbalanced attribute")?;
+    let body = body.trim_start_matches('(').trim_end_matches(')').trim();
     toks.push(Tok::Attr(body.to_owned()));
-    Ok(close + 1)
+    Ok(after)
 }
 
 #[derive(Debug)]
@@ -908,7 +888,7 @@ impl Parser<'_> {
                 }
             }
         }
-        if !variadic && params.len() == 1 && params.first() == Some(&QualType::plain(Type::Void)) {
+        if params.len() == 1 && params.first() == Some(&QualType::plain(Type::Void)) {
             params.clear();
         }
         Ok(Suffix::Func {

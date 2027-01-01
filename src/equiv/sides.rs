@@ -53,6 +53,8 @@ mod tree_reads;
 mod trees;
 mod utf8;
 mod whole;
+#[cfg(test)]
+mod word_tests;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -306,7 +308,6 @@ impl Sides {
                 .cloned()
                 .collect(),
             branches: c_bodies().chain(r_bodies()).any(Def::branches),
-            args: Args::Scalars,
             merges: self.c_defs.get(c).map_or(0, Def::merges),
             ..Reach::default()
         };

@@ -1,0 +1,28 @@
+stream.c  bs_fill_buffer       10 lines  ok
+stream.c  bs_get_size           5 lines  ok
+stream.c  stream_bstr_open2    12 lines  ok
+stream.c  stream_read_some     13 lines  ok
+stream.c  window_first          8 lines  ok
+stream.c  joined_size          12 lines  ok
+stream.c  state_of             11 lines  ok
+stream.c  drop_or_close         9 lines  ok
+stream.c  fill_bytes            7 lines  ok
+stream.c  has_cancel            1 lines  ok
+stream.c  through_outside       6 lines  ok
+stream.c  two                   1 lines  ok
+stream.c  unsequenced           1 lines  ok
+stream.c  calls_refused         5 lines  ok
+
+stream.c: 14 of 14 functions fully represented (100.0%)
+total: 14 of 14 functions fully represented (100.0%), in 1 files
+total with reachable header functions: 14 of 14 functions fully represented together with every header function they reach (100.0%)
+
+external functions: 7 named but defined nowhere in the selection
+selected callers  header callers  places  function
+               1               0       1  memcpy
+               1               0       1  memset
+               1               0       1  mp_msg
+               1               0       1  outside
+               1               0       2  ta_free
+               1               0       1  ta_set_parent
+               1               0       1  ta_zalloc_size

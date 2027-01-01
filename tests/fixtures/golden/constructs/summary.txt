@@ -1,0 +1,192 @@
+constructs.c:37 atomic_bump: emitted
+constructs.c:43 float_step: emitted
+constructs.c:49 float_ops: emitted
+constructs.c:51 nan_tests: not emitted: compiler builtin `__builtin_isinf` is not modelled
+constructs.c:53 expected: emitted
+constructs.c:59 unreachable: emitted
+constructs.c:65 popcount: not emitted: compiler builtin `__builtin_popcount` is not modelled
+constructs.c:67 not_of: emitted
+constructs.c:69 complement: emitted
+constructs.c:71 to_integer: emitted
+constructs.c:73 from_integer: emitted
+constructs.c:75 from_bool: emitted
+constructs.c:77 narrow: emitted
+constructs.c:79 compound_shift: emitted
+constructs.c:89 advance: emitted
+constructs.c:95 ptr_diff: emitted
+constructs.c:97 scalar_braces: not emitted: initialiser used as a value
+constructs.c:102 array_fill: emitted
+constructs.c:108 union_init: emitted
+constructs.c:113 bits_init: emitted
+constructs.c:125 anonymous_bits: not emitted: member `inner` of struct (anonymous at constructs.c:120:5): bit-field of a record without a C name, whose layout clang was not asked
+constructs.c:129 make_bits: emitted
+constructs.c:134 bits_of_value: not emitted: bit-field `b` of struct bits read from a record that is a value
+constructs.c:138 struct_ops: emitted
+constructs.c:146 comma_effects: emitted
+constructs.c:153 conditional_kinds: emitted
+constructs.c:155 big_constant: emitted
+constructs.c:157 char_constant: emitted
+constructs.c:159 string_index: emitted
+constructs.c:161 name_count: emitted
+constructs.c:168 with_static: emitted
+constructs.c:173 sum_va: emitted
+constructs.c:183 va_double: emitted
+constructs.c:191 call_va: emitted
+constructs.c:193 pass_struct_va: emitted
+constructs.c:200 apply_op: emitted
+constructs.c:202 twice_of: emitted
+constructs.c:204 apply_known: emitted
+constructs.c:206 fn_compare: emitted
+constructs.c:208 sizeofs: not emitted: layout: type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) has no size; UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang
+constructs.c:214 goto_loop: not emitted: goto that is not a forward jump out to a label of an enclosing block; goto outside any statement it can leave
+constructs.c:223 nested_switch: not emitted: CaseStmt: GNU case range `case a ... b`
+constructs.c:240 do_loop: emitted
+constructs.c:250 math_call: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+constructs.c:252 float_compare: emitted
+constructs.c:254 bool_ops: emitted
+constructs.c:260 assign_in_condition: emitted
+constructs.c:267 wrap_char: emitted
+constructs.c:273 stmt_expr: not emitted: StmtExpr: GNU statement expression `({ ... })`
+constructs.c:280 address_of_param: emitted
+constructs.c:286 matrix: emitted
+constructs.c:292 pick_name: emitted
+constructs.c:294 local_union: emitted
+constructs.c:300 escapes: emitted
+constructs.c:302 wide_string: not emitted: expression used as an object that Achates does not treat as one
+constructs.c:304 alignments: emitted
+constructs.c:306 choose: not emitted: ChooseExpr: `__builtin_choose_expr`
+constructs.c:308 falls: emitted
+constructs.c:320 registers: emitted
+constructs.c:325 thread_counter: not emitted: VarDecl: thread-local variable; expression used as an object that Achates does not treat as one
+constructs.c:330 block_extern: not emitted: VarDecl: clang attribute `parentDeclContextId` is not understood; expression used as an object that Achates does not treat as one
+constructs.c:335 real_part: not emitted: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart; layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size; type unsupported-type(``: function without a function type) has no Lean counterpart; expression used as an object that Achates does not treat as one
+constructs.c:337 label_address: not emitted: AddrLabelExpr: address of a label (`&&label`); IndirectGotoStmt: computed goto (`goto *p`)
+constructs.c:344 member_offset: emitted
+constructs.c:346 generic: not emitted: GenericSelectionExpr: `_Generic` selection
+constructs.c:348 inline_asm: not emitted: GCCAsmStmt: inline assembly
+constructs.c:353 unsigned_wrap: emitted
+constructs.c:355 mixed_widths: emitted
+constructs.c:357 pointer_compare: emitted
+constructs.c:359 nested_ternary: emitted
+constructs.c:361 out_params: emitted
+constructs.c:367 use_out: emitted
+constructs.c:375 make_point: emitted
+constructs.c:380 point_sum: emitted
+constructs.c:387 loop_kinds: emitted
+constructs.c:405 other_file_object: emitted
+floats.c:3 scale: emitted
+floats.c:5 truncate: emitted
+fast.c:3 fast_scale: not emitted: floating-point arithmetic compiled with -ffast-math
+edges.c:12 make_pt: emitted
+edges.c:17 if_else: emitted
+edges.c:25 int_plus_pointer: emitted
+edges.c:27 bool_condition: emitted
+edges.c:33 inc1: emitted
+edges.c:35 call_address: emitted
+edges.c:40 rvalue_member: emitted
+edges.c:42 enum_param: emitted
+edges.c:44 ternary_pointer: emitted
+edges.c:46 switch_no_block: not emitted: switch whose body is not a block
+edges.c:52 switch_stmt_first: not emitted: statement before the first case label of a switch
+edges.c:61 nested_case: not emitted: case label nested inside a statement of its switch
+edges.c:71 label_in_if: not emitted: label that is not directly in a block; goto that is not a forward jump out to a label of an enclosing block; goto outside any statement it can leave
+edges.c:80 aligned_local: not emitted: attribute on local `a`
+edges.c:85 two_externals: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+edges.c:89 write_beside_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+edges.c:95 packed_nested_initialiser: not emitted: initialiser of a record or array in a packed record
+edges.c:100 pointer_to_bool: emitted
+edges.c:102 negate_chain: emitted
+edges.c:104 shift_assign: emitted
+edges.c:114 char_inc: emitted
+edges.c:121 float_inc: emitted
+edges.c:127 pointer_inc: emitted
+edges.c:133 while_break: emitted
+edges.c:145 atomic_swap: not emitted: atomic operation __c11_atomic_exchange
+edges.c:147 atomic_add: not emitted: atomic operation __atomic_fetch_add
+edges.c:149 complex_add: not emitted: layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size; ImplicitCastExpr: cast kind FloatingRealToComplex; type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart; store of a value without a type; load of a value without a type; operator on unsupported-type(`_Complex double`: `_Complex` types are not represented); expression used as an object that Achates does not treat as one
+edges.c:155 long_double_inc: not emitted: type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no Lean counterpart; layout: type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no size; type unsupported-type(``: function without a function type) has no Lean counterpart; parameter `x` without storage; load of a value without a type; increment of unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented); store of a value without a type; conversion from unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) to int:i32
+edges.c:160 no_prototype: not emitted: call through a function type without a prototype; call of something that is not a function with a prototype
+edges.c:165 local_assert: not emitted: StaticAssertDecl: declaration kind StaticAssertDecl is not represented
+edges.c:170 local_extern: not emitted: VarDecl: clang attribute `parentDeclContextId` is not understood; expression used as an object that Achates does not treat as one
+edges.c:177 read_extern: emitted
+edges.c:179 tail_call: not emitted: AttributedStmt: statement attributes ["MustTail"]
+edges.c:185 scalar_member_braces: emitted
+edges.c:202 use_early_names: emitted
+edges.c:204 use_names_bad: emitted
+edges.c:208 incomplete_extern: not emitted: object `only_incomplete` is defined outside the selection: no layout for struct never_defined
+edges.c:210 local_offset: not emitted: RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope); OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'
+
+Selected functions, emitted of total, per file:
+    58 / 76   constructs.c
+    20 / 38   edges.c
+     0 / 1    fast.c
+     2 / 2    floats.c
+    80 / 117  total
+
+Header functions, emitted of total, per file:
+     0 / 0    total
+
+Emitted without taking any selection function as a parameter: 78
+
+Reasons a function was not emitted, by number of functions:
+     6  expression used as an object that Achates does not treat as one
+     3  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+     2  VarDecl: clang attribute `parentDeclContextId` is not understood
+     2  goto outside any statement it can leave
+     2  goto that is not a forward jump out to a label of an enclosing block
+     2  layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size
+     2  load of a value without a type
+     2  store of a value without a type
+     2  type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart
+     2  type unsupported-type(``: function without a function type) has no Lean counterpart
+     1  AddrLabelExpr: address of a label (`&&label`)
+     1  AttributedStmt: statement attributes ["MustTail"]
+     1  CaseStmt: GNU case range `case a ... b`
+     1  ChooseExpr: `__builtin_choose_expr`
+     1  GCCAsmStmt: inline assembly
+     1  GenericSelectionExpr: `_Generic` selection
+     1  ImplicitCastExpr: cast kind FloatingRealToComplex
+     1  IndirectGotoStmt: computed goto (`goto *p`)
+     1  OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'
+     1  RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope)
+     1  StaticAssertDecl: declaration kind StaticAssertDecl is not represented
+     1  StmtExpr: GNU statement expression `({ ... })`
+     1  UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang
+     1  VarDecl: thread-local variable
+     1  atomic operation __atomic_fetch_add
+     1  atomic operation __c11_atomic_exchange
+     1  attribute on local `a`
+     1  bit-field `b` of struct bits read from a record that is a value
+     1  call of something that is not a function with a prototype
+     1  call through a function type without a prototype
+     1  case label nested inside a statement of its switch
+     1  compiler builtin `__builtin_isinf` is not modelled
+     1  compiler builtin `__builtin_popcount` is not modelled
+     1  conversion from unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) to int:i32
+     1  floating-point arithmetic compiled with -ffast-math
+     1  increment of unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented)
+     1  initialiser of a record or array in a packed record
+     1  initialiser used as a value
+     1  label that is not directly in a block
+     1  layout: type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) has no size
+     1  layout: type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no size
+     1  member `inner` of struct (anonymous at constructs.c:120:5): bit-field of a record without a C name, whose layout clang was not asked
+     1  object `only_incomplete` is defined outside the selection: no layout for struct never_defined
+     1  operator on unsupported-type(`_Complex double`: `_Complex` types are not represented)
+     1  parameter `x` without storage
+     1  statement before the first case label of a switch
+     1  switch whose body is not a block
+     1  type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no Lean counterpart
+
+Assumptions, by number of emitted functions that rest on them:
+     1  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
+     1  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
+
+Modelled functions, by number of emitted functions that depend on them:
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     3  int(*)(int) (calls through a pointer of this type to a function the selection does not define)
+     2  Edges_c.inc1 (in the selection: not emitted, or in a call cycle across files)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 1
+  constructs.c:206 fn_compare

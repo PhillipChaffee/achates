@@ -227,3 +227,21 @@ fn a_theorem_that_may_take_a_list_and_calls_through_pointers_has_no_template() {
     admit(&mut st, (&c, &BTreeMap::new()), &r, &[sp]).expect("no call through a pointer");
     assert!(st.text.contains("h_args_not_bstr"), "{}", st.text);
 }
+
+#[test]
+fn a_variant_has_an_arm_only_for_the_payload_of_its_case() {
+    let list = || Case::Structs {
+        record: "stream",
+        list: 0,
+        count: 8,
+    };
+    let has = |case: &Case, payload: Option<&str>| {
+        arm(case, payload, 40, &[stream_relation()], "N").is_some()
+    };
+    let (bytes, structs) = ("alloc.vec.Vec Std.U8", "alloc.vec.Vec stream_h.Stream");
+    assert!(has(&Case::Null, None) && !has(&Case::Null, Some(bytes)));
+    assert!(has(&Case::Bstr, Some(bytes)) && !has(&Case::Bstr, Some(structs)));
+    assert!(!has(&Case::Bstr, None));
+    assert!(has(&list(), Some(structs)) && !has(&list(), Some("stream_h.Stream")));
+    assert!(!has(&list(), None));
+}

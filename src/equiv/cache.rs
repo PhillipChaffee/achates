@@ -592,4 +592,27 @@ mod tests {
         again.tries.push(open.tries[0].clone());
         assert!(again.holds_for("k"));
     }
+
+    #[test]
+    fn a_theorem_costs_the_time_of_all_its_tries() {
+        let entry = |seconds: &[f64]| Entry {
+            key: "k".into(),
+            proved: None,
+            reason: None,
+            tries: seconds
+                .iter()
+                .map(|s| TryRecord {
+                    tier: 0,
+                    budget: 1,
+                    heartbeats: None,
+                    seconds: *s,
+                    result: String::new(),
+                    first_error: None,
+                })
+                .collect(),
+            axioms: None,
+        };
+        assert!((entry(&[1.5, 2.25]).seconds() - 3.75).abs() < 1e-9);
+        assert!(entry(&[]).seconds().abs() < 1e-9);
+    }
 }

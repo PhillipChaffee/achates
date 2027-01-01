@@ -7,6 +7,7 @@ readme = "README.md"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
+license = "MIT"
 publish = false
 
 [dependencies]
@@ -60,3 +61,13 @@ indexing_slicing = "warn"                    # exception: an out-of-range index 
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# The nightly mutation check builds and runs the tests once per mutant. The
+# dependencies are built once, so they are optimized; this crate is not, as its
+# build would take longer than the tests would save.
+[profile.mutants]
+inherits = "test"
+debug = "none"
+
+[profile.mutants.package."*"]
+opt-level = 3

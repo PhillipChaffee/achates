@@ -1,0 +1,43 @@
+both via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+0 1
+1 1
+0 0
+0 1
+1 1
+0 0
+1 1
+0 0
+0 1
+0 0
+0 1
+1 1
+1 1
+0 1
+1 1
+0 0
+1 1
+0 0
+1 0
+1 0
+1 1
+0 0
+1 1
+0 0
+0 1
+1 1
+1 0
+1 1
+1 1
+1 0
+0 0
+1 1
+0 0
+0 0
+0 0
+0 0
+1 1
+1 1
+1 0
+1 0
+Region { function: "both", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 89, lines: 1 }: 1
+89:38 logical `&&` -> `||`: bool both(bool a, bool b) { return a || b; }

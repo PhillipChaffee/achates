@@ -442,7 +442,7 @@ fn addresses(sel: &Selection, w: &World) -> BTreeMap<usize, BTreeSet<String>> {
     for (ti, unit) in sel.units.iter().enumerate() {
         let mut found = BTreeSet::new();
         for f in &unit.tu.functions {
-            addresses_in(f, &mut found);
+            order::for_each_full_expr(&f.body, &mut |e| order::addresses_taken(e, &mut found));
         }
         for g in unit.tu.globals.values() {
             if let Some(e) = &g.init {
@@ -461,72 +461,6 @@ fn addresses(sel: &Selection, w: &World) -> BTreeMap<usize, BTreeSet<String>> {
         }
     }
     out
-}
-
-/// Adds the functions whose address `f` takes, with their arity.
-fn addresses_in(f: &Function, found: &mut BTreeSet<(String, usize)>) {
-    order::for_each_expr(&f.body, &mut |e| {
-        if let crate::ir::ExprKind::Call {
-            callee,
-            direct: None,
-            ..
-        } = &e.kind
-        {
-            order::addresses_taken(callee, found);
-        }
-    });
-    let mut top = Vec::new();
-    collect_full(&f.body, &mut top);
-    for e in top {
-        order::addresses_taken(e, found);
-    }
-}
-
-/// [`collect_full`] of each statement.
-fn collect_each<'a>(
-    stmts: impl IntoIterator<Item = &'a crate::ir::Stmt>,
-    out: &mut Vec<&'a crate::ir::Expr>,
-) {
-    for s in stmts {
-        collect_full(s, out);
-    }
-}
-
-/// The full expressions of a statement, outermost only.
-fn collect_full<'a>(s: &'a crate::ir::Stmt, out: &mut Vec<&'a crate::ir::Expr>) {
-    use crate::ir::{Decl, Stmt};
-    match s {
-        Stmt::Compound(v) => v.iter().for_each(|s| collect_full(s, out)),
-        Stmt::Decl(ds) => out.extend(ds.iter().filter_map(|d| match d {
-            Decl::Var(v) => v.init.as_ref(),
-            Decl::Unsupported(_) => None,
-        })),
-        Stmt::Expr(e) | Stmt::Return(Some(e)) => out.push(e),
-        Stmt::If { cond, then, els } => {
-            out.push(cond);
-            collect_each(std::iter::once(&**then).chain(els.as_deref()), out);
-        }
-        Stmt::While { cond, body } | Stmt::DoWhile { body, cond } | Stmt::Switch { cond, body } => {
-            out.push(cond);
-            collect_full(body, out);
-        }
-        Stmt::For {
-            init,
-            cond,
-            inc,
-            body,
-        } => {
-            collect_each(init.as_deref(), out);
-            out.extend([cond, inc].into_iter().flatten().map(|b| &**b));
-            collect_full(body, out);
-        }
-        Stmt::Case { expr, body, .. } => {
-            out.push(expr);
-            collect_full(body, out);
-        }
-        Stmt::Default { body } | Stmt::Label { body, .. } => collect_full(body, out),
-        _ => {}
-    }
 }
 
 /// Least fixed point of what each selection function may do to memory its
@@ -634,6 +568,16 @@ fn round(sel: &Selection, w: &mut World) -> Vec<Row> {
                 rows.extend(emit_row(sel, w, o));
             }
         }
+    }
+    // A later function may have named an external with another type, which
+    // leaves it without a class for the earlier ones too.
+    for r in &mut rows {
+        let clashes = r
+            .res
+            .exts
+            .iter()
+            .filter_map(|e| w.exts.get(e)?.as_ref().err());
+        r.res.reasons.extend(clashes.cloned());
     }
     rows
 }

@@ -185,3 +185,53 @@ fn malformed_spellings_say_why() {
         assert_eq!(reason(&mut c, s), why, "{s}");
     }
 }
+
+#[test]
+fn a_qualifier_on_a_typedef_adds_to_its_own() {
+    let mut c = TypeCtx::new(x86_64());
+    c.add_typedef("plain_t", "int *");
+    for (own, outer) in [
+        ("const", "const"),
+        ("volatile", "volatile"),
+        ("restrict", "restrict"),
+    ] {
+        c.add_typedef(&format!("{own}_t"), &format!("int *{own}"));
+        let want = c.parse(&format!("int *{own}"));
+        assert_eq!(c.parse(&format!("{own}_t")), want);
+        assert_eq!(c.parse(&format!("{outer} plain_t")), want);
+    }
+    assert_eq!(c.parse("volatile const_t"), c.parse("int *const volatile"));
+}
+
+#[test]
+fn a_typedef_named_bool_is_the_type_it_names() {
+    let mut c = TypeCtx::new(x86_64());
+    assert_eq!(show(&mut c, "bool"), "_Bool:u8");
+    let mut own = TypeCtx::new(x86_64());
+    own.add_typedef("bool", "int");
+    assert_eq!(show(&mut own, "bool"), "int:i32");
+}
+
+#[test]
+fn only_noreturn_is_read_of_a_function_types_attributes() {
+    let mut c = TypeCtx::new(x86_64());
+    for a in ["(noreturn)", "((__noreturn__))"] {
+        let t = c.parse(&format!("void (int) __attribute__({a})"));
+        assert!(matches!(&t.ty, Type::Function(f) if f.noreturn), "{t}");
+    }
+    assert_eq!(
+        reason(&mut c, "void (int) __attribute__((cdecl))"),
+        "type attribute `cdecl`"
+    );
+}
+
+#[test]
+fn walk_visits_what_a_function_type_takes_and_returns() {
+    let mut c = TypeCtx::new(x86_64());
+    let mut seen = Vec::new();
+    walk(&c.parse("char (*)(short *, int[2])"), &mut |t| {
+        seen.push(t.to_string());
+    });
+    assert_eq!(seen.len(), 7, "{seen:?}");
+    assert_eq!(seen.iter().filter(|t| *t == "short:i16").count(), 1);
+}

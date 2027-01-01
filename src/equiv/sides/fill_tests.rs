@@ -195,3 +195,62 @@ fn a_port_of_another_shape_is_not_this_template() {
         );
     }
 }
+
+#[test]
+fn each_step_before_the_loop_is_one_the_template_needs() {
+    for (from, to) in [
+        (
+            "if (!(out_v != Ptr.null)) then",
+            "if (out_v != Ptr.null) then",
+        ),
+        ("← UInt.div t2 ", "← UInt.rem t2 "),
+        (
+            "UInt.div t2 (SInt.toU 64 (2 : I32))",
+            "UInt.div t2 (SInt.toU 64 (4 : I32))",
+        ),
+        (
+            "ta_calc_array_size (1 : U64) ",
+            "ta_calc_array_size (2 : U64) ",
+        ),
+        ("Talloc.ta_dbg_set_loc t5", "Talloc.ta_dbg_other t5"),
+    ] {
+        let e = c_edited(from, to).unwrap_err();
+        assert!(e.contains("does not allocate an array"), "{from}: {e}");
+    }
+}
+
+#[test]
+fn each_step_of_the_ports_loop_is_one_the_template_needs() {
+    for (from, to) in [
+        ("i1 ← i / 2#usize", "i1 ← i / 4#usize"),
+        (
+            "let i := Slice.len hex\n  if",
+            "let i := Slice.len arr\n  if",
+        ),
+        (
+            "bstr.bstr_splice hex 2#i32 i4",
+            "bstr.bstr_splice hex 1#i32 i4",
+        ),
+        ("a <<< 4#i32", "a <<< 3#i32"),
+        ("(i5 ||| b)", "(i5 &&& b)"),
+        ("IScalar.hcast .U8 i6", "IScalar.cast .U8 i6"),
+        ("else ok (some arr)", "else ok (some arr2)"),
+        (
+            "\n  bstr.bstr_decode_hex_loop hex arr\n",
+            "\n  other hex arr\n",
+        ),
+    ] {
+        let text = match from.strip_prefix("let i := Slice.len hex") {
+            Some(_) => RUST
+                .replace("let i3 := Slice.len hex", "let i3 := Slice.len arr")
+                .replace(from, to),
+            None => RUST.replace(from, to),
+        };
+        assert_ne!(text, RUST, "{from}");
+        let e = script_with(C, &text, &PASSED, &summaries()).unwrap_err();
+        assert!(
+            e.contains("is not a loop that pushes a byte"),
+            "{from}: {e}"
+        );
+    }
+}

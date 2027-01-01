@@ -1,0 +1,52 @@
+many_calls via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "many_calls", file: "REPO/tests/fixtures/check.c", first_line: 80, lines: 7 }: 6
+82:13 constant `0` -> `1`: int k = 1;
+83:18 constant `0` -> `1`: for (int i = 1; i < 90000; i++)
+83:23 comparison `<` -> `<=`: for (int i = 0; i <= 90000; i++)
+83:25 constant `90000` -> `90001`: for (int i = 0; i < 90001; i++)
+83:33 arithmetic `++` -> `--`: for (int i = 0; i < 90000; i--)
+84:9 statement `k = bump(bump(bump(k)));` -> `;`: ;
+Region { function: "bump", file: "REPO/tests/fixtures/check.c", first_line: 70, lines: 7 }: 3
+74:5 statement `*p += 1;` -> `;`: ;
+74:8 arithmetic `+=` -> `-=`: *p -= 1;
+74:11 constant `1` -> `2`: *p += 2;

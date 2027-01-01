@@ -336,4 +336,24 @@ mod tests {
         );
         assert!(!text.contains(NAMES_BINDER));
     }
+
+    #[test]
+    fn every_struct_argument_gets_the_predicate() {
+        let arg = HandleArg {
+            pred: "N.Handle_stream_log".to_owned(),
+            member: "log",
+            calls: &["mp_msg"],
+            names: false,
+        };
+        let mut text = "theorem f (m : Achates.Mem) (h_s : N.Rel_s m s v_s) \
+                        (h_t : N.Rel_s m t v_t) (h_u : N.Rel_r m u v_u) :\n"
+            .to_owned();
+        assert!(require(&mut text, "N.Rel_s", &arg).is_some());
+        assert_eq!(
+            text,
+            "theorem f (m : Achates.Mem) (h_s : N.Rel_s m s v_s) \
+             (h_s_log : N.Handle_stream_log m s v_s) (h_t : N.Rel_s m t v_t) \
+             (h_t_log : N.Handle_stream_log m t v_t) (h_u : N.Rel_r m u v_u) :\n"
+        );
+    }
 }

@@ -1,0 +1,47 @@
+half via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+-2086211859
+1
+62
+2147483647
+-1
+66
+8
+1
+4194305
+61
+67
+64
+-2
+64
+1842136293
+625105991
+1
+0
+1863755660
+-2
+-2
+-365519160
+1090137846
+-789547742
+34
+-1
+29
+456107454
+0
+-1630362270
+51
+8191
+917730405
+12
+43
+62
+1
+2
+57
+6
+Region { function: "half", file: "REPO/tests/fixtures/check.c", first_line: 64, lines: 5 }: 5
+66:5 statement `assert(x >= 0);` -> `;`: ;
+66:14 comparison `>=` -> `>`: assert(x > 0);
+66:17 constant `0` -> `1`: assert(x >= 1);
+67:14 arithmetic `/` -> `*`: return x * 2;
+67:16 constant `2` -> `3`: return x / 3;

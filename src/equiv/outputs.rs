@@ -146,7 +146,7 @@ pub(super) fn write_module(
 /// Writes each proved theorem's module (`modules`, by theorem name, with
 /// its text), removes the modules of theorems no longer proved, and
 /// writes the module that imports them all.
-fn write_proved(project: &Project, modules: &[(String, String)]) -> Result<()> {
+pub(super) fn write_proved(project: &Project, modules: &[(String, String)]) -> Result<()> {
     let dir = project.proved_dir();
     std::fs::create_dir_all(&dir)?;
     for e in crate::fsx::read_dir(&dir)? {

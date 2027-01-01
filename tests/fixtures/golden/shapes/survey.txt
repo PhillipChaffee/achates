@@ -1,0 +1,57 @@
+shapes.c  bstr_size            1 lines  ok
+shapes.c  bstr_rest            5 lines  ok
+shapes.c  c_length             1 lines  ok
+shapes.c  after_first          1 lines  ok
+shapes.c  pair_sum             1 lines  ok
+shapes.c  pair_set             8 lines  ok
+shapes.c  read_through         1 lines  ok
+shapes.c  next_color           1 lines  ok
+shapes.c  mode_level           1 lines  ok
+shapes.c  half                 1 lines  ok
+shapes.c  scaled               1 lines  ok
+shapes.c  both                 1 lines  ok
+shapes.c  widen                1 lines  ok
+shapes.c  count_strings        6 lines  ok
+shapes.c  skip_spaces          8 lines  ok
+shapes.c  clear_slot           1 lines  ok
+shapes.c  no_object            1 lines  ok
+shapes.c  union_value          1 lines  ok
+shapes.c  call_it              1 lines  ok
+shapes.c  bytes_first          1 lines  ok
+shapes.c  raw_pointer          1 lines  ok
+shapes.c  void_record          1 lines  ok
+shapes.c  indexed              1 lines  ok
+shapes.c  flag_on              1 lines  ok
+shapes.c  offset_of_b          1 lines  ok
+shapes.c  held                 1 lines  ok
+shapes.c  opaque_null          1 lines  ok
+shapes.c  pass_on              1 lines  ok
+shapes.c  sum_args             1 lines  ok
+shapes.c  copy_name            1 lines  ok
+shapes.c  new_block            1 lines  ok
+shapes.c  block_via            1 lines  ok
+shapes.c  never_defined        5 lines  ok
+shapes.c  with_dead_branch     7 lines  ok
+shapes.c  pick_fn              1 lines  ok
+shapes.c  make_num             5 lines  ok
+shapes.c  nest_first           1 lines  ok
+shapes.c  anon_a               1 lines  ok
+shapes.c  atom_read            1 lines  ok
+shapes.c  list_first           4 lines  ok
+
+shapes.c: 40 of 40 functions fully represented (100.0%)
+total: 40 of 40 functions fully represented (100.0%), in 1 files
+total with reachable header functions: 40 of 40 functions fully represented together with every header function they reach (100.0%)
+
+reachable header functions (origin, lines, named from selected / from header functions, selected functions reaching it, status)
+REPO/tests/fixtures/check_shapes/ta/ta.h  ta_alloc_size  project header  5 lines  1/1  2  ok
+REPO/tests/fixtures/check_shapes/ta/ta.h  ta_strdup  project header  5 lines  1/0  1  ok
+
+project header: 2 reachable, 2 fully represented, named at 3 places
+system header: 0 reachable, 0 fully represented, named at 0 places
+
+external functions: 3 named but defined nowhere in the selection
+selected callers  header callers  places  function
+               1               1       2  strlen
+               0               1       1  malloc
+               0               1       1  strcpy

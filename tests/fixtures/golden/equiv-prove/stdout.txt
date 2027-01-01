@@ -1,0 +1,46 @@
+C functions (selection and header helpers): 13
+paired with a Rust function: 10
+theorems generated: 8
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 0
+theorems with callees given their emitted definitions: 0
+theorems that assume contracts about callees: 0
+theorems that assume that functions of mpv's do what the port's do: 0, closed: 0
+    7  generated: scalar arguments, scalar result
+    1  generated: struct pointer arguments, scalar result
+    1  no template yet: argument `ptr<fn(int:i32) -> int:i32>` ↔ `Std.I32 -> Result Std.I32`
+    1  no template yet: result `unsigned long:u64` ↔ `Std.Usize`
+    1  not generated: `..` is an Aeneas declaration without a body
+    1  not matched: naming rule gives `..`, but `..` exists
+    1  not matched: no `..` in the Aeneas output
+proved at tier 0: 0
+proved at tier 1: 1
+proved at tier 2: 0
+proved at tier 3: 1
+proved at tables: 0
+proved at loop: 0
+proved at tier 2m: 0
+proved at enum: 0
+proved at transport: 0
+proved at struct: 0
+proved at alloc: 0
+proved at chain: 0
+outcomes from the cache, not run again: 0
+tries this run: 9 (7 theorems with one, 1 with two)
+open:   3  budget: out of heartbeats at the top tier for its shape
+open:   1  lean exited with exit status: 137 and no report: 
+open:   1  no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.Gen.low_byte' depends on axioms: [propext, sorryAx]
+open:   1  tier 0's script does not apply: type mismatch
+
+add_one -> rmpv_misc.fix.add_one: generated, proved at tier 1, 1 try (tier 1)
+twice_plus -> rmpv_misc.fix.twice_plus: generated, open after 1 try (tier 1): budget: out of heartbeats at the top tier for its shape
+is_small -> rmpv_misc.fix.is_small: generated, open after 1 try (tier 0): tier 0's script does not apply: type mismatch
+pick -> rmpv_misc.fix.pick: generated, proved at tier 3, 2 tries (tier 1, then tier 3)
+from_table -> rmpv_misc.fix.from_table: generated, open after 1 try (tables): budget: out of heartbeats at the top tier for its shape
+sum_to -> rmpv_misc.fix.sum_to: generated, open after 1 try (tier 1): lean exited with exit status: 137 and no report: 
+no_counterpart -> -: not matched: no `rmpv_misc.fix.no_counterpart` in the Aeneas output
+declared_only -> -: not generated: `rmpv_misc.fix.declared_only` is an Aeneas declaration without a body
+wrong_name -> -: not matched: naming rule gives `rmpv_misc.fix.wrong_name`, but `rmpv_misc.fix2.wrong_name` exists
+apply -> rmpv_misc.fix.apply: no template yet: argument `ptr<fn(int:i32) -> int:i32>` ↔ `Std.I32 -> Result Std.I32`
+low_byte -> rmpv_misc.fix.low_byte: generated, open after 1 try (tier 0): no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.Gen.low_byte' depends on axioms: [propext, sorryAx]
+blen -> rmpv_misc.fix.blen: no template yet: result `unsigned long:u64` ↔ `Std.Usize`
+counter_total -> rmpv_misc.fix.counter_total: generated, open after 1 try (struct): budget: out of heartbeats at the top tier for its shape

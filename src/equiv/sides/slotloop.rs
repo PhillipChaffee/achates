@@ -789,4 +789,26 @@ mod tests {
         assert_eq!(c_value("U8", "x"), "⟨x.bv⟩");
         assert_eq!(port_type("Bool"), "Bool");
     }
+
+    #[test]
+    fn a_loop_returns_the_same_parts_of_its_state_everywhere() {
+        let state = [("a", "Std.U32"), ("b", "Bool")].map(|(n, t)| (n.to_owned(), t.to_owned()));
+        let of = |body: &str| {
+            let text =
+                format!("namespace k\n\ndef f (a : Std.U32) : Result Unit :=\n{body}\n\nend k\n");
+            loop_result(defs(&text).get("k.f").unwrap(), &state)
+        };
+        assert_eq!(
+            of("  if a\n  then ok (b, a)\n  else ok (b, a)").unwrap(),
+            ["b", "a"]
+        );
+        for body in [
+            "  if a\n  then ok (b, a)\n  else ok (a, b)",
+            "  if a\n  then ok (b, c)\n  else ok (b, c)",
+            "  ok a",
+        ] {
+            assert!(of(body).is_err(), "{body}");
+        }
+        assert_eq!(part("y", 1, 2), "y.2");
+    }
 }

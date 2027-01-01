@@ -1,0 +1,53 @@
+vformat_sum via None, Needs { models: [ExtModel { name: "vsnprintf", lean: "AchatesCheck.Printf.vsnprintf", sig: "Ptr → U64 → Ptr → Ptr → M I32", what: "C vsnprintf in the C locale for the conversions d i u o x X c s f F %, with glibc's spelling of infinities and NaNs; other conversions are unsupported" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+F43 7e26851852b7c1f0
+F19 235589794
+F7 -1888882992
+F27 67
+F52 -1 H616a33 406b280000000000
+F43 7ff8000000000000
+F25 46
+F10 237070532
+F19 2801960779
+F45 29 37
+F13 64
+F9 3
+F15 14633789037926380818
+F35 c06e400000000000
+F53 26 3611232769 9 30 H 40659a6666666666
+F41 5d4be04e37c6c158
+F17 46
+F53 20 31 62 53 H3a6b3365712066 c08316147ae147ae
+F0 1475701818
+F2 11
+F53 36 4294967294 1 46 He4b8adefbbbf 43e158e460913d00
+F40 4000000000000000
+F9 46
+F4 31
+F21 268435456
+F4 255
+F0 -1
+F12 47
+F14 9223372036854775807
+F48 7 21 H
+F38 c06e500000000000
+F10 64
+F7 63
+F10 46
+F2 16383
+F37 fff0000000000000
+F3 59
+F40 243b5c7af718e11c
+F28 1
+F41 cbcbadea49fe2110
+Region { function: "vformat_sum", file: "REPO/tests/fixtures/check.c", first_line: 89, lines: 9 }: 11
+91:14 constant `48` -> `49`: char buf[49];
+93:18 constant `0` -> `1`: unsigned s = 1;
+94:18 constant `0` -> `1`: for (int i = 1; i < n && i < 47; i++)
+94:23 comparison `<` -> `<=`: for (int i = 0; i <= n && i < 47; i++)
+94:27 logical `&&` -> `||`: for (int i = 0; i < n || i < 47; i++)
+94:32 comparison `<` -> `<=`: for (int i = 0; i < n && i <= 47; i++)
+94:34 constant `47` -> `48`: for (int i = 0; i < n && i < 48; i++)
+94:39 arithmetic `++` -> `--`: for (int i = 0; i < n && i < 47; i--)
+95:9 statement `s = s * 31 + (unsigned char)buf[i];` -> `;`: ;
+95:17 constant `31` -> `32`: s = s * 32 + (unsigned char)buf[i];
+95:20 arithmetic `+` -> `-`: s = s * 31 - (unsigned char)buf[i];

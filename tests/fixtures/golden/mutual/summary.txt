@@ -1,0 +1,37 @@
+ping.c:8 ping_first: emitted
+ping.c:10 ping_same_part: emitted
+ping.c:12 ping_third: emitted
+ping.c:15 within_b: emitted
+ping.c:16 within_a: emitted
+ping.c:17 ping_recursive: emitted
+ping.c:19 ping_even: emitted
+ping.c:21 ping_to_apart: emitted
+pong.c:6 pong_second: emitted
+pong.c:8 pong_fourth: emitted
+pong.c:10 pong_fifth: emitted
+pong.c:12 pong_odd: emitted
+apart.c:2 deeper: emitted
+apart.c:3 apart: emitted
+apart.c:4 apart_too: emitted
+
+Selected functions, emitted of total, per file:
+     3 / 3    apart.c
+     8 / 8    ping.c
+     4 / 4    pong.c
+    15 / 15   total
+
+Header functions, emitted of total, per file:
+     0 / 0    total
+
+Emitted without taking any selection function as a parameter: 13
+
+Reasons a function was not emitted, by number of functions:
+
+Assumptions, by number of emitted functions that rest on them:
+
+Modelled functions, by number of emitted functions that depend on them:
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     2  pong_odd (in the selection: not emitted, or in a call cycle across files)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 0

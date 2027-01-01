@@ -452,3 +452,61 @@ fn the_steps_take_only_what_a_statement_binds() {
     assert!(steps(&more).is_none());
     assert!(proof::takes("s") && !proof::takes("own"));
 }
+
+#[test]
+fn an_array_is_kept_only_where_each_of_its_parts_fits() {
+    let kept = |r: &Record, text: &str| {
+        let defs = lean::parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let (c_of, addressed) = (BTreeMap::new(), BTreeSet::new());
+        let port = Port {
+            text,
+            root: "k",
+            defs: &defs,
+            c_of: &c_of,
+            addressed: &addressed,
+        };
+        array(r, &host_record(), "m.Host", &port, "k.co.s_close").is_some()
+    };
+    let good = concat_record("num_parts");
+    assert!(kept(&good, PORT));
+    for (i, field) in [
+        field("parts", "ptr<ptr<struct other>>", 0),
+        field("parts", "ptr<ptr<struct host>>", 8),
+        field("pieces", "ptr<ptr<struct host>>", 0),
+    ]
+    .into_iter()
+    .map(|f| (0, f))
+    .chain([
+        (1, field("num_parts", "long:i64", 8)),
+        (1, field("num_others", "int:i32", 8)),
+    ]) {
+        let mut r = concat_record("num_parts");
+        r.members[i] = field;
+        assert!(!kept(&r, PORT), "{r:?}");
+    }
+    let mut bits = concat_record("num_parts");
+    bits.members[1].bits = Some((0, 4));
+    assert!(!kept(&bits, PORT));
+    // The port's loop goes through the structs and gives back the world.
+    for (old, new) in [
+        (
+            "IntoIter m.Host) (h : H) : Result H",
+            "IntoIter m.Other) (h : H) : Result H",
+        ),
+        (
+            "IntoIter m.Host) (h : H) : Result H",
+            "IntoIter m.Host) (h : H) : Result Bool",
+        ),
+        (
+            "IntoIter m.Host) (h : H)",
+            "IntoIter m.Host) (h : H) (n : Std.I32)",
+        ),
+        ("def co.s_close_loop", "def co.s_other_loop"),
+    ] {
+        assert!(PORT.contains(old), "{old}");
+        assert!(!kept(&good, &PORT.replacen(old, new, 1)), "{new}");
+    }
+}

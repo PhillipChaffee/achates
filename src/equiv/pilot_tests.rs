@@ -1,7 +1,8 @@
 //! The pilots: `achates equiv` on mpv's `misc/` and `stream/` as
 //! committed. With the tiers the cache records, the generator writes the
 //! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`),
-//! the strings modules and the open theorems (`open/Open.lean`) again,
+//! the strings modules, the open theorems (`open/Open.lean`) and the report
+//! (`results.json`, `summary.txt`) again,
 //! byte for byte.
 //!
 //! The C side is the committed `pilot/<selection>`; the Rust side is the
@@ -22,12 +23,14 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::Value;
 
 use super::tree::CTree;
 use super::{
-    Closer, Options, Outcome, Proto, Record, Sides, add_closed, cache, search, write_outputs,
+    Closer, Options, Outcome, Proto, Record, Row, Sides, add_closed, cache, closed, search,
+    write_outputs,
 };
 
 fn root() -> PathBuf {
@@ -74,7 +77,7 @@ fn trees(json: &str) -> BTreeMap<String, CTree> {
 /// A selection as committed: its emitted C, the Aeneas output, the C
 /// prototypes and struct layouts it was run with, and where its outputs
 /// are in `equiv/`.
-struct Pilot {
+pub(super) struct Pilot {
     name: &'static str,
     c_project: &'static str,
     rust_lean: &'static str,
@@ -156,15 +159,111 @@ fn copy_closing(from: &Path, to: &Path) {
     }
 }
 
+/// Of the theorem of each row, whether the run that wrote the committed
+/// report took its outcome from the cache.
+fn from_cache(results: &Path, rows: &[Row]) -> BTreeMap<String, bool> {
+    let kept: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(results).unwrap()).unwrap();
+    let cached = |v: &Value| v.get("cached").and_then(Value::as_bool).unwrap();
+    let mut out = BTreeMap::new();
+    for (row, kept) in rows.iter().zip(&kept) {
+        out.extend(row.theorem.clone().map(|t| (t, cached(kept))));
+        if let (Some(c), Some(kept)) = (&row.closed, kept.get("closed")) {
+            out.insert(c.theorem.clone(), cached(kept));
+        }
+    }
+    out
+}
+
 /// Writes the outputs of `pilot` with the tiers its committed cache
 /// records, in a copy of the bridge that holds what it reads (the Lake
 /// configuration, the first selection's proofs, and the selection's own,
 /// as a caller imports a callee's module that states it alike), and
 /// compares them with the committed ones.
 fn check(pilot: &Pilot) {
+    let (dir, opts, status, sides) = open(pilot);
+    let out = opts.out.clone();
+    let kept = root().join("equiv").join(pilot.out);
+    let lib = sides.project.proved_lib();
+    let proved = Path::new(&lib).join("Proved");
+    copy_dir(&kept.join(&proved), &out.join(&proved));
+    copy_closing(&kept.join(&lib), &out.join(&lib));
+    sides.write_structs().unwrap();
+    sides.write_trees().unwrap();
+    sides.write_closings().unwrap();
+    sides.write_strings().unwrap();
+    let (mut rows, mut goals, mut reach) = (Vec::new(), Vec::new(), Vec::new());
+    for e in &status {
+        let (row, goal) = sides.pair(e);
+        rows.push(row);
+        if let Some((g, r)) = goal {
+            goals.push(g);
+            reach.push(r);
+        }
+    }
+    sides.state_contracts(&mut goals);
+    sides.write_stated().unwrap();
+    if let Some(closer) = Closer::load(&sides.project).unwrap() {
+        let closed = closer.close(&goals);
+        add_closed(&mut rows, &closed);
+        goals.extend(closed.into_iter().filter_map(|c| c.goal.ok()));
+        reach.resize_with(goals.len(), closed::reach);
+    }
+    let cached = cache::load(&out.join("tiers.json"));
+    // A search of these theorems starts where the one that proved them did.
+    for (g, r) in goals.iter().zip(&reach) {
+        let first = cached.theorems.get(&g.name).unwrap().tries.first();
+        assert_eq!(
+            Some(search::predict(r)),
+            first.map(|t| t.tier),
+            "{}",
+            g.name
+        );
+    }
+    let from_cache = from_cache(&kept.join("results.json"), &rows);
+    let outcomes: Vec<Outcome> = goals
+        .iter()
+        .map(|g| Outcome {
+            entry: cached.theorems.get(&g.name).cloned().unwrap(),
+            cached: from_cache.get(&g.name).copied().unwrap(),
+        })
+        .collect();
+    let tiers = search::tiers();
+    write_outputs(
+        &opts,
+        &sides.project,
+        &goals,
+        &tiers,
+        Some(&outcomes),
+        &mut rows,
+    )
+    .unwrap();
+    assert_eq!(names(&out.join(&proved)), names(&kept.join(&proved)));
+    for n in names(&kept.join(&proved)) {
+        same(&out.join(&proved).join(&n), &kept.join(&proved).join(&n));
+    }
+    same_modules(&out.join(&lib), &kept.join(&lib));
+    same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
+    let summary = super::summary(&rows, &tiers);
+    std::fs::write(out.join("summary.txt"), &summary).unwrap();
+    assert!(
+        summary.contains(&format!("theorems generated: {}\n", pilot.generated)),
+        "{summary}"
+    );
+    for report in ["results.json", "summary.txt"] {
+        same(&out.join(report), &kept.join(report));
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Loads both sides of `pilot` in a copy of the bridge that holds what the
+/// generator reads.
+pub(super) fn open(pilot: &Pilot) -> (PathBuf, Options, Vec<Value>, Sides) {
+    static N: AtomicUsize = AtomicUsize::new(0);
     let dir = std::env::temp_dir().join(format!(
-        "achates-pilot-{}-{}",
+        "achates-pilot-{}-{}-{}",
         std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed),
         pilot.name
     ));
     let _ = std::fs::remove_dir_all(&dir);
@@ -189,7 +288,7 @@ fn check(pilot: &Pilot) {
         c_project: root().join(pilot.c_project),
         rust_lean: root().join("src/equiv/testdata").join(pilot.rust_lean),
         lake_dir,
-        out: out.clone(),
+        out,
         prove: true,
         jobs: 1,
         no_cache: false,
@@ -208,85 +307,39 @@ fn check(pilot: &Pilot) {
         &status,
     )
     .unwrap();
-    let lib = sides.project.proved_lib();
-    let proved = Path::new(&lib).join("Proved");
-    copy_dir(&kept.join(&proved), &out.join(&proved));
-    copy_closing(&kept.join(&lib), &out.join(&lib));
-    sides.write_structs().unwrap();
-    sides.write_trees().unwrap();
-    sides.write_closings().unwrap();
-    sides.write_strings().unwrap();
-    let (mut rows, mut goals) = (Vec::new(), Vec::new());
-    for e in &status {
-        let (row, goal) = sides.pair(e);
-        rows.push(row);
-        goals.extend(goal.map(|(g, _)| g));
-    }
-    sides.state_contracts(&mut goals);
-    sides.write_stated().unwrap();
-    if let Some(closer) = Closer::load(&sides.project).unwrap() {
-        let closed = closer.close(&goals);
-        add_closed(&mut rows, &closed);
-        goals.extend(closed.into_iter().filter_map(|c| c.goal.ok()));
-    }
-    let cached = cache::load(&out.join("tiers.json"));
-    let outcomes: Vec<Outcome> = goals
-        .iter()
-        .map(|g| Outcome {
-            entry: cached.theorems.get(&g.name).cloned().unwrap(),
-            cached: true,
-        })
-        .collect();
-    let tiers = search::tiers();
-    write_outputs(
-        &opts,
-        &sides.project,
-        &goals,
-        &tiers,
-        Some(&outcomes),
-        &mut rows,
-    )
-    .unwrap();
-    assert_eq!(names(&out.join(&proved)), names(&kept.join(&proved)));
-    for n in names(&kept.join(&proved)) {
-        same(&out.join(&proved).join(&n), &kept.join(&proved).join(&n));
-    }
-    same_modules(&out.join(&lib), &kept.join(&lib));
-    same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
-    let summary = super::summary(&rows, &tiers);
-    assert!(
-        summary.contains(&format!("theorems generated: {}\n", pilot.generated)),
-        "{summary}"
-    );
-    let _ = std::fs::remove_dir_all(dir);
+    (dir, opts, status, sides)
 }
+
+pub(super) const MISC: Pilot = Pilot {
+    name: "misc",
+    c_project: "pilot/misc",
+    rust_lean: "MiscRec/RmpvMisc.lean",
+    protos: include_str!("testdata/misc_protos.json"),
+    records: include_str!("testdata/misc_records.json"),
+    trees: include_str!("testdata/misc_trees.json"),
+    objects: include_str!("testdata/misc_objects.json"),
+    out: ".",
+    generated: 127,
+};
+
+pub(super) const STREAM: Pilot = Pilot {
+    name: "stream",
+    c_project: "pilot/stream",
+    rust_lean: "StreamRec/RmpvStream.lean",
+    protos: include_str!("testdata/stream_protos.json"),
+    records: include_str!("testdata/stream_records.json"),
+    trees: "[]",
+    objects: include_str!("testdata/stream_objects.json"),
+    out: "stream",
+    generated: 151,
+};
 
 #[test]
 fn the_committed_proofs_are_what_the_generator_writes() {
-    check(&Pilot {
-        name: "misc",
-        c_project: "pilot/misc",
-        rust_lean: "MiscRec/RmpvMisc.lean",
-        protos: include_str!("testdata/misc_protos.json"),
-        records: include_str!("testdata/misc_records.json"),
-        trees: include_str!("testdata/misc_trees.json"),
-        objects: include_str!("testdata/misc_objects.json"),
-        out: ".",
-        generated: 127,
-    });
+    check(&MISC);
 }
 
 #[test]
 fn the_committed_stream_proofs_are_what_the_generator_writes() {
-    check(&Pilot {
-        name: "stream",
-        c_project: "pilot/stream",
-        rust_lean: "StreamRec/RmpvStream.lean",
-        protos: include_str!("testdata/stream_protos.json"),
-        records: include_str!("testdata/stream_records.json"),
-        trees: "[]",
-        objects: include_str!("testdata/stream_objects.json"),
-        out: "stream",
-        generated: 151,
-    });
+    check(&STREAM);
 }

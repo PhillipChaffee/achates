@@ -1,0 +1,64 @@
+{
+    "=blobs": Other(
+        "array<const struct blob; 2>",
+    ),
+    "=bytes": Chars(
+        3,
+    ),
+    "=count": Other(
+        "int:i32",
+    ),
+    "=elsewhere": Other(
+        "int:i32",
+    ),
+    "=mark": Chars(
+        4,
+    ),
+    "=names": Strings(
+        3,
+    ),
+    "=spots": Other(
+        "array<const ptr<const int:i32>; 1>",
+    ),
+    "=table": Ints {
+        len: 3,
+        bits: 16,
+        signed: false,
+    },
+    "=wide": Ints {
+        len: 2,
+        bits: 64,
+        signed: true,
+    },
+    "Sides_c_blobs": Other(
+        "array<const struct blob; 2>",
+    ),
+    "Sides_c_bytes": Chars(
+        3,
+    ),
+    "Sides_c_count": Other(
+        "int:i32",
+    ),
+    "Sides_c_elsewhere": Other(
+        "int:i32",
+    ),
+    "Sides_c_mark": Chars(
+        4,
+    ),
+    "Sides_c_names": Strings(
+        3,
+    ),
+    "Sides_c_spots": Other(
+        "array<const ptr<const int:i32>; 1>",
+    ),
+    "Sides_c_table": Ints {
+        len: 3,
+        bits: 16,
+        signed: false,
+    },
+    "Sides_c_wide": Ints {
+        len: 2,
+        bits: 64,
+        signed: true,
+    },
+}

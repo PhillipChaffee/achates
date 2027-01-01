@@ -1,0 +1,135 @@
+Misc.Misc.Node_c.node_init
+  fuel : Nat: no template yet: a maker of a tagged tree's node whose C side does not take the node, an `int` tag and the parent
+  dst : Ptr: no template yet: a maker of a tagged tree's node whose C side does not take the node, an `int` tag and the parent
+  format : I32: no template yet: a maker of a tagged tree's node whose C side does not take the node, an `int` tag and the parent
+  parent : Ptr: no template yet: a maker of a tagged tree's node whose C side does not take the node, an `int` tag and the parent
+  result : M Unit: no template yet: a maker of a tagged tree's node whose C side returns a value
+rmpv_misc.node.node_init
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  format : Std.I32: no template yet: argument `int:i32` ↔ `Std.I32X`
+  parent : Option node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `Option node.MpvNodeX`
+  result : Result node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `Option node.MpvNode`: no fields of `Option node.MpvNode` in the Aeneas output
+Misc.Misc.Node_c.node_array_add
+  fuel : Nat: no template yet: an adder to a tagged tree's list whose C side does not take the node and an `int` tag
+  dst : Ptr: no template yet: an adder to a tagged tree's list whose C side does not take the node and an `int` tag
+  format : I32: no template yet: an adder to a tagged tree's list whose C side does not take the node and an `int` tag
+  result : M Ptr: no template yet: an adder to a tagged tree's list whose C side returns no pointer
+rmpv_misc.node.node_array_add
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  format : Std.I32: no template yet: argument `int:i32` ↔ `Std.I32X`
+  result : Result (Std.Usize × node.MpvNode): no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_add
+  fuel : Nat: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  dst : Ptr: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  key : Ptr: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  format : I32: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  result : M Ptr: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+rmpv_misc.node.node_map_add
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  format : Std.I32: no template yet: argument `int:i32` ↔ `Std.I32X`
+  result : Result (Std.Usize × node.MpvNode): no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_badd
+  fuel : Nat: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  dst : Ptr: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  key : Agg: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  format : I32: no template yet: an adder to a tagged tree's map whose C side does not take the node, a `struct bstr` key and an `int` tag
+  result : M Ptr: no template yet: an adder to a tagged tree's map whose C side returns no pointer
+rmpv_misc.node.node_map_badd
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `struct bstr` ↔ `Slice Std.U8X`
+  format : Std.I32: no template yet: argument `int:i32` ↔ `Std.I32X`
+  result : Result (Std.Usize × node.MpvNode): no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_add_string
+  fuel : Nat: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  dst : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  key : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  val : Ptr: no template yet: a setter of a map's new element whose C side does not start with the adder's call
+  result : M Unit: no template yet: a setter of a map's new element whose C side returns a value
+rmpv_misc.node.node_map_add_string
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  val : Slice Std.U8: the same
+  result : Result node.MpvNode: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_add_bstr
+  fuel : Nat: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  dst : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  key : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  val : Agg: no template yet: a setter of a map's new element whose C side keeps an argument in a local through the adder's call and is no setter to a copy of a `struct bstr`
+  result : M Unit: no template yet: a setter of a map's new element whose C side returns a value
+rmpv_misc.node.node_map_add_bstr
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  val : Slice Std.U8: the same
+  result : Result node.MpvNode: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_add_int64
+  fuel : Nat: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  dst : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  key : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  v : I64: no template yet: a setter of a map's new element that takes a `I64X`
+  result : M Unit: no template yet: a setter of a map's new element whose C side returns a value
+rmpv_misc.node.node_map_add_int64
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  v : Std.I64: the same
+  result : Result node.MpvNode: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_add_double
+  fuel : Nat: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  dst : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  key : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  v : F64: no template yet: a setter of a map's new element that takes a `F64X`
+  result : M Unit: no template yet: a setter of a map's new element whose C side returns a value
+rmpv_misc.node.node_map_add_double
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  v : Std.U64: the same
+  result : Result node.MpvNode: no template yet: argument `double:f64` ↔ `Std.U64`
+Misc.Misc.Node_c.node_map_add_flag
+  fuel : Nat: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  dst : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  key : Ptr: no template yet: a setter of a map's new element whose C side does not take the node, a key and a value
+  v : Bool: no template yet: a setter of a map's new element that takes a `BoolX`
+  result : M Unit: no template yet: a setter of a map's new element whose C side returns a value
+rmpv_misc.node.node_map_add_flag
+  dst : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  v : Bool: the same
+  result : Result node.MpvNode: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_get
+  fuel : Nat: no template yet: a lookup in a tagged tree by a key that is no `struct bstr` and no C string
+  src : Ptr: no template yet: a lookup in a tagged tree by a key that is no `struct bstr` and no C string
+  key : Ptr: no template yet: a lookup in a tagged tree by a key that is no `struct bstr` and no C string
+  result : M Ptr: the same
+rmpv_misc.node.node_map_get
+  src : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `ptr<const char:i8>` ↔ `Slice Std.U8X`
+  result : Result (Option node.MpvNode): no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.node_map_bget
+  fuel : Nat: no template yet: a lookup in a tagged tree by a key that is no `struct bstr` and no C string
+  src : Ptr: no template yet: a lookup in a tagged tree by a key that is no `struct bstr` and no C string
+  key : Agg: no template yet: a lookup in a tagged tree by a key that is no `struct bstr` and no C string
+  result : M Ptr: the same
+rmpv_misc.node.node_map_bget
+  src : node.MpvNode: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNodeX`
+  key : Slice Std.U8: no template yet: argument `struct bstr` ↔ `Slice Std.U8X`
+  result : Result (Option node.MpvNode): no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+Misc.Misc.Node_c.equal_mpv_value
+  fuel : Nat: another theorem
+  a : Ptr: the same
+  b : Ptr: the same
+  format : I32: the same
+  result : M Bool: the same
+rmpv_misc.node.equal_mpv_value
+  a : node.MpvNode: no template yet: argument `ptr<const void>` ↔ `node.MpvNodeX`
+  b : node.MpvNode: no template yet: argument `ptr<const void>` ↔ `node.MpvNodeX`
+  format : Std.I32: no template yet: argument `int:i32` ↔ `Std.I32X`
+  result : Result Bool: no template yet: a comparison of tagged trees gives no truth value
+Misc.Misc.Node_c.equal_mpv_node
+  fuel : Nat: another theorem
+  a : Ptr: the same
+  b : Ptr: the same
+  result : M Bool: the same
+rmpv_misc.node.equal_mpv_node
+  a : node.MpvNode: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNodeX`
+  b : node.MpvNode: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNodeX`
+  result : Result Bool: no template yet: a comparison of tagged trees gives no truth value

@@ -357,3 +357,41 @@ fn integer_types_by_their_ir_names() {
     assert_eq!(int_type("ptr<char:i8>>"), None);
     assert_eq!(char_ptr("ptr<int:i32>"), None);
 }
+
+#[test]
+fn a_type_sheds_only_the_parentheses_around_all_of_it() {
+    for (t, want) in [
+        ("a", "a"),
+        ("(a)", "a"),
+        ("((a) × b)", "(a) × b"),
+        ("(a) × (b)", "(a) × (b)"),
+        ("((a) × b) × (c)", "((a) × b) × (c)"),
+        ("(a", "(a"),
+    ] {
+        assert_eq!(bare(t), want);
+    }
+}
+
+#[test]
+fn only_a_struct_with_its_members_is_laid_out() {
+    let (dir, entries) = crate::tests::fixture(&[(
+        "main.c",
+        "struct s { int a; long b; }; union u { int a; }; struct fwd; struct other { char c; };\n\
+         int f(struct s *p, union u *q, struct fwd *r, struct other *o)\n\
+         { return p->a + q->a + o->c + (r != 0); }\n",
+    )]);
+    let entry = entries.first().unwrap();
+    let tu = crate::frontend::load(entry, false).unwrap().tu;
+    assert!(defines(&tu, "s") && defines(&tu, "other"));
+    for tag in ["u", "fwd", "none"] {
+        assert!(!defines(&tu, tag), "{tag}");
+    }
+    let tags = ["s", "u", "fwd", "none"].map(str::to_owned).into();
+    let laid: Vec<(String, u64)> = records(entry, &tu, &tags)
+        .unwrap()
+        .into_iter()
+        .map(|r| (r.tag, r.size))
+        .collect();
+    assert_eq!(laid, [("s".to_owned(), 16)]);
+    std::fs::remove_dir_all(dir).unwrap();
+}

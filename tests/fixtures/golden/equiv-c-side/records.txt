@@ -1,0 +1,243 @@
+{
+    "blob": Record {
+        tag: "blob",
+        size: 16,
+        align: 8,
+        members: [
+            Member {
+                name: "data",
+                ty: "ptr<void>",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "size",
+                ty: "unsigned long:u64",
+                byte: 8,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+    "handle": Record {
+        tag: "handle",
+        size: 32,
+        align: 8,
+        members: [
+            Member {
+                name: "at",
+                ty: "long:i64",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "flags",
+                ty: "unsigned int:u32",
+                byte: 8,
+                bits: Some(
+                    (
+                        0,
+                        3,
+                    ),
+                ),
+            },
+            Member {
+                name: "mode",
+                ty: "unsigned int:u32",
+                byte: 8,
+                bits: Some(
+                    (
+                        3,
+                        7,
+                    ),
+                ),
+            },
+            Member {
+                name: "on",
+                ty: "_Bool:u8",
+                byte: 9,
+                bits: Some(
+                    (
+                        2,
+                        1,
+                    ),
+                ),
+            },
+            Member {
+                name: "next",
+                ty: "ptr<struct unknown>",
+                byte: 16,
+                bits: None,
+            },
+            Member {
+                name: "priv",
+                ty: "ptr<void>",
+                byte: 24,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+    "node": Record {
+        tag: "node",
+        size: 16,
+        align: 8,
+        members: [
+            Member {
+                name: "kind",
+                ty: "enum kind",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "value",
+                ty: "union value",
+                byte: 8,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+    "priv_sides": Record {
+        tag: "priv",
+        size: 24,
+        align: 8,
+        members: [
+            Member {
+                name: "start",
+                ty: "long:i64",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "end",
+                ty: "long:i64",
+                byte: 8,
+                bits: None,
+            },
+            Member {
+                name: "inner",
+                ty: "ptr<struct blob>",
+                byte: 16,
+                bits: None,
+            },
+        ],
+        owner: Some(
+            "sides",
+        ),
+    },
+    "priv_sides_too": Record {
+        tag: "priv",
+        size: 16,
+        align: 8,
+        members: [
+            Member {
+                name: "path",
+                ty: "ptr<char:i8>",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "open",
+                ty: "_Bool:u8",
+                byte: 8,
+                bits: None,
+            },
+        ],
+        owner: Some(
+            "sides_too",
+        ),
+    },
+    "text": Record {
+        tag: "text",
+        size: 16,
+        align: 8,
+        members: [
+            Member {
+                name: "start",
+                ty: "ptr<unsigned char:u8>",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "len",
+                ty: "unsigned long:u64",
+                byte: 8,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+    "two_kinds": Record {
+        tag: "two_kinds",
+        size: 16,
+        align: 8,
+        members: [
+            Member {
+                name: "first",
+                ty: "enum kind",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "second",
+                ty: "enum kind",
+                byte: 4,
+                bits: None,
+            },
+            Member {
+                name: "value",
+                ty: "union value",
+                byte: 8,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+    "two_values": Record {
+        tag: "two_values",
+        size: 24,
+        align: 8,
+        members: [
+            Member {
+                name: "kind",
+                ty: "enum kind",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "first",
+                ty: "union value",
+                byte: 8,
+                bits: None,
+            },
+            Member {
+                name: "second",
+                ty: "union value",
+                byte: 16,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+    "untagged": Record {
+        tag: "untagged",
+        size: 16,
+        align: 8,
+        members: [
+            Member {
+                name: "kind",
+                ty: "int:i32",
+                byte: 0,
+                bits: None,
+            },
+            Member {
+                name: "value",
+                ty: "union value",
+                byte: 8,
+                bits: None,
+            },
+        ],
+        owner: None,
+    },
+}

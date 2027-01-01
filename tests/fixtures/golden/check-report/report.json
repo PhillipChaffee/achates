@@ -1,0 +1,328 @@
+{
+  "seed": 1,
+  "count": 50,
+  "mutant_cap": 100,
+  "models": {
+    "strlen": "the length"
+  },
+  "functions": [
+    {
+      "function": "endless",
+      "file": "main.c",
+      "line": 18,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.endless",
+      "status": "disagrees",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 49,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 1,
+      "layout_dependent": 0,
+      "first": {
+        "index": 3,
+        "input": "58",
+        "lean": "fuel",
+        "c": "not run"
+      },
+      "models": [],
+      "mutants": null
+    },
+    {
+      "function": "half",
+      "file": "main.c",
+      "line": 2,
+      "origin": "ProjectHeader",
+      "lean": "Fix.Main_c.half",
+      "status": "checked-and-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 38,
+      "aborts": 12,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 8,
+        "generated": 8,
+        "compiled": 5,
+        "caught": 5,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [],
+        "equivalent": [
+          {
+            "function": "half",
+            "file": "DIR/main.c",
+            "line": 6,
+            "column": 5,
+            "operator": "statement",
+            "before": "x = x + 1;",
+            "after": ";",
+            "note": "the preprocessed text is unchanged: the change is in a branch of `#if` this build does not compile"
+          },
+          {
+            "function": "half",
+            "file": "DIR/main.c",
+            "line": 6,
+            "column": 11,
+            "operator": "arithmetic",
+            "before": "+",
+            "after": "-",
+            "note": "the preprocessed text is unchanged: the change is in a branch of `#if` this build does not compile"
+          },
+          {
+            "function": "half",
+            "file": "DIR/main.c",
+            "line": 6,
+            "column": 13,
+            "operator": "constant",
+            "before": "1",
+            "after": "2",
+            "note": "the preprocessed text is unchanged: the change is in a branch of `#if` this build does not compile"
+          }
+        ]
+      }
+    },
+    {
+      "function": "never",
+      "file": "main.c",
+      "line": 19,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.never",
+      "status": "checked-and-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 0,
+      "aborts": 50,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 2,
+        "generated": 2,
+        "compiled": 2,
+        "caught": 2,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [],
+        "equivalent": []
+      }
+    },
+    {
+      "function": "positive",
+      "file": "main.c",
+      "line": 10,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.positive",
+      "status": "checked-and-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 50,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "first": null,
+      "models": [
+        "strlen"
+      ],
+      "mutants": {
+        "candidates": 9,
+        "generated": 3,
+        "compiled": 3,
+        "caught": 2,
+        "caught_by_timeout": 1,
+        "timeouts_not_counted": 1,
+        "survivors": [
+          {
+            "function": "positive",
+            "file": "DIR/main.c",
+            "line": 12,
+            "column": 14,
+            "operator": "comparison",
+            "before": ">",
+            "after": ">=",
+            "note": "timed out"
+          }
+        ],
+        "equivalent": []
+      }
+    },
+    {
+      "function": "same",
+      "file": "main.c",
+      "line": 14,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.same",
+      "status": "not-emitted",
+      "reasons": [
+        "a goto",
+        "a union"
+      ],
+      "inputs": 50,
+      "compared": 50,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 0,
+        "generated": 0,
+        "compiled": 0,
+        "caught": 0,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [],
+        "equivalent": []
+      }
+    },
+    {
+      "function": "stops",
+      "file": "main.c",
+      "line": 16,
+      "origin": "MainFile",
+      "via": "other.c",
+      "lean": "Fix.Main_c.stops",
+      "status": "checked-not-shown-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 20,
+      "aborts": 0,
+      "undefined": 10,
+      "unsupported": 20,
+      "disagreements": 0,
+      "layout_dependent": 10,
+      "stops": [
+        "10 inputs: ub overflow",
+        "10 inputs: unsupported a goto",
+        "10 inputs: unsupported a union"
+      ],
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 0,
+        "generated": 0,
+        "compiled": 0,
+        "caught": 0,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [],
+        "equivalent": []
+      }
+    },
+    {
+      "function": "undefined",
+      "file": "main.c",
+      "line": 17,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.undefined",
+      "status": "not-checkable",
+      "reasons": [
+        "no generated input has a defined result in the model (50 undefined, 0 unsupported of 50)",
+        "50 inputs: ub overflow"
+      ],
+      "inputs": 50,
+      "compared": 0,
+      "aborts": 0,
+      "undefined": 50,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "stops": [
+        "50 inputs: ub overflow"
+      ],
+      "first": null,
+      "models": [],
+      "mutants": null
+    },
+    {
+      "function": "wrong",
+      "file": "main.c",
+      "line": 15,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.wrong",
+      "status": "disagrees",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 44,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 6,
+      "layout_dependent": 0,
+      "first": {
+        "index": 4,
+        "input": "-1395205038",
+        "lean": "ok ret=1",
+        "c": "ok ret=-1395205038"
+      },
+      "models": [],
+      "mutants": null
+    },
+    {
+      "function": "wrong",
+      "file": "main.c",
+      "line": 15,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.wrong",
+      "status": "not-checkable",
+      "reasons": [
+        "no harness"
+      ],
+      "inputs": 50,
+      "compared": 44,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 6,
+      "layout_dependent": 0,
+      "first": {
+        "index": 4,
+        "input": "-1395205038",
+        "lean": "ok ret=1",
+        "c": "ok ret=-1395205038"
+      },
+      "models": [],
+      "mutants": null
+    },
+    {
+      "function": "wrong",
+      "file": "main.c",
+      "line": 15,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.wrong",
+      "status": "not-checkable",
+      "reasons": [
+        "no harness"
+      ],
+      "inputs": 50,
+      "compared": 44,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 6,
+      "layout_dependent": 0,
+      "first": {
+        "index": 4,
+        "input": "-1395205038",
+        "lean": "ok ret=1",
+        "c": "ok ret=-1395205038"
+      },
+      "models": [],
+      "mutants": null
+    }
+  ]
+}

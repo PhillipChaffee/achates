@@ -169,7 +169,6 @@ struct Uses {
     args: Vec<(Option<String>, usize)>,
     reads: usize,
     writes: usize,
-    members: usize,
     null_tests: usize,
     arithmetic: usize,
 }
@@ -177,12 +176,7 @@ struct Uses {
 impl Uses {
     const fn other(&self) -> usize {
         self.total.saturating_sub(
-            self.args.len()
-                + self.reads
-                + self.writes
-                + self.members
-                + self.null_tests
-                + self.arithmetic,
+            self.args.len() + self.reads + self.writes + self.null_tests + self.arithmetic,
         )
     }
 }
@@ -269,9 +263,6 @@ impl Uses {
                     self.arithmetic += 1;
                 }
             }
-            ExprKind::Member {
-                base, arrow: true, ..
-            } if is_param(base, index) => self.members += 1,
             ExprKind::Cast {
                 kind: CastKind::PointerToBoolean,
                 operand,

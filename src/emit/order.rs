@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use crate::ir::{CastKind, Decl, Expr, ExprKind, Function, Stmt, Storage, UnaryOp, VarRef};
+use crate::scan::{Part, children, parts};
 use crate::types::{QualType, Type};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -100,54 +101,24 @@ impl Scan {
     }
 
     fn stmt(&mut self, s: &Stmt, labelled: bool) {
-        match s {
-            Stmt::Compound(v) => {
-                let has = v.iter().any(|s| {
-                    matches!(
-                        s,
-                        Stmt::Label { .. } | Stmt::Case { .. } | Stmt::Default { .. }
-                    )
-                });
-                for s in v {
-                    self.stmt(s, has);
-                }
+        let label = |s: &Stmt| {
+            matches!(
+                s,
+                Stmt::Label { .. } | Stmt::Case { .. } | Stmt::Default { .. }
+            )
+        };
+        if let Stmt::Decl(ds) = s {
+            for v in ds.iter().filter_map(var) {
+                self.local(v, labelled);
             }
-            Stmt::Decl(ds) => {
-                for v in ds.iter().filter_map(var) {
-                    self.local(v, labelled);
-                }
+            return;
+        }
+        let has = label(s) || matches!(s, Stmt::Compound(v) if v.iter().any(label));
+        for p in parts(s) {
+            match p {
+                Part::Expr(e) => self.expr(e),
+                Part::Stmt(s) => self.stmt(s, has),
             }
-            Stmt::Expr(e) | Stmt::Return(Some(e)) => self.expr(e),
-            Stmt::If { cond, then, els } => {
-                self.expr(cond);
-                for s in std::iter::once(&**then).chain(els.as_deref()) {
-                    self.stmt(s, false);
-                }
-            }
-            Stmt::While { cond, body }
-            | Stmt::DoWhile { body, cond }
-            | Stmt::Switch { cond, body } => {
-                self.expr(cond);
-                self.stmt(body, false);
-            }
-            Stmt::For {
-                init,
-                cond,
-                inc,
-                body,
-            } => {
-                if let Some(i) = init {
-                    self.stmt(i, false);
-                }
-                for e in [cond, inc].into_iter().flatten() {
-                    self.expr(e);
-                }
-                self.stmt(body, false);
-            }
-            Stmt::Case { body, .. } | Stmt::Default { body } | Stmt::Label { body, .. } => {
-                self.stmt(body, true);
-            }
-            _ => {}
         }
     }
 
@@ -164,7 +135,7 @@ impl Scan {
             } => self.addressed.extend(root(operand)),
             _ => {}
         }
-        for c in crate::scan::children(e) {
+        for c in children(e) {
             self.expr(c);
         }
     }
@@ -340,11 +311,10 @@ pub(crate) fn node(e: &Expr) -> usize {
 /// A value the model can read twice and compare: a scalar that is not a
 /// floating-point number, which can differ from itself.
 const fn comparable(t: &QualType) -> bool {
-    !t.quals.is_volatile
-        && matches!(
-            t.ty,
-            Type::Bool { .. } | Type::Int(_) | Type::Pointer(_) | Type::Enum(_)
-        )
+    matches!(
+        t.ty,
+        Type::Bool { .. } | Type::Int(_) | Type::Pointer(_) | Type::Enum(_)
+    )
 }
 
 /// Offset and size of a member of a record type, when known.
@@ -672,7 +642,7 @@ impl OrderCx<'_> {
                 // Sequenced operands (`&&`, `||`, `?:`, comma) and
                 // single-operand nodes: effects accumulate in order.
                 let mut all = Effects::default();
-                for c in crate::scan::children(e) {
+                for c in children(e) {
                     all.join(&self.eval(c, bad));
                 }
                 all
@@ -733,21 +703,10 @@ pub(crate) fn summary(f: &Function, call: &dyn Fn(&Expr) -> Summary) -> Summary 
 fn unrepresented(s: &Stmt) -> bool {
     match s {
         Stmt::Unsupported(_) => true,
-        Stmt::Compound(v) => v.iter().any(unrepresented),
         Stmt::Decl(ds) => ds.iter().any(|d| matches!(d, Decl::Unsupported(_))),
-        Stmt::If { then, els, .. } => {
-            unrepresented(then) || els.as_deref().is_some_and(unrepresented)
-        }
-        Stmt::While { body, .. }
-        | Stmt::DoWhile { body, .. }
-        | Stmt::Switch { body, .. }
-        | Stmt::Case { body, .. }
-        | Stmt::Default { body }
-        | Stmt::Label { body, .. } => unrepresented(body),
-        Stmt::For { init, body, .. } => {
-            init.as_deref().is_some_and(unrepresented) || unrepresented(body)
-        }
-        _ => false,
+        _ => parts(s)
+            .iter()
+            .any(|p| matches!(p, Part::Stmt(s) if unrepresented(s))),
     }
 }
 
@@ -761,24 +720,13 @@ fn var(d: &Decl) -> Option<&crate::ir::LocalVar> {
 
 /// Calls `f` on every local variable the statement declares.
 pub(crate) fn for_each_decl(s: &Stmt, f: &mut dyn FnMut(&crate::ir::LocalVar)) {
-    match s {
-        Stmt::Compound(v) => v.iter().for_each(|s| for_each_decl(s, f)),
-        Stmt::Decl(ds) => ds.iter().filter_map(var).for_each(f),
-        Stmt::If { then, els, .. } => std::iter::once(&**then)
-            .chain(els.as_deref())
-            .for_each(|s| for_each_decl(s, f)),
-        Stmt::While { body, .. }
-        | Stmt::DoWhile { body, .. }
-        | Stmt::Switch { body, .. }
-        | Stmt::Case { body, .. }
-        | Stmt::Default { body }
-        | Stmt::Label { body, .. } => for_each_decl(body, f),
-        Stmt::For { init, body, .. } => init
-            .as_deref()
-            .into_iter()
-            .chain(std::iter::once(&**body))
-            .for_each(|s| for_each_decl(s, f)),
-        _ => {}
+    if let Stmt::Decl(ds) = s {
+        ds.iter().filter_map(var).for_each(&mut *f);
+    }
+    for p in parts(s) {
+        if let Part::Stmt(s) = p {
+            for_each_decl(s, f);
+        }
     }
 }
 
@@ -805,7 +753,7 @@ pub(crate) fn addresses_taken(e: &Expr, out: &mut BTreeSet<(String, usize)>) {
             }
         }
         _ => {
-            for c in crate::scan::children(e) {
+            for c in children(e) {
                 addresses_taken(c, out);
             }
         }
@@ -827,48 +775,21 @@ pub(crate) fn call_arity(callee: &Expr) -> Option<usize> {
 pub(crate) fn for_each_expr(s: &Stmt, f: &mut dyn FnMut(&Expr)) {
     fn deep(e: &Expr, f: &mut dyn FnMut(&Expr)) {
         f(e);
-        for c in crate::scan::children(e) {
+        for c in children(e) {
             deep(c, f);
         }
     }
-    match s {
-        Stmt::Compound(v) => v.iter().for_each(|s| for_each_expr(s, f)),
-        Stmt::Decl(ds) => ds
-            .iter()
-            .filter_map(var)
-            .filter_map(|v| v.init.as_ref())
-            .for_each(|e| deep(e, f)),
-        Stmt::Expr(e) | Stmt::Return(Some(e)) => deep(e, f),
-        Stmt::If { cond, then, els } => {
-            deep(cond, f);
-            for s in std::iter::once(&**then).chain(els.as_deref()) {
-                for_each_expr(s, f);
-            }
+    for_each_full_expr(s, &mut |e| deep(e, f));
+}
+
+/// Calls `f` on every expression of the statement that is not part of
+/// another.
+pub(crate) fn for_each_full_expr(s: &Stmt, f: &mut dyn FnMut(&Expr)) {
+    for p in parts(s) {
+        match p {
+            Part::Expr(e) => f(e),
+            Part::Stmt(s) => for_each_full_expr(s, f),
         }
-        Stmt::While { cond, body } | Stmt::DoWhile { body, cond } | Stmt::Switch { cond, body } => {
-            deep(cond, f);
-            for_each_expr(body, f);
-        }
-        Stmt::For {
-            init,
-            cond,
-            inc,
-            body,
-        } => {
-            if let Some(i) = init {
-                for_each_expr(i, f);
-            }
-            for e in [cond, inc].into_iter().flatten() {
-                deep(e, f);
-            }
-            for_each_expr(body, f);
-        }
-        Stmt::Case { expr, body, .. } => {
-            deep(expr, f);
-            for_each_expr(body, f);
-        }
-        Stmt::Default { body } | Stmt::Label { body, .. } => for_each_expr(body, f),
-        _ => {}
     }
 }
 

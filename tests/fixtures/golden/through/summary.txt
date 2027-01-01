@@ -1,0 +1,36 @@
+reader.c:12 bs_fill_buffer: emitted
+reader.c:23 stream_bstr_open2: emitted
+reader.c:34 stream_read_some: emitted
+reader.c:48 stream_size: emitted
+window.c:11 window_fill: emitted
+window.c:20 window_size: emitted
+window.c:27 window_open: emitted
+
+Selected functions, emitted of total, per file:
+     4 / 4    reader.c
+     3 / 3    window.c
+     7 / 7    total
+
+Header functions, emitted of total, per file:
+     0 / 0    total
+
+Emitted without taking any selection function as a parameter: 3
+
+Reasons a function was not emitted, by number of functions:
+
+Assumptions, by number of emitted functions that rest on them:
+     2  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+     2  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+
+Modelled functions, by number of emitted functions that depend on them:
+     3  memcpy
+     2  ta_zalloc_size
+     1  ta_set_parent
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+     2  Window_c.window_fill (in the selection: not emitted, or in a call cycle across files)
+     2  Window_c.window_size (in the selection: not emitted, or in a call cycle across files)
+     2  int(*)(struct_stream*,void*,int) (calls through a pointer of this type to a function the selection does not define)
+     2  long(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 0

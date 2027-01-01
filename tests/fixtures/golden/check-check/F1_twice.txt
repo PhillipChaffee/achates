@@ -1,0 +1,45 @@
+twice via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+-2086901424
+38
+4
+42
+33
+1
+-2
+1048575
+1237224269
+16777217
+-1788549673
+49
+19
+-1
+-2
+3
+57
+39
+36641298
+57
+-1393768552
+3
+32768
+3
+-1478612491
+-1
+2
+3
+1
+1396862793
+69
+33
+61
+4
+8
+16777216
+53
+36
+58
+9
+Region { function: "twice", file: "REPO/tests/fixtures/check.c", first_line: 28, lines: 4 }: 3
+30:14 arithmetic `/` -> `*`: return x * 2 * 4;
+30:16 constant `2` -> `3`: return x / 3 * 4;
+30:20 constant `4` -> `5`: return x / 2 * 5;

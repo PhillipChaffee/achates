@@ -1,3 +1,8 @@
+#![expect(
+    clippy::indexing_slicing,
+    reason = "a test that meets a surprise should fail there"
+)]
+
 use std::collections::BTreeMap;
 
 use super::*;
@@ -289,4 +294,49 @@ fn a_call_splits_into_words_outside_parentheses() {
             "[(VArg.sint \"int\" t11)]"
         ]
     );
+}
+
+#[test]
+fn an_allocation_is_looked_for_four_calls_deep() {
+    let chain: BTreeMap<String, Def> = (1..=5)
+        .map(|n| {
+            let body = match n {
+                5 => "    let t ← Talloc.ta_alloc_size p_v 8\n".to_owned(),
+                _ => format!("    let t ← M.f{} fuel p_v\n", n + 1),
+            };
+            callee(&format!("M.f{n}"), &["p"], &body)
+        })
+        .collect();
+    let under = |n: usize, depth: usize| {
+        let d = &chain[&format!("M.f{n}")];
+        allocates_under(d, "p", &chain, depth)
+    };
+    assert!(under(5, 0) && under(4, 1) && under(1, 4));
+    assert!(!under(4, 0) && !under(3, 1) && !under(1, 3));
+    assert!(!allocates_under(&chain["M.f5"], "q", &chain, 4));
+}
+
+#[test]
+fn a_returned_code_is_a_constant_and_no_number_or_expression() {
+    for (body, want) in [
+        ("x; ok (m.OK, h)", Some("m.OK")),
+        ("x; ok (OK, h)", None),
+        ("x; ok (1.5, h)", None),
+        ("x; ok (f m.OK, h)", None),
+        ("x; ok m.OK", None),
+    ] {
+        assert_eq!(returned_after(body, 0).as_deref(), want, "{body}");
+    }
+    // The `ok (…)` that the place is in comes before the next one.
+    let nested = "ok (m.IN, (x)) ok (m.NEXT, h)";
+    let at = nested.find('x').unwrap_or_default();
+    assert_eq!(returned_after(nested, at).as_deref(), Some("m.IN"));
+}
+
+#[test]
+fn a_callee_that_calls_itself_and_allocates_nothing_is_followed_to_an_end() {
+    let (name, d) = callee("S.C.again", &["p"], "  S.C.again fuel p\n");
+    let defs = BTreeMap::from([(name, d)]);
+    let c = def("S.C.f", "  S.C.again fuel s_v\n");
+    assert!(!allocates_under(&c, "s", &defs, 4));
 }

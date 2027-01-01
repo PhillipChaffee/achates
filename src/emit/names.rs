@@ -207,3 +207,53 @@ impl Sig {
         s
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{ident, local, module_part};
+
+    #[test]
+    fn a_c_name_is_quoted_where_lean_would_read_another() {
+        for (name, want) in [
+            ("x1", "x1"),
+            ("_x", "_x"),
+            ("_", "«_»"),
+            ("__x", "«__x»"),
+            ("1x", "«1x»"),
+            ("a$b", "«a$b»"),
+            ("main", "«main»"),
+        ] {
+            assert_eq!(ident(name), want);
+        }
+    }
+
+    #[test]
+    fn a_c_variable_takes_a_name_no_step_and_no_keyword_has() {
+        for (name, want) in [
+            ("len", "len"),
+            ("t", "t"),
+            ("t1x", "t1x"),
+            ("t12", "v_t12"),
+            ("j0", "v_j0"),
+            ("Len", "v_Len"),
+            ("_len", "v__len"),
+            ("main", "v_main"),
+            ("a$b", "v_a_b"),
+        ] {
+            assert_eq!(local(name), want);
+        }
+    }
+
+    #[test]
+    fn a_path_component_starts_with_a_capital() {
+        for (name, want) in [
+            ("bstr.c", "Bstr_c"),
+            ("2pass.c", "M2pass_c"),
+            ("_x", "M_x"),
+            (".x", "M_x"),
+            ("x2", "X2"),
+        ] {
+            assert_eq!(module_part(name), want);
+        }
+    }
+}

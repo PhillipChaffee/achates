@@ -1,0 +1,43 @@
+new_block via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+N
+N
+N
+N
+C
+C
+C
+C
+N
+N
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+C
+N
+C
+C
+C
+C
+N
+N
+C
+C
+C
+C
+C
+C
+N
+C
+C
+C
+Region { function: "new_block", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 142, lines: 1 }: 1
+142:56 constant `16` -> `17`: void *new_block(void *ctx) { return ta_alloc_size(ctx, 17); }

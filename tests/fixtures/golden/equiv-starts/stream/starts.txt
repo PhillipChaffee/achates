@@ -1,0 +1,158 @@
+Stream.Stream.Cookies_c.col_dup: alloc
+Stream.Stream.Cookies_c.parse_line: struct
+Stream.Stream.Cookies_c.load_cookies_from: no template yet: nothing for `S0`
+Stream.Stream.Cookies_c.cookies_lavf: no template yet: nothing for `S1`
+Stream.Ta.Ta_h.ta_oom_p: not matched: no `rmpv_stream.ta.ta_oom_p` in the Aeneas output
+Stream.Stream.Network_c.mp_icy_new: alloc
+Stream.Stream.Network_c.mp_icy_reset: struct
+Stream.Stream.Network_c.mp_icy_add_header: loop, a script
+Stream.Stream.Network_c.mp_icy_active: struct
+Stream.Stream.Network_c.mp_icy_process: loop, a script
+Stream.Stream.Network_c.mp_icy_get_metadata: loop, a script
+Stream.Stream.Network_c.mp_parse_icy_metadata: loop, a script
+Stream.Stream.Network_c.header_to_utf8: loop, a script
+Stream.Stream.Network_c.mp_parse_content_disposition: loop, a script
+Stream.Misc.Bstr_h.bstr0: transport
+Stream.Misc.Bstr_h.bstr_cut: transport
+Stream.Misc.Bstr_h.bstr_eatstart0: transport, a script
+Stream.Misc.Bstr_h.bstr_getline: loop, a script
+Stream.Misc.Bstr_h.bstrcasecmp0: transport
+Stream.Misc.Bstr_h.bstrto0: alloc
+Stream.Misc.Bstr_h.bstrdup0: transport
+Stream.Stream.Stream_c.hex2dec: enum
+Stream.Stream.Stream_c.mp_url_unescape_inplace: tier 2
+Stream.Stream.Stream_c.mp_url_unescape: alloc
+Stream.Stream.Stream_c.mp_url_escape: alloc
+Stream.Stream.Stream_c.match_proto: loop, a script
+Stream.Stream.Stream_c.check_origin: tier 1
+Stream.Stream.Stream_c.ring_copy: chain, a script
+Stream.Stream.Stream_c.stream_resize_buffer: chain, a script
+Stream.Stream.Stream_c.stream_create_instance: loop, a script
+Stream.Stream.Stream_c.stream_create_with_args: loop, a script
+Stream.Stream.Stream_c.stream_create: loop, a script
+Stream.Stream.Stream_c.open_output_stream: no template yet: nothing for `S1`
+Stream.Stream.Stream_c.stream_read_unbuffered: chain, a script
+Stream.Stream.Stream_c.stream_read_more: chain, a script
+Stream.Stream.Stream_c.stream_read_partial: chain, a script
+Stream.Stream.Stream_c.stream_read_char_fallback: chain, a script
+Stream.Stream.Stream_c.stream_read: chain, a script
+Stream.Stream.Stream_c.stream_peek: chain, a script
+Stream.Stream.Stream_c.stream_read_peek: chain, a script
+Stream.Stream.Stream_c.stream_write_buffer: chain, a script
+Stream.Stream.Stream_c.stream_skip_read: chain, a script
+Stream.Stream.Stream_c.stream_drop_buffers: chain, a script
+Stream.Stream.Stream_c.stream_rebase_position: chain, a script
+Stream.Stream.Stream_c.stream_seek_unbuffered: chain, a script
+Stream.Stream.Stream_c.stream_seek: chain, a script
+Stream.Stream.Stream_c.stream_seek_skip: chain, a script
+Stream.Stream.Stream_c.stream_control: loop, a script
+Stream.Stream.Stream_c.stream_get_size: chain, a script
+Stream.Stream.Stream_c.free_stream: no template yet: the theorem of `Stream.Stream.Stream_cb_c.s_close` is not proved
+Stream.Stream.Stream_c.stream_skip_bom: chain, a script
+Stream.Stream.Stream_c.stream_read_complete: chain, a script
+Stream.Stream.Stream_c.stream_read_file: no template yet: nothing for `S0`
+Stream.Stream.Stream_c.stream_read_file2: no template yet: nothing for `S2`
+Stream.Stream.Stream_c.stream_get_proto_list: tier 1
+Stream.Stream.Stream_c.stream_print_proto_list: tier 1
+Stream.Stream.Stream_c.stream_has_proto: struct
+Stream.Misc.Bstr_h.bstr_startswith0: transport
+Stream.Misc.Bstr_h.bstr_startswith: transport
+Stream.Stream.Stream_h.stream_tell: struct
+Stream.Stream.Stream_aes_ctr_c.priv_destructor: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output
+Stream.Stream.Stream_aes_ctr_c.apply_keystream: loop, a script
+Stream.Stream.Stream_aes_ctr_c.fill_buffer: chain, a script
+Stream.Stream.Stream_aes_ctr_c.seek: chain, a script
+Stream.Stream.Stream_aes_ctr_c.get_size: chain, a script
+Stream.Stream.Stream_aes_ctr_c.s_close: no template yet: the theorem of `Stream.Stream.Stream_cb_c.s_close` is not proved
+Stream.Stream.Stream_aes_ctr_c.parse_url: loop, a script
+Stream.Stream.Stream_aes_ctr_c.open2: no template yet: nothing for `S3`
+Stream.Sys.Bswap_h.av_bswap64: not matched: no `rmpv_stream.bswap.av_bswap64` in the Aeneas output
+Stream.Sys.Bswap_h.av_bswap32: not matched: no `rmpv_stream.bswap.av_bswap32` in the Aeneas output
+Stream.Stream.Stream_avdevice_c.open_f: loop, a script
+Stream.Stream.Stream_cb_c.fill_buffer: chain, a script
+Stream.Stream.Stream_cb_c.seek: struct
+Stream.Stream.Stream_cb_c.get_size: struct
+Stream.Stream.Stream_cb_c.s_close: struct
+Stream.Stream.Stream_cb_c.open_cb: loop, a script
+Stream.Stream.Stream_concat_c.fill_buffer: chain, a script
+Stream.Stream.Stream_concat_c.seek: chain, a script
+Stream.Stream.Stream_concat_c.get_size: struct
+Stream.Stream.Stream_concat_c.s_close: no template yet: the theorem of `Stream.Stream.Stream_cb_c.s_close` is not proved
+Stream.Stream.Stream_concat_c.combine_origin: tier 1
+Stream.Stream.Stream_concat_c.open2: loop, a script
+Stream.Stream.Stream_concat_c.stream_concat_open: loop, a script
+Stream.Stream.Stream_edl_c.s_open: loop, a script
+Stream.Stream.Stream_file_c.get_size: struct
+Stream.Stream.Stream_file_c.fill_buffer: chain, a script
+Stream.Stream.Stream_file_c.write_buffer: struct
+Stream.Stream.Stream_file_c.seek: struct
+Stream.Stream.Stream_file_c.s_close: struct
+Stream.Stream.Stream_file_c.mp_file_url_to_filename: alloc
+Stream.Stream.Stream_file_c.mp_file_get_path: alloc
+Stream.Stream.Stream_file_c.check_stream_network: tier 1
+Stream.Stream.Stream_file_c.open_f: loop, a script
+Stream.Stream.Stream_lavf_c.fill_buffer: chain, a script
+Stream.Stream.Stream_lavf_c.write_buffer: loop, a script
+Stream.Stream.Stream_lavf_c.seek: loop, a script
+Stream.Stream.Stream_lavf_c.get_size: loop, a script
+Stream.Stream.Stream_lavf_c.close_f: loop, a script
+Stream.Stream.Stream_lavf_c.control: loop, a script
+Stream.Stream.Stream_lavf_c.interrupt_cb: struct
+Stream.Stream.Stream_lavf_c.mp_setup_av_network_options: no template yet: nothing for `S1`
+Stream.Stream.Stream_lavf_c.get_safe_protocols: tier 1
+Stream.Stream.Stream_lavf_c.get_unsafe_protocols: tier 1
+Stream.Stream.Stream_lavf_c.normalize_url: loop, a script
+Stream.Stream.Stream_lavf_c.open_f: no template yet: nothing for `S4`
+Stream.Stream.Stream_lavf_c.read_icy: loop, a script
+Stream.Misc.Bstr_h.bstr_equals0: transport
+Stream.Misc.Bstr_h.bstr_equals: transport
+Stream.Ta.Ta_h.ta_oom_s: not matched: no `rmpv_stream.ta.ta_oom_s` in the Aeneas output
+Stream.Stream.Stream_memory_c.open2: loop, a script
+Stream.Stream.Stream_memory_c.stream_memory_open: loop, a script
+Stream.Misc.Bstr_h.bstrdup: alloc
+Stream.Stream.Stream_mf_c.mf_stream_open: loop, a script
+Stream.Stream.Stream_mpv_c.open_mpv: loop, a script
+Stream.Stream.Stream_null_c.open_s: loop, a script
+Stream.Stream.Stream_slice_c.fill_buffer: chain, a script
+Stream.Stream.Stream_slice_c.seek: chain, a script
+Stream.Stream.Stream_slice_c.get_size: chain, a script
+Stream.Stream.Stream_slice_c.s_close: no template yet: the theorem of `Stream.Stream.Stream_cb_c.s_close` is not proved
+Stream.Stream.Stream_slice_c.parse_slice_range: loop, a script
+Stream.Stream.Stream_slice_c.open2: no template yet: nothing for `S3`
+Stream.Stream.Stream_bstr_c.bs_fill_buffer: struct
+Stream.Stream.Stream_bstr_c.bs_seek: struct
+Stream.Stream.Stream_bstr_c.bs_get_size: struct
+Stream.Stream.Stream_bstr_c.stream_bstr_open2: struct
+Stream.Stream.Stream_env_c.open2: loop, a script
+Stream.Misc.Path_utils_c.mp_is_url: tier 2
+Stream.Misc.Path_utils_c.mp_split_proto: loop, a script
+Stream.Misc.Bstr_h.bstr_find0: transport
+Stream.Misc.Ctype_h.mp_isalnum: transport
+Stream.Misc.Ctype_h.mp_isalpha: transport
+Stream.Misc.Ctype_h.mp_isdigit: transport
+Stream.Misc.Ctype_h.mp_islower: transport
+Stream.Misc.Ctype_h.mp_isupper: transport
+Stream.Misc.Bstr_c.bstrrchr: transport, a script
+Stream.Misc.Bstr_c.bstr_find: transport
+Stream.Misc.Bstr_c.bstr_splice: transport
+Stream.Misc.Bstr_c.bstr_strip_linebreaks: tier 2
+Stream.Misc.Bstr_c.bstr_parse_utf8_code_length: transport, a script
+Stream.Misc.Bstr_c.bstr_decode_partial_utf8: transport
+Stream.Misc.Bstr_c.bstr_decode_utf8: transport
+Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1: loop, a script
+Stream.Misc.Bstr_c.resize_append: alloc
+Stream.Misc.Bstr_c.bstr_xappend: alloc
+Stream.Misc.Bstr_c.bstr_xappend_asprintf: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_xappend_asprintf` in the Aeneas output
+Stream.Misc.Bstr_c.bstr_xappend_vasprintf: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_xappend_vasprintf` in the Aeneas output
+Stream.Misc.Bstr_c.h_to_i: transport
+Stream.Misc.Bstr_c.bstr_decode_hex: alloc
+Stream.Misc.Bstr_h.bstr_endswith0: transport
+Stream.Misc.Bstr_h.bstr_endswith: transport
+Stream.Misc.Charset_conv_c.mp_charset_is_utf8: loop, a script
+Stream.Misc.Charset_conv_c.ms_bom_guess: tier 2
+Stream.Misc.Charset_conv_c.mp_charset_guess: tier 2
+Stream.Misc.Charset_conv_c.mp_iconv_to_utf8: loop, a script
+Stream.Common.Common_c.mp_append_utf8_bstr: loop, a script
+Stream.Common.Tags_c.mp_tags_set_bstr: loop, a script
+Stream.Common.Av_common_c.mp_set_avdict: loop, a script
+Stream.Common.Av_common_c.mp_avdict_print_unset: loop, a script

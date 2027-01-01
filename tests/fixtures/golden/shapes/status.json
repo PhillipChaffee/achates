@@ -1,0 +1,580 @@
+[
+  {
+    "file": "shapes.c",
+    "function": "bstr_size",
+    "line": 56,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.bstr_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "bstr_rest",
+    "line": 58,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.bstr_rest",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "c_length",
+    "line": 64,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.c_length",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "after_first",
+    "line": 66,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.after_first",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "pair_sum",
+    "line": 68,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.pair_sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "pair_set",
+    "line": 70,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.pair_set",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "read_through",
+    "line": 79,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.read_through",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "next_color",
+    "line": 81,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.next_color",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "mode_level",
+    "line": 83,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.mode_level",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "half",
+    "line": 85,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.half",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "scaled",
+    "line": 87,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.scaled",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "both",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.both",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "widen",
+    "line": 91,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.widen",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "count_strings",
+    "line": 93,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.count_strings",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "skip_spaces",
+    "line": 100,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.skip_spaces",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "clear_slot",
+    "line": 109,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.clear_slot",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "no_object",
+    "line": 111,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.no_object",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "union_value",
+    "line": 113,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.union_value",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "call_it",
+    "line": 115,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.call_it",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "bytes_first",
+    "line": 117,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.bytes_first",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "raw_pointer",
+    "line": 119,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.raw_pointer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "void_record",
+    "line": 124,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.void_record",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "indexed",
+    "line": 126,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.indexed",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "flag_on",
+    "line": 128,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.flag_on",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "offset_of_b",
+    "line": 130,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.offset_of_b",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "held",
+    "line": 132,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.held",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "opaque_null",
+    "line": 134,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.opaque_null",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "pass_on",
+    "line": 136,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.pass_on",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "sum_args",
+    "line": 138,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.sum_args",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "copy_name",
+    "line": 140,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.copy_name",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported"
+    ],
+    "externals": [
+      "strcpy"
+    ],
+    "models": [
+      "malloc",
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "new_block",
+    "line": 142,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.new_block",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "block_via",
+    "line": 144,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.block_via",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "never_defined",
+    "line": 146,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.never_defined",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "with_dead_branch",
+    "line": 152,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.with_dead_branch",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "pick_fn",
+    "line": 160,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.pick_fn",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "make_num",
+    "line": 162,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.make_num",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "nest_first",
+    "line": 168,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.nest_first",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "anon_a",
+    "line": 170,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.anon_a",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "atom_read",
+    "line": 172,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.atom_read",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "shapes.c",
+    "function": "list_first",
+    "line": 174,
+    "origin": "MainFile",
+    "lean": "Fix.Shapes_c.list_first",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "./ta/ta.h",
+    "function": "ta_alloc_size",
+    "line": 7,
+    "origin": "ProjectHeader",
+    "lean": "Fix.Ta.Ta_h.ta_alloc_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "./ta/ta.h",
+    "function": "ta_strdup",
+    "line": 15,
+    "origin": "ProjectHeader",
+    "lean": "Fix.Ta.Ta_h.ta_strdup",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported"
+    ],
+    "externals": [
+      "strcpy"
+    ],
+    "models": [
+      "malloc",
+      "strlen"
+    ],
+    "adjacency": false
+  }
+]

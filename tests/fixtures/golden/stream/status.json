@@ -1,0 +1,215 @@
+[
+  {
+    "file": "stream.c",
+    "function": "bs_fill_buffer",
+    "line": 37,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.bs_fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "bs_get_size",
+    "line": 48,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.bs_get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_bstr_open2",
+    "line": 54,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.stream_bstr_open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_set_parent",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_some",
+    "line": 68,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.stream_read_some",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(struct_stream*,void*,int)"
+    ],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "window_first",
+    "line": 94,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.window_first",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(struct_stream*,void*,int)",
+      "mp_msg"
+    ],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "joined_size",
+    "line": 104,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.joined_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "long(*)(struct_stream*)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "state_of",
+    "line": 118,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.state_of",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "drop_or_close",
+    "line": 131,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.drop_or_close",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "fill_bytes",
+    "line": 142,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.fill_bytes",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "memset"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "has_cancel",
+    "line": 151,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.has_cancel",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "through_outside",
+    "line": 156,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.through_outside",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "outside"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "two",
+    "line": 163,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.two",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "unsequenced",
+    "line": 166,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "stream.c",
+    "function": "calls_refused",
+    "line": 169,
+    "origin": "MainFile",
+    "lean": "Fix.Stream_c.calls_refused",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "unsequenced"
+    ],
+    "models": [],
+    "adjacency": false
+  }
+]

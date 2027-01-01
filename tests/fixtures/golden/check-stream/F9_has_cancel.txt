@@ -1,0 +1,44 @@
+has_cancel via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "has_cancel", file: "REPO/tests/fixtures/check_stream/stream.c", first_line: 151, lines: 1 }: 2
+151:50 constant `1` -> `2`: int has_cancel(struct mp_cancel *c) { return c ? 2 : 0; }
+151:54 constant `0` -> `1`: int has_cancel(struct mp_cancel *c) { return c ? 1 : 1; }

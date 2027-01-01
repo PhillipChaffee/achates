@@ -1064,4 +1064,44 @@ mod tests {
         assert_eq!(predict(&moved), TRANSPORT);
         assert_eq!(decide(TRANSPORT, &left, &moved), Next::Tier(ALLOC));
     }
+
+    #[test]
+    fn memory_left_says_which_memory_once_no_tier_reads_more_of_it() {
+        let with = |args| Reach {
+            args,
+            branches: true,
+            ..Reach::default()
+        };
+        let left = |memory| {
+            Failure::Unsolved(Residual {
+                memory,
+                ..Residual::default()
+            })
+        };
+        for (tier, memory, args, want) in [
+            (0, Left::Memory, Args::Bstrs, Next::Tier(2)),
+            (1, Left::CString, Args::Bstrs, Next::Tier(2)),
+            (2, Left::Memory, Args::Bstrs, stop(MEMORY)),
+            (2, Left::CString, Args::Bstrs, stop(CSTR)),
+            (2, Left::Memory, Args::CStrings, stop(CSTR)),
+        ] {
+            assert_eq!(climb(tier, &left(memory), &with(args)), want);
+        }
+        let script = Failure::Script("simp failed".into());
+        let why = |t: usize| Next::Stop(format!("tier {t}'s script does not apply: simp failed"));
+        assert_eq!(climb(1, &script, &bstr()), Next::Tier(2));
+        assert_eq!(climb(2, &script, &bstr()), why(2));
+        assert_eq!(climb(1, &script, &scalar(true)), why(1));
+    }
+
+    #[test]
+    fn a_byte_with_a_loop_is_not_enumerated() {
+        let looping = |c_loop| Reach {
+            args: Args::Byte,
+            c_loop,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&looping(CLoop::None)), ENUM);
+        assert_eq!(predict(&looping(CLoop::Untried)), 1);
+    }
 }

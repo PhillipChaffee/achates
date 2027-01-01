@@ -1,0 +1,43 @@
+held via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "held", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 132, lines: 1 }: 1
+132:40 comparison `!=` -> `==`: int held(struct holder h) { return h.p == NULL; }

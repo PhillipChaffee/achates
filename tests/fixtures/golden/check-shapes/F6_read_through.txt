@@ -1,0 +1,44 @@
+read_through via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-I."]
+P 20
+P 49
+N
+P 3
+N
+P 1
+P 2
+P 2
+P 12
+P 511
+P 34
+N
+P 2
+P 63
+N
+P 69
+P 28
+P 1563087095
+P 0
+N
+P 35
+P 0
+P 1887324755
+P 2
+P 0
+P 44
+P 28
+P 10
+P 56
+P 1437303633
+N
+P 8388609
+P -1774126768
+P 12
+P -2
+P 37
+P 17
+P 17
+P 12
+P 0
+Region { function: "read_through", file: "REPO/tests/fixtures/check_shapes/shapes.c", first_line: 79, lines: 1 }: 2
+79:44 arithmetic `+` -> `-`: int read_through(const int *p) { return *p - 1; }
+79:46 constant `1` -> `2`: int read_through(const int *p) { return *p + 2; }

@@ -505,4 +505,20 @@ mod tests {
         let branches: Vec<bool> = defs.iter().map(Def::branches).collect();
         assert_eq!(branches, vec![false, true, true]);
     }
+
+    #[test]
+    fn paths_meet_where_an_if_sets_a_variable() {
+        let merges = |body: &str| {
+            let text = format!("def f (a : Nat) : M Unit := do\n{body}\n");
+            parse(&text).first().map(Def::merges)
+        };
+        let set = "  if a then\n    t_1 := 2\n";
+        assert_eq!(merges(set), Some(1));
+        assert_eq!(merges(&format!("{set}{set}")), Some(2));
+        assert_eq!(merges("  if a then\n    g a\n  else\n    x := 2"), Some(1));
+        assert_eq!(merges("  if a then\n    let x := 2"), Some(0));
+        assert_eq!(merges("  if a then\n    if b then\n      x := 2"), Some(1));
+        assert_eq!(merges("  if a then\n    g a\n  x := 2"), Some(0));
+        assert_eq!(merges("  let x := (if a then 1 else 2)"), Some(1));
+    }
 }

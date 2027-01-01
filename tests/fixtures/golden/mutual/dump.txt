@@ -1,0 +1,198 @@
+function ping_first(n: int:i32) -> int:i32
+  linkage external, defined in main file, at ping.c:8:5, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      int 1 : int:i32
+
+function ping_same_part(n: int:i32) -> int:i32
+  linkage external, defined in main file, at ping.c:10:5, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      call direct ping_first : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function ping_first : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+      int 2 : int:i32
+
+function ping_third(n: int:i32) -> int:i32
+  linkage external, defined in main file, at ping.c:12:5, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      call direct pong_second : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function pong_second : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+      call direct ping_same_part : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function ping_same_part : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+
+function within_b(n: int:i32) -> int:i32
+  linkage internal, defined in main file, at ping.c:15:12, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      call direct within_a : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function within_a : fn(int:i32) -> int:i32
+        binary - : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param n (#0) : int:i32 lvalue
+          int 1 : int:i32
+      call direct pong_second : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function pong_second : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+
+function within_a(n: int:i32) -> int:i32
+  linkage internal, defined in main file, at ping.c:16:12, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      call direct within_b : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function within_b : fn(int:i32) -> int:i32
+        binary - : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param n (#0) : int:i32 lvalue
+          int 1 : int:i32
+      int 1 : int:i32
+
+function ping_recursive(n: int:i32) -> int:i32
+  linkage external, defined in main file, at ping.c:17:5, 1 lines
+compound
+  return
+    call direct within_a : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        function within_a : fn(int:i32) -> int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+
+function ping_even(n: int:i32) -> int:i32
+  linkage external, defined in main file, at ping.c:19:5, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      call direct pong_odd : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function pong_odd : fn(int:i32) -> int:i32
+        binary - : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param n (#0) : int:i32 lvalue
+          int 1 : int:i32
+      int 1 : int:i32
+
+function ping_to_apart(n: int:i32) -> int:i32
+  linkage external, defined in main file, at ping.c:21:5, 1 lines
+compound
+  return
+    call direct apart : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        function apart : fn(int:i32) -> int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+
+function pong_second(n: int:i32) -> int:i32
+  linkage external, defined in main file, at pong.c:6:5, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      call direct ping_first : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function ping_first : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+      int 4 : int:i32
+
+function pong_fourth(n: int:i32) -> int:i32
+  linkage external, defined in main file, at pong.c:8:5, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      call direct ping_third : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function ping_third : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+      call direct pong_second : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function pong_second : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+
+function pong_fifth(n: int:i32) -> int:i32
+  linkage external, defined in main file, at pong.c:10:5, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      call direct pong_fourth : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function pong_fourth : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+      call direct ping_recursive : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function ping_recursive : fn(int:i32) -> int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+
+function pong_odd(n: int:i32) -> int:i32
+  linkage external, defined in main file, at pong.c:12:5, 1 lines
+compound
+  return
+    conditional ?: : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      call direct ping_even : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+          function ping_even : fn(int:i32) -> int:i32
+        binary - : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var param n (#0) : int:i32 lvalue
+          int 1 : int:i32
+      int 0 : int:i32
+
+function deeper(n: int:i32) -> int:i32
+  linkage internal, defined in main file, at apart.c:2:12, 1 lines
+compound
+  return
+    binary ^ : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      int 8 : int:i32
+
+function apart(n: int:i32) -> int:i32
+  linkage external, defined in main file, at apart.c:3:5, 1 lines
+compound
+  return
+    call direct deeper : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        function deeper : fn(int:i32) -> int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+
+function apart_too(n: int:i32) -> int:i32
+  linkage external, defined in main file, at apart.c:4:5, 1 lines
+compound
+  return
+    call direct apart : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        function apart : fn(int:i32) -> int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+

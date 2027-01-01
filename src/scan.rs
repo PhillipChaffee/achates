@@ -9,6 +9,56 @@ use crate::ir::{
 };
 use crate::types::{QualType, TagName, Type, walk};
 
+/// What a statement is made of.
+pub(crate) enum Part<'a> {
+    /// An expression that is not part of another.
+    Expr(&'a Expr),
+    Stmt(&'a Stmt),
+}
+
+/// The parts of a statement, in the order they are written, but the
+/// condition of a loop first.
+pub(crate) fn parts(s: &Stmt) -> Vec<Part<'_>> {
+    use Part::{Expr as E, Stmt as S};
+    match s {
+        Stmt::Compound(v) => v.iter().map(S).collect(),
+        Stmt::Decl(ds) => ds
+            .iter()
+            .filter_map(|d| match d {
+                Decl::Var(v) => v.init.as_ref().map(E),
+                Decl::Unsupported(_) => None,
+            })
+            .collect(),
+        Stmt::Expr(e) | Stmt::Return(Some(e)) => vec![E(e)],
+        Stmt::If { cond, then, els } => std::iter::once(E(cond))
+            .chain(std::iter::once(&**then).chain(els.as_deref()).map(S))
+            .collect(),
+        Stmt::While { cond: e, body }
+        | Stmt::DoWhile { body, cond: e }
+        | Stmt::Switch { cond: e, body }
+        | Stmt::Case { expr: e, body, .. } => vec![E(e), S(body)],
+        Stmt::For {
+            init,
+            cond,
+            inc,
+            body,
+        } => init
+            .as_deref()
+            .map(S)
+            .into_iter()
+            .chain([cond, inc].into_iter().flatten().map(|e| E(e)))
+            .chain([S(body)])
+            .collect(),
+        Stmt::Default { body } | Stmt::Label { body, .. } => vec![S(body)],
+        Stmt::Unsupported(_)
+        | Stmt::Break
+        | Stmt::Continue
+        | Stmt::Return(None)
+        | Stmt::Goto(_)
+        | Stmt::Null => vec![],
+    }
+}
+
 #[derive(Debug, Default)]
 struct Found<'a> {
     unsupported: Vec<&'a Unsupported>,
@@ -32,43 +82,16 @@ impl<'a> Found<'a> {
 
     fn stmt(&mut self, s: &'a Stmt) {
         match s {
-            Stmt::Compound(v) => v.iter().for_each(|s| self.stmt(s)),
             Stmt::Decl(ds) => ds.iter().for_each(|d| self.decl(d)),
-            Stmt::Expr(e) | Stmt::Return(Some(e)) => self.expr(e),
-            Stmt::If { cond, then, els } => {
-                self.expr(cond);
-                self.stmt(then);
-                if let Some(e) = els {
-                    self.stmt(e);
-                }
-            }
-            Stmt::While { cond, body }
-            | Stmt::DoWhile { body, cond }
-            | Stmt::Switch { cond, body } => {
-                self.expr(cond);
-                self.stmt(body);
-            }
-            Stmt::For {
-                init,
-                cond,
-                inc,
-                body,
-            } => {
-                if let Some(i) = init {
-                    self.stmt(i);
-                }
-                for e in [cond, inc].into_iter().flatten() {
-                    self.expr(e);
-                }
-                self.stmt(body);
-            }
-            Stmt::Case { expr, body, .. } => {
-                self.expr(expr);
-                self.stmt(body);
-            }
-            Stmt::Default { body } | Stmt::Label { body, .. } => self.stmt(body),
             Stmt::Unsupported(u) => self.unsupported.push(u),
-            Stmt::Break | Stmt::Continue | Stmt::Return(None) | Stmt::Goto(_) | Stmt::Null => {}
+            _ => {
+                for p in parts(s) {
+                    match p {
+                        Part::Expr(e) => self.expr(e),
+                        Part::Stmt(s) => self.stmt(s),
+                    }
+                }
+            }
         }
     }
 

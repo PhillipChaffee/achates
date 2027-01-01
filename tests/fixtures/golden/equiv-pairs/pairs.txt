@@ -1,0 +1,2009 @@
+int:i32 ↔ Std.I32; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<char:i8> ↔ Std.I8 back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.bv⟩)
+int:i32 ↔ Std.I32; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<char:i8> ↔ Slice Std.U8 back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' b y.2)
+int:i32 ↔ Std.I32; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<int:i32> ↔ Std.I32 back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.bv⟩)
+int:i32 ↔ Std.I32; ptr<unsigned long:u64> ↔ Std.U64 back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.bv⟩)
+int:i32 ↔ Std.I32; ptr<struct bstr> ↔ Slice Std.U8 back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' b y.2)
+int:i32 ↔ Std.I32; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_room : ∃ y, (k.m.f (Equiv.i32 a) v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+int:i32 ↔ Std.I32; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+int:i32 ↔ Std.I32; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+int:i32 ↔ Std.I32; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+int:i32 ↔ Std.I32; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_room : ∃ y, (k.m.f (Equiv.i32 a) v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaStrGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaStrOut m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+int:i32 ↔ Std.I32; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+int:i32 ↔ Std.I32; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+int:i32 ↔ Std.I32; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+int:i32 ↔ Std.I32; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<struct bstr> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.OtherView b a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' b y.2)
+struct bstr ↔ Slice Std.U8; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_a : Equiv.TaApart b q_b a)
+  (h_b_room : ∃ y, (k.m.f s_a v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+struct bstr ↔ Slice Std.U8; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<struct s> ↔ m.S back
+  (h_b_a : Equiv.ViewApart (Equiv.KGen.Apart_s m b v_b) a s_a.length)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+struct bstr ↔ Slice Std.U8; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+struct bstr ↔ Slice Std.U8; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<struct bstr> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.OtherView b a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' b y.2)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_a : Equiv.TaApart b q_b a)
+  (h_b_room : ∃ y, (k.m.f s_a v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<struct s> ↔ m.S back
+  (h_b_a : Equiv.ViewApart (Equiv.KGen.Apart_s m b v_b) a s_a.length)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`struct bstr`)
+struct bstr ↔ alloc.vec.Vec Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Std.I8 back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`struct bstr`)
+ptr<char:i8> ↔ Std.I8 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`struct bstr`)
+ptr<char:i8> ↔ Std.I8 back; ptr<char:i8> ↔ Std.I8 back
+  (h_a_b : Equiv.ApartAt a 1 b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 1 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.ApartAt a 1 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.IsCStr m' b y.2.2)
+ptr<char:i8> ↔ Std.I8 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 1 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 1 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<int:i32> ↔ Std.I32 back
+  (h_a_b : Equiv.ApartAt a 1 b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_a_b : Equiv.ApartAt a 1 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<char:i8> ↔ Std.I8 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<char:i8> ↔ Std.I8 back; ptr<const struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Std.I8 back; ptr<const struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<char:i8> ↔ Std.I8 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 1 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 1 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 1 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<char:i8> ↔ Std.I8 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<char:i8> ↔ Slice Std.U8; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Std.I8 back
+  (h_b_a : Equiv.ApartAt b 1 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8 back
+  not: output through a pointer: which `Slice Std.U8` parameter the port gives back is ambiguous
+ptr<char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<int:i32> ↔ Std.I32 back
+  (h_b_a : Equiv.ApartAt b 4 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Slice Std.U8; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<char:i8> ↔ Slice Std.U8; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: output through a pointer: which `Slice Std.U8` parameter the port gives back is ambiguous
+ptr<char:i8> ↔ Slice Std.U8; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_a : Equiv.TaApartPtr b q_b a)
+  (h_b_room : ∃ y, (k.m.f s_a v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+ptr<char:i8> ↔ Slice Std.U8; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<struct s> ↔ m.S back
+  (h_b_a : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<char:i8> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<char:i8> ↔ Slice Std.U8; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<char:i8> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Slice Std.U8 back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2)
+ptr<char:i8> ↔ Slice Std.U8 back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`struct bstr`)
+ptr<char:i8> ↔ Slice Std.U8 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`struct bstr`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Std.I8 back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Slice Std.U8
+  not: output through a pointer: which `Slice Std.U8` parameter the port gives back is ambiguous
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.IsCStr m' b y.2.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<int:i32> ↔ Std.I32 back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<const struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a (s_a.length + 1) b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<char:i8> ↔ Slice Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<char:i8>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<char:i8>`)
+ptr<char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Std.I8 back
+  (h_b_a : Equiv.ApartAt b 1 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.ApartAt b (s_b.length + 1) a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' b y.2)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<int:i32> ↔ Std.I32 back
+  (h_b_a : Equiv.ApartAt b 4 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<struct bstr> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.OtherBlock b a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' b y.2)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_a : Equiv.TaApartPtr b q_b a)
+  (h_b_room : ∃ y, (k.m.f s_a v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<struct s> ↔ m.S back
+  (h_b_a : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const char:i8> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<const char:i8>`)
+ptr<const char:i8> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<char:i8> ↔ Std.I8 back
+  (h_b_a : Equiv.ApartAt b 1 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.ApartAt b (s_b.length + 1) a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' b y.2)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<int:i32> ↔ Std.I32 back
+  (h_b_a : Equiv.ApartAt b 4 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<struct bstr> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.OtherBlock b a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' b y.2)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  (h_b_a : Equiv.TaApartPtr b q_b a)
+  (h_b_room : ∃ y, (k.m.f s_a v_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_b q')
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<struct s> ↔ m.S back
+  (h_b_a : Equiv.KGen.Apart_s m b v_b a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.ApartAt b 8 a (s_a.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const unsigned char:u8> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<const unsigned char:u8>`)
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<int:i32> ↔ Std.I32 back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`struct bstr`)
+ptr<int:i32> ↔ Std.I32 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`struct bstr`)
+ptr<int:i32> ↔ Std.I32 back; ptr<char:i8> ↔ Std.I8 back
+  (h_a_b : Equiv.ApartAt a 4 b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 4 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.ApartAt a 4 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.IsCStr m' b y.2.2)
+ptr<int:i32> ↔ Std.I32 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<char:i8>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 4 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 4 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<int:i32> ↔ Std.I32 back
+  (h_a_b : Equiv.ApartAt a 4 b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_a_b : Equiv.ApartAt a 4 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<int:i32> ↔ Std.I32 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<int:i32> ↔ Std.I32 back; ptr<const struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<int:i32> ↔ Std.I32 back; ptr<const struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<int:i32> ↔ Std.I32 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 4 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 4 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 4 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<int:i32> ↔ Std.I32 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<int:i32>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`struct bstr`)
+ptr<unsigned long:u64> ↔ Std.U64 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`struct bstr`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<char:i8> ↔ Std.I8 back
+  (h_a_b : Equiv.ApartAt a 8 b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.IsCStr m' b y.2.2)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<char:i8>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<int:i32> ↔ Std.I32 back
+  (h_a_b : Equiv.ApartAt a 8 b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const struct s> ↔ m.S
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<const struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.2.1.bv⟩ ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<unsigned long:u64> ↔ Std.U64 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<unsigned long:u64>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; struct bstr ↔ Slice Std.U8
+  (h_a_b : Equiv.OtherView a b)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  (h_a_b : Equiv.OtherView a b)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<char:i8>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Slice Std.U8
+  not: output through a pointer: which `Slice Std.U8` parameter the port gives back is ambiguous
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.OtherBlock a b)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2.1 ∧ Equiv.IsCStr m' b y.2.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<char:i8>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.OtherBlock a b)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.OtherBlock a b)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<int:i32>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<unsigned long:u64>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.ApartAt a 16 b 16)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16), (b, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' a y.2.1 ∧ Equiv.BstrIn m' b y.2.2)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<struct s> ↔ m.S
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<struct s>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<struct s> ↔ m.S back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<struct s>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const struct s> ↔ m.S
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const struct s>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<const struct s> ↔ m.S back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const struct s>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<struct bstr> ↔ Slice Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; int:i32 ↔ Std.I32
+  (h_a_room : ∃ y, (k.m.f v_a (Equiv.i32 b)) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; struct bstr ↔ Slice Std.U8
+  (h_a_b : Equiv.TaApart a q_a b)
+  (h_a_room : ∃ y, (k.m.f v_a s_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  (h_a_b : Equiv.TaApart a q_a b)
+  (h_a_room : ∃ y, (k.m.f v_a s_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Std.I8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.TaApartPtr a q_a b)
+  (h_a_room : ∃ y, (k.m.f v_a s_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Slice Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<char:i8>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.TaApartPtr a q_a b)
+  (h_a_room : ∃ y, (k.m.f v_a s_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.TaApartPtr a q_a b)
+  (h_a_room : ∃ y, (k.m.f v_a s_b) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaBstr m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<int:i32> ↔ Std.I32 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: two talloc buffers: no frame states two buffers that grow
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<struct s> ↔ m.S
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<struct s>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<struct s> ↔ m.S back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const struct s> ↔ m.S
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<const struct s>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<const struct s> ↔ m.S back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: two talloc buffers: no frame states two buffers that grow
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct bstr>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<const struct bstr> ↔ Slice Std.U8; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<const struct bstr>`)
+ptr<const struct bstr> ↔ Slice Std.U8; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<char:i8> ↔ Std.I8 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<struct s> ↔ m.S; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' b y.2)
+ptr<struct s> ↔ m.S; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<int:i32> ↔ Std.I32 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<struct s> ↔ m.S; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<struct s> ↔ m.S; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<struct s>`)
+ptr<struct s> ↔ m.S; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<struct s>`)
+ptr<struct s> ↔ m.S; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<struct s> ↔ m.S back
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<struct s> ↔ m.S; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<const struct s> ↔ m.S back
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<struct s> ↔ m.S; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<struct s>`)
+ptr<struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<struct s> ↔ m.S; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<struct s> ↔ m.S; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct s> ↔ m.S back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct s> ↔ m.S back; struct bstr ↔ Slice Std.U8
+  (h_a_b : Equiv.ViewApart (Equiv.KGen.Apart_s m a v_a) b s_b.length)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct s> ↔ m.S back; struct bstr ↔ alloc.vec.Vec Std.U8
+  (h_a_b : Equiv.ViewApart (Equiv.KGen.Apart_s m a v_a) b s_b.length)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct s> ↔ m.S back; ptr<char:i8> ↔ Std.I8 back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<struct s> ↔ m.S back; ptr<char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct s> ↔ m.S back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.IsCStr m' b y.2.2)
+ptr<struct s> ↔ m.S back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<char:i8>`)
+ptr<struct s> ↔ m.S back; ptr<const char:i8> ↔ Slice Std.U8
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct s> ↔ m.S back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<struct s> ↔ m.S back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct s> ↔ m.S back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<struct s> ↔ m.S back; ptr<int:i32> ↔ Std.I32 back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<struct s> ↔ m.S back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<struct s> ↔ m.S back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<struct s> ↔ m.S back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct s> ↔ m.S back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<struct s> ↔ m.S back; ptr<struct s> ↔ m.S
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<struct s> ↔ m.S back; ptr<struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<struct s> ↔ m.S back; ptr<const struct s> ↔ m.S
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<struct s> ↔ m.S back; ptr<const struct s> ↔ m.S back
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<struct s> ↔ m.S back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<struct s> ↔ m.S back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<struct s> ↔ m.S back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<struct s> ↔ m.S back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_a_b : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<struct s> ↔ m.S back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<struct s>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<const struct s> ↔ m.S; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<char:i8> ↔ Std.I8 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.bv⟩)
+ptr<const struct s> ↔ m.S; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.IsCStr m' b y.2)
+ptr<const struct s> ↔ m.S; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<int:i32> ↔ Std.I32 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.bv⟩)
+ptr<const struct s> ↔ m.S; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.bv⟩)
+ptr<const struct s> ↔ m.S; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const struct s>`)
+ptr<const struct s> ↔ m.S; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const struct s>`)
+ptr<const struct s> ↔ m.S; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<struct s> ↔ m.S back
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<const struct s> ↔ m.S; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<const struct s> ↔ m.S back
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<const struct s> ↔ m.S; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<const struct s>`)
+ptr<const struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const struct s> ↔ m.S; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.val : Int))))
+ptr<const struct s> ↔ m.S; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<const struct s> ↔ m.S back; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<char:i8> ↔ Std.I8 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<const struct s> ↔ m.S back; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<char:i8> ↔ Slice Std.U8 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.IsCStr m' b y.2.2)
+ptr<const struct s> ↔ m.S back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<int:i32> ↔ Std.I32 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<const struct s> ↔ m.S back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<const struct s> ↔ m.S back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<const struct s>`)
+ptr<const struct s> ↔ m.S back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<const struct s> ↔ m.S back; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<struct s> ↔ m.S
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<const struct s> ↔ m.S back; ptr<struct s> ↔ m.S back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<const struct s> ↔ m.S back; ptr<const struct s> ↔ m.S
+  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+ptr<const struct s> ↔ m.S back; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<const struct s> ↔ m.S back; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<const struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<const struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<const struct s> ↔ m.S back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<const struct s> ↔ m.S back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<const struct s> ↔ m.S back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
+ptr<struct mp_log> ↔ msg.MpLog; int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<struct mp_log>`)
+ptr<struct mp_log> ↔ msg.MpLog; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; int:i32 ↔ Std.I32
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Std.I8 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Slice Std.U8 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.IsCStr m' b y.2.2)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<char:i8>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const char:i8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<int:i32> ↔ Std.I32 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct s> ↔ m.S
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct s> ↔ m.S back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct s> ↔ m.S
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct s> ↔ m.S back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; int:i32 ↔ Std.I32
+  (h_a_room : ∃ y, (k.m.f v_a (Equiv.i32 b)) = .ok y ∧ Equiv.TaRoom y.2.val)
+  Equiv.Equal (fun r m' y => Equiv.TaStrGrown m m' a q_a ∧ y.1 = (Equiv.i32 r) ∧ ∃ q', Equiv.TaStrOut m' a q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_a q')
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Std.I8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<char:i8>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Slice Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<char:i8>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const char:i8> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<int:i32> ↔ Std.I32 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<unsigned long:u64> ↔ Std.U64 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: two talloc buffers: no frame states two buffers that grow
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<struct s> ↔ m.S
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<struct s>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<struct s> ↔ m.S back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const struct s> ↔ m.S
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<const struct s>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<const struct s> ↔ m.S back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: two talloc buffers: no frame states two buffers that grow
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<char:i8>>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<ptr<char:i8>>`)
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; int:i32 ↔ Std.I32
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Std.I8 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Slice Std.U8 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.IsCStr m' b y.2.2)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<char:i8>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const char:i8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<int:i32> ↔ Std.I32 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct s> ↔ m.S
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct s> ↔ m.S back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct s> ↔ m.S
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct s> ↔ m.S back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const char:i8>>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; int:i32 ↔ Std.I32
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; struct bstr ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; struct bstr ↔ alloc.vec.Vec Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`struct bstr`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Std.I8 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 1)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.I8 ⟨y.2.2.bv⟩)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Slice Std.U8 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, s_b.length + 1)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.IsCStr m' b y.2.2)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<char:i8>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const char:i8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const char:i8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<const char:i8>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const unsigned char:u8> ↔ Slice Std.U8
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b (s_b.length + 1))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<const unsigned char:u8>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<int:i32> ↔ Std.I32 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 4)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 4)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.I32 ⟨y.2.2.bv⟩)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<unsigned long:u64> ↔ Std.U64 back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.U64 ⟨y.2.2.bv⟩)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<struct bstr>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct bstr> ↔ Slice Std.U8
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<const struct bstr>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct s> ↔ m.S
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct s> ↔ m.S back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct s> ↔ m.S
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<const struct s> ↔ m.S back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.KGen.Rel_s m' b y.2.2)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<struct mp_log> ↔ msg.MpLog
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<struct mp_log>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: a talloc buffer and another output: no frame states both a buffer that grows and another write
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<ptr<char:i8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<ptr<const char:i8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  (b_a : Nat)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  (h_a_b : Equiv.ApartAt a 8 b 8)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8), (b, 8)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.2.1.val : Int))) ∧ Equiv.FieldIs m' b 0 Achates.Ptr (.obj b_b (o_b + (y.2.2.val : Int))))
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back; ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  not: no apartness yet for `a` (`ptr<ptr<const unsigned char:u8>>`), given back, and `b` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); int:i32 ↔ Std.I32
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); struct bstr ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); struct bstr ↔ alloc.vec.Vec Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Std.I8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<char:i8>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const char:i8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const unsigned char:u8> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<int:i32> ↔ Std.I32 back
+  not: no apartness yet for `b` (`ptr<int:i32>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<unsigned long:u64> ↔ Std.U64 back
+  not: no apartness yet for `b` (`ptr<unsigned long:u64>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ Slice Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<struct bstr>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const struct bstr> ↔ Slice Std.U8
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<struct s> ↔ m.S back
+  not: no apartness yet for `b` (`ptr<struct s>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<const struct s> ↔ m.S back
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<struct mp_log> ↔ msg.MpLog
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back
+  not: no apartness yet for `b` (`ptr<ptr<char:i8>>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const char:i8>>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back
+  not: no apartness yet for `b` (`ptr<ptr<const unsigned char:u8>>`), given back, and `a` (`ptr<ptr<const unsigned char:u8>>`)
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8); ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
