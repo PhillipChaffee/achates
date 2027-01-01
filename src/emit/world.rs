@@ -5,9 +5,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::emit::destructors::Owners;
+use crate::emit::fresh::Gives;
 use crate::emit::layout::Layouts;
 use crate::emit::names::Sig;
-use crate::emit::order::{CallEffect, Summary, call_arity};
+use crate::emit::order::{CallEffect, Facts, Summary, call_arity};
 use crate::ir::TranslationUnit;
 use crate::ir::{Expr, ExprKind};
 
@@ -40,7 +41,7 @@ impl Eff {
         Summary {
             writes: matches!(self, Self::Writes),
             allocates: matches!(self, Self::Allocates),
-            relies: false,
+            relies: Facts::NONE,
         }
     }
 }
@@ -57,10 +58,60 @@ pub(crate) const BLOCK_ORDER: &str = "block-numbering: where C leaves the order 
 
 pub(crate) const EXT_READS: &str = "external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this";
 
-/// External functions taken as parameters whose specification says they
-/// write no memory. The order analysis treats a call of one as a read,
-/// under `EXT_READS`.
-pub(crate) const READ_ONLY_EXTERNALS: &[&str] = &["strncasecmp", "strcasecmp", "memrchr"];
+pub(crate) const EXT_MAKES: &str = "external-makes: ta_asprintf and av_packet_alloc, taken as parameters, write only the object they make, as mpv's talloc and FFmpeg document them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this";
+
+pub(crate) const EXT_CONSTANT: &str = "external-constant: avcodec_version, avfilter_version, avformat_version, avutil_version, swresample_version and swscale_version, taken as parameters, each return one number for a whole run and write no memory, as FFmpeg documents them; where C leaves the order of two of them open, the definition relies on this";
+
+/// What the specification of an external function, taken as a parameter,
+/// says it does to memory that existed before the call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Specified {
+    /// It reads, under `EXT_READS`.
+    Reads,
+    /// It makes an object and writes only that, under `EXT_MAKES`.
+    Makes,
+    /// It returns a constant, under `EXT_CONSTANT`.
+    Constant,
+}
+
+const SPECIFIED: &[(&str, Specified)] = &[
+    ("strncasecmp", Specified::Reads),
+    ("strcasecmp", Specified::Reads),
+    ("memrchr", Specified::Reads),
+    ("ta_asprintf", Specified::Makes),
+    ("av_packet_alloc", Specified::Makes),
+    ("avcodec_version", Specified::Constant),
+    ("avfilter_version", Specified::Constant),
+    ("avformat_version", Specified::Constant),
+    ("avutil_version", Specified::Constant),
+    ("swresample_version", Specified::Constant),
+    ("swscale_version", Specified::Constant),
+];
+
+impl Specified {
+    const fn summary(self) -> Summary {
+        Summary {
+            writes: false,
+            allocates: matches!(self, Self::Makes),
+            relies: Facts {
+                reads: matches!(self, Self::Reads),
+                makes: matches!(self, Self::Makes),
+                constant: matches!(self, Self::Constant),
+            },
+        }
+    }
+}
+
+/// What the function `name`, which the selection does not define, returns.
+pub(crate) fn outside_gives(name: &str) -> Option<Gives> {
+    if name == "ta_dbg_set_loc" {
+        return Some(Gives::Argument(0));
+    }
+    let model = MODELS.iter().find(|m| m.name == name);
+    model
+        .is_some_and(|m| m.effect == Eff::Allocates)
+        .then_some(Gives::New)
+}
 
 /// Compiler builtins that touch no memory.
 const PURE_BUILTINS: &[&str] = &[
@@ -79,11 +130,8 @@ fn outside_effect(name: &str) -> CallEffect {
     if let Some(m) = model {
         return CallEffect::Known(m.effect.summary());
     }
-    if READ_ONLY_EXTERNALS.contains(&name) {
-        CallEffect::Known(Summary {
-            relies: true,
-            ..Summary::default()
-        })
+    if let Some((_, s)) = SPECIFIED.iter().find(|(n, _)| *n == name) {
+        CallEffect::Known(s.summary())
     } else if PURE_BUILTINS.contains(&name) {
         CallEffect::Known(Summary::default())
     } else if name.starts_with("__builtin_") {

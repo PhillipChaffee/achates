@@ -2,7 +2,7 @@
   {
     "file": "fidelity.c",
     "function": "add_chars",
-    "line": 13,
+    "line": 15,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.add_chars",
     "status": "emitted",
@@ -15,7 +15,7 @@
   {
     "file": "fidelity.c",
     "function": "t_char_promotion",
-    "line": 14,
+    "line": 16,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_char_promotion",
     "status": "emitted",
@@ -28,7 +28,7 @@
   {
     "file": "fidelity.c",
     "function": "wrap8",
-    "line": 15,
+    "line": 17,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.wrap8",
     "status": "emitted",
@@ -41,7 +41,7 @@
   {
     "file": "fidelity.c",
     "function": "t_wrap_u8",
-    "line": 16,
+    "line": 18,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_wrap_u8",
     "status": "emitted",
@@ -54,7 +54,7 @@
   {
     "file": "fidelity.c",
     "function": "wrap16",
-    "line": 17,
+    "line": 19,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.wrap16",
     "status": "emitted",
@@ -67,7 +67,7 @@
   {
     "file": "fidelity.c",
     "function": "t_wrap_u16",
-    "line": 18,
+    "line": 20,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_wrap_u16",
     "status": "emitted",
@@ -80,7 +80,7 @@
   {
     "file": "fidelity.c",
     "function": "wrap32",
-    "line": 19,
+    "line": 21,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.wrap32",
     "status": "emitted",
@@ -93,7 +93,7 @@
   {
     "file": "fidelity.c",
     "function": "t_wrap_u32",
-    "line": 20,
+    "line": 22,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_wrap_u32",
     "status": "emitted",
@@ -106,7 +106,7 @@
   {
     "file": "fidelity.c",
     "function": "wrap64",
-    "line": 21,
+    "line": 23,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.wrap64",
     "status": "emitted",
@@ -119,7 +119,7 @@
   {
     "file": "fidelity.c",
     "function": "t_wrap_u64",
-    "line": 22,
+    "line": 24,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_wrap_u64",
     "status": "emitted",
@@ -132,7 +132,7 @@
   {
     "file": "fidelity.c",
     "function": "mul16",
-    "line": 23,
+    "line": 25,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.mul16",
     "status": "emitted",
@@ -145,7 +145,7 @@
   {
     "file": "fidelity.c",
     "function": "t_u16_mul_small",
-    "line": 24,
+    "line": 26,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_u16_mul_small",
     "status": "emitted",
@@ -158,7 +158,7 @@
   {
     "file": "fidelity.c",
     "function": "t_u16_mul_overflows_int",
-    "line": 25,
+    "line": 27,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_u16_mul_overflows_int",
     "status": "emitted",
@@ -171,7 +171,7 @@
   {
     "file": "fidelity.c",
     "function": "t_char_inc",
-    "line": 26,
+    "line": 28,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_char_inc",
     "status": "emitted",
@@ -184,7 +184,7 @@
   {
     "file": "fidelity.c",
     "function": "t_uchar_compound",
-    "line": 27,
+    "line": 29,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_uchar_compound",
     "status": "emitted",
@@ -197,7 +197,7 @@
   {
     "file": "fidelity.c",
     "function": "t_plain_char_is_signed",
-    "line": 28,
+    "line": 30,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_plain_char_is_signed",
     "status": "emitted",
@@ -210,7 +210,7 @@
   {
     "file": "fidelity.c",
     "function": "t_negate_unsigned",
-    "line": 29,
+    "line": 31,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_negate_unsigned",
     "status": "emitted",
@@ -223,7 +223,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bitops",
-    "line": 30,
+    "line": 32,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bitops",
     "status": "emitted",
@@ -236,7 +236,7 @@
   {
     "file": "fidelity.c",
     "function": "clz32",
-    "line": 32,
+    "line": 34,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.clz32",
     "status": "emitted",
@@ -249,7 +249,7 @@
   {
     "file": "fidelity.c",
     "function": "clz64",
-    "line": 33,
+    "line": 35,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.clz64",
     "status": "emitted",
@@ -262,7 +262,7 @@
   {
     "file": "fidelity.c",
     "function": "t_clz",
-    "line": 34,
+    "line": 36,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_clz",
     "status": "emitted",
@@ -275,7 +275,7 @@
   {
     "file": "fidelity.c",
     "function": "t_clz_zero",
-    "line": 35,
+    "line": 37,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_clz_zero",
     "status": "emitted",
@@ -288,7 +288,7 @@
   {
     "file": "fidelity.c",
     "function": "add_int",
-    "line": 38,
+    "line": 40,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.add_int",
     "status": "emitted",
@@ -301,7 +301,7 @@
   {
     "file": "fidelity.c",
     "function": "t_signed_overflow",
-    "line": 39,
+    "line": 41,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_signed_overflow",
     "status": "emitted",
@@ -314,7 +314,7 @@
   {
     "file": "fidelity.c",
     "function": "div_int",
-    "line": 40,
+    "line": 42,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.div_int",
     "status": "emitted",
@@ -327,7 +327,7 @@
   {
     "file": "fidelity.c",
     "function": "rem_int",
-    "line": 41,
+    "line": 43,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.rem_int",
     "status": "emitted",
@@ -340,7 +340,7 @@
   {
     "file": "fidelity.c",
     "function": "t_div_truncates",
-    "line": 42,
+    "line": 44,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_div_truncates",
     "status": "emitted",
@@ -353,7 +353,7 @@
   {
     "file": "fidelity.c",
     "function": "t_div_zero",
-    "line": 43,
+    "line": 45,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_div_zero",
     "status": "emitted",
@@ -366,7 +366,7 @@
   {
     "file": "fidelity.c",
     "function": "t_int_min_div",
-    "line": 44,
+    "line": 46,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_int_min_div",
     "status": "emitted",
@@ -379,7 +379,7 @@
   {
     "file": "fidelity.c",
     "function": "t_int_min_rem",
-    "line": 45,
+    "line": 47,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_int_min_rem",
     "status": "emitted",
@@ -392,7 +392,7 @@
   {
     "file": "fidelity.c",
     "function": "t_negate_int_min",
-    "line": 46,
+    "line": 48,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_negate_int_min",
     "status": "emitted",
@@ -405,7 +405,7 @@
   {
     "file": "fidelity.c",
     "function": "t_cmp_signed_unsigned",
-    "line": 49,
+    "line": 51,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_cmp_signed_unsigned",
     "status": "emitted",
@@ -418,7 +418,7 @@
   {
     "file": "fidelity.c",
     "function": "t_cmp_long_unsigned",
-    "line": 50,
+    "line": 52,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_cmp_long_unsigned",
     "status": "emitted",
@@ -431,7 +431,7 @@
   {
     "file": "fidelity.c",
     "function": "shl",
-    "line": 53,
+    "line": 55,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.shl",
     "status": "emitted",
@@ -444,7 +444,7 @@
   {
     "file": "fidelity.c",
     "function": "sshl",
-    "line": 54,
+    "line": 56,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.sshl",
     "status": "emitted",
@@ -457,7 +457,7 @@
   {
     "file": "fidelity.c",
     "function": "sshr",
-    "line": 55,
+    "line": 57,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.sshr",
     "status": "emitted",
@@ -470,7 +470,7 @@
   {
     "file": "fidelity.c",
     "function": "t_shift_31",
-    "line": 56,
+    "line": 58,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_shift_31",
     "status": "emitted",
@@ -483,7 +483,7 @@
   {
     "file": "fidelity.c",
     "function": "t_shift_32",
-    "line": 57,
+    "line": 59,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_shift_32",
     "status": "emitted",
@@ -496,7 +496,7 @@
   {
     "file": "fidelity.c",
     "function": "t_shift_negative_count",
-    "line": 58,
+    "line": 60,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_shift_negative_count",
     "status": "emitted",
@@ -509,7 +509,7 @@
   {
     "file": "fidelity.c",
     "function": "t_shift_into_sign",
-    "line": 59,
+    "line": 61,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_shift_into_sign",
     "status": "emitted",
@@ -522,7 +522,7 @@
   {
     "file": "fidelity.c",
     "function": "t_shift_right_negative",
-    "line": 60,
+    "line": 62,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_shift_right_negative",
     "status": "emitted",
@@ -535,7 +535,7 @@
   {
     "file": "fidelity.c",
     "function": "t_shift_count_is_long",
-    "line": 61,
+    "line": 63,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_shift_count_is_long",
     "status": "emitted",
@@ -548,7 +548,7 @@
   {
     "file": "fidelity.c",
     "function": "bump",
-    "line": 65,
+    "line": 67,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.bump",
     "status": "emitted",
@@ -561,7 +561,7 @@
   {
     "file": "fidelity.c",
     "function": "t_short_circuit",
-    "line": 66,
+    "line": 68,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_short_circuit",
     "status": "emitted",
@@ -574,7 +574,7 @@
   {
     "file": "fidelity.c",
     "function": "t_conditional_side_effects",
-    "line": 73,
+    "line": 75,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_conditional_side_effects",
     "status": "emitted",
@@ -587,7 +587,7 @@
   {
     "file": "fidelity.c",
     "function": "t_comma",
-    "line": 74,
+    "line": 76,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_comma",
     "status": "emitted",
@@ -600,7 +600,7 @@
   {
     "file": "fidelity.c",
     "function": "t_for_break_continue",
-    "line": 77,
+    "line": 79,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_for_break_continue",
     "status": "emitted",
@@ -613,7 +613,7 @@
   {
     "file": "fidelity.c",
     "function": "t_do_while_continue",
-    "line": 88,
+    "line": 90,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_do_while_continue",
     "status": "emitted",
@@ -626,7 +626,7 @@
   {
     "file": "fidelity.c",
     "function": "t_nested_loops",
-    "line": 98,
+    "line": 100,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_nested_loops",
     "status": "emitted",
@@ -639,7 +639,7 @@
   {
     "file": "fidelity.c",
     "function": "t_infinite_loop",
-    "line": 115,
+    "line": 117,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_infinite_loop",
     "status": "emitted",
@@ -652,7 +652,7 @@
   {
     "file": "fidelity.c",
     "function": "sw",
-    "line": 118,
+    "line": 120,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.sw",
     "status": "emitted",
@@ -665,7 +665,7 @@
   {
     "file": "fidelity.c",
     "function": "t_switch",
-    "line": 136,
+    "line": 138,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_switch",
     "status": "emitted",
@@ -678,7 +678,7 @@
   {
     "file": "fidelity.c",
     "function": "t_switch_in_loop",
-    "line": 137,
+    "line": 139,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_switch_in_loop",
     "status": "emitted",
@@ -691,7 +691,7 @@
   {
     "file": "fidelity.c",
     "function": "cleanup",
-    "line": 156,
+    "line": 158,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.cleanup",
     "status": "emitted",
@@ -709,7 +709,7 @@
   {
     "file": "fidelity.c",
     "function": "t_goto_cleanup",
-    "line": 177,
+    "line": 179,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_goto_cleanup",
     "status": "emitted",
@@ -727,7 +727,7 @@
   {
     "file": "fidelity.c",
     "function": "move",
-    "line": 190,
+    "line": 192,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.move",
     "status": "emitted",
@@ -740,7 +740,7 @@
   {
     "file": "fidelity.c",
     "function": "t_struct_through_pointer",
-    "line": 195,
+    "line": 197,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_struct_through_pointer",
     "status": "emitted",
@@ -753,7 +753,7 @@
   {
     "file": "fidelity.c",
     "function": "swap",
-    "line": 200,
+    "line": 202,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.swap",
     "status": "emitted",
@@ -766,7 +766,7 @@
   {
     "file": "fidelity.c",
     "function": "t_struct_by_value",
-    "line": 204,
+    "line": 206,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_struct_by_value",
     "status": "emitted",
@@ -779,7 +779,7 @@
   {
     "file": "fidelity.c",
     "function": "t_compound_literal",
-    "line": 210,
+    "line": 212,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_compound_literal",
     "status": "emitted",
@@ -792,7 +792,7 @@
   {
     "file": "fidelity.c",
     "function": "t_union",
-    "line": 218,
+    "line": 220,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_union",
     "status": "emitted",
@@ -805,7 +805,7 @@
   {
     "file": "fidelity.c",
     "function": "t_enum",
-    "line": 224,
+    "line": 226,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_enum",
     "status": "emitted",
@@ -818,7 +818,7 @@
   {
     "file": "fidelity.c",
     "function": "sum",
-    "line": 227,
+    "line": 229,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.sum",
     "status": "emitted",
@@ -831,7 +831,7 @@
   {
     "file": "fidelity.c",
     "function": "t_array_sum",
-    "line": 233,
+    "line": 235,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_array_sum",
     "status": "emitted",
@@ -844,7 +844,7 @@
   {
     "file": "fidelity.c",
     "function": "t_2d_array",
-    "line": 234,
+    "line": 236,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_2d_array",
     "status": "emitted",
@@ -857,7 +857,7 @@
   {
     "file": "fidelity.c",
     "function": "t_pointer_difference",
-    "line": 235,
+    "line": 237,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_pointer_difference",
     "status": "emitted",
@@ -870,7 +870,7 @@
   {
     "file": "fidelity.c",
     "function": "set",
-    "line": 236,
+    "line": 238,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.«set»",
     "status": "emitted",
@@ -883,7 +883,7 @@
   {
     "file": "fidelity.c",
     "function": "t_out_parameter",
-    "line": 237,
+    "line": 239,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_out_parameter",
     "status": "emitted",
@@ -896,7 +896,7 @@
   {
     "file": "fidelity.c",
     "function": "slen",
-    "line": 238,
+    "line": 240,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.slen",
     "status": "emitted",
@@ -909,7 +909,7 @@
   {
     "file": "fidelity.c",
     "function": "t_string_walk",
-    "line": 246,
+    "line": 248,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_string_walk",
     "status": "emitted",
@@ -922,7 +922,7 @@
   {
     "file": "fidelity.c",
     "function": "t_reinterpret_bytes",
-    "line": 247,
+    "line": 249,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_reinterpret_bytes",
     "status": "emitted",
@@ -935,7 +935,7 @@
   {
     "file": "fidelity.c",
     "function": "t_reinterpret_struct",
-    "line": 252,
+    "line": 254,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_reinterpret_struct",
     "status": "emitted",
@@ -948,7 +948,7 @@
   {
     "file": "fidelity.c",
     "function": "t_read_past_array",
-    "line": 257,
+    "line": 259,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_read_past_array",
     "status": "emitted",
@@ -961,7 +961,7 @@
   {
     "file": "fidelity.c",
     "function": "t_pointer_past_array",
-    "line": 258,
+    "line": 260,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_pointer_past_array",
     "status": "emitted",
@@ -974,7 +974,7 @@
   {
     "file": "fidelity.c",
     "function": "t_uninitialised_local",
-    "line": 259,
+    "line": 261,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_uninitialised_local",
     "status": "emitted",
@@ -987,7 +987,7 @@
   {
     "file": "fidelity.c",
     "function": "t_use_after_free",
-    "line": 260,
+    "line": 262,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_use_after_free",
     "status": "emitted",
@@ -1005,7 +1005,7 @@
   {
     "file": "fidelity.c",
     "function": "t_double_free",
-    "line": 261,
+    "line": 263,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_double_free",
     "status": "emitted",
@@ -1023,7 +1023,7 @@
   {
     "file": "fidelity.c",
     "function": "t_null_dereference",
-    "line": 262,
+    "line": 264,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_null_dereference",
     "status": "emitted",
@@ -1036,7 +1036,7 @@
   {
     "file": "fidelity.c",
     "function": "t_write_string_literal",
-    "line": 263,
+    "line": 265,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_write_string_literal",
     "status": "emitted",
@@ -1049,7 +1049,7 @@
   {
     "file": "fidelity.c",
     "function": "fact",
-    "line": 266,
+    "line": 268,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.fact",
     "status": "emitted",
@@ -1062,7 +1062,7 @@
   {
     "file": "fidelity.c",
     "function": "t_recursion",
-    "line": 267,
+    "line": 269,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_recursion",
     "status": "emitted",
@@ -1075,7 +1075,7 @@
   {
     "file": "fidelity.c",
     "function": "is_even",
-    "line": 269,
+    "line": 271,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.is_even",
     "status": "emitted",
@@ -1088,7 +1088,7 @@
   {
     "file": "fidelity.c",
     "function": "is_odd",
-    "line": 270,
+    "line": 272,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.is_odd",
     "status": "emitted",
@@ -1101,7 +1101,7 @@
   {
     "file": "fidelity.c",
     "function": "t_mutual_recursion",
-    "line": 271,
+    "line": 273,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_mutual_recursion",
     "status": "emitted",
@@ -1114,7 +1114,7 @@
   {
     "file": "fidelity.c",
     "function": "twice",
-    "line": 274,
+    "line": 276,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.twice",
     "status": "emitted",
@@ -1127,7 +1127,7 @@
   {
     "file": "fidelity.c",
     "function": "negate",
-    "line": 275,
+    "line": 277,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.negate",
     "status": "emitted",
@@ -1140,7 +1140,7 @@
   {
     "file": "fidelity.c",
     "function": "apply",
-    "line": 276,
+    "line": 278,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.apply",
     "status": "emitted",
@@ -1155,7 +1155,7 @@
   {
     "file": "fidelity.c",
     "function": "t_function_pointer",
-    "line": 277,
+    "line": 279,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_function_pointer",
     "status": "emitted",
@@ -1170,7 +1170,7 @@
   {
     "file": "fidelity.c",
     "function": "t_function_pointer_table",
-    "line": 283,
+    "line": 285,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_function_pointer_table",
     "status": "emitted",
@@ -1185,7 +1185,7 @@
   {
     "file": "fidelity.c",
     "function": "t_null_function_pointer",
-    "line": 287,
+    "line": 289,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_null_function_pointer",
     "status": "emitted",
@@ -1200,7 +1200,7 @@
   {
     "file": "fidelity.c",
     "function": "next",
-    "line": 291,
+    "line": 293,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.next",
     "status": "emitted",
@@ -1213,7 +1213,7 @@
   {
     "file": "fidelity.c",
     "function": "t_global_updated",
-    "line": 292,
+    "line": 294,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_global_updated",
     "status": "emitted",
@@ -1226,7 +1226,7 @@
   {
     "file": "fidelity.c",
     "function": "t_global_table",
-    "line": 294,
+    "line": 296,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_global_table",
     "status": "emitted",
@@ -1239,7 +1239,7 @@
   {
     "file": "fidelity.c",
     "function": "tick",
-    "line": 295,
+    "line": 297,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.tick",
     "status": "emitted",
@@ -1252,7 +1252,7 @@
   {
     "file": "fidelity.c",
     "function": "t_static_local",
-    "line": 296,
+    "line": 298,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_static_local",
     "status": "emitted",
@@ -1265,7 +1265,7 @@
   {
     "file": "fidelity.c",
     "function": "t_global_string_pointers",
-    "line": 298,
+    "line": 300,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_global_string_pointers",
     "status": "emitted",
@@ -1278,7 +1278,7 @@
   {
     "file": "fidelity.c",
     "function": "t_memcpy",
-    "line": 301,
+    "line": 303,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_memcpy",
     "status": "emitted",
@@ -1293,7 +1293,7 @@
   {
     "file": "fidelity.c",
     "function": "t_memmove_overlapping",
-    "line": 306,
+    "line": 308,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_memmove_overlapping",
     "status": "emitted",
@@ -1308,7 +1308,7 @@
   {
     "file": "fidelity.c",
     "function": "t_memcpy_overlapping",
-    "line": 311,
+    "line": 313,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_memcpy_overlapping",
     "status": "emitted",
@@ -1323,7 +1323,7 @@
   {
     "file": "fidelity.c",
     "function": "sign",
-    "line": 312,
+    "line": 314,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.sign",
     "status": "emitted",
@@ -1336,7 +1336,7 @@
   {
     "file": "fidelity.c",
     "function": "t_compare_functions",
-    "line": 313,
+    "line": 315,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_compare_functions",
     "status": "emitted",
@@ -1355,7 +1355,7 @@
   {
     "file": "fidelity.c",
     "function": "t_search_functions",
-    "line": 317,
+    "line": 319,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_search_functions",
     "status": "emitted",
@@ -1372,7 +1372,7 @@
   {
     "file": "fidelity.c",
     "function": "t_memset",
-    "line": 322,
+    "line": 324,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_memset",
     "status": "emitted",
@@ -1387,7 +1387,7 @@
   {
     "file": "fidelity.c",
     "function": "t_assert_fails",
-    "line": 323,
+    "line": 325,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_assert_fails",
     "status": "emitted",
@@ -1402,7 +1402,7 @@
   {
     "file": "fidelity.c",
     "function": "t_abort",
-    "line": 324,
+    "line": 326,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_abort",
     "status": "emitted",
@@ -1417,7 +1417,7 @@
   {
     "file": "fidelity.c",
     "function": "bits_of",
-    "line": 327,
+    "line": 329,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.bits_of",
     "status": "emitted",
@@ -1432,7 +1432,7 @@
   {
     "file": "fidelity.c",
     "function": "t_float_to_int",
-    "line": 328,
+    "line": 330,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_float_to_int",
     "status": "emitted",
@@ -1445,7 +1445,7 @@
   {
     "file": "fidelity.c",
     "function": "t_float_to_int_out_of_range",
-    "line": 329,
+    "line": 331,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_float_to_int_out_of_range",
     "status": "emitted",
@@ -1458,7 +1458,7 @@
   {
     "file": "fidelity.c",
     "function": "t_int_to_float",
-    "line": 330,
+    "line": 332,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_int_to_float",
     "status": "emitted",
@@ -1471,7 +1471,7 @@
   {
     "file": "fidelity.c",
     "function": "t_u64_to_double",
-    "line": 331,
+    "line": 333,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_u64_to_double",
     "status": "emitted",
@@ -1484,7 +1484,7 @@
   {
     "file": "fidelity.c",
     "function": "t_double_arithmetic",
-    "line": 332,
+    "line": 334,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_double_arithmetic",
     "status": "emitted",
@@ -1499,7 +1499,7 @@
   {
     "file": "fidelity.c",
     "function": "t_single_precision",
-    "line": 337,
+    "line": 339,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_single_precision",
     "status": "emitted",
@@ -1514,7 +1514,7 @@
   {
     "file": "fidelity.c",
     "function": "t_float_compare",
-    "line": 343,
+    "line": 345,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_float_compare",
     "status": "emitted",
@@ -1527,7 +1527,7 @@
   {
     "file": "fidelity.c",
     "function": "t_nested_members",
-    "line": 362,
+    "line": 364,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_nested_members",
     "status": "emitted",
@@ -1540,7 +1540,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bool",
-    "line": 368,
+    "line": 370,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bool",
     "status": "emitted",
@@ -1553,7 +1553,7 @@
   {
     "file": "fidelity.c",
     "function": "t_pointer_compound",
-    "line": 375,
+    "line": 377,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_pointer_compound",
     "status": "emitted",
@@ -1566,7 +1566,7 @@
   {
     "file": "fidelity.c",
     "function": "t_char_literals",
-    "line": 384,
+    "line": 386,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_char_literals",
     "status": "emitted",
@@ -1579,7 +1579,7 @@
   {
     "file": "fidelity.c",
     "function": "t_global_struct",
-    "line": 387,
+    "line": 389,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_global_struct",
     "status": "emitted",
@@ -1592,7 +1592,7 @@
   {
     "file": "fidelity.c",
     "function": "t_unsigned_division",
-    "line": 388,
+    "line": 390,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_unsigned_division",
     "status": "emitted",
@@ -1605,7 +1605,7 @@
   {
     "file": "fidelity.c",
     "function": "t_long_overflow",
-    "line": 389,
+    "line": 391,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_long_overflow",
     "status": "emitted",
@@ -1618,7 +1618,7 @@
   {
     "file": "fidelity.c",
     "function": "t_integer_pointer_round_trip",
-    "line": 390,
+    "line": 392,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_integer_pointer_round_trip",
     "status": "emitted",
@@ -1631,7 +1631,7 @@
   {
     "file": "fidelity.c",
     "function": "t_do_while_zero",
-    "line": 391,
+    "line": 393,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_do_while_zero",
     "status": "emitted",
@@ -1644,7 +1644,7 @@
   {
     "file": "fidelity.c",
     "function": "t_conditional_pointer",
-    "line": 401,
+    "line": 403,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_conditional_pointer",
     "status": "emitted",
@@ -1657,7 +1657,7 @@
   {
     "file": "fidelity.c",
     "function": "t_sizeof",
-    "line": 402,
+    "line": 404,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_sizeof",
     "status": "emitted",
@@ -1670,7 +1670,7 @@
   {
     "file": "fidelity.c",
     "function": "t_uninitialised_char",
-    "line": 403,
+    "line": 405,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_uninitialised_char",
     "status": "emitted",
@@ -1683,7 +1683,7 @@
   {
     "file": "fidelity.c",
     "function": "t_partly_initialised_struct_copy",
-    "line": 404,
+    "line": 406,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_partly_initialised_struct_copy",
     "status": "emitted",
@@ -1696,7 +1696,7 @@
   {
     "file": "fidelity.c",
     "function": "t_misaligned_access",
-    "line": 405,
+    "line": 407,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_misaligned_access",
     "status": "emitted",
@@ -1709,7 +1709,7 @@
   {
     "file": "fidelity.c",
     "function": "t_address_as_integer",
-    "line": 406,
+    "line": 408,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_address_as_integer",
     "status": "emitted",
@@ -1722,7 +1722,7 @@
   {
     "file": "fidelity.c",
     "function": "va_sum",
-    "line": 410,
+    "line": 412,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_sum",
     "status": "emitted",
@@ -1735,7 +1735,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_sum",
-    "line": 419,
+    "line": 421,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_sum",
     "status": "emitted",
@@ -1748,7 +1748,7 @@
   {
     "file": "fidelity.c",
     "function": "va_mixed",
-    "line": 420,
+    "line": 422,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_mixed",
     "status": "emitted",
@@ -1763,7 +1763,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_mixed",
-    "line": 439,
+    "line": 441,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_mixed",
     "status": "emitted",
@@ -1778,7 +1778,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_promotions",
-    "line": 444,
+    "line": 446,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_promotions",
     "status": "emitted",
@@ -1793,7 +1793,7 @@
   {
     "file": "fidelity.c",
     "function": "va_corresponding",
-    "line": 453,
+    "line": 455,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_corresponding",
     "status": "emitted",
@@ -1806,7 +1806,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_corresponding",
-    "line": 462,
+    "line": 464,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_corresponding",
     "status": "emitted",
@@ -1819,7 +1819,7 @@
   {
     "file": "fidelity.c",
     "function": "va_twice",
-    "line": 463,
+    "line": 465,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_twice",
     "status": "emitted",
@@ -1832,7 +1832,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_copy",
-    "line": 477,
+    "line": 479,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_copy",
     "status": "emitted",
@@ -1845,7 +1845,7 @@
   {
     "file": "fidelity.c",
     "function": "va_vsum",
-    "line": 478,
+    "line": 480,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_vsum",
     "status": "emitted",
@@ -1858,7 +1858,7 @@
   {
     "file": "fidelity.c",
     "function": "va_through",
-    "line": 484,
+    "line": 486,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_through",
     "status": "emitted",
@@ -1871,7 +1871,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_list_passed_on",
-    "line": 491,
+    "line": 493,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_list_passed_on",
     "status": "emitted",
@@ -1884,7 +1884,7 @@
   {
     "file": "fidelity.c",
     "function": "va_count",
-    "line": 493,
+    "line": 495,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_count",
     "status": "emitted",
@@ -1897,7 +1897,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_struct_argument",
-    "line": 494,
+    "line": 496,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_struct_argument",
     "status": "emitted",
@@ -1910,7 +1910,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_past_end",
-    "line": 495,
+    "line": 497,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_past_end",
     "status": "emitted",
@@ -1923,7 +1923,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_wrong_type",
-    "line": 496,
+    "line": 498,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_wrong_type",
     "status": "emitted",
@@ -1936,7 +1936,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_long_as_long_long",
-    "line": 497,
+    "line": 499,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_long_as_long_long",
     "status": "emitted",
@@ -1951,7 +1951,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_negative_as_unsigned",
-    "line": 498,
+    "line": 500,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_negative_as_unsigned",
     "status": "emitted",
@@ -1964,7 +1964,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_int_as_pointer",
-    "line": 499,
+    "line": 501,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_int_as_pointer",
     "status": "emitted",
@@ -1979,7 +1979,7 @@
   {
     "file": "fidelity.c",
     "function": "va_float",
-    "line": 500,
+    "line": 502,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_float",
     "status": "emitted",
@@ -1992,7 +1992,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_float",
-    "line": 507,
+    "line": 509,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_float",
     "status": "emitted",
@@ -2005,7 +2005,7 @@
   {
     "file": "fidelity.c",
     "function": "va_no_end",
-    "line": 508,
+    "line": 510,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_no_end",
     "status": "emitted",
@@ -2018,7 +2018,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_missing_end",
-    "line": 513,
+    "line": 515,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_missing_end",
     "status": "emitted",
@@ -2031,7 +2031,7 @@
   {
     "file": "fidelity.c",
     "function": "va_reuse",
-    "line": 514,
+    "line": 516,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_reuse",
     "status": "emitted",
@@ -2044,7 +2044,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_used_after_passing",
-    "line": 522,
+    "line": 524,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_used_after_passing",
     "status": "emitted",
@@ -2057,7 +2057,7 @@
   {
     "file": "fidelity.c",
     "function": "va_restart",
-    "line": 523,
+    "line": 525,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_restart",
     "status": "emitted",
@@ -2070,7 +2070,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_start_twice",
-    "line": 530,
+    "line": 532,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_start_twice",
     "status": "emitted",
@@ -2083,7 +2083,7 @@
   {
     "file": "fidelity.c",
     "function": "va_end_twice",
-    "line": 531,
+    "line": 533,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.va_end_twice",
     "status": "emitted",
@@ -2096,7 +2096,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_end_twice",
-    "line": 538,
+    "line": 540,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_end_twice",
     "status": "emitted",
@@ -2109,7 +2109,7 @@
   {
     "file": "fidelity.c",
     "function": "t_va_qualified_pointer",
-    "line": 540,
+    "line": 542,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_va_qualified_pointer",
     "status": "emitted",
@@ -2124,7 +2124,7 @@
   {
     "file": "fidelity.c",
     "function": "order_push",
-    "line": 546,
+    "line": 548,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_push",
     "status": "emitted",
@@ -2137,7 +2137,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_disjoint_members",
-    "line": 547,
+    "line": 549,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_disjoint_members",
     "status": "emitted",
@@ -2150,7 +2150,7 @@
   {
     "file": "fidelity.c",
     "function": "order_add_key",
-    "line": 554,
+    "line": 556,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_add_key",
     "status": "emitted",
@@ -2168,7 +2168,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_allocation_beside_reads",
-    "line": 560,
+    "line": 562,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_allocation_beside_reads",
     "status": "emitted",
@@ -2186,7 +2186,7 @@
   {
     "file": "fidelity.c",
     "function": "order_pair",
-    "line": 566,
+    "line": 568,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_pair",
     "status": "emitted",
@@ -2201,7 +2201,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_two_allocations",
-    "line": 572,
+    "line": 574,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_two_allocations",
     "status": "emitted",
@@ -2220,7 +2220,7 @@
   {
     "file": "fidelity.c",
     "function": "order_inc",
-    "line": 573,
+    "line": 575,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_inc",
     "status": "emitted",
@@ -2233,7 +2233,7 @@
   {
     "file": "fidelity.c",
     "function": "order_dbl",
-    "line": 574,
+    "line": 576,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_dbl",
     "status": "emitted",
@@ -2246,7 +2246,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_indirect_readers",
-    "line": 576,
+    "line": 578,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_indirect_readers",
     "status": "emitted",
@@ -2261,7 +2261,7 @@
   {
     "file": "fidelity.c",
     "function": "order_keep",
-    "line": 585,
+    "line": 587,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_keep",
     "status": "emitted",
@@ -2274,7 +2274,7 @@
   {
     "file": "fidelity.c",
     "function": "order_bump",
-    "line": 586,
+    "line": 588,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_bump",
     "status": "emitted",
@@ -2287,7 +2287,7 @@
   {
     "file": "fidelity.c",
     "function": "order_mix",
-    "line": 587,
+    "line": 589,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.order_mix",
     "status": "emitted",
@@ -2300,7 +2300,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_reread_kept",
-    "line": 588,
+    "line": 590,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_reread_kept",
     "status": "emitted",
@@ -2315,7 +2315,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_reread_binary",
-    "line": 592,
+    "line": 594,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_reread_binary",
     "status": "emitted",
@@ -2330,7 +2330,7 @@
   {
     "file": "fidelity.c",
     "function": "t_order_reread_changed",
-    "line": 596,
+    "line": 598,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_order_reread_changed",
     "status": "emitted",
@@ -2344,8 +2344,133 @@
   },
   {
     "file": "fidelity.c",
-    "function": "t_packed_union_read",
+    "function": "order_count",
     "line": 605,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.order_count",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "order_move",
+    "line": 606,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.order_move",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_order_place_kept",
+    "line": 607,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_order_place_kept",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_order_place_moved",
+    "line": 613,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_order_place_moved",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_order_sum_kept",
+    "line": 619,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_order_sum_kept",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(struct_order_box*)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_order_sum_changed",
+    "line": 624,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_order_sum_changed",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(struct_order_box*)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_order_own_variable",
+    "line": 631,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_order_own_variable",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_atomic_add",
+    "line": 645,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_atomic_add",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_atomic_add_wraps",
+    "line": 650,
+    "origin": "MainFile",
+    "lean": "Fix.Fidelity_c.t_atomic_add_wraps",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "fidelity.c",
+    "function": "t_packed_union_read",
+    "line": 664,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_packed_union_read",
     "status": "emitted",
@@ -2358,7 +2483,7 @@
   {
     "file": "fidelity.c",
     "function": "t_packed_union_write",
-    "line": 610,
+    "line": 669,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_packed_union_write",
     "status": "emitted",
@@ -2371,7 +2496,7 @@
   {
     "file": "fidelity.c",
     "function": "t_packed_member",
-    "line": 615,
+    "line": 674,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_packed_member",
     "status": "emitted",
@@ -2384,7 +2509,7 @@
   {
     "file": "fidelity.c",
     "function": "t_packed_initialiser",
-    "line": 626,
+    "line": 685,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_packed_initialiser",
     "status": "emitted",
@@ -2397,7 +2522,7 @@
   {
     "file": "fidelity.c",
     "function": "t_nan_bytes",
-    "line": 631,
+    "line": 690,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_nan_bytes",
     "status": "emitted",
@@ -2412,7 +2537,7 @@
   {
     "file": "fidelity.c",
     "function": "ptr_same",
-    "line": 644,
+    "line": 703,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.ptr_same",
     "status": "emitted",
@@ -2425,7 +2550,7 @@
   {
     "file": "fidelity.c",
     "function": "ptr_differ",
-    "line": 645,
+    "line": 704,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.ptr_differ",
     "status": "emitted",
@@ -2438,7 +2563,7 @@
   {
     "file": "fidelity.c",
     "function": "t_one_past_globals",
-    "line": 646,
+    "line": 705,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_one_past_globals",
     "status": "emitted",
@@ -2451,7 +2576,7 @@
   {
     "file": "fidelity.c",
     "function": "t_one_past_locals",
-    "line": 651,
+    "line": 710,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_one_past_locals",
     "status": "emitted",
@@ -2464,7 +2589,7 @@
   {
     "file": "fidelity.c",
     "function": "t_one_past_heap",
-    "line": 657,
+    "line": 716,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_one_past_heap",
     "status": "emitted",
@@ -2482,7 +2607,7 @@
   {
     "file": "fidelity.c",
     "function": "bytes_equal",
-    "line": 666,
+    "line": 725,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.bytes_equal",
     "status": "emitted",
@@ -2499,7 +2624,7 @@
   {
     "file": "fidelity.c",
     "function": "t_one_past_answer_unused",
-    "line": 671,
+    "line": 730,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_one_past_answer_unused",
     "status": "emitted",
@@ -2516,7 +2641,7 @@
   {
     "file": "fidelity.c",
     "function": "t_distinct_objects",
-    "line": 676,
+    "line": 735,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_distinct_objects",
     "status": "emitted",
@@ -2529,7 +2654,7 @@
   {
     "file": "fidelity.c",
     "function": "t_one_past_same_object",
-    "line": 681,
+    "line": 740,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_one_past_same_object",
     "status": "emitted",
@@ -2542,7 +2667,7 @@
   {
     "file": "fidelity.c",
     "function": "image",
-    "line": 701,
+    "line": 760,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.image",
     "status": "emitted",
@@ -2555,7 +2680,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_layout",
-    "line": 708,
+    "line": 767,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_layout",
     "status": "emitted",
@@ -2570,7 +2695,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_each_field",
-    "line": 721,
+    "line": 780,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_each_field",
     "status": "emitted",
@@ -2585,7 +2710,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_clear_each_field",
-    "line": 733,
+    "line": 792,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_clear_each_field",
     "status": "emitted",
@@ -2600,7 +2725,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_read",
-    "line": 745,
+    "line": 804,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_read",
     "status": "emitted",
@@ -2613,7 +2738,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_sign",
-    "line": 752,
+    "line": 811,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_sign",
     "status": "emitted",
@@ -2628,7 +2753,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_truncate",
-    "line": 764,
+    "line": 823,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_truncate",
     "status": "emitted",
@@ -2643,7 +2768,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_compound",
-    "line": 774,
+    "line": 833,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_compound",
     "status": "emitted",
@@ -2658,7 +2783,7 @@
   {
     "file": "fidelity.c",
     "function": "bf_set",
-    "line": 788,
+    "line": 847,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.bf_set",
     "status": "emitted",
@@ -2671,7 +2796,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_through_pointer",
-    "line": 792,
+    "line": 851,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_through_pointer",
     "status": "emitted",
@@ -2689,7 +2814,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_static_init",
-    "line": 800,
+    "line": 859,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_static_init",
     "status": "emitted",
@@ -2702,7 +2827,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_union",
-    "line": 809,
+    "line": 868,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_union",
     "status": "emitted",
@@ -2715,7 +2840,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_whole_bytes",
-    "line": 822,
+    "line": 881,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_whole_bytes",
     "status": "emitted",
@@ -2728,7 +2853,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_partial_byte",
-    "line": 831,
+    "line": 890,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_partial_byte",
     "status": "emitted",
@@ -2741,7 +2866,7 @@
   {
     "file": "fidelity.c",
     "function": "t_bits_uninitialised_read",
-    "line": 836,
+    "line": 895,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_bits_uninitialised_read",
     "status": "emitted",
@@ -2754,7 +2879,7 @@
   {
     "file": "fidelity.c",
     "function": "origin_kind",
-    "line": 844,
+    "line": 903,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.origin_kind",
     "status": "emitted",
@@ -2767,7 +2892,7 @@
   {
     "file": "fidelity.c",
     "function": "operator_kind",
-    "line": 864,
+    "line": 923,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.operator_kind",
     "status": "emitted",
@@ -2780,7 +2905,7 @@
   {
     "file": "fidelity.c",
     "function": "t_case_constant_expressions",
-    "line": 883,
+    "line": 942,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_case_constant_expressions",
     "status": "emitted",
@@ -2793,7 +2918,7 @@
   {
     "file": "fidelity.c",
     "function": "t_static_forward_and_literals",
-    "line": 907,
+    "line": 966,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_static_forward_and_literals",
     "status": "emitted",
@@ -2808,7 +2933,7 @@
   {
     "file": "fidelity.c",
     "function": "t_static_literal_is_const",
-    "line": 913,
+    "line": 972,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_static_literal_is_const",
     "status": "emitted",
@@ -2821,7 +2946,7 @@
   {
     "file": "fidelity.c",
     "function": "t_unnamed_enum_member",
-    "line": 925,
+    "line": 984,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_unnamed_enum_member",
     "status": "emitted",
@@ -2834,7 +2959,7 @@
   {
     "file": "fidelity.c",
     "function": "t_offsetof",
-    "line": 940,
+    "line": 999,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_offsetof",
     "status": "emitted",
@@ -2847,7 +2972,7 @@
   {
     "file": "fidelity.c",
     "function": "t_offsetof_static",
-    "line": 942,
+    "line": 1001,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_offsetof_static",
     "status": "emitted",
@@ -2860,7 +2985,7 @@
   {
     "file": "fidelity.c",
     "function": "t_static_fold",
-    "line": 947,
+    "line": 1006,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_static_fold",
     "status": "emitted",
@@ -2873,7 +2998,7 @@
   {
     "file": "fidelity.c",
     "function": "t_outside_address",
-    "line": 956,
+    "line": 1015,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_outside_address",
     "status": "emitted",
@@ -2886,7 +3011,7 @@
   {
     "file": "fidelity.c",
     "function": "t_outside_read",
-    "line": 960,
+    "line": 1019,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_outside_read",
     "status": "emitted",
@@ -2899,7 +3024,7 @@
   {
     "file": "fidelity.c",
     "function": "t_outside_write_then_read",
-    "line": 961,
+    "line": 1020,
     "origin": "MainFile",
     "lean": "Fix.Fidelity_c.t_outside_write_then_read",
     "status": "emitted",

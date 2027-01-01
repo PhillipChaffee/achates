@@ -1,85 +1,127 @@
-order.c  w_assign                   1 lines  ok
-order.c  w_compound                 1 lines  ok
-order.c  w_increment                1 lines  ok
-order.c  w_global                   1 lines  ok
-order.c  w_static                   4 lines  ok
-order.c  w_called                   1 lines  ok
-order.c  w_atomic                   1 lines  ok
-order.c  w_list                     1 lines  ok
-order.c  w_statement                5 lines  UNSUPPORTED GCCAsmStmt: inline assembly
-order.c  r_scalar                   7 lines  ok
-order.c  r_parts                    7 lines  ok
-order.c  r_list                     9 lines  ok
-order.c  beside_assign              1 lines  ok
-order.c  beside_compound            1 lines  ok
-order.c  beside_increment           1 lines  ok
-order.c  beside_global              1 lines  ok
-order.c  beside_static              1 lines  ok
-order.c  beside_called              1 lines  ok
-order.c  beside_atomic              1 lines  ok
-order.c  beside_list                1 lines  ok
-order.c  beside_statement           1 lines  ok
-order.c  beside_scalar              1 lines  ok
-order.c  beside_parts               1 lines  ok
-order.c  beside_variadic            1 lines  ok
-order.c  sum                        1 lines  ok
-order.c  again_right                1 lines  ok
-order.c  again_twice                1 lines  ok
-order.c  again_enum                 1 lines  ok
-order.c  again_bool                 1 lines  ok
-order.c  again_pointer              1 lines  ok
-order.c  again_not_float            1 lines  ok
-order.c  again_volatile             1 lines  ok
-order.c  again_not_two_writers      1 lines  ok
-order.c  again_not_own_write        1 lines  ok
-order.c  again_not_own_variable     1 lines  ok
-order.c  apart                      1 lines  ok
-order.c  apart_turned               1 lines  ok
-order.c  apart_above                1 lines  ok
-order.c  apart_nested               1 lines  ok
-order.c  apart_cast                 1 lines  ok
-order.c  met                        1 lines  ok
-order.c  met_nested                 1 lines  ok
-order.c  met_other                  1 lines  ok
-order.c  met_unnamed                1 lines  ok
-order.c  met_writes                 1 lines  ok
-order.c  variable_read              1 lines  ok
-order.c  variable_written           1 lines  ok
-order.c  variables_apart            1 lines  ok
-order.c  assigned_in_operand        1 lines  ok
-order.c  assigned_by_operand        1 lines  ok
-order.c  assigned_apart             1 lines  ok
-order.c  stored_at                  1 lines  ok
-order.c  stored_from                1 lines  ok
-order.c  indexed                    1 lines  ok
-order.c  indexed_apart              1 lines  ok
-order.c  listed                     4 lines  ok
-order.c  sequenced                  1 lines  ok
-order.c  sequenced_by_and           1 lines  ok
-order.c  chosen                     1 lines  ok
-order.c  measured                   1 lines  ok
-order.c  outside_read               1 lines  ok
-order.c  outside_read_turned        1 lines  ok
-order.c  outside_alone              1 lines  ok
-order.c  outside_twice              1 lines  ok
-order.c  outside_write              1 lines  ok
-order.c  same                       1 lines  ok
-order.c  blocks                     1 lines  ok
-order.c  block_outside              1 lines  ok
-order.c  block_outside_turned       1 lines  ok
-order.c  block_alone                1 lines  ok
-order.c  specified                  1 lines  ok
-order.c  specified_turned           1 lines  ok
-order.c  specified_alone            1 lines  ok
-order.c  specified_write            1 lines  ok
-order.c  specified_block            1 lines  ok
-order.c  atomic_read                1 lines  ok
-order.c  arguments                  7 lines  ok
-order.c  argument_beside_read       7 lines  ok
+order.c  w_assign                    1 lines  ok
+order.c  w_compound                  1 lines  ok
+order.c  w_increment                 1 lines  ok
+order.c  w_global                    1 lines  ok
+order.c  w_static                    4 lines  ok
+order.c  w_called                    1 lines  ok
+order.c  w_atomic                    1 lines  ok
+order.c  w_list                      1 lines  ok
+order.c  w_statement                 5 lines  UNSUPPORTED GCCAsmStmt: inline assembly
+order.c  r_scalar                    7 lines  ok
+order.c  r_parts                     7 lines  ok
+order.c  r_list                      9 lines  ok
+order.c  beside_assign               1 lines  ok
+order.c  beside_compound             1 lines  ok
+order.c  beside_increment            1 lines  ok
+order.c  beside_global               1 lines  ok
+order.c  beside_static               1 lines  ok
+order.c  beside_called               1 lines  ok
+order.c  beside_atomic               1 lines  ok
+order.c  beside_list                 1 lines  ok
+order.c  beside_statement            1 lines  ok
+order.c  beside_scalar               1 lines  ok
+order.c  beside_parts                1 lines  ok
+order.c  beside_variadic             1 lines  ok
+order.c  sum                         1 lines  ok
+order.c  again_right                 1 lines  ok
+order.c  again_twice                 1 lines  ok
+order.c  again_enum                  1 lines  ok
+order.c  again_bool                  1 lines  ok
+order.c  again_pointer               1 lines  ok
+order.c  again_not_float             1 lines  ok
+order.c  again_volatile              1 lines  ok
+order.c  again_not_two_writers       1 lines  ok
+order.c  again_not_own_write         1 lines  ok
+order.c  again_not_own_variable      1 lines  ok
+order.c  placed                      1 lines  ok
+order.c  placed_not_own_write        1 lines  ok
+order.c  placed_by_call              1 lines  ok
+order.c  summed                      1 lines  ok
+order.c  summed_not_own_write        1 lines  ok
+order.c  summed_not_float            1 lines  ok
+order.c  summed_reader               1 lines  ok
+order.c  kept                       11 lines  ok
+order.c  apart                       1 lines  ok
+order.c  apart_turned                1 lines  ok
+order.c  apart_above                 1 lines  ok
+order.c  apart_nested                1 lines  ok
+order.c  apart_cast                  1 lines  ok
+order.c  met                         1 lines  ok
+order.c  met_nested                  1 lines  ok
+order.c  met_other                   1 lines  ok
+order.c  met_unnamed                 1 lines  ok
+order.c  met_writes                  1 lines  ok
+order.c  variable_read               1 lines  ok
+order.c  variable_written            1 lines  ok
+order.c  variables_apart             1 lines  ok
+order.c  assigned_in_operand         1 lines  ok
+order.c  assigned_by_operand         1 lines  ok
+order.c  assigned_apart              1 lines  ok
+order.c  stored_at                   1 lines  ok
+order.c  stored_from                 1 lines  ok
+order.c  indexed                     1 lines  ok
+order.c  indexed_apart               1 lines  ok
+order.c  listed                      4 lines  ok
+order.c  sequenced                   1 lines  ok
+order.c  sequenced_by_and            1 lines  ok
+order.c  chosen                      1 lines  ok
+order.c  measured                    1 lines  ok
+order.c  outside_read                1 lines  ok
+order.c  outside_read_turned         1 lines  ok
+order.c  outside_alone               1 lines  ok
+order.c  outside_twice               1 lines  ok
+order.c  outside_write               1 lines  ok
+order.c  same                        1 lines  ok
+order.c  blocks                      1 lines  ok
+order.c  block_outside               1 lines  ok
+order.c  block_outside_turned        1 lines  ok
+order.c  block_alone                 1 lines  ok
+order.c  specified                   1 lines  ok
+order.c  specified_turned            1 lines  ok
+order.c  specified_alone             1 lines  ok
+order.c  specified_write             1 lines  ok
+order.c  specified_block             1 lines  ok
+order.c  makes_beside_outside        1 lines  ok
+order.c  makes_beside_write          1 lines  ok
+order.c  constants                   1 lines  ok
+order.c  checked                     5 lines  ok
+order.c  not_checked                 5 lines  ok
+order.c  moved_on                    1 lines  ok
+order.c  m_members                   8 lines  ok
+order.c  m_word                      5 lines  ok
+order.c  m_assigned                  6 lines  ok
+order.c  m_addressed                 7 lines  ok
+order.c  m_later                     6 lines  ok
+order.c  m_outside                   5 lines  ok
+order.c  m_either                    5 lines  ok
+order.c  m_moved                     5 lines  ok
+order.c  m_reached                   6 lines  ok
+order.c  beside_members              1 lines  ok
+order.c  beside_word                 1 lines  ok
+order.c  beside_assigned             1 lines  ok
+order.c  beside_addressed            1 lines  ok
+order.c  beside_later                1 lines  ok
+order.c  beside_outside              1 lines  ok
+order.c  beside_either               1 lines  ok
+order.c  beside_moved                1 lines  ok
+order.c  beside_reached              1 lines  ok
+order.c  at_end                      1 lines  ok
+order.c  d_own                       5 lines  ok
+order.c  d_given                     4 lines  ok
+order.c  beside_own_destructor       1 lines  ok
+order.c  beside_given_destructor     1 lines  ok
+order.c  atomic_read                 1 lines  ok
+order.c  atomic_two                  1 lines  ok
+order.c  atomic_loads                3 lines  ok
+order.c  atomic_add                  1 lines  ok
+order.c  atomic_add_pointer          1 lines  ok
+order.c  atomic_add_beside           3 lines  ok
+order.c  arguments                   7 lines  ok
+order.c  argument_beside_read        7 lines  ok
 
-order.c: 77 of 78 functions fully represented (98.7%)
-total: 77 of 78 functions fully represented (98.7%), in 1 files
-total with reachable header functions: 77 of 78 functions fully represented together with every header function they reach (98.7%)
+order.c: 119 of 120 functions fully represented (99.2%)
+total: 119 of 120 functions fully represented (99.2%), in 1 files
+total with reachable header functions: 119 of 120 functions fully represented together with every header function they reach (99.2%)
 
 unsupported constructs in selected functions
 functions  occurrences  construct: reason
@@ -91,10 +133,18 @@ compiler builtins and atomic operations in selected functions (represented as ca
         1  __builtin_va_copy
         3  __builtin_va_end
         3  __builtin_va_start
+        3  __c11_atomic_fetch_add
+        2  __c11_atomic_load
 
-external functions: 4 named but defined nowhere in the selection
+external functions: 10 named but defined nowhere in the selection
 selected callers  header callers  places  function
+              13               0      14  malloc
                5               0       6  ext
-               5               0       6  malloc
+               5               0       5  ext_pointer
                5               0       5  strcasecmp
-               2               0       2  ext_pointer
+               2               0       2  av_packet_alloc
+               2               0       2  ta_set_destructor
+               1               0       1  abort
+               1               0       1  avutil_version
+               1               0       1  swscale_version
+               1               0       1  ta_alloc_size

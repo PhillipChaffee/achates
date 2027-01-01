@@ -16,6 +16,14 @@ class Ext.Order_c_w_atomic where
 class Ext.Order_c_w_statement where
   call : Ptr → M I32
 
+/-- C function `av_packet_alloc`. -/
+class Ext.av_packet_alloc where
+  call : M Ptr
+
+/-- C function `avutil_version`. -/
+class Ext.avutil_version where
+  call : M U32
+
 /-- C function `ext`. -/
 class Ext.ext where
   call : I32 → M I32
@@ -27,5 +35,9 @@ class Ext.ext_pointer where
 /-- C function `strcasecmp`. -/
 class Ext.strcasecmp where
   call : Ptr → Ptr → M I32
+
+/-- C function `swscale_version`. -/
+class Ext.swscale_version where
+  call : M U32
 
 end Fix

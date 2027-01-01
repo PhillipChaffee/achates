@@ -92,6 +92,29 @@ int again_not_two_writers(int *p) { return sum(*p, w_assign(p), w_assign(p)); }
 int again_not_own_write(int *p, int *q) { return *p + (w_assign(p) + (*q = 2)); }
 int again_not_own_variable(int *p, int n) { return *p + (w_assign(p) + n++); }
 
+/* The place an assignment stores to, and what `+=` adds to, are looked at
+   again after the call on the right. */
+int placed(struct number *n, int *p) { return *n->q = w_assign(p); }
+int placed_not_own_write(struct number *n, int *p) { return *n->q = (*p = 1); }
+int placed_by_call(int *p) { return *ext_pointer() = w_assign(p); }
+int summed(int *p) { return *p += w_assign(p); }
+int summed_not_own_write(int *p, int *q) { return *p += (*q = 1); }
+int summed_not_float(struct number *n, int *p) { return n->d += w_assign(p); }
+int summed_reader(int *p) { return *p += r_scalar(p); }
+/* No call changes a variable whose address is never taken, also where a
+   block with a label keeps it in memory. */
+int kept(int *p, int *q) {
+    if (!p)
+        goto out;
+    int n = 1;
+    int *to = q;
+    *to = w_assign(p);
+    n += w_assign(p);
+    return n + w_assign(p);
+out:
+    return 0;
+}
+
 /* Members of one object, through one pointer and through two. */
 int apart(struct s *p) { return p->a + (p->b = 1); }
 int apart_turned(struct s *p) { return (p->b = 1) + p->a; }
@@ -144,8 +167,117 @@ int specified_alone(const char *a, int n) { return strcasecmp(a, a) + n; }
 int specified_write(const char *a, int *p) { return strcasecmp(a, a) + (*p = 1); }
 int specified_block(const char *a) { return sum(strcasecmp(a, a), same(malloc(1), 0), 0); }
 
+/* Functions specified to write only what they make, or to return the same
+   number throughout a run. */
+void *av_packet_alloc(void);
+unsigned avutil_version(void), swscale_version(void);
+int makes_beside_outside(void) { return same(av_packet_alloc(), ext_pointer()); }
+int makes_beside_write(int *p) { return same(av_packet_alloc(), 0) + (*p = 1); }
+int constants(void) { return avutil_version() - swscale_version(); }
+
+/* A function that writes only an object it made writes nothing its caller
+   can see: through its own pointer to it, from the declaration on. */
+static void *checked(void *q) {
+    if (!q)
+        abort();
+    return q;
+}
+static void *not_checked(void *q, void *r) {
+    if (!q)
+        return r;
+    return q;
+}
+static void *moved_on(char *q) { return ++q; }
+static int m_members(int *p) {
+    struct s *s = checked(malloc(sizeof(*s)));
+    s->a = *p;
+    s->in.x = 1;
+    (*s).b = 2;
+    s->b += s->a++;
+    return s->a;
+}
+static int m_word(int *p) {
+    int *n = malloc(4);
+    *n = *p;
+    return *n;
+}
+static int m_assigned(int *p) {
+    int *n = malloc(4);
+    n = p;
+    *n = 1;
+    return 1;
+}
+static int m_addressed(int *p) {
+    int *n = malloc(4);
+    int **at = &n;
+    *at = p;
+    *n = 1;
+    return 1;
+}
+static int m_later(int *p) {
+    int *n;
+    n = malloc(4);
+    *n = *p;
+    return 1;
+}
+static int m_outside(int *p) {
+    int *n = ext_pointer();
+    *n = 1;
+    return 1;
+}
+static int m_either(int *p) {
+    int *n = not_checked(malloc(4), p);
+    *n = 1;
+    return 1;
+}
+static int m_moved(int *p) {
+    int *n = moved_on(malloc(8));
+    *n = 1;
+    return 1;
+}
+static int m_reached(struct number *p) {
+    struct number *n = malloc(sizeof(*n));
+    n->q = p->q;
+    *n->q = 1;
+    return 1;
+}
+int beside_members(int *p) { return *p + m_members(p); }
+int beside_word(int *p) { return *p + m_word(p); }
+int beside_assigned(int *p) { return *p + m_assigned(p); }
+int beside_addressed(int *p) { return *p + m_addressed(p); }
+int beside_later(int *p) { return *p + m_later(p); }
+int beside_outside(int *p) { return *p + m_outside(p); }
+int beside_either(int *p) { return *p + m_either(p); }
+int beside_moved(int *p) { return *p + m_moved(p); }
+int beside_reached(struct number *p) { return *p->q + m_reached(p); }
+
+/* The destructor of an allocation is kept in the allocation. */
+void *ta_alloc_size(void *parent, size_t size);
+void ta_set_destructor(void *of, void (*destructor)(void *));
+static void at_end(void *p) {}
+static int d_own(int *p) {
+    int *n = ta_alloc_size(0, 4);
+    ta_set_destructor(n, at_end);
+    return *p;
+}
+static int d_given(int *p) {
+    ta_set_destructor(p, at_end);
+    return 1;
+}
+int beside_own_destructor(int *p) { return *p + d_own(p); }
+int beside_given_destructor(int *p) { return *p + d_given(p); }
+
 /* Atomic operations and the argument list, which change memory. */
 int atomic_read(int *p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST) + *p; }
+int atomic_two(_Atomic int *p, _Atomic int *q) { return *p + *q; }
+int atomic_loads(_Atomic int *p, _Atomic int *q) {
+    return __c11_atomic_load(p, 0) + __c11_atomic_load(q, 0);
+}
+int atomic_add(_Atomic int *p) { return __c11_atomic_fetch_add(p, 1, 5); }
+int *atomic_add_pointer(int *_Atomic *p) { return __c11_atomic_fetch_add(p, 1, 5); }
+int atomic_add_beside(_Atomic int *p) {
+    return __c11_atomic_load(p, 5) + __c11_atomic_fetch_add(p, 1, 5);
+}
 int arguments(int n, ...) {
     va_list l;
     va_start(l, n);

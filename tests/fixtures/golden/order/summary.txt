@@ -33,85 +33,139 @@ order.c:90 again_volatile: emitted
 order.c:91 again_not_two_writers: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
 order.c:92 again_not_own_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
 order.c:93 again_not_own_variable: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:96 apart: emitted
-order.c:97 apart_turned: emitted
-order.c:98 apart_above: emitted
-order.c:99 apart_nested: emitted
-order.c:100 apart_cast: emitted
-order.c:101 met: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:102 met_nested: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:103 met_other: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:104 met_unnamed: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:105 met_writes: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:108 variable_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:109 variable_written: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:110 variables_apart: emitted
-order.c:111 assigned_in_operand: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:112 assigned_by_operand: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:113 assigned_apart: emitted
-order.c:114 stored_at: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:115 stored_from: emitted
-order.c:116 indexed: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:117 indexed_apart: emitted
-order.c:118 listed: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:122 sequenced: emitted
-order.c:123 sequenced_by_and: emitted
-order.c:124 chosen: emitted
-order.c:125 measured: emitted
-order.c:128 outside_read: emitted
-order.c:129 outside_read_turned: emitted
-order.c:130 outside_alone: emitted
-order.c:131 outside_twice: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:132 outside_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:133 same: emitted
-order.c:134 blocks: emitted
-order.c:135 block_outside: emitted
-order.c:136 block_outside_turned: emitted
-order.c:137 block_alone: emitted
-order.c:141 specified: emitted
-order.c:142 specified_turned: emitted
-order.c:143 specified_alone: emitted
-order.c:144 specified_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:145 specified_block: emitted
-order.c:148 atomic_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; atomic operation __atomic_load_n
-order.c:149 arguments: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-order.c:156 argument_beside_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:97 placed: emitted
+order.c:98 placed_not_own_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:99 placed_by_call: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:100 summed: emitted
+order.c:101 summed_not_own_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:102 summed_not_float: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:103 summed_reader: emitted
+order.c:106 kept: emitted
+order.c:119 apart: emitted
+order.c:120 apart_turned: emitted
+order.c:121 apart_above: emitted
+order.c:122 apart_nested: emitted
+order.c:123 apart_cast: emitted
+order.c:124 met: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:125 met_nested: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:126 met_other: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:127 met_unnamed: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:128 met_writes: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:131 variable_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:132 variable_written: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:133 variables_apart: emitted
+order.c:134 assigned_in_operand: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:135 assigned_by_operand: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:136 assigned_apart: emitted
+order.c:137 stored_at: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:138 stored_from: emitted
+order.c:139 indexed: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:140 indexed_apart: emitted
+order.c:141 listed: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:145 sequenced: emitted
+order.c:146 sequenced_by_and: emitted
+order.c:147 chosen: emitted
+order.c:148 measured: emitted
+order.c:151 outside_read: emitted
+order.c:152 outside_read_turned: emitted
+order.c:153 outside_alone: emitted
+order.c:154 outside_twice: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:155 outside_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:156 same: emitted
+order.c:157 blocks: emitted
+order.c:158 block_outside: emitted
+order.c:159 block_outside_turned: emitted
+order.c:160 block_alone: emitted
+order.c:164 specified: emitted
+order.c:165 specified_turned: emitted
+order.c:166 specified_alone: emitted
+order.c:167 specified_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:168 specified_block: emitted
+order.c:174 makes_beside_outside: emitted
+order.c:175 makes_beside_write: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:176 constants: emitted
+order.c:180 checked: emitted
+order.c:185 not_checked: emitted
+order.c:190 moved_on: emitted
+order.c:191 m_members: emitted
+order.c:199 m_word: emitted
+order.c:204 m_assigned: emitted
+order.c:210 m_addressed: emitted
+order.c:217 m_later: emitted
+order.c:223 m_outside: emitted
+order.c:228 m_either: emitted
+order.c:233 m_moved: emitted
+order.c:238 m_reached: emitted
+order.c:244 beside_members: emitted
+order.c:245 beside_word: emitted
+order.c:246 beside_assigned: emitted
+order.c:247 beside_addressed: emitted
+order.c:248 beside_later: emitted
+order.c:249 beside_outside: emitted
+order.c:250 beside_either: emitted
+order.c:251 beside_moved: emitted
+order.c:252 beside_reached: emitted
+order.c:257 at_end: emitted
+order.c:258 d_own: emitted
+order.c:263 d_given: emitted
+order.c:267 beside_own_destructor: emitted
+order.c:268 beside_given_destructor: emitted
+order.c:271 atomic_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; atomic operation __atomic_load_n
+order.c:272 atomic_two: emitted
+order.c:273 atomic_loads: emitted
+order.c:276 atomic_add: emitted
+order.c:277 atomic_add_pointer: not emitted: atomic operation __c11_atomic_fetch_add of a value that is no integer
+order.c:278 atomic_add_beside: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:281 arguments: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+order.c:288 argument_beside_read: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
 
 Selected functions, emitted of total, per file:
-    54 / 78   order.c
-    54 / 78   total
+    89 / 120  order.c
+    89 / 120  total
 
 Header functions, emitted of total, per file:
      0 / 0    total
 
-Emitted without taking any selection function as a parameter: 52
+Emitted without taking any selection function as a parameter: 87
 
 Reasons a function was not emitted, by number of functions:
-    22  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+    28  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
      1  GCCAsmStmt: inline assembly
      1  atomic operation __atomic_fetch_add
      1  atomic operation __atomic_load_n
+     1  atomic operation __c11_atomic_fetch_add of a value that is no integer
 
 Assumptions, by number of emitted functions that rest on them:
-     5  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
-     4  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
-     3  block-numbering: where C leaves the order of two operands open and both create objects, the two orders give the new objects different block numbers; nothing in the model reads a block number (pointers into different objects are unequal, ordering them is undefined, converting one to an integer is unsupported), so either order gives the same results up to the numbering; operands are evaluated left to right
+    23  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+     5  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
+     4  block-numbering: where C leaves the order of two operands open and both create objects, the two orders give the new objects different block numbers; nothing in the model reads a block number (pointers into different objects are unequal, ordering them is undefined, converting one to an integer is unsupported), so either order gives the same results up to the numbering; operands are evaluated left to right
+     4  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
      3  external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this
+     3  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
+     1  external-constant: avcodec_version, avfilter_version, avformat_version, avutil_version, swresample_version and swscale_version, taken as parameters, each return one number for a whole run and write no memory, as FFmpeg documents them; where C leaves the order of two of them open, the definition relies on this
+     1  external-makes: ta_asprintf and av_packet_alloc, taken as parameters, write only the object they make, as mpv's talloc and FFmpeg document them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this
 
 Modelled functions, by number of emitted functions that depend on them:
-     5  malloc
+    21  malloc
+     4  ta_set_destructor
+     3  abort
+     2  ta_alloc_size
 
 Functions taken as parameters, by number of emitted functions that depend on them:
+     5  ext_pointer
      4  strcasecmp
      3  ext
-     2  ext_pointer
      1  Order_c.w_atomic (in the selection: not emitted, or in a call cycle across files)
      1  Order_c.w_statement (in the selection: not emitted, or in a call cycle across files)
+     1  av_packet_alloc
+     1  avutil_version
+     1  swscale_version
 
-Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 6
-  order.c:133 same
-  order.c:134 blocks
-  order.c:135 block_outside
-  order.c:136 block_outside_turned
-  order.c:137 block_alone
-  order.c:145 specified_block
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 7
+  order.c:156 same
+  order.c:157 blocks
+  order.c:158 block_outside
+  order.c:159 block_outside_turned
+  order.c:160 block_alone
+  order.c:168 specified_block
+  order.c:174 makes_beside_outside

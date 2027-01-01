@@ -622,8 +622,184 @@ compound
         unary post++ : int:i32
           var param n (#1) : int:i32 lvalue
 
+function placed(n: ptr<struct number>, p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:97:5, 1 lines
+compound
+  return
+    assign = : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          member ->q : ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<struct number>
+              var param n (#0) : ptr<struct number> lvalue
+      call direct w_assign : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function w_assign : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#1) : ptr<int:i32> lvalue
+struct number
+  field d : double:f64
+  field v : volatile int:i32
+  field e : enum (anonymous at order.c:17:5)
+  field on : _Bool:u8
+  field q : ptr<int:i32>
+
+function placed_not_own_write(n: ptr<struct number>, p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:98:5, 1 lines
+compound
+  return
+    assign = : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          member ->q : ptr<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<struct number>
+              var param n (#0) : ptr<struct number> lvalue
+      assign = : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#1) : ptr<int:i32> lvalue
+        int 1 : int:i32
+struct number
+  field d : double:f64
+  field v : volatile int:i32
+  field e : enum (anonymous at order.c:17:5)
+  field on : _Bool:u8
+  field q : ptr<int:i32>
+
+function placed_by_call(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:99:5, 1 lines
+compound
+  return
+    assign = : int:i32
+      unary deref * : int:i32 lvalue
+        call direct ext_pointer : ptr<int:i32>
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> ptr<int:i32>>
+            function ext_pointer : fn() -> ptr<int:i32>
+      call direct w_assign : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function w_assign : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function summed(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:100:5, 1 lines
+compound
+  return
+    compound-assign += : int:i32
+      computed-as int:i32 -> int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+      call direct w_assign : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function w_assign : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function summed_not_own_write(p: ptr<int:i32>, q: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:101:5, 1 lines
+compound
+  return
+    compound-assign += : int:i32
+      computed-as int:i32 -> int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+      assign = : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param q (#1) : ptr<int:i32> lvalue
+        int 1 : int:i32
+
+function summed_not_float(n: ptr<struct number>, p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:102:5, 1 lines
+compound
+  return
+    implicit-cast FloatingToIntegral : int:i32
+      compound-assign += : double:f64
+        computed-as double:f64 -> double:f64
+        member ->d : double:f64 lvalue
+          implicit-cast LValueToRValue : ptr<struct number>
+            var param n (#0) : ptr<struct number> lvalue
+        implicit-cast IntegralToFloating : double:f64
+          call direct w_assign : int:i32
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+              function w_assign : fn(ptr<int:i32>) -> int:i32
+            implicit-cast LValueToRValue : ptr<int:i32>
+              var param p (#1) : ptr<int:i32> lvalue
+struct number
+  field d : double:f64
+  field v : volatile int:i32
+  field e : enum (anonymous at order.c:17:5)
+  field on : _Bool:u8
+  field q : ptr<int:i32>
+
+function summed_reader(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:103:5, 1 lines
+compound
+  return
+    compound-assign += : int:i32
+      computed-as int:i32 -> int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+      call direct r_scalar : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function r_scalar : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function kept(p: ptr<int:i32>, q: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:106:5, 11 lines
+compound
+  if
+    cond:
+      unary ! : int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+    then:
+      goto out
+  decl
+    local n#1 : int:i32
+      init:
+        int 1 : int:i32
+  decl
+    local to#2 : ptr<int:i32>
+      init:
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param q (#1) : ptr<int:i32> lvalue
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local to#2 : ptr<int:i32> lvalue
+    call direct w_assign : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+        function w_assign : fn(ptr<int:i32>) -> int:i32
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param p (#0) : ptr<int:i32> lvalue
+  compound-assign += : int:i32
+    computed-as int:i32 -> int:i32
+    var local n#1 : int:i32 lvalue
+    call direct w_assign : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+        function w_assign : fn(ptr<int:i32>) -> int:i32
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param p (#0) : ptr<int:i32> lvalue
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var local n#1 : int:i32 lvalue
+      call direct w_assign : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function w_assign : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+  label out
+    return
+      int 0 : int:i32
+
 function apart(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:96:5, 1 lines
+  linkage external, defined in main file, at order.c:119:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -642,7 +818,7 @@ struct s
   field in : struct in
 
 function apart_turned(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:97:5, 1 lines
+  linkage external, defined in main file, at order.c:120:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -661,7 +837,7 @@ struct s
   field in : struct in
 
 function apart_above(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:98:5, 1 lines
+  linkage external, defined in main file, at order.c:121:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -680,7 +856,7 @@ struct s
   field in : struct in
 
 function apart_nested(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:99:5, 1 lines
+  linkage external, defined in main file, at order.c:122:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -704,7 +880,7 @@ struct s
   field in : struct in
 
 function apart_cast(p: ptr<void>) -> int:i32
-  linkage external, defined in main file, at order.c:100:5, 1 lines
+  linkage external, defined in main file, at order.c:123:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -725,7 +901,7 @@ struct s
   field in : struct in
 
 function met(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:101:5, 1 lines
+  linkage external, defined in main file, at order.c:124:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -744,7 +920,7 @@ struct s
   field in : struct in
 
 function met_nested(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:102:5, 1 lines
+  linkage external, defined in main file, at order.c:125:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -768,7 +944,7 @@ struct s
   field in : struct in
 
 function met_other(p: ptr<struct s>, q: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:103:5, 1 lines
+  linkage external, defined in main file, at order.c:126:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -787,7 +963,7 @@ struct s
   field in : struct in
 
 function met_unnamed(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:104:5, 1 lines
+  linkage external, defined in main file, at order.c:127:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -807,7 +983,7 @@ struct s
   field in : struct in
 
 function met_writes(p: ptr<struct s>) -> int:i32
-  linkage external, defined in main file, at order.c:105:5, 1 lines
+  linkage external, defined in main file, at order.c:128:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -827,7 +1003,7 @@ struct s
   field in : struct in
 
 function variable_read(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:108:5, 1 lines
+  linkage external, defined in main file, at order.c:131:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -837,7 +1013,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function variable_written(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:109:5, 1 lines
+  linkage external, defined in main file, at order.c:132:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -847,7 +1023,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function variables_apart(n: int:i32, m: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:110:5, 1 lines
+  linkage external, defined in main file, at order.c:133:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -857,7 +1033,7 @@ compound
         var param m (#1) : int:i32 lvalue
 
 function assigned_in_operand(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:111:5, 1 lines
+  linkage external, defined in main file, at order.c:134:5, 1 lines
 compound
   return
     assign = : int:i32
@@ -866,7 +1042,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function assigned_by_operand(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:112:5, 1 lines
+  linkage external, defined in main file, at order.c:135:5, 1 lines
 compound
   return
     compound-assign += : int:i32
@@ -876,7 +1052,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function assigned_apart(n: int:i32, m: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:113:5, 1 lines
+  linkage external, defined in main file, at order.c:136:5, 1 lines
 compound
   return
     assign = : int:i32
@@ -885,7 +1061,7 @@ compound
         var param m (#1) : int:i32 lvalue
 
 function stored_at(p: ptr<int:i32>, n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:114:5, 1 lines
+  linkage external, defined in main file, at order.c:137:5, 1 lines
 compound
   return
     assign = : int:i32
@@ -898,7 +1074,7 @@ compound
         var param n (#1) : int:i32 lvalue
 
 function stored_from(p: ptr<int:i32>, n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:115:5, 1 lines
+  linkage external, defined in main file, at order.c:138:5, 1 lines
 compound
   return
     assign = : int:i32
@@ -909,7 +1085,7 @@ compound
         var param n (#1) : int:i32 lvalue
 
 function indexed(p: ptr<ptr<int:i32>>, n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:116:5, 1 lines
+  linkage external, defined in main file, at order.c:139:5, 1 lines
 compound
   return
     implicit-cast LValueToRValue : int:i32
@@ -924,7 +1100,7 @@ compound
           var param n (#1) : int:i32 lvalue
 
 function indexed_apart(p: ptr<ptr<int:i32>>, n: int:i32, m: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:117:5, 1 lines
+  linkage external, defined in main file, at order.c:140:5, 1 lines
 compound
   return
     implicit-cast LValueToRValue : int:i32
@@ -939,7 +1115,7 @@ compound
           var param m (#2) : int:i32 lvalue
 
 function listed(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:118:5, 4 lines
+  linkage external, defined in main file, at order.c:141:5, 4 lines
 compound
   decl
     local a#1 : array<int:i32; 2>
@@ -957,7 +1133,7 @@ compound
         int 1 : int:i32
 
 function sequenced(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:122:5, 1 lines
+  linkage external, defined in main file, at order.c:145:5, 1 lines
 compound
   return
     comma (lhs then rhs) : int:i32
@@ -967,7 +1143,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function sequenced_by_and(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:123:5, 1 lines
+  linkage external, defined in main file, at order.c:146:5, 1 lines
 compound
   return
     logical && (rhs only if lhs nonzero) : int:i32
@@ -977,7 +1153,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function chosen(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:124:5, 1 lines
+  linkage external, defined in main file, at order.c:147:5, 1 lines
 compound
   return
     conditional ?: : int:i32
@@ -991,7 +1167,7 @@ compound
         int 1 : int:i32
 
 function measured(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:125:5, 1 lines
+  linkage external, defined in main file, at order.c:148:5, 1 lines
 compound
   return
     implicit-cast IntegralCast : int:i32
@@ -1003,7 +1179,7 @@ compound
           var param n (#0) : int:i32 lvalue
 
 function outside_read(p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:128:5, 1 lines
+  linkage external, defined in main file, at order.c:151:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1017,7 +1193,7 @@ compound
         int 1 : int:i32
 
 function outside_read_turned(p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:129:5, 1 lines
+  linkage external, defined in main file, at order.c:152:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1031,7 +1207,7 @@ compound
             var param p (#0) : ptr<int:i32> lvalue
 
 function outside_alone(n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:130:5, 1 lines
+  linkage external, defined in main file, at order.c:153:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1043,7 +1219,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function outside_twice() -> int:i32
-  linkage external, defined in main file, at order.c:131:5, 1 lines
+  linkage external, defined in main file, at order.c:154:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1057,7 +1233,7 @@ compound
         int 2 : int:i32
 
 function outside_write(p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:132:5, 1 lines
+  linkage external, defined in main file, at order.c:155:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1072,7 +1248,7 @@ compound
         int 1 : int:i32
 
 function same(a: ptr<void>, b: ptr<void>) -> int:i32
-  linkage internal, defined in main file, at order.c:133:12, 1 lines
+  linkage internal, defined in main file, at order.c:156:12, 1 lines
 compound
   return
     binary == : int:i32
@@ -1082,7 +1258,7 @@ compound
         var param b (#1) : ptr<void> lvalue
 
 function blocks() -> int:i32
-  linkage external, defined in main file, at order.c:134:5, 1 lines
+  linkage external, defined in main file, at order.c:157:5, 1 lines
 compound
   return
     call direct same : int:i32
@@ -1100,7 +1276,7 @@ compound
           int 2 : int:i32
 
 function block_outside() -> int:i32
-  linkage external, defined in main file, at order.c:135:5, 1 lines
+  linkage external, defined in main file, at order.c:158:5, 1 lines
 compound
   return
     call direct same : int:i32
@@ -1117,7 +1293,7 @@ compound
             function ext_pointer : fn() -> ptr<int:i32>
 
 function block_outside_turned() -> int:i32
-  linkage external, defined in main file, at order.c:136:5, 1 lines
+  linkage external, defined in main file, at order.c:159:5, 1 lines
 compound
   return
     call direct same : int:i32
@@ -1134,7 +1310,7 @@ compound
           int 1 : int:i32
 
 function block_alone(p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:137:5, 1 lines
+  linkage external, defined in main file, at order.c:160:5, 1 lines
 compound
   return
     call direct same : int:i32
@@ -1150,7 +1326,7 @@ compound
           var param p (#0) : ptr<int:i32> lvalue
 
 function specified(a: ptr<const char:i8>, p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:141:5, 1 lines
+  linkage external, defined in main file, at order.c:164:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1167,7 +1343,7 @@ compound
             var param p (#1) : ptr<int:i32> lvalue
 
 function specified_turned(a: ptr<const char:i8>, p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:142:5, 1 lines
+  linkage external, defined in main file, at order.c:165:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1184,7 +1360,7 @@ compound
           var param a (#0) : ptr<const char:i8> lvalue
 
 function specified_alone(a: ptr<const char:i8>, n: int:i32) -> int:i32
-  linkage external, defined in main file, at order.c:143:5, 1 lines
+  linkage external, defined in main file, at order.c:166:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1199,7 +1375,7 @@ compound
         var param n (#1) : int:i32 lvalue
 
 function specified_write(a: ptr<const char:i8>, p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:144:5, 1 lines
+  linkage external, defined in main file, at order.c:167:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1217,7 +1393,7 @@ compound
         int 1 : int:i32
 
 function specified_block(a: ptr<const char:i8>) -> int:i32
-  linkage external, defined in main file, at order.c:145:5, 1 lines
+  linkage external, defined in main file, at order.c:168:5, 1 lines
 compound
   return
     call direct sum : int:i32
@@ -1242,8 +1418,583 @@ compound
           int 0 : int:i32
       int 0 : int:i32
 
+function makes_beside_outside() -> int:i32
+  linkage external, defined in main file, at order.c:174:5, 1 lines
+compound
+  return
+    call direct same : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<void>) -> int:i32>
+        function same : fn(ptr<void>, ptr<void>) -> int:i32
+      call direct av_packet_alloc : ptr<void>
+        implicit-cast FunctionToPointerDecay : ptr<fn() -> ptr<void>>
+          function av_packet_alloc : fn() -> ptr<void>
+      implicit-cast BitCast : ptr<void>
+        call direct ext_pointer : ptr<int:i32>
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> ptr<int:i32>>
+            function ext_pointer : fn() -> ptr<int:i32>
+
+function makes_beside_write(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:175:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      call direct same : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<void>) -> int:i32>
+          function same : fn(ptr<void>, ptr<void>) -> int:i32
+        call direct av_packet_alloc : ptr<void>
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> ptr<void>>
+            function av_packet_alloc : fn() -> ptr<void>
+        implicit-cast NullToPointer : ptr<void>
+          int 0 : int:i32
+      assign = : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+        int 1 : int:i32
+
+function constants() -> int:i32
+  linkage external, defined in main file, at order.c:176:5, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      binary - : unsigned int:u32
+        call direct avutil_version : unsigned int:u32
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> unsigned int:u32>
+            function avutil_version : fn() -> unsigned int:u32
+        call direct swscale_version : unsigned int:u32
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> unsigned int:u32>
+            function swscale_version : fn() -> unsigned int:u32
+
+function checked(q: ptr<void>) -> ptr<void>
+  linkage internal, defined in main file, at order.c:180:14, 5 lines
+compound
+  if
+    cond:
+      unary ! : int:i32
+        implicit-cast LValueToRValue : ptr<void>
+          var param q (#0) : ptr<void> lvalue
+    then:
+      call direct abort : void
+        implicit-cast FunctionToPointerDecay : ptr<fn() -> void noreturn>
+          function abort : fn() -> void noreturn
+  return
+    implicit-cast LValueToRValue : ptr<void>
+      var param q (#0) : ptr<void> lvalue
+
+function not_checked(q: ptr<void>, r: ptr<void>) -> ptr<void>
+  linkage internal, defined in main file, at order.c:185:14, 5 lines
+compound
+  if
+    cond:
+      unary ! : int:i32
+        implicit-cast LValueToRValue : ptr<void>
+          var param q (#0) : ptr<void> lvalue
+    then:
+      return
+        implicit-cast LValueToRValue : ptr<void>
+          var param r (#1) : ptr<void> lvalue
+  return
+    implicit-cast LValueToRValue : ptr<void>
+      var param q (#0) : ptr<void> lvalue
+
+function moved_on(q: ptr<char:i8>) -> ptr<void>
+  linkage internal, defined in main file, at order.c:190:14, 1 lines
+compound
+  return
+    implicit-cast BitCast : ptr<void>
+      unary pre++ : ptr<char:i8>
+        var param q (#0) : ptr<char:i8> lvalue
+
+function m_members(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:191:12, 8 lines
+compound
+  decl
+    local s#1 : ptr<struct s>
+      init:
+        implicit-cast BitCast : ptr<struct s>
+          call direct checked : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> ptr<void>>
+              function checked : fn(ptr<void>) -> ptr<void>
+            call direct malloc : ptr<void>
+              implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+                function malloc : fn(unsigned long:u64) -> ptr<void>
+              sizeof = 16 (operand not evaluated) : unsigned long:u64
+                unary deref * : struct s lvalue
+                  implicit-cast LValueToRValue : ptr<struct s>
+                    var local s#1 : ptr<struct s> lvalue
+  assign = : int:i32
+    member ->a : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct s>
+        var local s#1 : ptr<struct s> lvalue
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+  assign = : int:i32
+    member .x : int:i32 lvalue
+      member ->in : struct in lvalue
+        implicit-cast LValueToRValue : ptr<struct s>
+          var local s#1 : ptr<struct s> lvalue
+    int 1 : int:i32
+  assign = : int:i32
+    member .b : int:i32 lvalue
+      unary deref * : struct s lvalue
+        implicit-cast LValueToRValue : ptr<struct s>
+          var local s#1 : ptr<struct s> lvalue
+    int 2 : int:i32
+  compound-assign += : int:i32
+    computed-as int:i32 -> int:i32
+    member ->b : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct s>
+        var local s#1 : ptr<struct s> lvalue
+    unary post++ : int:i32
+      member ->a : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<struct s>
+          var local s#1 : ptr<struct s> lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      member ->a : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<struct s>
+          var local s#1 : ptr<struct s> lvalue
+struct in
+  field x : int:i32
+  field y : int:i32
+struct s
+  field a : int:i32
+  field b : int:i32
+  field in : struct in
+
+function m_word(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:199:12, 5 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        implicit-cast BitCast : ptr<int:i32>
+          call direct malloc : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+              function malloc : fn(unsigned long:u64) -> ptr<void>
+            implicit-cast IntegralCast : unsigned long:u64
+              int 4 : int:i32
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var local n#1 : ptr<int:i32> lvalue
+
+function m_assigned(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:204:12, 6 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        implicit-cast BitCast : ptr<int:i32>
+          call direct malloc : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+              function malloc : fn(unsigned long:u64) -> ptr<void>
+            implicit-cast IntegralCast : unsigned long:u64
+              int 4 : int:i32
+  assign = : ptr<int:i32>
+    var local n#1 : ptr<int:i32> lvalue
+    implicit-cast LValueToRValue : ptr<int:i32>
+      var param p (#0) : ptr<int:i32> lvalue
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    int 1 : int:i32
+
+function m_addressed(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:210:12, 7 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        implicit-cast BitCast : ptr<int:i32>
+          call direct malloc : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+              function malloc : fn(unsigned long:u64) -> ptr<void>
+            implicit-cast IntegralCast : unsigned long:u64
+              int 4 : int:i32
+  decl
+    local at#2 : ptr<ptr<int:i32>>
+      init:
+        unary address-of & : ptr<ptr<int:i32>>
+          var local n#1 : ptr<int:i32> lvalue
+  assign = : ptr<int:i32>
+    unary deref * : ptr<int:i32> lvalue
+      implicit-cast LValueToRValue : ptr<ptr<int:i32>>
+        var local at#2 : ptr<ptr<int:i32>> lvalue
+    implicit-cast LValueToRValue : ptr<int:i32>
+      var param p (#0) : ptr<int:i32> lvalue
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    int 1 : int:i32
+
+function m_later(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:217:12, 6 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+  assign = : ptr<int:i32>
+    var local n#1 : ptr<int:i32> lvalue
+    implicit-cast BitCast : ptr<int:i32>
+      call direct malloc : ptr<void>
+        implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+          function malloc : fn(unsigned long:u64) -> ptr<void>
+        implicit-cast IntegralCast : unsigned long:u64
+          int 4 : int:i32
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+  return
+    int 1 : int:i32
+
+function m_outside(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:223:12, 5 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        call direct ext_pointer : ptr<int:i32>
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> ptr<int:i32>>
+            function ext_pointer : fn() -> ptr<int:i32>
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    int 1 : int:i32
+
+function m_either(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:228:12, 5 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        implicit-cast BitCast : ptr<int:i32>
+          call direct not_checked : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<void>) -> ptr<void>>
+              function not_checked : fn(ptr<void>, ptr<void>) -> ptr<void>
+            call direct malloc : ptr<void>
+              implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+                function malloc : fn(unsigned long:u64) -> ptr<void>
+              implicit-cast IntegralCast : unsigned long:u64
+                int 4 : int:i32
+            implicit-cast BitCast : ptr<void>
+              implicit-cast LValueToRValue : ptr<int:i32>
+                var param p (#0) : ptr<int:i32> lvalue
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    int 1 : int:i32
+
+function m_moved(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:233:12, 5 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        implicit-cast BitCast : ptr<int:i32>
+          call direct moved_on : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<char:i8>) -> ptr<void>>
+              function moved_on : fn(ptr<char:i8>) -> ptr<void>
+            implicit-cast BitCast : ptr<char:i8>
+              call direct malloc : ptr<void>
+                implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+                  function malloc : fn(unsigned long:u64) -> ptr<void>
+                implicit-cast IntegralCast : unsigned long:u64
+                  int 8 : int:i32
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    int 1 : int:i32
+  return
+    int 1 : int:i32
+
+function m_reached(p: ptr<struct number>) -> int:i32
+  linkage internal, defined in main file, at order.c:238:12, 6 lines
+compound
+  decl
+    local n#1 : ptr<struct number>
+      init:
+        implicit-cast BitCast : ptr<struct number>
+          call direct malloc : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64) -> ptr<void>>
+              function malloc : fn(unsigned long:u64) -> ptr<void>
+            sizeof = 32 (operand not evaluated) : unsigned long:u64
+              unary deref * : struct number lvalue
+                implicit-cast LValueToRValue : ptr<struct number>
+                  var local n#1 : ptr<struct number> lvalue
+  assign = : ptr<int:i32>
+    member ->q : ptr<int:i32> lvalue
+      implicit-cast LValueToRValue : ptr<struct number>
+        var local n#1 : ptr<struct number> lvalue
+    implicit-cast LValueToRValue : ptr<int:i32>
+      member ->q : ptr<int:i32> lvalue
+        implicit-cast LValueToRValue : ptr<struct number>
+          var param p (#0) : ptr<struct number> lvalue
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        member ->q : ptr<int:i32> lvalue
+          implicit-cast LValueToRValue : ptr<struct number>
+            var local n#1 : ptr<struct number> lvalue
+    int 1 : int:i32
+  return
+    int 1 : int:i32
+struct number
+  field d : double:f64
+  field v : volatile int:i32
+  field e : enum (anonymous at order.c:17:5)
+  field on : _Bool:u8
+  field q : ptr<int:i32>
+
+function beside_members(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:244:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_members : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_members : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_word(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:245:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_word : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_word : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_assigned(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:246:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_assigned : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_assigned : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_addressed(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:247:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_addressed : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_addressed : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_later(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:248:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_later : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_later : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_outside(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:249:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_outside : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_outside : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_either(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:250:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_either : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_either : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_moved(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:251:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct m_moved : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function m_moved : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_reached(p: ptr<struct number>) -> int:i32
+  linkage external, defined in main file, at order.c:252:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            member ->q : ptr<int:i32> lvalue
+              implicit-cast LValueToRValue : ptr<struct number>
+                var param p (#0) : ptr<struct number> lvalue
+      call direct m_reached : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct number>) -> int:i32>
+          function m_reached : fn(ptr<struct number>) -> int:i32
+        implicit-cast LValueToRValue : ptr<struct number>
+          var param p (#0) : ptr<struct number> lvalue
+struct number
+  field d : double:f64
+  field v : volatile int:i32
+  field e : enum (anonymous at order.c:17:5)
+  field on : _Bool:u8
+  field q : ptr<int:i32>
+
+function at_end(p: ptr<void>) -> void
+  linkage internal, defined in main file, at order.c:257:13, 1 lines
+compound
+
+function d_own(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:258:12, 5 lines
+compound
+  decl
+    local n#1 : ptr<int:i32>
+      init:
+        implicit-cast BitCast : ptr<int:i32>
+          call direct ta_alloc_size : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64) -> ptr<void>>
+              function ta_alloc_size : fn(ptr<void>, unsigned long:u64) -> ptr<void>
+            implicit-cast NullToPointer : ptr<void>
+              int 0 : int:i32
+            implicit-cast IntegralCast : unsigned long:u64
+              int 4 : int:i32
+  call direct ta_set_destructor : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<fn(ptr<void>) -> void>) -> void>
+      function ta_set_destructor : fn(ptr<void>, ptr<fn(ptr<void>) -> void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local n#1 : ptr<int:i32> lvalue
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> void>
+      function at_end : fn(ptr<void>) -> void
+  return
+    implicit-cast LValueToRValue : int:i32
+      unary deref * : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function d_given(p: ptr<int:i32>) -> int:i32
+  linkage internal, defined in main file, at order.c:263:12, 4 lines
+compound
+  call direct ta_set_destructor : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<fn(ptr<void>) -> void>) -> void>
+      function ta_set_destructor : fn(ptr<void>, ptr<fn(ptr<void>) -> void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var param p (#0) : ptr<int:i32> lvalue
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> void>
+      function at_end : fn(ptr<void>) -> void
+  return
+    int 1 : int:i32
+
+function beside_own_destructor(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:267:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct d_own : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function d_own : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
+function beside_given_destructor(p: ptr<int:i32>) -> int:i32
+  linkage external, defined in main file, at order.c:268:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        unary deref * : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<int:i32>
+            var param p (#0) : ptr<int:i32> lvalue
+      call direct d_given : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<int:i32>) -> int:i32>
+          function d_given : fn(ptr<int:i32>) -> int:i32
+        implicit-cast LValueToRValue : ptr<int:i32>
+          var param p (#0) : ptr<int:i32> lvalue
+
 function atomic_read(p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at order.c:148:5, 1 lines
+  linkage external, defined in main file, at order.c:271:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1256,8 +2007,74 @@ compound
           implicit-cast LValueToRValue : ptr<int:i32>
             var param p (#0) : ptr<int:i32> lvalue
 
+function atomic_two(p: ptr<_Atomic<int:i32>>, q: ptr<_Atomic<int:i32>>) -> int:i32
+  linkage external, defined in main file, at order.c:272:5, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast AtomicToNonAtomic : int:i32
+        implicit-cast LValueToRValue : _Atomic<int:i32>
+          unary deref * : _Atomic<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+              var param p (#0) : ptr<_Atomic<int:i32>> lvalue
+      implicit-cast AtomicToNonAtomic : int:i32
+        implicit-cast LValueToRValue : _Atomic<int:i32>
+          unary deref * : _Atomic<int:i32> lvalue
+            implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+              var param q (#1) : ptr<_Atomic<int:i32>> lvalue
+
+function atomic_loads(p: ptr<_Atomic<int:i32>>, q: ptr<_Atomic<int:i32>>) -> int:i32
+  linkage external, defined in main file, at order.c:273:5, 3 lines
+compound
+  return
+    binary + : int:i32
+      atomic __c11_atomic_load : int:i32
+        implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+          var param p (#0) : ptr<_Atomic<int:i32>> lvalue
+        int 0 : int:i32
+      atomic __c11_atomic_load : int:i32
+        implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+          var param q (#1) : ptr<_Atomic<int:i32>> lvalue
+        int 0 : int:i32
+
+function atomic_add(p: ptr<_Atomic<int:i32>>) -> int:i32
+  linkage external, defined in main file, at order.c:276:5, 1 lines
+compound
+  return
+    atomic __c11_atomic_fetch_add : int:i32
+      implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+        var param p (#0) : ptr<_Atomic<int:i32>> lvalue
+      int 5 : int:i32
+      int 1 : int:i32
+
+function atomic_add_pointer(p: ptr<_Atomic<ptr<int:i32>>>) -> ptr<int:i32>
+  linkage external, defined in main file, at order.c:277:6, 1 lines
+compound
+  return
+    atomic __c11_atomic_fetch_add : ptr<int:i32>
+      implicit-cast LValueToRValue : ptr<_Atomic<ptr<int:i32>>>
+        var param p (#0) : ptr<_Atomic<ptr<int:i32>>> lvalue
+      int 5 : int:i32
+      implicit-cast IntegralCast : long:i64
+        int 1 : int:i32
+
+function atomic_add_beside(p: ptr<_Atomic<int:i32>>) -> int:i32
+  linkage external, defined in main file, at order.c:278:5, 3 lines
+compound
+  return
+    binary + : int:i32
+      atomic __c11_atomic_load : int:i32
+        implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+          var param p (#0) : ptr<_Atomic<int:i32>> lvalue
+        int 5 : int:i32
+      atomic __c11_atomic_fetch_add : int:i32
+        implicit-cast LValueToRValue : ptr<_Atomic<int:i32>>
+          var param p (#0) : ptr<_Atomic<int:i32>> lvalue
+        int 5 : int:i32
+        int 1 : int:i32
+
 function arguments(n: int:i32, ...) -> int:i32
-  linkage external, defined in main file, at order.c:149:5, 7 lines
+  linkage external, defined in main file, at order.c:281:5, 7 lines
 compound
   decl
     local l#1 : array<struct __va_list_tag; 1>
@@ -1287,7 +2104,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function argument_beside_read(p: ptr<int:i32>, ...) -> int:i32
-  linkage external, defined in main file, at order.c:156:5, 7 lines
+  linkage external, defined in main file, at order.c:288:5, 7 lines
 compound
   decl
     local l#1 : array<struct __va_list_tag; 1>

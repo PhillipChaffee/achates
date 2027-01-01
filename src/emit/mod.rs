@@ -3,6 +3,7 @@
 
 mod destructors;
 pub(crate) mod expr;
+mod fresh;
 mod func;
 mod graph;
 pub(crate) mod layout;
@@ -27,6 +28,7 @@ use crate::compdb::{self, Entry};
 use crate::dump;
 use crate::frontend;
 use crate::ir::{Function, Linkage, Origin, Storage, TranslationUnit};
+use fresh::{Fresh, Gives};
 use func::{Emitted, FnEmitter};
 use layout::Layouts;
 use names::Sig;
@@ -471,17 +473,37 @@ fn summaries(sel: &Selection, w: &World) -> BTreeMap<String, Summary> {
         .iter()
         .map(|o| (o.key.clone(), Summary::default()))
         .collect();
+    let key_in = |o: &Owned, n: &str| {
+        let names = sel.local_fns.get(o.tu);
+        names
+            .and_then(|m| m.get(n))
+            .or_else(|| w.external_defs.get(n))
+            .cloned()
+    };
+    let returned: BTreeMap<&str, usize> = sel
+        .owned
+        .iter()
+        .filter_map(|o| Some((o.key.as_str(), fresh::returned(sel.function(o)?)?)))
+        .collect();
+    let fresh: BTreeMap<&str, Fresh> = sel
+        .owned
+        .iter()
+        .filter_map(|o| {
+            let gives = |n: &str| {
+                key_in(o, n).map_or_else(
+                    || world::outside_gives(n),
+                    |k| returned.get(k.as_str()).copied().map(Gives::Argument),
+                )
+            };
+            Some((o.key.as_str(), Fresh::of(sel.function(o)?, &gives)))
+        })
+        .collect();
+    let none = Fresh::default();
     loop {
         let mut changed = false;
         for o in &sel.owned {
             let Some(f) = sel.function(o) else { continue };
-            let names = sel.local_fns.get(o.tu);
-            let key_of = |n: &str| {
-                names
-                    .and_then(|m| m.get(n))
-                    .or_else(|| w.external_defs.get(n))
-                    .cloned()
-            };
+            let key_of = |n: &str| key_in(o, n);
             let cs = |e: &crate::ir::Expr| match world::call_effect(
                 e,
                 &key_of,
@@ -491,7 +513,8 @@ fn summaries(sel: &Selection, w: &World) -> BTreeMap<String, Summary> {
                 order::CallEffect::Known(s) => s,
                 order::CallEffect::External => Summary::WRITES,
             };
-            let s = order::summary(f, &cs);
+            let made = fresh.get(o.key.as_str()).unwrap_or(&none);
+            let s = order::summary(f, made, &cs);
             let old = out.get(&o.key).copied().unwrap_or_default();
             if old.join(s) != old {
                 out.insert(o.key.clone(), old.join(s));

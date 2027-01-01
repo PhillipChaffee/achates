@@ -171,6 +171,15 @@ fidelity.c  order_mix                            1 lines  ok
 fidelity.c  t_order_reread_kept                  4 lines  ok
 fidelity.c  t_order_reread_binary                4 lines  ok
 fidelity.c  t_order_reread_changed               4 lines  ok
+fidelity.c  order_count                          1 lines  ok
+fidelity.c  order_move                           1 lines  ok
+fidelity.c  t_order_place_kept                   6 lines  ok
+fidelity.c  t_order_place_moved                  6 lines  ok
+fidelity.c  t_order_sum_kept                     5 lines  ok
+fidelity.c  t_order_sum_changed                  5 lines  ok
+fidelity.c  t_order_own_variable                11 lines  ok
+fidelity.c  t_atomic_add                         5 lines  ok
+fidelity.c  t_atomic_add_wraps                   8 lines  ok
 fidelity.c  t_packed_union_read                  5 lines  ok
 fidelity.c  t_packed_union_write                 5 lines  ok
 fidelity.c  t_packed_member                     11 lines  ok
@@ -213,9 +222,9 @@ fidelity.c  t_outside_address                    4 lines  ok
 fidelity.c  t_outside_read                       1 lines  ok
 fidelity.c  t_outside_write_then_read            5 lines  ok
 
-fidelity.c: 214 of 214 functions fully represented (100.0%)
-total: 214 of 214 functions fully represented (100.0%), in 1 files
-total with reachable header functions: 214 of 214 functions fully represented together with every header function they reach (100.0%)
+fidelity.c: 223 of 223 functions fully represented (100.0%)
+total: 223 of 223 functions fully represented (100.0%), in 1 files
+total with reachable header functions: 223 of 223 functions fully represented together with every header function they reach (100.0%)
 
 compiler builtins and atomic operations in selected functions (represented as calls; functions using each)
         1  __builtin_clz
@@ -223,6 +232,8 @@ compiler builtins and atomic operations in selected functions (represented as ca
         1  __builtin_va_copy
         9  __builtin_va_end
        10  __builtin_va_start
+        2  __c11_atomic_fetch_add
+        2  __c11_atomic_load
 
 external functions: 14 named but defined nowhere in the selection
 selected callers  header callers  places  function

@@ -2,7 +2,9 @@
  * the Lean that Achates emits for it, and the two results are compared.
  * Cases whose behaviour C leaves undefined are run in Lean only. */
 #include <assert.h>
+#include <limits.h>
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -597,6 +599,63 @@ ll t_order_reread_changed(void) {
     struct order_box b = {4, order_bump};
     return order_mix(b.v, b.step(&b));
 }
+/* The place an assignment stores to, and what `+=` adds to, are found
+ * before the call on its right or after it: again the two have to agree. */
+struct order_hold { struct order_box *at; int n; };
+static int order_count(struct order_hold *h) { return ++h->n; }
+static int order_move(struct order_hold *h) { return ++h->at != 0; }
+ll t_order_place_kept(void) {
+    struct order_box b[2] = {{1, 0}, {2, 0}};
+    struct order_hold h = {b, 6};
+    h.at->v = order_count(&h);
+    return b[0].v * 100 + b[1].v * 10 + h.n;
+}
+ll t_order_place_moved(void) {
+    struct order_box b[2] = {{1, 0}, {2, 0}};
+    struct order_hold h = {b, 6};
+    h.at->v = order_move(&h);
+    return b[0].v;
+}
+ll t_order_sum_kept(void) {
+    struct order_box b = {4, order_keep};
+    b.v += b.step(&b);
+    return b.v;
+}
+ll t_order_sum_changed(void) {
+    struct order_box b = {4, order_bump};
+    b.v += b.step(&b);
+    return b.v;
+}
+/* No pointer reaches a variable whose address is never taken, one that a
+ * block with a label keeps in memory included: no call can change it. */
+ll t_order_own_variable(void) {
+    struct order_hold h = {0, 3};
+    int *to = &h.n;
+    if (h.at)
+        goto done;
+    int sum = 10;
+    sum += order_count(&h);
+    *to = sum + order_count(&h);
+done:
+    return h.n;
+}
+
+/* An atomic addition gives the value before and wraps around, for a signed
+ * type too. */
+ll t_atomic_add(void) {
+    atomic_ulong n = 41;
+    unsigned long was = atomic_fetch_add(&n, 2);
+    return was * 1000 + atomic_load(&n);
+}
+ll t_atomic_add_wraps(void) {
+    atomic_int n = INT_MAX;
+    atomic_ulong m = 1;
+    int was = atomic_fetch_add(&n, 3);
+    atomic_fetch_add(&m, -2);
+    return (was == INT_MAX) + 10 * (atomic_load(&n) == INT_MIN + 2)
+        + 100 * (atomic_load(&m) == ULONG_MAX);
+}
+
 /* A member of a packed record sits at any address, and is accessed at the
  * alignment the record gives it; libav's unaligned reads go through one. */
 union unaligned_64 { unsigned long long l; } __attribute__((packed, may_alias));

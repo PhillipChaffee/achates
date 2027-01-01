@@ -1,5 +1,5 @@
 function add_chars(a: char:i8, b: char:i8) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:13:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:15:12, 1 lines
 compound
   return
     binary + : int:i32
@@ -11,7 +11,7 @@ compound
           var param b (#1) : char:i8 lvalue
 
 function t_char_promotion() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:14:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:16:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -24,7 +24,7 @@ compound
           int 100 : int:i32
 
 function wrap8(a: unsigned char:u8, b: unsigned char:u8) -> unsigned char:u8
-  linkage internal, defined in main file, at fidelity.c:15:22, 1 lines
+  linkage internal, defined in main file, at fidelity.c:17:22, 1 lines
 compound
   return
     implicit-cast IntegralCast : unsigned char:u8
@@ -37,7 +37,7 @@ compound
             var param b (#1) : unsigned char:u8 lvalue
 
 function t_wrap_u8() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:16:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:18:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -50,7 +50,7 @@ compound
           int 100 : int:i32
 
 function wrap16(a: unsigned short:u16, b: unsigned short:u16) -> unsigned short:u16
-  linkage internal, defined in main file, at fidelity.c:17:23, 1 lines
+  linkage internal, defined in main file, at fidelity.c:19:23, 1 lines
 compound
   return
     implicit-cast IntegralCast : unsigned short:u16
@@ -63,7 +63,7 @@ compound
             var param b (#1) : unsigned short:u16 lvalue
 
 function t_wrap_u16() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:18:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:20:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -76,7 +76,7 @@ compound
           int 2 : int:i32
 
 function wrap32(a: unsigned int:u32, b: unsigned int:u32) -> unsigned int:u32
-  linkage internal, defined in main file, at fidelity.c:19:17, 1 lines
+  linkage internal, defined in main file, at fidelity.c:21:17, 1 lines
 compound
   return
     binary + : unsigned int:u32
@@ -86,7 +86,7 @@ compound
         var param b (#1) : unsigned int:u32 lvalue
 
 function t_wrap_u32() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:20:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:22:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -97,7 +97,7 @@ compound
         int 500000000 : unsigned int:u32
 
 function wrap64(a: unsigned long:u64, b: unsigned long:u64) -> unsigned long:u64
-  linkage internal, defined in main file, at fidelity.c:21:22, 1 lines
+  linkage internal, defined in main file, at fidelity.c:23:22, 1 lines
 compound
   return
     binary * : unsigned long:u64
@@ -107,7 +107,7 @@ compound
         var param b (#1) : unsigned long:u64 lvalue
 
 function t_wrap_u64() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:22:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:24:4, 1 lines
 compound
   return
     cast IntegralCast : long long:i64
@@ -122,7 +122,7 @@ compound
         int 60 : int:i32
 
 function mul16(a: unsigned short:u16, b: unsigned short:u16) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:23:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:25:12, 1 lines
 compound
   return
     binary * : int:i32
@@ -134,7 +134,7 @@ compound
           var param b (#1) : unsigned short:u16 lvalue
 
 function t_u16_mul_small() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:24:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:26:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -147,7 +147,7 @@ compound
           int 300 : int:i32
 
 function t_u16_mul_overflows_int() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:25:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:27:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -160,7 +160,7 @@ compound
           int 65535 : int:i32
 
 function t_char_inc() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:26:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:28:4, 1 lines
 compound
   decl
     local c#1 : signed char:i8
@@ -175,7 +175,7 @@ compound
         var local c#1 : signed char:i8 lvalue
 
 function t_uchar_compound() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:27:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:29:4, 1 lines
 compound
   decl
     local c#1 : unsigned char:u8
@@ -192,7 +192,7 @@ compound
         var local c#1 : unsigned char:u8 lvalue
 
 function t_plain_char_is_signed() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:28:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:30:4, 1 lines
 compound
   decl
     local c#1 : char:i8
@@ -205,7 +205,7 @@ compound
         var local c#1 : char:i8 lvalue
 
 function t_negate_unsigned() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:29:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:31:4, 1 lines
 compound
   decl
     local u#1 : unsigned int:u32
@@ -219,7 +219,7 @@ compound
           var local u#1 : unsigned int:u32 lvalue
 
 function t_bitops() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:30:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:32:4, 1 lines
 compound
   decl
     local a#1 : int:i32
@@ -255,7 +255,7 @@ compound
             int 1 : int:i32
 
 function clz32(v: unsigned int:u32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:32:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:34:12, 1 lines
 compound
   return
     call direct __builtin_clz : int:i32
@@ -265,7 +265,7 @@ compound
         var param v (#0) : unsigned int:u32 lvalue
 
 function clz64(v: unsigned long:u64) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:33:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:35:12, 1 lines
 compound
   return
     call direct __builtin_clzl : int:i32
@@ -275,7 +275,7 @@ compound
         var param v (#0) : unsigned long:u64 lvalue
 
 function t_clz() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:34:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:36:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -307,7 +307,7 @@ compound
           int 15728640 : unsigned int:u32
 
 function t_clz_zero() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:35:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:37:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -318,7 +318,7 @@ compound
           int 0 : int:i32
 
 function add_int(a: int:i32, b: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:38:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:40:12, 1 lines
 compound
   return
     binary + : int:i32
@@ -328,7 +328,7 @@ compound
         var param b (#1) : int:i32 lvalue
 
 function t_signed_overflow() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:39:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:41:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -339,7 +339,7 @@ compound
         int 1 : int:i32
 
 function div_int(a: int:i32, b: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:40:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:42:12, 1 lines
 compound
   return
     binary / : int:i32
@@ -349,7 +349,7 @@ compound
         var param b (#1) : int:i32 lvalue
 
 function rem_int(a: int:i32, b: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:41:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:43:12, 1 lines
 compound
   return
     binary % : int:i32
@@ -359,7 +359,7 @@ compound
         var param b (#1) : int:i32 lvalue
 
 function t_div_truncates() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:42:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:44:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -380,7 +380,7 @@ compound
           int 2 : int:i32
 
 function t_div_zero() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:43:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:45:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -391,7 +391,7 @@ compound
         int 0 : int:i32
 
 function t_int_min_div() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:44:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:46:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -406,7 +406,7 @@ compound
           int 1 : int:i32
 
 function t_int_min_rem() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:45:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:47:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -421,7 +421,7 @@ compound
           int 1 : int:i32
 
 function t_negate_int_min() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:46:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:48:4, 1 lines
 compound
   decl
     local m#1 : int:i32
@@ -437,7 +437,7 @@ compound
           var local m#1 : int:i32 lvalue
 
 function t_cmp_signed_unsigned() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:49:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:51:4, 1 lines
 compound
   decl
     local a#1 : int:i32
@@ -459,7 +459,7 @@ compound
           var local b#2 : unsigned int:u32 lvalue
 
 function t_cmp_long_unsigned() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:50:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:52:4, 1 lines
 compound
   decl
     local a#1 : long:i64
@@ -482,7 +482,7 @@ compound
             var local b#2 : unsigned int:u32 lvalue
 
 function shl(x: unsigned int:u32, n: int:i32) -> unsigned int:u32
-  linkage internal, defined in main file, at fidelity.c:53:17, 1 lines
+  linkage internal, defined in main file, at fidelity.c:55:17, 1 lines
 compound
   return
     binary << : unsigned int:u32
@@ -492,7 +492,7 @@ compound
         var param n (#1) : int:i32 lvalue
 
 function sshl(x: int:i32, n: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:54:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:56:12, 1 lines
 compound
   return
     binary << : int:i32
@@ -502,7 +502,7 @@ compound
         var param n (#1) : int:i32 lvalue
 
 function sshr(x: int:i32, n: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:55:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:57:12, 1 lines
 compound
   return
     binary >> : int:i32
@@ -512,7 +512,7 @@ compound
         var param n (#1) : int:i32 lvalue
 
 function t_shift_31() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:56:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:58:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -524,7 +524,7 @@ compound
         int 31 : int:i32
 
 function t_shift_32() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:57:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:59:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -536,7 +536,7 @@ compound
         int 32 : int:i32
 
 function t_shift_negative_count() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:58:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:60:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -549,7 +549,7 @@ compound
           int 1 : int:i32
 
 function t_shift_into_sign() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:59:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:61:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -560,7 +560,7 @@ compound
         int 31 : int:i32
 
 function t_shift_right_negative() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:60:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:62:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -572,7 +572,7 @@ compound
         int 1 : int:i32
 
 function t_shift_count_is_long() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:61:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:63:4, 1 lines
 compound
   decl
     local c#1 : unsigned char:u8
@@ -594,7 +594,7 @@ compound
           var local n#2 : long:i64 lvalue
 
 function bump(r: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:65:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:67:12, 1 lines
 compound
   unary post++ : int:i32
     var global counter : int:i32 lvalue
@@ -604,7 +604,7 @@ compound
 global counter : int:i32 static
 
 function t_short_circuit() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:66:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:68:4, 7 lines
 compound
   assign = : int:i32
     var global counter : int:i32 lvalue
@@ -667,7 +667,7 @@ compound
 global counter : int:i32 static
 
 function t_conditional_side_effects() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:73:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:75:4, 1 lines
 compound
   decl
     local i#1 : int:i32
@@ -698,7 +698,7 @@ compound
           var local i#1 : int:i32 lvalue
 
 function t_comma() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:74:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:76:4, 1 lines
 compound
   decl
     local i#1 : int:i32
@@ -722,7 +722,7 @@ compound
         var local r#2 : int:i32 lvalue
 
 function t_for_break_continue() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:77:4, 11 lines
+  linkage external, defined in main file, at fidelity.c:79:4, 11 lines
 compound
   decl
     local sum#1 : int:i32
@@ -771,7 +771,7 @@ compound
         var local sum#1 : int:i32 lvalue
 
 function t_do_while_continue() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:88:4, 10 lines
+  linkage external, defined in main file, at fidelity.c:90:4, 10 lines
 compound
   decl
     local i#1 : int:i32
@@ -809,7 +809,7 @@ compound
         var local n#2 : int:i32 lvalue
 
 function t_nested_loops() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:98:4, 17 lines
+  linkage external, defined in main file, at fidelity.c:100:4, 17 lines
 compound
   decl
     local n#1 : int:i32
@@ -878,7 +878,7 @@ compound
         var local n#1 : int:i32 lvalue
 
 function t_infinite_loop() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:115:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:117:4, 1 lines
 compound
   decl
     local x#1 : int:i32
@@ -898,7 +898,7 @@ compound
         var local x#1 : int:i32 lvalue
 
 function sw(x: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:118:12, 18 lines
+  linkage internal, defined in main file, at fidelity.c:120:12, 18 lines
 compound
   decl
     local r#1 : int:i32
@@ -954,7 +954,7 @@ compound
       var local r#1 : int:i32 lvalue
 
 function t_switch() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:136:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:138:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -992,7 +992,7 @@ compound
             int 4 : int:i32
 
 function t_switch_in_loop() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:137:4, 17 lines
+  linkage external, defined in main file, at fidelity.c:139:4, 17 lines
 compound
   decl
     local n#1 : int:i32
@@ -1055,7 +1055,7 @@ compound
         var local n#1 : int:i32 lvalue
 
 function cleanup(x: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:156:12, 21 lines
+  linkage internal, defined in main file, at fidelity.c:158:12, 21 lines
 compound
   decl
     local r#1 : int:i32
@@ -1141,7 +1141,7 @@ compound
       var local r#1 : int:i32 lvalue
 
 function t_goto_cleanup() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:177:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:179:4, 6 lines
 compound
   decl
     local a#1 : int:i32
@@ -1181,7 +1181,7 @@ compound
             var local c#3 : int:i32 lvalue
 
 function move(p: ptr<struct pt>, d: int:i32) -> void
-  linkage internal, defined in main file, at fidelity.c:190:13, 5 lines
+  linkage internal, defined in main file, at fidelity.c:192:13, 5 lines
 compound
   compound-assign += : int:i32
     computed-as int:i32 -> int:i32
@@ -1210,7 +1210,7 @@ struct pt
   field y : long:i64
 
 function t_struct_through_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:195:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:197:4, 5 lines
 compound
   decl
     local p#1 : struct pt
@@ -1250,7 +1250,7 @@ struct pt
   field y : long:i64
 
 function swap(p: struct pt) -> struct pt
-  linkage internal, defined in main file, at fidelity.c:200:18, 4 lines
+  linkage internal, defined in main file, at fidelity.c:202:18, 4 lines
 compound
   decl
     local q#1 : struct pt
@@ -1276,7 +1276,7 @@ struct pt
   field y : long:i64
 
 function t_struct_by_value() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:204:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:206:4, 6 lines
 compound
   decl
     local a#1 : struct pt
@@ -1327,7 +1327,7 @@ struct pt
   field y : long:i64
 
 function t_compound_literal() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:210:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:212:4, 4 lines
 compound
   decl
     local p#1 : ptr<struct pt>
@@ -1364,7 +1364,7 @@ struct pt
   field y : long:i64
 
 function t_union() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:218:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:220:4, 5 lines
 compound
   decl
     local v#1 : union bits
@@ -1397,7 +1397,7 @@ union bits
   field b : array<unsigned char:u8; 4>
 
 function t_enum() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:224:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:226:4, 1 lines
 compound
   decl
     local c#1 : enum colour
@@ -1426,7 +1426,7 @@ enum colour : unsigned int:u32
   BLUE = 6
 
 function sum(a: ptr<const int:i32>, n: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:227:12, 6 lines
+  linkage internal, defined in main file, at fidelity.c:229:12, 6 lines
 compound
   decl
     local s#1 : int:i32
@@ -1464,7 +1464,7 @@ compound
       var local s#1 : int:i32 lvalue
 
 function t_array_sum() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:233:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:235:4, 1 lines
 compound
   decl
     local a#1 : array<int:i32; 5>
@@ -1486,7 +1486,7 @@ compound
         int 5 : int:i32
 
 function t_2d_array() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:234:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:236:4, 1 lines
 compound
   decl
     local m#1 : array<array<int:i32; 3>; 2>
@@ -1535,7 +1535,7 @@ compound
           int 100 : int:i32
 
 function t_pointer_difference() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:235:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:237:4, 1 lines
 compound
   decl
     local a#1 : array<long:i64; 8>
@@ -1573,7 +1573,7 @@ compound
               var local p#2 : ptr<long:i64> lvalue
 
 function set(out: ptr<int:i32>, v: int:i32) -> void
-  linkage internal, defined in main file, at fidelity.c:236:13, 1 lines
+  linkage internal, defined in main file, at fidelity.c:238:13, 1 lines
 compound
   assign = : int:i32
     unary deref * : int:i32 lvalue
@@ -1583,7 +1583,7 @@ compound
       var param v (#1) : int:i32 lvalue
 
 function t_out_parameter() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:237:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:239:4, 1 lines
 compound
   decl
     local x#1 : int:i32
@@ -1599,7 +1599,7 @@ compound
         var local x#1 : int:i32 lvalue
 
 function slen(p: ptr<const char:i8>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:238:12, 8 lines
+  linkage internal, defined in main file, at fidelity.c:240:12, 8 lines
 compound
   decl
     local n#1 : int:i32
@@ -1622,7 +1622,7 @@ compound
       var local n#1 : int:i32 lvalue
 
 function t_string_walk() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:246:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:248:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -1634,7 +1634,7 @@ compound
             string "hello, world" : array<char:i8; 13> lvalue
 
 function t_reinterpret_bytes() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:247:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:249:4, 5 lines
 compound
   decl
     local v#1 : unsigned int:u32
@@ -1666,7 +1666,7 @@ compound
               int 3 : int:i32
 
 function t_reinterpret_struct() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:252:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:254:4, 5 lines
 compound
   decl
     local p#1 : struct pt
@@ -1714,7 +1714,7 @@ struct pt
   field y : long:i64
 
 function t_read_past_array() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:257:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:259:4, 1 lines
 compound
   decl
     local a#1 : array<int:i32; 3>
@@ -1737,7 +1737,7 @@ compound
             var local i#2 : volatile int:i32 lvalue
 
 function t_pointer_past_array() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:258:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:260:4, 1 lines
 compound
   decl
     local a#1 : array<int:i32; 3>
@@ -1767,7 +1767,7 @@ compound
           int 0 : int:i32
 
 function t_uninitialised_local() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:259:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:261:4, 1 lines
 compound
   decl
     local x#1 : int:i32
@@ -1779,7 +1779,7 @@ compound
         int 1 : int:i32
 
 function t_use_after_free() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:260:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:262:4, 1 lines
 compound
   decl
     local p#1 : ptr<char:i8>
@@ -1810,7 +1810,7 @@ compound
             var local p#1 : ptr<char:i8> lvalue
 
 function t_double_free() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:261:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:263:4, 1 lines
 compound
   decl
     local p#1 : ptr<char:i8>
@@ -1838,7 +1838,7 @@ compound
       int 0 : int:i32
 
 function t_null_dereference() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:262:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:264:4, 1 lines
 compound
   decl
     local p#1 : volatile ptr<int:i32>
@@ -1853,7 +1853,7 @@ compound
             var local p#1 : volatile ptr<int:i32> lvalue
 
 function t_write_string_literal() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:263:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:265:4, 1 lines
 compound
   decl
     local s#1 : ptr<char:i8>
@@ -1877,7 +1877,7 @@ compound
           int 0 : int:i32
 
 function fact(n: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:266:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:268:12, 1 lines
 compound
   return
     conditional ?: : int:i32
@@ -1898,7 +1898,7 @@ compound
             int 1 : int:i32
 
 function t_recursion() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:267:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:269:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -1908,7 +1908,7 @@ compound
         int 10 : int:i32
 
 function is_even(n: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:269:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:271:12, 1 lines
 compound
   return
     conditional ?: : int:i32
@@ -1926,7 +1926,7 @@ compound
           int 1 : int:i32
 
 function is_odd(n: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:270:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:272:12, 1 lines
 compound
   return
     conditional ?: : int:i32
@@ -1944,7 +1944,7 @@ compound
           int 1 : int:i32
 
 function t_mutual_recursion() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:271:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:273:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -1961,7 +1961,7 @@ compound
           int 7 : int:i32
 
 function twice(x: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:274:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:276:12, 1 lines
 compound
   return
     binary * : int:i32
@@ -1970,7 +1970,7 @@ compound
         var param x (#0) : int:i32 lvalue
 
 function negate(x: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:275:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:277:12, 1 lines
 compound
   return
     unary - : int:i32
@@ -1978,7 +1978,7 @@ compound
         var param x (#0) : int:i32 lvalue
 
 function apply(f: ptr<fn(int:i32) -> int:i32>, x: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:276:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:278:12, 1 lines
 compound
   return
     call indirect : int:i32
@@ -1988,7 +1988,7 @@ compound
         var param x (#1) : int:i32 lvalue
 
 function t_function_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:277:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:279:4, 5 lines
 compound
   decl
     local a#1 : int:i32
@@ -2019,7 +2019,7 @@ compound
           int 1000 : int:i32
 
 function t_function_pointer_table() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:283:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:285:4, 4 lines
 compound
   decl
     local a#1 : int:i32
@@ -2052,7 +2052,7 @@ global table : array<const ptr<fn(int:i32) -> int:i32>; 2> static
         function negate : fn(int:i32) -> int:i32
 
 function t_null_function_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:287:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:289:4, 1 lines
 compound
   decl
     local f#1 : volatile ptr<fn(int:i32) -> int:i32>
@@ -2067,7 +2067,7 @@ compound
         int 1 : int:i32
 
 function next() -> int:i32
-  linkage internal, defined in main file, at fidelity.c:291:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:293:12, 1 lines
 compound
   return
     unary pre++ : int:i32
@@ -2077,7 +2077,7 @@ global g_count : int:i32 static
     int 5 : int:i32
 
 function t_global_updated() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:292:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:294:4, 1 lines
 compound
   call direct next : int:i32
     implicit-cast FunctionToPointerDecay : ptr<fn() -> int:i32>
@@ -2094,7 +2094,7 @@ global g_count : int:i32 static
     int 5 : int:i32
 
 function t_global_table() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:294:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:296:4, 1 lines
 compound
   decl
     local s#1 : int:i32
@@ -2144,7 +2144,7 @@ global tab : array<const unsigned short:u16; 4> static
         int 40 : int:i32
 
 function tick() -> int:i32
-  linkage internal, defined in main file, at fidelity.c:295:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:297:12, 1 lines
 compound
   decl
     local n#1 : int:i32 static
@@ -2155,7 +2155,7 @@ compound
       var local n#1 : int:i32 lvalue
 
 function t_static_local() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:296:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:298:4, 1 lines
 compound
   call direct tick : int:i32
     implicit-cast FunctionToPointerDecay : ptr<fn() -> int:i32>
@@ -2170,7 +2170,7 @@ compound
           function tick : fn() -> int:i32
 
 function t_global_string_pointers() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:298:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:300:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -2204,7 +2204,7 @@ global names : array<const ptr<const char:i8>; 2> static
           string "cde" : array<char:i8; 4> lvalue
 
 function t_memcpy() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:301:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:303:4, 5 lines
 compound
   decl
     local a#1 : array<char:i8; 8>
@@ -2250,7 +2250,7 @@ compound
           int 0 : int:i32
 
 function t_memmove_overlapping() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:306:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:308:4, 5 lines
 compound
   decl
     local b#1 : array<char:i8; 8>
@@ -2297,7 +2297,7 @@ compound
           int 65536 : int:i32
 
 function t_memcpy_overlapping() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:311:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:313:4, 1 lines
 compound
   decl
     local b#1 : array<char:i8; 8>
@@ -2325,7 +2325,7 @@ compound
           int 2 : int:i32
 
 function sign(x: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:312:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:314:12, 1 lines
 compound
   return
     binary - : int:i32
@@ -2339,7 +2339,7 @@ compound
         int 0 : int:i32
 
 function t_compare_functions() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:313:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:315:4, 4 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -2406,7 +2406,7 @@ compound
                   string "ab\x00c" : array<char:i8; 5> lvalue
 
 function t_search_functions() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:317:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:319:4, 5 lines
 compound
   decl
     local s#1 : ptr<const char:i8>
@@ -2480,7 +2480,7 @@ compound
               var local s#1 : ptr<const char:i8> lvalue
 
 function t_memset() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:322:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:324:4, 1 lines
 compound
   decl
     local v#1 : array<unsigned int:u32; 2>
@@ -2502,7 +2502,7 @@ compound
           int 1 : int:i32
 
 function t_assert_fails() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:323:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:325:4, 1 lines
 compound
   decl
     local x#1 : int:i32
@@ -2525,7 +2525,7 @@ compound
         implicit-cast ArrayToPointerDecay : ptr<char:i8>
           string "fidelity.c" : array<char:i8; 11> lvalue
       implicit-cast IntegralCast : unsigned int:u32
-        int 323 : int:i32
+        int 325 : int:i32
       implicit-cast ArrayToPointerDecay : ptr<const char:i8>
         unary __extension__ : array<const char:i8; 24> lvalue
           predefined __PRETTY_FUNCTION__ : array<const char:i8; 24> lvalue
@@ -2536,14 +2536,14 @@ compound
         var local x#1 : int:i32 lvalue
 
 function t_abort() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:324:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:326:4, 1 lines
 compound
   call direct abort : void
     implicit-cast FunctionToPointerDecay : ptr<fn() -> void noreturn>
       function abort : fn() -> void noreturn
 
 function bits_of(d: double:f64) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:327:11, 1 lines
+  linkage internal, defined in main file, at fidelity.c:329:11, 1 lines
 compound
   decl
     local b#1 : long long:i64
@@ -2563,7 +2563,7 @@ compound
       var local b#1 : long long:i64 lvalue
 
 function t_float_to_int() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:328:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:330:4, 1 lines
 compound
   decl
     local d#1 : double:f64
@@ -2586,7 +2586,7 @@ compound
             var local e#2 : double:f64 lvalue
 
 function t_float_to_int_out_of_range() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:329:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:331:4, 1 lines
 compound
   decl
     local d#1 : double:f64
@@ -2599,7 +2599,7 @@ compound
           var local d#1 : double:f64 lvalue
 
 function t_int_to_float() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:330:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:332:4, 1 lines
 compound
   decl
     local i#1 : int:i32
@@ -2617,7 +2617,7 @@ compound
         var local f#2 : float:f32 lvalue
 
 function t_u64_to_double() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:331:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:333:4, 1 lines
 compound
   decl
     local x#1 : unsigned long:u64
@@ -2638,7 +2638,7 @@ compound
         float 1.8446744073709552E+19 (bits 0x43f0000000000000) : double:f64
 
 function t_double_arithmetic() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:332:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:334:4, 5 lines
 compound
   decl
     local a#1 : double:f64
@@ -2674,7 +2674,7 @@ compound
           float 3 (bits 0x4008000000000000) : double:f64
 
 function t_single_precision() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:337:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:339:4, 6 lines
 compound
   decl
     local a#1 : float:f32
@@ -2714,7 +2714,7 @@ compound
             float 3 (bits 0x40400000) : float:f32
 
 function t_float_compare() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:343:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:345:4, 1 lines
 compound
   decl
     local z#1 : double:f64
@@ -2750,7 +2750,7 @@ compound
               var local z#1 : double:f64 lvalue
 
 function t_nested_members() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:362:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:364:4, 6 lines
 compound
   decl
     local o#1 : struct outer
@@ -2762,9 +2762,9 @@ compound
             implicit-cast IntegralCast : short:i16
               int 2 : int:i32
             string "xy" : array<char:i8; 3>
-          init-list union-member i : union (anonymous at fidelity.c:353:5)
+          init-list union-member i : union (anonymous at fidelity.c:355:5)
             int 7 : int:i32
-          init-list : struct (anonymous at fidelity.c:357:5)
+          init-list : struct (anonymous at fidelity.c:359:5)
             implicit-cast IntegralCast : long:i64
               int 9 : int:i32
           init-list : array<int:i32; 4>
@@ -2787,7 +2787,7 @@ compound
   compound-assign *= : long:i64
     computed-as long:i64 -> long:i64
     member .l : long:i64 lvalue
-      member .s : struct (anonymous at fidelity.c:357:5) lvalue
+      member .s : struct (anonymous at fidelity.c:359:5) lvalue
         var local o#1 : struct outer lvalue
     implicit-cast IntegralCast : long:i64
       int 3 : int:i32
@@ -2815,13 +2815,13 @@ compound
                   binary * : int:i32
                     implicit-cast LValueToRValue : int:i32
                       member .i : int:i32 lvalue
-                        member .<anonymous> : union (anonymous at fidelity.c:353:5) lvalue
+                        member .<anonymous> : union (anonymous at fidelity.c:355:5) lvalue
                           var local o#1 : struct outer lvalue
                     int 100 : int:i32
               binary * : long:i64
                 implicit-cast LValueToRValue : long:i64
                   member .l : long:i64 lvalue
-                    member .s : struct (anonymous at fidelity.c:357:5) lvalue
+                    member .s : struct (anonymous at fidelity.c:359:5) lvalue
                       var local o#1 : struct outer lvalue
                 implicit-cast IntegralCast : long:i64
                   int 1000 : int:i32
@@ -2842,17 +2842,17 @@ struct inner
 struct outer
   field c : char:i8
   field in : struct inner
-  field <anonymous> : union (anonymous at fidelity.c:353:5)
-  field s : struct (anonymous at fidelity.c:357:5)
+  field <anonymous> : union (anonymous at fidelity.c:355:5)
+  field s : struct (anonymous at fidelity.c:359:5)
   field arr : array<int:i32; 4>
-struct (anonymous at fidelity.c:357:5)
+struct (anonymous at fidelity.c:359:5)
   field l : long:i64
-union (anonymous at fidelity.c:353:5)
+union (anonymous at fidelity.c:355:5)
   field i : int:i32
   field f : float:f32
 
 function t_bool() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:368:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:370:4, 7 lines
 compound
   decl
     local b#1 : _Bool:u8
@@ -2904,7 +2904,7 @@ compound
           int 1000 : int:i32
 
 function t_pointer_compound() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:375:4, 9 lines
+  linkage external, defined in main file, at fidelity.c:377:4, 9 lines
 compound
   decl
     local a#1 : array<int:i32; 6>
@@ -2964,7 +2964,7 @@ compound
           int 100 : int:i32
 
 function t_char_literals() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:384:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:386:4, 1 lines
 compound
   decl
     local s#1 : array<char:i8; 4>
@@ -3000,7 +3000,7 @@ compound
               int 3 : int:i32
 
 function t_global_struct() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:387:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:389:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -3037,7 +3037,7 @@ global where : const ptr<const struct pt> static
       var global origin : const struct pt lvalue
 
 function t_unsigned_division() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:388:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:390:4, 1 lines
 compound
   decl
     local a#1 : unsigned int:u32
@@ -3070,7 +3070,7 @@ compound
             int 7 : int:i32
 
 function t_long_overflow() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:389:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:391:4, 1 lines
 compound
   decl
     local a#1 : long:i64
@@ -3090,7 +3090,7 @@ compound
           var local b#2 : volatile long:i64 lvalue
 
 function t_integer_pointer_round_trip() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:390:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:392:4, 1 lines
 compound
   decl
     local p#1 : ptr<void>
@@ -3105,7 +3105,7 @@ compound
           var local p#1 : ptr<void> lvalue
 
 function t_do_while_zero() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:391:4, 10 lines
+  linkage external, defined in main file, at fidelity.c:393:4, 10 lines
 compound
   decl
     local n#1 : int:i32
@@ -3134,7 +3134,7 @@ compound
         var local n#1 : int:i32 lvalue
 
 function t_conditional_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:401:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:403:4, 1 lines
 compound
   decl
     local a#1 : int:i32
@@ -3173,7 +3173,7 @@ compound
           var local b#2 : int:i32 lvalue
 
 function t_sizeof() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:402:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:404:4, 1 lines
 compound
   decl
     local a#1 : array<int:i32; 7>
@@ -3205,7 +3205,7 @@ struct pt
   field y : long:i64
 
 function t_uninitialised_char() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:403:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:405:4, 1 lines
 compound
   decl
     local c#1 : unsigned char:u8
@@ -3215,7 +3215,7 @@ compound
         var local c#1 : unsigned char:u8 lvalue
 
 function t_partly_initialised_struct_copy() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:404:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:406:4, 1 lines
 compound
   decl
     local a#1 : struct pt
@@ -3239,7 +3239,7 @@ struct pt
   field y : long:i64
 
 function t_misaligned_access() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:405:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:407:4, 1 lines
 compound
   decl
     local buf#1 : array<char:i8; 8>
@@ -3265,7 +3265,7 @@ compound
             var local p#2 : ptr<int:i32> lvalue
 
 function t_address_as_integer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:406:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:408:4, 1 lines
 compound
   decl
     local x#1 : int:i32
@@ -3281,7 +3281,7 @@ compound
           int 0 : int:i32
 
 function va_sum(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:410:11, 9 lines
+  linkage internal, defined in main file, at fidelity.c:412:11, 9 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -3335,7 +3335,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_sum() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:419:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:421:4, 1 lines
 compound
   return
     binary + : long long:i64
@@ -3353,7 +3353,7 @@ compound
         int 0 : int:i32
 
 function va_mixed(kinds: ptr<const char:i8>, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:420:11, 19 lines
+  linkage internal, defined in main file, at fidelity.c:422:11, 19 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -3557,7 +3557,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_mixed() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:439:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:441:4, 4 lines
 compound
   decl
     local x#1 : int:i32
@@ -3585,7 +3585,7 @@ compound
         var local x#1 : int:i32 lvalue
 
 function t_va_promotions() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:444:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:446:4, 7 lines
 compound
   decl
     local c#1 : char:i8
@@ -3628,7 +3628,7 @@ compound
           var local f#3 : float:f32 lvalue
 
 function va_corresponding(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:453:11, 9 lines
+  linkage internal, defined in main file, at fidelity.c:455:11, 9 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -3679,7 +3679,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_corresponding() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:462:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:464:4, 1 lines
 compound
   return
     call direct va_corresponding : long long:i64
@@ -3692,7 +3692,7 @@ compound
         string "x" : array<char:i8; 2> lvalue
 
 function va_twice(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:463:11, 14 lines
+  linkage internal, defined in main file, at fidelity.c:465:11, 14 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -3777,7 +3777,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_copy() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:477:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:479:4, 1 lines
 compound
   return
     call direct va_twice : long long:i64
@@ -3788,7 +3788,7 @@ compound
       int 4 : int:i32
 
 function va_vsum(n: int:i32, ap: ptr<struct __va_list_tag>) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:478:11, 6 lines
+  linkage internal, defined in main file, at fidelity.c:480:11, 6 lines
 compound
   decl
     local s#1 : long long:i64
@@ -3818,7 +3818,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function va_through(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:484:11, 7 lines
+  linkage internal, defined in main file, at fidelity.c:486:11, 7 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -3849,7 +3849,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_list_passed_on() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:491:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:493:4, 1 lines
 compound
   return
     call direct va_through : long long:i64
@@ -3861,7 +3861,7 @@ compound
       int 9 : int:i32
 
 function va_count(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:493:11, 1 lines
+  linkage internal, defined in main file, at fidelity.c:495:11, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -3869,7 +3869,7 @@ compound
         var param n (#0) : int:i32 lvalue
 
 function t_va_struct_argument() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:494:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:496:4, 1 lines
 compound
   decl
     local p#1 : struct va_pair
@@ -3890,7 +3890,7 @@ struct va_pair
   field b : int:i32
 
 function t_va_past_end() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:495:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:497:4, 1 lines
 compound
   return
     call direct va_sum : long long:i64
@@ -3901,7 +3901,7 @@ compound
       int 2 : int:i32
 
 function t_va_wrong_type() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:496:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:498:4, 1 lines
 compound
   return
     call direct va_sum : long long:i64
@@ -3911,7 +3911,7 @@ compound
       float 2 (bits 0x4000000000000000) : double:f64
 
 function t_va_long_as_long_long() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:497:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:499:4, 1 lines
 compound
   return
     call direct va_mixed : long long:i64
@@ -3923,7 +3923,7 @@ compound
       int 5 : long:i64
 
 function t_va_negative_as_unsigned() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:498:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:500:4, 1 lines
 compound
   return
     call direct va_corresponding : long long:i64
@@ -3937,7 +3937,7 @@ compound
         string "x" : array<char:i8; 2> lvalue
 
 function t_va_int_as_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:499:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:501:4, 1 lines
 compound
   return
     call direct va_mixed : long long:i64
@@ -3949,7 +3949,7 @@ compound
       int 0 : int:i32
 
 function va_float(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:500:11, 7 lines
+  linkage internal, defined in main file, at fidelity.c:502:11, 7 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -3977,7 +3977,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_float() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:507:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:509:4, 1 lines
 compound
   return
     call direct va_float : long long:i64
@@ -3988,7 +3988,7 @@ compound
         float 1 (bits 0x3f800000) : float:f32
 
 function va_no_end(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:508:11, 5 lines
+  linkage internal, defined in main file, at fidelity.c:510:11, 5 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -4006,7 +4006,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_missing_end() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:513:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:515:4, 1 lines
 compound
   return
     call direct va_no_end : long long:i64
@@ -4016,7 +4016,7 @@ compound
       int 5 : int:i32
 
 function va_reuse(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:514:11, 8 lines
+  linkage internal, defined in main file, at fidelity.c:516:11, 8 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -4053,7 +4053,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_used_after_passing() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:522:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:524:4, 1 lines
 compound
   return
     call direct va_reuse : long long:i64
@@ -4064,7 +4064,7 @@ compound
       int 2 : int:i32
 
 function va_restart(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:523:11, 7 lines
+  linkage internal, defined in main file, at fidelity.c:525:11, 7 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -4092,7 +4092,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_start_twice() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:530:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:532:4, 1 lines
 compound
   return
     call direct va_restart : long long:i64
@@ -4101,7 +4101,7 @@ compound
       int 0 : int:i32
 
 function va_end_twice(n: int:i32, ...) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:531:11, 7 lines
+  linkage internal, defined in main file, at fidelity.c:533:11, 7 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -4128,7 +4128,7 @@ compound
 struct __va_list_tag (no definition in this unit)
 
 function t_va_end_twice() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:538:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:540:4, 1 lines
 compound
   return
     call direct va_end_twice : long long:i64
@@ -4137,7 +4137,7 @@ compound
       int 0 : int:i32
 
 function t_va_qualified_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:540:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:542:4, 1 lines
 compound
   return
     call direct va_mixed : long long:i64
@@ -4150,7 +4150,7 @@ compound
         string "x" : array<char:i8; 2> lvalue
 
 function order_push(l: ptr<struct order_list>) -> ptr<int:i32>
-  linkage internal, defined in main file, at fidelity.c:546:13, 1 lines
+  linkage internal, defined in main file, at fidelity.c:548:13, 1 lines
 compound
   return
     unary address-of & : ptr<int:i32>
@@ -4169,7 +4169,7 @@ struct order_list
   field keys : ptr<ptr<void>>
 
 function t_order_disjoint_members() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:547:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:549:4, 7 lines
 compound
   decl
     local v#1 : array<int:i32; 4>
@@ -4228,7 +4228,7 @@ struct order_list
   field keys : ptr<ptr<void>>
 
 function order_add_key(l: ptr<struct order_list>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:554:12, 6 lines
+  linkage internal, defined in main file, at fidelity.c:556:12, 6 lines
 compound
   assign = : ptr<void>
     index : ptr<void> lvalue
@@ -4283,7 +4283,7 @@ struct order_list
   field keys : ptr<ptr<void>>
 
 function t_order_allocation_beside_reads() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:560:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:562:4, 6 lines
 compound
   decl
     local keys#1 : array<ptr<void>; 2>
@@ -4331,7 +4331,7 @@ struct order_list
   field keys : ptr<ptr<void>>
 
 function order_pair(a: ptr<char:i8>, b: ptr<char:i8>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:566:12, 6 lines
+  linkage internal, defined in main file, at fidelity.c:568:12, 6 lines
 compound
   decl
     local r#1 : int:i32
@@ -4358,7 +4358,7 @@ compound
       var local r#1 : int:i32 lvalue
 
 function t_order_two_allocations() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:572:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:574:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -4379,7 +4379,7 @@ compound
               int 2 : int:i32
 
 function order_inc(x: ptr<const int:i32>, y: int:i32, z: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:573:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:575:12, 1 lines
 compound
   return
     binary + : int:i32
@@ -4394,7 +4394,7 @@ compound
         var param z (#2) : int:i32 lvalue
 
 function order_dbl(x: ptr<const int:i32>, y: int:i32, z: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:574:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:576:12, 1 lines
 compound
   return
     binary - : int:i32
@@ -4409,7 +4409,7 @@ compound
         var param z (#2) : int:i32 lvalue
 
 function t_order_indirect_readers() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:576:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:578:4, 4 lines
 compound
   decl
     local x#1 : int:i32
@@ -4451,7 +4451,7 @@ global order_fns : array<const ptr<fn(ptr<const int:i32>, int:i32, int:i32) -> i
         function order_dbl : fn(ptr<const int:i32>, int:i32, int:i32) -> int:i32
 
 function order_keep(b: ptr<struct order_box>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:585:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:587:12, 1 lines
 compound
   return
     binary * : int:i32
@@ -4465,7 +4465,7 @@ struct order_box
   field step : ptr<fn(ptr<struct order_box>) -> int:i32>
 
 function order_bump(b: ptr<struct order_box>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:586:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:588:12, 1 lines
 compound
   return
     unary pre++ : int:i32
@@ -4477,7 +4477,7 @@ struct order_box
   field step : ptr<fn(ptr<struct order_box>) -> int:i32>
 
 function order_mix(a: int:i32, b: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:587:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:589:12, 1 lines
 compound
   return
     binary + : int:i32
@@ -4489,7 +4489,7 @@ compound
         var param b (#1) : int:i32 lvalue
 
 function t_order_reread_kept() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:588:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:590:4, 4 lines
 compound
   decl
     local b#1 : struct order_box
@@ -4517,7 +4517,7 @@ struct order_box
   field step : ptr<fn(ptr<struct order_box>) -> int:i32>
 
 function t_order_reread_binary() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:592:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:594:4, 4 lines
 compound
   decl
     local b#1 : struct order_box
@@ -4543,7 +4543,7 @@ struct order_box
   field step : ptr<fn(ptr<struct order_box>) -> int:i32>
 
 function t_order_reread_changed() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:596:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:598:4, 4 lines
 compound
   decl
     local b#1 : struct order_box
@@ -4570,8 +4570,360 @@ struct order_box
   field v : int:i32
   field step : ptr<fn(ptr<struct order_box>) -> int:i32>
 
+function order_count(h: ptr<struct order_hold>) -> int:i32
+  linkage internal, defined in main file, at fidelity.c:605:12, 1 lines
+compound
+  return
+    unary pre++ : int:i32
+      member ->n : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<struct order_hold>
+          var param h (#0) : ptr<struct order_hold> lvalue
+struct order_hold
+  field at : ptr<struct order_box>
+  field n : int:i32
+
+function order_move(h: ptr<struct order_hold>) -> int:i32
+  linkage internal, defined in main file, at fidelity.c:606:12, 1 lines
+compound
+  return
+    binary != : int:i32
+      unary pre++ : ptr<struct order_box>
+        member ->at : ptr<struct order_box> lvalue
+          implicit-cast LValueToRValue : ptr<struct order_hold>
+            var param h (#0) : ptr<struct order_hold> lvalue
+      implicit-cast NullToPointer : ptr<struct order_box>
+        int 0 : int:i32
+struct order_box
+  field v : int:i32
+  field step : ptr<fn(ptr<struct order_box>) -> int:i32>
+struct order_hold
+  field at : ptr<struct order_box>
+  field n : int:i32
+
+function t_order_place_kept() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:607:4, 6 lines
+compound
+  decl
+    local b#1 : array<struct order_box; 2>
+      init:
+        init-list : array<struct order_box; 2>
+          init-list : struct order_box
+            int 1 : int:i32
+            implicit-cast NullToPointer : ptr<fn(ptr<struct order_box>) -> int:i32>
+              int 0 : int:i32
+          init-list : struct order_box
+            int 2 : int:i32
+            implicit-cast NullToPointer : ptr<fn(ptr<struct order_box>) -> int:i32>
+              int 0 : int:i32
+  decl
+    local h#2 : struct order_hold
+      init:
+        init-list : struct order_hold
+          implicit-cast ArrayToPointerDecay : ptr<struct order_box>
+            var local b#1 : array<struct order_box; 2> lvalue
+          int 6 : int:i32
+  assign = : int:i32
+    member ->v : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct order_box>
+        member .at : ptr<struct order_box> lvalue
+          var local h#2 : struct order_hold lvalue
+    call direct order_count : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct order_hold>) -> int:i32>
+        function order_count : fn(ptr<struct order_hold>) -> int:i32
+      unary address-of & : ptr<struct order_hold>
+        var local h#2 : struct order_hold lvalue
+  return
+    implicit-cast IntegralCast : long long:i64
+      binary + : int:i32
+        binary + : int:i32
+          binary * : int:i32
+            implicit-cast LValueToRValue : int:i32
+              member .v : int:i32 lvalue
+                index : struct order_box lvalue
+                  implicit-cast ArrayToPointerDecay : ptr<struct order_box>
+                    var local b#1 : array<struct order_box; 2> lvalue
+                  int 0 : int:i32
+            int 100 : int:i32
+          binary * : int:i32
+            implicit-cast LValueToRValue : int:i32
+              member .v : int:i32 lvalue
+                index : struct order_box lvalue
+                  implicit-cast ArrayToPointerDecay : ptr<struct order_box>
+                    var local b#1 : array<struct order_box; 2> lvalue
+                  int 1 : int:i32
+            int 10 : int:i32
+        implicit-cast LValueToRValue : int:i32
+          member .n : int:i32 lvalue
+            var local h#2 : struct order_hold lvalue
+struct order_box
+  field v : int:i32
+  field step : ptr<fn(ptr<struct order_box>) -> int:i32>
+struct order_hold
+  field at : ptr<struct order_box>
+  field n : int:i32
+
+function t_order_place_moved() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:613:4, 6 lines
+compound
+  decl
+    local b#1 : array<struct order_box; 2>
+      init:
+        init-list : array<struct order_box; 2>
+          init-list : struct order_box
+            int 1 : int:i32
+            implicit-cast NullToPointer : ptr<fn(ptr<struct order_box>) -> int:i32>
+              int 0 : int:i32
+          init-list : struct order_box
+            int 2 : int:i32
+            implicit-cast NullToPointer : ptr<fn(ptr<struct order_box>) -> int:i32>
+              int 0 : int:i32
+  decl
+    local h#2 : struct order_hold
+      init:
+        init-list : struct order_hold
+          implicit-cast ArrayToPointerDecay : ptr<struct order_box>
+            var local b#1 : array<struct order_box; 2> lvalue
+          int 6 : int:i32
+  assign = : int:i32
+    member ->v : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct order_box>
+        member .at : ptr<struct order_box> lvalue
+          var local h#2 : struct order_hold lvalue
+    call direct order_move : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct order_hold>) -> int:i32>
+        function order_move : fn(ptr<struct order_hold>) -> int:i32
+      unary address-of & : ptr<struct order_hold>
+        var local h#2 : struct order_hold lvalue
+  return
+    implicit-cast IntegralCast : long long:i64
+      implicit-cast LValueToRValue : int:i32
+        member .v : int:i32 lvalue
+          index : struct order_box lvalue
+            implicit-cast ArrayToPointerDecay : ptr<struct order_box>
+              var local b#1 : array<struct order_box; 2> lvalue
+            int 0 : int:i32
+struct order_box
+  field v : int:i32
+  field step : ptr<fn(ptr<struct order_box>) -> int:i32>
+struct order_hold
+  field at : ptr<struct order_box>
+  field n : int:i32
+
+function t_order_sum_kept() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:619:4, 5 lines
+compound
+  decl
+    local b#1 : struct order_box
+      init:
+        init-list : struct order_box
+          int 4 : int:i32
+          implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct order_box>) -> int:i32>
+            function order_keep : fn(ptr<struct order_box>) -> int:i32
+  compound-assign += : int:i32
+    computed-as int:i32 -> int:i32
+    member .v : int:i32 lvalue
+      var local b#1 : struct order_box lvalue
+    call indirect : int:i32
+      implicit-cast LValueToRValue : ptr<fn(ptr<struct order_box>) -> int:i32>
+        member .step : ptr<fn(ptr<struct order_box>) -> int:i32> lvalue
+          var local b#1 : struct order_box lvalue
+      unary address-of & : ptr<struct order_box>
+        var local b#1 : struct order_box lvalue
+  return
+    implicit-cast IntegralCast : long long:i64
+      implicit-cast LValueToRValue : int:i32
+        member .v : int:i32 lvalue
+          var local b#1 : struct order_box lvalue
+struct order_box
+  field v : int:i32
+  field step : ptr<fn(ptr<struct order_box>) -> int:i32>
+
+function t_order_sum_changed() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:624:4, 5 lines
+compound
+  decl
+    local b#1 : struct order_box
+      init:
+        init-list : struct order_box
+          int 4 : int:i32
+          implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct order_box>) -> int:i32>
+            function order_bump : fn(ptr<struct order_box>) -> int:i32
+  compound-assign += : int:i32
+    computed-as int:i32 -> int:i32
+    member .v : int:i32 lvalue
+      var local b#1 : struct order_box lvalue
+    call indirect : int:i32
+      implicit-cast LValueToRValue : ptr<fn(ptr<struct order_box>) -> int:i32>
+        member .step : ptr<fn(ptr<struct order_box>) -> int:i32> lvalue
+          var local b#1 : struct order_box lvalue
+      unary address-of & : ptr<struct order_box>
+        var local b#1 : struct order_box lvalue
+  return
+    implicit-cast IntegralCast : long long:i64
+      implicit-cast LValueToRValue : int:i32
+        member .v : int:i32 lvalue
+          var local b#1 : struct order_box lvalue
+struct order_box
+  field v : int:i32
+  field step : ptr<fn(ptr<struct order_box>) -> int:i32>
+
+function t_order_own_variable() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:631:4, 11 lines
+compound
+  decl
+    local h#1 : struct order_hold
+      init:
+        init-list : struct order_hold
+          implicit-cast NullToPointer : ptr<struct order_box>
+            int 0 : int:i32
+          int 3 : int:i32
+  decl
+    local to#2 : ptr<int:i32>
+      init:
+        unary address-of & : ptr<int:i32>
+          member .n : int:i32 lvalue
+            var local h#1 : struct order_hold lvalue
+  if
+    cond:
+      implicit-cast LValueToRValue : ptr<struct order_box>
+        member .at : ptr<struct order_box> lvalue
+          var local h#1 : struct order_hold lvalue
+    then:
+      goto done
+  decl
+    local sum#3 : int:i32
+      init:
+        int 10 : int:i32
+  compound-assign += : int:i32
+    computed-as int:i32 -> int:i32
+    var local sum#3 : int:i32 lvalue
+    call direct order_count : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct order_hold>) -> int:i32>
+        function order_count : fn(ptr<struct order_hold>) -> int:i32
+      unary address-of & : ptr<struct order_hold>
+        var local h#1 : struct order_hold lvalue
+  assign = : int:i32
+    unary deref * : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<int:i32>
+        var local to#2 : ptr<int:i32> lvalue
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var local sum#3 : int:i32 lvalue
+      call direct order_count : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct order_hold>) -> int:i32>
+          function order_count : fn(ptr<struct order_hold>) -> int:i32
+        unary address-of & : ptr<struct order_hold>
+          var local h#1 : struct order_hold lvalue
+  label done
+    return
+      implicit-cast IntegralCast : long long:i64
+        implicit-cast LValueToRValue : int:i32
+          member .n : int:i32 lvalue
+            var local h#1 : struct order_hold lvalue
+struct order_box
+  field v : int:i32
+  field step : ptr<fn(ptr<struct order_box>) -> int:i32>
+struct order_hold
+  field at : ptr<struct order_box>
+  field n : int:i32
+
+function t_atomic_add() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:645:4, 5 lines
+compound
+  decl
+    local n#1 : _Atomic<unsigned long:u64>
+      init:
+        implicit-cast NonAtomicToAtomic : _Atomic<unsigned long:u64>
+          implicit-cast IntegralCast : unsigned long:u64
+            int 41 : int:i32
+  decl
+    local was#2 : unsigned long:u64
+      init:
+        atomic __c11_atomic_fetch_add : unsigned long:u64
+          unary address-of & : ptr<_Atomic<unsigned long:u64>>
+            var local n#1 : _Atomic<unsigned long:u64> lvalue
+          int 5 : int:i32
+          implicit-cast IntegralCast : unsigned long:u64
+            int 2 : int:i32
+  return
+    implicit-cast IntegralCast : long long:i64
+      binary + : unsigned long:u64
+        binary * : unsigned long:u64
+          implicit-cast LValueToRValue : unsigned long:u64
+            var local was#2 : unsigned long:u64 lvalue
+          implicit-cast IntegralCast : unsigned long:u64
+            int 1000 : int:i32
+        atomic __c11_atomic_load : unsigned long:u64
+          unary address-of & : ptr<_Atomic<unsigned long:u64>>
+            var local n#1 : _Atomic<unsigned long:u64> lvalue
+          int 5 : int:i32
+
+function t_atomic_add_wraps() -> long long:i64
+  linkage external, defined in main file, at fidelity.c:650:4, 8 lines
+compound
+  decl
+    local n#1 : _Atomic<int:i32>
+      init:
+        implicit-cast NonAtomicToAtomic : _Atomic<int:i32>
+          int 2147483647 : int:i32
+  decl
+    local m#2 : _Atomic<unsigned long:u64>
+      init:
+        implicit-cast NonAtomicToAtomic : _Atomic<unsigned long:u64>
+          implicit-cast IntegralCast : unsigned long:u64
+            int 1 : int:i32
+  decl
+    local was#3 : int:i32
+      init:
+        atomic __c11_atomic_fetch_add : int:i32
+          unary address-of & : ptr<_Atomic<int:i32>>
+            var local n#1 : _Atomic<int:i32> lvalue
+          int 5 : int:i32
+          int 3 : int:i32
+  atomic __c11_atomic_fetch_add : unsigned long:u64
+    unary address-of & : ptr<_Atomic<unsigned long:u64>>
+      var local m#2 : _Atomic<unsigned long:u64> lvalue
+    int 5 : int:i32
+    implicit-cast IntegralCast : unsigned long:u64
+      unary - : int:i32
+        int 2 : int:i32
+  return
+    implicit-cast IntegralCast : long long:i64
+      binary + : int:i32
+        binary + : int:i32
+          binary == : int:i32
+            implicit-cast LValueToRValue : int:i32
+              var local was#3 : int:i32 lvalue
+            int 2147483647 : int:i32
+          binary * : int:i32
+            int 10 : int:i32
+            binary == : int:i32
+              atomic __c11_atomic_load : int:i32
+                unary address-of & : ptr<_Atomic<int:i32>>
+                  var local n#1 : _Atomic<int:i32> lvalue
+                int 5 : int:i32
+              binary + : int:i32
+                binary - : int:i32
+                  unary - : int:i32
+                    int 2147483647 : int:i32
+                  int 1 : int:i32
+                int 2 : int:i32
+        binary * : int:i32
+          int 100 : int:i32
+          binary == : int:i32
+            atomic __c11_atomic_load : unsigned long:u64
+              unary address-of & : ptr<_Atomic<unsigned long:u64>>
+                var local m#2 : _Atomic<unsigned long:u64> lvalue
+              int 5 : int:i32
+            binary + : unsigned long:u64
+              binary * : unsigned long:u64
+                implicit-cast IntegralCast : unsigned long:u64
+                  int 9223372036854775807 : long:i64
+                int 2 : unsigned long:u64
+              int 1 : unsigned long:u64
+
 function t_packed_union_read() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:605:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:664:4, 5 lines
 compound
   decl
     local buf#1 : array<unsigned char:u8; 16>
@@ -4618,7 +4970,7 @@ union unaligned_64 attrs(Packed, MayAlias)
   field l : unsigned long long:u64
 
 function t_packed_union_write() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:610:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:669:4, 5 lines
 compound
   decl
     local buf#1 : array<unsigned char:u8; 16>
@@ -4666,7 +5018,7 @@ union unaligned_64 attrs(Packed, MayAlias)
   field l : unsigned long long:u64
 
 function t_packed_member() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:615:4, 11 lines
+  linkage external, defined in main file, at fidelity.c:674:4, 11 lines
 compound
   decl
     local o#1 : struct packed_outer
@@ -4747,7 +5099,7 @@ struct packed_rec attrs(Packed)
   field w : long long:i64
 
 function t_packed_initialiser() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:626:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:685:4, 4 lines
 compound
   decl
     local r#1 : struct packed_rec
@@ -4782,7 +5134,7 @@ struct packed_rec attrs(Packed)
   field w : long long:i64
 
 function t_nan_bytes() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:631:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:690:4, 7 lines
 compound
   decl
     local zero#1 : volatile double:f64
@@ -4818,7 +5170,7 @@ compound
           int 7 : int:i32
 
 function ptr_same(p: ptr<const int:i32>, q: ptr<const int:i32>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:644:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:703:12, 1 lines
 compound
   return
     binary == : int:i32
@@ -4828,7 +5180,7 @@ compound
         var param q (#1) : ptr<const int:i32> lvalue
 
 function ptr_differ(p: ptr<const int:i32>, q: ptr<const int:i32>) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:645:12, 1 lines
+  linkage internal, defined in main file, at fidelity.c:704:12, 1 lines
 compound
   return
     binary != : int:i32
@@ -4838,7 +5190,7 @@ compound
         var param q (#1) : ptr<const int:i32> lvalue
 
 function t_one_past_globals() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:646:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:705:4, 5 lines
 compound
   decl
     local p#1 : volatile ptr<int:i32>
@@ -4867,7 +5219,7 @@ global adj_a : array<int:i32; 2> static
 global adj_b : array<int:i32; 2> static
 
 function t_one_past_locals() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:651:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:710:4, 6 lines
 compound
   decl
     local a#1 : array<int:i32; 4>
@@ -4921,7 +5273,7 @@ compound
                 int 0 : int:i32
 
 function t_one_past_heap() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:657:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:716:4, 7 lines
 compound
   decl
     local p#1 : ptr<int:i32>
@@ -4972,7 +5324,7 @@ compound
         var local r#3 : int:i32 lvalue
 
 function bytes_equal(a: ptr<const char:i8>, na: unsigned long:u64, b: ptr<const char:i8>, nb: unsigned long:u64) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:666:12, 5 lines
+  linkage internal, defined in main file, at fidelity.c:725:12, 5 lines
 compound
   if
     cond:
@@ -5006,7 +5358,7 @@ compound
         int 0 : int:i32
 
 function t_one_past_answer_unused() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:671:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:730:4, 4 lines
 compound
   decl
     local x#1 : array<char:i8; 1>
@@ -5058,7 +5410,7 @@ compound
               int 1 : int:i32
 
 function t_distinct_objects() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:676:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:735:4, 4 lines
 compound
   decl
     local a#1 : array<int:i32; 2>
@@ -5092,7 +5444,7 @@ compound
                 int 1 : int:i32
 
 function t_one_past_same_object() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:681:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:740:4, 4 lines
 compound
   decl
     local a#1 : array<int:i32; 3>
@@ -5129,7 +5481,7 @@ compound
                 int 2 : int:i32
 
 function image(p: ptr<const void>, n: unsigned long:u64) -> long long:i64
-  linkage internal, defined in main file, at fidelity.c:701:11, 7 lines
+  linkage internal, defined in main file, at fidelity.c:760:11, 7 lines
 compound
   decl
     local b#1 : ptr<const unsigned char:u8>
@@ -5180,7 +5532,7 @@ compound
         int 1 : int:i32
 
 function t_bits_layout() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:708:4, 12 lines
+  linkage external, defined in main file, at fidelity.c:767:4, 12 lines
 compound
   decl
     local s#1 : struct bf
@@ -5255,7 +5607,7 @@ enum shade : unsigned int:u32
   LIGHT = 2
 
 function t_bits_each_field() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:721:4, 11 lines
+  linkage external, defined in main file, at fidelity.c:780:4, 11 lines
 compound
   decl
     local s#1 : struct bf
@@ -5483,7 +5835,7 @@ enum shade : unsigned int:u32
   LIGHT = 2
 
 function t_bits_clear_each_field() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:733:4, 11 lines
+  linkage external, defined in main file, at fidelity.c:792:4, 11 lines
 compound
   decl
     local s#1 : struct bf
@@ -5709,7 +6061,7 @@ enum shade : unsigned int:u32
   LIGHT = 2
 
 function t_bits_read() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:745:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:804:4, 7 lines
 compound
   decl
     local s#1 : struct bf
@@ -5816,7 +6168,7 @@ enum shade : unsigned int:u32
   LIGHT = 2
 
 function t_bits_sign() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:752:4, 10 lines
+  linkage external, defined in main file, at fidelity.c:811:4, 10 lines
 compound
   decl
     local s#1 : struct bf
@@ -5904,7 +6256,7 @@ struct bf
   field tail : unsigned char:u8
 
 function t_bits_truncate() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:764:4, 10 lines
+  linkage external, defined in main file, at fidelity.c:823:4, 10 lines
 compound
   decl
     local s#1 : struct bf
@@ -6000,7 +6352,7 @@ enum shade : unsigned int:u32
   LIGHT = 2
 
 function t_bits_compound() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:774:4, 14 lines
+  linkage external, defined in main file, at fidelity.c:833:4, 14 lines
 compound
   decl
     local s#1 : struct bf
@@ -6121,7 +6473,7 @@ enum shade : unsigned int:u32
   LIGHT = 2
 
 function bf_set(p: ptr<struct bf>, v: int:i32) -> void
-  linkage internal, defined in main file, at fidelity.c:788:13, 4 lines
+  linkage internal, defined in main file, at fidelity.c:847:13, 4 lines
 compound
   assign = : _Bool:u8
     member ->b : _Bool:u8 lvalue
@@ -6153,7 +6505,7 @@ struct bf
   field tail : unsigned char:u8
 
 function t_bits_through_pointer() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:792:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:851:4, 7 lines
 compound
   decl
     local p#1 : ptr<struct bf>
@@ -6227,7 +6579,7 @@ struct bf
   field tail : unsigned char:u8
 
 function t_bits_static_init() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:800:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:859:4, 4 lines
 compound
   assign = : _Bool:u8
     member .b : _Bool:u8 lvalue
@@ -6282,7 +6634,7 @@ global bf_static : struct bf static
         int 9 : int:i32
 
 function t_bits_union() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:809:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:868:4, 7 lines
 compound
   decl
     local u#1 : union bfu
@@ -6329,7 +6681,7 @@ union bfu
   field whole : unsigned int:u32
 
 function t_bits_whole_bytes() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:822:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:881:4, 7 lines
 compound
   decl
     local s#1 : struct bf_bytes
@@ -6375,7 +6727,7 @@ struct bf_bytes
   field wide : unsigned int:u32 : 16 bits
 
 function t_bits_partial_byte() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:831:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:890:4, 5 lines
 compound
   decl
     local s#1 : struct bf
@@ -6401,7 +6753,7 @@ struct bf
   field tail : unsigned char:u8
 
 function t_bits_uninitialised_read() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:836:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:895:4, 5 lines
 compound
   decl
     local s#1 : struct bf
@@ -6428,7 +6780,7 @@ struct bf
   field tail : unsigned char:u8
 
 function origin_kind(v: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:844:12, 20 lines
+  linkage internal, defined in main file, at fidelity.c:903:12, 20 lines
 compound
   switch
     cond:
@@ -6520,7 +6872,7 @@ compound
     int 0 : int:i32
 
 function operator_kind(v: int:i32) -> int:i32
-  linkage internal, defined in main file, at fidelity.c:864:12, 19 lines
+  linkage internal, defined in main file, at fidelity.c:923:12, 19 lines
 compound
   switch
     cond:
@@ -6633,7 +6985,7 @@ compound
     int 0 : int:i32
 
 function t_case_constant_expressions() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:883:4, 10 lines
+  linkage external, defined in main file, at fidelity.c:942:4, 10 lines
 compound
   decl
     local probes#1 : array<const int:i32; 11> static
@@ -6757,7 +7109,7 @@ compound
       var local r#2 : long long:i64 lvalue
 
 function t_static_forward_and_literals() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:907:4, 6 lines
+  linkage external, defined in main file, at fidelity.c:966:4, 6 lines
 compound
   decl
     local a#1 : ptr<const struct proto>
@@ -6886,7 +7238,7 @@ global proto_table : array<const ptr<const struct proto>; 2> static
                   int 8 : int:i32
 
 function t_static_literal_is_const() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:913:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:972:4, 5 lines
 compound
   decl
     local p#1 : ptr<struct proto>
@@ -6940,7 +7292,7 @@ global proto_table : array<const ptr<const struct proto>; 2> static
                   int 8 : int:i32
 
 function t_unnamed_enum_member() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:925:4, 7 lines
+  linkage external, defined in main file, at fidelity.c:984:4, 7 lines
 compound
   decl
     local s#1 : struct icy
@@ -6948,24 +7300,24 @@ compound
         init-list : struct icy
           implicit-cast IntegralCast : unsigned long:u64
             int 0 : int:i32
-          zero-init : enum (anonymous at fidelity.c:922:5)
-          zero-init : enum (anonymous at fidelity.c:923:5)
-  assign = : enum (anonymous at fidelity.c:922:5)
-    member .state : enum (anonymous at fidelity.c:922:5) lvalue
+          zero-init : enum (anonymous at fidelity.c:981:5)
+          zero-init : enum (anonymous at fidelity.c:982:5)
+  assign = : enum (anonymous at fidelity.c:981:5)
+    member .state : enum (anonymous at fidelity.c:981:5) lvalue
       var local s#1 : struct icy lvalue
-    implicit-cast IntegralCast : enum (anonymous at fidelity.c:922:5)
+    implicit-cast IntegralCast : enum (anonymous at fidelity.c:981:5)
       enum-constant ICY_META = 2 : int:i32
-  assign = : enum (anonymous at fidelity.c:923:5)
-    member .sign : enum (anonymous at fidelity.c:923:5) lvalue
+  assign = : enum (anonymous at fidelity.c:982:5)
+    member .sign : enum (anonymous at fidelity.c:982:5) lvalue
       var local s#1 : struct icy lvalue
-    implicit-cast IntegralCast : enum (anonymous at fidelity.c:923:5)
+    implicit-cast IntegralCast : enum (anonymous at fidelity.c:982:5)
       enum-constant ICY_NEG = -1 : int:i32
   decl
     local u#2 : unsigned int:u32
       init:
         implicit-cast IntegralCast : unsigned int:u32
-          implicit-cast LValueToRValue : enum (anonymous at fidelity.c:922:5)
-            member .state : enum (anonymous at fidelity.c:922:5) lvalue
+          implicit-cast LValueToRValue : enum (anonymous at fidelity.c:981:5)
+            member .state : enum (anonymous at fidelity.c:981:5) lvalue
               var local s#1 : struct icy lvalue
   return
     implicit-cast IntegralCast : long long:i64
@@ -6980,8 +7332,8 @@ compound
                   int 10 : int:i32
                   binary < : int:i32
                     implicit-cast IntegralCast : int:i32
-                      implicit-cast LValueToRValue : enum (anonymous at fidelity.c:923:5)
-                        member .sign : enum (anonymous at fidelity.c:923:5) lvalue
+                      implicit-cast LValueToRValue : enum (anonymous at fidelity.c:982:5)
+                        member .sign : enum (anonymous at fidelity.c:982:5) lvalue
                           var local s#1 : struct icy lvalue
                     int 0 : int:i32
             implicit-cast IntegralCast : unsigned int:u32
@@ -6989,8 +7341,8 @@ compound
                 int 100 : int:i32
                 binary == : int:i32
                   implicit-cast IntegralCast : unsigned int:u32
-                    implicit-cast LValueToRValue : enum (anonymous at fidelity.c:922:5)
-                      member .state : enum (anonymous at fidelity.c:922:5) lvalue
+                    implicit-cast LValueToRValue : enum (anonymous at fidelity.c:981:5)
+                      member .state : enum (anonymous at fidelity.c:981:5) lvalue
                         var local s#1 : struct icy lvalue
                   implicit-cast IntegralCast : unsigned int:u32
                     enum-constant ICY_META = 2 : int:i32
@@ -7000,8 +7352,8 @@ compound
               binary < : int:i32
                 binary - : unsigned int:u32
                   implicit-cast IntegralCast : unsigned int:u32
-                    implicit-cast LValueToRValue : enum (anonymous at fidelity.c:922:5)
-                      member .state : enum (anonymous at fidelity.c:922:5) lvalue
+                    implicit-cast LValueToRValue : enum (anonymous at fidelity.c:981:5)
+                      member .state : enum (anonymous at fidelity.c:981:5) lvalue
                         var local s#1 : struct icy lvalue
                   implicit-cast IntegralCast : unsigned int:u32
                     int 3 : int:i32
@@ -7013,25 +7365,25 @@ compound
             binary < : int:i32
               binary - : int:i32
                 implicit-cast IntegralCast : int:i32
-                  implicit-cast LValueToRValue : enum (anonymous at fidelity.c:923:5)
-                    member .sign : enum (anonymous at fidelity.c:923:5) lvalue
+                  implicit-cast LValueToRValue : enum (anonymous at fidelity.c:982:5)
+                    member .sign : enum (anonymous at fidelity.c:982:5) lvalue
                       var local s#1 : struct icy lvalue
                 int 1 : int:i32
               int 0 : int:i32
 struct icy
   field n : unsigned long:u64
-  field state : enum (anonymous at fidelity.c:922:5)
-  field sign : enum (anonymous at fidelity.c:923:5)
-enum (anonymous at fidelity.c:922:5) : unsigned int:u32
+  field state : enum (anonymous at fidelity.c:981:5)
+  field sign : enum (anonymous at fidelity.c:982:5)
+enum (anonymous at fidelity.c:981:5) : unsigned int:u32
   ICY_DATA = 0
   ICY_LEN = 1
   ICY_META = 2
-enum (anonymous at fidelity.c:923:5) : int:i32
+enum (anonymous at fidelity.c:982:5) : int:i32
   ICY_NEG = -1
   ICY_POS = 1
 
 function t_offsetof() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:940:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:999:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -7043,7 +7395,7 @@ compound
         int 56 : unsigned long:u64
 
 function t_offsetof_static() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:942:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:1001:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -7078,7 +7430,7 @@ global ofs_table : array<const unsigned long:u64; 3> static
       int 8 : unsigned long:u64
 
 function t_static_fold() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:947:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:1006:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -7149,7 +7501,7 @@ global fold_table : array<const int:i32; 5> static
         int 6 : int:i32
 
 function t_outside_address() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:956:4, 4 lines
+  linkage external, defined in main file, at fidelity.c:1015:4, 4 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -7204,7 +7556,7 @@ global fid_ref : const ptr<int:i32> static
       var global fid_outside : int:i32 lvalue
 
 function t_outside_read() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:960:4, 1 lines
+  linkage external, defined in main file, at fidelity.c:1019:4, 1 lines
 compound
   return
     implicit-cast IntegralCast : long long:i64
@@ -7213,7 +7565,7 @@ compound
 global fid_outside : int:i32 extern
 
 function t_outside_write_then_read() -> long long:i64
-  linkage external, defined in main file, at fidelity.c:961:4, 5 lines
+  linkage external, defined in main file, at fidelity.c:1020:4, 5 lines
 compound
   assign = : int:i32
     unary deref * : int:i32 lvalue

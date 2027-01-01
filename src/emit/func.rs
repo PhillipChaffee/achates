@@ -13,7 +13,9 @@ use crate::emit::names::{self, Sig};
 use crate::emit::order::{
     Assume, Classes, OrderCx, VarKey, Verdict, classify, for_each_decl, for_each_expr,
 };
-use crate::emit::world::{BLOCK_ORDER, EXT_ORDER, EXT_READS, Unit, World, call_effect};
+use crate::emit::world::{
+    BLOCK_ORDER, EXT_CONSTANT, EXT_MAKES, EXT_ORDER, EXT_READS, Unit, World, call_effect,
+};
 use crate::ir::{Decl, Expr, Function, LocalVar, Param, Stmt};
 use crate::types::{QualType, Type};
 
@@ -60,7 +62,7 @@ pub(crate) struct FnEmitter<'a> {
     pub(crate) ind: usize,
     pub(crate) tmp: u32,
     pub(crate) vars: BTreeMap<VarKey, VarInfo>,
-    pub(crate) temps: BTreeSet<VarKey>,
+    pub(crate) own: BTreeSet<VarKey>,
     pub(crate) statics: BTreeMap<u32, String>,
     frames: Vec<Frame>,
     labels: Vec<(String, usize)>,
@@ -105,7 +107,7 @@ impl<'a> FnEmitter<'a> {
             ind: 1,
             tmp: 0,
             vars: BTreeMap::new(),
-            temps: BTreeSet::new(),
+            own: BTreeSet::new(),
             statics: BTreeMap::new(),
             frames: Vec::new(),
             labels: Vec::new(),
@@ -528,7 +530,7 @@ impl<'a> FnEmitter<'a> {
                 Some((off, size))
             };
             let cx = OrderCx {
-                temps: &self.temps,
+                own: &self.own,
                 call_effect: &effect,
                 member: &member,
             };
@@ -545,6 +547,8 @@ impl<'a> FnEmitter<'a> {
                     Assume::ExternalOrder => EXT_ORDER,
                     Assume::BlockNumbering => BLOCK_ORDER,
                     Assume::ExternalReads => EXT_READS,
+                    Assume::ExternalMakes => EXT_MAKES,
+                    Assume::ExternalConstant => EXT_CONSTANT,
                 };
                 self.res.assumptions.insert(text.to_owned());
             }
@@ -707,7 +711,7 @@ impl<'a> FnEmitter<'a> {
     /// The body of `f` as `do`-block lines, with the parameter list.
     pub(crate) fn function(mut self, f: &Function) -> (Emitted, Vec<String>, Option<Sig>) {
         let classes = classify(f);
-        self.temps.clone_from(&classes.temps);
+        self.own.clone_from(&classes.own);
         self.ret = Some(f.ret.clone());
         self.ind = 2;
         let mut params = self.declare(f, &classes);

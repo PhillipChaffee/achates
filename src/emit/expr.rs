@@ -737,9 +737,13 @@ impl FnEmitter<'_> {
         t
     }
 
-    fn assign(&mut self, lhs: &Expr, rhs: &Expr) -> String {
+    fn assign(&mut self, e: &Expr, lhs: &Expr, rhs: &Expr) -> String {
+        let again = self.asked_again(e);
         let target = self.place(lhs);
         let v = self.rv(rhs);
+        if again {
+            self.same_place(lhs, &target);
+        }
         let ty = self.lty(&lhs.ty);
         let v = self.named(&v, &ty);
         self.store_lv(target, &lhs.ty, &v)
@@ -756,9 +760,15 @@ impl FnEmitter<'_> {
         else {
             return self.refuse("not a compound assignment");
         };
+        let again = self.asked_again(e);
         let target = self.place(lhs);
         let old = self.load(target.clone_lv(), &lhs.ty);
         let r = self.rv(rhs);
+        if again {
+            self.same_place(lhs, &target);
+            let now = self.load(target.clone_lv(), &lhs.ty);
+            self.same_read(&old, &now);
+        }
         let new = if self.kind(&lhs.ty) == K::Ptr {
             let size = self.elem_size(&lhs.ty);
             let n = self.int_value(&r, &rhs.ty);
@@ -850,8 +860,30 @@ impl FnEmitter<'_> {
                 self.store_to(&ptr, 0, &t, &v);
                 "()".into()
             }
+            ("__c11_atomic_fetch_add", Some(v)) => self.fetch_add(op, &ptr, &t, v),
             _ => self.refuse(format!("atomic operation {op}")),
         }
+    }
+
+    /// `atomic_fetch_add`: the value before, and a sum that wraps around
+    /// for a signed type too (C11 7.17.7.5p3).
+    fn fetch_add(&mut self, op: &str, ptr: &str, t: &QualType, v: &Expr) -> String {
+        let K::Int(int) = self.kind(t) else {
+            return self.refuse(format!(
+                "atomic operation {op} of a value that is no integer"
+            ));
+        };
+        let old = self.load(Lv::Mem(ptr.to_owned(), 0), t);
+        let by = self.rv(v);
+        let ty = int_ty(int);
+        let sum = if int.signed {
+            format!("(SInt.ofInt {} ({old}.toInt + {by}.toInt))", int.bits)
+        } else {
+            format!("({old} + {by})")
+        };
+        let new = self.named(&sum, &ty);
+        self.store_to(ptr, 0, t, &new);
+        old
     }
 
     fn float_lit(&mut self, e: &Expr, text: &str, bits: u64) -> String {
@@ -908,7 +940,7 @@ impl FnEmitter<'_> {
                 self.rv(lhs);
                 self.rv(rhs)
             }
-            ExprKind::Assign { lhs, rhs } => self.assign(lhs, rhs),
+            ExprKind::Assign { lhs, rhs } => self.assign(e, lhs, rhs),
             ExprKind::CompoundAssign { .. } => self.compound_assign(e),
             ExprKind::Cond { cond, then, els } => self.conditional(e, cond, then, els),
             ExprKind::Call {
@@ -968,6 +1000,14 @@ impl FnEmitter<'_> {
 }
 
 impl Lv {
+    /// The address term of an object in memory.
+    fn ptr(&self) -> Option<&str> {
+        match self {
+            Self::Temp(_) => None,
+            Self::Mem(ptr, _) | Self::Loose { ptr, .. } | Self::Bits { ptr, .. } => Some(ptr),
+        }
+    }
+
     fn clone_lv(&self) -> Self {
         match self {
             Self::Temp(n) => Self::Temp(n.clone()),

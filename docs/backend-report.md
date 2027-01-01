@@ -344,7 +344,9 @@ result: neither operand can change what the other reads.
 
 What an operand reads and writes:
 
-- **Variables held as Lean values**, exactly, by name.
+- **Variables whose address is never taken**, exactly, by name, whether the
+  model holds them as Lean values or in memory (as it does for one declared
+  in a block a `goto` enters): no pointer reaches them, so no call does.
 - **Members reached from a pointer held in a Lean value**: `p->a` and
   `p->a.b` are bytes `[o, o + size)` of whatever `p` points to, with the
   offset and size from clang's layout. Two such locations are different
@@ -362,9 +364,27 @@ What an operand reads and writes:
   A call through a pointer does what the worst function does whose address
   the selection takes and that has that number of parameters: the emitted
   dispatch reaches one of those or fails as `unsupported`. A function taken
-  as a parameter that is outside the selection is unknown, unless it is one
-  of `strncasecmp`, `strcasecmp` and `memrchr`, which are specified to write
-  nothing (assumption `external-reads`).
+  as a parameter that is outside the selection is unknown, unless its
+  specification is in the table `SPECIFIED` of `src/emit/world.rs`:
+  `strncasecmp`, `strcasecmp` and `memrchr` write nothing (assumption
+  `external-reads`), `ta_asprintf` and `av_packet_alloc` write only the
+  object they make (`external-makes`), and FFmpeg's `*_version` functions
+  return a constant (`external-constant`).
+  `docs/research/contract-check/specified_check.c` runs each of them in both
+  orders, with the caller's data in pages it may not write.
+- **Objects the function made itself** (`src/emit/fresh.rs`): a local that
+  holds, from its declaration on, what an allocator returned. What a function
+  stores in such an object is not a write its caller's other operands can
+  see, as the object did not exist before the call.
+- **Atomic operations**: an atomic load reads; every other one writes.
+
+Where one operand only reads and the other writes only inside calls, the
+function is still emitted: after the call the definition reads the first
+operand again, and stops as `unsupported` where it changed. The same holds
+for an assignment, whose left side C places before or after the right side:
+in `a->b = f(a)` the address of `a->b` is computed again after `f`, and in
+`a->b += f(a)` what it held is read again too. A definition that stops this
+way gives no result, so a wrong order is never taken silently.
 
 An operand that only allocates beside one that reads cannot change what is
 read: the new object is not reachable from the other operand. Two operands
@@ -532,9 +552,11 @@ inherited by callers:
 | `alloc-succeeds` | allocation never returns null | 45 |
 | `talloc-destructor` | where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one not known at the call, stop as `unsupported` | 1 (`mp_thread_pool_create`), and 18 of `stream/` |
 | `cmp-byte-difference` | `memcmp`, `strcmp`, `strncmp` return the difference of the first differing bytes; C fixes only the sign | 31 |
-| `sequential-atomics` | an atomic load or store is a plain one; no other thread runs | 11 |
+| `sequential-atomics` | an atomic load, store or `fetch_add` is a plain one; no other thread runs | 11 |
 | `external-order` | where an external call and a memory read are unsequenced, the external does not write what is read | 3 |
 | `external-reads` | `strncasecmp`, `strcasecmp` and `memrchr`, taken as parameters, write no memory, as POSIX and glibc specify; relied on where a call that reaches one is unsequenced with another operand | 1 (`mp_match_lang`) |
+| `external-makes` | `ta_asprintf` and `av_packet_alloc`, taken as parameters, write only the object they make | 0; 3 of `common/` |
+| `external-constant` | `avcodec_version`, `avfilter_version`, `avformat_version`, `avutil_version`, `swresample_version` and `swscale_version`, taken as parameters, each return one number for a whole run | 0; 1 of `common/` (`check_library_versions`) |
 | `block-numbering` | where two unsequenced operands both create objects, the orders differ only in block numbers, which the model never reads | 0 |
 | `signed-zeros` | the unit is compiled with `-fno-signed-zeros`, so the compiled C may differ in the sign of a zero | 1 |
 
