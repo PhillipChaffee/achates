@@ -16,7 +16,8 @@ use serde_json::Value;
 
 use super::Sides;
 use crate::equiv::lean::Def;
-use crate::equiv::pilot_tests::{MISC, open};
+use crate::equiv::pilot_tests::{MISC, Pilot, STREAM, open};
+use crate::equiv::search;
 use crate::golden_tests::compare;
 
 /// What the search makes of a pair: the theorem and its script, if it has
@@ -127,4 +128,52 @@ fn of_loops_that_look_up() {
 #[test]
 fn of_loops_that_append() {
     words("appends", &["Misc.Misc.Json_c.add_indent"]);
+}
+
+/// The tier the search starts at for a pair, and whether the pair has a
+/// script; or why it has no theorem.
+fn start(sides: &Sides, entry: &Value) -> String {
+    let (row, goal) = sides.new_pair(entry);
+    let Some((goal, reach)) = goal else {
+        return row.status;
+    };
+    let tiers = search::tiers();
+    let tier = tiers.get(search::predict(&reach)).unwrap();
+    let script = if goal.script.is_some() {
+        ", a script"
+    } else {
+        ""
+    };
+    format!("{}{script}", tier.label)
+}
+
+/// Where the search starts for each function of `pilot` if its C side takes
+/// the layout's answers, which few scripts know.
+fn starts(pilot: &Pilot, file: &str) {
+    let (dir, _, mut status, sides) = open(pilot);
+    let mut text = String::new();
+    for entry in &mut status {
+        let Some(name) = entry.get("lean").and_then(Value::as_str) else {
+            continue;
+        };
+        write!(text, "{name}: ").unwrap();
+        let fields = entry.as_object_mut().unwrap();
+        fields.insert("adjacency".to_owned(), true.into());
+        writeln!(text, "{}", start(&sides, entry)).unwrap();
+    }
+    compare(
+        &format!("equiv-starts/{file}"),
+        [("starts.txt".into(), text)].into(),
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn of_misc_by_layout_start_at_a_tier() {
+    starts(&MISC, "misc");
+}
+
+#[test]
+fn of_stream_by_layout_start_at_a_tier() {
+    starts(&STREAM, "stream");
 }
