@@ -5,6 +5,7 @@
 mod compare;
 mod format;
 mod harness;
+mod heap;
 mod input;
 mod mutate;
 mod process;
@@ -358,7 +359,7 @@ impl Ctx<'_> {
             crate::fsx::remove_dir_all(&dir)?;
         }
         crate::fsx::create_dir_all(&dir)?;
-        let mut generator = Gen::new(self.opts.seed, &t.row.key, &t.dict);
+        let mut generator = Gen::new(self.opts.seed, &t.row.key, &t.dict).on(&t.plan.heap);
         let cases: Vec<String> = (0..self.opts.count)
             .map(|_| generator.case(&t.plan.params))
             .collect();

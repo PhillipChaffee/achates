@@ -38,6 +38,8 @@ fn lean_ty(s: &Shape) -> String {
         | Shape::Bytes
         | Shape::Null
         | Shape::List { .. }
+        | Shape::Obj { .. }
+        | Shape::Items { .. }
         | Shape::Stream(_) => "Ptr".into(),
     }
 }
@@ -140,6 +142,8 @@ impl Lean {
             }
             Shape::List { elem } => format!("  ptrList {}", self.reader(elem, owned)),
             Shape::VaList => "  vaList".to_owned(),
+            Shape::Obj { rec, .. } => format!("  readObj heap {rec} .null"),
+            Shape::Items { elem, .. } => format!("  readItems heap {}", elem.lean()),
             Shape::StrList { .. } => "  strList".to_owned(),
             Shape::Format(kind) => format_reader(*kind),
             Shape::Struct { size, fields, .. } => {
@@ -195,7 +199,9 @@ impl Lean {
             | Shape::VaList
             | Shape::Bytes
             | Shape::Null
+            | Shape::Items { .. }
             | Shape::StrList { .. } => "  obsPtr v".to_owned(),
+            Shape::Obj { rec, .. } => format!("  obsObj heap {rec} v"),
             Shape::Stream(st) => {
                 let own = st.priv_shape().map(|p| self.observer(p));
                 st.lean_observer(own.as_deref())
@@ -291,6 +297,9 @@ pub(crate) fn lean_module(
         let _ = writeln!(run, "    out := out ++ \" ret=\" ++ (← {o} r)");
     }
     run.push_str(&after);
+    if !plan.heap.records.is_empty() {
+        run.push_str("    out := out ++ (← obsHeap heap)\n");
+    }
     run.push_str("    out := out ++ (← obsInputs)\n    out := out ++ (← obsSlots)\n    pure out\n");
     let inst = if instances {
         "import Check.Instances\n"
@@ -298,7 +307,8 @@ pub(crate) fn lean_module(
         ""
     };
     format!(
-        "import {root}\nimport AchatesCheck\n{inst}\n/-! Written by `achates check`; do not edit. -/\n\nset_option linter.unusedVariables false\n\nopen Achates AchatesCheck\n\nnamespace Check.{module}\n\n{}{run}\nend Check.{module}\n",
+        "import {root}\nimport AchatesCheck\n{inst}\n/-! Written by `achates check`; do not edit. -/\n\nset_option linter.unusedVariables false\n\nopen Achates AchatesCheck\n\nnamespace Check.{module}\n\n{}{}{run}\nend Check.{module}\n",
+        plan.heap.lean(),
         g.defs
     )
 }
@@ -641,6 +651,9 @@ int main(int argc, char **argv)
         struct timespec t0, t1;
         clock_gettime(CLOCK_MONOTONIC, &t0);
         alarm(CK_SECONDS);
+#ifdef CK_HEAP
+        ck_heap_begin();
+#endif
         ck_case(mode[0] == 'A');
         alarm(0);
         clock_gettime(CLOCK_MONOTONIC, &t1);
@@ -653,6 +666,9 @@ int main(int argc, char **argv)
         fflush(stdout);
 #ifdef CK_STREAM_RUNTIME
         ck_streams_free();
+#endif
+#ifdef CK_HEAP
+        ck_heap_end();
 #endif
         for (int i = 0; i < ck_ninputs; i++) {
             if (ck_ins[i].kind == CK_BUF || ck_ins[i].kind == CK_OBJ)
@@ -694,6 +710,8 @@ impl C {
             Shape::CStr => "    return ck_cstr();".to_owned(),
             Shape::TallocCtx => "    return ck_ctx();".to_owned(),
             Shape::Slot { .. } | Shape::VaList | Shape::Null => "    return NULL;".to_owned(),
+            Shape::Obj { rec, .. } => format!("    return ck_read_obj({rec}, NULL);"),
+            Shape::Items { elem, .. } => format!("    return ck_read_items({});", elem.c()),
             Shape::Bytes => "    size_t n;\n    return ck_buf(0, 0, &n);".to_owned(),
             Shape::Stream(st) => {
                 let own = st.priv_shape().map(|p| self.reader(p, true));
@@ -802,7 +820,9 @@ impl C {
             | Shape::VaList
             | Shape::Bytes
             | Shape::Null
+            | Shape::Items { .. }
             | Shape::StrList { .. } => "    ck_obs_ptr(v);".to_owned(),
+            Shape::Obj { rec, .. } => format!("    ck_obs_obj({rec}, v);"),
             Shape::Stream(st) => {
                 let own = st.priv_shape().map(|p| self.observer(p));
                 st.c_observer(own.as_deref())
@@ -884,6 +904,9 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
         let _ = writeln!(s, "    {call};\n    fputs(\"ok\", stdout);");
     }
     s.push_str(&after);
+    if !plan.heap.records.is_empty() {
+        s.push_str("    ck_obs_heap();\n");
+    }
     s.push_str("    ck_obs_inputs();\n    ck_obs_slots();\n}\n");
     s
 }
@@ -899,10 +922,11 @@ fn c_prelude(includes: &[String], plan: &Plan) -> String {
         let _ = writeln!(s, "#include \"{inc}\"");
     }
     let stream = plan.any(&|x| matches!(x, Shape::Stream(_)));
-    if stream || plan.any(&|x| matches!(x, Shape::Bstr)) {
+    let heap = !plan.heap.records.is_empty();
+    if stream || heap || plan.any(&|x| matches!(x, Shape::Bstr)) {
         s.push_str("#include \"misc/bstr.h\"\n#define CK_BSTR 1\n");
     }
-    if stream || plan.any(&|x| matches!(x, Shape::Bstr | Shape::TallocCtx)) {
+    if stream || heap || plan.any(&|x| matches!(x, Shape::Bstr | Shape::TallocCtx)) {
         s.push_str("#define CK_TALLOC 1\n");
     }
     let _ = writeln!(s, "#define CK_SECONDS {CK_SECONDS}");
@@ -910,6 +934,12 @@ fn c_prelude(includes: &[String], plan: &Plan) -> String {
     if stream {
         s.push_str("#define CK_STREAM_RUNTIME 1\n");
         s.push_str(crate::check::stream::C_RUNTIME);
+    }
+    if heap {
+        s.push_str("#define CK_HEAP 1\n");
+        s.push_str(crate::check::heap::C_TYPES);
+        s.push_str(&plan.heap.c());
+        s.push_str(crate::check::heap::C_RUNTIME);
     }
     s.push_str(C_MAIN);
     s

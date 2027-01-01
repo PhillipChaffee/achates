@@ -4,15 +4,19 @@
 //! the call. A function is checkable when every parameter and its result
 //! have a shape; otherwise the reason says which type stood in the way.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::check::format;
+use crate::check::heap::{Elem, Heap, Named, named};
 use crate::check::stream::{Stream, wires};
 use crate::emit::Analysis;
 use crate::emit::layout::Layouts;
 use crate::emit::order::for_each_expr;
 use crate::ir::{BinOp, CastKind, Expr, ExprKind, Function, TranslationUnit, UnaryOp, VarRef};
 use crate::types::{FloatKind, IntKind, IntType, QualType, RecordKind, TagName, Type, to_c};
+
+mod graphs;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Field {
@@ -87,6 +91,16 @@ pub(crate) enum Shape {
     List {
         elem: Box<Self>,
     },
+    /// A pointer to a record of the plan's [`Heap`].
+    Obj {
+        rec: usize,
+        c_type: String,
+    },
+    /// A pointer to an array of `elem`, whose length is the next argument.
+    Items {
+        elem: Elem,
+        c_type: String,
+    },
 }
 
 impl Shape {
@@ -97,6 +111,8 @@ impl Shape {
             Self::Int { c_type, .. }
             | Self::Slot { c_type }
             | Self::Struct { c_type, .. }
+            | Self::Obj { c_type, .. }
+            | Self::Items { c_type, .. }
             | Self::StrList { c_type } => c_type.clone(),
             Self::Float(FloatKind::Float) => "float".into(),
             Self::Float(FloatKind::Double) => "double".into(),
@@ -137,12 +153,14 @@ pub(crate) struct Plan {
     /// Parameters whose buffer the function hands to talloc, by position:
     /// the buffer of such a `bstr` comes from talloc, as a caller's must.
     pub(crate) owned: BTreeSet<usize>,
+    /// The records the parameters and the result reach.
+    pub(crate) heap: Heap,
 }
 
 impl Plan {
     /// The emitted functions the harness calls to make the inputs, by key.
     pub(crate) fn helpers(&self) -> Vec<String> {
-        let out = std::cell::RefCell::new(Vec::new());
+        let out = RefCell::new(Vec::new());
         for (_, s) in &self.params {
             s.any(&|x| {
                 if let Shape::Stream(st) = x
@@ -159,6 +177,23 @@ impl Plan {
     pub(crate) fn any(&self, f: &dyn Fn(&Shape) -> bool) -> bool {
         self.params.iter().any(|p| p.1.any(f)) || self.ret.as_ref().is_some_and(|r| r.any(f))
     }
+}
+
+/// Whether a record is mpv's `struct bstr`.
+pub(crate) fn is_bstr(tu: &TranslationUnit, kind: RecordKind, name: &TagName) -> bool {
+    let Some(def) = tu.records.get(&(kind, name.clone())) else {
+        return false;
+    };
+    let Some(fields) = &def.fields else {
+        return false;
+    };
+    kind == RecordKind::Struct
+        && *name == TagName::Tag("bstr".into())
+        && matches!(fields.as_slice(), [start, len]
+            if start.name == "start" && len.name == "len"
+                && matches!(&start.ty.ty, Type::Pointer(p)
+                    if matches!(p.ty, Type::Int(IntType { bits: 8, .. })))
+                && matches!(len.ty.ty, Type::Int(IntType { bits: 64, signed: false, .. })))
 }
 
 /// How a function body uses one pointer parameter.
@@ -357,6 +392,10 @@ pub(crate) struct Shapes<'a> {
     a: &'a Analysis,
     /// `(function key, parameter)` pairs found to be talloc parents.
     talloc: BTreeSet<(String, usize)>,
+    /// The members the selection's functions name.
+    named: Named,
+    /// The heap of the plan being made.
+    heap: RefCell<Heap>,
 }
 
 fn is_void_ptr(t: &QualType) -> bool {
@@ -406,7 +445,12 @@ impl<'a> Shapes<'a> {
             }
             talloc = keep;
         }
-        Self { a, talloc }
+        Self {
+            a,
+            talloc,
+            named: named(a),
+            heap: RefCell::default(),
+        }
     }
 
     fn int(tu: &TranslationUnit, lay: &Layouts, t: &QualType) -> Option<Shape> {
@@ -515,22 +559,6 @@ impl<'a> Shapes<'a> {
         Shape::Stream(Box::new(st))
     }
 
-    fn is_bstr(tu: &TranslationUnit, kind: RecordKind, name: &TagName) -> bool {
-        let Some(def) = tu.records.get(&(kind, name.clone())) else {
-            return false;
-        };
-        let Some(fields) = &def.fields else {
-            return false;
-        };
-        kind == RecordKind::Struct
-            && *name == TagName::Tag("bstr".into())
-            && matches!(fields.as_slice(), [start, len]
-                if start.name == "start" && len.name == "len"
-                    && matches!(&start.ty.ty, Type::Pointer(p)
-                        if matches!(p.ty, Type::Int(IntType { bits: 8, .. })))
-                    && matches!(len.ty.ty, Type::Int(IntType { bits: 64, signed: false, .. })))
-    }
-
     fn record(
         &self,
         tu: &TranslationUnit,
@@ -540,7 +568,7 @@ impl<'a> Shapes<'a> {
         name: &TagName,
     ) -> Result<Shape, String> {
         let what = format!("{} {name}", kind.keyword());
-        if Self::is_bstr(tu, kind, name) {
+        if is_bstr(tu, kind, name) {
             return Ok(Shape::Bstr);
         }
         if kind == RecordKind::Union {
@@ -600,6 +628,9 @@ impl<'a> Shapes<'a> {
             return Ok(Shape::VaList);
         }
         let u = uses(f, index);
+        if let Some(s) = self.graph_param(key, f, index, t, &u) {
+            return Ok(s);
+        }
         match &p.ty {
             Type::Int(IntType {
                 kind: IntKind::Char,
@@ -719,6 +750,7 @@ impl<'a> Shapes<'a> {
                     ..
                 }) => Shape::CStr,
                 Type::Function(_) => return Err("a function pointer".into()),
+                _ if let Some(s) = self.graph(key, t, p) => s,
                 _ => Shape::Slot {
                     c_type: to_c(&unqualified(t)).ok_or("no C name")?,
                 },
@@ -775,6 +807,7 @@ impl<'a> Shapes<'a> {
         let Some((f, _, _)) = self.a.function(key) else {
             return Err(vec!["no IR".into()]);
         };
+        *self.heap.borrow_mut() = Heap::default();
         let mut reasons = Vec::new();
         let mut params = Vec::new();
         for (i, p) in f.params.iter().enumerate() {
@@ -802,6 +835,7 @@ impl<'a> Shapes<'a> {
                 ret,
                 variadic: f.variadic,
                 owned,
+                heap: self.heap.take(),
             })
         } else {
             reasons.sort();

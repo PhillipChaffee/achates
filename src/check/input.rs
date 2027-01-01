@@ -11,10 +11,13 @@
 use std::fmt::Write as _;
 
 use crate::check::format;
+use crate::check::heap::Heap;
 use crate::check::shape::{Field, Shape};
 use crate::check::stream::{Member, Role, Stream};
 use crate::emit::layout::FieldAt;
 use crate::types::FloatKind;
+
+mod graph;
 
 /// `SplitMix64`: small, and the same on every platform.
 #[derive(Debug, Clone)]
@@ -104,6 +107,9 @@ pub(crate) struct Gen<'d> {
     made: Vec<Vec<u8>>,
     /// Buffers are mostly number text.
     numeric: bool,
+    /// The records `Shape::Obj` names by number.
+    heap: Option<&'d Heap>,
+    objects: graph::Objects,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -121,7 +127,15 @@ impl<'d> Gen<'d> {
             dict,
             made: Vec::new(),
             numeric: false,
+            heap: None,
+            objects: graph::Objects::default(),
         }
+    }
+
+    /// The same, for parameters that reach the records of `heap`.
+    pub(crate) const fn on(mut self, heap: &'d Heap) -> Self {
+        self.heap = Some(heap);
+        self
     }
 
     fn length(&mut self) -> u64 {
@@ -387,6 +401,10 @@ impl<'d> Gen<'d> {
             Shape::StrList { .. } => self.str_list(out),
             Shape::Bytes => out.push(self.buffer(24, true)),
             Shape::Stream(st) => self.stream(st, out),
+            Shape::Obj { rec, .. } => self.object_argument(*rec, out),
+            Shape::Items { elem, .. } => {
+                self.items_argument(*elem, out);
+            }
             Shape::List { elem } => {
                 self.list(elem, out);
             }
@@ -509,6 +527,7 @@ impl<'d> Gen<'d> {
     /// The tokens of one call.
     pub(crate) fn case(&mut self, params: &[(String, Shape)]) -> String {
         self.made.clear();
+        self.objects = graph::Objects::default();
         // The text a scanf-like function reads is a number half the time.
         self.numeric = params
             .iter()
@@ -517,6 +536,15 @@ impl<'d> Gen<'d> {
         let mut room = None;
         for (_, s) in params {
             match (s, room.take()) {
+                // A step or a place in a list.
+                (Shape::Int { .. }, None) if self.has_objects() && self.rng.chance(1, 4) => {
+                    out.push((i64::try_from(self.rng.below(3)).unwrap_or(0) - 1).to_string());
+                    continue;
+                }
+                (Shape::Items { elem, .. }, _) => {
+                    room = Some(self.items_argument(*elem, &mut out));
+                    continue;
+                }
                 (Shape::Int { .. }, Some(n)) if self.rng.chance(7, 8) => {
                     out.push(self.within(n).to_string());
                 }

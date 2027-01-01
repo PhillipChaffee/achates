@@ -714,6 +714,24 @@ impl Analysis {
         self.sel.owned.iter().find(|o| o.key == key).map(|o| o.tu)
     }
 
+    /// The definition of a record: the one of the unit `from`, or of the
+    /// first unit that has one where that only declares it. With it, the
+    /// unit's index, its IR and its layouts.
+    pub(crate) fn record(
+        &self,
+        from: usize,
+        key: &layout::RecordKey,
+    ) -> Option<(usize, &TranslationUnit, &Layouts, &crate::ir::RecordDef)> {
+        std::iter::once(from)
+            .chain(0..self.sel.units.len())
+            .find_map(|i| {
+                let l = self.sel.units.get(i)?;
+                let def = l.tu.records.get(key)?;
+                def.fields.as_ref()?;
+                Some((i, &l.tu, &l.lay, def))
+            })
+    }
+
     /// The key a function name has when used from the unit of `from`.
     pub(crate) fn resolve(&self, from: &str, name: &str) -> Option<String> {
         let ti = self.unit_of(from)?;

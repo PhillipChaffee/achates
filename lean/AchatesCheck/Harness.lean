@@ -31,6 +31,12 @@ structure St where
   streams : Array (Ptr × String × Ptr) := #[]
   /-- The arrays of pointers the input created, and how many each holds. -/
   lists : Array (Ptr × Nat) := #[]
+  /-- The records the input created (`AchatesCheck.Heap`), by number, and
+  which record of the driver's table each is. -/
+  objs : Array Ptr := #[]
+  recs : Array Nat := #[]
+  /-- The records the call made, in the order the printing met them. -/
+  seen : Array Ptr := #[]
 
 abbrev H := StateT St M
 
