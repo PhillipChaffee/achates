@@ -2,6 +2,7 @@
 //! function it was emitted from, on generated inputs, and then checks that
 //! the comparison notices planted bugs.
 
+mod alone;
 mod compare;
 mod format;
 mod harness;
@@ -883,6 +884,9 @@ fn plan_all<'a>(
         &wanted,
         override_flags.as_ref(),
     ));
+    for t in &mut targets {
+        t.plan.alone = alone::needed(&t.needs.models);
+    }
     Ok(targets)
 }
 

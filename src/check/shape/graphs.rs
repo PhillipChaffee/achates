@@ -92,6 +92,19 @@ impl Shapes<'_> {
             let Type::Pointer(p) = &to.ty else {
                 return None;
             };
+            // A comparison of `qsort` is given pointers to what it compares.
+            if let Type::Pointer(inner) = &p.ty
+                && let Some(rec) = self.heap_record(key, inner)
+            {
+                return Some(Shape::Ptr {
+                    pointee: Box::new(Shape::Obj {
+                        rec,
+                        c_type: to_c(&unqualified(p))?,
+                    }),
+                    size: 8,
+                    align: 8,
+                });
+            }
             return self.graph_pointer(key, &to, p);
         }
         let name = f.params.get(index).map(|p| format!("num_{}", p.name));

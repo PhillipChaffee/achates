@@ -108,7 +108,7 @@ fn elements_that_compare_equal_are_not_sorted() {
     assert!(
         f.stops
             .iter()
-            .any(|s| s.contains("qsort of elements that compare equal")),
+            .any(|s| s.contains("qsort with a comparison that does not order the elements")),
         "{:?}",
         f.stops
     );

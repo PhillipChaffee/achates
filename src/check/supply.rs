@@ -121,7 +121,7 @@ fn comparisons(root: &str, a: &Analysis) -> String {
         let int = matches!(f.ret.ty, Type::Int(IntType { bits: 32, signed: true, .. }));
         if two && int && !f.variadic && r.res.exts.is_empty() && !r.res.adjacency {
             let name = format!("{root}.{}.{}", r.module, names::ident(&r.name));
-            let _ = writeln!(out, "  | .fn {name:?} => {name} {} a b", harness::FUEL);
+            let _ = writeln!(out, "  | .fn {:?} => {name} {} a b", r.key, harness::FUEL);
         }
     }
     out

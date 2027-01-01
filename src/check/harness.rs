@@ -6,6 +6,7 @@
 
 use std::fmt::Write as _;
 
+use crate::check::alone;
 use crate::check::format;
 use crate::check::terminal::{self, Stream};
 use crate::check::shape::{Field, Plan, Shape};
@@ -905,11 +906,16 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
     } else {
         format!("{function}({})", args.join(", "))
     };
-    let (catch, release) = if plan.streams.is_empty() {
-        ("", "")
-    } else {
-        ("ck_catch = 1;\n    ", "ck_catch = 0;\n    ")
-    };
+    let (mut catch, mut release) = (String::new(), String::new());
+    for (on, flag) in [
+        (!plan.streams.is_empty(), "ck_catch"),
+        (plan.alone, "ck_alone"),
+    ] {
+        if on {
+            let _ = write!(catch, "{flag} = 1;\n    ");
+            let _ = write!(release, "{flag} = 0;\n    ");
+        }
+    }
     let ret = plan.ret.as_ref().map(|s| (s.c_type(), g.observer(s)));
     let mut s = c_prelude(includes, plan);
     s.push('\n');
@@ -978,6 +984,9 @@ fn c_prelude(includes: &[String], plan: &Plan) -> String {
     }
     if !plan.streams.is_empty() {
         s.push_str(terminal::C_RUNTIME);
+    }
+    if plan.alone {
+        s.push_str(alone::C_RUNTIME);
     }
     s.push_str(C_MAIN);
     s

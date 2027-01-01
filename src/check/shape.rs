@@ -158,6 +158,9 @@ pub(crate) struct Plan {
     pub(crate) heap: Heap,
     /// The streams a function of the heap may write to (`terminal`).
     pub(crate) streams: Vec<terminal::Stream>,
+    /// The function is given a model of its surroundings, which the harness
+    /// has to make true (`alone`).
+    pub(crate) alone: bool,
 }
 
 impl Plan {
@@ -857,6 +860,7 @@ impl<'a> Shapes<'a> {
                 owned,
                 heap,
                 streams,
+                alone: false,
             })
         } else {
             reasons.sort();

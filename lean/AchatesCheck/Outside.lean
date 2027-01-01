@@ -63,6 +63,48 @@ def pthread_condattr_setclock (a : Ptr) (clock : I32) : M I32 := do
   if clock.toInt != 0 ∧ clock.toInt != 1 then unsupported "pthread_condattr_setclock with another clock"
   done "pthread_condattr_setclock" a
 
+/-! ## Surroundings
+
+The function under test runs in one thread for which time stands still, with
+no environment variables and `/` as its working directory. The C harness
+makes the same true (`src/check/alone.rs`). -/
+
+/-- The clock every thread has of its own. -/
+def cpuClock : Int := 6
+
+/-- `clock_gettime`: 2 seconds and 45 nanoseconds of the thread's own clock,
+5 seconds and 123 nanoseconds of any other. A `struct timespec` is two
+64-bit integers. -/
+def clock_gettime (clock : I32) (ts : Ptr) : M I32 := do
+  let (s, ns) : Int × Int := if clock.toInt = cpuClock then (2, 45) else (5, 123)
+  Mem.store ts (SInt.ofInt 64 s)
+  Mem.store (← ts.add 1 8) (SInt.ofInt 64 ns)
+  pure 0
+
+/-- `osdep/timer.c`, where nothing called `mp_time_init`. -/
+def mp_time_ns : M I64 := pure (SInt.ofInt 64 5000000123)
+def mp_time_sec : M Float := pure (5000000123.0 / 1e9)
+
+def pthread_self : M U64 := pure 7
+
+def pthread_getcpuclockid (_thread : U64) (clock : Ptr) : M I32 := do
+  Mem.store clock (SInt.ofInt 32 cpuClock)
+  pure 0
+
+/-- glibc: `ERANGE`, 34, for a name of more than 15 bytes. -/
+def pthread_setname_np (_thread : U64) (name : Ptr) : M I32 := do
+  pure (if (← Libc.cstr name).length > 15 then SInt.ofInt 32 34 else 0)
+
+def getenv (name : Ptr) : M Ptr := do
+  discard <| Libc.cstr name
+  pure .null
+
+/-- `/` and its terminator; less room sets `errno`, which is not modelled. -/
+def getcwd (buf : Ptr) (n : U64) : M Ptr := do
+  if buf == .null ∨ n.toNat < 2 then unsupported "getcwd without room for the path"
+  Mem.storeBytes buf #[.byte 47, .byte 0]
+  pure buf
+
 /-! ## The C library -/
 
 /-- C11 7.22.6.1; the result must fit. -/
@@ -121,31 +163,33 @@ def terminal_get_size (_w _h : Ptr) : M Unit := pure ()
 /-- The harness runs with files in place of a terminal. -/
 def isatty (_fd : I32) : M I32 := pure 0
 
-/-- C11 7.22.5.2. Nothing says in which order elements that compare equal
-come out, so an array with two such is unsupported, and otherwise the order
-is the one the comparison gives whatever the algorithm. `cmp` is the emitted
-definition of the function `f` names, asked about the elements where they
-are. -/
+/-- `qsort` of `n` elements of `size` bytes, with `cmp` for the comparison
+function `f` points to. C gives a result only when the comparison orders the
+elements, and says nothing of where equal ones end up. So every pair is
+compared, both ways round. Each element goes after the ones it is greater
+than, and the places are all different exactly when that is an order. -/
 def qsort (cmp : Ptr → Ptr → Ptr → M I32) (base : Ptr) (n size : U64) (f : Ptr) : M Unit := do
   let n := n.toNat
   let size := size.toNat
-  if n = 0 then return
-  let at_ (i : Nat) : M Ptr := base.add size i
-  let mut order : List Nat := []
+  let mut sorted : Array (Option Nat) := Array.replicate n none
   for i in List.range n do
-    let mut before : List Nat := []
-    let mut rest := order
-    for _ in List.range i do
-      let j :: more := rest | break
-      let c ← cmp f (← at_ j) (← at_ i)
-      if c.toInt = 0 then unsupported "qsort of elements that compare equal"
-      if c.toInt > 0 then break
-      before := j :: before
-      rest := more
-    order := before.reverse ++ i :: rest
+    let mut place := 0
+    for j in List.range n do
+      if i ≠ j then
+        let a ← base.add size i
+        let b ← base.add size j
+        let ab := (← cmp f a b).toInt
+        let ba := (← cmp f b a).toInt
+        if ab = 0 ∨ ab.sign + ba.sign ≠ 0 then
+          unsupported "qsort with a comparison that does not order the elements"
+        if ab > 0 then place := place + 1
+    sorted := sorted.set! place (some i)
   let old ← Mem.loadBytes base (n * size)
-  Mem.storeBytes base (order.foldl (init := #[]) fun acc i =>
-    acc ++ old.extract (i * size) ((i + 1) * size))
+  let mut new := #[]
+  for i in sorted do
+    let some i := i | unsupported "qsort with a comparison that does not order the elements"
+    new := new ++ old.extract (i * size) ((i + 1) * size)
+  Mem.storeBytes base new
 
 /-! ## talloc's string helpers (`ta/ta_utils.c`, `ta/ta_talloc.c`)
 
