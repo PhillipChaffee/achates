@@ -177,3 +177,50 @@ fn of_misc_by_layout_start_at_a_tier() {
 fn of_stream_by_layout_start_at_a_tier() {
     starts(&STREAM, "stream");
 }
+
+/// What changes for the pair of `entry` when the definition `name` of one
+/// side has another type at each place of its signature in turn.
+fn retyped(sides: &mut Sides, entry: &Value, name: &str, of_c: bool) -> String {
+    let whole = found(sides, entry);
+    let def = defs(sides, of_c).get(name).unwrap().clone();
+    let mut out = format!("{name}\n");
+    for i in 0..=def.params.len() {
+        let mut other = def.clone();
+        let (place, ty) = other
+            .params
+            .get_mut(i)
+            .map_or(("result", &mut other.ret), |(n, t)| (n.as_str(), t));
+        write!(out, "  {place} : {ty}: ").unwrap();
+        ty.push('X');
+        defs(sides, of_c).insert(name.to_owned(), other);
+        let now = match found(sides, entry) {
+            now if now == whole => "the same".to_owned(),
+            Ok((_, script)) => script.map_or("no script", |_| "another theorem").to_owned(),
+            Err(why) => why,
+        };
+        writeln!(out, "{now}").unwrap();
+    }
+    defs(sides, of_c).insert(name.to_owned(), def);
+    out
+}
+
+#[test]
+fn a_signature_of_a_function_on_trees_has_its_template() {
+    let (dir, _, status, mut sides) = open(&MISC);
+    let mut text = String::new();
+    for entry in &status {
+        let name = entry
+            .get("lean")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if !name.starts_with("Misc.Misc.Node_c.") {
+            continue;
+        }
+        if let Some(rust) = sides.pair(entry).0.rust {
+            text.push_str(&retyped(&mut sides, entry, name, true));
+            text.push_str(&retyped(&mut sides, entry, &rust, false));
+        }
+    }
+    compare("equiv-signatures", [("trees.txt".into(), text)].into());
+    std::fs::remove_dir_all(dir).unwrap();
+}
