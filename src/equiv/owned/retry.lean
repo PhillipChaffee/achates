@@ -6,8 +6,9 @@ tree_unfold
 unfold PORT ROOT.stream_file.fill_poll ROOT.stream_file.priv_fd
 simp only [hpv]
 BACK
-refine Sim.scope (by decide) ?_
-intro nb M hnb hlt hm hw
+refine Sim.scope⟪_seen⟫ (by decide) ?_
+intro nb M hnb hlt hm hw⟪ hwd
+have h_sees : sees M.world h := seen_carry h_sees hwd⟫
 have hS := hS0.enter hm (fun i j => i = nb ∨ Nowhere i j)
 have hn : nb ∉ b :: P := fun hc => absurd (hS0.apart _ hc).1 (by omega)
 have hK : ¬ K nb := fun hc => absurd (hS0.kept.1 _ hc) (by omega)
@@ -20,12 +21,12 @@ have h_buf1 : Host.Writable M BUF (SInt.toInt (imI32 NUM1)).toNat 1 := h_buf.mov
 have h_end : ∀ (r : Aeneas.Std.I32) (h1 : H) (p1 : ROOT.backend.Priv) (t' : Aeneas.Std.Slice Aeneas.Std.U8) (M1 : Mem),
     Loose INIT wd K d M (b :: P) (fun i j => i = nb ∨ Span BUF (SInt.toInt (imI32 r)).toNat i j) b q (.obj c 0) P
       (withPriv v_s p1) (numsOf v_s) M1 →
-    BufFilled M1 BUF (SInt.toInt (imI32 NUM1)) (SInt.toInt (imI32 r)) s_buf.val t'.val →
+    BufFilled M1 BUF (SInt.toInt (imI32 NUM1)) (SInt.toInt (imI32 r)) s_buf.val t'.val →⟪ sees M1.world h1 →⟫
     Sim (fun (x : Achates.I32) (m' : Mem) (y : Aeneas.Std.Result (Aeneas.Std.I32 × H × ROOT.stream_h.Stream × Aeneas.Std.Slice Aeneas.Std.U8)) =>
-        ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) → Ret (fun r m' y => ReadOf wd K d m (.obj b 0) q (b :: P) BUF (imI32 NUM1) s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
-          y.2.2.1 = withPriv v_s y.2.2.1.priv_) x m'' y)
-      (fun _ => pure (imI32 r)) M1 (.ok (r, h1, withPriv v_s p1, t')) := fun r h1 p1 t' M1 hL hF =>
-  Sim.leaf fun m'' h2 => ⟨_, rfl, hS0.read_scoped hnb hlt hm h_buf hL hF rfl (Int.le_refl _) rfl rfl (h2 _ _ _ hL.moved)⟩
+        ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) → ⟪m''.world = m'.world → ⟫Ret (fun r m' y => ⟪(⟫ReadOf wd K d m (.obj b 0) q (b :: P) BUF (imI32 NUM1) s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
+          y.2.2.1 = withPriv v_s y.2.2.1.priv_⟪) ∧ sees m'.world y.2.1⟫) x m'' y)
+      (fun _ => pure (imI32 r)) M1 (.ok (r, h1, withPriv v_s p1, t')) := fun r h1 p1 t' M1 hL hF⟪ hs⟫ =>
+  Sim.leaf fun m'' h2⟪ h3⟫ => ⟨_, rfl, ⟪⟨⟫hS0.read_scoped hnb hlt hm h_buf hL hF rfl (Int.le_refl _) rfl rfl (h2 _ _ _ hL.moved)⟪, seen_carry hs h3⟩⟫⟩
 generalize hP : (fun (x : Achates.I32) (m' : Mem) (y : Aeneas.Std.Result _) => _) = P0 at h_end ⊢
 inner_run1
 inner_run1
@@ -34,7 +35,7 @@ inner_run1
 inner_run1
 mem_is M
 apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i j => i = nb ∨ Nowhere i j) b q (.obj c 0) P
-    (withPriv v_s (.File w)) (numsOf v_s) M1)
+    (withPriv v_s (.File w)) (numsOf v_s) M1⟪ ∧ sees M1.world h1⟫)
   (r := fun h1 => PORT_loop inst h1 v_s s_buf NUM1 w.fd 0#i32 false 0#i32)
 · intro h_loop
   cases hu : w.use_poll with
@@ -43,13 +44,13 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
       tree_port
       try simp only [Bool.false_eq_true, ite_false]
     tree_port
-    exact h_loop _ _ hS
+    exact h_loop _ _ ⟪⟨⟫hS⟪, h_sees⟩⟫
   | true =>
     simp only [ite_true]
     inner_run1
     inner_run1
     host_call
-    rintro r M1 ⟨x, h1⟩ - ⟨hq, hx⟩
+    rintro r M1 ⟨x, h1⟩ - ⟨⟪⟨⟫hq, hx⟩⟪, h_sees⟩⟫
     dsimp only at hx ⊢
     obtain ⟨x', rfl⟩ := ex_i32 r
     rw [i32_imI32] at hx
@@ -65,7 +66,7 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
     local_put 12 (1 : Achates.I16) f5 keeps [f1, f2, f3, f4]
     local_put 14 (0 : Achates.I16) f6 keeps [f1, f2, f3, f4, f5]
     host_call
-    rintro r M2 ⟨ready, h2⟩ - ⟨hq, rv, f7, hv⟩
+    rintro r M2 ⟨ready, h2⟩ - ⟨⟪⟨⟫hq, rv, f7, hv⟩⟪, h_sees⟩⟫
     dsimp only at hv ⊢
     replace hS := hS.local_wrote hq hn hK (fun _ => .inl rfl)
     replace hw := hw.moved (moved_unchangedIn hq [] (by simp) (by simp)) (by simp)
@@ -80,15 +81,15 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
         try simp only [ite_true]
       refine Sim.port (congrArg (fun v => Aeneas.Std.Result.ok ((-1)#i32, h2, v, s_buf)) (withPriv_self hpv).symm) ?_
       exact h_end (-1)#i32 h2 (.File w) s_buf _ (hS.widen _ (fun i j h => .inl (h.resolve_right id)))
-        (BufFilled.none' (h_buf1.moved hS.moved fun c o he => (h_off c o he).1) (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
+        (BufFilled.none' (h_buf1.moved hS.moved fun c o he => (h_off c o he).1) (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)⟪ h_sees⟫
     | false =>
       refine Sim.ite (fun hr => absurd (hv.2 (by simpa using hr)) (by simp)) (fun _ => ?_)
       iterate 2
         tree_port
         try simp only [Bool.false_eq_true, ite_false]
       tree_port
-      exact h_loop _ _ hS
-· intro M1 h1 hS
+      exact h_loop _ _ ⟪⟨⟫hS⟪, h_sees⟩⟫
+· intro M1 h1 ⟪⟨⟫hS⟪, h_sees⟩⟫
   refine Sim.port (congrArg (fun v => PORT_loop inst h1 v s_buf NUM1 w.fd 0#i32 false 0#i32)
     (withPriv_self hpv).symm) ?_
   refine Sim.loop_into (rf := fun s : H × ROOT.stream_file.Priv × Aeneas.Std.I32 =>
@@ -96,10 +97,10 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
     (s := (h1, w, 0#i32))
     (fun b' M1 s => b' = (none, imI32 s.2.2) ∧ 0 ≤ s.2.2.val ∧ s.2.1.fd = w.fd ∧
       Loose INIT wd K d M (b :: P) (fun i j => i = nb ∨ Nowhere i j) b q (.obj c 0) P
-        (withPriv v_s (.File s.2.1)) (numsOf v_s) M1)
-    (fun s => (10 - s.2.2.val).toNat) ⟨rfl, Int.le_refl _, rfl, hS⟩ ?_
-  clear hS
-  rintro _ M1 ⟨h1, w1, rt⟩ ⟨rfl, h0, hfd, hS⟩
+        (withPriv v_s (.File s.2.1)) (numsOf v_s) M1⟪ ∧ sees M1.world s.1⟫)
+    (fun s => (10 - s.2.2.val).toNat) ⟨rfl, Int.le_refl _, rfl, hS⟪, h_sees⟫⟩ ?_
+  clear hS⟪ h_sees⟫
+  rintro _ M1 ⟨h1, w1, rt⟩ ⟨rfl, h0, hfd, hS⟪, h_sees⟫⟩
   dsimp only at h0 hfd hS ⊢
   have h_last : ∀ h v t r rt, PORT_loop inst h v t NUM1 w.fd r true rt = .ok (r, h, v, t) := by
     intro h v t r rt
@@ -111,13 +112,13 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
   simp only [h_max, Bool.false_eq_true, ite_false]
   have h_stop : ∀ (w' : ROOT.stream_file.Priv) (h' : H) (M' : Mem),
       Loose INIT wd K d M (b :: P) (fun i j => i = nb ∨ Nowhere i j) b q (.obj c 0) P
-        (withPriv v_s (.File w')) (numsOf v_s) M' →
+        (withPriv v_s (.File w')) (numsOf v_s) M' →⟪ sees M'.world h' →⟫
       Q0 (ForInStep.done (none, imI32 rt)) M' (.ok (0#i32, h', withPriv v_s (.File w'), s_buf)) := by
-    intro w' h' M' hL
+    intro w' h' M' hL⟪ hs⟫
     subst hQ
     have h_buf := h_buf1.moved hL.moved fun c o he => (h_off c o he).1
     exact h_end 0#i32 h' (.File w') s_buf M' (hL.widen _ (fun i j h => .inl (h.resolve_right id)))
-      (BufFilled.none' h_buf (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
+      (BufFilled.none' h_buf (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)⟪ hs⟫
   by_cases hrt : rt.val < 10
   · rw [if_pos (show rt < 10#i32 by scalar_tac)]
     file_open
@@ -129,7 +130,7 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
     inner_run1
     replace h_buf := h_buf1.moved hS.moved fun c o he => (h_off c o he).1
     host_call
-    rintro x M2 ⟨y, h2, t2⟩ - ⟨hx, hlo, hR⟩
+    rintro x M2 ⟨y, h2, t2⟩ - ⟨⟪⟨⟫hx, hlo, hR⟩⟪, h_sees⟩⟫
     dsimp only at hx hR ⊢
     obtain ⟨x', rfl⟩ := ex_i64 x
     simp only [img, i32_imI32, i64_imI64] at hx hlo hR ⊢
@@ -155,7 +156,7 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
       sim_norm
       refine Sim.leaf ?_
       subst hQ
-      exact h_end y h2 (.File w1) t2 _ hS hF
+      exact h_end y h2 (.File w1) t2 _ hS hF⟪ h_sees⟫
     · obtain rfl : s_buf = t2 := by
         have := hR.nothing (by scalar_tac)
         exact Aeneas.Std.Slice.ext _ _ this.symm
@@ -164,19 +165,19 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
       clear hR
       have h_on : ∀ (w' : ROOT.stream_file.Priv) (h' : H) (M' : Mem), w'.fd = w.fd →
           Loose INIT wd K d M (b :: P) (fun i j => i = nb ∨ Nowhere i j) b q (.obj c 0) P
-            (withPriv v_s (.File w')) (numsOf v_s) M' →
+            (withPriv v_s (.File w')) (numsOf v_s) M' →⟪ sees M'.world h' →⟫
           Q0 (ForInStep.yield (none, imI32 rt1)) M' (PORT_loop inst h'
             (withPriv v_s (.File w')) s_buf NUM1 w.fd 0#i32 false rt1) := by
-        intro w' h' M' hw' hL
+        intro w' h' M' hw' hL⟪ hs⟫
         subst hQ
-        exact Round.yield (h', w', rt1) rfl ⟨rfl, by dsimp only; omega, hw', hL⟩ (by dsimp only; omega)
+        exact Round.yield (h', w', rt1) rfl ⟨rfl, by dsimp only; omega, hw', hL⟪, hs⟫⟩ (by dsimp only; omega)
       unfold ROOT.stream_file.fill_retry_ends ROOT.stream_file.fill_grew ROOT.stream_file.fill_stops ROOT.stream_file.warn_grew
       simp only [stream_eta]
       simp only [stream_priv]
       inner_run1
       port_norm
-      refine Sim.call (stream_file_get_size_owned H inst h2 hS h_fn contract_fstat) (by tree_mono) ?_
-      rintro x M3 ⟨y1, h3, v3⟩ - ⟨⟨hy1, hv3⟩, hS⟩
+      refine Sim.call (stream_file_get_size_owned⟪_seen⟫ H inst h2 ⟪h_sees ⟫hS h_fn contract_fstat) (by tree_mono) ?_
+      rintro x M3 ⟨y1, h3, v3⟩ - ⟨⟪⟨⟫⟨hy1, hv3⟩⟪, h_sees⟩⟫, hS⟩
       dsimp only at hy1 hv3 ⊢
       subst hy1 hv3
       obtain ⟨sz, rfl⟩ := ex_i64 x
@@ -188,4 +189,4 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
   · rw [if_neg (show ¬ rt < 10#i32 by scalar_tac)]
     inner_run1
     refine Sim.leaf ?_
-    exact h_stop _ _ _ hS
+    exact h_stop _ _ _ hS⟪ h_sees⟫

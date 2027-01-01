@@ -15,7 +15,8 @@ tree_steps
 tree_port
 tree_if
 · subst hP
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, fun h => by simp at h⟩, hS.after_self⟩
+⟪  refine Sim.leaf_seen h_sees ?_
+⟫  exact Sim.leaf ⟨_, rfl, ⟨rfl, fun h => by simp at h⟩, hS.after_self⟩
 tree_steps
 tree_math half hhalf hhalfv
 port_ok hhalf
@@ -65,9 +66,9 @@ tree_img
 tree_math keep hkeep hkeepv
 port_ok hkeep
 tree_port
-refine Sim.call (stream_resize_buffer _ inst h m wd K d hS.kept (.obj b 0) v_s _ hS.tree_self (imI32 keep) (imI32 size) hsize contract_mp_msg)
+refine Sim.call (stream_resize_buffer⟪_seen⟫ _ inst h ⟪sees ⟫m ⟪h_sees ⟫wd K d hS.kept (.obj b 0) v_s _ hS.tree_self (imI32 keep) (imI32 size) hsize contract_mp_msg)
   (by tree_mono) ?_
-rintro a M1 ⟨a', h1, s1⟩ - ⟨⟨ha, h_ge, h_avail⟩, N1, hT, hm1⟩
+rintro a M1 ⟨a', h1, s1⟩ - ⟨⟪⟨⟫⟨ha, h_ge, h_avail⟩⟪, h_sees⟩⟫, N1, hT, hm1⟩
 replace h_avail : avail s1 = avail v_s := h_avail
 have ha : a' = a := ha
 have h_ge : size.val ≤ s1.buffer_mask.val + 1 := h_ge
@@ -81,7 +82,8 @@ tree_port
 tree_if
 · have hq : a' = false := by simpa using hq
   subst hq hP
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, fun h => by simp at h⟩, hS.after_self⟩
+⟪  refine Sim.leaf_seen h_sees ?_
+⟫  exact Sim.leaf ⟨_, rfl, ⟨rfl, fun h => by simp at h⟩, hS.after_self⟩
 have hsz1 := hS.size
 tree_steps
 tree_img
@@ -142,14 +144,14 @@ have hstopu := usize_i32 (x := stop) (by omega)
 obtain ⟨back, hback, hbackv⟩ := port_vec_mut (t := s1.buffer)
   (i := Aeneas.Std.IScalar.hcast .Usize pos) (j := Aeneas.Std.IScalar.hcast .Usize stop) (by omega)
 port_ok hback
-refine Sim.call (stream_read_unbuffered _ inst h1 M1 wd K d hS.kept (.obj b 0) (.obj r1 0) _ (b :: P1)
+refine Sim.call (stream_read_unbuffered⟪_seen⟫ _ inst h1 ⟪sees ⟫M1 ⟪h_sees ⟫wd K d hS.kept (.obj b 0) (.obj r1 0) _ (b :: P1)
   (hS.bare rfl) (.obj r1 pos.val) (imI32 len) _ ?_ (hS.outside _) ?_ contract_mp_cancel_test _ h_fill) (by tree_mono) ?_
 · have := hS.ring.writable (i := pos.val.toNat) (l := len.val.toNat) (by omega)
   rwa [Int.toNat_of_nonneg (by omega)] at this
 · change len.val ≤ ((Aeneas.Std.Slice.from _ _ : Aeneas.Std.Slice Aeneas.Std.U8).val.length : Int)
   rw [Aeneas.Std.Slice.from_val, length_slice (by omega)]
   omega
-rintro x M2 ⟨x', h2, s3, t3⟩ - ⟨⟨⟨hx, hx0, hF⟩, hR⟩, N2, hB, hm2⟩
+rintro x M2 ⟨x', h2, s3, t3⟩ - ⟨⟪⟨⟫⟨⟨hx, hx0, hF⟩, hR⟩⟪, h_sees⟩⟫, N2, hB, hm2⟩
 obtain ⟨x, rfl⟩ := ex_i32 x
 have hx : x' = x := hx
 subst hx
@@ -185,12 +187,12 @@ have hgain : (avail v_s).val = s1.buf_end.val - s3.buf_cur.val := by
 rw [← e4] at hS3
 clear hS
 rename' hS3 => hS
-clear * - hP hS hstp hall hnum hmk hgain hx0
+clear * - hP hS hstp hall hnum hmk hgain hx0⟪ h_sees⟫
 tree_steps
 tree_port
 tree_join fun J rk => ∀ (M : Mem) (n : Nums),
     Held INIT wd K d m (b :: r :: P) Nowhere b r1 pp3 P3 s3 n (back t3).val n.stop.val n.mask.val M →
-    (x'.val ≠ 0 → (avail v_s).val < (Aeneas.Std.core.num.U32.wrapping_sub n.stop n.cur).val) →
+    (x'.val ≠ 0 → (avail v_s).val < (Aeneas.Std.core.num.U32.wrapping_sub n.stop n.cur).val) →⟪ sees M.world h2 →⟫
     Sim P0 (fun f => J f ()) M (rk (withNums s3 n (back t3)))
 · unfold ROOT.stream.read_more_wrap
   tree_proj
@@ -210,16 +212,16 @@ tree_join fun J rk => ∀ (M : Mem) (n : Nums),
     tree_if
     · tree_steps
       tree_port
-      exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)
+      exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)⟪ h_sees⟫
     · tree_port
-      exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)
+      exact hJ _ _ (hS.stop (.inr h_ge)) (fun hz => by dsimp only; img_omega)⟪ h_sees⟫
   · tree_no hw
     port_ok (massert_ok (by simp [hw]))
     port_no hw
     tree_port
-    exact hJ _ _ (hS.stop (.inl (Nat.le_of_eq hstp))) (fun hz => by dsimp only; img_omega)
+    exact hJ _ _ (hS.stop (.inl (Nat.le_of_eq hstp))) (fun hz => by dsimp only; img_omega)⟪ h_sees⟫
 clear hS
-intro M n hS hmore
+intro M n hS hmore⟪ h_sees⟫
 tree_proj
 tree_steps
 tree_assert
@@ -227,16 +229,17 @@ tree_steps
 tree_port
 tree_join fun J rk => ∀ (M : Mem) (x : Aeneas.Std.I32),
     Held INIT wd K d m (b :: r :: P) Nowhere b r1 pp3 P3 s3 { n with eof := x }
-      (back t3).val n.stop.val n.mask.val M →
+      (back t3).val n.stop.val n.mask.val M →⟪ sees M.world h2 →⟫
     Sim P0 (fun f => J f ()) M (rk x)
 · tree_if
   · tree_steps
     tree_port
-    exact hJ _ _ hS
+    exact hJ _ _ hS⟪ h_sees⟫
   · tree_port
-    exact hJ _ _ hS
-intro M x hS
+    exact hJ _ _ hS⟪ h_sees⟫
+intro M x hS⟪ h_sees⟫
 tree_steps
 tree_port
 subst hP
-exact Sim.leaf ⟨_, rfl, ⟨(by simp only [img]; by_cases h0 : x' = 0#i32 <;> simp [h0]), fun h => hmore (by simpa [img] using h)⟩, hS.after rfl rfl rfl rfl⟩
+⟪refine Sim.leaf_seen h_sees ?_
+⟫exact Sim.leaf ⟨_, rfl, ⟨(by simp only [img]; by_cases h0 : x' = 0#i32 <;> simp [h0]), fun h => hmore (by simpa [img] using h)⟩, hS.after rfl rfl rfl rfl⟩
