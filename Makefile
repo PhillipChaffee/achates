@@ -33,6 +33,21 @@ STREAM_WITH = --with misc/path_utils.c:mp_is_url,mp_split_proto \
 	--with misc/charset_conv.c:mp_charset_guess,mp_iconv_to_utf8 \
 	--with common/common.c:mp_append_utf8_bstr --with common/tags.c:mp_tags_set_bstr \
 	--with common/msg.c:mp_null_log --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset
+# common/ in full, and beside it, by the reasoning of STREAM_WITH, the
+# functions of misc/ that common/ calls and that read misc/'s static objects,
+# themselves or through a callee: the strings talloc and `assert` are given,
+# the width tables, the random state. bstr_find and the two UTF-8 decoders
+# read none, but mp_normalize_path and term_disp_width call them: beside, they
+# are callees of those two's own selection, as in misc/. mp_msg_update_msglevels
+# calls the functions that m_option_type_msglevels holds: beside, what the
+# object holds is known, and the two functions of it that are called are their
+# own definitions.
+COMMON_WITH = --with misc/bstr.c:bstr_find,bstr_decode_utf8,bstr_xappend,bstr_xappend_asprintf,bstr_xappend_vasprintf \
+	--with misc/codepoint_width.c:term_disp_width \
+	--with misc/node.c:node_init,node_array_add,node_map_add_double,node_map_add_string \
+	--with misc/path_utils.c:mp_normalize_path,mp_path_strip_trailing_separator \
+	--with misc/random.c:mp_rand_in_range32 \
+	--with options/m_option.c:m_option_type_msglevels,copy_str_list,free_str_list
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
@@ -62,7 +77,7 @@ golden:
 lean:
 	cd lean && lake build --wfail
 
-# Emits misc/ and stream/ again and fails if a result differs from what is
+# Emits misc/, stream/ and common/ again and fails if a result differs from what is
 # committed.
 pilot-emit:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
@@ -70,8 +85,10 @@ pilot-emit:
 			$(MISC_SELECT) --out pilot/misc --name Misc > pilot/misc/summary.txt \
 		&& cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
 			--select stream/ $(STREAM_WITH) --out pilot/stream --name Stream > pilot/stream/summary.txt \
-		&& git status --short -- pilot/misc pilot/stream \
-		&& test -z "$$(git status --porcelain -- pilot/misc pilot/stream)"; \
+		&& cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
+			--select common/ $(COMMON_WITH) --out pilot/common --name Common > pilot/common/summary.txt \
+		&& git status --short -- pilot/misc pilot/stream pilot/common \
+		&& test -z "$$(git status --porcelain -- pilot/misc pilot/stream pilot/common)"; \
 	else \
 		echo "pilot-emit skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
@@ -81,6 +98,7 @@ pilot-build:
 	cd pilot/misc-checks && lake build --wfail
 	cd pilot/stream && lake build --wfail
 	cd pilot/stream-checks && lake build --wfail
+	cd pilot/common && lake build --wfail
 
 # Every emitted function of misc/ against the compiled mpv C, with planted
 # bugs; writes pilot/misc/check.json. About an hour on four cores.

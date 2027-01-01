@@ -1,0 +1,524 @@
+../.mpv/common/av_common.c:43 mp_to_av_stream_type: emitted
+../.mpv/common/av_common.c:53 mp_codec_params_to_av: emitted
+../.mpv/common/av_common.c:108 mp_set_avctx_codec_headers: emitted
+../.mpv/common/av_common.c:128 mp_get_codec_timebase: emitted
+../.mpv/common/av_common.c:155 get_def_tb: emitted
+../.mpv/common/av_common.c:162 mp_pts_to_av: emitted
+../.mpv/common/av_common.c:169 mp_pts_from_av: emitted
+../.mpv/common/av_common.c:179 mp_set_av_packet: emitted
+../.mpv/common/av_common.c:205 mp_set_avcodec_threads: emitted
+../.mpv/common/av_common.c:225 add_codecs: emitted
+../.mpv/common/av_common.c:242 mp_add_lavc_decoders: emitted
+../.mpv/common/av_common.c:248 mp_add_lavc_encoders: emitted
+../.mpv/common/av_common.c:253 mp_get_lavf_demuxers: emitted
+../.mpv/common/av_common.c:268 mp_get_lavf_protocols: emitted
+../.mpv/common/av_common.c:280 mp_codec_to_av_codec_id: emitted
+../.mpv/common/av_common.c:296 mp_codec_from_av_codec_id: emitted
+../.mpv/common/av_common.c:310 mp_codec_is_lossless: emitted
+../.mpv/common/av_common.c:319 mp_set_avdict: emitted
+../.mpv/common/av_common.c:327 mp_avdict_print_unset: emitted
+../.mpv/common/av_common.c:336 resolve_positional_arg: emitted
+../.mpv/common/av_common.c:368 mp_set_avopts: emitted
+../.mpv/common/av_common.c:375 mp_set_avopts_pos: emitted
+../.mpv/common/av_common.c:404 mp_free_av_packet: emitted
+../.mpv/common/av_common.c:414 mp_codec_info_from_av: emitted
+../.mpv/common/av_common.c:425 mp_codec_info_from_avcodecpar: emitted
+/usr/include/x86_64-linux-gnu/libavutil/rational.h:159 av_inv_q: emitted
+/usr/include/x86_64-linux-gnu/libavutil/rational.h:104 av_q2d: emitted
+../.mpv/common/av_log.c:62 av_log_level_to_mp_level: emitted
+../.mpv/common/av_log.c:77 get_av_log: emitted
+../.mpv/common/av_log.c:112 avclass_item_name: emitted
+../.mpv/common/av_log.c:117 mp_msg_av_log_callback: emitted
+../.mpv/common/av_log.c:153 init_libav: emitted
+../.mpv/common/av_log.c:174 uninit_libav: emitted
+../.mpv/common/av_log.c:195 check_library_versions: emitted
+../.mpv/common/msg.h:63 mp_msg_test: emitted
+../.mpv/common/codecs.c:24 mp_add_decoder: emitted
+../.mpv/common/codecs.c:37 add_new: emitted
+../.mpv/common/codecs.c:56 mp_select_decoders: emitted
+../.mpv/common/codecs.c:88 mp_append_decoders: emitted
+../.mpv/common/codecs.c:94 mp_print_decoders: emitted
+../.mpv/misc/bstr.h:61 bstr0: emitted
+../.mpv/misc/bstr.h:275 bstr_equals0: emitted
+../.mpv/misc/bstr.h:267 bstr_equals: emitted
+../.mpv/ta/ta.h:161 ta_oom_p: emitted
+../.mpv/common/common.c:45 mp_format_time_fmt: emitted
+../.mpv/common/common.c:92 mp_format_time: emitted
+../.mpv/common/common.c:97 mp_format_double: emitted
+../.mpv/common/common.c:117 mp_rect_union: emitted
+../.mpv/common/common.c:126 mp_rect_contains: emitted
+../.mpv/common/common.c:133 mp_rect_intersection: emitted
+../.mpv/common/common.c:143 mp_rect_equals: emitted
+../.mpv/common/common.c:150 mp_rect_rotate: emitted
+../.mpv/common/common.c:183 mp_rect_subtract: emitted
+../.mpv/common/common.c:213 mp_snprintf_cat: emitted
+../.mpv/common/common.c:228 mp_append_utf8_bstr: emitted
+../.mpv/common/common.c:242 mp_parse_escape: emitted
+../.mpv/common/common.c:299 mp_append_escaped_string_noalloc: emitted
+../.mpv/common/common.c:337 mp_append_escaped_string: emitted
+../.mpv/common/common.c:352 mp_strerror_buf: emitted
+../.mpv/common/common.c:359 mp_tag_str_buf: emitted
+../.mpv/common/common.c:375 mp_tprintf_buf: emitted
+../.mpv/common/common.c:384 mp_dup_str_array: emitted
+../.mpv/common/common.c:400 mp_log2: emitted
+../.mpv/common/common.c:418 mp_round_next_power_of_2: emitted
+../.mpv/common/common.c:428 mp_lcm: emitted
+../.mpv/common/common.c:434 mp_gcd: emitted
+../.mpv/misc/bstr.h:226 bstr_cut: emitted
+../.mpv/misc/ctype.h:14 mp_isalnum: emitted
+../.mpv/misc/ctype.h:13 mp_isalpha: emitted
+../.mpv/misc/ctype.h:12 mp_isdigit: emitted
+../.mpv/misc/ctype.h:11 mp_islower: emitted
+../.mpv/misc/ctype.h:10 mp_isupper: emitted
+../.mpv/common/encode_lavc.c:97 encode_lavc_init: emitted
+../.mpv/common/encode_lavc.c:153 encode_lavc_set_metadata: emitted
+../.mpv/common/encode_lavc.c:188 encode_lavc_free: emitted
+../.mpv/common/encode_lavc.c:228 maybe_init_muxer: emitted
+../.mpv/common/encode_lavc.c:288 find_mux_stream: emitted
+../.mpv/common/encode_lavc.c:302 encode_lavc_expect_stream: emitted
+../.mpv/common/encode_lavc.c:337 encode_lavc_add_stream: emitted
+../.mpv/common/encode_lavc.c:381 encode_lavc_add_packet: emitted
+../.mpv/common/encode_lavc.c:430 mp_encoder_get_mux_timebase_unlocked: emitted
+../.mpv/common/encode_lavc.c:435 encode_lavc_discontinuity: emitted
+../.mpv/common/encode_lavc.c:445 encode_lavc_printoptions: emitted
+../.mpv/common/encode_lavc.c:519 encode_lavc_showhelp: emitted
+../.mpv/common/encode_lavc.c:650 encode_lavc_getstatus: emitted
+../.mpv/common/encode_lavc.c:691 encode_lavc_didfail: emitted
+../.mpv/common/encode_lavc.c:701 encoder_destroy: emitted
+../.mpv/common/encode_lavc.c:711 find_codec_for: emitted
+../.mpv/common/encode_lavc.c:742 encode_lavc_stream_type_ok: emitted
+../.mpv/common/encode_lavc.c:752 mp_encoder_context_alloc: emitted
+../.mpv/common/encode_lavc.c:792 encoder_2pass_prepare: emitted
+../.mpv/common/encode_lavc.c:832 mp_encoder_init_codec_and_muxer: emitted
+../.mpv/common/encode_lavc.c:899 mp_encoder_encode: emitted
+../.mpv/common/encode_lavc.c:935 mp_encoder_update_log: emitted
+/usr/include/x86_64-linux-gnu/libavutil/timestamp.h:65 av_ts_make_time_string: emitted
+../.mpv/osdep/threads-posix.h:112 mp_mutex_init: emitted
+../.mpv/ta/ta.h:174 ta_oom_s: emitted
+../.mpv/common/msg.c:131 match_mod: emitted
+../.mpv/common/msg.c:140 update_loglevel: emitted
+../.mpv/common/msg.c:171 mp_msg_set_max_level: emitted
+../.mpv/common/msg.c:183 mp_msg_level: emitted
+../.mpv/common/msg.c:196 term_msg_fileno: emitted
+../.mpv/common/msg.c:201 term_msg_fp: emitted
+../.mpv/common/msg.c:206 is_status_output: emitted
+../.mpv/common/msg.c:220 prepare_prefix: emitted
+../.mpv/common/msg.c:264 msg_flush_status_line: emitted
+../.mpv/common/msg.c:294 mp_msg_flush_status_line: emitted
+../.mpv/common/msg.c:304 mp_msg_set_term_title: emitted
+../.mpv/common/msg.c:316 mp_msg_has_status_line: emitted
+../.mpv/common/msg.c:325 set_term_color: emitted
+../.mpv/common/msg.c:340 set_msg_color: emitted
+../.mpv/common/msg.c:355 pretty_print_module: emitted
+../.mpv/common/msg.c:378 test_terminal_level: emitted
+../.mpv/common/msg.c:384 append_terminal_line: emitted
+../.mpv/common/msg.c:441 log_buffer_read: emitted
+../.mpv/common/msg.c:450 log_buffer_full: emitted
+../.mpv/common/msg.c:458 write_msg_to_buffers: emitted
+../.mpv/common/msg.c:510 dump_stats: emitted
+../.mpv/common/msg.c:517 write_term_msg: emitted
+../.mpv/common/msg.c:575 mp_msg_sanitize: emitted
+../.mpv/common/msg.c:643 utf8_tail_start: emitted
+../.mpv/common/msg.c:653 mp_msg_va: emitted
+../.mpv/common/msg.c:717 destroy_log: emitted
+../.mpv/common/msg.c:735 mp_log_new: emitted
+../.mpv/common/msg.c:770 mp_msg_init: emitted
+../.mpv/common/msg.c:790 log_file_thread: emitted
+../.mpv/common/msg.c:821 wakeup_log_file: emitted
+../.mpv/common/msg.c:831 terminate_log_file_thread: emitted
+../.mpv/common/msg.c:856 check_new_path: emitted
+../.mpv/common/msg.c:880 mp_msg_update_msglevels: emitted
+../.mpv/common/msg.c:973 mp_msg_force_stderr: emitted
+../.mpv/common/msg.c:983 mp_msg_has_log_file: emitted
+../.mpv/common/msg.c:990 mp_msg_uninit: emitted
+../.mpv/common/msg.c:1033 mp_msg_set_early_logging_raw: emitted
+../.mpv/common/msg.c:1060 mp_msg_set_early_logging: emitted
+../.mpv/common/msg.c:1072 mp_msg_log_buffer_new: emitted
+../.mpv/common/msg.c:1119 mp_msg_log_buffer_resize: emitted
+../.mpv/common/msg.c:1153 mp_msg_log_buffer_set_silent: emitted
+../.mpv/common/msg.c:1160 mp_msg_log_buffer_destroy: emitted
+../.mpv/common/msg.c:1192 mp_msg_log_buffer_read: emitted
+../.mpv/common/msg.c:1222 mp_msg: emitted
+../.mpv/common/msg.c:1254 mp_msg_find_level: emitted
+../.mpv/misc/bstr.h:290 bstr_eatstart0: emitted
+../.mpv/misc/bstr.h:155 bstr_getline: emitted
+../.mpv/misc/bstr.h:51 bstrdup: emitted
+../.mpv/misc/bstr.h:39 bstrdup0: emitted
+../.mpv/osdep/threads-posix.h:165 mp_cond_broadcast: emitted
+../.mpv/osdep/threads-posix.h:159 mp_cond_destroy: emitted
+../.mpv/osdep/threads-posix.h:138 mp_cond_init: emitted
+../.mpv/osdep/threads-posix.h:177 mp_cond_wait: emitted
+../.mpv/osdep/threads-posix.h:221 mp_thread_set_name: emitted
+../.mpv/common/playlist.c:30 playlist_entry_new: emitted
+../.mpv/common/playlist.c:41 playlist_entry_add_param: emitted
+../.mpv/common/playlist.c:47 playlist_entry_add_params: emitted
+../.mpv/common/playlist.c:55 playlist_set_params: emitted
+../.mpv/common/playlist.c:64 playlist_update_indexes: emitted
+../.mpv/common/playlist.c:75 playlist_insert_at: emitted
+../.mpv/common/playlist.c:93 playlist_entry_unref: emitted
+../.mpv/common/playlist.c:102 playlist_remove: emitted
+../.mpv/common/playlist.c:122 playlist_clear: emitted
+../.mpv/common/playlist.c:133 playlist_clear_except_current: emitted
+../.mpv/common/playlist.c:144 playlist_move: emitted
+../.mpv/common/playlist.c:165 playlist_append_file: emitted
+../.mpv/common/playlist.c:170 playlist_populate_playlist_path: emitted
+../.mpv/common/playlist.c:179 playlist_shuffle: emitted
+../.mpv/common/playlist.c:193 cmp_unshuffle: emitted
+../.mpv/common/playlist.c:203 playlist_unshuffle: emitted
+../.mpv/common/playlist.c:211 playlist_get_first: emitted
+../.mpv/common/playlist.c:217 playlist_get_last: emitted
+../.mpv/common/playlist.c:222 playlist_get_next: emitted
+../.mpv/common/playlist.c:240 playlist_entry_get_rel: emitted
+../.mpv/common/playlist.c:249 playlist_get_first_in_next_playlist: emitted
+../.mpv/common/playlist.c:267 playlist_get_first_in_same_playlist: emitted
+../.mpv/common/playlist.c:317 playlist_set_stream_flags: emitted
+../.mpv/common/playlist.c:323 playlist_transfer_entries_to: emitted
+../.mpv/common/playlist.c:356 playlist_transfer_entries: emitted
+../.mpv/common/playlist.c:371 playlist_append_entries: emitted
+../.mpv/common/playlist.c:378 playlist_entry_to_index: emitted
+../.mpv/common/playlist.c:385 playlist_entry_count: emitted
+../.mpv/common/playlist.c:392 playlist_entry_from_index: emitted
+../.mpv/common/playlist.c:397 playlist_parse_file: emitted
+../.mpv/common/playlist.c:439 playlist_set_current: emitted
+../.mpv/misc/bstr.h:238 bstr_startswith: emitted
+../.mpv/common/recorder.c:77 add_stream: emitted
+../.mpv/common/recorder.c:131 mp_recorder_create: emitted
+../.mpv/common/recorder.c:233 flush_packets: emitted
+../.mpv/common/recorder.c:243 mux_packet: emitted
+../.mpv/common/recorder.c:275 mux_packets: emitted
+../.mpv/common/recorder.c:291 check_restart: emitted
+../.mpv/common/recorder.c:332 mp_recorder_destroy: emitted
+../.mpv/common/recorder.c:357 mp_recorder_mark_discontinuity: emitted
+../.mpv/common/recorder.c:375 mp_recorder_get_sink: emitted
+../.mpv/common/recorder.c:389 mp_recorder_feed_packet: emitted
+../.mpv/common/stats.c:70 stats_destroy: emitted
+../.mpv/common/stats.c:80 stats_global_init: emitted
+../.mpv/common/stats.c:91 add_stat: emitted
+../.mpv/common/stats.c:103 cmp_entry: emitted
+../.mpv/common/stats.c:110 stats_global_query: emitted
+../.mpv/common/stats.c:212 stats_ctx_destroy: emitted
+../.mpv/common/stats.c:222 stats_ctx_create: emitted
+../.mpv/common/stats.c:241 find_entry: emitted
+../.mpv/common/stats.c:260 static_value: emitted
+../.mpv/common/stats.c:272 stats_value: emitted
+../.mpv/common/stats.c:277 stats_size_value: emitted
+../.mpv/common/stats.c:282 stats_time_start: emitted
+../.mpv/common/stats.c:296 stats_time_end: emitted
+../.mpv/common/stats.c:311 stats_event: emitted
+../.mpv/common/stats.c:322 register_thread: emitted
+../.mpv/common/stats.c:332 stats_register_thread_cputime: emitted
+../.mpv/common/stats.c:337 stats_unregister_thread: emitted
+../.mpv/osdep/threads-posix.h:243 mp_thread_cpu_time_ns: emitted
+../.mpv/common/tags.c:26 mp_tags_set_str: emitted
+../.mpv/common/tags.c:31 mp_tags_set_bstr: emitted
+../.mpv/common/tags.c:48 mp_tags_remove_str: emitted
+../.mpv/common/tags.c:53 mp_tags_remove_bstr: emitted
+../.mpv/common/tags.c:66 mp_tags_get_str: emitted
+../.mpv/common/tags.c:71 mp_tags_get_bstr: emitted
+../.mpv/common/tags.c:80 mp_tags_clear: emitted
+../.mpv/common/tags.c:88 mp_tags_dup: emitted
+../.mpv/common/tags.c:95 mp_tags_replace: emitted
+../.mpv/common/tags.c:110 mp_tags_filtered: emitted
+../.mpv/common/tags.c:132 mp_tags_merge: emitted
+../.mpv/common/tags.c:138 mp_tags_copy_from_av_dictionary: emitted
+../.mpv/common/tags.c:146 mp_tags_move_from_av_dictionary: emitted
+../.mpv/misc/bstr.h:280 bstrcasecmp0: emitted
+../.mpv/misc/bstr.h:45 bstrto0: emitted
+../.mpv/misc/bstr.c:105 bstr_find: emitted
+../.mpv/misc/bstr.c:158 bstr_splice: emitted
+../.mpv/misc/bstr.c:256 bstr_parse_utf8_code_length: emitted
+../.mpv/misc/bstr.c:264 bstr_decode_partial_utf8: emitted
+../.mpv/misc/bstr.c:295 bstr_decode_utf8: emitted
+../.mpv/misc/bstr.c:361 resize_append: emitted
+../.mpv/misc/bstr.c:374 bstr_xappend: emitted
+../.mpv/misc/bstr.c:384 bstr_xappend_asprintf: emitted
+../.mpv/misc/bstr.c:393 bstr_xappend_vasprintf: emitted
+../.mpv/misc/codepoint_width.c:617 ucdLookup: emitted
+../.mpv/misc/codepoint_width.c:625 ucdGraphemeJoins: emitted
+../.mpv/misc/codepoint_width.c:631 ucdGraphemeDone: emitted
+../.mpv/misc/codepoint_width.c:635 ucdToCharacterWidth: emitted
+../.mpv/misc/codepoint_width.c:664 is_valid_partial_sequence: emitted
+../.mpv/misc/codepoint_width.c:680 term_disp_width: emitted
+../.mpv/misc/node.c:12 node_init: emitted
+../.mpv/misc/node.c:36 node_array_add: emitted
+../.mpv/misc/node.c:48 node_map_add: emitted
+../.mpv/misc/node.c:54 node_map_badd: emitted
+../.mpv/misc/node.c:70 node_map_add_string: emitted
+../.mpv/misc/node.c:93 node_map_add_double: emitted
+../.mpv/misc/path_utils.c:85 mp_path_strip_trailing_separator: emitted
+../.mpv/misc/path_utils.c:125 mp_path_is_absolute: emitted
+../.mpv/misc/path_utils.c:142 mp_path_join_bstr: emitted
+../.mpv/misc/path_utils.c:163 mp_path_join: emitted
+../.mpv/misc/path_utils.c:168 mp_getcwd: emitted
+../.mpv/misc/path_utils.c:190 mp_normalize_path: emitted
+../.mpv/misc/path_utils.c:289 mp_is_url: emitted
+../.mpv/misc/bstr.h:285 bstr_find0: emitted
+../.mpv/misc/random.c:31 rotl_u64: emitted
+../.mpv/misc/random.c:67 mp_rand_next: emitted
+../.mpv/misc/random.c:92 mp_rand_in_range32: emitted
+../.mpv/options/m_option.c:1332 free_str_list: emitted
+../.mpv/options/m_option.c:1542 copy_str_list: emitted
+
+Selected functions, emitted of total, per file:
+    25 / 25   ../.mpv/common/av_common.c
+     7 / 7    ../.mpv/common/av_log.c
+     5 / 5    ../.mpv/common/codecs.c
+    22 / 22   ../.mpv/common/common.c
+    22 / 22   ../.mpv/common/encode_lavc.c
+    45 / 45   ../.mpv/common/msg.c
+    31 / 31   ../.mpv/common/playlist.c
+    10 / 10   ../.mpv/common/recorder.c
+    17 / 17   ../.mpv/common/stats.c
+    13 / 13   ../.mpv/common/tags.c
+     9 / 9    ../.mpv/misc/bstr.c
+     6 / 6    ../.mpv/misc/codepoint_width.c
+     6 / 6    ../.mpv/misc/node.c
+     7 / 7    ../.mpv/misc/path_utils.c
+     3 / 3    ../.mpv/misc/random.c
+     2 / 2    ../.mpv/options/m_option.c
+   230 / 230  total
+
+Header functions, emitted of total, per file:
+     1 / 1    ../.mpv/common/msg.h
+    12 / 12   ../.mpv/misc/bstr.h
+     5 / 5    ../.mpv/misc/ctype.h
+     7 / 7    ../.mpv/osdep/threads-posix.h
+     2 / 2    ../.mpv/ta/ta.h
+     2 / 2    /usr/include/x86_64-linux-gnu/libavutil/rational.h
+     1 / 1    /usr/include/x86_64-linux-gnu/libavutil/timestamp.h
+    30 / 30   total
+
+Emitted without taking any selection function as a parameter: 220
+
+Reasons a function was not emitted, by number of functions:
+
+Assumptions, by number of emitted functions that rest on them:
+   139  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+   125  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    68  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
+    58  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
+    49  block-numbering: where C leaves the order of two operands open and both create objects, the two orders give the new objects different block numbers; nothing in the model reads a block number (pointers into different objects are unequal, ordering them is undefined, converting one to an integer is unsupported), so either order gives the same results up to the numbering; operands are evaluated left to right
+    44  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
+    20  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
+     3  external-makes: ta_asprintf and av_packet_alloc, taken as parameters, write only the object they make, as mpv's talloc and FFmpeg document them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this
+     3  talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported
+     1  external-constant: avcodec_version, avfilter_version, avformat_version, avutil_version, swresample_version and swscale_version, taken as parameters, each return one number for a whole run and write no memory, as FFmpeg documents them; where C leaves the order of two of them open, the definition relies on this
+
+Modelled functions, by number of emitted functions that depend on them:
+   115  __assert_fail
+   115  ta_dbg_set_loc
+   104  ta_xrealloc_size
+   100  abort
+    95  ta_get_size
+    82  strlen
+    78  ta_free
+    75  ta_xstrdup
+    67  memmove
+    61  strcmp
+    59  ta_calc_array_size
+    58  ta_xstrndup
+    51  ta_alloc_size
+    45  ta_calc_prealloc_elems
+    43  ta_xmemdup
+    32  ta_zalloc_size
+    13  memcmp
+    10  strchr
+     9  ta_set_destructor
+     8  ta_steal_
+     7  ta_new_context
+     4  memcpy
+     4  ta_free_children
+     3  free
+     3  memchr
+     3  ta_set_parent
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+    75  pthread_mutex_lock
+    75  pthread_mutex_unlock
+    54  vsnprintf
+    46  bstr_eatstart
+    44  pthread_cond_broadcast
+    43  fprintf
+    42  abs
+    42  strcasecmp
+    41  mp_time_sec
+    41  pthread_cond_wait
+    41  terminal_lock_output
+    41  terminal_unlock_output
+    40  Common.Encode_lavc_c.encoder_destroy (in the selection: not emitted, or in a call cycle across files)
+    40  Common.Stats_c.stats_ctx_destroy (in the selection: not emitted, or in a call cycle across files)
+    40  Common.Stats_c.stats_destroy (in the selection: not emitted, or in a call cycle across files)
+    40  Options.M_option_c.free_str_list (in the selection: not emitted, or in a call cycle across files)
+    40  void(*)(void*) (calls through a pointer of this type to a function the selection does not define)
+    39  bstr_splitchar
+    39  mp_time_ns
+    39  terminal_in_background
+    38  fflush
+    38  terminal_get_size
+    37  fwrite
+    26  ta_asprintf
+    18  snprintf
+    12  bstrcasecmp
+     9  av_packet_free
+     9  av_packet_unref
+     9  pthread_mutex_destroy
+     8  av_interleaved_write_frame
+     8  llrint
+     8  pthread_mutex_init
+     8  pthread_mutexattr_destroy
+     8  pthread_mutexattr_init
+     8  pthread_mutexattr_settype
+     6  av_dict_get
+     6  av_opt_next
+     6  av_packet_clone
+     6  avcodec_descriptor_get
+     6  avcodec_descriptor_get_by_name
+     6  avcodec_find_decoder_by_name
+     6  avcodec_parameters_copy
+     6  avcodec_parameters_free
+     6  pthread_self
+     6  stream_type_name
+     5  av_codec_is_decoder
+     5  av_dict_set
+     5  avcodec_find_decoder
+     5  avcodec_parameters_alloc
+     5  avformat_free_context
+     4  __errno_location
+     4  av_codec_iterate
+     4  av_dict_free
+     4  av_log2
+     4  av_mallocz
+     4  av_strerror
+     4  av_write_trailer
+     4  avformat_new_stream
+     4  avformat_write_header
+     4  avio_closep
+     4  clock_gettime
+     4  free_stream
+     4  getcwd
+     4  getenv
+     4  mp_chmap_to_av_layout
+     4  mp_get_user_path
+     4  pthread_getcpuclockid
+     4  stat
+     4  strtol
+     3  av_d2q
+     3  av_guess_codec
+     3  av_opt_set
+     3  av_packet_alloc
+     3  av_reduce
+     3  avcodec_find_encoder
+     3  avcodec_find_encoder_by_name
+     3  avcodec_free_context
+     3  avformat_alloc_context
+     3  avio_open
+     3  avio_size
+     3  bstrcmp
+     3  bstrtoll
+     3  fclose
+     3  pthread_join
+     3  realpath
+     3  ta_talloc_strdup_append_buffer
+     3  ta_talloc_strndup_append_buffer
+     2  av_codec_get_id
+     2  av_default_item_name
+     2  av_gcd
+     2  av_get_profile_name
+     2  av_guess_format
+     2  av_log_set_callback
+     2  av_packet_rescale_ts
+     2  avcodec_alloc_context3
+     2  avcodec_profile_name
+     2  const_char*(*)(void*) (calls through a pointer of this type to a function the selection does not define)
+     2  fabs
+     2  lrint
+     2  mp_file_url_to_filename
+     2  mp_get_config_group
+     2  open_output_stream
+     2  pthread_cond_destroy
+     2  pthread_cond_init
+     2  pthread_condattr_destroy
+     2  pthread_condattr_init
+     2  pthread_condattr_setclock
+     2  pthread_setname_np
+     2  qsort
+     2  stream_create
+     2  stream_read_complete
+     2  strncpy
+     2  strnlen
+     2  ta_talloc_asprintf_append_buffer
+     2  ta_talloc_strdup_append
+     1  Options.M_option_c.copy_str_list (in the selection: not emitted, or in a call cycle across files)
+     1  av_codec_is_encoder
+     1  av_cpu_count
+     1  av_demuxer_iterate
+     1  av_free
+     1  av_muxer_iterate
+     1  av_strdup
+     1  av_version_info
+     1  avcodec_is_open
+     1  avcodec_open2
+     1  avcodec_parameters_from_context
+     1  avcodec_parameters_to_context
+     1  avcodec_receive_packet
+     1  avcodec_send_frame
+     1  avcodec_version
+     1  avfilter_version
+     1  avformat_network_init
+     1  avformat_version
+     1  avio_enum_protocols
+     1  avio_open2
+     1  avutil_version
+     1  bstr_split_tok
+     1  demux_copy_packet
+     1  demux_free
+     1  demux_open_url
+     1  demux_packet_pool_get
+     1  exit
+     1  format_file_size
+     1  isatty
+     1  mp_fopen
+     1  mp_rand_seed
+     1  pthread_create
+     1  stream_write_buffer
+     1  strncasecmp
+     1  swresample_version
+     1  swscale_version
+     1  vfprintf
+     1  void(*)(const_struct_m_option*,void*,const_void*) (calls through a pointer of this type to a function the selection does not define)
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 34
+  ../.mpv/common/av_common.c:179 mp_set_av_packet
+  ../.mpv/common/av_log.c:174 uninit_libav
+  ../.mpv/common/codecs.c:56 mp_select_decoders
+  ../.mpv/misc/bstr.h:275 bstr_equals0
+  ../.mpv/misc/bstr.h:267 bstr_equals
+  ../.mpv/common/common.c:337 mp_append_escaped_string
+  ../.mpv/common/encode_lavc.c:381 encode_lavc_add_packet
+  ../.mpv/common/encode_lavc.c:899 mp_encoder_encode
+  ../.mpv/common/msg.c:831 terminate_log_file_thread
+  ../.mpv/common/msg.c:880 mp_msg_update_msglevels
+  ../.mpv/common/msg.c:990 mp_msg_uninit
+  ../.mpv/common/msg.c:1033 mp_msg_set_early_logging_raw
+  ../.mpv/common/msg.c:1060 mp_msg_set_early_logging
+  ../.mpv/common/msg.c:1160 mp_msg_log_buffer_destroy
+  ../.mpv/common/playlist.c:75 playlist_insert_at
+  ../.mpv/common/playlist.c:102 playlist_remove
+  ../.mpv/common/playlist.c:122 playlist_clear
+  ../.mpv/common/playlist.c:133 playlist_clear_except_current
+  ../.mpv/common/playlist.c:144 playlist_move
+  ../.mpv/common/playlist.c:165 playlist_append_file
+  ../.mpv/common/playlist.c:222 playlist_get_next
+  ../.mpv/common/playlist.c:249 playlist_get_first_in_next_playlist
+  ../.mpv/common/playlist.c:323 playlist_transfer_entries_to
+  ../.mpv/common/playlist.c:356 playlist_transfer_entries
+  ../.mpv/common/playlist.c:371 playlist_append_entries
+  ../.mpv/common/playlist.c:378 playlist_entry_to_index
+  ../.mpv/common/playlist.c:397 playlist_parse_file
+  ../.mpv/common/recorder.c:131 mp_recorder_create
+  ../.mpv/common/recorder.c:243 mux_packet
+  ../.mpv/common/recorder.c:275 mux_packets
+  ../.mpv/common/recorder.c:332 mp_recorder_destroy
+  ../.mpv/common/recorder.c:357 mp_recorder_mark_discontinuity
+  ../.mpv/common/recorder.c:375 mp_recorder_get_sink
+  ../.mpv/common/recorder.c:389 mp_recorder_feed_packet

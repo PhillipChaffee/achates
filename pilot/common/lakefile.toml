@@ -1,0 +1,10 @@
+name = "common"
+defaultTargets = ["Common"]
+
+[[require]]
+name = "achates"
+path = "../../lean"
+
+[[lean_lib]]
+name = "Common"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
