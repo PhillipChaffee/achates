@@ -1491,6 +1491,35 @@ def init_367_0 : M Unit := do
   Mem.zero Statics.g_Misc_Path_utils_c_mp_path_separators 2
   Mem.storeRaw Statics.g_Misc_Path_utils_c_mp_path_separators [47]
 
+def init_237_0 : M Unit := do
+  Mem.store Statics.g_m_option_type_msglevels Statics.str_368
+  let t1 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 8
+  Mem.store t1 (UInt.toU 32 (8 : U64))
+  let t2 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 12
+  Mem.zero t2 4
+  let t3 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 16
+  Mem.store t3 (Ptr.fn "parse_msglevels")
+  let t4 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 24
+  Mem.store t4 (Ptr.fn "print_keyvalue_list")
+  let t5 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 32
+  Mem.zero t5 8
+  let t6 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 40
+  Mem.store t6 (Ptr.fn "Options.M_option_c.copy_str_list")
+  let t7 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 48
+  Mem.store t7 (Ptr.fn "Options.M_option_c.free_str_list")
+  let t8 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 56
+  Mem.zero t8 8
+  let t9 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 64
+  Mem.zero t9 8
+  let t10 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 72
+  Mem.store t10 (Ptr.fn "set_msglevels")
+  let t11 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 80
+  Mem.store t11 (Ptr.fn "keyvalue_list_get")
+  let t12 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 88
+  Mem.store t12 (Ptr.fn "str_list_equal")
+  let t13 : Ptr ← Ptr.add Statics.g_m_option_type_msglevels 1 96
+  Mem.zero t13 8
+
 def init_373_0 : M Unit := do
   Mem.store Statics.s_Misc_Codepoint_width_c_term_disp_width_ambiguous_width (1 : I32)
 
@@ -1528,6 +1557,7 @@ def init : M Unit := do
   init_366_0
   init_366_1
   init_367_0
+  init_237_0
   init_373_0
   Mem.setReadonly 8
   Mem.setReadonly 9

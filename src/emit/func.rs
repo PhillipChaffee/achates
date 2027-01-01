@@ -697,10 +697,7 @@ impl<'a> FnEmitter<'a> {
             self.static_owner = saved.4;
             if self.res.reasons.len() > saved.3 {
                 let why = self.res.reasons.split_off(saved.3).join("; ");
-                self.w
-                    .statics
-                    .globals
-                    .insert(key.to_owned(), Err(why.clone()));
+                self.w.statics.fail(key, why.clone());
                 return Err(why);
             }
             self.w.statics.inits.push((id, lines));

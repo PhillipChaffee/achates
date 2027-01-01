@@ -150,13 +150,12 @@ fn statics_text(root: &str, w: &World) -> String {
                 align,
                 readonly: ro,
                 what,
-                outside,
+                opaque,
             } => {
-                let (doc, alloc) = if *outside {
-                    (", defined outside the selection", "allocOpaque")
-                } else {
-                    ("", "allocStatic")
-                };
+                let (doc, alloc) = opaque.map_or_else(
+                    || (String::new(), "allocStatic"),
+                    |why| (format!(", {why}"), "allocOpaque"),
+                );
                 let _ = writeln!(
                     s,
                     "/-- C object `{what}`{doc}. -/\ndef {lean} : Ptr := .obj {id} 0"

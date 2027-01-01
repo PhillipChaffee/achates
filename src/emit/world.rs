@@ -433,9 +433,9 @@ pub(crate) enum StaticBlock {
         align: u64,
         readonly: bool,
         what: String,
-        /// Defined outside the selection: its address is known, its bytes
-        /// are not (`Mem.allocOpaque`).
-        outside: bool,
+        /// Why the address is known and the bytes are not
+        /// (`Mem.allocOpaque`), if that is so.
+        opaque: Option<&'static str>,
     },
 }
 
@@ -482,7 +482,7 @@ impl Statics {
             align,
             readonly,
             what: key.to_owned(),
-            outside: false,
+            opaque: None,
         });
         self.globals.insert(key.to_owned(), Ok(id));
         id
@@ -501,8 +501,8 @@ impl Statics {
     ) -> Result<String, String> {
         if !self.globals.contains_key(key) {
             let id = self.object(key, lean, size, align, readonly);
-            if let Some(StaticBlock::Obj { outside, .. }) = self.blocks.get_mut(id) {
-                *outside = true;
+            if let Some(StaticBlock::Obj { opaque, .. }) = self.blocks.get_mut(id) {
+                *opaque = Some("defined outside the selection");
             }
         }
         self.term(key)
@@ -550,7 +550,7 @@ impl Statics {
             }
             _ => {
                 let why = "declared and defined with different sizes or alignments".to_owned();
-                self.globals.insert(key.to_owned(), Err(why.clone()));
+                self.fail(key, why.clone());
                 Err(why)
             }
         }
@@ -566,24 +566,36 @@ impl Statics {
         }
     }
 
+    /// The value of the object `key` cannot be emitted. Code that is
+    /// already emitted may name the object, so what storage it has is
+    /// opaque: reading it stops as unsupported, and does not give zeros.
+    pub(crate) fn fail(&mut self, key: &str, why: String) {
+        let was = self.globals.insert(key.to_owned(), Err(why));
+        if let Some(Ok(id)) = was {
+            self.inits.retain(|(i, _)| *i != id);
+            if let Some(StaticBlock::Obj { opaque, .. }) = self.blocks.get_mut(id) {
+                *opaque = Some("whose value is not emitted");
+            }
+        }
+    }
+
     /// Once every definition was reached: an object that was named and
     /// never defined cannot be emitted, and neither can an object whose
     /// initialiser names one that cannot.
     pub(crate) fn settle(&mut self) {
         for key in std::mem::take(&mut self.declared) {
-            self.globals
-                .insert(key, Err("its definition was not emitted".into()));
+            self.fail(&key, "its definition was not emitted".into());
         }
         loop {
-            let failed: Vec<(String, usize, String)> = self
+            let failed: Vec<(String, String)> = self
                 .deps
                 .iter()
                 .filter_map(|(owner, deps)| {
-                    let Some(Ok(id)) = self.globals.get(owner) else {
+                    let Some(Ok(_)) = self.globals.get(owner) else {
                         return None;
                     };
                     deps.iter().find_map(|d| match self.globals.get(d) {
-                        Some(Err(e)) => Some((owner.clone(), *id, format!("object `{d}`: {e}"))),
+                        Some(Err(e)) => Some((owner.clone(), format!("object `{d}`: {e}"))),
                         _ => None,
                     })
                 })
@@ -591,9 +603,8 @@ impl Statics {
             if failed.is_empty() {
                 return;
             }
-            for (owner, id, why) in failed {
-                self.inits.retain(|(i, _)| *i != id);
-                self.globals.insert(owner, Err(why));
+            for (owner, why) in failed {
+                self.fail(&owner, why);
             }
         }
     }

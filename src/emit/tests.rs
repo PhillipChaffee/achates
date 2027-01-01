@@ -759,6 +759,37 @@ fn a_file_given_beside_numbers_its_objects_after_the_selection() {
     assert_ne!(module, module_plain, "{plain}");
 }
 
+/// Only a part of `side.c` is taken, and the value of `size` needs an answer
+/// from clang. That of `at` cannot be emitted: a function that reads it
+/// must not find zeros there.
+#[test]
+fn an_object_given_beside_has_its_value_or_is_opaque() {
+    let main = "extern const unsigned long size;\nextern const long at;\n\
+                long m(int i) { return i ? (long)size : at; }\n";
+    let side = "const unsigned long size = sizeof(short);\nconst long at = (long)1.5L;\n";
+    let files = [("main.c", main), ("side.c:size,at", side)];
+    let (statics, module) = emit_files("value", &files, 1);
+    assert!(module.contains("Statics.g_at"), "{module}");
+    let id = |name: &str| -> String {
+        let (_, rest) = statics
+            .split_once(&format!("def {name} : Ptr := .obj "))
+            .expect(name);
+        rest.chars().take_while(char::is_ascii_digit).collect()
+    };
+    assert!(
+        statics.contains(&format!("  Mem.allocStatic {} 8 8\n", id("g_size"))),
+        "{statics}"
+    );
+    assert!(
+        statics.contains("  Mem.store Statics.g_size (2 : U64)\n"),
+        "{statics}"
+    );
+    assert!(
+        statics.contains(&format!("  Mem.allocOpaque {} 8 8\n", id("g_at"))),
+        "{statics}"
+    );
+}
+
 #[test]
 fn an_object_of_a_file_given_beside_has_its_value() {
     let main = "extern int *const quiet;\nextern int loud;\n\

@@ -569,7 +569,7 @@ fn static_objects(sel: &Selection, w: &mut World, beside: bool) {
             }
             let lean = format!("g_{}", key.replace('.', "_"));
             if let Err(e) = em.static_object(key, &lean, &g.ty, g.init.as_ref()) {
-                em.w.statics.globals.insert(key.clone(), Err(e));
+                em.w.statics.fail(key, e);
             }
             em.res.reasons.clear();
         }

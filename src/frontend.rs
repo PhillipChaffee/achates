@@ -270,9 +270,11 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
         .iter()
         .chain(headers.iter().copied())
         .collect();
-    roots.extend(raw.decls.iter().filter(|d| {
-        whole && kind(d) == "VarDecl" && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
-    }));
+    roots.extend(
+        raw.decls.iter().filter(|d| {
+            kind(d) == "VarDecl" && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
+        }),
+    );
     unit.offsetofs = offsetof::texts(entry, &args, &raw)?;
     let enum_types = probe::run(entry, &args, &mut unit, &roots)?;
     let def_file = |v: &Value| {
