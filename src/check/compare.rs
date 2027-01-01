@@ -6,6 +6,8 @@
 //! [`EITHER`]. The C agrees when it agrees with one of them: the layout it
 //! ran on gave one of the two answers.
 
+use std::num::FpCategory;
+
 /// How the Lean definition ended on one input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Class {
@@ -90,38 +92,24 @@ fn words(s: &str) -> Vec<&str> {
     out
 }
 
-/// The bits of a float the drivers printed as `D<bits>` or `S<bits>`, with
-/// the width of the exponent and of the fraction.
-fn float_bits(w: &str) -> Option<(u64, u32, u32)> {
-    let (tag, digits) = (w.get(..1)?, w.get(1..)?);
-    let (exp, frac) = match tag {
-        "D" => (11, 52),
-        "S" => (8, 23),
+/// The float the drivers printed as `D<bits>` or `S<bits>`, and that letter.
+fn float(w: &str) -> Option<(char, f64)> {
+    let bits = w.get(1..)?;
+    Some(match w.chars().next()? {
+        'D' => ('D', f64::from_bits(bits.parse().ok()?)),
+        'S' => ('S', f32::from_bits(bits.parse().ok()?).into()),
         _ => return None,
-    };
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    Some((digits.parse().ok()?, exp, frac))
+    })
 }
 
 /// Bit patterns must be equal, with two exceptions: any NaN equals any NaN
 /// (C does not fix the payload or the sign of a NaN result), and a zero
 /// equals a zero of the other sign (the build passes `-fno-signed-zeros`,
 /// which lets the compiler pick either).
-fn floats_agree(a: (u64, u32, u32), b: (u64, u32, u32)) -> bool {
-    if a == b {
-        return true;
-    }
-    if (a.1, a.2) != (b.1, b.2) {
-        return false;
-    }
-    let (exp, frac) = (a.1, a.2);
-    let magnitude = |x: u64| x & ((1u64 << (exp + frac)) - 1);
-    let is_nan = |x: u64| {
-        magnitude(x) >> frac == (1u64 << exp) - 1 && magnitude(x) & ((1u64 << frac) - 1) != 0
-    };
-    (is_nan(a.0) && is_nan(b.0)) || (magnitude(a.0) == 0 && magnitude(b.0) == 0)
+fn floats_agree(a: (char, f64), b: (char, f64)) -> bool {
+    let both = |kind: FpCategory| a.1.classify() == kind && b.1.classify() == kind;
+    let same = a.1.to_bits() == b.1.to_bits();
+    a.0 == b.0 && (same || both(FpCategory::Nan) || both(FpCategory::Zero))
 }
 
 /// Hexadecimal bytes agree when they are equal, where `??` in the Lean
@@ -141,7 +129,7 @@ fn word_agrees(lean: &str, c: &str) -> bool {
     if lean == c {
         return true;
     }
-    match (float_bits(lean), float_bits(c)) {
+    match (float(lean), float(c)) {
         (Some(a), Some(b)) => floats_agree(a, b),
         _ => hex_agree(lean, c),
     }

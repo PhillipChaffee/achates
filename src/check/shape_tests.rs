@@ -10,7 +10,8 @@
 use std::fmt::Write as _;
 
 use super::shape::{Plan, Shape, Shapes};
-use super::stream::wires;
+use super::stream::{called_member, wires};
+use crate::emit::order::for_each_expr;
 use crate::emit::{self, Analysis};
 use crate::tests::fixture;
 
@@ -324,6 +325,28 @@ void again(struct stream *s) {{ s->fill_buffer = f; }}
 void two(struct stream *s) { s->fill_buffer = g; s->a = g; s->b = outside; }
 ";
     assert_eq!(members(&format!("{c}{more}")), ["a = g"]);
+}
+
+/// A call through a member is a callback's only when the member is a
+/// stream's.
+#[test]
+fn a_callback_is_called_through_a_stream() {
+    let c = format!(
+        "{}struct other {{ int (*seek)(struct stream *s); }};
+void calls(struct stream *s, struct other *o, int (*p)(struct stream *)) {{
+    f(s); p(s); o->seek(s); s->fill_buffer(s); ((int (*)(struct stream *))s->seek)(s);
+}}
+",
+        stream("")
+    );
+    let a = analysis(&c);
+    let key = &a.rows.iter().find(|r| r.name == "calls").unwrap().key;
+    let (f, _, _) = a.function(key).unwrap();
+    let mut called = Vec::new();
+    for_each_expr(&f.body, &mut |e| {
+        called.extend(called_member(e).map(str::to_owned));
+    });
+    assert_eq!(called, ["fill_buffer", "seek"]);
 }
 
 #[test]

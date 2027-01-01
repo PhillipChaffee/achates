@@ -14,11 +14,14 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use super::input::Gen;
+use super::format::Kind;
+use super::input::{Dictionary, Gen};
+use super::shape::{Field, Shape};
 use super::supply::Supply;
 use super::{Options, Target, harness, mutate, names, plan_all};
 use crate::emit;
 use crate::golden_tests::{self as golden, Group};
+use crate::types::{FloatKind, IntKind, IntType};
 
 /// The inputs and the planted bugs of `t`.
 fn cases_and_mutants(t: &Target<'_>, opts: &Options) -> String {
@@ -137,4 +140,68 @@ fn streams() {
 fn streams_of_another_file() {
     generated("check-through", golden::THROUGH, &[]);
     generated("check-through-given", golden::THROUGH, &["window.c"]);
+}
+
+/// The inputs made for a parameter of each kind, whatever function takes it.
+#[test]
+fn inputs() {
+    let int = |bits, signed| Shape::Int {
+        ty: IntType {
+            kind: IntKind::Int,
+            bits,
+            signed,
+        },
+        c_type: String::new(),
+    };
+    let one = |shape: Shape| vec![("x".to_owned(), shape)];
+    let member = |name: &str, shape| Field {
+        name: name.into(),
+        offset: 0,
+        size: 0,
+        shape,
+    };
+    let listed = Shape::Struct {
+        c_type: String::new(),
+        size: 0,
+        align: 0,
+        fields: vec![
+            member("before", int(32, true)),
+            member(
+                "texts",
+                Shape::List {
+                    elem: Box::new(Shape::CStr),
+                },
+            ),
+            member("num_texts", int(32, true)),
+            member("current", int(32, true)),
+        ],
+    };
+    let mut kinds: Vec<(String, Vec<(String, Shape)>)> = [8, 16, 32, 64, 128]
+        .into_iter()
+        .flat_map(|bits| [(bits, false), (bits, true)])
+        .map(|(bits, signed)| (format!("int-{bits}-{signed}"), one(int(bits, signed))))
+        .collect();
+    let texts = [one(Shape::Bstr), one(Shape::Bstr), one(Shape::CStr)].concat();
+    kinds.extend([
+        ("float".into(), one(Shape::Float(FloatKind::Float))),
+        ("double".into(), one(Shape::Float(FloatKind::Double))),
+        ("texts".into(), texts),
+        ("list".into(), one(listed)),
+        ("printf".into(), one(Shape::Format(Kind::Printf))),
+        ("scanf".into(), one(Shape::Format(Kind::Scanf))),
+        (
+            "room".into(),
+            [one(Shape::Bytes), one(int(64, false))].concat(),
+        ),
+    ]);
+    let dict = Dictionary {
+        strings: vec![b"word".to_vec()],
+        ints: vec![1000, -7],
+    };
+    let now = kinds.into_iter().map(|(name, params)| {
+        let mut generator = Gen::new(1, &name, &dict);
+        let cases: Vec<String> = (0..100).map(|_| generator.case(&params) + "\n").collect();
+        (format!("{name}.txt").into(), cases.concat())
+    });
+    golden::compare("check-inputs", now.collect());
 }
