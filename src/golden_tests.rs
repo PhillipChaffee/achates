@@ -16,6 +16,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::compdb::{self, Entry};
 use crate::emit::{self, Options};
+use crate::tests::fixture_multi;
 use crate::{dump, frontend, survey};
 
 #[path = "../tests/common/golden.rs"]
@@ -156,4 +157,19 @@ fn functions_to_check() {
 fn streams() {
     check("stream", STREAM);
     check("through", THROUGH);
+}
+
+/// The runtime models x86-64 Linux, so a file compiled for a machine whose
+/// integers or pointers are of other sizes is refused.
+#[test]
+fn another_machine() {
+    let refused = |flags: &str| {
+        let files = [("main.c", "int f(void) { return 1; }\n")];
+        let (_dir, entries) = fixture_multi(&files, &[("main.c", flags)]);
+        emit::analyse(&entries.iter().collect::<Vec<_>>(), &[]).is_err()
+    };
+    assert!(!refused("--target=x86_64-unknown-linux-gnu"));
+    for other in ["x86_64-pc-windows-msvc", "i686-linux-gnu", "msp430-elf"] {
+        assert!(refused(&format!("--target={other}")), "{other}");
+    }
 }

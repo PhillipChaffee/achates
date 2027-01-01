@@ -73,7 +73,10 @@ fn header_names(l: &Loaded) -> Vec<(&str, Origin)> {
 }
 
 /// Like [`fixture`], with one database entry per `(file, extra flags)`.
-fn fixture_multi(files: &[(&str, &str)], units: &[(&str, &str)]) -> (PathBuf, Vec<Entry>) {
+pub(crate) fn fixture_multi(
+    files: &[(&str, &str)],
+    units: &[(&str, &str)],
+) -> (PathBuf, Vec<Entry>) {
     let (dir, _) = fixture(files);
     let entries: Vec<String> = units
         .iter()
