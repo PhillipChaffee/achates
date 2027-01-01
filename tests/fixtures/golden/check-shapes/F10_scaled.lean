@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F10_scaled
 
+def heap : Heap := #[
+]
+
 def rd0 : H F32 := do
   f32
 

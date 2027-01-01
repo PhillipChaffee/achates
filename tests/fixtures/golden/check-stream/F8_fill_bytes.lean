@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F8_fill_bytes
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   pure (← buffer false false).1
 

@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F7_next_color
 
+def heap : Heap := #[
+]
+
 def rd0 : H U32 := do
   uint 32
 

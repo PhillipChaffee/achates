@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F33_with_dead_branch
 
+def heap : Heap := #[
+]
+
 def rd0 : H I32 := do
   sint 32
 

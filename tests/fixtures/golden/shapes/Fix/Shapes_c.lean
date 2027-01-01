@@ -434,10 +434,15 @@ def anon_a (fuel : Nat) (a : Agg) : M I32 := do
 /-- C function `atom_read`, shapes.c:172.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def atom_read (fuel : Nat) (a : Ptr) : M I32 := do
-  let mut a_v : Ptr := a
-  let t1 : I32 ← Mem.load I32 a_v
-  return t1
+def atom_read (fuel : Nat) (a : Agg) : M I32 := do
+  let a_p ← Mem.alloca 4 4
+  let result : I32 ← (do
+    Mem.storeAgg a_p a 4
+    let t1 : I32 ← Mem.load I32 a_p
+    return t1
+    : M I32)
+  Mem.popFrame [a_p]
+  pure result
 
 /-- C function `list_first`, shapes.c:174.
 -/

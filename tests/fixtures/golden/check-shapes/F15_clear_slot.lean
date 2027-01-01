@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F15_clear_slot
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   pure Ptr.null
 

@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F10_format_sum
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   match ← fmtIndex with
   | 0 => do

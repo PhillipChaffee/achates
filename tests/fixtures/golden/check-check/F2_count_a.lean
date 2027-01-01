@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F2_count_a
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   cstr
 

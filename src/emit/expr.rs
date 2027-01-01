@@ -309,7 +309,7 @@ impl FnEmitter<'_> {
         }
     }
 
-    fn float_op(&mut self) {
+    pub(crate) fn float_op(&mut self) {
         for f in &self.u.float_flags {
             if f == "-fno-signed-zeros" {
                 self.res.assumptions.insert(SIGNED_ZERO.to_owned());
@@ -525,6 +525,7 @@ impl FnEmitter<'_> {
         match (self.kind(&lhs.ty), self.kind(&rhs.ty)) {
             (K::Ptr, K::Ptr) => self.compare_pointers(op, name, &a, &b),
             (x, y) if x == y && matches!(x, K::Int(_) | K::Float(_) | K::Bool) => {
+                self.compares_floats |= matches!(x, K::Float(_));
                 if equality {
                     format!("({a} {sym} {b})")
                 } else {
@@ -801,7 +802,12 @@ impl FnEmitter<'_> {
                 match self.kind(&e.ty) {
                     K::Int(i) if i.signed => self.bind(&int_ty(i), &format!("SInt.neg {a}")),
                     K::Int(_) => format!("(UInt.neg {a})"),
-                    K::Float(_) => format!("(-{a})"),
+                    K::Float(_) => {
+                        if !matches!(operand.kind, ExprKind::FloatLit { bits, .. } if bits != 0) {
+                            self.float_op();
+                        }
+                        format!("(-{a})")
+                    }
                     _ => self.refuse("negation of a non-arithmetic value"),
                 }
             }

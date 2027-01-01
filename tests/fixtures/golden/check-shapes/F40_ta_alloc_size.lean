@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F40_ta_alloc_size
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   pure (← buffer false false).1
 

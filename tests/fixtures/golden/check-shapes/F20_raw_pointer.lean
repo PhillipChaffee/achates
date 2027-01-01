@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F20_raw_pointer
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   pure (← buffer false false).1
 

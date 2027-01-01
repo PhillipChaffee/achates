@@ -24,9 +24,9 @@ def g_by_zero_char : Ptr := .obj 4 0
 def g_of_one_parameter : Ptr := .obj 5 0
 /-- C object `shared`. -/
 def g_shared : Ptr := .obj 6 0
-/-- C object `to_elsewhere`. -/
+/-- C object `to_elsewhere`, whose value is not emitted. -/
 def g_to_elsewhere : Ptr := .obj 7 0
-/-- C object `to_that`. -/
+/-- C object `to_that`, whose value is not emitted. -/
 def g_to_that : Ptr := .obj 8 0
 /-- C object `Rare_c.counts_in_every_statement.in_while`. -/
 def s_Rare_c_counts_in_every_statement_in_while : Ptr := .obj 9 0
@@ -55,8 +55,8 @@ def alloc_0 : M Unit := do
   Mem.allocStatic 4 4 4
   Mem.allocStatic 5 40 8
   Mem.allocStatic 6 4 4
-  Mem.allocStatic 7 8 8
-  Mem.allocStatic 8 8 8
+  Mem.allocOpaque 7 8 8
+  Mem.allocOpaque 8 8 8
   Mem.allocStatic 9 4 4
   Mem.allocStatic 10 4 4
   Mem.allocStatic 11 4 4

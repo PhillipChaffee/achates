@@ -169,7 +169,7 @@ int nest_first(struct nest n) { return n.ps[0].a; }
 
 int anon_a(struct anon a) { return a.a; }
 
-int atom_read(struct atom *a) { return a->a; }
+int atom_read(struct atom a) { return a.a; }
 
 int list_first(va_list ap, int n) {
     (void)ap;

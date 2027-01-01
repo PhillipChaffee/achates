@@ -1,0 +1,305 @@
+[
+  {
+    "file": "heap.c",
+    "function": "list_remove",
+    "line": 53,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.list_remove",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "__assert_fail",
+      "ta_set_parent"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "heap.c",
+    "function": "list_drop",
+    "line": 69,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.list_drop",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "__assert_fail",
+      "ta_free",
+      "ta_set_parent"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "heap.c",
+    "function": "item_copy",
+    "line": 80,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.item_copy",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "memcpy",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "item_words",
+    "line": 94,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.item_words",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "item_near",
+    "line": 103,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.item_near",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "__assert_fail"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "ring_read",
+    "line": 110,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.ring_read",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "list_say",
+    "line": 121,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.list_say",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "fflush",
+      "fprintf",
+      "fwrite",
+      "pthread_mutex_lock",
+      "pthread_mutex_unlock"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "by_index",
+    "line": 132,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.by_index",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "list_sort",
+    "line": 138,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.list_sort",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "qsort"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "points_sum",
+    "line": 143,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.points_sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "point_first",
+    "line": 152,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.point_first",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "item_forget",
+    "line": 162,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.item_forget",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "show_size",
+    "line": 170,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.show_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero"
+    ],
+    "externals": [
+      "ta_asprintf"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "try_once",
+    "line": 177,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.try_once",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "pthread_mutex_lock",
+      "pthread_mutex_unlock"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "time_spent",
+    "line": 187,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.time_spent",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "clock_gettime",
+      "pthread_getcpuclockid",
+      "pthread_self"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "name_thread",
+    "line": 198,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.name_thread",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "pthread_self",
+      "pthread_setname_np"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "home_dir",
+    "line": 204,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.home_dir",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "getcwd",
+      "getenv"
+    ],
+    "models": [
+      "ta_alloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "tally_up",
+    "line": 219,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.tally_up",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "list_use",
+    "line": 229,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.list_use",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  }
+]

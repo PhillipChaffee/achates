@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F13_follows
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   cstr
 

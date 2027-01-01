@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F31_block_via
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   tallocCtx
 

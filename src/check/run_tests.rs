@@ -36,6 +36,11 @@ int same(int x) { return x; }
 int wrong(int x) { return x; }
 int stops(int x) { return x; }
 int undefined(int x) { return x; }
+int beside(int x)
+{
+    int a = 0, b = 0;
+    return &a == &b + 1 ? x : 0;
+}
 int endless(int x) { return x; }
 int never(int x)
 {
@@ -58,6 +63,7 @@ while read -r i x; do
       3) echo "$i ok ret=7 ‖ ok ret=$x" ;;
       *) echo "$i ok ret=$x" ;;
     esac ;;
+    *_beside) echo "$i ok ret=$x ‖ ok ret=0" ;;
     *_undefined) echo "$i ub overflow" ;;
     *_never) echo "$i assert x != x" ;;
     *_endless) [ "$i" = 3 ] && echo "$i fuel" || echo "$i ok ret=$x" ;;
@@ -151,10 +157,15 @@ fn a_function_gets_the_verdict_its_results_give() {
     let stops = of("stops");
     assert_eq!(stops.status, Status::CheckedNotShownSensitive);
     assert_eq!(
-        (stops.undefined, stops.unsupported, stops.layout_dependent),
-        (10, 20, 10)
+        (stops.undefined, stops.unsupported, stops.compared),
+        (10, 20, 20)
     );
-    assert_eq!(stops.compared, 20);
+    // Which of the two choices a result depends on is told from what the
+    // definition takes.
+    let beside = of("beside");
+    let of_choices = |f: &FnResult| (f.layout_dependent, f.zero_dependent);
+    assert_eq!(of_choices(beside), (50, 0), "{beside:?}");
+    assert_eq!(of_choices(stops), (0, 10));
     assert_eq!(
         stops.stops,
         [

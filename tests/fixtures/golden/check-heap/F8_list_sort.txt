@@ -1,0 +1,44 @@
+list_sort via None, Needs { models: [ExtModel { name: "qsort", lean: "AchatesCheck.Outside.qsort", sig: "Ptr → U64 → U64 → Ptr → M Unit", what: "C qsort with an emitted comparison function; a comparison that does not order the elements strictly is unsupported" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "list_sort", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 138, lines: 4 }: 2
+140:5 statement `qsort(l->items, l->num_items, sizeof(l->items[0]), by_index);` -> `;`: ;
+140:51 constant `0` -> `1`: qsort(l->items, l->num_items, sizeof(l->items[1]), by_index);

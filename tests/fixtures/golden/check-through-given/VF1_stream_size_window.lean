@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.VF1_stream_size_window
 
+def heap : Heap := #[
+]
+
 def rd0 : H I64 := do
   sint 64
 

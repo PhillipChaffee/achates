@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F11_both
 
+def heap : Heap := #[
+]
+
 def rd0 : H Bool := do
   bool
 

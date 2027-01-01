@@ -1,0 +1,45 @@
+show_size via None, Needs { models: [ExtModel { name: "ta_asprintf", lean: "AchatesCheck.Outside.ta_asprintf", sig: "Ptr → Ptr → List VArg → M Ptr", what: "talloc's ta_asprintf (ta/ta_utils.c) with vsnprintf as above" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+4067b80000000000
+408395126e978d50
+c053300000000000
+4053d00000000000
+407527374bc6a7f0
+c055bbb645a1cac1
+407f4cc49ba5e354
+3fe0000000000000
+4079831eb851eb85
+b72fb0f49f68c51e
+370286f8e129c25f
+3f50624dd2f1a9fc
+c08cb04bc6a7ef9e
+78b01ac3137a7196
+c06db80000000000
+c0879ed2f1a9fbe7
+4049600000000000
+593b6d7f9c7892eb
+d268d66821a20810
+d8069717a9f587bc
+c048800000000000
+4069c80000000000
+a64fe9000a651b4f
+ce65e7e82dd6e0da
+c06a300000000000
+c031400000000000
+43e158e460913d00
+43abc16d674ec800
+4059d00000000000
+c080f5a5e353f7cf
+5fb443888cfc7d2d
+4026000000000000
+41f0000000000000
+c088fbdd2f1a9fbe
+405b100000000000
+c3e158e460913d00
+c06aa00000000000
+c025800000000000
+c065e276c8b43958
+c0857dae147ae148
+Region { function: "show_size", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 170, lines: 5 }: 3
+172:5 statement `x = x < 0 ? -x : x;` -> `;`: ;
+172:11 comparison `<` -> `<=`: x = x <= 0 ? -x : x;
+172:13 constant `0` -> `1`: x = x < 1 ? -x : x;

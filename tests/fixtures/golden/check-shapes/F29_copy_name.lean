@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F29_copy_name
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   tallocCtx
 

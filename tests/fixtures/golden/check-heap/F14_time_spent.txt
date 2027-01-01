@@ -1,0 +1,50 @@
+time_spent via None, Needs { models: [ExtModel { name: "clock_gettime", lean: "AchatesCheck.Outside.clock_gettime", sig: "I32 → Ptr → M I32", what: "POSIX clock_gettime, when time stands still" }, ExtModel { name: "pthread_getcpuclockid", lean: "AchatesCheck.Outside.pthread_getcpuclockid", sig: "U64 → Ptr → M I32", what: "pthread_getcpuclockid of the one thread" }, ExtModel { name: "pthread_self", lean: "AchatesCheck.Outside.pthread_self", sig: "M U64", what: "pthread_self in a program of one thread" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+1
+0
+0
+1
+1
+0
+1
+1
+1
+1
+1
+1
+1
+0
+0
+0
+0
+1
+1
+1
+0
+1
+0
+1
+1
+1
+0
+1
+1
+0
+1
+0
+1
+0
+1
+1
+0
+1
+0
+0
+Region { function: "time_spent", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 187, lines: 10 }: 8
+191:13 logical `&&` -> `||`: if (own || pthread_getcpuclockid(pthread_self(), &id) != 0)
+191:59 comparison `!=` -> `==`: if (own && pthread_getcpuclockid(pthread_self(), &id) == 0)
+191:62 constant `0` -> `1`: if (own && pthread_getcpuclockid(pthread_self(), &id) != 1)
+192:17 constant `1` -> `2`: return -2;
+193:32 comparison `!=` -> `==`: if (clock_gettime(id, &ts) == 0)
+193:35 constant `0` -> `1`: if (clock_gettime(id, &ts) != 1)
+194:17 constant `1` -> `2`: return -2;
+195:37 arithmetic `+` -> `-`: return ts.tv_sec * 1000000000LL - ts.tv_nsec;

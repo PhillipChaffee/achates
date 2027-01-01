@@ -1,0 +1,47 @@
+home_dir via None, Needs { models: [ExtModel { name: "getcwd", lean: "AchatesCheck.Outside.getcwd", sig: "Ptr → U64 → M Ptr", what: "POSIX getcwd in /; without room for that it is unsupported" }, ExtModel { name: "getenv", lean: "AchatesCheck.Outside.getenv", sig: "Ptr → M Ptr", what: "C getenv where no variable is set" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+H704c22
+H3f733f3f3f3f3f3f3f3f383f6d703f3f3f
+N
+Hf888808080c080f09f98e282ace282ac
+H652e58250937442f0a39c23409f0466346666461f00a38c337373839e2f4585f0abf2d452b
+H313f320a3f68
+H093078636661454230f0
+H202030623130313037303139303032
+H663039c23244252e35f03245bf66bfc3466130313a0dff333043e2f4362be27f25642d803620782b2f356346c3365c46323a65365f426558635f338009
+H2547406b5f742e6e7132203c73556049326e644a442f504b384b232846
+H4642
+H357d753125334953773740
+H3f73663f3f6a3f3f3f3f3f3f353f453f3f3f703f3f
+H393709095f
+H3f726a643f653f3f3f72663f386e3f62393f3f3f7a3f6ac33f3f3f3f313f3f5c3f7a443f3f3f3f
+H3f
+H2ecd179a66edbcc09b1565e9b88f08ed09a01795696cf4aeefc1dd4e4f571bcb
+H
+H6355
+H7d732775
+H3f723f3f3f3f3f3f3f3f3f323f7a3f3f75663f693f753f3f3f3f25306a
+H
+H7861f4c2efe238457878422d31bf4331c3317836387f613244
+H49302f4e235251
+He4b8adcc81efbbbfe280
+H3f3f
+Hc22b3f713f783f6f3f3f3f3f3f
+H477868
+H64f1
+H413f3f3f3f713fc26564f479656d733f3f3f3f3f3f3f3f6b3f3f3f3f3f5c3f3f
+H4464644652214255565766767133664178693a45635c4463797e4b32252e
+H643f
+H762e831e5cce461803fb3ba268e0dbadd906f849e1f95f0fa526
+Hc2d6dc3d04287ec669606b6c792fe07e8d
+H
+H3f3f
+H809bb214611b3d
+H653f
+H79324e
+H25340a
+Region { function: "home_dir", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 204, lines: 8 }: 5
+207:37 constant `8` -> `9`: char *buf = ta_alloc_size(NULL, 9);
+208:13 logical `||` -> `&&`: if (dir && !getcwd(buf, 8))
+208:29 constant `8` -> `9`: if (dir || !getcwd(buf, 9))
+209:9 statement `buf[0] = '?';` -> `;`: ;
+209:13 constant `0` -> `1`: buf[1] = '?';

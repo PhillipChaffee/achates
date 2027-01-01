@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F6_window_open
 
+def heap : Heap := #[
+]
+
 def rd0 : H I64 := do
   sint 64
 

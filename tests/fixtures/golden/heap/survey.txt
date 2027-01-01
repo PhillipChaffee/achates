@@ -1,0 +1,49 @@
+heap.c  list_remove    14 lines  ok
+heap.c  list_drop       9 lines  ok
+heap.c  item_copy      13 lines  ok
+heap.c  item_words      7 lines  ok
+heap.c  item_near       6 lines  ok
+heap.c  ring_read       9 lines  ok
+heap.c  list_say       10 lines  ok
+heap.c  by_index        5 lines  ok
+heap.c  list_sort       4 lines  ok
+heap.c  points_sum      7 lines  ok
+heap.c  point_first     8 lines  ok
+heap.c  item_forget     6 lines  ok
+heap.c  show_size       5 lines  ok
+heap.c  try_once        8 lines  ok
+heap.c  time_spent     10 lines  ok
+heap.c  name_thread     4 lines  ok
+heap.c  home_dir        8 lines  ok
+heap.c  tally_up        6 lines  ok
+heap.c  list_use        7 lines  ok
+
+heap.c: 19 of 19 functions fully represented (100.0%)
+total: 19 of 19 functions fully represented (100.0%), in 1 files
+total with reachable header functions: 19 of 19 functions fully represented together with every header function they reach (100.0%)
+
+compiler builtins and atomic operations in selected functions (represented as calls; functions using each)
+        1  __c11_atomic_fetch_add
+        1  __c11_atomic_load
+
+external functions: 19 named but defined nowhere in the selection
+selected callers  header callers  places  function
+               2               0       2  __assert_fail
+               2               0       2  pthread_mutex_lock
+               2               0       2  pthread_mutex_unlock
+               2               0       2  pthread_self
+               2               0       2  ta_free
+               1               0       1  clock_gettime
+               1               0       1  fflush
+               1               0       1  fprintf
+               1               0       1  fwrite
+               1               0       1  getcwd
+               1               0       1  getenv
+               1               0       1  memcpy
+               1               0       1  pthread_getcpuclockid
+               1               0       1  pthread_setname_np
+               1               0       1  qsort
+               1               0       1  ta_alloc_size
+               1               0       1  ta_asprintf
+               1               0       1  ta_set_parent
+               1               0       1  ta_zalloc_size

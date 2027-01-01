@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F0_bs_fill_buffer
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   match ← tok with
   | "N" => pure Ptr.null

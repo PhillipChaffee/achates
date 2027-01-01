@@ -1,0 +1,43 @@
+Heap_c.by_index via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+P P
+P P
+P P
+P P
+P P
+P P
+P N
+P P
+P P
+P P
+P P
+N P
+P P
+P P
+P P
+P P
+P P
+N P
+P P
+P P
+P P
+P P
+P P
+N P
+N P
+P P
+P P
+P P
+P P
+P N
+P P
+P P
+P P
+P P
+P P
+P P
+P P
+P P
+P P
+P P
+Region { function: "by_index", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 132, lines: 5 }: 1
+135:29 arithmetic `-` -> `+`: return (*x)->list_index + (*y)->list_index;

@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F12_scan_into
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   cstr
 

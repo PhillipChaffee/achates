@@ -622,15 +622,14 @@ struct anon
   field a : int:i32
   field <anonymous> : struct (anonymous at shapes.c:47:5)
 
-function atom_read(a: ptr<struct atom>) -> int:i32
+function atom_read(a: struct atom) -> int:i32
   linkage external, defined in main file, at shapes.c:172:5, 1 lines
 compound
   return
     implicit-cast AtomicToNonAtomic : int:i32
       implicit-cast LValueToRValue : _Atomic<int:i32>
-        member ->a : _Atomic<int:i32> lvalue
-          implicit-cast LValueToRValue : ptr<struct atom>
-            var param a (#0) : ptr<struct atom> lvalue
+        member .a : _Atomic<int:i32> lvalue
+          var param a (#0) : struct atom lvalue
 struct atom
   field a : _Atomic<int:i32>
 

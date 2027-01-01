@@ -377,7 +377,7 @@ const REFUSED: [(&str, &str); 12] = [
     ),
     (
         "atom_read",
-        "parameter type: a pointer to struct atom: member `a` is an atomic member",
+        "parameter type: struct atom: member `a` is an atomic member",
     ),
     (
         "list_first",

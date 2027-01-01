@@ -113,7 +113,9 @@ int members(struct s *p) { return p[1].x; }
     assert_eq!(params(&a, "next"), array("int:i32"));
     assert_eq!(params(&a, "kept"), array("int:i32"));
     assert_eq!(params(&a, "member"), "Ptr Struct");
-    assert_eq!(params(&a, "members"), array("struct s"));
+    // Of records there is an array then, and what reads past it is not
+    // compared.
+    assert_eq!(params(&a, "members"), "Items");
 }
 
 /// A `void *` is a talloc parent when all a function does with it, or the

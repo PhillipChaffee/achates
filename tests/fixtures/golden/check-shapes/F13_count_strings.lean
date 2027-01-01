@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F13_count_strings
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   strList
 

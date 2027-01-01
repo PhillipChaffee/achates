@@ -1,0 +1,52 @@
+list_say via None, Needs { models: [ExtModel { name: "fflush", lean: "AchatesCheck.Terminal.fflush", sig: "Ptr → M I32", what: "C fflush of stderr or stdout, which is kept too" }, ExtModel { name: "fprintf", lean: "AchatesCheck.Terminal.fprintf", sig: "Ptr → Ptr → List VArg → M I32", what: "C fprintf to stderr or stdout, with vsnprintf as above" }, ExtModel { name: "fwrite", lean: "AchatesCheck.Terminal.fwrite", sig: "Ptr → U64 → U64 → Ptr → M U64", what: "C fwrite to stderr or stdout, which keeps the bytes; another stream is unsupported" }, ExtModel { name: "pthread_mutex_lock", lean: "AchatesCheck.Outside.pthread_mutex_lock", sig: "Ptr → M I32", what: "pthread_mutex_lock in a program of one thread, with glibc's mutex word, 1 while it is locked; a locked mutex is unsupported" }, ExtModel { name: "pthread_mutex_unlock", lean: "AchatesCheck.Outside.pthread_mutex_unlock", sig: "Ptr → M I32", what: "pthread_mutex_unlock of a mutex the one thread locked; any other is undefined" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+0
+0
+0
+1
+1
+1
+1
+0
+0
+1
+1
+0
+0
+1
+0
+0
+0
+0
+0
+1
+1
+0
+0
+0
+0
+0
+1
+0
+1
+1
+0
+0
+1
+0
+1
+0
+0
+1
+1
+1
+Region { function: "list_say", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 121, lines: 10 }: 10
+123:5 statement `pthread_mutex_lock(&l->lock);` -> `;`: ;
+124:5 statement `FILE *f = loud ? stderr : stdout;` -> `;`: ;
+125:5 statement `fprintf(f, "%d items\n", l->num_items);` -> `;`: ;
+126:18 comparison `>` -> `>=`: if (l->scale >= 1)
+126:20 constant `1` -> `2`: if (l->scale > 2)
+127:9 statement `fwrite("big", 3, 1, stdout);` -> `;`: ;
+127:23 constant `3` -> `4`: fwrite("big", 4, 1, stdout);
+127:26 constant `1` -> `2`: fwrite("big", 3, 2, stdout);
+128:5 statement `fflush(f);` -> `;`: ;
+129:5 statement `pthread_mutex_unlock(&l->lock);` -> `;`: ;

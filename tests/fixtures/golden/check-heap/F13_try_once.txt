@@ -1,0 +1,46 @@
+try_once via None, Needs { models: [ExtModel { name: "pthread_mutex_lock", lean: "AchatesCheck.Outside.pthread_mutex_lock", sig: "Ptr → M I32", what: "pthread_mutex_lock in a program of one thread, with glibc's mutex word, 1 while it is locked; a locked mutex is unsupported" }, ExtModel { name: "pthread_mutex_unlock", lean: "AchatesCheck.Outside.pthread_mutex_unlock", sig: "Ptr → M I32", what: "pthread_mutex_unlock of a mutex the one thread locked; any other is undefined" }], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "try_once", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 177, lines: 8 }: 4
+179:5 statement `pthread_mutex_lock(lock);` -> `;`: ;
+181:16 constant `1` -> `2`: return 2;
+182:5 statement `pthread_mutex_unlock(lock);` -> `;`: ;
+183:12 constant `0` -> `1`: return 1;

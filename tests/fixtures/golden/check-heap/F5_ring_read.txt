@@ -1,0 +1,49 @@
+ring_read via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "ring_read", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 110, lines: 9 }: 7
+115:5 statement `r->entry0 = (r->entry0 + 1) % r->capacity;` -> `;`: ;
+115:28 arithmetic `+` -> `-`: r->entry0 = (r->entry0 - 1) % r->capacity;
+115:30 constant `1` -> `2`: r->entry0 = (r->entry0 + 2) % r->capacity;
+115:33 arithmetic `%` -> `/`: r->entry0 = (r->entry0 + 1) / r->capacity;
+116:5 statement `r->num_entries -= 1;` -> `;`: ;
+116:20 arithmetic `-=` -> `+=`: r->num_entries += 1;
+116:23 constant `1` -> `2`: r->num_entries -= 2;

@@ -67,6 +67,7 @@ fn functions_on_records_that_point_to_each_other_agree_and_catch_their_mutants()
         ("show_size", 2),
         ("try_once", 2),
         ("home_dir", 2),
+        ("tally_up", 2),
     ] {
         let f = result(r, name);
         assert_eq!(
@@ -80,16 +81,20 @@ fn functions_on_records_that_point_to_each_other_agree_and_catch_their_mutants()
     }
 }
 
-/// The mutants of the clocks' function that matter are of its calls.
+/// What a call leaves behind is not seen by the next: each input has the
+/// clock, the thread and the static storage of a new process.
 #[test]
-fn the_clock_and_the_thread_are_those_of_the_model() {
-    for name in ["time_spent", "name_thread"] {
+fn the_surroundings_are_those_of_the_model() {
+    for name in ["time_spent", "name_thread", "list_use"] {
         let f = result(heap(), name);
         assert_eq!(f.disagreements, 0, "{f:?}");
         assert!(f.compared > f.inputs / 2, "{f:?}");
     }
     let (lean, c) = planted("time_spent", "1000000000", "1000000001");
-    assert!(c.contains("ok ret=5000000123"), "{lean}\n{c}");
+    assert!(
+        c == "ok ret=5000000123" || c == "ok ret=2000000045",
+        "{lean}\n{c}"
+    );
 }
 
 /// An array of no stated length: what reads past its end is not compared.
@@ -156,11 +161,21 @@ fn a_wrong_parent_and_a_lock_left_locked_disagree() {
     // The item stays a child of its list.
     let (lean, c) = planted("list_remove", "Talloc.ta_set_parent", "pure () --");
     assert!(lean.contains("=o0{") && c.contains("=-{"), "{lean}\n{c}");
-    let (lean, c) = planted(
-        "list_say",
-        "Ext.pthread_mutex_unlock.call",
-        "Ext.fflush.call t3 --",
-    );
+    let (lean, c) = planted("list_say", "Ext.pthread_mutex_unlock.call l_v", "pure 0");
     assert!(lean.contains("{locked,"), "{lean}\n{c}");
     assert!(c.contains("{unlocked,"), "{lean}\n{c}");
+}
+
+/// The text written is part of the result, with the stream it goes to.
+#[test]
+fn another_text_or_stream_disagrees() {
+    let term = |s: &str| s.split_once(" term=").map_or("", |(_, t)| t).to_owned();
+    for (from, to) in [
+        ("fwrite.call Statics.str_9", "fwrite.call Statics.str_8"),
+        ("Ptr Statics.x_stderr", "Ptr Statics.x_stdout"),
+        ("Ext.fflush.call f_1", "pure 0"),
+    ] {
+        let (lean, c) = planted("list_say", from, to);
+        assert_ne!(term(&lean), term(&c), "{from}: {lean}\n{c}");
+    }
 }

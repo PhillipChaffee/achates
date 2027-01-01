@@ -1,0 +1,1121 @@
+function list_remove(l: ptr<struct list>, e: ptr<struct item>) -> void
+  linkage external, defined in main file, at heap.c:53:6, 14 lines
+compound
+  conditional ?: : void
+    binary == : int:i32
+      implicit-cast LValueToRValue : ptr<struct list>
+        member ->list : ptr<struct list> lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            var param e (#1) : ptr<struct item> lvalue
+      implicit-cast LValueToRValue : ptr<struct list>
+        var param l (#0) : ptr<struct list> lvalue
+    cast ToVoid : void
+      int 0 : int:i32
+    call direct __assert_fail : void
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const char:i8>, ptr<const char:i8>, unsigned int:u32, ptr<const char:i8>) -> void noreturn>
+        function __assert_fail : fn(ptr<const char:i8>, ptr<const char:i8>, unsigned int:u32, ptr<const char:i8>) -> void noreturn
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "e->list == l" : array<char:i8; 13> lvalue
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "heap.c" : array<char:i8; 7> lvalue
+      implicit-cast IntegralCast : unsigned int:u32
+        int 55 : int:i32
+      implicit-cast ArrayToPointerDecay : ptr<const char:i8>
+        unary __extension__ : array<const char:i8; 47> lvalue
+          predefined __PRETTY_FUNCTION__ : array<const char:i8; 47> lvalue
+            string "void list_remove(struct list *, struct item *)" : array<const char:i8; 47> lvalue
+  if
+    cond:
+      binary == : int:i32
+        implicit-cast LValueToRValue : ptr<struct item>
+          member ->current : ptr<struct item> lvalue
+            implicit-cast LValueToRValue : ptr<struct list>
+              var param l (#0) : ptr<struct list> lvalue
+        implicit-cast LValueToRValue : ptr<struct item>
+          var param e (#1) : ptr<struct item> lvalue
+    then:
+      assign = : ptr<struct item>
+        member ->current : ptr<struct item> lvalue
+          implicit-cast LValueToRValue : ptr<struct list>
+            var param l (#0) : ptr<struct list> lvalue
+        implicit-cast NullToPointer : ptr<struct item>
+          cast NullToPointer : ptr<void>
+            int 0 : int:i32
+  for
+    init:
+      decl
+        local n#1 : int:i32
+          init:
+            implicit-cast LValueToRValue : int:i32
+              member ->list_index : int:i32 lvalue
+                implicit-cast LValueToRValue : ptr<struct item>
+                  var param e (#1) : ptr<struct item> lvalue
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local n#1 : int:i32 lvalue
+        binary - : int:i32
+          implicit-cast LValueToRValue : int:i32
+            member ->num_items : int:i32 lvalue
+              implicit-cast LValueToRValue : ptr<struct list>
+                var param l (#0) : ptr<struct list> lvalue
+          int 1 : int:i32
+    inc:
+      unary post++ : int:i32
+        var local n#1 : int:i32 lvalue
+    body:
+      compound
+        assign = : ptr<struct item>
+          index : ptr<struct item> lvalue
+            implicit-cast LValueToRValue : ptr<ptr<struct item>>
+              member ->items : ptr<ptr<struct item>> lvalue
+                implicit-cast LValueToRValue : ptr<struct list>
+                  var param l (#0) : ptr<struct list> lvalue
+            implicit-cast LValueToRValue : int:i32
+              var local n#1 : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            index : ptr<struct item> lvalue
+              implicit-cast LValueToRValue : ptr<ptr<struct item>>
+                member ->items : ptr<ptr<struct item>> lvalue
+                  implicit-cast LValueToRValue : ptr<struct list>
+                    var param l (#0) : ptr<struct list> lvalue
+              binary + : int:i32
+                implicit-cast LValueToRValue : int:i32
+                  var local n#1 : int:i32 lvalue
+                int 1 : int:i32
+        assign = : int:i32
+          member ->list_index : int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<struct item>
+              index : ptr<struct item> lvalue
+                implicit-cast LValueToRValue : ptr<ptr<struct item>>
+                  member ->items : ptr<ptr<struct item>> lvalue
+                    implicit-cast LValueToRValue : ptr<struct list>
+                      var param l (#0) : ptr<struct list> lvalue
+                implicit-cast LValueToRValue : int:i32
+                  var local n#1 : int:i32 lvalue
+          implicit-cast LValueToRValue : int:i32
+            var local n#1 : int:i32 lvalue
+  compound-assign -= : int:i32
+    computed-as int:i32 -> int:i32
+    member ->num_items : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct list>
+        var param l (#0) : ptr<struct list> lvalue
+    int 1 : int:i32
+  assign = : ptr<struct list>
+    member ->list : ptr<struct list> lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var param e (#1) : ptr<struct item> lvalue
+    implicit-cast NullToPointer : ptr<struct list>
+      cast NullToPointer : ptr<void>
+        int 0 : int:i32
+  assign = : int:i32
+    member ->list_index : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var param e (#1) : ptr<struct item> lvalue
+    unary - : int:i32
+      int 1 : int:i32
+  call direct ta_set_parent : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<void>) -> void>
+      function ta_set_parent : fn(ptr<void>, ptr<void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<struct item>
+        var param e (#1) : ptr<struct item> lvalue
+    cast NullToPointer : ptr<void>
+      int 0 : int:i32
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+
+function list_drop(l: ptr<struct list>) -> int:i32
+  linkage external, defined in main file, at heap.c:69:5, 9 lines
+compound
+  if
+    cond:
+      logical || (rhs only if lhs zero) : int:i32
+        unary ! : int:i32
+          implicit-cast LValueToRValue : ptr<struct item>
+            member ->current : ptr<struct item> lvalue
+              implicit-cast LValueToRValue : ptr<struct list>
+                var param l (#0) : ptr<struct list> lvalue
+        binary != : int:i32
+          implicit-cast LValueToRValue : ptr<struct list>
+            member ->list : ptr<struct list> lvalue
+              implicit-cast LValueToRValue : ptr<struct item>
+                member ->current : ptr<struct item> lvalue
+                  implicit-cast LValueToRValue : ptr<struct list>
+                    var param l (#0) : ptr<struct list> lvalue
+          implicit-cast LValueToRValue : ptr<struct list>
+            var param l (#0) : ptr<struct list> lvalue
+    then:
+      return
+        int 0 : int:i32
+  decl
+    local e#1 : ptr<struct item>
+      init:
+        implicit-cast LValueToRValue : ptr<struct item>
+          member ->current : ptr<struct item> lvalue
+            implicit-cast LValueToRValue : ptr<struct list>
+              var param l (#0) : ptr<struct list> lvalue
+  call direct list_remove : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct list>, ptr<struct item>) -> void>
+      function list_remove : fn(ptr<struct list>, ptr<struct item>) -> void
+    implicit-cast LValueToRValue : ptr<struct list>
+      var param l (#0) : ptr<struct list> lvalue
+    implicit-cast LValueToRValue : ptr<struct item>
+      var local e#1 : ptr<struct item> lvalue
+  call direct ta_free : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> void>
+      function ta_free : fn(ptr<void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local e#1 : ptr<struct item> lvalue
+  return
+    int 1 : int:i32
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+
+function item_copy(e: ptr<struct item>) -> ptr<struct item>
+  linkage external, defined in main file, at heap.c:80:14, 13 lines
+compound
+  decl
+    local n#1 : ptr<struct item>
+      init:
+        implicit-cast BitCast : ptr<struct item>
+          call direct ta_zalloc_size : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64) -> ptr<void>>
+              function ta_zalloc_size : fn(ptr<void>, unsigned long:u64) -> ptr<void>
+            implicit-cast BitCast : ptr<void>
+              implicit-cast LValueToRValue : ptr<struct list>
+                member ->list : ptr<struct list> lvalue
+                  implicit-cast LValueToRValue : ptr<struct item>
+                    var param e (#0) : ptr<struct item> lvalue
+            sizeof = 88 (operand not evaluated) : unsigned long:u64
+              unary deref * : struct item lvalue
+                implicit-cast LValueToRValue : ptr<struct item>
+                  var local n#1 : ptr<struct item> lvalue
+  assign = : ptr<struct list>
+    member ->list : ptr<struct list> lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    implicit-cast LValueToRValue : ptr<struct list>
+      member ->list : ptr<struct list> lvalue
+        implicit-cast LValueToRValue : ptr<struct item>
+          var param e (#0) : ptr<struct item> lvalue
+  assign = : int:i32
+    member ->list_index : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    implicit-cast LValueToRValue : int:i32
+      member ->list_index : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<struct item>
+          var param e (#0) : ptr<struct item> lvalue
+  assign = : struct bstr
+    member ->text : struct bstr lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    implicit-cast LValueToRValue : struct bstr
+      member ->text : struct bstr lvalue
+        implicit-cast LValueToRValue : ptr<struct item>
+          var param e (#0) : ptr<struct item> lvalue
+  assign = : unsigned int:u32
+    member ->kind : unsigned int:u32 lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    implicit-cast IntegralCast : unsigned int:u32
+      binary + : int:i32
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : unsigned int:u32
+            member ->kind : unsigned int:u32 lvalue
+              implicit-cast LValueToRValue : ptr<struct item>
+                var param e (#0) : ptr<struct item> lvalue
+        int 1 : int:i32
+  assign = : _Bool:u8
+    member ->seen : _Bool:u8 lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    implicit-cast IntegralToBoolean : _Bool:u8
+      unary ! : int:i32
+        implicit-cast LValueToRValue : _Bool:u8
+          member ->seen : _Bool:u8 lvalue
+            implicit-cast LValueToRValue : ptr<struct item>
+              var param e (#0) : ptr<struct item> lvalue
+  assign = : double:f64
+    member ->weight : double:f64 lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    binary * : double:f64
+      implicit-cast LValueToRValue : double:f64
+        member ->weight : double:f64 lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            var param e (#0) : ptr<struct item> lvalue
+      implicit-cast IntegralToFloating : double:f64
+        int 2 : int:i32
+  assign = : struct point
+    member ->at : struct point lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local n#1 : ptr<struct item> lvalue
+    implicit-cast LValueToRValue : struct point
+      compound-literal : struct point lvalue
+        init-list : struct point
+          implicit-cast LValueToRValue : int:i32
+            member .y : int:i32 lvalue
+              member ->at : struct point lvalue
+                implicit-cast LValueToRValue : ptr<struct item>
+                  var param e (#0) : ptr<struct item> lvalue
+          implicit-cast LValueToRValue : int:i32
+            member .x : int:i32 lvalue
+              member ->at : struct point lvalue
+                implicit-cast LValueToRValue : ptr<struct item>
+                  var param e (#0) : ptr<struct item> lvalue
+  call direct memcpy : ptr<void>
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<const void>, unsigned long:u64) -> ptr<void>>
+      function memcpy : fn(ptr<void>, ptr<const void>, unsigned long:u64) -> ptr<void>
+    implicit-cast BitCast : ptr<void>
+      implicit-cast ArrayToPointerDecay : ptr<char:i8>
+        member ->tag : array<char:i8; 8> lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            var local n#1 : ptr<struct item> lvalue
+    implicit-cast BitCast : ptr<const void>
+      implicit-cast ArrayToPointerDecay : ptr<char:i8>
+        member ->tag : array<char:i8; 8> lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            var param e (#0) : ptr<struct item> lvalue
+    sizeof = 8 (operand not evaluated) : unsigned long:u64
+      member ->tag : array<char:i8; 8> lvalue
+        implicit-cast LValueToRValue : ptr<struct item>
+          var local n#1 : ptr<struct item> lvalue
+  return
+    implicit-cast LValueToRValue : ptr<struct item>
+      var local n#1 : ptr<struct item> lvalue
+struct bstr
+  field start : ptr<unsigned char:u8>
+  field len : unsigned long:u64
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+struct point
+  field x : int:i32
+  field y : int:i32
+
+function item_words(e: ptr<const struct item>) -> int:i32
+  linkage external, defined in main file, at heap.c:94:5, 7 lines
+compound
+  decl
+    local n#1 : int:i32
+      init:
+        int 0 : int:i32
+  while
+    cond:
+      logical && (rhs only if lhs nonzero) : int:i32
+        implicit-cast LValueToRValue : ptr<ptr<char:i8>>
+          member ->words : const ptr<ptr<char:i8>> lvalue
+            implicit-cast LValueToRValue : ptr<const struct item>
+              var param e (#0) : ptr<const struct item> lvalue
+        implicit-cast LValueToRValue : ptr<char:i8>
+          index : ptr<char:i8> lvalue
+            implicit-cast LValueToRValue : ptr<ptr<char:i8>>
+              member ->words : const ptr<ptr<char:i8>> lvalue
+                implicit-cast LValueToRValue : ptr<const struct item>
+                  var param e (#0) : ptr<const struct item> lvalue
+            implicit-cast LValueToRValue : int:i32
+              var local n#1 : int:i32 lvalue
+    body:
+      compound-assign += : int:i32
+        computed-as int:i32 -> int:i32
+        var local n#1 : int:i32 lvalue
+        int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local n#1 : int:i32 lvalue
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+
+function item_near(e: ptr<struct item>, step: int:i32) -> ptr<struct item>
+  linkage external, defined in main file, at heap.c:103:14, 6 lines
+compound
+  conditional ?: : void
+    logical || (rhs only if lhs zero) : int:i32
+      binary == : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param step (#1) : int:i32 lvalue
+        unary - : int:i32
+          int 1 : int:i32
+      binary == : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param step (#1) : int:i32 lvalue
+        int 1 : int:i32
+    cast ToVoid : void
+      int 0 : int:i32
+    call direct __assert_fail : void
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const char:i8>, ptr<const char:i8>, unsigned int:u32, ptr<const char:i8>) -> void noreturn>
+        function __assert_fail : fn(ptr<const char:i8>, ptr<const char:i8>, unsigned int:u32, ptr<const char:i8>) -> void noreturn
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "step == -1 || step == 1" : array<char:i8; 24> lvalue
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "heap.c" : array<char:i8; 7> lvalue
+      implicit-cast IntegralCast : unsigned int:u32
+        int 105 : int:i32
+      implicit-cast ArrayToPointerDecay : ptr<const char:i8>
+        unary __extension__ : array<const char:i8; 43> lvalue
+          predefined __PRETTY_FUNCTION__ : array<const char:i8; 43> lvalue
+            string "struct item *item_near(struct item *, int)" : array<const char:i8; 43> lvalue
+  decl
+    local n#1 : int:i32
+      init:
+        binary + : int:i32
+          implicit-cast LValueToRValue : int:i32
+            member ->list_index : int:i32 lvalue
+              implicit-cast LValueToRValue : ptr<struct item>
+                var param e (#0) : ptr<struct item> lvalue
+          implicit-cast LValueToRValue : int:i32
+            var param step (#1) : int:i32 lvalue
+  return
+    conditional ?: : ptr<struct item>
+      logical && (rhs only if lhs nonzero) : int:i32
+        binary >= : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var local n#1 : int:i32 lvalue
+          int 0 : int:i32
+        binary < : int:i32
+          implicit-cast LValueToRValue : int:i32
+            var local n#1 : int:i32 lvalue
+          implicit-cast LValueToRValue : int:i32
+            member ->num_items : int:i32 lvalue
+              implicit-cast LValueToRValue : ptr<struct list>
+                member ->list : ptr<struct list> lvalue
+                  implicit-cast LValueToRValue : ptr<struct item>
+                    var param e (#0) : ptr<struct item> lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        index : ptr<struct item> lvalue
+          implicit-cast LValueToRValue : ptr<ptr<struct item>>
+            member ->items : ptr<ptr<struct item>> lvalue
+              implicit-cast LValueToRValue : ptr<struct list>
+                member ->list : ptr<struct list> lvalue
+                  implicit-cast LValueToRValue : ptr<struct item>
+                    var param e (#0) : ptr<struct item> lvalue
+          implicit-cast LValueToRValue : int:i32
+            var local n#1 : int:i32 lvalue
+      implicit-cast NullToPointer : ptr<struct item>
+        cast NullToPointer : ptr<void>
+          int 0 : int:i32
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+
+function ring_read(r: ptr<struct ring>) -> ptr<struct item>
+  linkage external, defined in main file, at heap.c:110:14, 9 lines
+compound
+  if
+    cond:
+      unary ! : int:i32
+        implicit-cast LValueToRValue : int:i32
+          member ->num_entries : int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<struct ring>
+              var param r (#0) : ptr<struct ring> lvalue
+    then:
+      return
+        implicit-cast NullToPointer : ptr<struct item>
+          cast NullToPointer : ptr<void>
+            int 0 : int:i32
+  decl
+    local e#1 : ptr<struct item>
+      init:
+        implicit-cast LValueToRValue : ptr<struct item>
+          index : ptr<struct item> lvalue
+            implicit-cast LValueToRValue : ptr<ptr<struct item>>
+              member ->entries : ptr<ptr<struct item>> lvalue
+                implicit-cast LValueToRValue : ptr<struct ring>
+                  var param r (#0) : ptr<struct ring> lvalue
+            implicit-cast LValueToRValue : int:i32
+              member ->entry0 : int:i32 lvalue
+                implicit-cast LValueToRValue : ptr<struct ring>
+                  var param r (#0) : ptr<struct ring> lvalue
+  assign = : int:i32
+    member ->entry0 : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct ring>
+        var param r (#0) : ptr<struct ring> lvalue
+    binary % : int:i32
+      binary + : int:i32
+        implicit-cast LValueToRValue : int:i32
+          member ->entry0 : int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<struct ring>
+              var param r (#0) : ptr<struct ring> lvalue
+        int 1 : int:i32
+      implicit-cast LValueToRValue : int:i32
+        member ->capacity : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct ring>
+            var param r (#0) : ptr<struct ring> lvalue
+  compound-assign -= : int:i32
+    computed-as int:i32 -> int:i32
+    member ->num_entries : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct ring>
+        var param r (#0) : ptr<struct ring> lvalue
+    int 1 : int:i32
+  return
+    implicit-cast LValueToRValue : ptr<struct item>
+      var local e#1 : ptr<struct item> lvalue
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+struct ring
+  field entries : ptr<ptr<struct item>>
+  field capacity : int:i32
+  field entry0 : int:i32
+  field num_entries : int:i32
+
+function list_say(l: ptr<struct list>, loud: _Bool:u8) -> void
+  linkage external, defined in main file, at heap.c:121:6, 10 lines
+compound
+  call direct pthread_mutex_lock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_lock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    unary address-of & : ptr<union (typedef pthread_mutex_t)>
+      member ->lock : union (typedef pthread_mutex_t) lvalue
+        implicit-cast LValueToRValue : ptr<struct list>
+          var param l (#0) : ptr<struct list> lvalue
+  decl
+    local f#1 : ptr<struct _IO_FILE>
+      init:
+        conditional ?: : ptr<struct _IO_FILE>
+          implicit-cast IntegralCast : int:i32
+            implicit-cast LValueToRValue : _Bool:u8
+              var param loud (#1) : _Bool:u8 lvalue
+          implicit-cast LValueToRValue : ptr<struct _IO_FILE>
+            var global stderr : ptr<struct _IO_FILE> lvalue
+          implicit-cast LValueToRValue : ptr<struct _IO_FILE>
+            var global stdout : ptr<struct _IO_FILE> lvalue
+  call direct fprintf : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct _IO_FILE>, ptr<const char:i8>, ...) -> int:i32>
+      function fprintf : fn(ptr<struct _IO_FILE>, ptr<const char:i8>, ...) -> int:i32
+    implicit-cast LValueToRValue : ptr<struct _IO_FILE>
+      var local f#1 : ptr<struct _IO_FILE> lvalue
+    implicit-cast NoOp : ptr<const char:i8>
+      implicit-cast ArrayToPointerDecay : ptr<char:i8>
+        string "%d items\n" : array<char:i8; 10> lvalue
+    implicit-cast LValueToRValue : int:i32
+      member ->num_items : int:i32 lvalue
+        implicit-cast LValueToRValue : ptr<struct list>
+          var param l (#0) : ptr<struct list> lvalue
+  if
+    cond:
+      binary > : int:i32
+        implicit-cast LValueToRValue : float:f32
+          member ->scale : float:f32 lvalue
+            implicit-cast LValueToRValue : ptr<struct list>
+              var param l (#0) : ptr<struct list> lvalue
+        implicit-cast IntegralToFloating : float:f32
+          int 1 : int:i32
+    then:
+      call direct fwrite : unsigned long:u64
+        implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const void>, unsigned long:u64, unsigned long:u64, ptr<struct _IO_FILE>) -> unsigned long:u64>
+          function fwrite : fn(ptr<const void>, unsigned long:u64, unsigned long:u64, ptr<struct _IO_FILE>) -> unsigned long:u64
+        implicit-cast BitCast : ptr<const void>
+          implicit-cast ArrayToPointerDecay : ptr<char:i8>
+            string "big" : array<char:i8; 4> lvalue
+        implicit-cast IntegralCast : unsigned long:u64
+          int 3 : int:i32
+        implicit-cast IntegralCast : unsigned long:u64
+          int 1 : int:i32
+        implicit-cast LValueToRValue : ptr<struct _IO_FILE>
+          var global stdout : ptr<struct _IO_FILE> lvalue
+  call direct fflush : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<struct _IO_FILE>) -> int:i32>
+      function fflush : fn(ptr<struct _IO_FILE>) -> int:i32
+    implicit-cast LValueToRValue : ptr<struct _IO_FILE>
+      var local f#1 : ptr<struct _IO_FILE> lvalue
+  call direct pthread_mutex_unlock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_unlock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    unary address-of & : ptr<union (typedef pthread_mutex_t)>
+      member ->lock : union (typedef pthread_mutex_t) lvalue
+        implicit-cast LValueToRValue : ptr<struct list>
+          var param l (#0) : ptr<struct list> lvalue
+struct _IO_FILE
+  field _flags : int:i32
+  field _IO_read_ptr : ptr<char:i8>
+  field _IO_read_end : ptr<char:i8>
+  field _IO_read_base : ptr<char:i8>
+  field _IO_write_base : ptr<char:i8>
+  field _IO_write_ptr : ptr<char:i8>
+  field _IO_write_end : ptr<char:i8>
+  field _IO_buf_base : ptr<char:i8>
+  field _IO_buf_end : ptr<char:i8>
+  field _IO_save_base : ptr<char:i8>
+  field _IO_backup_base : ptr<char:i8>
+  field _IO_save_end : ptr<char:i8>
+  field _markers : ptr<struct _IO_marker>
+  field _chain : ptr<struct _IO_FILE>
+  field _fileno : int:i32
+  field _flags2 : int:i32
+  field _old_offset : long:i64
+  field _cur_column : unsigned short:u16
+  field _vtable_offset : signed char:i8
+  field _shortbuf : array<char:i8; 1>
+  field _lock : ptr<void>
+  field _offset : long:i64
+  field _codecvt : ptr<struct _IO_codecvt>
+  field _wide_data : ptr<struct _IO_wide_data>
+  field _freeres_list : ptr<struct _IO_FILE>
+  field _freeres_buf : ptr<void>
+  field __pad5 : unsigned long:u64
+  field _mode : int:i32
+  field _unused2 : array<char:i8; 20>
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+union (typedef pthread_mutex_t)
+  field __data : struct __pthread_mutex_s
+  field __size : array<char:i8; 40>
+  field __align : long:i64
+global stderr : ptr<struct _IO_FILE> extern (declared in a header)
+global stdout : ptr<struct _IO_FILE> extern (declared in a header)
+
+function by_index(a: ptr<const void>, b: ptr<const void>) -> int:i32
+  linkage internal, defined in main file, at heap.c:132:12, 5 lines
+compound
+  decl
+    local x#1 : ptr<ptr<struct item>>
+      init:
+        implicit-cast BitCast : ptr<ptr<struct item>>
+          cast NoOp : ptr<void>
+            implicit-cast LValueToRValue : ptr<const void>
+              var param a (#0) : ptr<const void> lvalue
+    local y#2 : ptr<ptr<struct item>>
+      init:
+        implicit-cast BitCast : ptr<ptr<struct item>>
+          cast NoOp : ptr<void>
+            implicit-cast LValueToRValue : ptr<const void>
+              var param b (#1) : ptr<const void> lvalue
+  return
+    binary - : int:i32
+      implicit-cast LValueToRValue : int:i32
+        member ->list_index : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            unary deref * : ptr<struct item> lvalue
+              implicit-cast LValueToRValue : ptr<ptr<struct item>>
+                var local x#1 : ptr<ptr<struct item>> lvalue
+      implicit-cast LValueToRValue : int:i32
+        member ->list_index : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            unary deref * : ptr<struct item> lvalue
+              implicit-cast LValueToRValue : ptr<ptr<struct item>>
+                var local y#2 : ptr<ptr<struct item>> lvalue
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+
+function list_sort(l: ptr<struct list>) -> void
+  linkage external, defined in main file, at heap.c:138:6, 4 lines
+compound
+  call direct qsort : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64, unsigned long:u64, ptr<fn(ptr<const void>, ptr<const void>) -> int:i32>) -> void>
+      function qsort : fn(ptr<void>, unsigned long:u64, unsigned long:u64, ptr<fn(ptr<const void>, ptr<const void>) -> int:i32>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<ptr<struct item>>
+        member ->items : ptr<ptr<struct item>> lvalue
+          implicit-cast LValueToRValue : ptr<struct list>
+            var param l (#0) : ptr<struct list> lvalue
+    implicit-cast IntegralCast : unsigned long:u64
+      implicit-cast LValueToRValue : int:i32
+        member ->num_items : int:i32 lvalue
+          implicit-cast LValueToRValue : ptr<struct list>
+            var param l (#0) : ptr<struct list> lvalue
+    sizeof = 8 (operand not evaluated) : unsigned long:u64
+      index : ptr<struct item> lvalue
+        implicit-cast LValueToRValue : ptr<ptr<struct item>>
+          member ->items : ptr<ptr<struct item>> lvalue
+            implicit-cast LValueToRValue : ptr<struct list>
+              var param l (#0) : ptr<struct list> lvalue
+        int 0 : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const void>, ptr<const void>) -> int:i32>
+      function by_index : fn(ptr<const void>, ptr<const void>) -> int:i32
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+
+function points_sum(p: ptr<const struct point>, num_p: int:i32) -> int:i32
+  linkage external, defined in main file, at heap.c:143:5, 7 lines
+compound
+  decl
+    local s#1 : unsigned int:u32
+      init:
+        implicit-cast IntegralCast : unsigned int:u32
+          int 0 : int:i32
+  for
+    init:
+      decl
+        local n#2 : int:i32
+          init:
+            int 0 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local n#2 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          var param num_p (#1) : int:i32 lvalue
+    inc:
+      unary post++ : int:i32
+        var local n#2 : int:i32 lvalue
+    body:
+      compound-assign += : unsigned int:u32
+        computed-as unsigned int:u32 -> unsigned int:u32
+        var local s#1 : unsigned int:u32 lvalue
+        binary + : unsigned int:u32
+          binary * : unsigned int:u32
+            cast IntegralCast : unsigned int:u32
+              implicit-cast LValueToRValue : int:i32
+                member .x : const int:i32 lvalue
+                  index : const struct point lvalue
+                    implicit-cast LValueToRValue : ptr<const struct point>
+                      var param p (#0) : ptr<const struct point> lvalue
+                    implicit-cast LValueToRValue : int:i32
+                      var local n#2 : int:i32 lvalue
+            int 3 : unsigned int:u32
+          cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : int:i32
+              member .y : const int:i32 lvalue
+                index : const struct point lvalue
+                  implicit-cast LValueToRValue : ptr<const struct point>
+                    var param p (#0) : ptr<const struct point> lvalue
+                  implicit-cast LValueToRValue : int:i32
+                    var local n#2 : int:i32 lvalue
+  return
+    cast IntegralCast : int:i32
+      binary % : unsigned int:u32
+        implicit-cast LValueToRValue : unsigned int:u32
+          var local s#1 : unsigned int:u32 lvalue
+        implicit-cast IntegralCast : unsigned int:u32
+          int 1000 : int:i32
+struct point
+  field x : int:i32
+  field y : int:i32
+
+function point_first(p: ptr<const struct point>, want: int:i32) -> int:i32
+  linkage external, defined in main file, at heap.c:152:5, 8 lines
+compound
+  for
+    init:
+      decl
+        local n#1 : int:i32
+          init:
+            int 0 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local n#1 : int:i32 lvalue
+        int 3 : int:i32
+    inc:
+      unary post++ : int:i32
+        var local n#1 : int:i32 lvalue
+    body:
+      compound
+        if
+          cond:
+            binary == : int:i32
+              implicit-cast LValueToRValue : int:i32
+                member .x : const int:i32 lvalue
+                  index : const struct point lvalue
+                    implicit-cast LValueToRValue : ptr<const struct point>
+                      var param p (#0) : ptr<const struct point> lvalue
+                    implicit-cast LValueToRValue : int:i32
+                      var local n#1 : int:i32 lvalue
+              implicit-cast LValueToRValue : int:i32
+                var param want (#1) : int:i32 lvalue
+          then:
+            return
+              implicit-cast LValueToRValue : int:i32
+                var local n#1 : int:i32 lvalue
+  return
+    unary - : int:i32
+      int 1 : int:i32
+struct point
+  field x : int:i32
+  field y : int:i32
+
+function item_forget(ptr: ptr<void>) -> void
+  linkage external, defined in main file, at heap.c:162:6, 6 lines
+compound
+  decl
+    local e#1 : ptr<struct item>
+      init:
+        implicit-cast BitCast : ptr<struct item>
+          implicit-cast LValueToRValue : ptr<void>
+            var param ptr (#0) : ptr<void> lvalue
+  call direct ta_free : void
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>) -> void>
+      function ta_free : fn(ptr<void>) -> void
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<char:i8>
+        member ->title : ptr<char:i8> lvalue
+          implicit-cast LValueToRValue : ptr<struct item>
+            var local e#1 : ptr<struct item> lvalue
+  assign = : ptr<char:i8>
+    member ->title : ptr<char:i8> lvalue
+      implicit-cast LValueToRValue : ptr<struct item>
+        var local e#1 : ptr<struct item> lvalue
+    implicit-cast NullToPointer : ptr<char:i8>
+      cast NullToPointer : ptr<void>
+        int 0 : int:i32
+struct item
+  field list : ptr<struct list>
+  field list_index : int:i32
+  field title : ptr<char:i8>
+  field words : ptr<ptr<char:i8>>
+  field text : struct bstr
+  field tag : array<char:i8; 8>
+  field kind : unsigned int:u32 : 3 bits
+  field seen : _Bool:u8
+  field weight : double:f64
+  field at : struct point
+  field ignored : int:i32
+
+function show_size(x: double:f64) -> ptr<char:i8>
+  linkage external, defined in main file, at heap.c:170:7, 5 lines
+compound
+  assign = : double:f64
+    var param x (#0) : double:f64 lvalue
+    conditional ?: : double:f64
+      binary < : int:i32
+        implicit-cast LValueToRValue : double:f64
+          var param x (#0) : double:f64 lvalue
+        implicit-cast IntegralToFloating : double:f64
+          int 0 : int:i32
+      unary - : double:f64
+        implicit-cast LValueToRValue : double:f64
+          var param x (#0) : double:f64 lvalue
+      implicit-cast LValueToRValue : double:f64
+        var param x (#0) : double:f64 lvalue
+  return
+    call direct ta_asprintf : ptr<char:i8>
+      implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, ptr<const char:i8>, ...) -> ptr<char:i8>>
+        function ta_asprintf : fn(ptr<void>, ptr<const char:i8>, ...) -> ptr<char:i8>
+      cast NullToPointer : ptr<void>
+        int 0 : int:i32
+      implicit-cast NoOp : ptr<const char:i8>
+        implicit-cast ArrayToPointerDecay : ptr<char:i8>
+          string "%f" : array<char:i8; 3> lvalue
+      implicit-cast LValueToRValue : double:f64
+        var param x (#0) : double:f64 lvalue
+
+function try_once(lock: ptr<union (typedef pthread_mutex_t)>, done: ptr<fn(ptr<void>) -> void>) -> int:i32
+  linkage external, defined in main file, at heap.c:177:5, 8 lines
+compound
+  call direct pthread_mutex_lock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_lock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+      var param lock (#0) : ptr<union (typedef pthread_mutex_t)> lvalue
+  if
+    cond:
+      implicit-cast LValueToRValue : ptr<fn(ptr<void>) -> void>
+        var param done (#1) : ptr<fn(ptr<void>) -> void> lvalue
+    then:
+      return
+        int 1 : int:i32
+  call direct pthread_mutex_unlock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_unlock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+      var param lock (#0) : ptr<union (typedef pthread_mutex_t)> lvalue
+  return
+    int 0 : int:i32
+union (typedef pthread_mutex_t)
+  field __data : struct __pthread_mutex_s
+  field __size : array<char:i8; 40>
+  field __align : long:i64
+
+function time_spent(own: _Bool:u8) -> long long:i64
+  linkage external, defined in main file, at heap.c:187:11, 10 lines
+compound
+  decl
+    local id#1 : int:i32
+      init:
+        int 1 : int:i32
+  decl
+    local ts#2 : struct timespec
+  if
+    cond:
+      logical && (rhs only if lhs nonzero) : int:i32
+        implicit-cast IntegralCast : int:i32
+          implicit-cast LValueToRValue : _Bool:u8
+            var param own (#0) : _Bool:u8 lvalue
+        binary != : int:i32
+          call direct pthread_getcpuclockid : int:i32
+            implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64, ptr<int:i32>) -> int:i32>
+              function pthread_getcpuclockid : fn(unsigned long:u64, ptr<int:i32>) -> int:i32
+            call direct pthread_self : unsigned long:u64
+              implicit-cast FunctionToPointerDecay : ptr<fn() -> unsigned long:u64>
+                function pthread_self : fn() -> unsigned long:u64
+            unary address-of & : ptr<int:i32>
+              var local id#1 : int:i32 lvalue
+          int 0 : int:i32
+    then:
+      return
+        implicit-cast IntegralCast : long long:i64
+          unary - : int:i32
+            int 1 : int:i32
+  if
+    cond:
+      binary != : int:i32
+        call direct clock_gettime : int:i32
+          implicit-cast FunctionToPointerDecay : ptr<fn(int:i32, ptr<struct timespec>) -> int:i32>
+            function clock_gettime : fn(int:i32, ptr<struct timespec>) -> int:i32
+          implicit-cast LValueToRValue : int:i32
+            var local id#1 : int:i32 lvalue
+          unary address-of & : ptr<struct timespec>
+            var local ts#2 : struct timespec lvalue
+        int 0 : int:i32
+    then:
+      return
+        implicit-cast IntegralCast : long long:i64
+          unary - : int:i32
+            int 1 : int:i32
+  return
+    binary + : long long:i64
+      binary * : long long:i64
+        implicit-cast IntegralCast : long long:i64
+          implicit-cast LValueToRValue : long:i64
+            member .tv_sec : long:i64 lvalue
+              var local ts#2 : struct timespec lvalue
+        int 1000000000 : long long:i64
+      implicit-cast IntegralCast : long long:i64
+        implicit-cast LValueToRValue : long:i64
+          member .tv_nsec : long:i64 lvalue
+            var local ts#2 : struct timespec lvalue
+struct timespec
+  field tv_sec : long:i64
+  field tv_nsec : long:i64
+
+function name_thread(name: ptr<const char:i8>) -> int:i32
+  linkage external, defined in main file, at heap.c:198:5, 4 lines
+compound
+  return
+    binary == : int:i32
+      call direct pthread_setname_np : int:i32
+        implicit-cast FunctionToPointerDecay : ptr<fn(unsigned long:u64, ptr<const char:i8>) -> int:i32>
+          function pthread_setname_np : fn(unsigned long:u64, ptr<const char:i8>) -> int:i32
+        call direct pthread_self : unsigned long:u64
+          implicit-cast FunctionToPointerDecay : ptr<fn() -> unsigned long:u64>
+            function pthread_self : fn() -> unsigned long:u64
+        implicit-cast LValueToRValue : ptr<const char:i8>
+          var param name (#0) : ptr<const char:i8> lvalue
+      int 34 : int:i32
+
+function home_dir(variable: ptr<const char:i8>) -> ptr<char:i8>
+  linkage external, defined in main file, at heap.c:204:7, 8 lines
+compound
+  decl
+    local dir#1 : ptr<char:i8>
+      init:
+        call direct getenv : ptr<char:i8>
+          implicit-cast FunctionToPointerDecay : ptr<fn(ptr<const char:i8>) -> ptr<char:i8>>
+            function getenv : fn(ptr<const char:i8>) -> ptr<char:i8>
+          implicit-cast LValueToRValue : ptr<const char:i8>
+            var param variable (#0) : ptr<const char:i8> lvalue
+  decl
+    local buf#2 : ptr<char:i8>
+      init:
+        implicit-cast BitCast : ptr<char:i8>
+          call direct ta_alloc_size : ptr<void>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, unsigned long:u64) -> ptr<void>>
+              function ta_alloc_size : fn(ptr<void>, unsigned long:u64) -> ptr<void>
+            cast NullToPointer : ptr<void>
+              int 0 : int:i32
+            implicit-cast IntegralCast : unsigned long:u64
+              int 8 : int:i32
+  if
+    cond:
+      logical || (rhs only if lhs zero) : int:i32
+        implicit-cast LValueToRValue : ptr<char:i8>
+          var local dir#1 : ptr<char:i8> lvalue
+        unary ! : int:i32
+          call direct getcwd : ptr<char:i8>
+            implicit-cast FunctionToPointerDecay : ptr<fn(ptr<char:i8>, unsigned long:u64) -> ptr<char:i8>>
+              function getcwd : fn(ptr<char:i8>, unsigned long:u64) -> ptr<char:i8>
+            implicit-cast LValueToRValue : ptr<char:i8>
+              var local buf#2 : ptr<char:i8> lvalue
+            implicit-cast IntegralCast : unsigned long:u64
+              int 8 : int:i32
+    then:
+      assign = : char:i8
+        index : char:i8 lvalue
+          implicit-cast LValueToRValue : ptr<char:i8>
+            var local buf#2 : ptr<char:i8> lvalue
+          int 0 : int:i32
+        implicit-cast IntegralCast : char:i8
+          char 63 : int:i32
+  return
+    implicit-cast LValueToRValue : ptr<char:i8>
+      var local buf#2 : ptr<char:i8> lvalue
+
+function tally_up(t: ptr<struct tally>) -> int:i32
+  linkage external, defined in main file, at heap.c:219:5, 6 lines
+compound
+  if
+    cond:
+      atomic __c11_atomic_load : _Bool:u8
+        unary address-of & : ptr<_Atomic<_Bool:u8>>
+          member ->done : _Atomic<_Bool:u8> lvalue
+            implicit-cast LValueToRValue : ptr<struct tally>
+              var param t (#0) : ptr<struct tally> lvalue
+        int 5 : int:i32
+    then:
+      return
+        unary - : int:i32
+          int 1 : int:i32
+  return
+    atomic __c11_atomic_fetch_add : int:i32
+      unary address-of & : ptr<_Atomic<int:i32>>
+        member ->count : _Atomic<int:i32> lvalue
+          implicit-cast LValueToRValue : ptr<struct tally>
+            var param t (#0) : ptr<struct tally> lvalue
+      int 5 : int:i32
+      int 1 : int:i32
+struct tally
+  field count : _Atomic<int:i32>
+  field done : _Atomic<_Bool:u8>
+
+function list_use(l: ptr<struct list>) -> _Bool:u8
+  linkage external, defined in main file, at heap.c:229:6, 7 lines
+compound
+  if
+    cond:
+      implicit-cast LValueToRValue : ptr<struct list>
+        var global in_use : ptr<struct list> lvalue
+    then:
+      return
+        implicit-cast IntegralToBoolean : _Bool:u8
+          int 0 : int:i32
+  assign = : ptr<struct list>
+    var global in_use : ptr<struct list> lvalue
+    implicit-cast LValueToRValue : ptr<struct list>
+      var param l (#0) : ptr<struct list> lvalue
+  return
+    implicit-cast IntegralToBoolean : _Bool:u8
+      int 1 : int:i32
+struct list
+  field lock : union (typedef pthread_mutex_t)
+  field items : ptr<ptr<struct item>>
+  field num_items : int:i32
+  field current : ptr<struct item>
+  field scale : float:f32
+  field log : ptr<struct _IO_FILE>
+global in_use : ptr<struct list> static
+

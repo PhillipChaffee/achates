@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -207,4 +208,28 @@ char *home_dir(const char *variable)
     if (dir || !getcwd(buf, 8))
         buf[0] = '?';
     return buf;
+}
+
+struct tally {
+    _Atomic int count;
+    _Atomic bool done;
+};
+
+/* One more, unless the count is over. */
+int tally_up(struct tally *t)
+{
+    if (atomic_load(&t->done))
+        return -1;
+    return atomic_fetch_add(&t->count, 1);
+}
+
+/* What one call leaves in static storage is not there for the next input. */
+static struct list *in_use;
+
+bool list_use(struct list *l)
+{
+    if (in_use)
+        return false;
+    in_use = l;
+    return true;
 }

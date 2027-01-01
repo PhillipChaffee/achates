@@ -1,0 +1,52 @@
+item_copy via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "item_copy", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 80, lines: 13 }: 10
+83:5 statement `n->list = e->list;` -> `;`: ;
+84:5 statement `n->list_index = e->list_index;` -> `;`: ;
+85:5 statement `n->text = e->text;` -> `;`: ;
+86:5 statement `n->kind = e->kind + 1;` -> `;`: ;
+86:23 arithmetic `+` -> `-`: n->kind = e->kind - 1;
+86:25 constant `1` -> `2`: n->kind = e->kind + 2;
+87:5 statement `n->seen = !e->seen;` -> `;`: ;
+88:5 statement `n->weight = e->weight * 2;` -> `;`: ;
+88:29 constant `2` -> `3`: n->weight = e->weight * 3;
+90:5 statement `memcpy(n->tag, e->tag, sizeof(n->tag));` -> `;`: ;

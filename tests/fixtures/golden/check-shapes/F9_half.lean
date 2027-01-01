@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F9_half
 
+def heap : Heap := #[
+]
+
 def rd0 : H F64 := do
   f64
 

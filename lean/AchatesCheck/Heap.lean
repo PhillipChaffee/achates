@@ -242,11 +242,13 @@ partial def obsMember (h : Heap) (role : Role) (p : Ptr) (off : Nat) : H String 
     if a == .null then return "null"
     unlessFreed a do
     let n ← countAt p count bits
-    let (first, used) ← match ring with
-      | some (f, u) => do pure (← countAt p f 32, ← countAt p u 32)
-      | none => pure (0, n)
+    let (first, used, bits) ← match ring with
+      | some (f, u) => do pure (← countAt p f 32, ← countAt p u 32, 32)
+      | none => pure (0, n, bits)
+    -- A length below zero shows no elements; the number is a member itself.
+    let used := if used < 2 ^ (bits - 1) then used else 0
     let mut out := "["
-    for i in List.range used do
+    for i in [0:used] do
       let i := if ring.isSome then (first + i) % n else i
       out := out ++ (← observe (obsElem h e a i)) ++ ","
     pure (out ++ "]")

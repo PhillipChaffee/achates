@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F32_never_defined
 
+def heap : Heap := #[
+]
+
 def rd0 : H I32 := do
   sint 32
 

@@ -16,7 +16,7 @@ use crate::emit::order::{
 use crate::emit::world::{
     BLOCK_ORDER, EXT_CONSTANT, EXT_MAKES, EXT_ORDER, EXT_READS, Unit, World, call_effect,
 };
-use crate::ir::{Decl, Expr, Function, LocalVar, Param, Stmt};
+use crate::ir::{Decl, Expr, ExprKind, Function, LocalVar, Param, Stmt};
 use crate::types::{QualType, Type};
 
 #[derive(Debug, Clone)]
@@ -74,6 +74,8 @@ pub(crate) struct FnEmitter<'a> {
     pub(crate) frame_objs: Vec<(String, u64, u64)>,
     /// True while emitting the initialiser of a static object.
     pub(crate) in_static: bool,
+    /// The function compares floating-point numbers.
+    pub(crate) compares_floats: bool,
     /// The object whose initialiser is being emitted.
     pub(crate) static_owner: String,
     pub(crate) res: Emitted,
@@ -115,6 +117,7 @@ impl<'a> FnEmitter<'a> {
             conts: Vec::new(),
             frame_objs: Vec::new(),
             in_static: false,
+            compares_floats: false,
             static_owner: String::new(),
             res: Emitted::default(),
             ret: None,
@@ -728,6 +731,9 @@ impl<'a> FnEmitter<'a> {
         for_each_decl(&f.body, &mut |v| self.collect_local(v, &classes));
         let ret = self.lty(&f.ret);
         let falls = self.stmt(&f.body);
+        if self.compares_floats && chooses_float(f) {
+            self.float_op();
+        }
         if falls {
             if matches!(f.ret.ty, Type::Void) {
                 self.line("pure ()");
@@ -784,6 +790,18 @@ impl<'a> FnEmitter<'a> {
     }
 }
 
+/// Whether `f` returns, stores or chooses a floating-point number. With a
+/// comparison, as in `x > 0 ? x : 0`, that may become one instruction that
+/// gives a zero the other sign.
+fn chooses_float(f: &Function) -> bool {
+    let float = |t: &QualType| matches!(t.ty, Type::Float { .. });
+    let mut found = float(&f.ret);
+    for_each_expr(&f.body, &mut |e| {
+        found |= float(&e.ty) && matches!(e.kind, ExprKind::Assign { .. } | ExprKind::Cond { .. });
+    });
+    found
+}
+
 pub(crate) fn elem_const(t: &QualType) -> bool {
     match &t.ty {
         Type::Array { elem, .. } => elem.quals.is_const || elem_const(elem),
@@ -796,7 +814,7 @@ pub(crate) fn elem_const(t: &QualType) -> bool {
 fn uses_va_macros(f: &Function) -> bool {
     let mut found = false;
     for_each_expr(&f.body, &mut |e| {
-        if let crate::ir::ExprKind::Call {
+        if let ExprKind::Call {
             direct: Some(name), ..
         } = &e.kind
         {

@@ -405,9 +405,13 @@ int main(int argc, char **argv)
            ends the harness, and the input is reported as a crash. */
         struct timespec t0, t1;
         clock_gettime(CLOCK_MONOTONIC, &t0);
+#ifdef CK_HEAP
+        ck_apart(mode[0] == 'A');
+#else
         alarm(CK_SECONDS);
         ck_case(mode[0] == 'A');
         alarm(0);
+#endif
         clock_gettime(CLOCK_MONOTONIC, &t1);
         long long ms = (t1.tv_sec - t0.tv_sec) * 1000LL + (t1.tv_nsec - t0.tv_nsec) / 1000000;
         if (ms > ck_max_ms)

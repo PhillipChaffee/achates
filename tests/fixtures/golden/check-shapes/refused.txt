@@ -1,5 +1,5 @@
 anon_a: NotCheckable ["parameter type: struct anon: has an anonymous member or a bit-field"]
-atom_read: NotCheckable ["parameter type: a pointer to struct atom: member `a` is an atomic member"]
+atom_read: NotCheckable ["parameter type: struct atom: member `a` is an atomic member"]
 bytes_first: NotCheckable ["parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length"]
 call_it: NotCheckable ["parameter type: a function pointer"]
 flag_on: NotCheckable ["parameter type: struct flags: has an anonymous member or a bit-field"]

@@ -5245,6 +5245,7 @@
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right",
       "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs",
+      "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [

@@ -1,0 +1,44 @@
+tally_up via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "tally_up", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 219, lines: 6 }: 2
+222:17 constant `1` -> `2`: return -2;
+223:40 constant `1` -> `2`: return atomic_fetch_add(&t->count, 2);

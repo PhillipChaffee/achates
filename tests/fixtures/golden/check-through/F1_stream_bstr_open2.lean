@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F1_stream_bstr_open2
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   match ← tok with
   | "N" => pure Ptr.null

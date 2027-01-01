@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F11_list_chars
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   strList
 

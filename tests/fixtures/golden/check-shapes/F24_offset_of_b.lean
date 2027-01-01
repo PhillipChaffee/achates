@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F24_offset_of_b
 
+def heap : Heap := #[
+]
+
 def ob0 (v : U64) : H String := do
   pure (toString v)
 

@@ -1,0 +1,44 @@
+item_forget via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "item_forget", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 162, lines: 6 }: 2
+165:5 statement `ta_free(e->title);` -> `;`: ;
+166:5 statement `e->title = NULL;` -> `;`: ;

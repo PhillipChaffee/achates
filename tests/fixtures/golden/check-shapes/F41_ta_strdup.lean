@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F41_ta_strdup
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   tallocCtx
 

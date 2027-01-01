@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F8_many_calls
 
+def heap : Heap := #[
+]
+
 def ob0 (v : I32) : H String := do
   pure (toString v)
 

@@ -636,7 +636,7 @@ static int ck_nobjs;
 static const void *ck_seen[CK_MAX_SEEN];
 static int ck_nseen;
 
-static int ck_hold;
+static volatile int ck_hold;
 static void **ck_held;
 static size_t ck_nheld, ck_cap_held;
 
@@ -969,11 +969,15 @@ static void ck_obs_rec(int r, const unsigned char *p)
             }
             if (ck_freed(a))
                 break;
-            size_t n = ck_get(p + m->z, m->w), first = 0, used = n;
+            size_t n = ck_get(p + m->z, m->w), first = 0, used = n, bits = m->w;
             if (m->first >= 0) {
                 first = ck_get(p + m->first, 32);
                 used = ck_get(p + m->used, 32);
+                bits = 32;
             }
+            /* A length below zero shows no elements. */
+            if (used >> (bits - 1))
+                used = 0;
             putchar('[');
             for (size_t i = 0; i < used; i++) {
                 ck_obs_elem(m, a, m->first >= 0 ? (first + i) % n : i);
@@ -1037,5 +1041,32 @@ static void ck_obs_heap(void)
             putchar(parent ? '+' : '-');
         ck_obs_rec(ck_objs[i].rec, ck_objs[i].p);
     }
+}
+
+static void ck_case(int expect_abort);
+
+/* Runs the case in a process of its own, so that what the function leaves in
+   static storage, which may point into the records, is gone with the next
+   input, as it is in the model. Ends the harness as the child ended. */
+static void ck_apart(int expect_abort)
+{
+    fflush(stdout);
+    pid_t pid = fork();
+    if (pid < 0)
+        ck_die("fork failed");
+    if (pid == 0) {
+        alarm(CK_SECONDS);
+        ck_hold = 1;
+        ck_case(expect_abort);
+        fflush(stdout);
+        _exit(0);
+    }
+    int st = 0;
+    while (waitpid(pid, &st, 0) < 0)
+        ;
+    if (WIFSIGNALED(st))
+        kill(getpid(), WTERMSIG(st));
+    if (!WIFEXITED(st) || WEXITSTATUS(st))
+        _exit(1);
 }
 "#;

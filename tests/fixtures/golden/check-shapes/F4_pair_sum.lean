@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F4_pair_sum
 
+def heap : Heap := #[
+]
+
 def rd0 : H I32 := do
   sint 32
 

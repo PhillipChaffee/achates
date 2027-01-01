@@ -40,7 +40,7 @@ pub(crate) fn lean(root: &str, streams: &[Stream]) -> String {
 pub(crate) const C_RUNTIME: &str = r#"
 #include <stdarg.h>
 
-static int ck_catch;
+static volatile int ck_catch;
 static unsigned char *ck_term;
 static size_t ck_nterm, ck_cap_term;
 

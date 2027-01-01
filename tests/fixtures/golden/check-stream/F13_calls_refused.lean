@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F13_calls_refused
 
+def heap : Heap := #[
+]
+
 def rd0 : H I32 := do
   sint 32
 

@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F12_widen
 
+def heap : Heap := #[
+]
+
 def rd0 : H I8 := do
   sint 8
 

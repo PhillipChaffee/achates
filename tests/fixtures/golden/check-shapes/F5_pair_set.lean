@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F5_pair_set
 
+def heap : Heap := #[
+]
+
 def rd0 : H I32 := do
   sint 32
 

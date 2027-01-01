@@ -1,0 +1,47 @@
+item_words via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "item_words", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 94, lines: 7 }: 5
+96:13 constant `0` -> `1`: int n = 1;
+97:21 logical `&&` -> `||`: while (e->words || e->words[n])
+98:9 statement `n += 1;` -> `;`: ;
+98:11 arithmetic `+=` -> `-=`: n -= 1;
+98:14 constant `1` -> `2`: n += 2;

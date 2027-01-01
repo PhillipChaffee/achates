@@ -649,34 +649,6 @@ static void ck_obs_inputs(void)
 const C_MAIN: &str = r#"
 static void ck_case(int expect_abort);
 
-#ifdef CK_HEAP
-/* Runs the case in a process of its own, so that what the function leaves in
-   static storage, which may point into the records, is gone with the next
-   input, as it is in the model. Ends the harness as the child ended. */
-static void ck_apart(int expect_abort)
-{
-    fflush(stdout);
-    pid_t pid = fork();
-    if (pid < 0)
-        ck_die("fork failed");
-    if (pid == 0) {
-        alarm(CK_SECONDS);
-        ck_hold = 1;
-        ck_case(expect_abort);
-        fflush(stdout);
-        _exit(0);
-    }
-    int st = 0;
-    while (waitpid(pid, &st, 0) < 0)
-        ;
-    if (WIFSIGNALED(st))
-        kill(getpid(), WTERMSIG(st));
-    if (!WIFEXITED(st) || WEXITSTATUS(st))
-        _exit(1);
-}
-#define ck_case ck_apart
-#endif
-
 /* Each input line is `INDEX MODE TOKENS`. Mode `R` runs the call and prints
    what it left; mode `A` runs it in a child process and prints whether the
    child died from abort(), for inputs on which the model stops at a failed
@@ -706,11 +678,13 @@ int main(int argc, char **argv)
            ends the harness, and the input is reported as a crash. */
         struct timespec t0, t1;
         clock_gettime(CLOCK_MONOTONIC, &t0);
-#ifndef CK_HEAP
+#ifdef CK_HEAP
+        ck_apart(mode[0] == 'A');
+#else
         alarm(CK_SECONDS);
-#endif
         ck_case(mode[0] == 'A');
         alarm(0);
+#endif
         clock_gettime(CLOCK_MONOTONIC, &t1);
         long long ms = (t1.tv_sec - t0.tv_sec) * 1000LL + (t1.tv_nsec - t0.tv_nsec) / 1000000;
         if (ms > ck_max_ms)
@@ -734,7 +708,6 @@ int main(int argc, char **argv)
     fprintf(stderr, "ck_max_ms=%lld\n", ck_max_ms);
     return 0;
 }
-#undef ck_case
 "#;
 
 #[derive(Debug, Default)]

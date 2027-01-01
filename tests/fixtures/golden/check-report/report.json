@@ -7,9 +7,88 @@
   },
   "functions": [
     {
-      "function": "endless",
+      "function": "beside",
       "file": "main.c",
       "line": 18,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.beside",
+      "status": "checked-and-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 50,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 50,
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 6,
+        "generated": 6,
+        "compiled": 6,
+        "caught": 1,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [
+          {
+            "function": "beside",
+            "file": "DIR/main.c",
+            "line": 20,
+            "column": 13,
+            "operator": "constant",
+            "before": "0",
+            "after": "1",
+            "note": null
+          },
+          {
+            "function": "beside",
+            "file": "DIR/main.c",
+            "line": 20,
+            "column": 20,
+            "operator": "constant",
+            "before": "0",
+            "after": "1",
+            "note": null
+          },
+          {
+            "function": "beside",
+            "file": "DIR/main.c",
+            "line": 21,
+            "column": 15,
+            "operator": "comparison",
+            "before": "==",
+            "after": "!=",
+            "note": null
+          },
+          {
+            "function": "beside",
+            "file": "DIR/main.c",
+            "line": 21,
+            "column": 21,
+            "operator": "arithmetic",
+            "before": "+",
+            "after": "-",
+            "note": null
+          },
+          {
+            "function": "beside",
+            "file": "DIR/main.c",
+            "line": 21,
+            "column": 23,
+            "operator": "constant",
+            "before": "1",
+            "after": "2",
+            "note": null
+          }
+        ],
+        "equivalent": []
+      }
+    },
+    {
+      "function": "endless",
+      "file": "main.c",
+      "line": 23,
       "origin": "MainFile",
       "lean": "Fix.Main_c.endless",
       "status": "disagrees",
@@ -92,7 +171,7 @@
     {
       "function": "never",
       "file": "main.c",
-      "line": 19,
+      "line": 24,
       "origin": "MainFile",
       "lean": "Fix.Main_c.never",
       "status": "checked-and-sensitive",
@@ -204,7 +283,8 @@
       "undefined": 10,
       "unsupported": 20,
       "disagreements": 0,
-      "layout_dependent": 10,
+      "layout_dependent": 0,
+      "zero_dependent": 10,
       "stops": [
         "10 inputs: ub overflow",
         "10 inputs: unsupported a goto",

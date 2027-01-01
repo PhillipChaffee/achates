@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F0_bstr_size
 
+def heap : Heap := #[
+]
+
 def rd0 : H Agg := do
   bstr false
 

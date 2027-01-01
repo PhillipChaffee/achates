@@ -34,7 +34,7 @@ pub(crate) const C_RUNTIME: &str = r#"
 
 extern long syscall(long number, ...);
 extern char **environ;
-static int ck_alone;
+static volatile int ck_alone;
 
 __attribute__((constructor)) static void ck_surroundings(void)
 {

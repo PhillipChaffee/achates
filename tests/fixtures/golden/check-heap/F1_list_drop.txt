@@ -1,0 +1,68 @@
+list_drop via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "list_drop", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 69, lines: 9 }: 6
+71:21 logical `||` -> `&&`: if (!l->current && l->current->list != l)
+71:41 comparison `!=` -> `==`: if (!l->current || l->current->list == l)
+72:16 constant `0` -> `1`: return 1;
+74:5 statement `list_remove(l, e);` -> `;`: ;
+75:5 statement `ta_free(e);` -> `;`: ;
+76:12 constant `1` -> `2`: return 2;
+Region { function: "list_remove", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 53, lines: 14 }: 19
+55:5 statement `assert(e->list == l);` -> `;`: ;
+55:20 comparison `==` -> `!=`: assert(e->list != l);
+56:20 comparison `==` -> `!=`: if (l->current != e)
+57:9 statement `l->current = NULL;` -> `;`: ;
+58:35 comparison `<` -> `<=`: for (int n = e->list_index; n <= l->num_items - 1; n++) {
+58:50 arithmetic `-` -> `+`: for (int n = e->list_index; n < l->num_items + 1; n++) {
+58:52 constant `1` -> `2`: for (int n = e->list_index; n < l->num_items - 2; n++) {
+58:56 arithmetic `++` -> `--`: for (int n = e->list_index; n < l->num_items - 1; n--) {
+59:9 statement `l->items[n] = l->items[n + 1];` -> `;`: ;
+59:34 arithmetic `+` -> `-`: l->items[n] = l->items[n - 1];
+59:36 constant `1` -> `2`: l->items[n] = l->items[n + 2];
+60:9 statement `l->items[n]->list_index = n;` -> `;`: ;
+62:5 statement `l->num_items -= 1;` -> `;`: ;
+62:18 arithmetic `-=` -> `+=`: l->num_items += 1;
+62:21 constant `1` -> `2`: l->num_items -= 2;
+63:5 statement `e->list = NULL;` -> `;`: ;
+64:5 statement `e->list_index = -1;` -> `;`: ;
+64:22 constant `1` -> `2`: e->list_index = -2;
+65:5 statement `ta_set_parent(e, NULL);` -> `;`: ;

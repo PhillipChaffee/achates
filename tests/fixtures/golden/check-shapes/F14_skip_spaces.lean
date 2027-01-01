@@ -10,6 +10,9 @@ open Achates AchatesCheck
 
 namespace Check.F14_skip_spaces
 
+def heap : Heap := #[
+]
+
 def rd0 : H Ptr := do
   cstr
 

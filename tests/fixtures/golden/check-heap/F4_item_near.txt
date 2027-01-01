@@ -1,0 +1,53 @@
+item_near via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+48
+17
+27
+1381802728
+42
+52
+8193
+1766045519
+1402994283
+70
+2
+64
+18
+11
+625000072
+0
+2097153
+18
+1882907795
+42
+0
+-1013740480
+32
+50
+23
+12
+34
+59
+69
+2097151
+-2
+0
+2147483647
+6
+38
+45
+-637840311
+10
+15
+27
+Region { function: "item_near", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 103, lines: 6 }: 11
+105:5 statement `assert(step == -1 || step == 1);` -> `;`: ;
+105:17 comparison `==` -> `!=`: assert(step != -1 || step == 1);
+105:21 constant `1` -> `2`: assert(step == -2 || step == 1);
+105:23 logical `||` -> `&&`: assert(step == -1 && step == 1);
+105:31 comparison `==` -> `!=`: assert(step == -1 || step != 1);
+105:34 constant `1` -> `2`: assert(step == -1 || step == 2);
+106:27 arithmetic `+` -> `-`: int n = e->list_index - step;
+107:14 comparison `>=` -> `>`: return n > 0 && n < e->list->num_items ? e->list->items[n] : NULL;
+107:17 constant `0` -> `1`: return n >= 1 && n < e->list->num_items ? e->list->items[n] : NULL;
+107:19 logical `&&` -> `||`: return n >= 0 || n < e->list->num_items ? e->list->items[n] : NULL;
+107:24 comparison `<` -> `<=`: return n >= 0 && n <= e->list->num_items ? e->list->items[n] : NULL;
