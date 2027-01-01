@@ -479,8 +479,7 @@ elab "null_measure_leaf" : tactic => do
       if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
     let some a := found | throwError "null_measure_leaf: no memory the run left"
     unless a.isAppOfArity ``Achates.Mem.mk 5 do throwError "null_measure_leaf: not a normal form"
-    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
-      a.getArg! 1, a.getArg! 2, a.getArg! 3])
+    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn (a.getAppArgs.set! 0 (Equiv.Slot.stripLocals (a.getArg! 0))))
     Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
       refine Equiv.unchangedIn_and (m1 := $m1) ?hin ?hU ?hrest
       case hU => slot_pop
