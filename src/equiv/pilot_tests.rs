@@ -1,7 +1,8 @@
 //! The pilots: `achates equiv` on mpv's `misc/` and `stream/` as
 //! committed. With the tiers the cache records, the generator writes the
 //! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`),
-//! the strings modules and the open theorems (`open/Open.lean`) again,
+//! the strings modules, the open theorems (`open/Open.lean`) and the report
+//! (`results.json`, `summary.txt`) again,
 //! byte for byte.
 //!
 //! The C side is the committed `pilot/<selection>`; the Rust side is the
@@ -28,7 +29,8 @@ use serde_json::Value;
 
 use super::tree::CTree;
 use super::{
-    Closer, Options, Outcome, Proto, Record, Sides, add_closed, cache, search, write_outputs,
+    Closer, Options, Outcome, Proto, Record, Row, Sides, add_closed, cache, closed, search,
+    write_outputs,
 };
 
 fn root() -> PathBuf {
@@ -157,6 +159,22 @@ fn copy_closing(from: &Path, to: &Path) {
     }
 }
 
+/// Of the theorem of each row, whether the run that wrote the committed
+/// report took its outcome from the cache.
+fn from_cache(results: &Path, rows: &[Row]) -> BTreeMap<String, bool> {
+    let kept: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(results).unwrap()).unwrap();
+    let cached = |v: &Value| v.get("cached").and_then(Value::as_bool).unwrap();
+    let mut out = BTreeMap::new();
+    for (row, kept) in rows.iter().zip(&kept) {
+        out.extend(row.theorem.clone().map(|t| (t, cached(kept))));
+        if let (Some(c), Some(kept)) = (&row.closed, kept.get("closed")) {
+            out.insert(c.theorem.clone(), cached(kept));
+        }
+    }
+    out
+}
+
 /// Writes the outputs of `pilot` with the tiers its committed cache
 /// records, in a copy of the bridge that holds what it reads (the Lake
 /// configuration, the first selection's proofs, and the selection's own,
@@ -174,11 +192,14 @@ fn check(pilot: &Pilot) {
     sides.write_trees().unwrap();
     sides.write_closings().unwrap();
     sides.write_strings().unwrap();
-    let (mut rows, mut goals) = (Vec::new(), Vec::new());
+    let (mut rows, mut goals, mut reach) = (Vec::new(), Vec::new(), Vec::new());
     for e in &status {
         let (row, goal) = sides.pair(e);
         rows.push(row);
-        goals.extend(goal.map(|(g, _)| g));
+        if let Some((g, r)) = goal {
+            goals.push(g);
+            reach.push(r);
+        }
     }
     sides.state_contracts(&mut goals);
     sides.write_stated().unwrap();
@@ -186,13 +207,25 @@ fn check(pilot: &Pilot) {
         let closed = closer.close(&goals);
         add_closed(&mut rows, &closed);
         goals.extend(closed.into_iter().filter_map(|c| c.goal.ok()));
+        reach.resize_with(goals.len(), closed::reach);
     }
     let cached = cache::load(&out.join("tiers.json"));
+    // A search of these theorems starts where the one that proved them did.
+    for (g, r) in goals.iter().zip(&reach) {
+        let first = cached.theorems.get(&g.name).unwrap().tries.first();
+        assert_eq!(
+            Some(search::predict(r)),
+            first.map(|t| t.tier),
+            "{}",
+            g.name
+        );
+    }
+    let from_cache = from_cache(&kept.join("results.json"), &rows);
     let outcomes: Vec<Outcome> = goals
         .iter()
         .map(|g| Outcome {
             entry: cached.theorems.get(&g.name).cloned().unwrap(),
-            cached: true,
+            cached: from_cache.get(&g.name).copied().unwrap(),
         })
         .collect();
     let tiers = search::tiers();
@@ -212,10 +245,14 @@ fn check(pilot: &Pilot) {
     same_modules(&out.join(&lib), &kept.join(&lib));
     same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
     let summary = super::summary(&rows, &tiers);
+    std::fs::write(out.join("summary.txt"), &summary).unwrap();
     assert!(
         summary.contains(&format!("theorems generated: {}\n", pilot.generated)),
         "{summary}"
     );
+    for report in ["results.json", "summary.txt"] {
+        same(&out.join(report), &kept.join(report));
+    }
     let _ = std::fs::remove_dir_all(dir);
 }
 

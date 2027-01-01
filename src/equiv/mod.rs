@@ -782,6 +782,23 @@ mod tests {
     }
 
     #[test]
+    fn a_row_says_why_its_theorem_is_not_closed() {
+        let mut row = Row::new("f", "a.c", &Value::Null);
+        row.theorem = Some("f".to_owned());
+        let mut rows = [row];
+        let closed = Closed {
+            open: "f".to_owned(),
+            host: "IoHost",
+            ends: false,
+            goal: Err("no field for `h`".to_owned()),
+        };
+        add_closed(&mut rows, &[closed]);
+        let found = rows.iter().filter_map(|r| r.closed.as_ref());
+        let why: Vec<_> = found.map(|c| c.found.open_reason.as_deref()).collect();
+        assert_eq!(why, [Some("no field for `h`")]);
+    }
+
+    #[test]
     fn a_try_whose_lean_stopped_is_kept_but_not_taken_from_the_cache() {
         let r = Reach::default();
         let tiers = search::tiers();

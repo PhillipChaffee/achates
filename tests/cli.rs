@@ -194,6 +194,18 @@ fn header_functions_are_shown_unless_left_out() -> R<()> {
 #[test]
 fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
     let dir = project("check", "check.c", &check_c())?;
+    // The unit is compiled in another directory than the command runs in,
+    // where the relative paths it is given lead.
+    std::fs::create_dir(dir.join("build"))?;
+    std::fs::write(
+        dir.join("compile_commands.json"),
+        format!(
+            r#"[{{"directory": "{}/build", "file": "../check.c", "command": "cc -std=c11 -O1 -c ../check.c"}}]"#,
+            dir.display()
+        ),
+    )?;
+    let runtime = Path::new(env!("CARGO_MANIFEST_DIR")).join("lean");
+    std::os::unix::fs::symlink(runtime, dir.join("runtime"))?;
     // The harness's compiler and linker arguments from files, as
     // `make check-misc` passes mpv's.
     std::fs::write(dir.join("cflags.rsp"), "-std=c11\n\n-O1\n")?;
@@ -210,6 +222,8 @@ fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
             "Fix",
             "--work",
             "work",
+            "--runtime",
+            "runtime",
             "--function",
             "twice",
             "--count",
@@ -230,7 +244,8 @@ fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
     assert!(out.contains("twice"), "{out}");
     let json = std::fs::read_to_string(dir.join("check.json"))?;
     let v: serde_json::Value = serde_json::from_str(&json)?;
-    assert!(v.is_object() || v.is_array(), "{json}");
+    let status = v.pointer("/functions/0/status").and_then(|s| s.as_str());
+    assert_eq!(status, Some("checked-and-sensitive"), "{json}");
     Ok(())
 }
 

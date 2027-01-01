@@ -308,7 +308,6 @@ impl Sides {
                 .cloned()
                 .collect(),
             branches: c_bodies().chain(r_bodies()).any(Def::branches),
-            args: Args::Scalars,
             merges: self.c_defs.get(c).map_or(0, Def::merges),
             ..Reach::default()
         };

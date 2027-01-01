@@ -873,7 +873,6 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
     // path the check writes must not depend on the current one.
     let opts = &Options {
         work: crate::fsx::absolute(&opts.work)?,
-        runtime: crate::fsx::absolute(&opts.runtime)?,
         ..opts.clone()
     };
     let a = emit::analyse(entries, &[])?;
