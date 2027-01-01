@@ -2,6 +2,7 @@ import Achates
 import Fix.Statics
 import Fix.Externals
 import Fix.Rare_h
+import Fix.Sys.Rare_system_h
 
 /-! Emitted by Achates from C; do not edit. -/
 
@@ -13,7 +14,7 @@ open Achates
 
 namespace Fix.Rare_c
 
-/-- C function `unit_of`, rare.c:24.
+/-- C function `unit_of`, rare.c:25.
 -/
 def unit_of [Ext.Rare_h_depends_on_unit] (fuel : Nat) (x : I32) : M I32 := do
   let mut x_v : I32 := x
@@ -22,7 +23,7 @@ def unit_of [Ext.Rare_h_depends_on_unit] (fuel : Nat) (x : I32) : M I32 := do
   let t3 : I32 ← SInt.add t1 t2
   return t3
 
-/-- C function `braced_bits`, rare.c:33.
+/-- C function `braced_bits`, rare.c:34.
 -/
 def braced_bits (fuel : Nat) : M I32 := do
   let f_1 ← Mem.alloca 4 4
@@ -37,7 +38,7 @@ def braced_bits (fuel : Nat) : M I32 := do
   Mem.popFrame [f_1]
   pure result
 
-/-- C function `bits_of_each_kind`, rare.c:38.
+/-- C function `bits_of_each_kind`, rare.c:39.
 -/
 def bits_of_each_kind (fuel : Nat) (n : I32) : M I32 := do
   let f_1 ← Mem.alloca 4 4
@@ -63,7 +64,7 @@ def bits_of_each_kind (fuel : Nat) (n : I32) : M I32 := do
   Mem.popFrame [f_1]
   pure result
 
-/-- C function `one_dimension_filled`, rare.c:45.
+/-- C function `one_dimension_filled`, rare.c:46.
 -/
 def one_dimension_filled (fuel : Nat) : M I32 := do
   let a_1 ← Mem.alloca 24 4
@@ -98,7 +99,7 @@ def one_dimension_filled (fuel : Nat) : M I32 := do
   Mem.popFrame [a_1, p_2]
   pure result
 
-/-- C function `calls_among_elements`, rare.c:51.
+/-- C function `calls_among_elements`, rare.c:52.
 -/
 def calls_among_elements (fuel : Nat) (n : I32) : M I32 := do
   let a_1 ← Mem.alloca 16 4
@@ -121,7 +122,7 @@ def calls_among_elements (fuel : Nat) (n : I32) : M I32 := do
   Mem.popFrame [a_1]
   pure result
 
-/-- C function `long_list`, rare.c:57.
+/-- C function `long_list`, rare.c:58.
 -/
 def long_list (fuel : Nat) : M I32 := do
   let a_1 ← Mem.alloca 70 1
@@ -139,7 +140,7 @@ def long_list (fuel : Nat) : M I32 := do
   Mem.popFrame [a_1]
   pure result
 
-/-- C function `statics`, rare.c:72.
+/-- C function `statics`, rare.c:73.
 -/
 def statics (fuel : Nat) : M I32 := do
   let t1 : I32 ← Mem.load I32 Statics.g_by_char
@@ -153,46 +154,46 @@ def statics (fuel : Nat) : M I32 := do
   let t9 : I32 ← SInt.add t7 t8
   return t9
 
-/-- C function `not_of_bool`, rare.c:84.
+/-- C function `not_of_bool`, rare.c:85.
 -/
 def not_of_bool (fuel : Nat) (b : Bool) : M Bool := do
   let mut b_v : Bool := b
   let mut c_1 : Bool := ((SInt.ofBool 32 (!b_v)) != 0)
   return c_1
 
-/-- C function `negated_pointer`, rare.c:89.
+/-- C function `negated_pointer`, rare.c:90.
 -/
 def negated_pointer (fuel : Nat) (p : Ptr) : M I32 := do
   let mut p_v : Ptr := p
   return (SInt.ofBool 32 (!(p_v != Ptr.null)))
 
-/-- C function `truth_of_float`, rare.c:91.
+/-- C function `truth_of_float`, rare.c:92.
 -/
 def truth_of_float (fuel : Nat) (d : F64) : M I32 := do
   let mut d_v : F64 := d
   return (SInt.ofBool 32 ((d_v != 0) && (!(d_v != 0))))
 
-/-- C function `pointer_as_long`, rare.c:93.
+/-- C function `pointer_as_long`, rare.c:94.
 -/
 def pointer_as_long (fuel : Nat) (p : Ptr) : M I64 := do
   let mut p_v : Ptr := p
   let t1 : Nat ← Ptr.toNat p_v
   return (SInt.ofInt 64 t1)
 
-/-- C function `pointer_as_unsigned`, rare.c:95.
+/-- C function `pointer_as_unsigned`, rare.c:96.
 -/
 def pointer_as_unsigned (fuel : Nat) (p : Ptr) : M U64 := do
   let mut p_v : Ptr := p
   let t1 : Nat ← Ptr.toNat p_v
   return (UInt.ofNat 64 t1)
 
-/-- C function `long_as_pointer`, rare.c:97.
+/-- C function `long_as_pointer`, rare.c:98.
 -/
 def long_as_pointer (fuel : Nat) (n : I64) : M Ptr := do
   let mut n_v : I64 := n
   return (Ptr.ofNat (UInt.toNat (SInt.toU 64 n_v)))
 
-/-- C function `folded`, rare.c:99.
+/-- C function `folded`, rare.c:100.
 -/
 def folded (fuel : Nat) : M U32 := do
   let a_1 ← Mem.alloca 36 4
@@ -216,7 +217,7 @@ def folded (fuel : Nat) : M U32 := do
   Mem.popFrame [a_1]
   pure result
 
-/-- C function `packed_record_member`, rare.c:115.
+/-- C function `packed_record_member`, rare.c:116.
 -/
 def packed_record_member (fuel : Nat) (s : Ptr) (v : Agg) : M I32 := do
   let v_p ← Mem.alloca 8 4
@@ -249,7 +250,7 @@ def packed_record_member (fuel : Nat) (s : Ptr) (v : Agg) : M I32 := do
   Mem.popFrame [v_p, back_1]
   pure result
 
-/-- C function `packed_float_read`, rare.c:123.
+/-- C function `packed_float_read`, rare.c:124.
 -/
 def packed_float_read (fuel : Nat) (s : Ptr) : M F64 := do
   let mut s_v : Ptr := s
@@ -257,7 +258,7 @@ def packed_float_read (fuel : Nat) (s : Ptr) : M F64 := do
   let t2 : F64 ← Mem.loadBytes t1 8 1 >>= fun bs => monadLift (CVal.decode bs)
   return t2
 
-/-- C function `atomic_members`, rare.c:133.
+/-- C function `atomic_members`, rare.c:134.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
 def atomic_members (fuel : Nat) (s : Ptr) : M I32 := do
@@ -272,7 +273,7 @@ def atomic_members (fuel : Nat) (s : Ptr) : M I32 := do
   let t6 : I32 ← SInt.add t4 t5
   return t6
 
-/-- C function `volatile_beside_call`, rare.c:141.
+/-- C function `volatile_beside_call`, rare.c:142.
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 -/
 def volatile_beside_call [Ext.«int(*)(int,int,int,int)»] (fuel : Nat) (p : Ptr) (f : Ptr) : M I32 := do
@@ -285,7 +286,7 @@ def volatile_beside_call [Ext.«int(*)(int,int,int,int)»] (fuel : Nat) (p : Ptr
   let t3 : I32 ← SInt.add t1 t2
   return t3
 
-/-- C function `blocks_that_compute_nothing`, rare.c:152.
+/-- C function `blocks_that_compute_nothing`, rare.c:153.
 -/
 def blocks_that_compute_nothing (fuel : Nat) (n : I32) : M I32 := do
   let mut n_v : I32 := n
@@ -311,7 +312,7 @@ def blocks_that_compute_nothing (fuel : Nat) (n : I32) : M I32 := do
       pure ()
   return n_v
 
-/-- C function `for_its_effects`, rare.c:171.
+/-- C function `for_its_effects`, rare.c:172.
 -/
 def for_its_effects (fuel : Nat) (n : I32) : M I32 := do
   let mut n_v : I32 := n
@@ -324,7 +325,7 @@ def for_its_effects (fuel : Nat) (n : I32) : M I32 := do
   n_v := t4
   return n_v
 
-/-- C function `counts_in_every_statement`, rare.c:178.
+/-- C function `counts_in_every_statement`, rare.c:179.
 -/
 def counts_in_every_statement (fuel : Nat) (n : I32) : M I32 := do
   let mut n_v : I32 := n
@@ -376,7 +377,7 @@ def counts_in_every_statement (fuel : Nat) (n : I32) : M I32 := do
   n_v := t20
   return n_v
 
-/-- C function `attributes_of_locals`, rare.c:217.
+/-- C function `attributes_of_locals`, rare.c:218.
 -/
 def attributes_of_locals (fuel : Nat) (n : I32) : M I32 := do
   let mut n_v : I32 := n
@@ -385,21 +386,21 @@ def attributes_of_locals (fuel : Nat) (n : I32) : M I32 := do
   let t2 : I32 ← SInt.add n_v t1
   return t2
 
-/-- C function `next_size`, rare.c:225.
+/-- C function `next_size`, rare.c:226.
 -/
 def next_size (fuel : Nat) (p : Ptr) : M Ptr := do
   let mut p_v : Ptr := p
   let t1 : Ptr ← Ptr.add p_v 4 (SInt.toInt (1 : I32))
   return t1
 
-/-- C function `next_byte`, rare.c:227.
+/-- C function `next_byte`, rare.c:228.
 -/
 def next_byte (fuel : Nat) (p : Ptr) : M Ptr := do
   let mut p_v : Ptr := p
   let t1 : Ptr ← Ptr.add p_v 1 (SInt.toInt (1 : I32))
   return t1
 
-/-- C function `characters`, rare.c:229.
+/-- C function `characters`, rare.c:230.
 -/
 def characters (fuel : Nat) (n : I32) : M I32 := do
   let mut n_v : I32 := n
@@ -417,14 +418,14 @@ def characters (fuel : Nat) (n : I32) : M I32 := do
     t4 := t3
   return t4
 
-/-- C function `widest`, rare.c:233.
+/-- C function `widest`, rare.c:234.
 -/
 def widest (fuel : Nat) (n : I128) : M I128 := do
   let mut n_v : I128 := n
   let t1 : I128 ← SInt.add n_v (SInt.toS 128 (1 : I32))
   return t1
 
-/-- C function `of_variable_arguments`, rare.c:236.
+/-- C function `of_variable_arguments`, rare.c:237.
 -/
 def of_variable_arguments (fuel : Nat) (n : I32) («variadic args» : List VArg) : M I32 := do
   let «va args» ← VaList.enter «variadic args»
@@ -452,7 +453,7 @@ def of_variable_arguments (fuel : Nat) (n : I32) («variadic args» : List VArg)
   VaList.leave «va args»
   pure result
 
-/-- C function `members_apart`, rare.c:247.
+/-- C function `members_apart`, rare.c:248.
 -/
 def members_apart (fuel : Nat) (p : Ptr) : M I32 := do
   let mut p_v : Ptr := p
@@ -463,5 +464,142 @@ def members_apart (fuel : Nat) (p : Ptr) : M I32 := do
   Mem.store t2 t3
   let t4 : I32 ← SInt.add t1 t3
   return t4
+
+/-- C function `packed_braced_member`, rare.c:252.
+-/
+def packed_braced_member (fuel : Nat) : M I32 := do
+  let s_1 ← Mem.alloca 29 1
+  let result : I32 ← (do
+    Mem.store s_1 (SInt.toS 8 (97 : I32))
+    let t1 : Ptr ← Ptr.add s_1 1 1
+    Mem.storeBytes t1 (CVal.encode (2 : I32)) 1
+    let t2 : Ptr ← Ptr.add s_1 1 5
+    Mem.zero t2 8
+    let t3 : Ptr ← Ptr.add s_1 1 13
+    Mem.zero t3 8
+    let t4 : Ptr ← Ptr.add s_1 1 21
+    Mem.zero t4 8
+    let t5 : Ptr ← Ptr.add s_1 1 1
+    let t6 : I32 ← Mem.loadBytes t5 4 1 >>= fun bs => monadLift (CVal.decode bs)
+    return t6
+    : M I32)
+  Mem.popFrame [s_1]
+  pure result
+
+/-- C function `enum_object`, rare.c:257.
+-/
+def enum_object (fuel : Nat) : M I32 := do
+  let e_1 ← Mem.alloca 4 4
+  let result : I32 ← (do
+    Mem.store e_1 (SInt.toU 32 (3 : I32))
+    let mut p_2 : Ptr := e_1
+    let t1 : U32 ← Mem.load U32 p_2
+    return (UInt.toS 32 t1)
+    : M I32)
+  Mem.popFrame [e_1]
+  pure result
+
+/-- C function `labels`, rare.c:264.
+-/
+def labels (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  let t1 := n_v
+  let t12 : Nat := if t1 == (6 : I32) then 0 else if t1 == (3 : I32) then 1 else if t1 == (13 : I32) then 2 else if t1 == (16 : I32) then 3 else if t1 == (SInt.ofInt 32 (-16)) then 4 else if t1 == (SInt.ofInt 32 (-4)) then 5 else if t1 == (SInt.bor (SInt.band (6 : I32) (3 : I32)) (SInt.bxor (8 : I32) (1 : I32))) then 6 else if t1 == (SInt.bnot (2 : I32)) then 7 else if t1 == (SInt.ofInt 32 (-7)) then 8 else if t1 == (SInt.toS 32 (SInt.toS 8 (300 : I32))) then 9 else if t1 == (21 : I32) then 10 else if t1 == (24 : I32) then 11 else 12
+  for _ in Once.mk do
+    if t12 ≤ 0 then
+      return (1 : I32)
+    if t12 ≤ 1 then
+      return (2 : I32)
+    if t12 ≤ 2 then
+      return (3 : I32)
+    if t12 ≤ 3 then
+      return (4 : I32)
+    if t12 ≤ 4 then
+      return (5 : I32)
+    if t12 ≤ 5 then
+      return (6 : I32)
+    if t12 ≤ 6 then
+      return (7 : I32)
+    if t12 ≤ 7 then
+      return (8 : I32)
+    if t12 ≤ 8 then
+      return (9 : I32)
+    if t12 ≤ 9 then
+      return (10 : I32)
+    if t12 ≤ 10 then
+      return (11 : I32)
+    if t12 ≤ 11 then
+      return (12 : I32)
+    if t12 ≤ 12 then
+      return (0 : I32)
+  ub "control reached the end of a function that returns a value"
+
+/-- C function `takes_int`, rare.c:283.
+-/
+def takes_int (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  return n_v
+
+/-- C function `takes_const`, rare.c:284.
+-/
+def takes_const (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  let t1 : I32 ← SInt.add n_v (1 : I32)
+  return t1
+
+/-- C function `takes_long`, rare.c:285.
+-/
+def takes_long (fuel : Nat) (n : I64) : M I32 := do
+  let mut n_v : I64 := n
+  let t1 : I64 ← SInt.add n_v (SInt.toS 64 (2 : I32))
+  return (SInt.toS 32 t1)
+
+/-- C function `gives_long`, rare.c:286.
+-/
+def gives_long (fuel : Nat) (n : I32) : M I64 := do
+  let mut n_v : I32 := n
+  let t1 : I32 ← SInt.add n_v (3 : I32)
+  return (SInt.toS 64 t1)
+
+/-- C function `takes_more`, rare.c:287.
+-/
+def takes_more (fuel : Nat) (n : I32) («variadic args» : List VArg) : M I32 := do
+  let «va args» ← VaList.enter «variadic args»
+  let result : I32 ← (do
+    let mut n_v : I32 := n
+    let t1 : I32 ← SInt.add n_v (4 : I32)
+    return t1
+    : M I32)
+  VaList.leave «va args»
+  pure result
+
+/-- C function `through_star`, rare.c:290.
+-/
+def through_star [Ext.«int(*)(int)»] (fuel : Nat) (f : Ptr) : M I32 := do
+  let mut f_v : Ptr := f
+  let t1 : I32 ← (match f_v with
+    | Ptr.fn "Rare_c.takes_const" => Rare_c.takes_const fuel (1 : I32)
+    | Ptr.fn "Rare_c.takes_int" => Rare_c.takes_int fuel (1 : I32)
+    | Ptr.null => ub "call through a null pointer"
+    | _ => Ext.«int(*)(int)».call f_v (1 : I32))
+  return t1
+
+/-- C function `through_stars`, rare.c:292.
+-/
+def through_stars [Ext.«int(*)(int)»] (fuel : Nat) (f : Ptr) : M I32 := do
+  let mut f_v : Ptr := f
+  let t1 : I32 ← (match f_v with
+    | Ptr.fn "Rare_c.takes_const" => Rare_c.takes_const fuel (1 : I32)
+    | Ptr.fn "Rare_c.takes_int" => Rare_c.takes_int fuel (1 : I32)
+    | Ptr.null => ub "call through a null pointer"
+    | _ => Ext.«int(*)(int)».call f_v (1 : I32))
+  return t1
+
+/-- C function `of_a_system_header`, rare.c:294.
+-/
+def of_a_system_header (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  let t1 : I32 ← Sys.Rare_system_h.from_the_system fuel n_v
+  return t1
 
 end Fix.Rare_c

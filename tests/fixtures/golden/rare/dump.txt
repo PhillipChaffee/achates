@@ -1,5 +1,5 @@
 function unit_of(x: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:24:5, 1 lines
+  linkage external, defined in main file, at rare.c:25:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -16,7 +16,7 @@ compound
 reaches header functions: depends_on_unit, same_everywhere
 
 function empty_union() -> int:i32
-  linkage external, defined in main file, at rare.c:28:5, 4 lines
+  linkage external, defined in main file, at rare.c:29:5, 4 lines
 compound
   decl
     local w#1 : union word
@@ -31,7 +31,7 @@ union word
   field bytes : array<unsigned char:u8; 4>
 
 function braced_bits() -> int:i32
-  linkage external, defined in main file, at rare.c:33:5, 4 lines
+  linkage external, defined in main file, at rare.c:34:5, 4 lines
 compound
   decl
     local f#1 : struct flags
@@ -59,7 +59,7 @@ enum size : unsigned int:u32
   LARGE = 300
 
 function bits_of_each_kind(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:38:5, 6 lines
+  linkage external, defined in main file, at rare.c:39:5, 6 lines
 compound
   decl
     local f#1 : struct flags
@@ -113,7 +113,7 @@ enum size : unsigned int:u32
   LARGE = 300
 
 function one_dimension_filled() -> int:i32
-  linkage external, defined in main file, at rare.c:45:5, 5 lines
+  linkage external, defined in main file, at rare.c:46:5, 5 lines
 compound
   decl
     local a#1 : array<array<int:i32; 3>; 2>
@@ -166,7 +166,7 @@ struct pair
   field b : int:i32
 
 function calls_among_elements(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:51:5, 4 lines
+  linkage external, defined in main file, at rare.c:52:5, 4 lines
 compound
   decl
     local a#1 : array<int:i32; 4>
@@ -199,7 +199,7 @@ compound
 reaches header functions: same_everywhere
 
 function long_list() -> int:i32
-  linkage external, defined in main file, at rare.c:57:5, 7 lines
+  linkage external, defined in main file, at rare.c:58:5, 7 lines
 compound
   decl
     local a#1 : array<unsigned char:u8; 70>
@@ -361,7 +361,7 @@ compound
             int 69 : int:i32
 
 function statics() -> int:i32
-  linkage external, defined in main file, at rare.c:72:5, 1 lines
+  linkage external, defined in main file, at rare.c:73:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -412,7 +412,7 @@ global by_zero_char : int:i32
       int 6 : int:i32
 
 function through_elsewhere() -> ptr<struct opaque>
-  linkage external, defined in main file, at rare.c:80:16, 1 lines
+  linkage external, defined in main file, at rare.c:81:16, 1 lines
 compound
   return
     implicit-cast LValueToRValue : ptr<struct opaque>
@@ -426,7 +426,7 @@ global to_that : ptr<ptr<struct opaque>>
       var global to_elsewhere : ptr<struct opaque> lvalue
 
 function not_of_bool(b: _Bool:u8) -> _Bool:u8
-  linkage external, defined in main file, at rare.c:84:7, 4 lines
+  linkage external, defined in main file, at rare.c:85:7, 4 lines
 compound
   decl
     local c#1 : _Bool:u8
@@ -440,7 +440,7 @@ compound
       var local c#1 : _Bool:u8 lvalue
 
 function negated_pointer(p: ptr<int:i32>) -> int:i32
-  linkage external, defined in main file, at rare.c:89:5, 1 lines
+  linkage external, defined in main file, at rare.c:90:5, 1 lines
 compound
   return
     unary ! : int:i32
@@ -448,7 +448,7 @@ compound
         var param p (#0) : ptr<int:i32> lvalue
 
 function truth_of_float(d: double:f64) -> int:i32
-  linkage external, defined in main file, at rare.c:91:5, 1 lines
+  linkage external, defined in main file, at rare.c:92:5, 1 lines
 compound
   return
     logical && (rhs only if lhs nonzero) : int:i32
@@ -459,7 +459,7 @@ compound
           var param d (#0) : double:f64 lvalue
 
 function pointer_as_long(p: ptr<int:i32>) -> long:i64
-  linkage external, defined in main file, at rare.c:93:6, 1 lines
+  linkage external, defined in main file, at rare.c:94:6, 1 lines
 compound
   return
     cast PointerToIntegral : long:i64
@@ -467,7 +467,7 @@ compound
         var param p (#0) : ptr<int:i32> lvalue
 
 function pointer_as_unsigned(p: ptr<int:i32>) -> unsigned long:u64
-  linkage external, defined in main file, at rare.c:95:15, 1 lines
+  linkage external, defined in main file, at rare.c:96:15, 1 lines
 compound
   return
     cast PointerToIntegral : unsigned long:u64
@@ -475,7 +475,7 @@ compound
         var param p (#0) : ptr<int:i32> lvalue
 
 function long_as_pointer(n: long:i64) -> ptr<int:i32>
-  linkage external, defined in main file, at rare.c:97:6, 1 lines
+  linkage external, defined in main file, at rare.c:98:6, 1 lines
 compound
   return
     cast IntegralToPointer : ptr<int:i32>
@@ -483,7 +483,7 @@ compound
         var param n (#0) : long:i64 lvalue
 
 function folded() -> unsigned int:u32
-  linkage external, defined in main file, at rare.c:99:10, 6 lines
+  linkage external, defined in main file, at rare.c:100:10, 6 lines
 compound
   decl
     local a#1 : array<unsigned int:u32; 9>
@@ -528,7 +528,7 @@ compound
           int 1 : int:i32
 
 function packed_record_member(s: ptr<struct packed>, v: struct pair) -> int:i32
-  linkage external, defined in main file, at rare.c:115:5, 7 lines
+  linkage external, defined in main file, at rare.c:116:5, 7 lines
 compound
   assign = : struct pair
     member ->p : struct pair lvalue
@@ -581,7 +581,7 @@ struct pair
   field b : int:i32
 
 function packed_float_read(s: ptr<struct packed>) -> double:f64
-  linkage external, defined in main file, at rare.c:123:8, 1 lines
+  linkage external, defined in main file, at rare.c:124:8, 1 lines
 compound
   return
     implicit-cast LValueToRValue : double:f64
@@ -596,7 +596,7 @@ struct packed attrs(Packed)
   field q : ptr<int:i32>
 
 function packed_float_write(s: ptr<struct packed>, d: double:f64) -> void
-  linkage external, defined in main file, at rare.c:125:6, 1 lines
+  linkage external, defined in main file, at rare.c:126:6, 1 lines
 compound
   assign = : double:f64
     member ->d : double:f64 lvalue
@@ -612,7 +612,7 @@ struct packed attrs(Packed)
   field q : ptr<int:i32>
 
 function atomic_members(s: ptr<struct with_atomic>) -> int:i32
-  linkage external, defined in main file, at rare.c:133:5, 5 lines
+  linkage external, defined in main file, at rare.c:134:5, 5 lines
 compound
   assign = : int:i32
     member ->n : _Atomic<int:i32> lvalue
@@ -643,7 +643,7 @@ struct with_atomic
 global shared : _Atomic<int:i32>
 
 function volatile_beside_call(p: ptr<volatile int:i32>, f: ptr<fn(int:i32, int:i32, int:i32, int:i32) -> int:i32>) -> int:i32
-  linkage external, defined in main file, at rare.c:141:5, 3 lines
+  linkage external, defined in main file, at rare.c:142:5, 3 lines
 compound
   return
     binary + : int:i32
@@ -660,7 +660,7 @@ compound
         int 4 : int:i32
 
 function use_undecided(x: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:148:5, 1 lines
+  linkage external, defined in main file, at rare.c:149:5, 1 lines
 compound
   return
     call direct undecided : int:i32
@@ -670,7 +670,7 @@ compound
         var param x (#0) : int:i32 lvalue
 
 function blocks_that_compute_nothing(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:152:5, 18 lines
+  linkage external, defined in main file, at rare.c:153:5, 18 lines
 compound
   if
     cond:
@@ -728,7 +728,7 @@ compound
       var param n (#0) : int:i32 lvalue
 
 function for_its_effects(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:171:5, 6 lines
+  linkage external, defined in main file, at rare.c:172:5, 6 lines
 compound
   comma (lhs then rhs) : int:i32
     unary post++ : int:i32
@@ -750,7 +750,7 @@ compound
       var param n (#0) : int:i32 lvalue
 
 function counts_in_every_statement(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:178:5, 38 lines
+  linkage external, defined in main file, at rare.c:179:5, 38 lines
 compound
   while
     cond:
@@ -888,7 +888,7 @@ compound
       var param n (#0) : int:i32 lvalue
 
 function attributes_of_locals(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:217:5, 5 lines
+  linkage external, defined in main file, at rare.c:218:5, 5 lines
 compound
   decl
     local a#1 : int:i32 attrs(Unused)
@@ -907,7 +907,7 @@ compound
         var local b#2 : int:i32 lvalue
 
 function next_size(p: ptr<enum size>) -> ptr<enum size>
-  linkage external, defined in main file, at rare.c:225:12, 1 lines
+  linkage external, defined in main file, at rare.c:226:12, 1 lines
 compound
   return
     binary + : ptr<enum size>
@@ -919,7 +919,7 @@ enum size : unsigned int:u32
   LARGE = 300
 
 function next_byte(p: ptr<void>) -> ptr<void>
-  linkage external, defined in main file, at rare.c:227:7, 1 lines
+  linkage external, defined in main file, at rare.c:228:7, 1 lines
 compound
   return
     binary + : ptr<void>
@@ -928,7 +928,7 @@ compound
       int 1 : int:i32
 
 function characters(n: int:i32) -> int:i32
-  linkage external, defined in main file, at rare.c:229:5, 3 lines
+  linkage external, defined in main file, at rare.c:230:5, 3 lines
 compound
   return
     conditional ?: : int:i32
@@ -950,7 +950,7 @@ compound
           char 97 : int:i32
 
 function widest(n: __int128:i128) -> __int128:i128
-  linkage external, defined in main file, at rare.c:233:10, 1 lines
+  linkage external, defined in main file, at rare.c:234:10, 1 lines
 compound
   return
     binary + : __int128:i128
@@ -960,7 +960,7 @@ compound
         int 1 : int:i32
 
 function of_variable_arguments(n: int:i32, ...) -> int:i32
-  linkage external, defined in main file, at rare.c:236:5, 9 lines
+  linkage external, defined in main file, at rare.c:237:5, 9 lines
 compound
   decl
     local ap#1 : array<struct __va_list_tag; 1>
@@ -1024,7 +1024,7 @@ enum size : unsigned int:u32
   LARGE = 300
 
 function members_apart(p: ptr<struct pair>) -> int:i32
-  linkage external, defined in main file, at rare.c:247:5, 1 lines
+  linkage external, defined in main file, at rare.c:248:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1043,7 +1043,7 @@ struct pair
   field b : int:i32
 
 function members_that_meet(p: ptr<struct pair>) -> int:i32
-  linkage external, defined in main file, at rare.c:249:5, 1 lines
+  linkage external, defined in main file, at rare.c:250:5, 1 lines
 compound
   return
     binary + : int:i32
@@ -1061,6 +1061,262 @@ struct pair
   field a : int:i32
   field b : int:i32
 
+function packed_braced_member() -> int:i32
+  linkage external, defined in main file, at rare.c:252:5, 4 lines
+compound
+  decl
+    local s#1 : struct packed
+      init:
+        init-list : struct packed
+          implicit-cast IntegralCast : char:i8
+            char 97 : int:i32
+          init-list : int:i32
+            int 2 : int:i32
+          zero-init : struct pair
+          zero-init : double:f64
+          zero-init : ptr<int:i32>
+  return
+    implicit-cast LValueToRValue : int:i32
+      member .i : int:i32 lvalue
+        var local s#1 : struct packed lvalue
+struct packed attrs(Packed)
+  field c : char:i8
+  field i : int:i32
+  field p : struct pair
+  field d : double:f64
+  field q : ptr<int:i32>
+struct pair
+  field a : int:i32
+  field b : int:i32
+
+function enum_object() -> int:i32
+  linkage external, defined in main file, at rare.c:257:5, 5 lines
+compound
+  decl
+    local e#1 : enum size
+      init:
+        implicit-cast IntegralCast : enum size
+          enum-constant SMALL = 3 : int:i32
+  decl
+    local p#2 : ptr<enum size>
+      init:
+        unary address-of & : ptr<enum size>
+          var local e#1 : enum size lvalue
+  return
+    implicit-cast IntegralCast : int:i32
+      implicit-cast LValueToRValue : enum size
+        unary deref * : enum size lvalue
+          implicit-cast LValueToRValue : ptr<enum size>
+            var local p#2 : ptr<enum size> lvalue
+enum size : unsigned int:u32
+  SMALL = 3
+  LARGE = 300
+
+function labels(n: int:i32) -> int:i32
+  linkage external, defined in main file, at rare.c:264:5, 17 lines
+compound
+  switch
+    cond:
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+    body:
+      compound
+        case
+          label:
+            binary * : int:i32
+              int 2 : int:i32
+              int 3 : int:i32
+          then:
+            return
+              int 1 : int:i32
+        case
+          label:
+            binary / : int:i32
+              int 7 : int:i32
+              int 2 : int:i32
+          then:
+            return
+              int 2 : int:i32
+        case
+          label:
+            binary + : int:i32
+              binary % : int:i32
+                int 7 : int:i32
+                int 4 : int:i32
+              int 10 : int:i32
+          then:
+            return
+              int 3 : int:i32
+        case
+          label:
+            binary << : int:i32
+              int 1 : int:i32
+              int 4 : int:i32
+          then:
+            return
+              int 4 : int:i32
+        case
+          label:
+            binary >> : int:i32
+              unary - : int:i32
+                int 64 : int:i32
+              int 2 : int:i32
+          then:
+            return
+              int 5 : int:i32
+        case
+          label:
+            binary - : int:i32
+              int 5 : int:i32
+              int 9 : int:i32
+          then:
+            return
+              int 6 : int:i32
+        case
+          label:
+            binary | : int:i32
+              binary & : int:i32
+                int 6 : int:i32
+                int 3 : int:i32
+              binary ^ : int:i32
+                int 8 : int:i32
+                int 1 : int:i32
+          then:
+            return
+              int 7 : int:i32
+        case
+          label:
+            unary ~ : int:i32
+              int 2 : int:i32
+          then:
+            return
+              int 8 : int:i32
+        case
+          label:
+            unary - : int:i32
+              int 7 : int:i32
+          then:
+            return
+              int 9 : int:i32
+        case
+          label:
+            implicit-cast IntegralCast : int:i32
+              cast IntegralCast : char:i8
+                int 300 : int:i32
+          then:
+            return
+              int 10 : int:i32
+        case
+          label:
+            conditional ?: : int:i32
+              binary < : int:i32
+                int 3 : int:i32
+                int 4 : int:i32
+              binary + : int:i32
+                int 20 : int:i32
+                int 1 : int:i32
+              int 30 : int:i32
+          then:
+            return
+              int 11 : int:i32
+        case
+          label:
+            binary * : int:i32
+              cast IntegralCast : int:i32
+                sizeof = 4 (operand not evaluated) : unsigned long:u64
+                  type int:i32
+              int 6 : int:i32
+          then:
+            return
+              int 12 : int:i32
+        default
+          then:
+            return
+              int 0 : int:i32
+
+function takes_int(n: int:i32) -> int:i32
+  linkage internal, defined in main file, at rare.c:283:12, 1 lines
+compound
+  return
+    implicit-cast LValueToRValue : int:i32
+      var param n (#0) : int:i32 lvalue
+
+function takes_const(n: const int:i32) -> int:i32
+  linkage internal, defined in main file, at rare.c:284:12, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : const int:i32 lvalue
+      int 1 : int:i32
+
+function takes_long(n: long:i64) -> int:i32
+  linkage internal, defined in main file, at rare.c:285:12, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : int:i32
+      binary + : long:i64
+        implicit-cast LValueToRValue : long:i64
+          var param n (#0) : long:i64 lvalue
+        implicit-cast IntegralCast : long:i64
+          int 2 : int:i32
+
+function gives_long(n: int:i32) -> long:i64
+  linkage internal, defined in main file, at rare.c:286:13, 1 lines
+compound
+  return
+    implicit-cast IntegralCast : long:i64
+      binary + : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var param n (#0) : int:i32 lvalue
+        int 3 : int:i32
+
+function takes_more(n: int:i32, ...) -> int:i32
+  linkage internal, defined in main file, at rare.c:287:12, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+      int 4 : int:i32
+
+function through_star(f: ptr<fn(int:i32) -> int:i32>) -> int:i32
+  linkage external, defined in main file, at rare.c:290:5, 1 lines
+compound
+  return
+    call indirect : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        unary deref * : fn(int:i32) -> int:i32
+          implicit-cast LValueToRValue : ptr<fn(int:i32) -> int:i32>
+            var param f (#0) : ptr<fn(int:i32) -> int:i32> lvalue
+      int 1 : int:i32
+
+function through_stars(f: ptr<fn(int:i32) -> int:i32>) -> int:i32
+  linkage external, defined in main file, at rare.c:292:5, 1 lines
+compound
+  return
+    call indirect : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        unary deref * : fn(int:i32) -> int:i32
+          implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+            unary deref * : fn(int:i32) -> int:i32
+              implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+                unary deref * : fn(int:i32) -> int:i32
+                  implicit-cast LValueToRValue : ptr<fn(int:i32) -> int:i32>
+                    var param f (#0) : ptr<fn(int:i32) -> int:i32> lvalue
+      int 1 : int:i32
+
+function of_a_system_header(n: int:i32) -> int:i32
+  linkage external, defined in main file, at rare.c:294:5, 1 lines
+compound
+  return
+    call direct from_the_system : int:i32
+      implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+        function from_the_system : fn(int:i32) -> int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param n (#0) : int:i32 lvalue
+reaches header functions: from_the_system
+
 function depends_on_unit(x: int:i32) -> int:i32
   linkage internal, defined in project header, inline, at ./rare.h:2:19, 1 lines
 compound
@@ -1069,6 +1325,15 @@ compound
       implicit-cast LValueToRValue : int:i32
         var param x (#0) : int:i32 lvalue
       int 1 : int:i32
+
+function from_the_system(x: int:i32) -> int:i32
+  linkage internal, defined in system header, inline, at ./rare_system.h:3:19, 1 lines
+compound
+  return
+    binary + : int:i32
+      implicit-cast LValueToRValue : int:i32
+        var param x (#0) : int:i32 lvalue
+      int 5 : int:i32
 
 function same_everywhere(x: int:i32) -> int:i32
   linkage internal, defined in project header, inline, at ./rare.h:5:19, 1 lines

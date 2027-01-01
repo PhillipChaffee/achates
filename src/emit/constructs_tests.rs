@@ -15,7 +15,7 @@ use crate::compdb;
 use crate::emit::{self, Options};
 use crate::{dump, frontend, survey, tools};
 
-const FILES: [(&str, &str, &str); 7] = [
+const FILES: [(&str, &str, &str); 8] = [
     (
         "constructs.c",
         include_str!("../../tests/fixtures/constructs/constructs.c"),
@@ -46,10 +46,15 @@ const FILES: [(&str, &str, &str); 7] = [
         include_str!("../../tests/fixtures/constructs/rare_too.c"),
         "-std=gnu11 -O1",
     ),
-    // Not a unit: the database's `*.c` leaves it out.
+    // Not units: the database's `*.c` leaves them out.
     (
         "rare.h",
         include_str!("../../tests/fixtures/constructs/rare.h"),
+        "",
+    ),
+    (
+        "rare_system.h",
+        include_str!("../../tests/fixtures/constructs/rare_system.h"),
         "",
     ),
 ];
@@ -252,7 +257,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &[], &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 154, "{summary}");
+    assert_eq!(got.len(), 166, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

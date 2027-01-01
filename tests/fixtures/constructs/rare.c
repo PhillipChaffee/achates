@@ -2,6 +2,7 @@
    refuses on purpose, each in a branch of its own. */
 #define UNIT 1
 #include "rare.h"
+#include "rare_system.h"
 
 struct pair {
     int a, b;
@@ -247,3 +248,47 @@ int of_variable_arguments(int n, ...) {
 int members_apart(struct pair *p) { return (p->a = 1) + (p->b = 2); }
 
 int members_that_meet(struct pair *p) { return (p->a = 1) + (p->a = 2); }
+
+int packed_braced_member(void) {
+    struct packed s = {'a', {2}};
+    return s.i;
+}
+
+int enum_object(void) {
+    enum size e = SMALL;
+    enum size *p = &e;
+    return *p;
+}
+
+/* Labels whose operations can fail in general, computed when emitting. */
+int labels(int n) {
+    switch (n) {
+    case 2 * 3: return 1;
+    case 7 / 2: return 2;
+    case 7 % 4 + 10: return 3;
+    case 1 << 4: return 4;
+    case -64 >> 2: return 5;
+    case 5 - 9: return 6;
+    case (6 & 3) | (8 ^ 1): return 7;
+    case ~2: return 8;
+    case -(7): return 9;
+    case (char)300: return 10;
+    case 3 < 4 ? 20 + 1 : 30: return 11;
+    case (int)sizeof(int) * 6: return 12;
+    default: return 0;
+    }
+}
+
+/* A call through a pointer reaches the functions of exactly its type. */
+static int takes_int(int n) { return n; }
+static int takes_const(const int n) { return n + 1; }
+static int takes_long(long n) { return n + 2; }
+static long gives_long(int n) { return n + 3; }
+static int takes_more(int n, ...) { return n + 4; }
+void *of_one_parameter[] = {takes_int, takes_const, takes_long, gives_long, takes_more};
+
+int through_star(int (*f)(int)) { return (*f)(1); }
+
+int through_stars(int (*f)(int)) { return (***f)(1); }
+
+int of_a_system_header(int n) { return from_the_system(n); }

@@ -1,0 +1,1131 @@
+[
+  {
+    "file": "order.c",
+    "function": "w_assign",
+    "line": 27,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_assign",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_compound",
+    "line": 28,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_compound",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_increment",
+    "line": 29,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_increment",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_global",
+    "line": 30,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_global",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_static",
+    "line": 31,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_static",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_called",
+    "line": 35,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_called",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_atomic",
+    "line": 36,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "atomic operation __atomic_fetch_add"
+    ],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_list",
+    "line": 37,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.w_list",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "w_statement",
+    "line": 38,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "GCCAsmStmt: inline assembly"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "r_scalar",
+    "line": 44,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.r_scalar",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "r_parts",
+    "line": 51,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.r_parts",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "r_list",
+    "line": 58,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.r_list",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_assign",
+    "line": 68,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_assign",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_compound",
+    "line": 69,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_compound",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_increment",
+    "line": 70,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_increment",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_global",
+    "line": 71,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_global",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_static",
+    "line": 72,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_static",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_called",
+    "line": 73,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_called",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_atomic",
+    "line": 74,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_atomic",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Order_c.w_atomic"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_list",
+    "line": 75,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_list",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_statement",
+    "line": 76,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_statement",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Order_c.w_statement"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_scalar",
+    "line": 77,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_scalar",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_parts",
+    "line": 78,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_parts",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "beside_variadic",
+    "line": 79,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.beside_variadic",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "sum",
+    "line": 83,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_right",
+    "line": 84,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.again_right",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_twice",
+    "line": 85,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.again_twice",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_enum",
+    "line": 86,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.again_enum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_bool",
+    "line": 87,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.again_bool",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_pointer",
+    "line": 88,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.again_pointer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_not_float",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_volatile",
+    "line": 90,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.again_volatile",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_not_two_writers",
+    "line": 91,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_not_own_write",
+    "line": 92,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "again_not_own_variable",
+    "line": 93,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "apart",
+    "line": 96,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.apart",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "apart_turned",
+    "line": 97,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.apart_turned",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "apart_above",
+    "line": 98,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.apart_above",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "apart_nested",
+    "line": 99,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.apart_nested",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "apart_cast",
+    "line": 100,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.apart_cast",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "met",
+    "line": 101,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "met_nested",
+    "line": 102,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "met_other",
+    "line": 103,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "met_unnamed",
+    "line": 104,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "met_writes",
+    "line": 105,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "variable_read",
+    "line": 108,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "variable_written",
+    "line": 109,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "variables_apart",
+    "line": 110,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.variables_apart",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "assigned_in_operand",
+    "line": 111,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "assigned_by_operand",
+    "line": 112,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "assigned_apart",
+    "line": 113,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.assigned_apart",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "stored_at",
+    "line": 114,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "stored_from",
+    "line": 115,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.stored_from",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "indexed",
+    "line": 116,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "indexed_apart",
+    "line": 117,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.indexed_apart",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "listed",
+    "line": 118,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "sequenced",
+    "line": 122,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.sequenced",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "sequenced_by_and",
+    "line": 123,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.sequenced_by_and",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "chosen",
+    "line": 124,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.chosen",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "measured",
+    "line": 125,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.measured",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "outside_read",
+    "line": 128,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.outside_read",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right"
+    ],
+    "externals": [
+      "ext"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "outside_read_turned",
+    "line": 129,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.outside_read_turned",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right"
+    ],
+    "externals": [
+      "ext"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "outside_alone",
+    "line": 130,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.outside_alone",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "ext"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "outside_twice",
+    "line": 131,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [
+      "ext"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "outside_write",
+    "line": 132,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [
+      "ext"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "same",
+    "line": 133,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.same",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": true
+  },
+  {
+    "file": "order.c",
+    "function": "blocks",
+    "line": 134,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.blocks",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "block-numbering: where C leaves the order of two operands open and both create objects, the two orders give the new objects different block numbers; nothing in the model reads a block number (pointers into different objects are unequal, ordering them is undefined, converting one to an integer is unsupported), so either order gives the same results up to the numbering; operands are evaluated left to right"
+    ],
+    "externals": [],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "order.c",
+    "function": "block_outside",
+    "line": 135,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.block_outside",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "block-numbering: where C leaves the order of two operands open and both create objects, the two orders give the new objects different block numbers; nothing in the model reads a block number (pointers into different objects are unequal, ordering them is undefined, converting one to an integer is unsupported), so either order gives the same results up to the numbering; operands are evaluated left to right",
+      "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right"
+    ],
+    "externals": [
+      "ext_pointer"
+    ],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "order.c",
+    "function": "block_outside_turned",
+    "line": 136,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.block_outside_turned",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "block-numbering: where C leaves the order of two operands open and both create objects, the two orders give the new objects different block numbers; nothing in the model reads a block number (pointers into different objects are unequal, ordering them is undefined, converting one to an integer is unsupported), so either order gives the same results up to the numbering; operands are evaluated left to right",
+      "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right"
+    ],
+    "externals": [
+      "ext_pointer"
+    ],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "order.c",
+    "function": "block_alone",
+    "line": 137,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.block_alone",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "order.c",
+    "function": "specified",
+    "line": 141,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.specified",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this"
+    ],
+    "externals": [
+      "strcasecmp"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "specified_turned",
+    "line": 142,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.specified_turned",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this"
+    ],
+    "externals": [
+      "strcasecmp"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "specified_alone",
+    "line": 143,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.specified_alone",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "strcasecmp"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "specified_write",
+    "line": 144,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [
+      "strcasecmp"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "specified_block",
+    "line": 145,
+    "origin": "MainFile",
+    "lean": "Fix.Order_c.specified_block",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this"
+    ],
+    "externals": [
+      "strcasecmp"
+    ],
+    "models": [
+      "malloc"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "order.c",
+    "function": "atomic_read",
+    "line": 148,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
+      "atomic operation __atomic_load_n"
+    ],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "arguments",
+    "line": 149,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "order.c",
+    "function": "argument_beside_read",
+    "line": 156,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  }
+]

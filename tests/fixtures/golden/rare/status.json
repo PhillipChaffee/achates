@@ -2,7 +2,7 @@
   {
     "file": "rare.c",
     "function": "unit_of",
-    "line": 24,
+    "line": 25,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.unit_of",
     "status": "emitted",
@@ -17,7 +17,7 @@
   {
     "file": "rare.c",
     "function": "empty_union",
-    "line": 28,
+    "line": 29,
     "origin": "MainFile",
     "lean": null,
     "status": "not emitted",
@@ -32,7 +32,7 @@
   {
     "file": "rare.c",
     "function": "braced_bits",
-    "line": 33,
+    "line": 34,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.braced_bits",
     "status": "emitted",
@@ -45,7 +45,7 @@
   {
     "file": "rare.c",
     "function": "bits_of_each_kind",
-    "line": 38,
+    "line": 39,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.bits_of_each_kind",
     "status": "emitted",
@@ -58,7 +58,7 @@
   {
     "file": "rare.c",
     "function": "one_dimension_filled",
-    "line": 45,
+    "line": 46,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.one_dimension_filled",
     "status": "emitted",
@@ -71,7 +71,7 @@
   {
     "file": "rare.c",
     "function": "calls_among_elements",
-    "line": 51,
+    "line": 52,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.calls_among_elements",
     "status": "emitted",
@@ -84,7 +84,7 @@
   {
     "file": "rare.c",
     "function": "long_list",
-    "line": 57,
+    "line": 58,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.long_list",
     "status": "emitted",
@@ -97,7 +97,7 @@
   {
     "file": "rare.c",
     "function": "statics",
-    "line": 72,
+    "line": 73,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.statics",
     "status": "emitted",
@@ -110,7 +110,7 @@
   {
     "file": "rare.c",
     "function": "through_elsewhere",
-    "line": 80,
+    "line": 81,
     "origin": "MainFile",
     "lean": null,
     "status": "not emitted",
@@ -125,7 +125,7 @@
   {
     "file": "rare.c",
     "function": "not_of_bool",
-    "line": 84,
+    "line": 85,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.not_of_bool",
     "status": "emitted",
@@ -138,7 +138,7 @@
   {
     "file": "rare.c",
     "function": "negated_pointer",
-    "line": 89,
+    "line": 90,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.negated_pointer",
     "status": "emitted",
@@ -151,7 +151,7 @@
   {
     "file": "rare.c",
     "function": "truth_of_float",
-    "line": 91,
+    "line": 92,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.truth_of_float",
     "status": "emitted",
@@ -164,7 +164,7 @@
   {
     "file": "rare.c",
     "function": "pointer_as_long",
-    "line": 93,
+    "line": 94,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.pointer_as_long",
     "status": "emitted",
@@ -177,7 +177,7 @@
   {
     "file": "rare.c",
     "function": "pointer_as_unsigned",
-    "line": 95,
+    "line": 96,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.pointer_as_unsigned",
     "status": "emitted",
@@ -190,7 +190,7 @@
   {
     "file": "rare.c",
     "function": "long_as_pointer",
-    "line": 97,
+    "line": 98,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.long_as_pointer",
     "status": "emitted",
@@ -203,7 +203,7 @@
   {
     "file": "rare.c",
     "function": "folded",
-    "line": 99,
+    "line": 100,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.folded",
     "status": "emitted",
@@ -216,7 +216,7 @@
   {
     "file": "rare.c",
     "function": "packed_record_member",
-    "line": 115,
+    "line": 116,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.packed_record_member",
     "status": "emitted",
@@ -229,7 +229,7 @@
   {
     "file": "rare.c",
     "function": "packed_float_read",
-    "line": 123,
+    "line": 124,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.packed_float_read",
     "status": "emitted",
@@ -242,7 +242,7 @@
   {
     "file": "rare.c",
     "function": "packed_float_write",
-    "line": 125,
+    "line": 126,
     "origin": "MainFile",
     "lean": null,
     "status": "not emitted",
@@ -257,7 +257,7 @@
   {
     "file": "rare.c",
     "function": "atomic_members",
-    "line": 133,
+    "line": 134,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.atomic_members",
     "status": "emitted",
@@ -272,7 +272,7 @@
   {
     "file": "rare.c",
     "function": "volatile_beside_call",
-    "line": 141,
+    "line": 142,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.volatile_beside_call",
     "status": "emitted",
@@ -289,7 +289,7 @@
   {
     "file": "rare.c",
     "function": "use_undecided",
-    "line": 148,
+    "line": 149,
     "origin": "MainFile",
     "lean": null,
     "status": "not emitted",
@@ -306,7 +306,7 @@
   {
     "file": "rare.c",
     "function": "blocks_that_compute_nothing",
-    "line": 152,
+    "line": 153,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.blocks_that_compute_nothing",
     "status": "emitted",
@@ -319,7 +319,7 @@
   {
     "file": "rare.c",
     "function": "for_its_effects",
-    "line": 171,
+    "line": 172,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.for_its_effects",
     "status": "emitted",
@@ -332,7 +332,7 @@
   {
     "file": "rare.c",
     "function": "counts_in_every_statement",
-    "line": 178,
+    "line": 179,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.counts_in_every_statement",
     "status": "emitted",
@@ -345,7 +345,7 @@
   {
     "file": "rare.c",
     "function": "attributes_of_locals",
-    "line": 217,
+    "line": 218,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.attributes_of_locals",
     "status": "emitted",
@@ -358,7 +358,7 @@
   {
     "file": "rare.c",
     "function": "next_size",
-    "line": 225,
+    "line": 226,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.next_size",
     "status": "emitted",
@@ -371,7 +371,7 @@
   {
     "file": "rare.c",
     "function": "next_byte",
-    "line": 227,
+    "line": 228,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.next_byte",
     "status": "emitted",
@@ -384,7 +384,7 @@
   {
     "file": "rare.c",
     "function": "characters",
-    "line": 229,
+    "line": 230,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.characters",
     "status": "emitted",
@@ -397,7 +397,7 @@
   {
     "file": "rare.c",
     "function": "widest",
-    "line": 233,
+    "line": 234,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.widest",
     "status": "emitted",
@@ -410,7 +410,7 @@
   {
     "file": "rare.c",
     "function": "of_variable_arguments",
-    "line": 236,
+    "line": 237,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.of_variable_arguments",
     "status": "emitted",
@@ -423,7 +423,7 @@
   {
     "file": "rare.c",
     "function": "members_apart",
-    "line": 247,
+    "line": 248,
     "origin": "MainFile",
     "lean": "Fix.Rare_c.members_apart",
     "status": "emitted",
@@ -436,13 +436,160 @@
   {
     "file": "rare.c",
     "function": "members_that_meet",
-    "line": 249,
+    "line": 250,
     "origin": "MainFile",
     "lean": null,
     "status": "not emitted",
     "reasons": [
       "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
     ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "packed_braced_member",
+    "line": 252,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.packed_braced_member",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "enum_object",
+    "line": 257,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.enum_object",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "labels",
+    "line": 264,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.labels",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "takes_int",
+    "line": 283,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.takes_int",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "takes_const",
+    "line": 284,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.takes_const",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "takes_long",
+    "line": 285,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.takes_long",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "gives_long",
+    "line": 286,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.gives_long",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "takes_more",
+    "line": 287,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.takes_more",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "through_star",
+    "line": 290,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.through_star",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "through_stars",
+    "line": 292,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.through_stars",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "int(*)(int)"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "rare.c",
+    "function": "of_a_system_header",
+    "line": 294,
+    "origin": "MainFile",
+    "lean": "Fix.Rare_c.of_a_system_header",
+    "status": "emitted",
+    "reasons": [],
     "assumptions": [],
     "externals": [],
     "models": [],
@@ -458,6 +605,19 @@
     "reasons": [
       "defined differently in rare.c and rare_too.c"
     ],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "./rare_system.h",
+    "function": "from_the_system",
+    "line": 3,
+    "origin": "SystemHeader",
+    "lean": "Fix.Sys.Rare_system_h.from_the_system",
+    "status": "emitted",
+    "reasons": [],
     "assumptions": [],
     "externals": [],
     "models": [],

@@ -1,51 +1,64 @@
-rare.c:24 unit_of: emitted
-rare.c:28 empty_union: not emitted: union initialiser Achates cannot match to a member
-rare.c:33 braced_bits: emitted
-rare.c:38 bits_of_each_kind: emitted
-rare.c:45 one_dimension_filled: emitted
-rare.c:51 calls_among_elements: emitted
-rare.c:57 long_list: emitted
-rare.c:72 statics: emitted
-rare.c:80 through_elsewhere: not emitted: object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque
-rare.c:84 not_of_bool: emitted
-rare.c:89 negated_pointer: emitted
-rare.c:91 truth_of_float: emitted
-rare.c:93 pointer_as_long: emitted
-rare.c:95 pointer_as_unsigned: emitted
-rare.c:97 long_as_pointer: emitted
-rare.c:99 folded: emitted
-rare.c:115 packed_record_member: emitted
-rare.c:123 packed_float_read: emitted
-rare.c:125 packed_float_write: not emitted: store of a floating value to a member of a packed record
-rare.c:133 atomic_members: emitted
-rare.c:141 volatile_beside_call: emitted
-rare.c:148 use_undecided: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
-rare.c:152 blocks_that_compute_nothing: emitted
-rare.c:171 for_its_effects: emitted
-rare.c:178 counts_in_every_statement: emitted
-rare.c:217 attributes_of_locals: emitted
-rare.c:225 next_size: emitted
-rare.c:227 next_byte: emitted
-rare.c:229 characters: emitted
-rare.c:233 widest: emitted
-rare.c:236 of_variable_arguments: emitted
-rare.c:247 members_apart: emitted
-rare.c:249 members_that_meet: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+rare.c:25 unit_of: emitted
+rare.c:29 empty_union: not emitted: union initialiser Achates cannot match to a member
+rare.c:34 braced_bits: emitted
+rare.c:39 bits_of_each_kind: emitted
+rare.c:46 one_dimension_filled: emitted
+rare.c:52 calls_among_elements: emitted
+rare.c:58 long_list: emitted
+rare.c:73 statics: emitted
+rare.c:81 through_elsewhere: not emitted: object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque
+rare.c:85 not_of_bool: emitted
+rare.c:90 negated_pointer: emitted
+rare.c:92 truth_of_float: emitted
+rare.c:94 pointer_as_long: emitted
+rare.c:96 pointer_as_unsigned: emitted
+rare.c:98 long_as_pointer: emitted
+rare.c:100 folded: emitted
+rare.c:116 packed_record_member: emitted
+rare.c:124 packed_float_read: emitted
+rare.c:126 packed_float_write: not emitted: store of a floating value to a member of a packed record
+rare.c:134 atomic_members: emitted
+rare.c:142 volatile_beside_call: emitted
+rare.c:149 use_undecided: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
+rare.c:153 blocks_that_compute_nothing: emitted
+rare.c:172 for_its_effects: emitted
+rare.c:179 counts_in_every_statement: emitted
+rare.c:218 attributes_of_locals: emitted
+rare.c:226 next_size: emitted
+rare.c:228 next_byte: emitted
+rare.c:230 characters: emitted
+rare.c:234 widest: emitted
+rare.c:237 of_variable_arguments: emitted
+rare.c:248 members_apart: emitted
+rare.c:250 members_that_meet: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+rare.c:252 packed_braced_member: emitted
+rare.c:257 enum_object: emitted
+rare.c:264 labels: emitted
+rare.c:283 takes_int: emitted
+rare.c:284 takes_const: emitted
+rare.c:285 takes_long: emitted
+rare.c:286 gives_long: emitted
+rare.c:287 takes_more: emitted
+rare.c:290 through_star: emitted
+rare.c:292 through_stars: emitted
+rare.c:294 of_a_system_header: emitted
 ./rare.h:2 depends_on_unit: not emitted: defined differently in rare.c and rare_too.c
+./rare_system.h:3 from_the_system: emitted
 ./rare.h:5 same_everywhere: emitted
 rare_too.c:5 unit_of_too: emitted
 rare_too.c:8 use_undecided_too: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
 
 Selected functions, emitted of total, per file:
-    28 / 33   rare.c
+    39 / 44   rare.c
      1 / 2    rare_too.c
-    29 / 35   total
+    40 / 46   total
 
 Header functions, emitted of total, per file:
      1 / 2    ./rare.h
-     1 / 2    total
+     1 / 1    ./rare_system.h
+     2 / 3    total
 
-Emitted without taking any selection function as a parameter: 28
+Emitted without taking any selection function as a parameter: 40
 
 Reasons a function was not emitted, by number of functions:
      2  `undecided` is declared with two types: I32 → M I32 and I64 → M I64
@@ -63,6 +76,7 @@ Modelled functions, by number of emitted functions that depend on them:
 
 Functions taken as parameters, by number of emitted functions that depend on them:
      2  Rare_h.depends_on_unit (in the selection: not emitted, or in a call cycle across files)
+     2  int(*)(int) (calls through a pointer of this type to a function the selection does not define)
      1  int(*)(int,int,int,int) (calls through a pointer of this type to a function the selection does not define)
 
 Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 0

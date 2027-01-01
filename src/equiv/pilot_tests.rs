@@ -22,6 +22,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::Value;
 
@@ -74,7 +75,7 @@ fn trees(json: &str) -> BTreeMap<String, CTree> {
 /// A selection as committed: its emitted C, the Aeneas output, the C
 /// prototypes and struct layouts it was run with, and where its outputs
 /// are in `equiv/`.
-struct Pilot {
+pub(super) struct Pilot {
     name: &'static str,
     c_project: &'static str,
     rust_lean: &'static str,
@@ -162,52 +163,9 @@ fn copy_closing(from: &Path, to: &Path) {
 /// as a caller imports a callee's module that states it alike), and
 /// compares them with the committed ones.
 fn check(pilot: &Pilot) {
-    let dir = std::env::temp_dir().join(format!(
-        "achates-pilot-{}-{}",
-        std::process::id(),
-        pilot.name
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    let lake_dir = dir.join("equiv");
-    std::fs::create_dir_all(&lake_dir).unwrap();
-    std::os::unix::fs::symlink(root().join("pilot"), dir.join("pilot")).unwrap();
-    let committed = root().join("equiv");
-    copy_dir(
-        &committed.join("Equiv/Proved"),
-        &lake_dir.join("Equiv/Proved"),
-    );
-    std::fs::copy(
-        committed.join("lakefile.toml"),
-        lake_dir.join("lakefile.toml"),
-    )
-    .unwrap();
-    let out = lake_dir.join(pilot.out);
-    let kept = committed.join(pilot.out);
-    std::fs::create_dir_all(&out).unwrap();
-    std::fs::copy(kept.join("tiers.json"), out.join("tiers.json")).unwrap();
-    let opts = Options {
-        c_project: root().join(pilot.c_project),
-        rust_lean: root().join("src/equiv/testdata").join(pilot.rust_lean),
-        lake_dir,
-        out: out.clone(),
-        prove: true,
-        jobs: 1,
-        no_cache: false,
-        keep: false,
-        only: vec![],
-    };
-    let status: Vec<Value> =
-        serde_json::from_str(&std::fs::read_to_string(opts.c_project.join("status.json")).unwrap())
-            .unwrap();
-    let sides = Sides::load(
-        protos(pilot.protos),
-        &records(pilot.records),
-        &trees(pilot.trees),
-        serde_json::from_str(pilot.objects).unwrap(),
-        &opts,
-        &status,
-    )
-    .unwrap();
+    let (dir, opts, status, sides) = open(pilot);
+    let out = opts.out.clone();
+    let kept = root().join("equiv").join(pilot.out);
     let lib = sides.project.proved_lib();
     let proved = Path::new(&lib).join("Proved");
     copy_dir(&kept.join(&proved), &out.join(&proved));
@@ -261,32 +219,90 @@ fn check(pilot: &Pilot) {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Loads both sides of `pilot` in a copy of the bridge that holds what the
+/// generator reads.
+pub(super) fn open(pilot: &Pilot) -> (PathBuf, Options, Vec<Value>, Sides) {
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "achates-pilot-{}-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed),
+        pilot.name
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    let lake_dir = dir.join("equiv");
+    std::fs::create_dir_all(&lake_dir).unwrap();
+    std::os::unix::fs::symlink(root().join("pilot"), dir.join("pilot")).unwrap();
+    let committed = root().join("equiv");
+    copy_dir(
+        &committed.join("Equiv/Proved"),
+        &lake_dir.join("Equiv/Proved"),
+    );
+    std::fs::copy(
+        committed.join("lakefile.toml"),
+        lake_dir.join("lakefile.toml"),
+    )
+    .unwrap();
+    let out = lake_dir.join(pilot.out);
+    let kept = committed.join(pilot.out);
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::copy(kept.join("tiers.json"), out.join("tiers.json")).unwrap();
+    let opts = Options {
+        c_project: root().join(pilot.c_project),
+        rust_lean: root().join("src/equiv/testdata").join(pilot.rust_lean),
+        lake_dir,
+        out: out.clone(),
+        prove: true,
+        jobs: 1,
+        no_cache: false,
+        keep: false,
+        only: vec![],
+    };
+    let status: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(opts.c_project.join("status.json")).unwrap())
+            .unwrap();
+    let sides = Sides::load(
+        protos(pilot.protos),
+        &records(pilot.records),
+        &trees(pilot.trees),
+        serde_json::from_str(pilot.objects).unwrap(),
+        &opts,
+        &status,
+    )
+    .unwrap();
+    (dir, opts, status, sides)
+}
+
+pub(super) const MISC: Pilot = Pilot {
+    name: "misc",
+    c_project: "pilot/misc",
+    rust_lean: "MiscRec/RmpvMisc.lean",
+    protos: include_str!("testdata/misc_protos.json"),
+    records: include_str!("testdata/misc_records.json"),
+    trees: include_str!("testdata/misc_trees.json"),
+    objects: include_str!("testdata/misc_objects.json"),
+    out: ".",
+    generated: 127,
+};
+
+pub(super) const STREAM: Pilot = Pilot {
+    name: "stream",
+    c_project: "pilot/stream",
+    rust_lean: "StreamRec/RmpvStream.lean",
+    protos: include_str!("testdata/stream_protos.json"),
+    records: include_str!("testdata/stream_records.json"),
+    trees: "[]",
+    objects: include_str!("testdata/stream_objects.json"),
+    out: "stream",
+    generated: 151,
+};
+
 #[test]
 fn the_committed_proofs_are_what_the_generator_writes() {
-    check(&Pilot {
-        name: "misc",
-        c_project: "pilot/misc",
-        rust_lean: "MiscRec/RmpvMisc.lean",
-        protos: include_str!("testdata/misc_protos.json"),
-        records: include_str!("testdata/misc_records.json"),
-        trees: include_str!("testdata/misc_trees.json"),
-        objects: include_str!("testdata/misc_objects.json"),
-        out: ".",
-        generated: 127,
-    });
+    check(&MISC);
 }
 
 #[test]
 fn the_committed_stream_proofs_are_what_the_generator_writes() {
-    check(&Pilot {
-        name: "stream",
-        c_project: "pilot/stream",
-        rust_lean: "StreamRec/RmpvStream.lean",
-        protos: include_str!("testdata/stream_protos.json"),
-        records: include_str!("testdata/stream_records.json"),
-        trees: "[]",
-        objects: include_str!("testdata/stream_objects.json"),
-        out: "stream",
-        generated: 151,
-    });
+    check(&STREAM);
 }

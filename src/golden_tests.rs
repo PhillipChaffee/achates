@@ -127,6 +127,11 @@ fn rare_forms() {
 }
 
 #[test]
+fn operands_in_no_order() {
+    check("order", ("", &[("order.c", "-std=gnu11 -O1")]));
+}
+
+#[test]
 fn files_that_call_each_other() {
     check(
         "mutual",

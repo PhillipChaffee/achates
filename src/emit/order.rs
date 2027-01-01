@@ -311,11 +311,10 @@ pub(crate) fn node(e: &Expr) -> usize {
 /// A value the model can read twice and compare: a scalar that is not a
 /// floating-point number, which can differ from itself.
 const fn comparable(t: &QualType) -> bool {
-    !t.quals.is_volatile
-        && matches!(
-            t.ty,
-            Type::Bool { .. } | Type::Int(_) | Type::Pointer(_) | Type::Enum(_)
-        )
+    matches!(
+        t.ty,
+        Type::Bool { .. } | Type::Int(_) | Type::Pointer(_) | Type::Enum(_)
+    )
 }
 
 /// Offset and size of a member of a record type, when known.
