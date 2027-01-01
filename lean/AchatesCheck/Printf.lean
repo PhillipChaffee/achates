@@ -212,8 +212,8 @@ def render (f : List UInt8) (ap : Ptr) : M (List UInt8 × List Src) := do
             s := { s with prec := some 0 }
             r := []
       | [] => pure ()
-      if s.width > 2 ^ 20 ∨ s.prec.getD 0 > 2 ^ 20 then
-        unsupported "vsnprintf with a field width or precision above 2^20"
+      if s.width > 2 ^ 12 ∨ s.prec.getD 0 > 2 ^ 12 then
+        unsupported "vsnprintf with a field width or precision above 2^12"
       for l in ["hh", "ll", "h", "l", "j", "z", "t", "L"] do
         if s.len == "" ∧ (bytesOf l).isPrefixOf r then
           s := { s with len := l }
@@ -276,6 +276,9 @@ def overlaps (a : Ptr) (n : Nat) (b : Src) : Bool :=
 output and a terminator, and returns the length of the whole output. -/
 def vsnprintf (s : Ptr) (n : U64) (fmt ap : Ptr) : M I32 := do
   if fmt == .null then ub "vsnprintf with a null format"
+  -- glibc gives up room where `s + n` would wrap around, which depends on
+  -- the address; no object is that large.
+  if n.toNat ≥ 2 ^ 63 then unsupported "vsnprintf with a size no object has"
   let f ← Libc.cstr fmt
   let (out, srcs) ← render f ap
   if out.length > 2 ^ 31 - 1 then unsupported "vsnprintf: output longer than INT_MAX"

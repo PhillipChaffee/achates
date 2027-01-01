@@ -558,7 +558,30 @@ inherited by callers:
 | `external-makes` | `ta_asprintf` and `av_packet_alloc`, taken as parameters, write only the object they make | 0; 3 of `common/` |
 | `external-constant` | `avcodec_version`, `avfilter_version`, `avformat_version`, `avutil_version`, `swresample_version` and `swscale_version`, taken as parameters, each return one number for a whole run | 0; 1 of `common/` (`check_library_versions`) |
 | `block-numbering` | where two unsequenced operands both create objects, the orders differ only in block numbers, which the model never reads | 0 |
-| `signed-zeros` | the unit is compiled with `-fno-signed-zeros`, so the compiled C may differ in the sign of a zero | 1 |
+| `signed-zeros` | the unit is compiled with `-fno-signed-zeros`, so the compiled C may differ in the sign of a zero | 1, 2 of `stream/`, 20 of `common/` |
+
+`signed-zeros` shows in one output of `common/`. `mp_format_time_fmt` has
+`time = time < 0 ? -time : time`, which GCC makes `fabs(time)` under that
+flag. So for `-0.0` and the format `%f` the compiled C gives `0.000000`, and
+the definition, which reads the source by the standard, `-0.000000`. The
+definition stays as the standard has it, for the flag only says what the
+compiler may do. What is said of both must say so: `achates check` takes the
+result for either sign of a `-0.0` in the input (`docs/check-report.md`), and a theorem that equates
+`mp_format_time_fmt` with a port written after the compiled C needs the
+hypothesis that `time` is not `-0.0`. Other places in `common/` where the
+sign of a zero reaches an output, found by reading every function that
+carries the assumption:
+
+- `mp_format_double` prints its argument as it is, with no arithmetic that
+  the flag covers; the compiled C agrees on `-0.0`;
+- `mp_pts_from_av` returns `0 * tb`, a `-0.0` for a negative time base;
+- `encode_lavc_getstatus` prints the minutes left, a `-0.0` when no time has
+  passed and the position is above 1;
+- `check_restart` (`recorder.c`) takes the larger of `0` and the last time
+  stamp, stores it and prints it with `%f` in a warning; for `-0.0` the
+  larger is either;
+- `static_value` and its callers (`stats.c`) add to a `double` that
+  `stats_global_query` hands out in a node.
 
 `talloc-model` and `alloc-succeeds` grew from 32 and 26 because
 `ta_xstrndup` and `ta_xstrdup` are now modelled (they were parameters), and

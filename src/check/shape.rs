@@ -339,6 +339,15 @@ fn uses(f: &Function, index: usize) -> Uses {
     u
 }
 
+/// Whether `f` calls the function its parameter `index` points to.
+fn called(f: &Function, index: usize) -> bool {
+    let mut found = false;
+    for_each_expr(&f.body, &mut |e| {
+        found |= matches!(&e.kind, ExprKind::Call { callee, .. } if is_param(callee, index));
+    });
+    found
+}
+
 /// Functions outside the selection whose argument at the given position is
 /// a talloc parent.
 const TALLOC_PARENTS: &[(&str, usize)] = &[
@@ -646,6 +655,8 @@ impl<'a> Shapes<'a> {
                     Ok(Shape::Bytes)
                 }
             }
+            // A callback that is only kept or handed on is null.
+            Type::Function(_) if !called(f, index) => Ok(Shape::Null),
             Type::Function(_) => Err("a function pointer".into()),
             Type::Pointer(inner)
                 if matches!(

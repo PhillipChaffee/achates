@@ -7,6 +7,7 @@ mod format;
 mod harness;
 mod heap;
 mod input;
+mod models;
 mod mutate;
 mod process;
 mod report;
@@ -38,6 +39,7 @@ use anyhow::{Result, bail};
 use crate::compdb::Entry;
 use crate::emit::order::for_each_expr;
 use crate::emit::project::emitted;
+use crate::emit::world::SIGNED_ZERO;
 use crate::emit::{self, Analysis, Row, names};
 use crate::ir::{ExprKind, Origin};
 use crate::tools;
@@ -45,8 +47,10 @@ use compare::Class;
 use input::{Dictionary, Gen};
 use process::{IDLE, Ran, Runner, c_runner, first_error, run_limited};
 pub(crate) use report::{FnResult, Report, Status};
-use shape::{Plan, Shapes};
-use supply::{EXT_MODELS, Needs, Supply};
+use harness::Driven;
+use shape::{Plan, Shape, Shapes};
+use models::EXT_MODELS;
+use supply::{Needs, Supply};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Options {
@@ -105,6 +109,18 @@ struct Target<'a> {
     dict: Dictionary,
     cflags: Vec<String>,
     cwd: PathBuf,
+}
+
+impl Target<'_> {
+    fn driven(&self) -> Driven {
+        let floats = self.plan.any(&|s| matches!(s, Shape::Float(_)));
+        let heap = self.plan.heap.has_floats();
+        Driven {
+            module: self.module.clone(),
+            adjacency: self.row.res.adjacency,
+            either_zero: (floats || heap) && self.row.res.assumptions.contains(SIGNED_ZERO),
+        }
+    }
 }
 
 use crate::fsx::put;
@@ -365,7 +381,7 @@ impl Ctx<'_> {
             .collect();
         let lean = self.run_lean(t, &dir, &cases)?;
         res.inputs = cases.len();
-        let (c_input, mut bad) = sort_cases(&mut res, &cases, &lean);
+        let (c_input, mut bad) = sort_cases(&mut res, t.row.res.adjacency, &cases, &lean);
         if !c_input.is_empty() && !self.run_c(t, &dir, &c_input, &lean, &mut res, &mut bad)? {
             return Ok(res);
         }
@@ -598,6 +614,7 @@ fn survivor(r: &Region, m: &mutate::Mutant, note: Option<String>) -> report::Sur
 /// as harness lines, and those that already failed the check.
 fn sort_cases(
     res: &mut FnResult,
+    adjacency: bool,
     cases: &[String],
     lean: &[String],
 ) -> (Vec<(usize, String)>, BTreeMap<usize, String>) {
@@ -605,7 +622,12 @@ fn sort_cases(
     let mut c_input = Vec::new();
     let mut stops: BTreeMap<&str, usize> = BTreeMap::new();
     for (i, (case, l)) in cases.iter().zip(lean).enumerate() {
-        res.layout_dependent += usize::from(compare::depends_on_layout(l));
+        let depends = usize::from(compare::depends_on_a_choice(l));
+        if adjacency {
+            res.layout_dependent += depends;
+        } else {
+            res.zero_dependent += depends;
+        }
         let class = compare::class(l);
         if matches!(class, Class::Undefined | Class::Unsupported) {
             *stops.entry(l.as_str()).or_default() += 1;
@@ -717,10 +739,7 @@ fn build_driver(
         )?;
     }
     loop {
-        let modules: Vec<(String, bool)> = targets
-            .iter()
-            .map(|t| (t.module.clone(), t.row.res.adjacency))
-            .collect();
+        let modules: Vec<Driven> = targets.iter().map(Target::driven).collect();
         put(&dir.join("Main.lean"), &harness::lean_main(root, &modules))?;
         let ran = lake(&dir, &["build", "check"])?;
         if ran.code == Some(0) {
@@ -876,7 +895,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
         work: crate::fsx::absolute(&opts.work)?,
         ..opts.clone()
     };
-    let a = emit::analyse(entries, &[])?;
+    let a = emit::analyse(entries, &opts.given)?;
     let emitted_dir = opts.work.join("emitted");
     emit::project::write(
         &emit::Options {
@@ -930,12 +949,17 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
         .collect();
     // What is left are the calls on streams of another file.
     functions.extend(results.into_values());
+    let used: BTreeSet<&str> = functions
+        .iter()
+        .flat_map(|f| f.models.iter().map(String::as_str))
+        .collect();
     Ok(Report {
         seed: opts.seed,
         count: opts.count,
         mutant_cap: opts.mutants,
         models: EXT_MODELS
             .iter()
+            .filter(|m| used.contains(m.name))
             .map(|m| (m.name.to_owned(), m.what.to_owned()))
             .collect(),
         functions,

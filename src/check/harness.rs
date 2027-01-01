@@ -313,25 +313,41 @@ pub(crate) fn lean_module(
     )
 }
 
+/// A module of the driver, and how often its function runs on an input.
+#[derive(Debug, Clone)]
+pub(crate) struct Driven {
+    pub(crate) module: String,
+    /// The function takes `Adjacency`.
+    pub(crate) adjacency: bool,
+    /// The function takes a floating-point number, and its unit is
+    /// compiled with `-fno-signed-zeros`.
+    pub(crate) either_zero: bool,
+}
+
 /// `Main.lean` of the driver: picks the function by its module name and
 /// prints one result line per input line. A module whose function takes
 /// `Adjacency` (`true` beside it) is run once with each answer, and its
-/// line holds each different result once, separated by `‖`.
-pub(crate) fn lean_main(root: &str, modules: &[(String, bool)]) -> String {
+/// line holds each different result once, separated by `‖`. So is one whose
+/// C may take a zero of either sign for the other, with each of them.
+pub(crate) fn lean_main(root: &str, modules: &[Driven]) -> String {
     let mut s = format!("import {root}\nimport AchatesCheck\n");
-    for (m, _) in modules {
-        let _ = writeln!(s, "import Check.{m}");
+    for m in modules {
+        let _ = writeln!(s, "import Check.{}", m.module);
     }
     s.push_str("\n/-! Written by `achates check`; do not edit. -/\n\nopen Achates AchatesCheck\n\ndef pick (name : String) : Option (List (H String)) :=\n  match name with\n");
-    for (m, adjacency) in modules {
-        if *adjacency {
-            let _ = writeln!(
-                s,
-                "  | \"{m}\" => some [@Check.{m}.run never, @Check.{m}.run always]"
-            );
+    for d in modules {
+        let m = &d.module;
+        let bodies = if d.adjacency {
+            format!("[@Check.{m}.run never, @Check.{m}.run always]")
         } else {
-            let _ = writeln!(s, "  | \"{m}\" => some [Check.{m}.run]");
-        }
+            format!("[Check.{m}.run]")
+        };
+        let bodies = if d.either_zero {
+            format!("(eitherZero {bodies})")
+        } else {
+            bodies
+        };
+        let _ = writeln!(s, "  | \"{m}\" => some {bodies}");
     }
     let _ = write!(
         s,

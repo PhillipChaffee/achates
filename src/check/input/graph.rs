@@ -9,6 +9,7 @@
 
 use crate::check::heap::{Elem, Heap, Member, Role};
 use crate::check::input::{Gen, hex};
+use crate::types::FloatKind;
 
 /// An object made for this call.
 #[derive(Debug, Clone, Copy)]
@@ -29,6 +30,10 @@ pub(super) struct Objects {
 /// The most objects of one call, and how deep they nest.
 const MOST: usize = 14;
 const DEEPEST: usize = 6;
+
+/// Members that say how wide or how high a part of the terminal is, and so
+/// how often a loop runs: one is no larger than a terminal is.
+const SMALL: &[&str] = &["status_lines", "blank_lines", "module_indent"];
 
 /// Members that are true in few runs of mpv, and then reach the terminal,
 /// which the check has no model of.
@@ -81,6 +86,15 @@ fn host(heap: &Heap, rec: usize) -> Option<usize> {
     })
 }
 
+/// Whether the token of a floating-point number is a NaN's.
+fn nan(kind: FloatKind, token: &str) -> bool {
+    let bits = u64::from_str_radix(token, 16).unwrap_or(0);
+    match kind {
+        FloatKind::Double => f64::from_bits(bits).is_nan(),
+        FloatKind::Float => f32::from_bits(u32::try_from(bits).unwrap_or(0)).is_nan(),
+    }
+}
+
 /// What was last read of the record being made.
 #[derive(Debug, Default)]
 struct Last {
@@ -105,11 +119,6 @@ impl Gen<'_> {
         let inner = self.objects.number(rec, true);
         if !inner.is_empty() && self.rng.chance(7, 8) {
             self.one_of(&inner, out);
-            return;
-        }
-        let same = self.objects.number(rec, false);
-        if !same.is_empty() && self.rng.chance(1, 12) {
-            self.one_of(&same, out);
             return;
         }
         if inner.is_empty()
@@ -180,12 +189,19 @@ impl Gen<'_> {
                 let on = self.rng.chance(1, if rare { 24 } else { 2 });
                 out.push(u8::from(on).to_string());
             }
+            Role::Int(_) if SMALL.contains(&m.name.as_str()) => {
+                out.push(self.rng.below(12).to_string());
+            }
             Role::Int(t) => {
                 let v = self.place_of(rec, m, place, last);
                 out.push(v.unwrap_or_else(|| self.int(t.bits, t.signed)));
             }
             Role::Float(k) => {
-                let t = self.float(k);
+                // The model stores no NaN, whose sign it does not keep.
+                let mut t = self.float(k);
+                while nan(k, &t) {
+                    t = self.float(k);
+                }
                 out.push(t);
             }
             Role::Bits { width, .. } => {

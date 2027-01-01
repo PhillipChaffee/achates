@@ -15,6 +15,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use super::format::Kind;
+use super::harness::Driven;
 use super::input::{Dictionary, Gen};
 use super::shape::{Field, Shape};
 use super::supply::Supply;
@@ -80,10 +81,7 @@ fn generated(name: &str, group: Group, given: &[&str]) {
 
     let mut now = BTreeMap::new();
     now.insert("Instances.lean".into(), supply.instances(&opts.name, &a));
-    let modules: Vec<(String, bool)> = targets
-        .iter()
-        .map(|t| (t.module.clone(), t.row.res.adjacency))
-        .collect();
+    let modules: Vec<Driven> = targets.iter().map(Target::driven).collect();
     now.insert("Main.lean".into(), harness::lean_main(&opts.name, &modules));
     let mut refused = String::new();
     for (key, r) in &results {

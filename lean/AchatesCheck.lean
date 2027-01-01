@@ -4,3 +4,4 @@ import AchatesCheck.Printf
 import AchatesCheck.Scanf
 import AchatesCheck.Stream
 import AchatesCheck.Heap
+import AchatesCheck.Outside

@@ -37,6 +37,9 @@ structure St where
   recs : Array Nat := #[]
   /-- The records the call made, in the order the printing met them. -/
   seen : Array Ptr := #[]
+  /-- Whether a `double` or `float` of the input that is `-0.0` is read as
+  `0.0` (`eitherZero`). -/
+  plainZero : Bool := false
 
 abbrev H := StateT St M
 
@@ -85,13 +88,17 @@ def hexNat (s : String) : Option Nat :=
 def f64 : H Float := do
   let t ← tok
   match hexNat t with
-  | some n => pure (Float.ofBits (UInt64.ofNat n))
+  | some n =>
+    let x := Float.ofBits (UInt64.ofNat n)
+    pure (if (← get).plainZero ∧ x == 0.0 then 0.0 else x)
   | none => bad s!"`{t}` is not a hexadecimal bit pattern"
 
 def f32 : H Float32 := do
   let t ← tok
   match hexNat t with
-  | some n => pure (Float32.ofBits (UInt32.ofNat n))
+  | some n =>
+    let x := Float32.ofBits (UInt32.ofNat n)
+    pure (if (← get).plainZero ∧ x == 0.0 then 0.0 else x)
   | none => bad s!"`{t}` is not a hexadecimal bit pattern"
 
 /-- Makes an input object and remembers it, so that pointers into it can be
@@ -358,8 +365,17 @@ does. -/
 @[instance_reducible] def never : Adjacency := ⟨fun _ _ _ _ => false⟩
 @[instance_reducible] def always : Adjacency := ⟨fun _ _ _ _ => true⟩
 
+/-- The bodies of a function compiled with `-fno-signed-zeros` that takes a
+floating-point number: each as it is, and with every `-0.0` of the input read
+as `0.0`. The flag lets the compiler take the one for the other, so that C
+may show either result. -/
+def eitherZero (bodies : List (H String)) : List (H String) :=
+  bodies ++ bodies.map fun b => do
+    modify ({ · with plainZero := true })
+    b
+
 /-- Separates the results of one input under different answers of
-`Adjacency`; it occurs in no single result. -/
+`Adjacency`, or under both signs of a zero; it occurs in no single result. -/
 def eitherSep : String := " ‖ "
 
 /-- One input run under each answer: the results, each once, in order. -/

@@ -40,15 +40,20 @@ impl Shapes<'_> {
     }
 
     fn graph_record(&self, key: &str, p: &QualType) -> Option<usize> {
-        let Type::Record { kind, name } = &p.ty else {
-            return None;
-        };
         let (_, tu, lay) = self.a.function(key)?;
         if let Ok(s) = self.value(tu, lay, p)
             && (!s.any(&|x| *x == Shape::Null) || s.any(&|x| matches!(x, Shape::Stream(_))))
         {
             return None;
         }
+        self.heap_record(key, p)
+    }
+
+    /// The record `p` in the plan's heap, when it has members to look at.
+    fn heap_record(&self, key: &str, p: &QualType) -> Option<usize> {
+        let Type::Record { kind, name } = &p.ty else {
+            return None;
+        };
         let unit = self.a.unit_of(key)?;
         let mut heap = self.heap.borrow_mut();
         let rec = heap.add(self.a, &self.named, unit, *kind, name)?;
@@ -56,6 +61,16 @@ impl Shapes<'_> {
             .get(rec)
             .is_some_and(|r| !r.members.is_empty())
             .then_some(rec)
+    }
+
+    /// Whether `t` is a record no file of the selection defines.
+    fn opaque(&self, key: &str, t: &QualType) -> bool {
+        let Type::Record { kind, name } = &t.ty else {
+            return false;
+        };
+        self.a
+            .unit_of(key)
+            .is_some_and(|u| self.a.record(u, &(*kind, name.clone())).is_none())
     }
 
     /// The shape of the pointer parameter `index` of `f`, when it leads to
@@ -83,18 +98,18 @@ impl Shapes<'_> {
             .params
             .get(index + 1)
             .is_some_and(|n| name.as_ref() == Some(&n.name) && matches!(n.ty.ty, Type::Int(_)));
-        if counted {
+        // An array whose length nothing says gets a few elements all the
+        // same: an input that goes past them is undefined in the model,
+        // and the C does not run on it.
+        if counted || u.arithmetic > 0 {
             let elem = match &p.ty {
-                Type::Pointer(p) => Elem::Obj(self.graph_record(key, p)?),
-                _ => Elem::Value(self.graph_record(key, p)?),
+                Type::Pointer(p) => Elem::Obj(self.heap_record(key, p)?),
+                _ => Elem::Value(self.heap_record(key, p)?),
             };
             return Some(Shape::Items {
                 elem,
                 c_type: to_c(&unqualified(t))?,
             });
-        }
-        if u.arithmetic > 0 {
-            return None;
         }
         self.graph_pointer(key, t, p)
     }
@@ -103,7 +118,11 @@ impl Shapes<'_> {
     fn graph_pointer(&self, key: &str, t: &QualType, p: &QualType) -> Option<Shape> {
         match &p.ty {
             Type::Pointer(inner) => Some(Shape::Ptr {
-                pointee: Box::new(self.graph(key, p, inner)?),
+                pointee: Box::new(if self.opaque(key, inner) {
+                    Shape::Null
+                } else {
+                    self.graph(key, p, inner)?
+                }),
                 size: 8,
                 align: 8,
             }),

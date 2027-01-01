@@ -189,11 +189,20 @@ def loadAt (α : Type) [CVal α] (p : Ptr) (off : Nat) : H α := do
 def countAt (p : Ptr) (off bits : Nat) : H Nat := do
   pure (← loadAt (UInt bits) p off).toNat
 
+/-- `view`, or `freed` when `p` points into an object whose lifetime ended. -/
+def unlessFreed (p : Ptr) (view : H String) : H String := do
+  match p with
+  | .obj b _ =>
+    if ((← getThe Mem).blocks[b]?.map (·.live)).getD true then view else pure "freed"
+  | _ => view
+
+def obsText (p : Ptr) : H String := unlessFreed p (obsCStr p)
+
 mutual
 
 /-- A pointer to record `r`: by number, with the contents where the printing
 meets a record the call made for the first time. -/
-partial def obsObj (h : Heap) (r : Nat) (p : Ptr) : H String := observe do
+partial def obsObj (h : Heap) (r : Nat) (p : Ptr) : H String := observe <| unlessFreed p do
   if p == .null then return "null"
   if let some k := (← get).objs.idxOf? p then return s!"o{k}"
   if let some k := (← get).seen.idxOf? p then return s!"n{k}"
@@ -219,16 +228,19 @@ partial def obsMember (h : Heap) (role : Role) (p : Ptr) (off : Nat) : H String 
   | .bytes n =>
     let bs ← (Mem.loadBytes (← fieldAt p off) n : M (Array MByte))
     (liftExcept (hexOf bs) : M String)
-  | .bstr => obsBstr (← (Mem.loadAgg (← fieldAt p off) 16 8 : M Agg))
-  | .str => obsCStr (← loadAt Ptr p off)
+  | .bstr =>
+    let b ← (Mem.loadAgg (← fieldAt p off) 16 8 : M Agg)
+    unlessFreed (← loadAt Ptr p off) (obsBstr b)
+  | .str => obsText (← loadAt Ptr p off)
   | .words =>
     let a ← loadAt Ptr p off
     if a == .null then return "null"
-    obsWords a 0 "["
+    unlessFreed a (obsWords a 0 "[")
   | .obj r => obsObj h r (← loadAt Ptr p off)
   | .list e count bits ring =>
     let a ← loadAt Ptr p off
     if a == .null then return "null"
+    unlessFreed a do
     let n ← countAt p count bits
     let (first, used) ← match ring with
       | some (f, u) => do pure (← countAt p f 32, ← countAt p u 32)
@@ -239,12 +251,14 @@ partial def obsMember (h : Heap) (role : Role) (p : Ptr) (off : Nat) : H String 
       out := out ++ (← observe (obsElem h e a i)) ++ ","
     pure (out ++ "]")
   | .lock => pure (if (← loadAt I32 p off).toInt == 0 then "unlocked" else "locked")
-  | .null => obsPtr (← loadAt Ptr p off)
+  | .null =>
+    let v ← loadAt Ptr p off
+    unlessFreed v (obsPtr v)
 
 partial def obsElem (h : Heap) (e : Elem) (a : Ptr) (i : Nat) : H String := do
   match e with
   | .obj r => obsObj h r (← loadAt Ptr a (i * 8))
-  | .str => obsCStr (← loadAt Ptr a (i * 8))
+  | .str => obsText (← loadAt Ptr a (i * 8))
   | .value r =>
     let some rc := h[r]? | bad s!"no record {r}"
     obsRec h rc (← fieldAt a (i * rc.size))
@@ -253,7 +267,7 @@ partial def obsElem (h : Heap) (e : Elem) (a : Ptr) (i : Nat) : H String := do
 partial def obsWords (a : Ptr) (i : Nat) (out : String) : H String := do
   let s ← loadAt Ptr a (i * 8)
   if s == .null then pure (out ++ "]")
-  else obsWords a (i + 1) (out ++ (← obsCStr s) ++ ",")
+  else obsWords a (i + 1) (out ++ (← obsText s) ++ ",")
 
 end
 

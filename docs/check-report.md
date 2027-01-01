@@ -92,7 +92,12 @@ showing anything, so the share is printed per function and kept in the JSON.
 Floats agree when their bit patterns are equal, except that any NaN agrees
 with any NaN (C fixes neither payload nor sign of a NaN result), and a zero
 agrees with a zero of either sign (mpv is built with `-fno-signed-zeros`,
-which lets the compiler choose). A byte the model holds as indeterminate
+which lets the compiler choose). A zero whose sign shows in a text is not
+covered by that, so a definition that carries the `signed-zeros` assumption
+and takes a floating-point number runs twice on each input: as it is, and
+with every `-0.0` read as `0.0`. C must agree with one of the two results,
+and the report says how many inputs had two. In `common/` they are two of
+20,000 for `mp_format_time_fmt`, where the compiled C sides with `0.0`. A byte the model holds as indeterminate
 (`??`) agrees with any byte. Nothing else is relaxed.
 
 ### Pointer comparisons the layout decides

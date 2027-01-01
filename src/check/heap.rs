@@ -142,6 +142,9 @@ fn is_lock(name: &TagName) -> bool {
     matches!(name, TagName::Tag(n) | TagName::Typedef(n) if n == "pthread_mutex_t")
 }
 
+/// `sizeof (pthread_mutex_t)` on x86-64 Linux.
+const LOCK_SIZE: u64 = 40;
+
 /// The names the length of the list `list` may have.
 fn count_names(list: &str) -> [String; 5] {
     [
@@ -233,6 +236,9 @@ impl Heap {
         kind: RecordKind,
         name: &TagName,
     ) -> Option<usize> {
+        if is_lock(name) {
+            return Some(self.lock(name));
+        }
         if kind != RecordKind::Struct
             || matches!(name, TagName::Tag(n) if FOREIGN.contains(&n.as_str()))
         {
@@ -266,6 +272,24 @@ impl Heap {
             r.members = members;
         }
         Some(i)
+    }
+
+    /// A mutex by itself: only whether it is locked can be seen.
+    fn lock(&mut self, name: &TagName) -> usize {
+        let lock = Record {
+            name: name.clone(),
+            size: LOCK_SIZE,
+            members: vec![Member {
+                name: "lock".into(),
+                offset: 0,
+                role: Role::Lock,
+            }],
+        };
+        if let Some(i) = self.records.iter().position(|r| *r == lock) {
+            return i;
+        }
+        self.records.push(lock);
+        self.records.len() - 1
     }
 
     fn members(
@@ -446,6 +470,14 @@ impl Heap {
             _ if is_char(p) => Role::Str,
             _ => Role::Null,
         }
+    }
+
+    /// Whether a record holds a floating-point number.
+    pub(crate) fn has_floats(&self) -> bool {
+        self.records
+            .iter()
+            .flat_map(|r| &r.members)
+            .any(|m| matches!(m.role, Role::Float(_)))
     }
 
     /// The table as the term of type `AchatesCheck.Heap`.
@@ -629,6 +661,34 @@ void free(void *p)
             ck_die("out of memory");
     }
     ck_held[ck_nheld++] = p;
+}
+
+/* Always moves, as the model's does, so that what still points to the old
+   place is known to point to freed memory. */
+void *realloc(void *p, size_t size)
+{
+    if (!p || !ck_hold)
+        return __libc_realloc(p, size);
+    void *q = malloc(size);
+    if (!q)
+        ck_die("out of memory");
+    size_t old = malloc_usable_size(p);
+    memcpy(q, p, old < size ? old : size);
+    free(p);
+    return q;
+}
+
+/* Whether `p` points into memory the call freed, which it then prints. */
+static int ck_freed(const void *p)
+{
+    for (size_t i = 0; i < ck_nheld; i++) {
+        unsigned char *q = ck_held[i];
+        if ((unsigned char *)p >= q && (unsigned char *)p < q + malloc_usable_size(q)) {
+            fputs("freed", stdout);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static void ck_heap_begin(void)
@@ -831,6 +891,8 @@ static void ck_obs_obj(int r, const void *p)
         fputs("null", stdout);
         return;
     }
+    if (ck_freed(p))
+        return;
     int k = ck_obj_number(p);
     if (k >= 0) {
         printf("o%d", k);
@@ -860,7 +922,7 @@ static void ck_obs_elem(const struct ck_member *m, const unsigned char *a, size_
         memcpy(&v, a + i * sizeof v, sizeof v);
         if (m->x == CKR_OBJ)
             ck_obs_obj(m->y, v);
-        else
+        else if (!ck_freed(v))
             ck_obs_cstr(v);
     }
 }
@@ -888,8 +950,8 @@ static void ck_obs_rec(int r, const unsigned char *p)
             printf("%llu", (ck_get(q, (m->x + m->y + 7) / 8 * 8) >> m->x) & ((1ULL << m->y) - 1));
             break;
         case CKR_BYTES: ck_bytes(q, m->x); break;
-        case CKR_BSTR: { struct bstr b; memcpy(&b, q, sizeof b); ck_obs_bstr(b); break; }
-        case CKR_STR: memcpy(&v, q, sizeof v); ck_obs_cstr(v); break;
+        case CKR_BSTR: { struct bstr b; memcpy(&b, q, sizeof b); if (!ck_freed(b.start)) ck_obs_bstr(b); break; }
+        case CKR_STR: memcpy(&v, q, sizeof v); if (!ck_freed(v)) ck_obs_cstr(v); break;
         case CKR_WORDS: {
             char **a;
             memcpy(&a, q, sizeof a);
@@ -897,9 +959,12 @@ static void ck_obs_rec(int r, const unsigned char *p)
                 fputs("null", stdout);
                 break;
             }
+            if (ck_freed(a))
+                break;
             putchar('[');
             for (; *a; a++) {
-                ck_obs_cstr(*a);
+                if (!ck_freed(*a))
+                    ck_obs_cstr(*a);
                 putchar(',');
             }
             putchar(']');
@@ -913,6 +978,8 @@ static void ck_obs_rec(int r, const unsigned char *p)
                 fputs("null", stdout);
                 break;
             }
+            if (ck_freed(a))
+                break;
             size_t n = ck_get(p + m->z, m->w), first = 0, used = n;
             if (m->first >= 0) {
                 first = ck_get(p + m->first, 32);
@@ -927,7 +994,7 @@ static void ck_obs_rec(int r, const unsigned char *p)
             break;
         }
         case CKR_LOCK: fputs(ck_get(q, 32) ? "locked" : "unlocked", stdout); break;
-        case CKR_NULL: memcpy(&v, q, sizeof v); ck_obs_ptr(v); break;
+        case CKR_NULL: memcpy(&v, q, sizeof v); if (!ck_freed(v)) ck_obs_ptr(v); break;
         }
         putchar(',');
     }

@@ -6,70 +6,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::check::harness;
+use crate::check::models::{EXT_MODELS, ExtModel};
 use crate::emit::project::{emitted, ext_class};
 use crate::emit::{Analysis, Row, names};
-
-/// A function outside the selection that the check supplies a model for.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct ExtModel {
-    pub(crate) name: &'static str,
-    pub(crate) lean: &'static str,
-    /// The Lean type the model has; a C declaration that maps to another
-    /// type is not this function.
-    sig: &'static str,
-    pub(crate) what: &'static str,
-}
-
-pub(crate) const EXT_MODELS: &[ExtModel] = &[
-    ExtModel {
-        name: "vsnprintf",
-        lean: "AchatesCheck.Printf.vsnprintf",
-        sig: "Ptr → U64 → Ptr → Ptr → M I32",
-        what: "C vsnprintf in the C locale for the conversions d i u o x X c s f F %, with glibc's spelling of infinities and NaNs; other conversions are unsupported",
-    },
-    ExtModel {
-        name: "vsscanf",
-        lean: "AchatesCheck.Scanf.vsscanf",
-        sig: "Ptr → Ptr → Ptr → M I32",
-        what: "C vsscanf in the C locale for the conversions d i u o x X c s n and %, with C23's %i; floating-point conversions and the cases where glibc and C differ are unsupported",
-    },
-    ExtModel {
-        name: "strncasecmp",
-        lean: "AchatesCheck.Models.strncasecmp",
-        sig: "Ptr → Ptr → U64 → M I32",
-        what: "POSIX strncasecmp in the C locale, returning the difference of the lower-cased bytes as glibc does",
-    },
-    ExtModel {
-        name: "strcasecmp",
-        lean: "AchatesCheck.Models.strcasecmp",
-        sig: "Ptr → Ptr → M I32",
-        what: "POSIX strcasecmp in the C locale, returning the difference of the lower-cased bytes as glibc does",
-    },
-    ExtModel {
-        name: "memrchr",
-        lean: "AchatesCheck.Models.memrchr",
-        sig: "Ptr → I32 → U64 → M Ptr",
-        what: "GNU memrchr",
-    },
-    ExtModel {
-        name: "strtoll",
-        lean: "AchatesCheck.Models.strtoll",
-        sig: "Ptr → Ptr → I32 → M I64",
-        what: "glibc's __isoc23_strtoll, which the compiled C calls for strtoll: C23 strtoll with the 0b prefix; errno is not modelled",
-    },
-    ExtModel {
-        name: "mp_msg",
-        lean: "AchatesCheck.Models.mp_msg",
-        sig: "Ptr → I32 → Ptr → List VArg → M Unit",
-        what: "mpv's mp_msg (common/msg.c) on mp_null_log, the log every stream of the check has: nothing happens; another log or a negative level is unsupported",
-    },
-    ExtModel {
-        name: "mp_cancel_test",
-        lean: "AchatesCheck.Models.mp_cancel_test",
-        sig: "Ptr → M Bool",
-        what: "mpv's mp_cancel_test (misc/thread_tools.c) without a cancel object: false; with one it is unsupported",
-    },
-];
 
 /// How one function an emitted definition takes as a parameter is supplied.
 #[derive(Debug, Clone, PartialEq, Eq)]

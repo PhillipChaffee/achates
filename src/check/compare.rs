@@ -4,7 +4,9 @@
 //! For a function that takes `Adjacency` the driver runs each input with
 //! both answers and prints each different result once, separated by
 //! [`EITHER`]. The C agrees when it agrees with one of them: the layout it
-//! ran on gave one of the two answers.
+//! ran on gave one of the two answers. In the same way a function compiled
+//! with `-fno-signed-zeros` is run with every `-0.0` of the input as it is
+//! and as `0.0`.
 
 use std::num::FpCategory;
 
@@ -33,8 +35,9 @@ pub(crate) fn answers(lean: &str) -> std::str::Split<'_, &'static str> {
     lean.split(EITHER)
 }
 
-/// Whether the result of an input depended on `Adjacency`'s answer.
-pub(crate) fn depends_on_layout(lean: &str) -> bool {
+/// Whether the result of an input depended on `Adjacency`'s answer, or on
+/// the sign of a zero that the compiler may ignore.
+pub(crate) fn depends_on_a_choice(lean: &str) -> bool {
     lean.contains(EITHER)
 }
 
@@ -211,7 +214,7 @@ mod tests {
     #[test]
     fn c_agrees_with_either_answer_of_the_layout() {
         let both = "ok ret=0 ‖ ok ret=1";
-        assert!(depends_on_layout(both));
+        assert!(depends_on_a_choice(both));
         assert_eq!(class(both), Class::Ok);
         assert!(agree(both, "ok ret=0"));
         assert!(agree(both, "ok ret=1"));
@@ -221,7 +224,7 @@ mod tests {
         assert!(agree(ub_or_ok, "ok ret=1"));
         assert_eq!(class("ub x ‖ unsupported y"), Class::Undefined);
         assert_eq!(class("ok ret=1 ‖ fuel"), Class::OutOfFuel);
-        assert!(!depends_on_layout("ok ret=1"));
+        assert!(!depends_on_a_choice("ok ret=1"));
     }
 
     #[test]

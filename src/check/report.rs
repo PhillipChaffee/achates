@@ -119,6 +119,11 @@ pub(crate) struct FnResult {
     /// Inputs whose result in the model depends on `Adjacency`: the two
     /// answers gave different results, and C had to agree with one.
     pub(crate) layout_dependent: usize,
+    /// Inputs whose result depends on the sign of a zero they hold, which
+    /// `-fno-signed-zeros` lets the compiler ignore: C had to agree with the
+    /// result of one of the two signs.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub(crate) zero_dependent: usize,
     /// Why the model stopped on the inputs it gives no result: the most
     /// frequent messages, each with the number of inputs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -149,6 +154,7 @@ impl FnResult {
             unsupported: 0,
             disagreements: 0,
             layout_dependent: 0,
+            zero_dependent: 0,
             stops: Vec::new(),
             first: None,
             models: Vec::new(),
@@ -177,6 +183,12 @@ pub(crate) struct Report {
     pub(crate) build_seconds: f64,
     #[serde(skip)]
     pub(crate) seconds: f64,
+}
+
+/// For serde, which hands a reference.
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde calls it with a reference")]
+const fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 fn percent(part: usize, whole: usize) -> String {
@@ -219,6 +231,13 @@ fn line(o: &mut String, f: &FnResult) {
                     o,
                     ", {} with a result that depends on the layout",
                     f.layout_dependent
+                );
+            }
+            if f.zero_dependent > 0 {
+                let _ = write!(
+                    o,
+                    ", {} with a result that depends on the sign of a zero",
+                    f.zero_dependent
                 );
             }
             if let Some(m) = &f.mutants {
