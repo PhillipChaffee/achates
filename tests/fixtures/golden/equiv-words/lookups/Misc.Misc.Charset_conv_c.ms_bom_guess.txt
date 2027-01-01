@@ -1,0 +1,28 @@
+Misc.Misc.Charset_conv_c.ms_bom_guess
+  «let» «buf_p» ← «Mem».«alloca» «16» «8»
+  let result : Ptr ← (do
+    «Mem».«storeAgg» «buf_p» «buf» «8»
+    «let» «mut» «n_1» : «I32» := («0» : «I32»)
+    «for» «_» «in» «Fuel».«mk» «fuel» «do»
+      «if» !(«decide» («n_1» < («3» : «I32»))) «then» «break»
+      for _ in Once.mk do
+        let t1 : Agg ← Mem.loadAgg buf_p 16 8
+        let t2 : Ptr ← Ptr.add ‹Statics›.g_Misc_Charset_conv_c_utf_bom 8 (SInt.toInt n_1)
+        let t3 : Ptr ← Mem.load Ptr t2
+        let t4 : Bool ← ‹Misc›.‹Bstr_h›.‹bstr_startswith0› ‹fuel› t1 t3
+        if t4 then
+          let t5 : Ptr ← Ptr.add ‹Statics›.g_Misc_Charset_conv_c_utf_enc 8 (SInt.toInt n_1)
+          let t6 : Ptr ← Mem.load Ptr t5
+          return t6
+      let t7 : I32 := n_1
+      «let» «t8» : «I32» ← «SInt».«add» t7 1
+      «n_1» := «t8»
+    «return» «Ptr».null
+    : M Ptr)
+  Mem.popFrame [buf_p]
+  pure result
+
+
+rmpv_misc.charset_conv.ms_bom_guess
+  «charset_conv».«ms_bom_guess_loop» «buf» «0»#usize
+

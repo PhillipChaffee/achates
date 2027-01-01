@@ -53,6 +53,8 @@ mod tree_reads;
 mod trees;
 mod utf8;
 mod whole;
+#[cfg(test)]
+mod word_tests;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc

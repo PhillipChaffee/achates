@@ -1,0 +1,48 @@
+Misc.Misc.Node_c.node_map_bget
+  let key_p ← Mem.alloca 16 8
+  let result : Ptr ← (do
+    let mut src_v : Ptr := src
+    Mem.storeAgg key_p key 8
+    let t1 : Ptr ← Ptr.add src_v 1 8
+    let t2 : U32 ← Mem.load U32 t1
+    if (t2 != (SInt.toU 32 (8 : I32))) then
+      return Ptr.null
+    let mut i_1 : I32 := (0 : I32)
+    for _ in Fuel.mk fuel do
+      let t3 : Ptr ← Mem.load Ptr src_v
+      let t4 : I32 ← Mem.load I32 t3
+      if !(decide (i_1 < t4)) then break
+      for _ in Once.mk do
+        let t5 : Agg ← Mem.loadAgg key_p 16 8
+        let t6 : Ptr ← Mem.load Ptr src_v
+        let t7 : Ptr ← Ptr.add t6 1 16
+        let t8 : Ptr ← Mem.load Ptr t7
+        let t9 : Ptr ← Ptr.add t8 8 (SInt.toInt i_1)
+        let t10 : Ptr ← Mem.load Ptr t9
+        let t11 : Bool ← Misc(no template yet: the C lookup calls other than one comparison of keys).Bstr_h(no template yet: the C lookup calls other than one comparison of keys).bstr_equals0(no template yet: the C lookup calls other than one comparison of keys) fuel(no template yet: the C lookup calls other than one comparison of keys) t5 t10
+        if t11 then
+          let t12 : Ptr ← Mem.load Ptr src_v
+          let t13 : Ptr ← Ptr.add t12 1 8
+          let t14 : Ptr ← Mem.load Ptr t13
+          let t15 : Ptr ← Ptr.add t14 16 (SInt.toInt i_1)
+          return t15
+      let t16 : I32 := i_1
+      let t17 : I32 ← SInt.add t16 1
+      i_1 := t17
+    return Ptr.null
+    : M Ptr)
+  Mem.popFrame [key_p]
+  pure result
+
+
+rmpv_misc.node.node_map_bget
+  match src with
+  | node.MpvNode.None => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.None => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.None => ok nonex`)
+  | node.MpvNode.String _ => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.String _ => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.String _ => ok nonex`)
+  | node.MpvNode.Flag _ => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.Flag _ => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.Flag _ => ok nonex`)
+  | node.MpvNode.Int64 _ => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.Int64 _ => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.Int64 _ => ok nonex`)
+  | node.MpvNode.Double _ => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.Double _ => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.Double _ => ok nonex`)
+  | node.MpvNode.NodeArray _ => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.NodeArray _ => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.NodeArray _ => ok nonex`)
+  | node.MpvNode.NodeMap(no template yet: the lookup loops over `NodeMapx`, which is no list of the tree with keys) list => node(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.NodeMap list => nodex.node_map_bget_loop key list 0#usize`).node_map_bget_loop(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.NodeMap list => node.node_map_bget_loopx key list 0#usize`) key list 0(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.NodeMap list => node.node_map_bget_loop key list 1#usize`)#usize(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.NodeMap list => node.node_map_bget_loop key list 0#usizex`)
+  | node.MpvNode.ByteArray _ => ok(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.ByteArray _ => okx none`) none(no template yet: an arm of the lookup that finds something else: `| node.MpvNode.ByteArray _ => ok nonex`)
+

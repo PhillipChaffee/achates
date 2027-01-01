@@ -1,0 +1,27 @@
+Misc.Misc.Json_c.add_indent
+  let mut b_v : Ptr := b
+  «let» «mut» «indent_v» : «I32» := indent
+  if (decide (indent_v < (0 : I32))) then
+    return ()
+  let t1 : Agg ← ‹Misc›.‹Bstr_h›.‹bstr0› ‹fuel› ‹Statics›.‹str_20›
+  Misc.Bstr_c.bstr_xappend fuel Ptr.null b_v t1
+  «let» «mut» «n_1» : «I32» := («0» : «I32»)
+  «for» «_» «in» «Fuel».«mk» «fuel» «do»
+    «if» !(«decide» («n_1» < «indent_v»)) «then» «break»
+    for _ in Once.mk do
+      let t2 : Agg ← Misc.Bstr_h.bstr0 fuel ‹Statics›.‹str_95›
+      Misc.Bstr_c.bstr_xappend fuel Ptr.null b_v t2
+    «let» t3 : I32 := n_1
+    «let» «t4» : «I32» ← «SInt».«add» t3 1
+    «n_1» := «t4»
+  pure ()
+
+
+rmpv_misc.json.add_indent
+  if indent < 0#i32
+  then ok b
+  else
+    let s ← lift (Array.to_slice (Array.make 1#usize [ 10#u8 ]))
+    let b1 ← bstr.bstr_xappend b s
+    «json».«add_indent_loop» b1 «indent» «0»#«i32»
+

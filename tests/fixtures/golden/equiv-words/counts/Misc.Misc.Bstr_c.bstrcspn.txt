@@ -1,0 +1,38 @@
+Misc.Misc.Bstr_c.bstrcspn
+  «let» «str_p» ← «Mem».«alloca» 16 8
+  «let» «i_1» ← «Mem».«alloca» «4» «4»
+  let result : I32 ← (do
+    «Mem».«storeAgg» «str_p» «str» «8»
+    let mut reject_v : Ptr := reject
+    Mem.undefine i_1 4
+    let t1 : «I32» := («0» : «I32»)
+    «Mem».«store» «i_1» t1
+    «for» «_» «in» «Fuel».«mk» «fuel» «do»
+      let t2 : I32 ← Mem.load I32 i_1
+      let t3 : Ptr ← Ptr.add str_p 1 8
+      let t4 : U64 ← Mem.load U64 t3
+      if !(decide ((SInt.toU 64 t2) < t4)) then break
+      let mut j10 := false
+      for _ in Once.mk do
+        let t5 : Ptr ← Mem.load Ptr str_p
+        let t6 : I32 ← Mem.load I32 i_1
+        let t7 : Ptr ← Ptr.add t5 1 (SInt.toInt t6)
+        let t8 : U8 ← Mem.load U8 t7
+        let t9 : Ptr ← Libc.strchr reject_v (UInt.toS 32 t8)
+        if (t9 != Ptr.null) then
+          j10 := true
+          break
+      if j10 then break
+      let t11 : I32 ← Mem.load I32 i_1
+      let t12 : I32 ← «SInt».«add» t11 1
+      «Mem».«store» «i_1» t12
+    let t13 : I32 ← Mem.load I32 i_1
+    return t13
+    : M I32)
+  Mem.popFrame [str_p, i_1]
+  pure result
+
+
+rmpv_misc.bstr.bstrcspn
+  «bstr».«bstrcspn_loop» «s» «reject» «0»#i32
+

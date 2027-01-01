@@ -42,10 +42,4 @@ impl Sides {
         self.made.borrow_mut().pairs.insert(key, pair.clone());
         pair
     }
-
-    /// Forgets the pair of the function `lean`.
-    #[cfg(test)]
-    pub(in crate::equiv) fn forget(&self, lean: &str) {
-        self.made.borrow_mut().pairs.retain(|(n, _), _| n != lean);
-    }
 }
