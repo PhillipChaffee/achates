@@ -31,21 +31,25 @@ jobs:
           cache-directories: ~/.cache/full-lint
       - name: Install cargo-mutants
         run: ./gates tools mutation
-      # All of the 10,600 mutants would take days of machine time. A night
-      # takes one file in twenty and, in those, the lines whose number ends in
-      # one digit: about one mutant in two hundred, and two hundred nights take
-      # all. The largest night has 144, over four hours. (By line alone would
+      # All of the 10,300 mutants would take days of machine time. A night
+      # takes one file in four and, in those, one line in twenty: 154 mutants
+      # on average and 214 at most, which is five hours, and eighty nights take
+      # all. Fewer would leave a night's score to chance. (By line alone would
       # not do: cargo-mutants applies `examine_re` to every kind of mutant but
       # "delete field", of which there are a hundred.)
       - name: Pick the mutants of this night
         run: |
           night=$(($(date +%s) / 86400))
+          line=$((night / 4 % 20))
+          tens=$([ "$line" -lt 10 ] && echo 02468 || echo 13579)
           mkdir -p .cargo
           {
             echo "examine_globs = ["
-            git ls-files 'src/*.rs' | awk -v n="$((night % 20))" 'NR % 20 == n { printf "  \"%s\",\n", $0 }'
+            git ls-files 'src/*.rs' | awk -v n="$((night % 4))" 'NR % 4 == n { printf "  \"%s\",\n", $0 }'
             echo "]"
-            echo "examine_re = [':[0-9]*$((night / 20 % 10)):[0-9]+: ']"
+            echo "examine_re = [':([0-9]*[$tens])?$((line % 10)):[0-9]+: ']"
+            # The tests end a run that hangs themselves, after 400 seconds.
+            echo "minimum_test_timeout = 600"
           } | tee .cargo/mutants.toml
       - name: Mutation gate (survivors tolerated, errors fail, floor 85)
         run: |
