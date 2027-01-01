@@ -31,6 +31,10 @@ pub(crate) type Group = (&'static str, &'static [(&'static str, &'static str)]);
 pub(crate) const CHECK: Group = ("", &[("check.c", "-std=c11 -O1")]);
 pub(crate) const SHAPES: Group = ("check_shapes", &[("shapes.c", "-std=c11 -O1")]);
 pub(crate) const STREAM: Group = ("check_stream", &[("stream.c", "-std=c11 -O1")]);
+pub(crate) const HEAP: Group = (
+    "check_heap",
+    &[("heap.c", "-std=c11 -O1 -fno-signed-zeros")],
+);
 pub(crate) const THROUGH: Group = (
     "check_through",
     &[
@@ -151,6 +155,11 @@ fn files_that_call_each_other() {
 fn functions_to_check() {
     check("check", CHECK);
     check("shapes", SHAPES);
+}
+
+#[test]
+fn records() {
+    check("heap", HEAP);
 }
 
 #[test]

@@ -289,4 +289,17 @@ def vsnprintf (s : Ptr) (n : U64) (fmt ap : Ptr) : M I32 := do
     Mem.storeBytes s ((out.take k ++ [0]).toArray.map .byte)
   pure (SInt.ofInt 32 out.length)
 
+/-- Runs `f` on a `va_list` of the arguments `args`, as a variadic function
+that hands its own on does. -/
+def withArgs {α : Type} (args : List VArg) (f : Ptr → M α) : M α := do
+  let n ← VaList.enter args
+  let c ← VaList.call
+  let ap ← Mem.alloca VaList.size VaList.align
+  VaList.start ap n c
+  let r ← f ap
+  VaList.«end» ap c
+  Mem.popFrame [ap]
+  VaList.leave n
+  pure r
+
 end AchatesCheck.Printf

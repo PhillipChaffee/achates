@@ -5,3 +5,4 @@ import AchatesCheck.Scanf
 import AchatesCheck.Stream
 import AchatesCheck.Heap
 import AchatesCheck.Outside
+import AchatesCheck.Terminal

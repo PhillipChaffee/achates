@@ -1,7 +1,7 @@
 //! Parameters that reach records pointing to records: taken from the plan's
 //! [`Heap`](crate::check::heap::Heap).
 
-use super::{Shape, Shapes, Uses, is_param, unqualified};
+use super::{Shape, Shapes, Uses, is_param, is_void_ptr, unqualified};
 use crate::check::heap::Elem;
 use crate::emit::order::for_each_expr;
 use crate::ir::{CastKind, ExprKind, Function};
@@ -18,6 +18,7 @@ fn taken_for(f: &Function, index: usize, u: &Uses) -> Option<QualType> {
             ..
         } = &e.kind
             && is_param(operand, index)
+            && !is_void_ptr(&e.ty)
         {
             to.push(e.ty.clone());
         }

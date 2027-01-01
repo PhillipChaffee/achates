@@ -35,10 +35,6 @@ const DEEPEST: usize = 6;
 /// how often a loop runs: one is no larger than a terminal is.
 const SMALL: &[&str] = &["status_lines", "blank_lines", "module_indent"];
 
-/// Members that are true in few runs of mpv, and then reach the terminal,
-/// which the check has no model of.
-const RARE: &[&str] = &["use_terminal"];
-
 impl Objects {
     fn number(&self, rec: usize, inner: bool) -> Vec<usize> {
         let of = |m: &Made| m.rec == rec && m.inner == inner;
@@ -185,8 +181,7 @@ impl Gen<'_> {
     ) {
         match m.role {
             Role::Bool => {
-                let rare = RARE.contains(&m.name.as_str());
-                let on = self.rng.chance(1, if rare { 24 } else { 2 });
+                let on = self.rng.chance(1, 2);
                 out.push(u8::from(on).to_string());
             }
             Role::Int(_) if SMALL.contains(&m.name.as_str()) => {

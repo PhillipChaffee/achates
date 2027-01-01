@@ -6,9 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::check::harness;
-use crate::check::models::{EXT_MODELS, ExtModel};
+use crate::check::models::{EXT_MODELS, ExtModel, QSORT};
 use crate::emit::project::{emitted, ext_class};
 use crate::emit::{Analysis, Row, names};
+use crate::types::{IntType, QualType, Type};
 
 /// How one function an emitted definition takes as a parameter is supplied.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +106,25 @@ fn group_instances(
 /// The parameters of the Lean type `sig`, as that many `_`.
 fn blanks(sig: &str) -> String {
     " _".repeat(sig.matches('→').count())
+}
+
+/// The emitted functions `qsort` may be given, as the arms of a match on
+/// the pointer to one: those of its type that need nothing supplied.
+fn comparisons(root: &str, a: &Analysis) -> String {
+    let mut out = String::new();
+    for r in a.rows.iter().filter(|r| emitted(r)) {
+        let Some((f, _, _)) = a.function(&r.key) else {
+            continue;
+        };
+        let void = |t: &QualType| matches!(&t.ty, Type::Pointer(p) if matches!(p.ty, Type::Void));
+        let two = matches!(f.params.as_slice(), [x, y] if void(&x.ty) && void(&y.ty));
+        let int = matches!(f.ret.ty, Type::Int(IntType { bits: 32, signed: true, .. }));
+        if two && int && !f.variadic && r.res.exts.is_empty() && !r.res.adjacency {
+            let name = format!("{root}.{}.{}", r.module, names::ident(&r.name));
+            let _ = writeln!(out, "  | .fn {name:?} => {name} {} a b", harness::FUEL);
+        }
+    }
+    out
 }
 
 impl Supply {
@@ -248,6 +268,14 @@ impl Supply {
         for (e, how) in &self.decided {
             let class = ext_class(e);
             match how {
+                How::Model(m) if m.name == QSORT => {
+                    let cmp = comparisons(root, a);
+                    let _ = writeln!(
+                        inst,
+                        "instance : {root}.{class} := ⟨{} fun f a b => match f with\n{cmp}  | _ => unsupported \"qsort with a comparison the check has no definition of\"⟩",
+                        m.lean
+                    );
+                }
                 How::Model(m) => {
                     let _ = writeln!(inst, "instance : {root}.{class} := ⟨{}⟩", m.lean);
                 }

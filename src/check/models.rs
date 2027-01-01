@@ -12,6 +12,9 @@ pub(crate) struct ExtModel {
     pub(crate) what: &'static str,
 }
 
+/// The one model that calls back into the emitted code.
+pub(crate) const QSORT: &str = "qsort";
+
 pub(crate) const EXT_MODELS: &[ExtModel] = &[
     ExtModel {
         name: "vsnprintf",
@@ -246,5 +249,77 @@ pub(crate) const EXT_MODELS: &[ExtModel] = &[
         lean: "AchatesCheck.Outside.av_dict_free",
         sig: "Ptr → M Unit",
         what: "libavutil's av_dict_free of no dictionary",
+    },
+    ExtModel {
+        name: "fwrite",
+        lean: "AchatesCheck.Terminal.fwrite",
+        sig: "Ptr → U64 → U64 → Ptr → M U64",
+        what: "C fwrite to stderr or stdout, which keeps the bytes; another stream is unsupported",
+    },
+    ExtModel {
+        name: "fprintf",
+        lean: "AchatesCheck.Terminal.fprintf",
+        sig: "Ptr → Ptr → List VArg → M I32",
+        what: "C fprintf to stderr or stdout, with vsnprintf as above",
+    },
+    ExtModel {
+        name: "vfprintf",
+        lean: "AchatesCheck.Terminal.vfprintf",
+        sig: "Ptr → Ptr → Ptr → M I32",
+        what: "C vfprintf to stderr or stdout, with vsnprintf as above",
+    },
+    ExtModel {
+        name: "fflush",
+        lean: "AchatesCheck.Terminal.fflush",
+        sig: "Ptr → M I32",
+        what: "C fflush of stderr or stdout, which is kept too",
+    },
+    ExtModel {
+        name: "terminal_lock_output",
+        lean: "AchatesCheck.Outside.terminal_lock_output",
+        sig: "M Unit",
+        what: "mpv's terminal_lock_output in a program of one thread: nothing happens",
+    },
+    ExtModel {
+        name: "terminal_unlock_output",
+        lean: "AchatesCheck.Outside.terminal_unlock_output",
+        sig: "M Unit",
+        what: "mpv's terminal_unlock_output in a program of one thread: nothing happens",
+    },
+    ExtModel {
+        name: "terminal_in_background",
+        lean: "AchatesCheck.Outside.terminal_in_background",
+        sig: "M Bool",
+        what: "mpv's terminal_in_background before the terminal is set up: false",
+    },
+    ExtModel {
+        name: "terminal_get_size",
+        lean: "AchatesCheck.Outside.terminal_get_size",
+        sig: "Ptr → Ptr → M Unit",
+        what: "mpv's terminal_get_size without a terminal: nothing happens",
+    },
+    ExtModel {
+        name: "isatty",
+        lean: "AchatesCheck.Outside.isatty",
+        sig: "I32 → M I32",
+        what: "POSIX isatty where files stand in for the terminal: 0",
+    },
+    ExtModel {
+        name: "av_log_set_callback",
+        lean: "AchatesCheck.Outside.av_log_set_callback",
+        sig: "Ptr → M Unit",
+        what: "libavutil's av_log_set_callback: nothing the check can see",
+    },
+    ExtModel {
+        name: "avformat_network_init",
+        lean: "AchatesCheck.Outside.avformat_network_init",
+        sig: "M I32",
+        what: "libavformat's avformat_network_init: it succeeds",
+    },
+    ExtModel {
+        name: QSORT,
+        lean: "AchatesCheck.Outside.qsort",
+        sig: "Ptr → U64 → U64 → Ptr → M Unit",
+        what: "C qsort with an emitted comparison function; elements that compare equal are unsupported",
     },
 ];

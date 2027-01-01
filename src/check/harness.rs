@@ -7,6 +7,7 @@
 use std::fmt::Write as _;
 
 use crate::check::format;
+use crate::check::terminal::{self, Stream};
 use crate::check::shape::{Field, Plan, Shape};
 use crate::emit::names::int_ty;
 use crate::types::FloatKind;
@@ -300,6 +301,10 @@ pub(crate) fn lean_module(
     if !plan.heap.records.is_empty() {
         run.push_str("    out := out ++ (← obsHeap heap)\n");
     }
+    if !plan.streams.is_empty() {
+        let streams = terminal::lean(root, &plan.streams);
+        let _ = writeln!(run, "    out := out ++ (← Terminal.written {streams})");
+    }
     run.push_str("    out := out ++ (← obsInputs)\n    out := out ++ (← obsSlots)\n    pure out\n");
     let inst = if instances {
         "import Check.Instances\n"
@@ -329,7 +334,13 @@ pub(crate) struct Driven {
 /// `Adjacency` (`true` beside it) is run once with each answer, and its
 /// line holds each different result once, separated by `‖`. So is one whose
 /// C may take a zero of either sign for the other, with each of them.
-pub(crate) fn lean_main(root: &str, modules: &[Driven]) -> String {
+pub(crate) fn lean_main(root: &str, modules: &[Driven], streams: &[Stream]) -> String {
+    let init = if streams.is_empty() {
+        format!("{root}.Statics.init")
+    } else {
+        let streams = terminal::lean(root, streams);
+        format!("(do {root}.Statics.init; AchatesCheck.Terminal.open {streams})")
+    };
     let mut s = format!("import {root}\nimport AchatesCheck\n");
     for m in modules {
         let _ = writeln!(s, "import Check.{}", m.module);
@@ -351,7 +362,7 @@ pub(crate) fn lean_main(root: &str, modules: &[Driven]) -> String {
     }
     let _ = write!(
         s,
-        "  | _ => none\n\ndef main (args : List String) : IO UInt32 := do\n  let [name, path] := args | do\n    IO.eprintln \"usage: check FUNCTION INPUTS\"\n    return 2\n  let some body := pick name | do\n    IO.eprintln s!\"no function {{name}}\"\n    return 2\n  let m0 ← match ({root}.Statics.init.run {{}}) with\n    | .ok (_, m) => pure m\n    | .error e => do\n      IO.eprintln s!\"static initialisation failed: {{renderErr e}}\"\n      return 2\n  let out ← IO.getStdout\n  for line in ← IO.FS.lines path do\n    let toks := (line.splitOn \" \").filter (· != \"\")\n    match toks with\n    | idx :: rest =>\n      out.putStrLn s!\"{{idx}} {{runAnswers m0 rest.toArray body}}\"\n      out.flush\n    | [] => pure ()\n  return 0\n"
+        "  | _ => none\n\ndef main (args : List String) : IO UInt32 := do\n  let [name, path] := args | do\n    IO.eprintln \"usage: check FUNCTION INPUTS\"\n    return 2\n  let some body := pick name | do\n    IO.eprintln s!\"no function {{name}}\"\n    return 2\n  let m0 ← match ({init}.run {{}}) with\n    | .ok (_, m) => pure m\n    | .error e => do\n      IO.eprintln s!\"static initialisation failed: {{renderErr e}}\"\n      return 2\n  let out ← IO.getStdout\n  for line in ← IO.FS.lines path do\n    let toks := (line.splitOn \" \").filter (· != \"\")\n    match toks with\n    | idx :: rest =>\n      out.putStrLn s!\"{{idx}} {{runAnswers m0 rest.toArray body}}\"\n      out.flush\n    | [] => pure ()\n  return 0\n"
     );
     s
 }
@@ -894,6 +905,11 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
     } else {
         format!("{function}({})", args.join(", "))
     };
+    let (catch, release) = if plan.streams.is_empty() {
+        ("", "")
+    } else {
+        ("ck_catch = 1;\n    ", "ck_catch = 0;\n    ")
+    };
     let ret = plan.ret.as_ref().map(|s| (s.c_type(), g.observer(s)));
     let mut s = c_prelude(includes, plan);
     s.push('\n');
@@ -903,7 +919,7 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
     }
     let _ = write!(
         s,
-        "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            prctl(PR_SET_DUMPABLE, 0);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            (void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
+        "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            prctl(PR_SET_DUMPABLE, 0);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            {catch}(void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
     );
     if let Some((ty, o)) = &ret {
         // The function may return `const char *`; the harness only reads it.
@@ -914,14 +930,17 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
         };
         let _ = writeln!(
             s,
-            "    {ty} r = {cast}{call};\n    fputs(\"ok ret=\", stdout);\n    {o}(r);"
+            "    {catch}{ty} r = {cast}{call};\n    {release}fputs(\"ok ret=\", stdout);\n    {o}(r);"
         );
     } else {
-        let _ = writeln!(s, "    {call};\n    fputs(\"ok\", stdout);");
+        let _ = writeln!(s, "    {catch}{call};\n    {release}fputs(\"ok\", stdout);");
     }
     s.push_str(&after);
     if !plan.heap.records.is_empty() {
         s.push_str("    ck_obs_heap();\n");
+    }
+    if !plan.streams.is_empty() {
+        s.push_str("    ck_obs_term();\n");
     }
     s.push_str("    ck_obs_inputs();\n    ck_obs_slots();\n}\n");
     s
@@ -956,6 +975,9 @@ fn c_prelude(includes: &[String], plan: &Plan) -> String {
         s.push_str(crate::check::heap::C_TYPES);
         s.push_str(&plan.heap.c());
         s.push_str(crate::check::heap::C_RUNTIME);
+    }
+    if !plan.streams.is_empty() {
+        s.push_str(terminal::C_RUNTIME);
     }
     s.push_str(C_MAIN);
     s

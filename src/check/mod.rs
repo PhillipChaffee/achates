@@ -14,10 +14,13 @@ mod report;
 mod shape;
 mod stream;
 mod supply;
+mod terminal;
 mod through;
 
 #[cfg(test)]
 mod golden_tests;
+#[cfg(test)]
+mod heap_tests;
 #[cfg(test)]
 mod run_tests;
 #[cfg(test)]
@@ -700,6 +703,7 @@ fn lake(dir: &Path, args: &[&str]) -> Result<Ran> {
 /// built again.
 fn build_driver(
     opts: &Options,
+    a: &Analysis,
     instances: &str,
     targets: &mut Vec<Target<'_>>,
     failed: &mut Vec<(String, String)>,
@@ -740,7 +744,7 @@ fn build_driver(
     }
     loop {
         let modules: Vec<Driven> = targets.iter().map(Target::driven).collect();
-        put(&dir.join("Main.lean"), &harness::lean_main(root, &modules))?;
+        put(&dir.join("Main.lean"), &harness::lean_main(root, &modules, &terminal::streams(a)))?;
         let ran = lake(&dir, &["build", "check"])?;
         if ran.code == Some(0) {
             return Ok(dir.join(".lake/build/bin/check"));
@@ -917,7 +921,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
         let mut failed = Vec::new();
         let build_started = Instant::now();
         let instances = supply.instances(&opts.name, &a);
-        let driver = build_driver(opts, &instances, &mut targets, &mut failed)?;
+        let driver = build_driver(opts, &a, &instances, &mut targets, &mut failed)?;
         build_seconds = build_started.elapsed().as_secs_f64();
         for (key, why) in failed {
             if let Some(row) = a.rows.iter().find(|r| r.key == key) {

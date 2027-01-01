@@ -51,6 +51,8 @@ fn fixture_dir(tag: &str, files: &Files, given: &[&str]) -> Result<PathBuf> {
         }
         std::fs::write(path, text)?;
     }
+    // A fixture that needs more flags than the others names them here.
+    let flags = files.iter().find(|f| f.0 == "flags").map_or("", |f| f.1);
     let units: Vec<String> = files
         .first()
         .map(|f| f.0)
@@ -58,7 +60,7 @@ fn fixture_dir(tag: &str, files: &Files, given: &[&str]) -> Result<PathBuf> {
         .chain(given)
         .map(|file| {
             format!(
-                r#"{{"directory": "{}", "file": "{file}", "command": "cc -std=c11 -O1 -I. -c {file}"}}"#,
+                r#"{{"directory": "{}", "file": "{file}", "command": "cc -std=c11 -O1 {flags} -I. -c {file}"}}"#,
                 dir.display()
             )
         })

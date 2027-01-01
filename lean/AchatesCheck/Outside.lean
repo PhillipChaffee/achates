@@ -102,22 +102,50 @@ def strncpy (dst src : Ptr) (n : U64) : M Ptr := do
 /-- `strtol`, which for a 64-bit `long` is `strtoll`. -/
 def strtol (s endp : Ptr) (base : I32) : M I64 := Models.strtoll s endp base
 
-/-- Runs `f` on a `va_list` of the arguments `args`, as a variadic function
-that hands its own on does. -/
-def withArgs {α : Type} (args : List VArg) (f : Ptr → M α) : M α := do
-  let n ← VaList.enter args
-  let c ← VaList.call
-  let ap ← Mem.alloca VaList.size VaList.align
-  VaList.start ap n c
-  let r ← f ap
-  VaList.«end» ap c
-  Mem.popFrame [ap]
-  VaList.leave n
-  pure r
-
 /-- `snprintf` is `vsnprintf` on its own arguments (C11 7.21.6.5). -/
 def snprintf (s : Ptr) (n : U64) (fmt : Ptr) (args : List VArg) : M I32 :=
-  withArgs args (Printf.vsnprintf s n fmt)
+  Printf.withArgs args (Printf.vsnprintf s n fmt)
+
+/-- The program's messages go through `mp_msg`; a one thread program needs
+no lock around what it writes (`osdep/terminal-unix.c`). -/
+def terminal_lock_output : M Unit := pure ()
+def terminal_unlock_output : M Unit := pure ()
+
+/-- False in a program that did not set up its terminal, like the harness. -/
+def terminal_in_background : M Bool := pure false
+
+/-- `osdep/terminal-unix.c` asks the terminal, and leaves the two numbers
+alone when there is none, as in the harness. -/
+def terminal_get_size (_w _h : Ptr) : M Unit := pure ()
+
+/-- The harness runs with files in place of a terminal. -/
+def isatty (_fd : I32) : M I32 := pure 0
+
+/-- C11 7.22.5.2. Nothing says in which order elements that compare equal
+come out, so an array with two such is unsupported, and otherwise the order
+is the one the comparison gives whatever the algorithm. `cmp` is the emitted
+definition of the function `f` names, asked about the elements where they
+are. -/
+def qsort (cmp : Ptr → Ptr → Ptr → M I32) (base : Ptr) (n size : U64) (f : Ptr) : M Unit := do
+  let n := n.toNat
+  let size := size.toNat
+  if n = 0 then return
+  let at_ (i : Nat) : M Ptr := base.add size i
+  let mut order : List Nat := []
+  for i in List.range n do
+    let mut before : List Nat := []
+    let mut rest := order
+    for _ in List.range i do
+      let j :: more := rest | break
+      let c ← cmp f (← at_ j) (← at_ i)
+      if c.toInt = 0 then unsupported "qsort of elements that compare equal"
+      if c.toInt > 0 then break
+      before := j :: before
+      rest := more
+    order := before.reverse ++ i :: rest
+  let old ← Mem.loadBytes base (n * size)
+  Mem.storeBytes base (order.foldl (init := #[]) fun acc i =>
+    acc ++ old.extract (i * size) ((i + 1) * size))
 
 /-! ## talloc's string helpers (`ta/ta_utils.c`, `ta/ta_talloc.c`)
 
@@ -164,12 +192,12 @@ def ta_talloc_strndup_append_buffer (str append : Ptr) (n : U64) : M Ptr := do
 more into the string, which may have moved in between. -/
 def asprintfAt (str : Ptr) (at_ : Nat) (fmt : Ptr) (args : List VArg) : M Ptr := do
   if fmt == .null then ub "vsnprintf with a null format"
-  let make := withArgs args fun ap => do
+  let make := Printf.withArgs args fun ap => do
     pure (← Printf.render (← Libc.cstr fmt) ap).1
   let n := (← make).length
   let t ← room str at_ n
   let p ← t.add 1 at_
-  discard <| withArgs args (Printf.vsnprintf p (UInt.ofNat 64 (n + 1)) fmt)
+  discard <| Printf.withArgs args (Printf.vsnprintf p (UInt.ofNat 64 (n + 1)) fmt)
   pure t
 
 def ta_asprintf (parent fmt : Ptr) (args : List VArg) : M Ptr := do
@@ -234,5 +262,11 @@ def av_dict_get (m _key _prev : Ptr) (_flags : I32) : M Ptr :=
 def av_dict_free (pm : Ptr) : M Unit := do
   if pm == .null then return
   if (← Mem.load Ptr pm) != .null then unsupported "av_dict_free of a dictionary"
+
+/-- Sets the function libavutil logs with. Nothing in the check logs there. -/
+def av_log_set_callback (_f : Ptr) : M Unit := pure ()
+
+/-- `libavformat/utils.c`: it succeeds. -/
+def avformat_network_init : M I32 := pure 0
 
 end AchatesCheck.Outside

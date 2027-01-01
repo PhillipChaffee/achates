@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use crate::check::format;
 use crate::check::heap::{Elem, Heap, Named, named};
 use crate::check::stream::{Stream, wires};
+use crate::check::terminal;
 use crate::emit::Analysis;
 use crate::emit::layout::Layouts;
 use crate::emit::order::for_each_expr;
@@ -155,6 +156,8 @@ pub(crate) struct Plan {
     pub(crate) owned: BTreeSet<usize>,
     /// The records the parameters and the result reach.
     pub(crate) heap: Heap,
+    /// The streams a function of the heap may write to (`terminal`).
+    pub(crate) streams: Vec<terminal::Stream>,
 }
 
 impl Plan {
@@ -841,12 +844,19 @@ impl<'a> Shapes<'a> {
             let owned = (0..params.len())
                 .filter(|i| hands_to_talloc(f, *i))
                 .collect();
+            let heap = self.heap.take();
+            let streams = if heap.records.is_empty() {
+                Vec::new()
+            } else {
+                terminal::streams(self.a)
+            };
             Ok(Plan {
                 params,
                 ret,
                 variadic: f.variadic,
                 owned,
-                heap: self.heap.take(),
+                heap,
+                streams,
             })
         } else {
             reasons.sort();
