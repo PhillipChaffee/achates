@@ -19,6 +19,8 @@ mod tools;
 mod types;
 
 #[cfg(test)]
+mod a_run_of_the_tests;
+#[cfg(test)]
 mod golden_tests;
 #[cfg(test)]
 mod tests;
@@ -392,21 +394,4 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-/// Ends a run of the tests that hangs, which would else look like a slow
-/// one: the whole run takes about two minutes. `cargo test` starts the tests
-/// by name, this one first, and a run that ends in time takes the thread
-/// with it.
-#[cfg(test)]
-#[test]
-fn a_run_of_the_tests_ends() {
-    std::thread::spawn(|| {
-        std::thread::sleep(std::time::Duration::from_secs(400));
-        let _ = std::io::Write::write_all(
-            &mut std::io::stderr(),
-            b"a test hangs: the run took 400 seconds\n",
-        );
-        std::process::abort();
-    });
 }
