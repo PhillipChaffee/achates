@@ -43,20 +43,20 @@ theorem region_lt {m : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
 /-- A store of a whole `bstr` value that points into an argument's block:
 the 16 bytes hold it after. The memory is written as the run's normal form
 has it (`BstrIn.store`). -/
-theorem SlotView.store {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+theorem SlotView.store {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat}
     {b : Nat} {o : Int} {v : Agg} {args : List Agg}
-    (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hsz : v.bytes.size = 16)
+    (ha : AccessOk ⟨X, va, vl, vc, w0⟩ b o 16 8 true) (hsz : v.bytes.size = 16)
     (hs : SameBlock args v) :
     SlotView ⟨X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }, va, vl,
-      vc⟩ (.obj b o) args := by
+      vc, w0⟩ (.obj b o) args := by
   have h0 : 0 ≤ o := (accessOk_facts ha).1
   have hlt : b < X.size := accessOk_lt ha
   have hw : (⟨X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }, va, vl,
-      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b o v.bytes := by
+      vc, w0⟩ : Mem) = wr ⟨X, va, vl, vc, w0⟩ b o v.bytes := by
     simp [wr, h0]
   rw [hw]
   refine ⟨b, o, rfl, by simpa [wr, h0] using hlt, ?_⟩
-  have hby : bytesAt (wr ⟨X, va, vl, vc⟩ b o v.bytes) b o 16 = v.bytes := by
+  have hby : bytesAt (wr ⟨X, va, vl, vc, w0⟩ b o v.bytes) b o 16 = v.bytes := by
     unfold AccessOk at ha
     split at ha
     · rename_i blk hb
@@ -72,13 +72,13 @@ theorem SlotView.store {X : Array Block} {va : Array VaArgs} {vl : Array VaState
 bytes beside them (`bstr_split_tok` stores into `out_left`, then into
 `out_right`). -/
 theorem SlotView.store_beside {X : Array Block} {va : Array VaArgs} {vl : Array VaState}
-    {vc : Nat} {b b' : Nat} {o o' : Int} {v : Agg} {args : List Agg}
-    (h : SlotView ⟨X, va, vl, vc⟩ (.obj b o) args) (h0 : 0 ≤ o) (h0' : 0 ≤ o')
+    {vc w0 : Nat} {b b' : Nat} {o o' : Int} {v : Agg} {args : List Agg}
+    (h : SlotView ⟨X, va, vl, vc, w0⟩ (.obj b o) args) (h0 : 0 ≤ o) (h0' : 0 ≤ o')
     (hp : ApartAt (.obj b o) 16 (.obj b' o') 16) (hsz : v.bytes.size = 16) :
     SlotView ⟨X.modify b' fun blk => { blk with data := write blk.data o'.toNat v.bytes }, va, vl,
-      vc⟩ (.obj b o) args := by
+      vc, w0⟩ (.obj b o) args := by
   have hw : (⟨X.modify b' fun blk => { blk with data := write blk.data o'.toNat v.bytes }, va, vl,
-      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b' o' v.bytes := by
+      vc, w0⟩ : Mem) = wr ⟨X, va, vl, vc, w0⟩ b' o' v.bytes := by
     simp [wr, h0']
   rw [hw]
   obtain ⟨b1, o1, hp1, hlt, hs⟩ := h
@@ -90,12 +90,12 @@ theorem SlotView.store_beside {X : Array Block} {va : Array VaArgs} {vl : Array 
 /-- A block's access, past a store into the memory: the store keeps each
 block's size and flags. -/
 theorem accessOk_modify_write {X : Array Block} {va : Array VaArgs} {vl : Array VaState}
-    {vc : Nat} {b : Nat} {o : Int} {bs : Array MByte} {b' : Nat} {off : Int} {n al : Nat}
-    {w : Bool} (h0 : 0 ≤ o) (h : AccessOk ⟨X, va, vl, vc⟩ b' off n al w) :
-    AccessOk ⟨X.modify b fun blk => { blk with data := write blk.data o.toNat bs }, va, vl, vc⟩
+    {vc w0 : Nat} {b : Nat} {o : Int} {bs : Array MByte} {b' : Nat} {off : Int} {n al : Nat}
+    {w : Bool} (h0 : 0 ≤ o) (h : AccessOk ⟨X, va, vl, vc, w0⟩ b' off n al w) :
+    AccessOk ⟨X.modify b fun blk => { blk with data := write blk.data o.toNat bs }, va, vl, vc, w0⟩
       b' off n al w := by
   have hw : (⟨X.modify b fun blk => { blk with data := write blk.data o.toNat bs }, va, vl,
-      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b o bs := by
+      vc, w0⟩ : Mem) = wr ⟨X, va, vl, vc, w0⟩ b o bs := by
     simp [wr, h0]
   rw [hw]
   exact (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h
@@ -354,7 +354,7 @@ elab "view_store_leaf" : tactic => do
       if (ty.getArg! 0).isFVar then continue
       if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
     let some a := found | throwError "view_store_leaf: no memory the run left"
-    unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "view_store_leaf: not a normal form"
+    unless a.isAppOfArity ``Achates.Mem.mk 5 do throwError "view_store_leaf: not a normal form"
     let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
       a.getArg! 1, a.getArg! 2, a.getArg! 3])
     evalTactic (← `(tactic| (

@@ -578,7 +578,7 @@ pushed block, the block. -/
 def memLayer? (M : Expr) : Option (Name × Expr × Expr) := Id.run do
   let M := M.consumeMData
   if M.isAppOfArity ``Equiv.wr 4 then return some (`wr, M.getArg! 0, M)
-  unless M.isAppOfArity ``Achates.Mem.mk 4 do return none
+  unless M.isAppOfArity ``Achates.Mem.mk 5 do return none
   let bl := (M.getArg! 0).consumeMData
   if bl.isAppOfArity ``Array.push 3 then
     let some m := memOfBlocks? (bl.getArg! 1).consumeMData | return none
@@ -664,7 +664,7 @@ def blockLt? (m b : Expr) : MetaM (Option Expr) := do
 lookup in `M` as in `m0` (`unchanged_get`, `unchanged_push_get`). -/
 def unchangedBlock? (hu m1 M hb : Expr) : MetaM (Option Expr) := do
   if M == m1 then return some (← mkAppM ``Equiv.unchanged_get #[hu, hb])
-  if M.isAppOfArity ``Achates.Mem.mk 4 then
+  if M.isAppOfArity ``Achates.Mem.mk 5 then
     let bs := M.getArg! 0
     if bs.isAppOfArity ``Array.push 3 && bs.getArg! 1 == (← mkAppM ``Achates.Mem.blocks #[m1]) &&
         M.getArg! 1 == (← mkAppM ``Achates.Mem.vaArgs #[m1]) then

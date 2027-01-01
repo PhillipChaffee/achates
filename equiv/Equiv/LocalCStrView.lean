@@ -75,7 +75,7 @@ elab "cstr_view_leaf" : tactic => do
       if (ty.getArg! 0).isFVar then continue
       if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
     let some a := found | throwError "cstr_view_leaf: no memory the run left"
-    unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "cstr_view_leaf: not a normal form"
+    unless a.isAppOfArity ``Achates.Mem.mk 5 do throwError "cstr_view_leaf: not a normal form"
     let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
       a.getArg! 1, a.getArg! 2, a.getArg! 3])
     evalTactic (← `(tactic| (

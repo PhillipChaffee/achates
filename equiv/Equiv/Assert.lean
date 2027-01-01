@@ -260,7 +260,7 @@ partial def staticAt (hs lem base b mem : Expr) : TacticM (Expr × List (Expr ×
     let hk ← neProof (mem.getArg! 1) b facts
     let h' ← mkAppOptM ``StaticAt.wr #[none, none, none, mem.getArg! 2, mem.getArg! 3, h, hk]
     return (h', (mem, h') :: facts)
-  if mem.isAppOfArity ``Achates.Mem.mk 4 then
+  if mem.isAppOfArity ``Achates.Mem.mk 5 then
     let bl := (mem.getArg! 0).consumeMData
     if bl.isAppOfArity ``Array.push 3 then
       if let some m' := blocksOf? (bl.getArg! 1) then

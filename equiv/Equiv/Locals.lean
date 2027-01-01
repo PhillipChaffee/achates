@@ -291,7 +291,7 @@ open Lean Elab Tactic Meta
 caller's, whose facts the hypotheses state. -/
 partial def baseMem (M : Expr) : Expr :=
   if M.isAppOfArity ``Equiv.wr 4 then baseMem (M.getArg! 0)
-  else if M.isAppOfArity ``Achates.Mem.mk 4 then
+  else if M.isAppOfArity ``Achates.Mem.mk 5 then
     let bs := M.getArg! 0
     if bs.isAppOfArity ``Array.push 3 then
       let inner := bs.getArg! 1
@@ -401,7 +401,7 @@ its memory, the answer of a step still to run, taken to be `M'`. -/
 def endMems (t M' : Expr) : MetaM (Array Expr) := do
   let r ← IO.mkRef (#[] : Array Expr)
   t.forEach fun e => do
-    unless e.isAppOfArity ``Achates.Mem.mk 4 do return
+    unless e.isAppOfArity ``Achates.Mem.mk 5 do return
     let bs := e.getArg! 0
     unless bs.isAppOfArity ``Array.modify 4 && (bs.getArg! 3).isConstOf ``Equiv.kill do return
     let inner := bs.getArg! 1

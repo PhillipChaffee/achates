@@ -147,15 +147,15 @@ theorem BstrIn.frame {m m' : Mem} {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
 /-- A store of a whole `bstr` value into the 16 bytes: they hold it after,
 and its slice, in another block, is as it was. The memory is written with
 its fields, as the run's normal form has it. -/
-theorem BstrIn.store {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+theorem BstrIn.store {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat}
     {b : Nat} {o : Int} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8}
-    (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hv : IsBstr ⟨X, va, vl, vc⟩ v s)
+    (ha : AccessOk ⟨X, va, vl, vc, w0⟩ b o 16 8 true) (hv : IsBstr ⟨X, va, vl, vc, w0⟩ v s)
     (hov : OtherView (.obj b o) v) :
     BstrIn ⟨X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }, va, vl,
-      vc⟩ (.obj b o) s := by
+      vc, w0⟩ (.obj b o) s := by
   have h0 : 0 ≤ o := (accessOk_facts ha).1
   have hw : (⟨X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }, va, vl,
-      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b o v.bytes := by
+      vc, w0⟩ : Mem) = wr ⟨X, va, vl, vc, w0⟩ b o v.bytes := by
     simp [wr, h0]
   rw [hw]
   obtain ⟨hsz, q, hq, hl, hr⟩ := hv
@@ -242,10 +242,10 @@ theorem unchanged_unchangedIn {m m1 m2 : Mem} {rs : List (Ptr × Nat)} (h1 : Unc
 /-- A store inside one of the regions keeps `UnchangedIn`, as the run's
 normal form writes the memory: with its fields. -/
 theorem unchangedIn_write {m : Mem} {rs : List (Ptr × Nat)} {X : Array Block}
-    {va : Array VaArgs} {vl : Array VaState} {vc : Nat} {b : Nat} {o : Int} {bs : Array MByte}
-    (h : UnchangedIn m ⟨X, va, vl, vc⟩ rs) (h0 : 0 ≤ o) (hc : Covers rs b o bs.size) :
+    {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat} {b : Nat} {o : Int} {bs : Array MByte}
+    (h : UnchangedIn m ⟨X, va, vl, vc, w0⟩ rs) (h0 : 0 ≤ o) (hc : Covers rs b o bs.size) :
     UnchangedIn m ⟨X.modify b fun blk => { blk with data := write blk.data o.toNat bs }, va, vl,
-      vc⟩ rs := by
+      vc, w0⟩ rs := by
   have := unchangedIn_wr_of h hc
   simpa [wr, h0] using this
 
@@ -512,7 +512,7 @@ elab "slot_store_leaf" : tactic => do
       if (ty.getArg! 0).isFVar then continue
       if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
     let some a := found | throwError "slot_leaf: no memory the run left"
-    unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "slot_leaf: not a normal form"
+    unless a.isAppOfArity ``Achates.Mem.mk 5 do throwError "slot_leaf: not a normal form"
     let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
       a.getArg! 1, a.getArg! 2, a.getArg! 3])
     evalTactic (← `(tactic| (

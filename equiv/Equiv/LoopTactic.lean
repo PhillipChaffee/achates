@@ -191,16 +191,16 @@ theorem char_toNat_eq (x : BitVec 8) (n : Nat) (h : n < 128) :
   simp
 
 open Achates in
-theorem unchanged_base (m : Mem) (va : Array VaArgs) (vl : Array VaState) (vc : Nat) :
-    Unchanged m { blocks := m.blocks, vaArgs := va, vaLists := vl, vaCalls := vc } :=
+theorem unchanged_base (m : Mem) (va : Array VaArgs) (vl : Array VaState) (vc w : Nat) :
+    Unchanged m { blocks := m.blocks, vaArgs := va, vaLists := vl, vaCalls := vc, world := w } :=
   ⟨Nat.le_refl _, fun i h => by simp [h], fun i h h' => absurd h (by simp only; omega)⟩
 
 open Achates in
 theorem unchanged_push {m : Mem} {bs : Array Block} {b : Block} {va : Array VaArgs}
-    {vl : Array VaState} {vc : Nat}
-    (h : Unchanged m { blocks := bs, vaArgs := va, vaLists := vl, vaCalls := vc })
+    {vl : Array VaState} {vc w : Nat}
+    (h : Unchanged m { blocks := bs, vaArgs := va, vaLists := vl, vaCalls := vc, world := w })
     (hb : b.live = false) :
-    Unchanged m { blocks := bs.push b, vaArgs := va, vaLists := vl, vaCalls := vc } := by
+    Unchanged m { blocks := bs.push b, vaArgs := va, vaLists := vl, vaCalls := vc, world := w } := by
   obtain ⟨h1, h2, h3⟩ := h
   simp only at h1 h2 h3
   refine ⟨by simp only [Array.size_push]; omega, ?_, ?_⟩
@@ -1042,7 +1042,7 @@ elab "at_loop" : tactic => withMainContext do
 the call's, all dead. -/
 macro "unchanged_loop" : tactic => `(tactic| (
     repeat (refine Equiv.Loop.unchanged_push ?_ ?_)
-    · exact Equiv.Loop.unchanged_base _ _ _ _
+    · exact Equiv.Loop.unchanged_base _ _ _ _ _
     all_goals first | rfl | (simp only [Equiv.kill]; done)))
 
 /-- A region of the result's memory, from a region of the caller's. -/

@@ -874,7 +874,7 @@ elab "mem_form " f:ident : tactic => withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
   let some m ← goalMem? t | throwError "mem_form: no memory in the goal"
   let m := m.consumeMData
-  let blocks := if m.isAppOfArity ``Achates.Mem.mk 4 then (m.getArg! 0).consumeMData else m
+  let blocks := if m.isAppOfArity ``Achates.Mem.mk 5 then (m.getArg! 0).consumeMData else m
   let ok := match f.getId.eraseMacroScopes with
     | `wr => m.isAppOfArity ``Equiv.wr 4
     | `kill => blocks.isAppOfArity ``Array.modify 4 && blocks.appArg!.isConstOf ``Equiv.kill
