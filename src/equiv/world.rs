@@ -275,4 +275,21 @@ mod tests {
         assert!(!hands_local(kept));
         assert!(!hands_local("  let t4 : I32 ← Ext.close.call t3\n"));
     }
+
+    #[test]
+    fn the_world_is_a_host_and_its_value() {
+        let of = |params: &[(&str, &str)]| {
+            let d = def("k.f", params, "");
+            let (root, after) = host_params(&d);
+            (root, after.len())
+        };
+        let own = ("x", "Std.U8");
+        assert_eq!(
+            of(&[("i", "host.Host H"), ("h", "H"), own]),
+            (Some("k.host.Host".to_owned()), 1)
+        );
+        assert_eq!(of(&[("i", "host.Host H"), own]), (None, 2));
+        assert_eq!(of(&[("i", "other.Other H"), ("h", "H"), own]), (None, 3));
+        assert_eq!(of(&[own]), (None, 1));
+    }
 }

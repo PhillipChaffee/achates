@@ -370,4 +370,9 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_c_literal_escapes_what_would_end_it() {
+        assert_eq!(c_literal(r#"a "b" \c"#), r#""a \"b\" \\c""#);
+    }
 }

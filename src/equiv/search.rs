@@ -1093,4 +1093,15 @@ mod tests {
         assert_eq!(climb(2, &script, &bstr()), why(2));
         assert_eq!(climb(1, &script, &scalar(true)), why(1));
     }
+
+    #[test]
+    fn a_byte_with_a_loop_is_not_enumerated() {
+        let looping = |c_loop| Reach {
+            args: Args::Byte,
+            c_loop,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&looping(CLoop::None)), ENUM);
+        assert_eq!(predict(&looping(CLoop::Untried)), 1);
+    }
 }

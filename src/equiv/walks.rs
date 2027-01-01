@@ -540,4 +540,50 @@ mod tests {
         assert_eq!(found(HELPER_DEPTH), 1);
         assert_eq!(found(HELPER_DEPTH + 1), 0);
     }
+
+    #[test]
+    fn the_c_side_has_six_loops_and_compares_its_pointers_five_times() {
+        let of = |from: &str, to: &str| {
+            let text = C.replacen(from, to, 1);
+            let (c_defs, r_defs) = (defs(&text), defs(RUST));
+            let passed = TWO.map(|(n, k)| (n.to_owned(), k));
+            script(
+                c_defs.get(NAME).expect("C"),
+                R_NAME,
+                &passed,
+                &summaries(),
+                &r_defs,
+            )
+        };
+        assert!(of("Fuel.mk fuel", "Fuel.mk fuel").is_ok());
+        for (from, to) in [
+            ("Fuel.mk fuel", "Fuel.of fuel"),
+            ("Ptr.diff ", "Ptr.sub "),
+            ("Ptr.lt ", "Ptr.le "),
+        ] {
+            let e = of(from, to).unwrap_err();
+            assert!(
+                e.contains("is not one loop with five inside it"),
+                "{from}: {e}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_walk_reads_its_string() {
+        let of = |name: &str, from: &str, to: &str| {
+            let mut d = defs(RUST)
+                .remove(&format!("rmpv_misc.natural_sort.{name}"))
+                .expect("a loop");
+            assert!(d.body.contains(from), "{from}");
+            d.body = d.body.replace(from, to);
+            kind(&d, "rmpv_misc").is_some()
+        };
+        for name in ["skip_zeros_loop", "skip_digits_loop"] {
+            assert!(of(name, "clib.cstr_at", "clib.cstr_at"));
+            assert!(!of(name, "clib.cstr_at", "clib.other"), "{name}");
+        }
+        assert!(!of("skip_zeros_loop", "#u8\n", "#u8 \n"));
+        assert!(!of("skip_digits_loop", "if b\n", "if c\n"));
+    }
 }
