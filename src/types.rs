@@ -523,22 +523,13 @@ fn tokenize(s: &str) -> Result<Vec<Tok>, String> {
     let mut toks = Vec::new();
     let mut rest = s.trim_start();
     while let Some(c) = rest.chars().next() {
-        let after = rest.get(c.len_utf8()..).unwrap_or("");
-        rest = if c.is_ascii_alphabetic() || c == '_' {
-            word(rest, &mut toks)?
-        } else if c.is_ascii_digit() {
-            let after = rest.trim_start_matches(|d: char| d.is_ascii_digit());
-            let number = rest.strip_suffix(after).unwrap_or(rest);
-            toks.push(Tok::Num(number.parse::<u64>().map_err(|e| e.to_string())?));
-            after
-        } else if rest.starts_with("(unnamed") || rest.starts_with("(anonymous") {
-            anon(rest, &mut toks)?
-        } else if let Some(after) = rest.strip_prefix("...") {
-            toks.push(Tok::Ellipsis);
-            after
-        } else {
-            toks.push(punct(c)?);
-            after
+        rest = match c {
+            '0'..='9' => number(rest, &mut toks)?,
+            _ if c.is_ascii_alphabetic() || c == '_' => word(rest, &mut toks)?,
+            _ if rest.starts_with("(unnamed") || rest.starts_with("(anonymous") => {
+                anon(rest, &mut toks)?
+            }
+            _ => punct(rest, &mut toks)?,
         }
         .trim_start();
     }
@@ -555,17 +546,34 @@ fn anon<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
     Ok(after)
 }
 
-/// The token of one punctuation character.
-fn punct(c: char) -> Result<Tok, String> {
-    Ok(match c {
-        '*' => Tok::Star,
-        '(' => Tok::LParen,
-        ')' => Tok::RParen,
-        '[' => Tok::LBracket,
-        ']' => Tok::RBracket,
-        ',' => Tok::Comma,
-        other => return Err(format!("unexpected `{other}` in type")),
-    })
+/// Reads the number `s` starts with, and returns what follows it.
+fn number<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
+    let after = s.trim_start_matches(|d: char| d.is_ascii_digit());
+    let digits = s.strip_suffix(after).unwrap_or(s);
+    toks.push(Tok::Num(digits.parse::<u64>().map_err(|e| e.to_string())?));
+    Ok(after)
+}
+
+/// Reads the punctuation `s` starts with, and returns what follows it.
+fn punct<'a>(s: &'a str, toks: &mut Vec<Tok>) -> Result<&'a str, String> {
+    let marks = [
+        ("...", Tok::Ellipsis),
+        ("*", Tok::Star),
+        ("(", Tok::LParen),
+        (")", Tok::RParen),
+        ("[", Tok::LBracket),
+        ("]", Tok::RBracket),
+        (",", Tok::Comma),
+    ];
+    let found = marks
+        .into_iter()
+        .find_map(|(mark, tok)| Some((tok, s.strip_prefix(mark)?)));
+    let (tok, after) = found.ok_or_else(|| {
+        let other = s.chars().next().unwrap_or_default();
+        format!("unexpected `{other}` in type")
+    })?;
+    toks.push(tok);
+    Ok(after)
 }
 
 /// Reads the word `s` starts with, and returns what follows it.

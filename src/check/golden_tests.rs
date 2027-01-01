@@ -176,13 +176,12 @@ fn inputs() {
             member("current", int(32, true)),
         ],
     };
-    let mut kinds: Vec<(String, Vec<(String, Shape)>)> = [8, 16, 32, 64, 128]
+    let ints = [8, 16, 32, 64, 128]
         .into_iter()
         .flat_map(|bits| [(bits, false), (bits, true)])
-        .map(|(bits, signed)| (format!("int-{bits}-{signed}"), one(int(bits, signed))))
-        .collect();
+        .map(|(bits, signed)| (format!("int-{bits}-{signed}"), one(int(bits, signed))));
     let texts = [one(Shape::Bstr), one(Shape::Bstr), one(Shape::CStr)].concat();
-    kinds.extend([
+    let others = [
         ("float".into(), one(Shape::Float(FloatKind::Float))),
         ("double".into(), one(Shape::Float(FloatKind::Double))),
         ("texts".into(), texts),
@@ -193,15 +192,17 @@ fn inputs() {
             "room".into(),
             [one(Shape::Bytes), one(int(64, false))].concat(),
         ),
-    ]);
+    ];
     let dict = Dictionary {
         strings: vec![b"word".to_vec()],
         ints: vec![1000, -7],
     };
-    let now = kinds.into_iter().map(|(name, params)| {
-        let mut generator = Gen::new(1, &name, &dict);
-        let cases: Vec<String> = (0..100).map(|_| generator.case(&params) + "\n").collect();
-        (format!("{name}.txt").into(), cases.concat())
-    });
+    let now = ints
+        .chain(others)
+        .map(|(name, params): (String, Vec<(String, Shape)>)| {
+            let mut generator = Gen::new(1, &name, &dict);
+            let cases: Vec<String> = (0..100).map(|_| generator.case(&params) + "\n").collect();
+            (format!("{name}.txt").into(), cases.concat())
+        });
     golden::compare("check-inputs", now.collect());
 }

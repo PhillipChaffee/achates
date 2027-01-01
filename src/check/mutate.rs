@@ -72,27 +72,32 @@ fn tokens(src: &str) -> Vec<Token<'_>> {
 fn lexeme(text: &str, at_line_start: bool) -> Option<(Option<Kind>, usize)> {
     let c = text.chars().next()?;
     let while_ = |keep: fn(char) -> bool| text.find(|x| !keep(x)).unwrap_or(text.len());
-    Some(if text.starts_with("//") {
-        (None, while_(|x| x != '\n'))
-    } else if let Some(comment) = text.strip_prefix("/*") {
-        let after = comment.split_once("*/").map_or("", |(_, after)| after);
-        (None, text.len() - after.len())
-    } else if c == '#' && at_line_start {
-        (None, directive(text))
-    } else if c.is_ascii_whitespace() {
-        (None, 1)
-    } else if c == '"' || c == '\'' {
-        (Some(Kind::Literal), literal(text, c))
-    } else if c.is_ascii_alphabetic() || c == '_' {
-        let len = while_(|x| x.is_ascii_alphanumeric() || x == '_');
-        (Some(Kind::Ident), len)
-    } else if c.is_ascii_digit() {
-        let len = while_(|x| x.is_ascii_alphanumeric() || x == '.' || x == '_');
-        (Some(Kind::Number), len)
-    } else {
-        let long = PUNCT3.iter().chain(PUNCT2).find(|p| text.starts_with(**p));
-        (Some(Kind::Punct), long.map_or(c.len_utf8(), |p| p.len()))
+    Some(match c {
+        _ if text.starts_with("//") => (None, while_(|x| x != '\n')),
+        _ if text.starts_with("/*") => (None, comment(text)),
+        '#' if at_line_start => (None, directive(text)),
+        '"' | '\'' => (Some(Kind::Literal), literal(text, c)),
+        '0'..='9' => {
+            let len = while_(|x| x.is_ascii_alphanumeric() || x == '.' || x == '_');
+            (Some(Kind::Number), len)
+        }
+        _ if c.is_ascii_whitespace() => (None, 1),
+        _ if c.is_ascii_alphabetic() || c == '_' => {
+            let len = while_(|x| x.is_ascii_alphanumeric() || x == '_');
+            (Some(Kind::Ident), len)
+        }
+        _ => {
+            let long = PUNCT3.iter().chain(PUNCT2).find(|p| text.starts_with(**p));
+            let len = long.map_or_else(|| c.len_utf8(), |p| p.len());
+            (Some(Kind::Punct), len)
+        }
     })
+}
+
+/// The length of the `/* .. */` that `text` starts with.
+fn comment(text: &str) -> usize {
+    let after_open = text.get(2..).and_then(|t| t.split_once("*/"));
+    text.len() - after_open.map_or(0, |(_, after)| after.len())
 }
 
 /// The length of the directive that `text` starts with. It runs to the end
