@@ -563,8 +563,9 @@ fn tokenize(s: &str) -> Result<Vec<Tok>, String> {
 /// where the next token starts.
 fn anon(s: &str, i: usize, toks: &mut Vec<Tok>) -> Result<usize, String> {
     let close = matching_paren(s, i).ok_or("unbalanced anonymous tag")?;
-    let body = s.get(i + 1..close).unwrap_or("");
-    let loc = body
+    let loc = s
+        .get(i..close)
+        .unwrap_or("")
         .split_once(" at ")
         .map(|(_, l)| l)
         .ok_or("anonymous tag without location")?;
@@ -609,9 +610,9 @@ fn word(s: &str, i: usize, toks: &mut Vec<Tok>) -> Result<usize, String> {
         .map(|o| o + i)
         .ok_or("bad attribute")?;
     let close = matching_paren(s, open).ok_or("unbalanced attribute")?;
-    let body = s.get(open + 1..close).unwrap_or("");
-    let body = body
-        .trim()
+    let body = s
+        .get(open..close)
+        .unwrap_or("")
         .trim_start_matches('(')
         .trim_end_matches(')')
         .trim();
@@ -908,7 +909,7 @@ impl Parser<'_> {
                 }
             }
         }
-        if !variadic && params.len() == 1 && params.first() == Some(&QualType::plain(Type::Void)) {
+        if params.len() == 1 && params.first() == Some(&QualType::plain(Type::Void)) {
             params.clear();
         }
         Ok(Suffix::Func {
