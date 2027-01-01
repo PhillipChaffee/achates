@@ -404,3 +404,54 @@ fn a_struct_of_one_enum_and_one_union_is_a_tree() {
     add(&entry, &unit(), &records, &mut out).unwrap();
     assert_eq!(out.len(), 1);
 }
+
+#[test]
+fn a_payload_fits_a_member_of_its_own_type_only() {
+    let mut c = mpv_node();
+    let bytes = |ty: &str, at: u64, n_ty: &str, n_at: u64| {
+        record(
+            "byte_array",
+            &[("data", ty, at), ("size", n_ty, n_at)],
+            None,
+        )
+    };
+    let ty = "ptr<struct byte_array>";
+    let (data, size) = ("ptr<void>", "unsigned long:u64");
+    for (r, fit) in [
+        (bytes(data, 0, size, 8), true),
+        (bytes("long:i64", 0, size, 8), false),
+        (bytes(data, 8, size, 8), false),
+        (bytes(data, 0, "int:i32", 8), false),
+        (bytes(data, 0, size, 16), false),
+        (record("byte_array", &[("data", data, 0)], None), false),
+    ] {
+        c.pointees.insert("byte_array".to_owned(), r);
+        let found = fits(&c, ty, "alloc.vec.Vec Std.U8", None);
+        assert_eq!(found, fit.then_some(Payload::Bytes));
+    }
+    let list = Some("node.NodeList");
+    let scalar = |t: &str| Some(Payload::Scalar(t.to_owned()));
+    for (cty, rty, want) in [
+        ("ptr<char:i8>", "alloc.vec.Vec Std.U8", Some(Payload::CStr)),
+        (
+            "double:f64",
+            "Std.U64",
+            Some(Payload::Bits("U64".to_owned())),
+        ),
+        ("float:f32", "Std.U64", None),
+        ("unsigned long:u64", "Std.U64", scalar("U64")),
+        ("int:i32", "Std.I32", scalar("I32")),
+        ("int:i32", "Std.U32", None),
+        ("_Bool:u8", "Std.U8", None),
+        ("int:i32", "Bool", None),
+        (
+            "ptr<struct node_list>",
+            "node.NodeList",
+            Some(Payload::List),
+        ),
+        ("ptr<struct other>", "node.NodeList", None),
+        ("int:i32", "node.NodeList", None),
+    ] {
+        assert_eq!(fits(&c, cty, rty, list), want, "{cty} {rty}");
+    }
+}

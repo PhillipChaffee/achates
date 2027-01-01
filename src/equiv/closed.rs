@@ -639,7 +639,9 @@ fn group(s: &str) -> Option<(&str, &str)> {
     reason = "a test that meets a surprise should fail there"
 )]
 mod tests {
-    use super::{Closer, Declared, Form, Statement, over, with_own};
+    use super::{
+        Closer, Declared, FamilyProof, Form, Statement, family_proof, group, over, with_own,
+    };
     use crate::equiv::project::Project;
     use crate::equiv::prove::Goal;
     use std::path::Path;
@@ -797,5 +799,22 @@ mod tests {
         assert_eq!(own, "⟨ioFill.aesCtr fuel⟩ ⟨ioSize .BsGetSize fuel⟩ cf cz");
         assert_eq!(over(&own), "xIo.fillAesCtr ⟨xIo.size .BsGetSize⟩ cf cz");
         assert_eq!(Form::Op.host(), "OpHost");
+    }
+
+    #[test]
+    fn a_group_ends_where_its_first_parenthesis_closes() {
+        assert_eq!(group(" (a (b) c) (d)"), Some(("(a (b) c)", " (d)")));
+        for s in ["a (b)", "(a (b)", ") (a)", ""] {
+            assert_eq!(group(s), None, "{s}");
+        }
+    }
+
+    #[test]
+    fn the_fuel_of_a_family_grows_by_a_lemma() {
+        let of = |t: &str| family_proof(t, Form::Io);
+        let lemma = Some(FamilyProof::Term("mpvCloses_mono".to_owned()));
+        assert_eq!(of("∀ f s, Equiv.FuelMono (c f s)"), lemma);
+        assert_eq!(of("∀ f s, Equiv.Other (c f s)"), None);
+        assert_eq!(of("∀ f, Equiv.FuelMono (c f)"), None);
     }
 }

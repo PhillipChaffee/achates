@@ -426,4 +426,101 @@ mod tests {
             &mut BTreeSet::new()
         ));
     }
+
+    /// `defs` of the test data `text` with `old` written as `new`.
+    fn edited(text: &str, old: &str, new: &str) -> BTreeMap<String, Def> {
+        assert!(text.contains(old), "{old}");
+        defs(&text.replacen(old, new, 1))
+    }
+
+    #[test]
+    fn a_c_loop_with_another_way_out_or_another_count_is_not_this_template() {
+        let passed = PASSED.map(|(n, k)| (n.to_owned(), k));
+        let of = |c_defs: &BTreeMap<String, Def>| {
+            let c = c_defs
+                .get("Misc.Misc.Json_c.add_indent")
+                .expect("the C side");
+            count(c, &passed).map(|(k, bound)| (k.to_owned(), bound))
+        };
+        assert_eq!(of(&defs(C)), Ok(("n_1".to_owned(), "indent".to_owned())));
+        let step = "    let t3 : I32 := n_1\n";
+        let first = "    if !(decide (n_1 < indent_v)) then break\n";
+        for (old, new) in [
+            (step, "    if t9 then break\n    let t3 : I32 := n_1\n"),
+            (step, "    return ()\n    let t3 : I32 := n_1\n"),
+            (step, "    indent_v := t2\n    let t3 : I32 := n_1\n"),
+            (first, "    if !(decide (n_1 ≤ indent_v)) then break\n"),
+            (first, "    if !(decide (n_1 < other_v)) then break\n"),
+            (
+                "let mut n_1 : I32 := (0 : I32)",
+                "let mut n_1 : I32 := (1 : I32)",
+            ),
+            (
+                "let mut indent_v : I32 := indent",
+                "let mut indent_v : I32 := n",
+            ),
+            (
+                "let t4 : I32 ← SInt.add t3 1",
+                "let t4 : I32 ← SInt.sub t3 1",
+            ),
+        ] {
+            assert!(of(&edited(C, old, new)).is_err(), "{new}");
+        }
+    }
+
+    #[test]
+    fn a_rust_loop_that_is_no_such_count_is_not_this_template() {
+        let rust = "rmpv_misc.json.add_indent";
+        let r_loop = format!("{rust}_loop");
+        assert_eq!(rust_count(rust, 1, &defs(RUST)), Ok(r_loop));
+        assert!(rust_count(rust, 0, &defs(RUST)).is_err());
+        assert!(rust_count("rmpv_misc.bstr.bstr_xappend", 1, &defs(RUST)).is_err());
+        let params = "(b : alloc.vec.Vec Std.U8) (indent : Std.I32) (n : Std.I32)";
+        let top = "def json.add_indent\n  (b : alloc.vec.Vec Std.U8) (indent : Std.I32) :\n  \
+                   Result (alloc.vec.Vec Std.U8)";
+        for (old, new) in [
+            (
+                params,
+                params.replace("(b : alloc.vec.Vec Std.U8)", "(b : Slice Std.U8)"),
+            ),
+            (
+                params,
+                params.replace("(indent : Std.I32)", "(indent : Std.U32)"),
+            ),
+            (params, params.replace("(n : Std.I32)", "(n : Std.Usize)")),
+            (params, format!("{params} (more : Bool)")),
+            ("if n < indent", "if n <= indent".to_owned()),
+            ("n + 1#i32", "n + 2#i32".to_owned()),
+            ("else ok b", "else ok v".to_owned()),
+            ("b1 indent 0#i32", "b1 indent 1#i32".to_owned()),
+            (
+                top,
+                top.replace("Result (alloc.vec.Vec Std.U8)", "Result Std.I32"),
+            ),
+            (
+                top,
+                top.replace("(b : alloc.vec.Vec Std.U8)", "(b : Slice Std.U8)"),
+            ),
+        ] {
+            assert!(
+                rust_count(rust, 1, &edited(RUST, old, &new)).is_err(),
+                "{new}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_arguments_besides_the_buffer_are_scalars_with_names_of_their_own() {
+        let of = |others: &[(&str, Passed)]| {
+            let mut passed = vec![("b".to_owned(), Passed::TaBstr)];
+            passed.extend(others.iter().map(|(n, k)| ((*n).to_owned(), *k)));
+            buffer(&passed).map(str::to_owned)
+        };
+        assert_eq!(of(&[]), Ok("b".to_owned()));
+        assert_eq!(of(&[("n", Passed::Scalar)]), Ok("b".to_owned()));
+        for name in TAKEN {
+            assert!(of(&[(name, Passed::Scalar)]).is_err(), "{name}");
+        }
+        assert!(of(&[("n", Passed::CStr)]).is_err());
+    }
 }

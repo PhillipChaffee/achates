@@ -489,4 +489,36 @@ mod tests {
         );
         assert_eq!(prelude(&[], &[]), "keep_rels");
     }
+
+    #[test]
+    fn each_struct_argument_of_a_relation_gets_its_own_hypothesis() {
+        let backends = BTreeMap::from([("c".to_owned(), backend("N.Backend_c", None))]);
+        let made = members(&relation(), "k.S", &backends, "N", &target);
+        let ms: Vec<Member> = made.into_iter().map(|(m, _)| m).collect();
+        let used = dispatched(&ms, &["  | Ptr.fn \"S.C_c.get\" => x"]);
+        let arg =
+            |n: &str| format!(" ({n} : Achates.Ptr) (v_{n} : k.S) (h_{n} : N.Rel_s m {n} v_{n})");
+        let head = format!("theorem f {NAMES_BINDER} (m : Achates.Mem)");
+        // A hypothesis that only names the relation is none of an argument.
+        let other = " (h_x : N.Rel_s m y v_y)";
+        let mut text = format!("{head}{other}{}{} :", arg("s"), arg("t"));
+        let words: Vec<String> = require(&mut text, &used)
+            .into_iter()
+            .map(|(_, w)| w)
+            .collect();
+        let more = |n: &str| format!(" (h_{n}_backends_get : N.Backends_s_get names m {n} v_{n})");
+        let want = format!(
+            "{head}{other}{}{}{}{} :",
+            arg("s"),
+            more("s"),
+            arg("t"),
+            more("t")
+        );
+        assert_eq!(text, want);
+        assert!(matches!(words.as_slice(), [a, b] if a.contains("`s`") && b.contains("`t`")));
+        // No struct argument: the statement needs no names of the world either.
+        let mut none = "theorem f (m : Achates.Mem) :".to_owned();
+        assert!(require(&mut none, &used).is_empty());
+        assert_eq!(none, "theorem f (m : Achates.Mem) :");
+    }
 }

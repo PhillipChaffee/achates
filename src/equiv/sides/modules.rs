@@ -690,3 +690,7 @@ fn write_parts(file: &Path, (main, parts): (String, Vec<(String, String)>)) -> R
     std::fs::write(file, main)?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "written_tests.rs"]
+mod tests;

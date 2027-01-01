@@ -796,4 +796,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
         Ok(())
     }
+
+    #[test]
+    fn a_name_sheds_its_root() {
+        assert_eq!(without_root("Misc.Misc.Bstr_c.f"), "Misc.Bstr_c.f");
+        assert_eq!(without_root("f"), "f");
+    }
 }

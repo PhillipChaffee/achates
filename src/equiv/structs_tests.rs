@@ -357,3 +357,17 @@ fn integer_types_by_their_ir_names() {
     assert_eq!(int_type("ptr<char:i8>>"), None);
     assert_eq!(char_ptr("ptr<int:i32>"), None);
 }
+
+#[test]
+fn a_type_sheds_only_the_parentheses_around_all_of_it() {
+    for (t, want) in [
+        ("a", "a"),
+        ("(a)", "a"),
+        ("((a) × b)", "(a) × b"),
+        ("(a) × (b)", "(a) × (b)"),
+        ("((a) × b) × (c)", "((a) × b) × (c)"),
+        ("(a", "(a"),
+    ] {
+        assert_eq!(bare(t), want);
+    }
+}

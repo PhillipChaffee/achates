@@ -170,4 +170,21 @@ mod tests {
         let text = theorem(&format!("[S.Ext.other] {STATED}"));
         assert!(split("f", &text).is_none());
     }
+
+    #[test]
+    fn only_a_contract_for_every_call_is_a_stated_one() {
+        let prop = "∀ (a : Nat), Equiv.Equal (f a)";
+        assert_eq!(
+            stated(&format!("(contract_f : {prop})")),
+            Some(("contract_f", prop))
+        );
+        for b in [
+            format!("(h_f : {prop})"),
+            "(contract_f : Equiv.Equal f)".to_owned(),
+            "(contract_f : ∀ (a : Nat), Known a)".to_owned(),
+            format!("contract_f : {prop}"),
+        ] {
+            assert_eq!(stated(&b), None, "{b}");
+        }
+    }
 }

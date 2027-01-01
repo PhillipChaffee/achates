@@ -449,4 +449,58 @@ mod tests {
         let e = script_of(&TWO, "rmpv_misc.natural_sort.none").unwrap_err();
         assert!(e.contains("has no"), "{e}");
     }
+
+    #[test]
+    fn each_helper_loop_has_its_kind() {
+        let at = |text: &str, name: &str| {
+            let d = defs(text).remove(&format!("rmpv_misc.natural_sort.{name}_loop"));
+            kind(&d.expect("a loop"), "rmpv_misc")
+        };
+        assert!(matches!(at(RUST, "skip_zeros"), Some(Kind::SkipByte)));
+        let digit = at(RUST, "skip_digits");
+        assert!(matches!(digit, Some(Kind::SkipTest(t)) if t == "rmpv_misc.ctype.mp_isdigit"));
+        assert!(matches!(at(RUST, "cmp_digit_runs"), Some(Kind::Compare)));
+        for (name, old, new) in [
+            ("skip_zeros", "clib.cstr_at", "clib.other"),
+            ("skip_zeros", "i1 = 48#u8", "i1 = 48#u32"),
+            ("skip_digits", "  if b\n", "  if b1\n"),
+            ("skip_digits", "let b ← ctype", "let c ← ctype"),
+            ("cmp_digit_runs", "if ret = 0#i32", "if ret = 1#i32"),
+            ("cmp_digit_runs", "else ok ret", "else ok i1"),
+        ] {
+            assert!(at(&RUST.replace(old, new), name).is_none(), "{new}");
+        }
+    }
+
+    #[test]
+    fn a_helper_is_followed_three_calls_deep_and_with_all_its_arguments() {
+        let text = |call: &str| {
+            let skip = RUST
+                .split("/-- [rmpv_misc::natural_sort::skip_digits]")
+                .next();
+            let helper = |n: usize| {
+                let m = n + 1;
+                format!(
+                    "def h{n} (s : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do\n  let r ← h{m} s i\n  ok r\n\n"
+                )
+            };
+            let helpers: String = (1..=4).map(helper).collect();
+            format!(
+                "{}{helpers}def h5 (s : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do\n  \
+                 let r ← natural_sort.skip_zeros s i\n  ok r\n\n\
+                 def top (a : Slice Std.U8) (k : Std.Usize) : Result Std.Usize := do\n  let r ← {call}\n  ok r\n\nend rmpv_misc\n",
+                skip.unwrap_or_default()
+            )
+        };
+        let slices = |call: &str| -> Vec<String> {
+            let r_defs = defs(&text(call));
+            let top = r_defs.get("rmpv_misc.top").expect("the caller");
+            let found = inner(top, &r_defs, "rmpv_misc");
+            found.into_iter().map(|l| l.slice).collect()
+        };
+        assert_eq!(slices("natural_sort.skip_zeros a k"), ["a"]);
+        assert_eq!(slices("h3 a k"), ["a"]);
+        assert!(slices("h2 a k").is_empty());
+        assert!(slices("h5 a").is_empty());
+    }
 }
