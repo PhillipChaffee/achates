@@ -8,6 +8,7 @@
 )]
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -291,11 +292,10 @@ fn the_harness_is_compiled_with_the_units_own_arguments() {
 /// followed for forty functions.
 #[test]
 fn constants_are_collected_from_the_callees() {
-    let chain: String = (1..60)
-        .rev()
-        .map(|i| format!("int f{i}(int x) {{ return f{}(x) + {i}; }}\n", i + 1))
-        .collect();
-    let c = format!("int f60(int x) {{ return x ? f60(x - 1) : 60; }}\n{chain}");
+    let mut c = "int f60(int x) { return x ? f60(x - 1) : 60; }\n".to_owned();
+    for i in (1..60).rev() {
+        writeln!(c, "int f{i}(int x) {{ return f{}(x) + {i}; }}", i + 1).unwrap();
+    }
     let (dir, entries) = crate::tests::fixture(&[("main.c", &c)]);
     let a = emit::analyse(&entries.iter().collect::<Vec<_>>(), &[]).unwrap();
     let of = |name: &str| {

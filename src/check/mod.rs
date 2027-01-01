@@ -19,6 +19,8 @@ mod golden_tests;
 #[cfg(test)]
 mod run_tests;
 #[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod stream_tests;
 #[cfg(test)]
 mod tests;
