@@ -266,7 +266,12 @@ impl Sides {
     }
 
     /// The goal of `form`, whose statement is `text`.
-    pub(super) fn owned_goal(&self, form: &Form<'_>, text: String, reached: &Reached) -> (Goal, Reach) {
+    pub(super) fn owned_goal(
+        &self,
+        form: &Form<'_>,
+        text: String,
+        reached: &Reached,
+    ) -> (Goal, Reach) {
         let shape = form.shape;
         let lib = self.project.proved_lib();
         let mut imports = BTreeSet::from([

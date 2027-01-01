@@ -287,15 +287,7 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         count(&|r| r.closed.is_some()),
         count(&|r| r.closed.as_ref().is_some_and(|c| c.found.proved.is_some()))
     );
-    let seen: Vec<_> = rows.iter().filter_map(|r| r.seen.as_ref()).collect();
-    if !seen.is_empty() {
-        let _ = writeln!(
-            s,
-            "theorems for a world that goes on between calls: {}, proved: {}",
-            seen.len(),
-            seen.iter().filter(|s| s.found.proved.is_some()).count()
-        );
-    }
+    seen_text(&mut s, rows);
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {
         let key = r
@@ -341,6 +333,21 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
     rows_text(&mut s, rows, tiers);
     contracts_text(&mut s, rows);
     s
+}
+
+/// How many theorems are for a world that goes on between calls, where there
+/// is one.
+fn seen_text(s: &mut String, rows: &[Row]) {
+    let seen: Vec<_> = rows.iter().filter_map(|r| r.seen.as_ref()).collect();
+    if seen.is_empty() {
+        return;
+    }
+    let proved = seen.iter().filter(|s| s.found.proved.is_some()).count();
+    let _ = writeln!(
+        s,
+        "theorems for a world that goes on between calls: {}, proved: {proved}",
+        seen.len()
+    );
 }
 
 /// Each contract the rows' theorems assume, by its hypothesis, in words:

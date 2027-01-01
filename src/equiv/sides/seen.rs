@@ -16,7 +16,8 @@ impl Sides {
     /// callees that take the world can have one.
     pub(in crate::equiv) fn seen_pair(&self, e: &Value) -> Option<(Goal, Reach)> {
         let lean_name = e.get("lean")?.as_str()?;
-        self.seen_read(lean_name).then(|| self.seen_goal(lean_name))?
+        self.seen_read(lean_name)
+            .then(|| self.seen_goal(lean_name))?
     }
 
     /// Whether the C function `lean_name` is such a read or a callee of one.

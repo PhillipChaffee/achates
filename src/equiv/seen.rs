@@ -73,13 +73,15 @@ pub(super) fn resolve(text: &str, seen: bool) -> String {
 }
 
 /// What a theorem says of a run (`said`) and of the blocks after it
-/// (`end`), with that the world is seen as the port's `state`.
-pub(super) fn result(said: &str, end: Option<&str>, state: &str) -> String {
-    let seen = format!("({said}) ∧ sees m'.world {state}");
-    end.map_or_else(
-        || seen.clone(),
-        |end| format!("({said} ∧ sees m'.world {state}) ∧ {end}"),
-    )
+/// (`end`). Where it is about a world that goes on, `state` is the port's
+/// state, as which the world is seen then.
+pub(super) fn result(said: &str, end: Option<&str>, state: Option<&str>) -> String {
+    match (end, state) {
+        (None, None) => said.to_owned(),
+        (Some(end), None) => format!("{said} ∧ {end}"),
+        (None, Some(h)) => format!("({said}) ∧ sees m'.world {h}"),
+        (Some(end), Some(h)) => format!("({said} ∧ sees m'.world {h}) ∧ {end}"),
+    }
 }
 
 #[cfg(test)]
@@ -111,9 +113,14 @@ mod tests {
     #[test]
     fn a_result_says_how_the_world_is_seen_after_the_run() {
         assert_eq!(
-            result("A", Some("After m'"), "y.2"),
+            result("A", Some("After m'"), Some("y.2")),
             "(A ∧ sees m'.world y.2) ∧ After m'"
         );
-        assert_eq!(result("A ∧ B", None, "y.2"), "(A ∧ B) ∧ sees m'.world y.2");
+        assert_eq!(
+            result("A ∧ B", None, Some("y.2")),
+            "(A ∧ B) ∧ sees m'.world y.2"
+        );
+        assert_eq!(result("A", Some("After m'"), None), "A ∧ After m'");
+        assert_eq!(result("A ∧ B", None, None), "A ∧ B");
     }
 }

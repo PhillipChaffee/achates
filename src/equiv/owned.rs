@@ -686,9 +686,7 @@ impl Form<'_> {
         let rets = parts(&self.r.ret);
         let at = |t: &str| rets.iter().find(|(p, _)| p == t).map(|(_, y)| y.clone());
         let after = at("stream_h.Stream").unwrap_or_else(|| "v_s".to_owned());
-        let state = self
-            .seen
-            .then(|| at("H").unwrap_or_else(|| "h".to_owned()));
+        let state = self.seen.then(|| at("H").unwrap_or_else(|| "h".to_owned()));
         if let Some(x) = self.context() {
             return Ok(format!(
                 "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after} ∧ ShortOf (Equiv.i32 {}) y.1",
@@ -719,10 +717,7 @@ impl Form<'_> {
                     "ReadOf wd K {depth} m {own} q N {p} {l} s_buf.val r m' y.1 {after} {bytes}.val \
                      ∧ {after} = withPriv v_s {after}.priv_"
                 );
-                return Ok(match state {
-                    Some(h) => seen::result(&said, None, &h),
-                    None => said,
-                });
+                return Ok(seen::result(&said, None, state.as_deref()));
             }
             said = format!("Got {p} {len} s_buf.val r m' y.1 {bytes}.val");
             span = format!("(Span {p} (SInt.toInt r).toNat)");
@@ -754,10 +749,7 @@ impl Form<'_> {
                 format!("After wd K {depth} m {own} N {span} m' {after}"),
             ),
         };
-        Ok(match state {
-            Some(h) => seen::result(&said, Some(&end), &h),
-            None => format!("{said} ∧ {end}"),
-        })
+        Ok(seen::result(&said, Some(&end), state.as_deref()))
     }
 
     /// The statement, with `TACTIC` where the proof goes.

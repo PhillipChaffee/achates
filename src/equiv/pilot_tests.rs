@@ -29,8 +29,8 @@ use serde_json::Value;
 
 use super::tree::CTree;
 use super::{
-    Closer, Options, Outcome, Proto, Record, Row, Sides, add_closed, add_seen, cache, closed, search,
-    write_outputs,
+    Closer, Options, Outcome, Proto, Record, Row, Sides, add_closed, add_seen, cache, closed,
+    search, write_outputs,
 };
 
 fn root() -> PathBuf {
