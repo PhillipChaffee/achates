@@ -38,7 +38,7 @@ const HEAP: &Files = &[
         "ta/ta.h",
         include_str!("../../tests/fixtures/check_heap/ta/ta.h"),
     ),
-    ("flags", "-fno-signed-zeros"),
+    ("flags", "-D_GNU_SOURCE -fno-signed-zeros"),
 ];
 
 fn heap() -> &'static Report {
@@ -66,6 +66,7 @@ fn functions_on_records_that_point_to_each_other_agree_and_catch_their_mutants()
         ("item_forget", 2),
         ("show_size", 2),
         ("try_once", 2),
+        ("home_dir", 2),
     ] {
         let f = result(r, name);
         assert_eq!(
@@ -77,6 +78,18 @@ fn functions_on_records_that_point_to_each_other_agree_and_catch_their_mutants()
         assert_eq!(f.disagreements, 0, "{name}");
         assert!(f.compared > f.inputs / least, "{name}: {f:?}");
     }
+}
+
+/// The mutants of the clocks' function that matter are of its calls.
+#[test]
+fn the_clock_and_the_thread_are_those_of_the_model() {
+    for name in ["time_spent", "name_thread"] {
+        let f = result(heap(), name);
+        assert_eq!(f.disagreements, 0, "{f:?}");
+        assert!(f.compared > f.inputs / 2, "{f:?}");
+    }
+    let (lean, c) = planted("time_spent", "1000000000", "1000000001");
+    assert!(c.contains("ok ret=5000000123"), "{lean}\n{c}");
 }
 
 /// An array of no stated length: what reads past its end is not compared.
@@ -116,8 +129,8 @@ fn elements_that_compare_equal_are_not_sorted() {
 
 /// Runs the check of `name` with `from` replaced by `to` in the emitted
 /// fixture, and returns the two results of the first disagreement.
-fn planted(name: &str, from: &str, to: &str) -> (String, String) {
-    let tamper = |dir: &Path| -> Result<()> {
+fn planted(name: &'static str, from: &'static str, to: &'static str) -> (String, String) {
+    let tamper = move |dir: &Path| -> Result<()> {
         let path = dir.join("Fix/Heap_c.lean");
         let text = std::fs::read_to_string(&path).context("reading the emitted fixture")?;
         let at = text
@@ -128,13 +141,7 @@ fn planted(name: &str, from: &str, to: &str) -> (String, String) {
         anyhow::ensure!(fixed != body, "the definition of `{name}` changed shape");
         std::fs::write(&path, format!("{before}{fixed}")).context("writing the corrupted fixture")
     };
-    let r = match run(
-        &format!("heap-{name}"),
-        HEAP,
-        &[name],
-        300,
-        Some(&tamper),
-    ) {
+    let r = match run(&format!("heap-{name}"), HEAP, &[name], 300, Some(&tamper)) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };
@@ -149,7 +156,11 @@ fn a_wrong_parent_and_a_lock_left_locked_disagree() {
     // The item stays a child of its list.
     let (lean, c) = planted("list_remove", "Talloc.ta_set_parent", "pure () --");
     assert!(lean.contains("=o0{") && c.contains("=-{"), "{lean}\n{c}");
-    let (lean, c) = planted("list_say", "Ext.pthread_mutex_unlock.call", "Ext.fflush.call t3 --");
+    let (lean, c) = planted(
+        "list_say",
+        "Ext.pthread_mutex_unlock.call",
+        "Ext.fflush.call t3 --",
+    );
     assert!(lean.contains("{locked,"), "{lean}\n{c}");
     assert!(c.contains("{unlocked,"), "{lean}\n{c}");
 }

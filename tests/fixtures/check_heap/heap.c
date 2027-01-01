@@ -2,11 +2,14 @@
    shapes of mpv's playlist and of its log. Each function is for one thing the
    check must make or look at. */
 #include <assert.h>
+#include <errno.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 
 #include "misc/bstr.h"
 #include "ta/ta.h"
@@ -177,4 +180,31 @@ int try_once(pthread_mutex_t *lock, void (*done)(void *))
         return 1;
     pthread_mutex_unlock(lock);
     return 0;
+}
+
+/* The clocks: the thread's own, or the one of the machine. */
+long long time_spent(bool own)
+{
+    clockid_t id = CLOCK_MONOTONIC;
+    struct timespec ts;
+    if (own && pthread_getcpuclockid(pthread_self(), &id) != 0)
+        return -1;
+    if (clock_gettime(id, &ts) != 0)
+        return -1;
+    return ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
+
+int name_thread(const char *name)
+{
+    return pthread_setname_np(pthread_self(), name) == ERANGE;
+}
+
+/* No variable is set, and the working directory is the root. */
+char *home_dir(const char *variable)
+{
+    char *dir = getenv(variable);
+    char *buf = ta_alloc_size(NULL, 8);
+    if (dir || !getcwd(buf, 8))
+        buf[0] = '?';
+    return buf;
 }

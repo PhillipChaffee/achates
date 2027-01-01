@@ -175,12 +175,12 @@ impl Reading<'_> {
     fn int(&self, t: &Type) -> Option<IntType> {
         match t {
             Type::Int(i) if i.bits <= 64 => Some(*i),
-            Type::Enum(n) => self.lay.enums.get(n).copied().or_else(|| {
-                self.tu
-                    .enums
-                    .get(n)
-                    .and_then(|e| e.underlying.clone().ok())
-            }),
+            Type::Enum(n) => self
+                .lay
+                .enums
+                .get(n)
+                .copied()
+                .or_else(|| self.tu.enums.get(n).and_then(|e| e.underlying.clone().ok())),
             Type::Atomic(t) => self.int(&t.ty),
             _ => None,
         }
@@ -302,8 +302,7 @@ impl Heap {
     ) {
         for (i, f) in def.fields.iter().flatten().enumerate() {
             let counts = counts(cx, def, &f.name);
-            let seen =
-                f.name.is_empty() || cx.named.contains(&(def.name.clone(), f.name.clone()));
+            let seen = f.name.is_empty() || cx.named.contains(&(def.name.clone(), f.name.clone()));
             let Ok(at) = cx.lay.field_at(def, i) else {
                 continue;
             };
@@ -520,7 +519,6 @@ impl Heap {
     }
 }
 
-
 impl Elem {
     pub(crate) fn lean(self) -> String {
         match self {
@@ -578,7 +576,11 @@ impl Role {
             Self::Bool => "CKR_BOOL, 0, 0, 0, 0, -1, -1".into(),
             Self::Int(t) => format!("CKR_INT, {}, {}, 0, 0, -1, -1", u8::from(t.signed), t.bits),
             Self::Count(t) => {
-                format!("CKR_COUNT, {}, {}, 0, 0, -1, -1", u8::from(t.signed), t.bits)
+                format!(
+                    "CKR_COUNT, {}, {}, 0, 0, -1, -1",
+                    u8::from(t.signed),
+                    t.bits
+                )
             }
             Self::Float(FloatKind::Float) => "CKR_F32, 0, 0, 0, 0, -1, -1".into(),
             Self::Float(FloatKind::Double) => "CKR_F64, 0, 0, 0, 0, -1, -1".into(),
@@ -689,19 +691,6 @@ static int ck_freed(const void *p)
         }
     }
     return 0;
-}
-
-static void ck_heap_begin(void)
-{
-    ck_nobjs = ck_nseen = 0;
-    ck_hold = 1;
-}
-
-static void ck_heap_end(void)
-{
-    ck_hold = 0;
-    while (ck_nheld)
-        __libc_free(ck_held[--ck_nheld]);
 }
 
 static int ck_obj_number(const void *p)

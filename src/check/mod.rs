@@ -48,12 +48,12 @@ use crate::emit::{self, Analysis, Row, names};
 use crate::ir::{ExprKind, Origin};
 use crate::tools;
 use compare::Class;
+use harness::Driven;
 use input::{Dictionary, Gen};
+use models::EXT_MODELS;
 use process::{IDLE, Ran, Runner, c_runner, first_error, run_limited};
 pub(crate) use report::{FnResult, Report, Status};
-use harness::Driven;
 use shape::{Plan, Shape, Shapes};
-use models::EXT_MODELS;
 use supply::{Needs, Supply};
 
 #[derive(Debug, Clone)]
@@ -745,7 +745,10 @@ fn build_driver(
     }
     loop {
         let modules: Vec<Driven> = targets.iter().map(Target::driven).collect();
-        put(&dir.join("Main.lean"), &harness::lean_main(root, &modules, &terminal::streams(a)))?;
+        put(
+            &dir.join("Main.lean"),
+            &harness::lean_main(root, &modules, &terminal::streams(a)),
+        )?;
         let ran = lake(&dir, &["build", "check"])?;
         if ran.code == Some(0) {
             return Ok(dir.join(".lake/build/bin/check"));

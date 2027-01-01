@@ -1,5 +1,5 @@
 .PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast check-stream \
-	check-stream-fast stream-scenario ci equiv equiv-stream equiv-build \
+	check-stream-fast check-common check-common-fast stream-scenario ci equiv equiv-stream equiv-build \
 	golden
 
 # Lean may be unpacked under ~/.local/lean. It goes last: that directory also
@@ -56,6 +56,14 @@ CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select 
 	--with common/tags.c:mp_tags_set_bstr --with common/av_common.c:mp_set_avdict,mp_avdict_print_unset \
 	--name Stream \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
+# The functions of the last four lines are what common/ calls in other folders
+# and the check has no model of: they are emitted beside it, not checked here.
+CHECK_COMMON_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select common/ \
+	--name Common --cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp" \
+	--with misc/ --with stream/stream_file.c:mp_file_url_to_filename \
+	--with options/m_option.c:m_option_type_msglevels,copy_str_list,free_str_list,format_file_size \
+	--with options/path.c:mp_get_user_path \
+	--with demux/demux.c:stream_type_name
 
 fmt:
 	cargo fmt --all
@@ -152,6 +160,30 @@ check-stream-fast:
 		echo "check-stream-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
 
+# Every emitted function of common/, in the same way; writes
+# pilot/common/check.json.
+check-common:
+	cargo run --locked --release --quiet -- $(CHECK_COMMON_ARGS) --work target/check-common \
+		--count 2000 --mutants 8 --json pilot/common/check.json > pilot/common/check.txt
+
+# A few functions of each kind for every CI run: on text, on tags, on a
+# playlist, on the log with what it writes to the terminal, on the statistics.
+check-common-fast:
+	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
+		cargo run --locked --release --quiet -- $(CHECK_COMMON_ARGS) \
+			--work target/check-common-fast --count 1000 --mutants 8 \
+			--function mp_codec_info --function mp_format_time_fmt --function mp_append_utf8_bstr \
+			--function mp_tags_set_bstr --function mp_tags_filtered --function playlist_remove \
+			--function playlist_unshuffle --function playlist_entry_new --function mp_msg_va \
+			--function write_term_msg --function mp_msg_log_buffer_read \
+			--function stats_global_query --function mp_chapter_entry_copy \
+			> target/check-common-fast.txt \
+			|| { cat target/check-common-fast.txt; exit 1; }; \
+		tail -n 4 target/check-common-fast.txt; \
+	else \
+		echo "check-common-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
+	fi
+
 # Runs pilot/stream-checks/scenario.c, the steps StreamChecks.lean takes on a
 # live `struct stream`, with mpv's compiled C, and fails if what it prints is
 # not the text in StreamChecks/Expected.lean that the Lean build compares with.
@@ -168,7 +200,7 @@ stream-scenario:
 		echo "stream-scenario skipped: $(MPV_BUILD)harness.rsp not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
 
-ci: lint test lean pilot-emit pilot-build check-misc-fast check-stream-fast stream-scenario
+ci: lint test lean pilot-emit pilot-build check-misc-fast check-stream-fast check-common-fast stream-scenario
 
 # The equality theorems between mpv's misc/ in Lean (pilot/misc) and the rmpv
 # port's Aeneas output. Not part of `ci`: the bridge project builds the

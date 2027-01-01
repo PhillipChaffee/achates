@@ -145,13 +145,7 @@ impl Gen<'_> {
         out.push(format!("@{k}"));
     }
 
-    fn new_object(
-        &mut self,
-        rec: usize,
-        inner: bool,
-        place: Option<u64>,
-        out: &mut Vec<String>,
-    ) {
+    fn new_object(&mut self, rec: usize, inner: bool, place: Option<u64>, out: &mut Vec<String>) {
         out.push("P".into());
         let k = self.objects.made.len();
         self.objects.made.push(Made { rec, inner });
@@ -300,7 +294,10 @@ impl Gen<'_> {
             let before = self.objects.open.iter().rev().nth(1).copied();
             match before.filter(|i| self.objects.made.get(*i).is_some_and(|x| x.rec == to)) {
                 Some(i) if m.name.ends_with("prev") => out.push(format!("@{i}")),
-                _ if m.name.ends_with("next") && self.objects.has_room() && self.rng.chance(1, 2) => {
+                _ if m.name.ends_with("next")
+                    && self.objects.has_room()
+                    && self.rng.chance(1, 2) =>
+                {
                     self.new_object(to, true, None, out);
                 }
                 _ => out.push("N".into()),

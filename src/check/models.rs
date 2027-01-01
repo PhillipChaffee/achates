@@ -370,4 +370,10 @@ pub(crate) const EXT_MODELS: &[ExtModel] = &[
         sig: "Ptr → U64 → M Ptr",
         what: "POSIX getcwd in /; without room for that it is unsupported",
     },
+    ExtModel {
+        name: "av_random_bytes",
+        lean: "AchatesCheck.Outside.av_random_bytes",
+        sig: "Ptr → U64 → M I32",
+        what: "FFmpeg's av_random_bytes, where the bytes are 3, 10, 17 and so on",
+    },
 ];

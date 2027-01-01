@@ -83,7 +83,10 @@ fn generated(name: &str, group: Group, given: &[&str]) {
     let mut now = BTreeMap::new();
     now.insert("Instances.lean".into(), supply.instances(&opts.name, &a));
     let modules: Vec<Driven> = targets.iter().map(Target::driven).collect();
-    now.insert("Main.lean".into(), harness::lean_main(&opts.name, &modules, &terminal::streams(&a)));
+    now.insert(
+        "Main.lean".into(),
+        harness::lean_main(&opts.name, &modules, &terminal::streams(&a)),
+    );
     let mut refused = String::new();
     for (key, r) in &results {
         writeln!(refused, "{key}: {:?} {:?}", r.status, r.reasons).unwrap();

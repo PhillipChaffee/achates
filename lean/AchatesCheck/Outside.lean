@@ -85,6 +85,11 @@ def clock_gettime (clock : I32) (ts : Ptr) : M I32 := do
 def mp_time_ns : M I64 := pure (SInt.ofInt 64 5000000123)
 def mp_time_sec : M Float := pure (5000000123.0 / 1e9)
 
+/-- FFmpeg's `av_random_bytes`, with 3, 10, 17 and so on for the bytes. -/
+def av_random_bytes (buf : Ptr) (n : U64) : M I32 := do
+  Mem.storeBytes buf (Array.ofFn fun i : Fin n.toNat => .byte (UInt8.ofNat (7 * i + 3)))
+  pure 0
+
 def pthread_self : M U64 := pure 7
 
 def pthread_getcpuclockid (_thread : U64) (clock : Ptr) : M I32 := do

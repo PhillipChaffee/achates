@@ -1,5 +1,6 @@
 //! The surroundings of a checked function: one thread, for which time
-//! stands still, no environment variables, and `/` as the working directory.
+//! stands still, a source of random bytes that gives 3, 10, 17 and so on, no
+//! environment variables, and `/` as the working directory.
 //!
 //! The models that depend on them (`AchatesCheck.Outside`, from
 //! `surroundings`) give these fixed answers, and the C harness makes them
@@ -10,6 +11,7 @@ use crate::check::models::ExtModel;
 
 /// The models whose answer the harness has to make true.
 const MODELS: &[&str] = &[
+    "av_random_bytes",
     "clock_gettime",
     "getcwd",
     "getenv",
@@ -61,6 +63,14 @@ int ck_getcpuclockid(pthread_t t, clockid_t *clock)
 {
     (void)t;
     *clock = 6;
+    return 0;
+}
+
+int ck_random_bytes(unsigned char *buf, size_t n) __asm__("av_random_bytes");
+int ck_random_bytes(unsigned char *buf, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        buf[i] = (unsigned char)(7 * i + 3);
     return 0;
 }
 

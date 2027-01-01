@@ -33,7 +33,7 @@ pub(crate) const SHAPES: Group = ("check_shapes", &[("shapes.c", "-std=c11 -O1")
 pub(crate) const STREAM: Group = ("check_stream", &[("stream.c", "-std=c11 -O1")]);
 pub(crate) const HEAP: Group = (
     "check_heap",
-    &[("heap.c", "-std=c11 -O1 -fno-signed-zeros")],
+    &[("heap.c", "-std=c11 -O1 -D_GNU_SOURCE -fno-signed-zeros")],
 );
 pub(crate) const THROUGH: Group = (
     "check_through",

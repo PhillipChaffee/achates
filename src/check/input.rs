@@ -538,7 +538,8 @@ impl<'d> Gen<'d> {
             match (s, room.take()) {
                 // A step or a place in a list.
                 (Shape::Int { ty, .. }, None)
-                    if ty.signed && self.has_objects() && self.rng.chance(1, 4) => {
+                    if ty.signed && self.has_objects() && self.rng.chance(1, 4) =>
+                {
                     out.push((i64::try_from(self.rng.below(3)).unwrap_or(0) - 1).to_string());
                     continue;
                 }

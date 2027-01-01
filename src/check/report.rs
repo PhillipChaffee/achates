@@ -186,7 +186,10 @@ pub(crate) struct Report {
 }
 
 /// For serde, which hands a reference.
-#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde calls it with a reference")]
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde calls it with a reference"
+)]
 const fn is_zero(n: &usize) -> bool {
     *n == 0
 }
