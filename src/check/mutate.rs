@@ -44,135 +44,78 @@ const PUNCT2: &[&str] = &[
 /// The tokens of a C file. Comments, preprocessor lines and the insides of
 /// literals yield no tokens, so no change is made there.
 fn tokens(src: &str) -> Vec<Token<'_>> {
-    let mut lx = Lexer {
-        src,
-        b: src.as_bytes(),
-        i: 0,
-        line: 1,
-        line_start: 0,
-        at_line_start: true,
-    };
     let mut out = Vec::new();
-    while let Some(&c) = lx.b.get(lx.i) {
-        out.extend(lx.step(c));
+    let (mut rest, mut line, mut line_start) = (src, 1, 0);
+    let mut at_line_start = true;
+    while let Some((kind, len)) = lexeme(rest, at_line_start) {
+        let start = src.len() - rest.len();
+        let (text, after) = rest.split_at_checked(len).unwrap_or((rest, ""));
+        if let Some(kind) = kind {
+            out.push(Token {
+                kind,
+                text,
+                start,
+                line,
+                column: start - line_start + 1,
+            });
+        }
+        at_line_start = kind.is_none() && (at_line_start || text == "\n");
+        line += text.matches('\n').count();
+        line_start = text.rfind('\n').map_or(line_start, |last| start + last + 1);
+        rest = after;
     }
     out
 }
 
-/// A position in a C file being split into [`Token`]s.
-struct Lexer<'a> {
-    src: &'a str,
-    b: &'a [u8],
-    i: usize,
-    line: usize,
-    line_start: usize,
-    at_line_start: bool,
+/// What C text starts with, and its length in bytes: a token of some kind,
+/// or white space, a comment or a directive, which are none.
+fn lexeme(text: &str, at_line_start: bool) -> Option<(Option<Kind>, usize)> {
+    let c = text.chars().next()?;
+    let while_ = |keep: fn(char) -> bool| text.find(|x| !keep(x)).unwrap_or(text.len());
+    Some(if text.starts_with("//") {
+        (None, while_(|x| x != '\n'))
+    } else if let Some(comment) = text.strip_prefix("/*") {
+        let after = comment.split_once("*/").map_or("", |(_, after)| after);
+        (None, text.len() - after.len())
+    } else if c == '#' && at_line_start {
+        (None, directive(text))
+    } else if c.is_ascii_whitespace() {
+        (None, 1)
+    } else if c == '"' || c == '\'' {
+        (Some(Kind::Literal), literal(text, c))
+    } else if c.is_ascii_alphabetic() || c == '_' {
+        let len = while_(|x| x.is_ascii_alphanumeric() || x == '_');
+        (Some(Kind::Ident), len)
+    } else if c.is_ascii_digit() {
+        let len = while_(|x| x.is_ascii_alphanumeric() || x == '.' || x == '_');
+        (Some(Kind::Number), len)
+    } else {
+        let long = PUNCT3.iter().chain(PUNCT2).find(|p| text.starts_with(**p));
+        (Some(Kind::Punct), long.map_or(c.len_utf8(), |p| p.len()))
+    })
 }
 
-impl<'a> Lexer<'a> {
-    /// Notes that the byte at `i` is a line break.
-    const fn newline(&mut self, i: usize) {
-        self.line += 1;
-        self.line_start = i + 1;
-    }
+/// The length of the directive that `text` starts with. It runs to the end
+/// of the line, or further when the line ends in a backslash.
+fn directive(text: &str) -> usize {
+    text.match_indices('\n')
+        .map(|(i, _)| i)
+        .find(|i| !text.get(..*i).is_some_and(|line| line.ends_with('\\')))
+        .unwrap_or(text.len())
+}
 
-    /// Moves past the byte `c` at the position and what it starts, and
-    /// returns the token it is, if any.
-    fn step(&mut self, c: u8) -> Option<Token<'a>> {
-        let next = self.b.get(self.i + 1).copied();
-        match (c, next) {
-            (b'\n', _) => {
-                self.newline(self.i);
-                self.at_line_start = true;
-                self.i += 1;
-            }
-            (b'/', Some(b'/')) => self.skip_while(|x| x != b'\n'),
-            (b'/', Some(b'*')) => self.skip_block_comment(),
-            (b'#', _) if self.at_line_start => self.skip_directive(),
-            _ if c.is_ascii_whitespace() => self.i += 1,
-            _ => return self.token(c),
-        }
-        None
-    }
-
-    fn skip_while(&mut self, keep: impl Fn(u8) -> bool) {
-        while self.b.get(self.i).is_some_and(|x| keep(*x)) {
-            self.i += 1;
-        }
-    }
-
-    fn skip_block_comment(&mut self) {
-        self.i += 2;
-        while self.i < self.b.len()
-            && !(self.b.get(self.i) == Some(&b'*') && self.b.get(self.i + 1) == Some(&b'/'))
-        {
-            if self.b.get(self.i) == Some(&b'\n') {
-                self.newline(self.i);
-            }
-            self.i += 1;
-        }
-        self.i += 2;
-    }
-
-    /// A directive runs to the end of the line, or further when the line
-    /// ends in a backslash.
-    fn skip_directive(&mut self) {
-        while let Some(&x) = self.b.get(self.i) {
-            if x == b'\n' {
-                if self.i > 0 && self.b.get(self.i - 1) == Some(&b'\\') {
-                    self.newline(self.i);
-                } else {
-                    break;
-                }
-            }
-            self.i += 1;
-        }
-    }
-
-    /// Moves past a string or character literal opened by `quote`.
-    fn skip_literal(&mut self, quote: u8) {
-        self.i += 1;
-        while let Some(&x) = self.b.get(self.i) {
-            if x == b'\\' {
-                self.i += 1;
-            } else if x == quote || x == b'\n' {
-                break;
-            }
-            self.i += 1;
-        }
-        self.i += 1;
-    }
-
-    fn token(&mut self, c: u8) -> Option<Token<'a>> {
-        self.at_line_start = false;
-        let start = self.i;
-        let kind = if c == b'"' || c == b'\'' {
-            self.skip_literal(c);
-            Kind::Literal
-        } else if c.is_ascii_alphabetic() || c == b'_' {
-            self.skip_while(|x| x.is_ascii_alphanumeric() || x == b'_');
-            Kind::Ident
-        } else if c.is_ascii_digit() {
-            self.skip_while(|x| x.is_ascii_alphanumeric() || x == b'.' || x == b'_');
-            Kind::Number
-        } else {
-            let rest = self.src.get(self.i..).unwrap_or("");
-            self.i += PUNCT3
-                .iter()
-                .chain(PUNCT2)
-                .find(|p| rest.starts_with(**p))
-                .map_or(1, |p| p.len());
-            Kind::Punct
-        };
-        let end = self.i.min(self.b.len());
-        self.src.get(start..end).map(|text| Token {
-            kind,
-            text,
-            start,
-            line: self.line,
-            column: start - self.line_start + 1,
+/// The length of the string or character literal that `text` starts with,
+/// opened by `quote`.
+fn literal(text: &str, quote: char) -> usize {
+    let mut escaped = false;
+    text.char_indices()
+        .skip(1)
+        .find(|(_, c)| {
+            let ends = !escaped && (*c == quote || *c == '\n');
+            escaped = !escaped && *c == '\\';
+            ends
         })
-    }
+        .map_or(text.len(), |(i, _)| i + 1)
 }
 
 fn swap(text: &str) -> Option<(&'static str, &'static str)> {

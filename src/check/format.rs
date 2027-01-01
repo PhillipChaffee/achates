@@ -118,67 +118,49 @@ pub(crate) const PRINTF: &[&str] = &[
     "%d %u %x %c %s %f",
 ];
 
-/// A position in a format string.
-struct Cursor<'a> {
-    b: &'a [u8],
-    i: usize,
-}
+/// What is left of a format string to read.
+struct Cursor<'a>(&'a str);
 
 impl<'a> Cursor<'a> {
-    /// Moves to just past the next `%`; false at the end of the format.
-    fn next_conversion(&mut self) -> bool {
-        while let Some(&c) = self.b.get(self.i) {
-            self.i += 1;
-            if c == b'%' {
-                return true;
-            }
-        }
-        false
-    }
-
     /// Moves past `c` if it is next.
-    fn eat(&mut self, c: u8) -> bool {
-        let here = self.b.get(self.i) == Some(&c);
-        if here {
-            self.i += 1;
-        }
-        here
+    fn eat(&mut self, c: char) -> bool {
+        let after = self.0.strip_prefix(c);
+        self.0 = after.unwrap_or(self.0);
+        after.is_some()
     }
 
-    /// Moves past the bytes that `keep` accepts and returns them.
-    fn take_while(&mut self, keep: impl Fn(u8) -> bool) -> &'a [u8] {
-        let start = self.i;
-        while self.b.get(self.i).is_some_and(|c| keep(*c)) {
-            self.i += 1;
-        }
-        self.b.get(start..self.i).unwrap_or_default()
+    /// Moves past the characters that `keep` accepts and returns them.
+    fn take_while(&mut self, keep: impl Fn(char) -> bool) -> &'a str {
+        let after = self.0.trim_start_matches(keep);
+        let taken = self.0.strip_suffix(after).unwrap_or_default();
+        self.0 = after;
+        taken
     }
 
     /// Moves past the length modifier and the conversion character and
     /// returns them.
-    fn length_and_conversion(&mut self) -> (&'a [u8], Option<u8>) {
-        let len = self.take_while(|c| b"hlzjt".contains(&c));
-        let conv = self.b.get(self.i).copied();
-        self.i += 1;
+    fn length_and_conversion(&mut self) -> (&'a str, Option<char>) {
+        let len = self.take_while(|c| "hlzjt".contains(c));
+        let mut chars = self.0.chars();
+        let conv = chars.next();
+        self.0 = chars.as_str();
         (len, conv)
     }
 }
 
 /// The arguments `fmt` asks for, in order.
 pub(crate) fn printf_args(fmt: &str) -> Vec<Arg> {
-    let mut cur = Cursor {
-        b: fmt.as_bytes(),
-        i: 0,
-    };
+    let mut cur = Cursor(fmt);
     let mut out = Vec::new();
-    while cur.next_conversion() {
-        cur.take_while(|c| b"-+ #0".contains(&c));
-        if cur.eat(b'*') {
+    while let Some((_, conversion)) = cur.0.split_once('%') {
+        cur = Cursor(conversion);
+        cur.take_while(|c| "-+ #0".contains(c));
+        if cur.eat('*') {
             out.push(Arg::Star);
         }
         cur.take_while(|c| c.is_ascii_digit());
-        if cur.eat(b'.') {
-            if cur.eat(b'*') {
+        if cur.eat('.') {
+            if cur.eat('*') {
                 out.push(Arg::Star);
             }
             cur.take_while(|c| c.is_ascii_digit());
@@ -191,27 +173,27 @@ pub(crate) fn printf_args(fmt: &str) -> Vec<Arg> {
 
 /// The argument a `printf` conversion `conv` with length modifier `len`
 /// takes; `None` for `%%` and what the model does not cover.
-const fn printf_arg(conv: Option<u8>, len: &[u8]) -> Option<Arg> {
-    let signed = matches!(conv, Some(b'd' | b'i'));
+fn printf_arg(conv: Option<char>, len: &str) -> Option<Arg> {
+    let signed = matches!(conv, Some('d' | 'i'));
     Some(match (conv, len) {
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X'), b"l" | b"z" | b"j" | b"t") => {
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X'), "l" | "z" | "j" | "t") => {
             if signed {
                 Arg::Long
             } else {
                 Arg::ULong
             }
         }
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X'), b"ll") => {
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X'), "ll") => {
             if signed {
                 Arg::LongLong
             } else {
                 Arg::ULongLong
             }
         }
-        (Some(b'd' | b'i' | b'c'), _) => Arg::Int,
-        (Some(b'u' | b'o' | b'x' | b'X'), _) => Arg::UInt,
-        (Some(b's'), _) => Arg::Str,
-        (Some(b'f' | b'F'), _) => Arg::Double,
+        (Some('d' | 'i' | 'c'), _) => Arg::Int,
+        (Some('u' | 'o' | 'x' | 'X'), _) => Arg::UInt,
+        (Some('s'), _) => Arg::Str,
+        (Some('f' | 'F'), _) => Arg::Double,
         _ => return None,
     })
 }
@@ -290,16 +272,12 @@ pub(crate) struct Target {
 
 /// The objects `fmt` stores into, in order.
 pub(crate) fn scanf_targets(fmt: &str) -> Vec<Target> {
-    let mut cur = Cursor {
-        b: fmt.as_bytes(),
-        i: 0,
-    };
+    let mut cur = Cursor(fmt);
     let mut out = Vec::new();
-    while cur.next_conversion() {
-        let skip = cur.eat(b'*');
-        let width: Option<u64> = std::str::from_utf8(cur.take_while(|c| c.is_ascii_digit()))
-            .ok()
-            .and_then(|w| w.parse().ok());
+    while let Some((_, conversion)) = cur.0.split_once('%') {
+        cur = Cursor(conversion);
+        let skip = cur.eat('*');
+        let width: Option<u64> = cur.take_while(|c| c.is_ascii_digit()).parse().ok();
         let (len, conv) = cur.length_and_conversion();
         if let Some(t) = scanf_target(conv, len, width)
             && !skip
@@ -313,33 +291,29 @@ pub(crate) fn scanf_targets(fmt: &str) -> Vec<Target> {
 /// The object a `scanf` conversion `conv` with length modifier `len` and
 /// field width `width` stores into; `None` for `%%` and what the model
 /// does not cover.
-fn scanf_target(conv: Option<u8>, len: &[u8], width: Option<u64>) -> Option<Target> {
-    let signed = matches!(conv, Some(b'd' | b'i' | b'n'));
+fn scanf_target(conv: Option<char>, len: &str, width: Option<u64>) -> Option<Target> {
+    let signed = matches!(conv, Some('d' | 'i' | 'n'));
     let int = |s: &'static str, u: &'static str, size: u64| Target {
         pointee: if signed { s } else { u },
         size,
     };
     Some(match (conv, len) {
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'n'), b"") => {
-            int("int", "unsigned int", 4)
-        }
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'n'), b"hh") => {
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X' | 'n'), "") => int("int", "unsigned int", 4),
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X' | 'n'), "hh") => {
             int("signed char", "unsigned char", 1)
         }
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'n'), b"h") => {
-            int("short", "unsigned short", 2)
-        }
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'n'), b"l" | b"z" | b"j" | b"t") => {
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X' | 'n'), "h") => int("short", "unsigned short", 2),
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X' | 'n'), "l" | "z" | "j" | "t") => {
             int("long", "unsigned long", 8)
         }
-        (Some(b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'n'), b"ll") => {
+        (Some('d' | 'i' | 'u' | 'o' | 'x' | 'X' | 'n'), "ll") => {
             int("long long", "unsigned long long", 8)
         }
-        (Some(b'c'), _) => Target {
+        (Some('c'), _) => Target {
             pointee: "char",
             size: width.unwrap_or(1),
         },
-        (Some(b's'), _) => Target {
+        (Some('s'), _) => Target {
             pointee: "char",
             size: width.map_or(64, |w| w + 1),
         },
