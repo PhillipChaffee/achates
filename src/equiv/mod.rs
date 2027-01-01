@@ -728,6 +728,10 @@ fn progress(line: std::fmt::Arguments<'_>) {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 
@@ -788,5 +792,44 @@ mod tests {
         let open = searched("k", &[failed(9, Failure::Script("e".into()))], &r, &tiers);
         assert!(!open.entry.stopped());
         assert!(open.entry.holds_for("k"));
+    }
+
+    #[test]
+    fn a_try_is_kept_with_its_result_and_its_time_to_a_tenth() {
+        let of = |failure: Option<Failure>| {
+            let mut t = failed(3, Failure::Script(String::new()));
+            t.failure = failure;
+            t.seconds = 12.345;
+            record(&t)
+        };
+        let r = of(Some(Failure::Budget { at: "whnf".into() }));
+        assert_eq!((r.tier, r.budget), (3, 1));
+        assert!((r.seconds - 12.3).abs() < 1e-9, "{}", r.seconds);
+        assert_eq!(r.result, "out of heartbeats at `whnf`");
+        assert_eq!(r.first_error.as_deref(), Some("e"));
+        assert_eq!(of(None).result, "proved");
+        assert_eq!(
+            of(Some(Failure::Axioms("x".into()))).result,
+            "axioms not Lean's own: x"
+        );
+    }
+
+    #[test]
+    fn only_an_earlier_runs_attempts_are_removed() {
+        let dir = std::env::temp_dir().join(format!("achates-attempts-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a directory");
+        for f in ["a.lean", "b.lean", "cache.json"] {
+            std::fs::write(dir.join(f), "x").expect("a file");
+        }
+        clear_attempts(&dir);
+        let left: Vec<_> = std::fs::read_dir(&dir)
+            .expect("the directory")
+            .flatten()
+            .map(|e| e.file_name())
+            .collect();
+        assert_eq!(left, ["cache.json"]);
+        std::fs::remove_dir_all(&dir).expect("removed");
+        // A first run has no directory to clear.
+        clear_attempts(&dir);
     }
 }

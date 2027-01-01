@@ -332,3 +332,11 @@ fn a_returned_code_is_a_constant_and_no_number_or_expression() {
     let at = nested.find('x').unwrap_or_default();
     assert_eq!(returned_after(nested, at).as_deref(), Some("m.IN"));
 }
+
+#[test]
+fn a_callee_that_calls_itself_and_allocates_nothing_is_followed_to_an_end() {
+    let (name, d) = callee("S.C.again", &["p"], "  S.C.again fuel p\n");
+    let defs = BTreeMap::from([(name, d)]);
+    let c = def("S.C.f", "  S.C.again fuel s_v\n");
+    assert!(!allocates_under(&c, "s", &defs, 4));
+}

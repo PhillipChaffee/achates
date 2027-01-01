@@ -7,6 +7,7 @@
 )]
 
 use super::super::{Passed, Proto, StructArgs, statement};
+use super::{arg, makes_room};
 use crate::equiv::lean::Def;
 
 fn def(name: &str, params: &[(&str, &str)], ret: &str, body: &str) -> Def {
@@ -132,4 +133,28 @@ fn a_size_alone_needs_no_bound() {
     ));
     assert!(!st.text.contains("allocBound"));
     assert!(st.text.contains("(R.f n_n) := by"));
+}
+
+#[test]
+fn a_function_makes_room_only_where_it_stores_the_new_buffer_and_no_more() {
+    let makes = |body: &str| makes_room(&def("C.f", &[], "M Unit", body), "s");
+    assert!(makes(BODY));
+    assert!(!makes(&BODY.replace("    Mem.store s_v t12\n", "")));
+    assert!(!makes(
+        &BODY.replace("  pure ()", "  Mem.store len_1 t9\n  pure ()")
+    ));
+    assert!(!makes(&BODY.replace("ta_get_size t1", "ta_get_size t9")));
+    assert!(!makes_room(&def("C.f", &[], "M Unit", BODY), "other"));
+}
+
+#[test]
+fn a_size_is_a_size_t_the_port_takes_as_a_usize() {
+    assert!(arg("U64", "unsigned long:u64", "Std.Usize").is_some());
+    for (lean, ir, rust) in [
+        ("I64", "unsigned long:u64", "Std.Usize"),
+        ("U64", "unsigned long long:u64", "Std.Usize"),
+        ("U64", "unsigned long:u64", "Std.U64"),
+    ] {
+        assert!(arg(lean, ir, rust).is_none(), "{lean} {ir} {rust}");
+    }
 }

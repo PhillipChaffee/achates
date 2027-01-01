@@ -154,4 +154,18 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn an_answer_takes_the_logging_functions_own_parameters_after_the_world() {
+        let of = |params: &[&str], call: &str| {
+            let d = def("r.f", params, &format!("do\n  let r ← {call}\n  ok (r, h)"));
+            answer(&d).map(str::to_owned)
+        };
+        assert_eq!(of(&["h", "buf"], "g buf").as_deref(), Some("g"));
+        assert_eq!(of(&["i", "h", "log", "buf"], "g buf").as_deref(), Some("g"));
+        // The world itself, and a function that takes none.
+        assert_eq!(of(&["h", "buf"], "g h buf"), None);
+        assert_eq!(of(&["i", "h", "buf"], "g h buf"), None);
+        assert_eq!(of(&["i", "buf"], "g buf"), None);
+    }
 }

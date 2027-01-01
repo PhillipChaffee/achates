@@ -573,4 +573,31 @@ mod tests {
         assert_eq!(given, "v_v");
         assert!(value("v", "Ptr").is_err());
     }
+
+    #[test]
+    fn a_value_passes_as_the_type_the_port_takes() {
+        let of = |ty: &str| value("v", ty).map(|(_, arg)| arg);
+        assert_eq!(of("I64").as_deref(), Ok("(Equiv.i64 v)"));
+        assert_eq!(of("I32").as_deref(), Ok("(Equiv.i32 v)"));
+        assert_eq!(of("Bool").as_deref(), Ok("v"));
+        assert_eq!(of("F64").as_deref(), Ok("v_v"));
+        assert!(of("U8").is_err());
+    }
+
+    #[test]
+    fn a_double_is_stored_as_it_was_passed() {
+        let side = |stored: &str, ty: &str| {
+            let mut c = c_side(&def(&C, "M Unit", C_BODY)).expect("a setter");
+            c.stored = (stored.to_owned(), ty.to_owned());
+            stored_ok(&c)
+        };
+        assert!(side("v", "F64"));
+        assert!(!side("(v + 1)", "F64"));
+        assert!(side("(v + 1)", "I64"));
+        assert!(!side("v", "U8"));
+    }
+
+    fn stored_ok(c: &CSide) -> bool {
+        stored(c).is_ok()
+    }
 }

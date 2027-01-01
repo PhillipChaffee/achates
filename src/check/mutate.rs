@@ -475,4 +475,17 @@ int f(int a, int *p)
         "32:5 x: a ^= sizeof - 1; -> ;",
         "32:22 1 -> 2",
     ];
+
+    #[test]
+    fn a_quote_after_a_backslash_does_not_end_a_string_but_after_two_it_does() {
+        let src = "int f(int a[3])\n{\n    g(\"\\\" < 1\");\n    return h(\"\\\\\") < a[2];\n}\n";
+        let found: Vec<(usize, String)> = mutants(src, 1, 5, 0, 1)
+            .1
+            .into_iter()
+            .filter(|m| m.operator != "statement")
+            .map(|m| (m.line, m.before))
+            .collect();
+        // Nothing of the parameters, and nothing inside the strings.
+        assert_eq!(found, [(4, "<".to_owned()), (4, "2".to_owned())]);
+    }
 }

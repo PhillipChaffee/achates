@@ -187,4 +187,18 @@ mod tests {
             assert_eq!(stated(&b), None, "{b}");
         }
     }
+
+    #[test]
+    fn only_a_contract_spelled_out_in_the_binder_is_stated() {
+        assert!(stated(STATED).is_some());
+        for (from, to) in [
+            ("(contract_", "(h_"),
+            (": ∀ (h : H)", ": Π (h : H)"),
+            ("Equiv.Equal ", "Equiv.Same "),
+        ] {
+            let other = STATED.replace(from, to);
+            assert_ne!(other, STATED);
+            assert!(stated(&other).is_none(), "{other}");
+        }
+    }
 }

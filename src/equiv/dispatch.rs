@@ -521,4 +521,43 @@ mod tests {
         assert!(require(&mut none, &used).is_empty());
         assert_eq!(none, "theorem f (m : Achates.Mem) :");
     }
+
+    #[test]
+    fn every_struct_argument_gets_its_backends_and_only_a_predicate_with_names_the_names() {
+        let member = |names| Member {
+            rel: "N.Rel_s".to_owned(),
+            field: "get".to_owned(),
+            pred: "N.Backends_s_get".to_owned(),
+            names,
+            keys: Vec::new(),
+            variants: Vec::new(),
+            callees: Vec::new(),
+            folded: Vec::new(),
+        };
+        let of = |names, binders: &str| {
+            let mut text = format!("theorem f (m : Achates.Mem) {binders} :\n");
+            let used = require(&mut text, &[&member(names)]).len();
+            (used, text)
+        };
+        let two = "(h_s : N.Rel_s m s v_s) (h_t : N.Rel_s m t v_t)";
+        assert_eq!(
+            of(false, two),
+            (
+                2,
+                "theorem f (m : Achates.Mem) (h_s : N.Rel_s m s v_s) \
+                 (h_s_backends_get : N.Backends_s_get m s v_s) (h_t : N.Rel_s m t v_t) \
+                 (h_t_backends_get : N.Backends_s_get m t v_t) :\n"
+                    .to_owned()
+            )
+        );
+        let (used, text) = of(true, two);
+        assert_eq!(used, 2);
+        assert_eq!(text.matches(NAMES_BINDER).count(), 1, "{text}");
+        // No struct argument of this relation: the statement stays.
+        let other = "(h_s : N.Rel_r m s v_s)";
+        assert_eq!(
+            of(true, other),
+            (0, format!("theorem f (m : Achates.Mem) {other} :\n"))
+        );
+    }
 }

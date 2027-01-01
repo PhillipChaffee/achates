@@ -150,7 +150,10 @@ fn rust_walks(
             .body
             .contains(&format!("{} {} 0#i32", short(r_loop), params.join(" ")))
         && r_loop_def.body.contains("else ok (-1)#i32")
-        && strings.is_some_and(|s| r_loop_def.body.contains(&format!("Slice.len {s}")));
+        && strings.is_some_and(|s| {
+            let len = format!(":= Slice.len {s}");
+            r_loop_def.body.lines().any(|l| l.ends_with(&len))
+        });
     if fits {
         Ok(())
     } else {
@@ -334,5 +337,28 @@ mod tests {
         let args = rust_args(STATEMENT, rust).expect("the Rust call");
         let e = script(c, rust, &passed, &args, &summaries(), &c_defs, &r_defs).unwrap_err();
         assert!(e.contains("while the list holds a string there"), "{e}");
+    }
+
+    #[test]
+    fn the_port_starts_its_loop_on_its_arguments_at_zero_and_walks_the_list() {
+        let rust = "rmpv_misc.bstr.bstr_find_in_list0";
+        let args = rust_args(STATEMENT, rust).unwrap();
+        let walks = |list: &str, args: &[String], from: &str, to: &str| {
+            assert!(RUST.contains(from), "{from}");
+            let r_defs = defs(&RUST.replace(from, to));
+            rust_walks(rust, &format!("{rust}_loop"), list, args, &r_defs).is_ok()
+        };
+        assert!(walks("list", &args, "0#i32", "0#i32"));
+        // Another argument than the list, an argument fewer, no such list.
+        assert!(!walks("str", &args, "0#i32", "0#i32"));
+        assert!(!walks("list", args.get(1..).unwrap(), "0#i32", "0#i32"));
+        assert!(!walks("other", &args, "0#i32", "0#i32"));
+        for (from, to) in [
+            ("case_sensitive 0#i32", "case_sensitive 1#i32"),
+            ("else ok (-1)#i32", "else ok 1#i32"),
+            ("Slice.len strings", "Slice.len other"),
+        ] {
+            assert!(!walks("list", &args, from, to), "{from}");
+        }
     }
 }

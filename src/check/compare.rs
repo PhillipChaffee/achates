@@ -232,4 +232,10 @@ mod tests {
         assert_eq!(class("harness unsupported check harness: x"), Class::Broken);
         assert!(!agree("fuel", "fuel"));
     }
+
+    #[test]
+    fn what_stands_between_the_words_counts() {
+        assert_eq!(words("ok ‖ a,é"), ["ok", " ", "‖", " ", "a", ",", "é"]);
+        assert!(!agree("ok ret=5,in0=61", "ok ret=5 in0=61"));
+    }
 }

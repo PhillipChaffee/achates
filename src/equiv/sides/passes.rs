@@ -249,4 +249,29 @@ mod tests {
         ));
         assert!(s.ends_with("\nequiv_struct [C.f, UNFOLD, Equiv.forIn_fuel_succ]"));
     }
+
+    #[test]
+    fn the_index_of_a_loop_is_its_usize_parameter() {
+        let mut d = Def {
+            name: "k.r.f_loop".to_owned(),
+            params: vec![
+                ("i".to_owned(), "Std.U64".to_owned()),
+                ("j".to_owned(), "Std.Usize".to_owned()),
+            ],
+            ret: String::new(),
+            body: "\n  if i < 4#usize\n  then ok i\n  else ok i\n".to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        let unrolled = |d: &Def| {
+            let defs = BTreeMap::from([(d.name.clone(), d.clone())]);
+            port_unrolled(&defs, "k.r.f_loop", 0, 0)
+        };
+        assert_eq!(unrolled(&d), None);
+        d.body = d.body.replace("if i ", "if j ");
+        assert_eq!(
+            unrolled(&d).as_deref(),
+            Some("(fun x0 => k.r.f_loop.eq_def x0 0#usize)")
+        );
+    }
 }

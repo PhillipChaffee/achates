@@ -503,4 +503,41 @@ mod tests {
         assert!(slices("h2 a k").is_empty());
         assert!(slices("h5 a").is_empty());
     }
+
+    #[test]
+    fn a_helper_is_followed_three_calls_deep() {
+        let text = |deepest: usize| {
+            let mut s = String::from("namespace k\n\n");
+            for i in 0..deepest {
+                s.push_str(
+                    &[
+                        "def m.g",
+                        &i.to_string(),
+                        " (s : Slice Std.U8) : Result Std.Usize := do\n",
+                    ]
+                    .concat(),
+                );
+                s.push_str(&["  let r ← m.g", &(i + 1).to_string(), " s\n  ok r\n\n"].concat());
+            }
+            s.push_str(
+                &[
+                    "def m.g",
+                    &deepest.to_string(),
+                    " (s : Slice Std.U8) : Result Std.Usize := do\n",
+                ]
+                .concat(),
+            );
+            s.push_str("  let r ← natural_sort.skip_zeros s\n  ok r\n\nend k\n");
+            s
+        };
+        let found = |deepest: usize| {
+            let mut r_defs = defs(&RUST.replace("rmpv_misc", "k"));
+            r_defs.extend(defs(&text(deepest)));
+            let outer = r_defs.get("k.m.g0").expect("the outer one").clone();
+            inner(&outer, &r_defs, "k").len()
+        };
+        assert_eq!(found(0), 1);
+        assert_eq!(found(HELPER_DEPTH), 1);
+        assert_eq!(found(HELPER_DEPTH + 1), 0);
+    }
 }

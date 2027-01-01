@@ -149,3 +149,16 @@ fn a_port_of_another_shape_is_not_this_template() {
         assert!(e.contains("is not the loop of `PUT_UTF8`"), "{from}: {e}");
     }
 }
+
+#[test]
+fn the_steps_after_the_loop_are_looked_for_after_it() {
+    // The count taken inside the loop too, and no longer after it.
+    let diff = "    let t33 : I64 ← Ptr.diff output_3 data_1 1\n";
+    assert!(C.contains(diff));
+    let moved = C.replace(diff, "").replace(
+        "        Mem.store t28 t31\n",
+        "        Mem.store t28 t31\n        let t33 : I64 ← Ptr.diff output_3 data_1 1\n",
+    );
+    let e = script_with(&moved, RUST, &PASSED, &contract(), &[append()]).unwrap_err();
+    assert!(e.contains("not `PUT_UTF8`"), "{e}");
+}
