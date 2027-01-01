@@ -1,0 +1,412 @@
+unsigned char:u8 ↔ Std.U8 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u8 r))
+
+unsigned char:u8 ↔ Std.U8 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u8 r))
+
+char:i8 ↔ Std.U8 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r))
+
+char:i8 ↔ Std.U8 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r))
+
+char:i8 ↔ Std.I8 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i8 r))
+
+char:i8 ↔ Std.I8 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i8 r))
+
+unsigned short:u16 ↔ Std.U16 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u16 r))
+
+unsigned short:u16 ↔ Std.U16 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u16 r))
+
+short:i16 ↔ Std.I16 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i16 r))
+
+short:i16 ↔ Std.I16 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i16 r))
+
+unsigned int:u32 ↔ Std.U32 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r))
+
+unsigned int:u32 ↔ Std.U32 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r))
+
+int:i32 ↔ Std.I32 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+
+int:i32 ↔ Std.I32 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+
+int:i32 ↔ Bool of 0 arguments: no arguments, truth value result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y)
+
+int:i32 ↔ Bool of 1 arguments: bstr arguments, truth value result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y)
+
+int:i32 ↔ core.result.Result Std.I32 cprintf.PrintfError of 0 arguments: no arguments, printf count result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.PrintfRes r y)
+
+int:i32 ↔ core.result.Result Std.I32 cprintf.PrintfError of 1 arguments: bstr arguments, printf count result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.PrintfRes r y)
+
+unsigned long:u64 ↔ Std.U64 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u64 r))
+
+unsigned long:u64 ↔ Std.U64 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u64 r))
+
+long:i64 ↔ Std.I64 of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i64 r))
+
+long:i64 ↔ Std.I64 of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i64 r))
+
+_Bool:u8 ↔ Bool of 0 arguments: no arguments, scalar result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+
+_Bool:u8 ↔ Bool of 1 arguments: bstr arguments, scalar result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+
+struct bstr ↔ Slice Std.U8 of 0 arguments: no arguments, bstr view result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+
+struct bstr ↔ Slice Std.U8 of 1 arguments: bstr arguments, bstr view result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+
+struct bstr ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, allocated bstr result
+  
+  Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.IsBstr m' r y.slice)
+
+struct bstr ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, allocated bstr result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  (h_a_small : s_a.length < Equiv.allocBound)
+  Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.IsBstr m' r y.slice)
+
+struct bstr ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, allocated bstr or none result
+  
+  Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstr m' r v.slice) r y)
+
+struct bstr ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, allocated bstr or none result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  (h_a_small : s_a.length < Equiv.allocBound)
+  Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstr m' r v.slice) r y)
+
+struct s ↔ m.S of 0 arguments: no arguments, struct by value result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.KGen.Rel_s r y)
+
+struct s ↔ m.S of 1 arguments: bstr arguments, struct by value result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.KGen.Rel_s r y)
+
+ptr<char:i8> ↔ Slice Std.U8 of 0 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<char:i8> ↔ Slice Std.U8 of 1 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<char:i8> ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<char:i8> ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<char:i8> ↔ Option (Slice Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<char:i8> ↔ Option (Slice Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<char:i8> ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<char:i8> ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<char:i8> ↔ Option Std.Usize of 0 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<char:i8> ↔ Option Std.Usize of 1 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<const char:i8> ↔ Slice Std.U8 of 0 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<const char:i8> ↔ Slice Std.U8 of 1 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<const char:i8> ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<const char:i8> ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<const char:i8> ↔ Option (Slice Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const char:i8> ↔ Option (Slice Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const char:i8> ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const char:i8> ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const char:i8> ↔ Option Std.Usize of 0 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<const char:i8> ↔ Option Std.Usize of 1 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<const unsigned char:u8> ↔ Slice Std.U8 of 0 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<const unsigned char:u8> ↔ Slice Std.U8 of 1 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<const unsigned char:u8> ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<const unsigned char:u8> ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const unsigned char:u8> ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const unsigned char:u8> ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<const unsigned char:u8> ↔ Option Std.Usize of 0 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<const unsigned char:u8> ↔ Option Std.Usize of 1 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<struct s> ↔ m.S of 0 arguments: not: result `ptr<struct s>` ↔ `m.S`: a struct the C side does not allocate under a parent
+
+ptr<struct s> ↔ m.S of 1 arguments: not: result `ptr<struct s>` ↔ `m.S`: a struct the C side does not allocate under a parent
+
+ptr<const struct s> ↔ m.S of 0 arguments: not: result `ptr<const struct s>` ↔ `m.S`: a struct the C side does not allocate under a parent
+
+ptr<const struct s> ↔ m.S of 1 arguments: not: result `ptr<const struct s>` ↔ `m.S`: a struct the C side does not allocate under a parent
+
+ptr<struct t> ↔ m.T of 0 arguments: not: result `ptr<struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output
+
+ptr<struct t> ↔ m.T of 1 arguments: not: result `ptr<struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output
+
+ptr<ptr<char:i8>> ↔ Slice Std.U8 of 0 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<ptr<char:i8>> ↔ Slice Std.U8 of 1 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<char:i8>> ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<char:i8>> ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<char:i8>> ↔ Option Std.Usize of 0 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<ptr<char:i8>> ↔ Option Std.Usize of 1 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, list of C strings result
+  
+  Equiv.Equal (fun r m' y => Equiv.NewNames 12 m m' r y.val)
+
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, list of C strings result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.NewNames 12 m m' r y.val)
+
+ptr<ptr<const char:i8>> ↔ Slice Std.U8 of 0 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<ptr<const char:i8>> ↔ Slice Std.U8 of 1 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<ptr<const char:i8>> ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<ptr<const char:i8>> ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const char:i8>> ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const char:i8>> ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const char:i8>> ↔ Option Std.Usize of 0 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<ptr<const char:i8>> ↔ Option Std.Usize of 1 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8 of 0 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8 of 1 arguments: not: result `char *` ↔ `Slice Std.U8` with 0 C string arguments: no one string it points into
+
+ptr<ptr<const unsigned char:u8>> ↔ alloc.vec.Vec Std.U8 of 0 arguments: no arguments, C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<ptr<const unsigned char:u8>> ↔ alloc.vec.Vec Std.U8 of 1 arguments: bstr arguments, C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsCStr m' r y.slice)
+
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const unsigned char:u8>> ↔ Option (alloc.vec.Vec Std.U8) of 0 arguments: no arguments, optional C string result
+  
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const unsigned char:u8>> ↔ Option (alloc.vec.Vec Std.U8) of 1 arguments: bstr arguments, optional C string result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+
+ptr<ptr<const unsigned char:u8>> ↔ Option Std.Usize of 0 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+
+ptr<ptr<const unsigned char:u8>> ↔ Option Std.Usize of 1 arguments: not: result `char *` ↔ `Option Std.Usize`: no one C string argument every pointer it returns is moved from
+

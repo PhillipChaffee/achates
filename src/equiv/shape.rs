@@ -1305,3 +1305,6 @@ fn bstr_binders(n: &str, rust: &str) -> String {
 #[cfg(test)]
 #[path = "shape_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "types_tests.rs"]
+mod types_tests;

@@ -1,0 +1,338 @@
+unsigned char:u8 ↔ Std.U8 back None: scalar arguments, no result
+  (a : Achates.U8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+unsigned char:u8 ↔ Std.U8 back Some("Std.U8"): not: output through a pointer: Rust returns `Std.U8`, which no parameter gives back
+
+char:i8 ↔ Std.U8 back None: scalar arguments, no result
+  (a : Achates.I8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+char:i8 ↔ Std.U8 back Some("Std.U8"): not: output through a pointer: Rust returns `Std.U8`, which no parameter gives back
+
+char:i8 ↔ Std.I8 back None: scalar arguments, no result
+  (a : Achates.I8)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+char:i8 ↔ Std.I8 back Some("Std.I8"): not: output through a pointer: Rust returns `Std.I8`, which no parameter gives back
+
+unsigned short:u16 ↔ Std.U16 back None: scalar arguments, no result
+  (a : Achates.U16)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+unsigned short:u16 ↔ Std.U16 back Some("Std.U16"): not: output through a pointer: Rust returns `Std.U16`, which no parameter gives back
+
+short:i16 ↔ Std.I16 back None: scalar arguments, no result
+  (a : Achates.I16)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+short:i16 ↔ Std.I16 back Some("Std.I16"): not: output through a pointer: Rust returns `Std.I16`, which no parameter gives back
+
+unsigned int:u32 ↔ Std.U32 back None: scalar arguments, no result
+  (a : Achates.U32)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+unsigned int:u32 ↔ Std.U32 back Some("Std.U32"): not: output through a pointer: Rust returns `Std.U32`, which no parameter gives back
+
+int:i32 ↔ Std.I32 back None: scalar arguments, no result
+  (a : Achates.I32)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+int:i32 ↔ Std.I32 back Some("Std.I32"): not: output through a pointer: Rust returns `Std.I32`, which no parameter gives back
+
+unsigned long:u64 ↔ Std.U64 back None: scalar arguments, no result
+  (a : Achates.U64)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+unsigned long:u64 ↔ Std.U64 back Some("Std.U64"): not: output through a pointer: Rust returns `Std.U64`, which no parameter gives back
+
+unsigned long:u64 ↔ Std.Usize back None: size arguments, no result
+  (a : Achates.U64)
+  (n_a : Aeneas.Std.Usize)
+  (h_a : n_a.bv.toNat = a.bv.toNat)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+unsigned long:u64 ↔ Std.Usize back Some("Std.Usize"): not: output through a pointer: Rust returns `Std.Usize`, which no parameter gives back
+
+long:i64 ↔ Std.I64 back None: scalar arguments, no result
+  (a : Achates.I64)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+long:i64 ↔ Std.I64 back Some("Std.I64"): not: output through a pointer: Rust returns `Std.I64`, which no parameter gives back
+
+_Bool:u8 ↔ Bool back None: scalar arguments, no result
+  (a : Bool)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+_Bool:u8 ↔ Bool back Some("Bool"): not: output through a pointer: Rust returns `Bool`, which no parameter gives back
+
+struct bstr ↔ Slice Std.U8 back None: bstr arguments, no result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+struct bstr ↔ Slice Std.U8 back Some("Slice Std.U8"): not: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
+
+struct bstr ↔ alloc.vec.Vec Std.U8 back None: bstr arguments, no result
+  (a : Achates.Agg)
+  (s_a : (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8))
+  (h_a : Equiv.IsBstr m a s_a.slice)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+struct bstr ↔ alloc.vec.Vec Std.U8 back Some("alloc.vec.Vec Std.U8"): not: output through a pointer: Rust returns `alloc.vec.Vec Std.U8`, which no parameter gives back
+
+ptr<char:i8> ↔ Std.I8 back None: not: output through a pointer: the port does not give `a` (`ptr<char:i8>`) back
+
+ptr<char:i8> ↔ Std.I8 back Some("Std.I8"): scalar pointer arguments, no result, integer given back
+  (a : Achates.Ptr)
+  (v_a : Aeneas.Std.I8)
+  (h_a : Equiv.FieldIs m a 0 Achates.I8 ⟨v_a.bv⟩)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 1)] ∧ Equiv.FieldIs m' a 0 Achates.I8 ⟨y.bv⟩)
+
+ptr<char:i8> ↔ Slice Std.U8 back None: C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (h_a : Equiv.IsCStr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<char:i8> ↔ Slice Std.U8 back Some("Slice Std.U8"): C string arguments, no result, C string given back
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (h_a : Equiv.IsCStr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, s_a.length + 1)] ∧ Equiv.IsCStr m' a y)
+
+ptr<char:i8> ↔ Option (Slice Std.U8) back None: optional C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Option (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.OptCStr m a (s_a.map (·.val)))
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<char:i8> ↔ Option (Slice Std.U8) back Some("Option (Slice Std.U8)"): not: output through a pointer: Rust returns `Option (Slice Std.U8)`, which no parameter gives back
+
+ptr<const char:i8> ↔ Slice Std.U8 back None: C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (h_a : Equiv.IsCStr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<const char:i8> ↔ Slice Std.U8 back Some("Slice Std.U8"): not: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
+
+ptr<const char:i8> ↔ Option (Slice Std.U8) back None: optional C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Option (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.OptCStr m a (s_a.map (·.val)))
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<const char:i8> ↔ Option (Slice Std.U8) back Some("Option (Slice Std.U8)"): not: output through a pointer: Rust returns `Option (Slice Std.U8)`, which no parameter gives back
+
+ptr<const unsigned char:u8> ↔ Slice Std.U8 back None: C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (h_a : Equiv.IsCStr m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<const unsigned char:u8> ↔ Slice Std.U8 back Some("Slice Std.U8"): not: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
+
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8) back None: optional C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Option (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.OptCStr m a (s_a.map (·.val)))
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<const unsigned char:u8> ↔ Option (Slice Std.U8) back Some("Option (Slice Std.U8)"): not: output through a pointer: Rust returns `Option (Slice Std.U8)`, which no parameter gives back
+
+ptr<const void> ↔ Slice Std.U8 back Some("Slice Std.U8"): not: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
+
+ptr<int:i32> ↔ Std.I32 back None: not: output through a pointer: the port does not give `a` (`ptr<int:i32>`) back
+
+ptr<int:i32> ↔ Std.I32 back Some("Std.I32"): scalar pointer arguments, no result, integer given back
+  (a : Achates.Ptr)
+  (v_a : Aeneas.Std.I32)
+  (h_a : Equiv.FieldIs m a 0 Achates.I32 ⟨v_a.bv⟩)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 4)] ∧ Equiv.FieldIs m' a 0 Achates.I32 ⟨y.bv⟩)
+
+ptr<unsigned long:u64> ↔ Std.U64 back None: not: output through a pointer: the port does not give `a` (`ptr<unsigned long:u64>`) back
+
+ptr<unsigned long:u64> ↔ Std.U64 back Some("Std.U64"): scalar pointer arguments, no result, integer given back
+  (a : Achates.Ptr)
+  (v_a : Aeneas.Std.U64)
+  (h_a : Equiv.FieldIs m a 0 Achates.U64 ⟨v_a.bv⟩)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ Equiv.FieldIs m' a 0 Achates.U64 ⟨y.bv⟩)
+
+ptr<struct bstr> ↔ Slice Std.U8 back None: not: output through a pointer: the port does not give `a` (`ptr<struct bstr>`) back
+
+ptr<struct bstr> ↔ Slice Std.U8 back Some("Slice Std.U8"): bstr pointer arguments, no result, bstr given back
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (h_a : Equiv.BstrIn m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 16)] ∧ Equiv.BstrIn m' a y)
+
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back None: not: output through a pointer: the port does not give `a` (`ptr<struct bstr>`) back
+
+ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back Some("alloc.vec.Vec Std.U8"): talloc buffer arguments, no result, talloc buffer given back
+  (a : Achates.Ptr)
+  (q_a : Achates.Ptr)
+  (v_a : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+  (h_a : Equiv.TaBstr m a q_a v_a.val)
+  (h_a_fits : Equiv.TaFits m q_a v_a.val.length)
+  (h_a_short : Equiv.TaRoom v_a.val)
+  (h_a_room : ∃ y, (k.m.f v_a) = .ok y ∧ Equiv.TaRoom y.val)
+  Equiv.Equal (fun r m' y => Equiv.TaGrown m m' a q_a ∧ ∃ q', Equiv.TaBstr m' a q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_a q')
+
+ptr<const struct bstr> ↔ Slice Std.U8 back None: bstr pointer arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (h_a : Equiv.BstrIn m a s_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<const struct bstr> ↔ Slice Std.U8 back Some("Slice Std.U8"): not: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
+
+ptr<struct s> ↔ m.S back None: struct pointer arguments, no result
+  (a : Achates.Ptr)
+  (v_a : k.m.S)
+  (h_a : Equiv.KGen.Rel_s m a v_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<struct s> ↔ m.S back Some("m.S"): struct pointer arguments, no result, struct given back
+  (a : Achates.Ptr)
+  (v_a : k.m.S)
+  (h_a : Equiv.KGen.Rel_s m a v_a)
+  (h_a_own : Equiv.KGen.Own_s m a v_a)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ Equiv.KGen.Rel_s m' a y)
+
+ptr<const struct s> ↔ m.S back None: struct pointer arguments, no result
+  (a : Achates.Ptr)
+  (v_a : k.m.S)
+  (h_a : Equiv.KGen.Rel_s m a v_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<const struct s> ↔ m.S back Some("m.S"): struct pointer arguments, no result, read-only struct given back
+  (a : Achates.Ptr)
+  (v_a : k.m.S)
+  (h_a : Equiv.KGen.Rel_s m a v_a)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.KGen.Rel_s m' a y)
+
+ptr<struct t> ↔ m.T back None: not: argument `ptr<struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output
+
+ptr<struct t> ↔ m.T back Some("m.T"): not: argument `ptr<struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output
+
+ptr<struct mp_log> ↔ msg.MpLog back None: logger arguments, no result
+  (a : Achates.Ptr)
+  (v_a : k.msg.MpLog)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<struct mp_log> ↔ msg.MpLog back Some("msg.MpLog"): not: output through a pointer: Rust returns `msg.MpLog`, which no parameter gives back
+
+ptr<struct __va_list_tag> ↔ Slice cprintf.PrintfArg back Some("Slice cprintf.PrintfArg"): not: output through a pointer: Rust returns `Slice cprintf.PrintfArg`, which no parameter gives back
+
+ptr<ptr<char:i8>> ↔ Std.Usize back None: not: output through a pointer: the port does not return the position the C side stores through `a` (`ptr<ptr<char:i8>>`)
+
+ptr<ptr<char:i8>> ↔ Std.Usize back Some("Std.Usize"): not: output through a pointer: which bytes `a` (`ptr<ptr<char:i8>>`) is a position into
+
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back None: not: cursor: the port does not give the position of `a` (`ptr<ptr<char:i8>>`) back
+
+ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back Some("Std.Usize"): cursor arguments, no result, cursor given back
+  (a : Achates.Ptr)
+  (b_a : Nat)
+  (o_a : Int)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (pos_a : Aeneas.Std.Usize)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a_pos : pos_a.val ≤ s_a.length)
+  (h_a_fits : s_a.length < Aeneas.Std.Usize.max)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.val : Int))))
+
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back None: not: output through a pointer: the port does not give `a` (`ptr<ptr<char:i8>>`) back
+
+ptr<ptr<char:i8>> ↔ alloc.vec.Vec Std.U8 back Some("alloc.vec.Vec Std.U8"): talloc string arguments, no result, talloc buffer given back
+  (a : Achates.Ptr)
+  (q_a : Achates.Ptr)
+  (v_a : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+  (h_a : Equiv.TaStr m a q_a v_a.val)
+  (h_a_fits : Equiv.TaFits m q_a (Equiv.Loop.cnt v_a.val).length)
+  (h_a_short : Equiv.TaRoom (Equiv.Loop.cnt v_a.val))
+  (h_a_room : ∃ y, (k.m.f v_a) = .ok y ∧ Equiv.TaRoom y.val)
+  Equiv.Equal (fun r m' y => Equiv.TaStrGrown m m' a q_a ∧ ∃ q', Equiv.TaStrOut m' a q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_a q')
+
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8) back None: optional C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Option (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.OptCStr m a (s_a.map (·.val)))
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<ptr<char:i8>> ↔ Option (Slice Std.U8) back Some("Option (Slice Std.U8)"): not: output through a pointer: Rust returns `Option (Slice Std.U8)`, which no parameter gives back
+
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8) back None: list of C strings arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8))
+  (h_a : Equiv.StrList m a s_a.val)
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<ptr<char:i8>> ↔ Slice (alloc.vec.Vec Std.U8) back Some("Slice (alloc.vec.Vec Std.U8)"): not: output through a pointer: Rust returns `Slice (alloc.vec.Vec Std.U8)`, which no parameter gives back
+
+ptr<ptr<char:i8>> ↔ Array Std.Usize 3#usize back None: not: output through a pointer: the port does not give the offsets of `a` (`ptr<ptr<char:i8>>`) back
+
+ptr<ptr<char:i8>> ↔ Array Std.Usize 3#usize back Some("Array Std.Usize 3#usize"): not: output through a pointer: which string `a` (`ptr<ptr<char:i8>>`) points into
+
+ptr<ptr<const char:i8>> ↔ Std.Usize back None: not: output through a pointer: the port does not return the position the C side stores through `a` (`ptr<ptr<const char:i8>>`)
+
+ptr<ptr<const char:i8>> ↔ Std.Usize back Some("Std.Usize"): not: output through a pointer: which bytes `a` (`ptr<ptr<const char:i8>>`) is a position into
+
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back None: not: cursor: the port does not give the position of `a` (`ptr<ptr<const char:i8>>`) back
+
+ptr<ptr<const char:i8>> ↔ Slice Std.U8, Std.Usize back Some("Std.Usize"): cursor arguments, no result, cursor given back
+  (a : Achates.Ptr)
+  (b_a : Nat)
+  (o_a : Int)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (pos_a : Aeneas.Std.Usize)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a_pos : pos_a.val ≤ s_a.length)
+  (h_a_fits : s_a.length < Aeneas.Std.Usize.max)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.val : Int))))
+
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8) back None: optional C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Option (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.OptCStr m a (s_a.map (·.val)))
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<ptr<const char:i8>> ↔ Option (Slice Std.U8) back Some("Option (Slice Std.U8)"): not: output through a pointer: Rust returns `Option (Slice Std.U8)`, which no parameter gives back
+
+ptr<ptr<const char:i8>> ↔ Array Std.Usize 3#usize back None: not: output through a pointer: the port does not give the offsets of `a` (`ptr<ptr<const char:i8>>`) back
+
+ptr<ptr<const char:i8>> ↔ Array Std.Usize 3#usize back Some("Array Std.Usize 3#usize"): not: output through a pointer: which string `a` (`ptr<ptr<const char:i8>>`) points into
+
+ptr<ptr<const unsigned char:u8>> ↔ Std.Usize back None: not: output through a pointer: the port does not return the position the C side stores through `a` (`ptr<ptr<const unsigned char:u8>>`)
+
+ptr<ptr<const unsigned char:u8>> ↔ Std.Usize back Some("Std.Usize"): not: output through a pointer: which bytes `a` (`ptr<ptr<const unsigned char:u8>>`) is a position into
+
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back None: not: cursor: the port does not give the position of `a` (`ptr<ptr<const unsigned char:u8>>`) back
+
+ptr<ptr<const unsigned char:u8>> ↔ Slice Std.U8, Std.Usize back Some("Std.Usize"): cursor arguments, no result, cursor given back
+  (a : Achates.Ptr)
+  (b_a : Nat)
+  (o_a : Int)
+  (s_a : Aeneas.Std.Slice Aeneas.Std.U8)
+  (pos_a : Aeneas.Std.Usize)
+  (h_a_str : Equiv.IsCStr m (.obj b_a o_a) s_a)
+  (h_a_pos : pos_a.val ≤ s_a.length)
+  (h_a_fits : s_a.length < Aeneas.Std.Usize.max)
+  (h_a : Equiv.FieldIs m a 0 Achates.Ptr (.obj b_a (o_a + (pos_a.val : Int))))
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 8)] ∧ Equiv.FieldIs m' a 0 Achates.Ptr (.obj b_a (o_a + (y.val : Int))))
+
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8) back None: optional C string arguments, no result
+  (a : Achates.Ptr)
+  (s_a : Option (Aeneas.Std.Slice Aeneas.Std.U8))
+  (h_a : Equiv.OptCStr m a (s_a.map (·.val)))
+  Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
+
+ptr<ptr<const unsigned char:u8>> ↔ Option (Slice Std.U8) back Some("Option (Slice Std.U8)"): not: output through a pointer: Rust returns `Option (Slice Std.U8)`, which no parameter gives back
+
+ptr<ptr<const unsigned char:u8>> ↔ Array Std.Usize 3#usize back None: not: output through a pointer: the port does not give the offsets of `a` (`ptr<ptr<const unsigned char:u8>>`) back
+
+ptr<ptr<const unsigned char:u8>> ↔ Array Std.Usize 3#usize back Some("Array Std.Usize 3#usize"): not: output through a pointer: which string `a` (`ptr<ptr<const unsigned char:u8>>`) points into
+
