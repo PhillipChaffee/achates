@@ -10,7 +10,9 @@ use std::fmt::Write as _;
 
 use crate::emit::layout::FieldAt;
 use crate::emit::names::{self, Sig};
-use crate::emit::order::{Assume, Classes, OrderCx, VarKey, Verdict, classify};
+use crate::emit::order::{
+    Assume, Classes, OrderCx, VarKey, Verdict, classify, for_each_decl, for_each_expr,
+};
 use crate::emit::world::{BLOCK_ORDER, EXT_ORDER, EXT_READS, Unit, World, call_effect};
 use crate::ir::{Decl, Expr, Function, LocalVar, Param, Stmt};
 use crate::types::{QualType, Type};
@@ -565,7 +567,7 @@ impl<'a> FnEmitter<'a> {
 
     fn full_effect(&mut self, e: &Expr) {
         self.check_order(e);
-        self.effect(e);
+        self.rv(e);
         self.all_rechecked();
     }
 
@@ -640,38 +642,6 @@ impl<'a> FnEmitter<'a> {
             self.vars.insert(key, VarInfo::Temp(name));
         } else if classes.statics.contains(&v.id) {
             self.static_local(v);
-        }
-    }
-
-    fn collect_locals(&mut self, s: &Stmt, classes: &Classes) {
-        match s {
-            Stmt::Compound(v) => v.iter().for_each(|s| self.collect_locals(s, classes)),
-            Stmt::Decl(ds) => {
-                for d in ds {
-                    if let Decl::Var(v) = d {
-                        self.collect_local(v, classes);
-                    }
-                }
-            }
-            Stmt::If { then, els, .. } => {
-                self.collect_locals(then, classes);
-                if let Some(e) = els {
-                    self.collect_locals(e, classes);
-                }
-            }
-            Stmt::While { body, .. }
-            | Stmt::DoWhile { body, .. }
-            | Stmt::Switch { body, .. }
-            | Stmt::Case { body, .. }
-            | Stmt::Default { body }
-            | Stmt::Label { body, .. } => self.collect_locals(body, classes),
-            Stmt::For { init, body, .. } => {
-                if let Some(i) = init {
-                    self.collect_locals(i, classes);
-                }
-                self.collect_locals(body, classes);
-            }
-            _ => {}
         }
     }
 
@@ -754,7 +724,7 @@ impl<'a> FnEmitter<'a> {
             epilogue.insert(0, "VaList.checkEnded «va call»".to_owned());
             self.va_call = Some("«va call»".into());
         }
-        self.collect_locals(&f.body, &classes);
+        for_each_decl(&f.body, &mut |v| self.collect_local(v, &classes));
         let ret = self.lty(&f.ret);
         let falls = self.stmt(&f.body);
         if falls {
@@ -824,7 +794,7 @@ pub(crate) fn elem_const(t: &QualType) -> bool {
 /// gives as calls of builtins.
 fn uses_va_macros(f: &Function) -> bool {
     let mut found = false;
-    crate::emit::order::for_each_expr(&f.body, &mut |e| {
+    for_each_expr(&f.body, &mut |e| {
         if let crate::ir::ExprKind::Call {
             direct: Some(name), ..
         } = &e.kind

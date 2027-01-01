@@ -125,22 +125,7 @@ impl FnEmitter<'_> {
     }
 
     pub(crate) fn lit(&mut self, v: i128, i: IntType) -> String {
-        let (lo, hi) = if i.signed {
-            (
-                -(1i128 << (i.bits - 1).min(126)),
-                (1i128 << (i.bits - 1).min(126)) - 1,
-            )
-        } else {
-            (
-                0,
-                if i.bits >= 127 {
-                    i128::MAX
-                } else {
-                    (1i128 << i.bits) - 1
-                },
-            )
-        };
-        if v < lo || v > hi {
+        if fold::fits(v, i).is_none() {
             return self.refuse(format!("constant {v} outside its type"));
         }
         if v >= 0 {
@@ -417,7 +402,7 @@ impl FnEmitter<'_> {
                 }
             }
             CastKind::NullToPointer => {
-                self.effect(operand);
+                self.rv(operand);
                 NULL.into()
             }
             CastKind::ArrayToPointerDecay => {
@@ -426,7 +411,7 @@ impl FnEmitter<'_> {
             }
             CastKind::FunctionToPointerDecay | CastKind::BuiltinFnToFnPtr => self.fn_value(operand),
             CastKind::ToVoid => {
-                self.effect(operand);
+                self.rv(operand);
                 "()".into()
             }
         }
@@ -892,14 +877,7 @@ impl FnEmitter<'_> {
     /// bits, so `'\xff'`, an `int` of value -1, arrives as 4294967295.
     fn char_const(&mut self, e: &Expr, v: i128) -> String {
         match self.kind(&e.ty) {
-            K::Int(i)
-                if i.signed
-                    && i.bits < 127
-                    && v >= (1i128 << (i.bits - 1))
-                    && v < (1i128 << i.bits) =>
-            {
-                self.lit(v - (1i128 << i.bits), i)
-            }
+            K::Int(i) => self.lit(fold::wrap(v, i), i),
             _ => self.int_const(e, v),
         }
     }
@@ -927,7 +905,7 @@ impl FnEmitter<'_> {
                 self.of_bool(&c, &e.ty)
             }
             ExprKind::Comma { lhs, rhs } => {
-                self.effect(lhs);
+                self.rv(lhs);
                 self.rv(rhs)
             }
             ExprKind::Assign { lhs, rhs } => self.assign(lhs, rhs),
@@ -984,24 +962,6 @@ impl FnEmitter<'_> {
                     K::Ptr => format!("({v} != Ptr.null)"),
                     _ => self.refuse("condition that is not a scalar"),
                 }
-            }
-        }
-    }
-
-    /// Evaluates `e` for its effects.
-    pub(crate) fn effect(&mut self, e: &Expr) {
-        match &e.kind {
-            ExprKind::Comma { lhs, rhs } => {
-                self.effect(lhs);
-                self.effect(rhs);
-            }
-            ExprKind::Cast {
-                kind: CastKind::ToVoid,
-                operand,
-                ..
-            } => self.effect(operand),
-            _ => {
-                self.rv(e);
             }
         }
     }

@@ -7,8 +7,10 @@ use crate::ir::{BinOp, CastKind, Expr, ExprKind, LogicalOp, UnaryOp};
 use crate::types::{IntType, QualType};
 
 /// `v` if a value of type `i` can be `v`.
-fn fits(v: i128, i: IntType) -> Option<i128> {
-    let (lo, hi) = if i.signed {
+pub(super) fn fits(v: i128, i: IntType) -> Option<i128> {
+    let (lo, hi) = if i.bits >= 128 {
+        (if i.signed { i128::MIN } else { 0 }, i128::MAX)
+    } else if i.signed {
         (-(1i128 << (i.bits - 1)), (1i128 << (i.bits - 1)) - 1)
     } else {
         (0, (1i128 << i.bits) - 1)
@@ -18,7 +20,7 @@ fn fits(v: i128, i: IntType) -> Option<i128> {
 
 /// `v` converted to type `i`: reduced modulo two to the width, which C
 /// requires for an unsigned type and clang does for a signed one.
-const fn wrap(v: i128, i: IntType) -> i128 {
+pub(super) const fn wrap(v: i128, i: IntType) -> i128 {
     let m = v.rem_euclid(1i128 << i.bits);
     if i.signed && m >= (1i128 << (i.bits - 1)) {
         m - (1i128 << i.bits)
