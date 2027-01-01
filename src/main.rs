@@ -393,3 +393,17 @@ fn main() -> ExitCode {
         }
     }
 }
+
+/// Ends a run of the tests that hangs, which would else look like a slow
+/// one: the whole run takes about two minutes. `cargo test` starts the tests
+/// by name, this one first, and a run that ends in time takes the thread
+/// with it.
+#[cfg(test)]
+#[test]
+fn a_run_of_the_tests_ends() {
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(400));
+        eprintln!("a test hangs: the run took 400 seconds");
+        std::process::abort();
+    });
+}

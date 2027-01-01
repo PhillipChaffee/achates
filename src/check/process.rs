@@ -279,9 +279,12 @@ echo ck_max_ms=7 >&2"#;
         let words = ["a", "exit", "b", "kill", "c", "hang", "d"];
         let limit = Duration::from_secs(20);
         let idle = Duration::from_secs(1);
+        let start = Instant::now();
         let got = runner
             .run(&dir, &input(&words), limit, idle, false)
             .unwrap();
+        // The program that hangs is killed, not waited for.
+        assert!(start.elapsed() < Duration::from_secs(20));
         let want = [
             "ok a",
             "crash: the t program exited with status 3: an error here",
