@@ -36,17 +36,22 @@ jobs:
           cache-directories: ~/.cache/full-lint
       - name: Install cargo-mutants
         run: ./gates tools mutation
-      # All of the 10,300 mutants would take two days. A night takes one line
-      # in twenty: some 620 mutants, so that chance moves a night's score by
-      # about a point, and twenty nights take all. (cargo-mutants applies
-      # `examine_re` to every kind of mutant but "delete field", of which
-      # there are a hundred: a night takes those of every line.)
+      # All of the 10,300 mutants would take four days: one takes half a minute
+      # here. A night takes every other file and, in those, one line in twenty:
+      # 308 mutants on average and 365 at most, which is some three hours, and
+      # forty nights take all. Fewer would leave a night's score to chance. (By
+      # line alone would not do: cargo-mutants applies `examine_re` to every
+      # kind of mutant but "delete field", of which there are a hundred.)
       - name: Pick the mutants of this night
         run: |
-          line=$(($(date +%s) / 86400 % 20))
+          night=$(($(date +%s) / 86400))
+          line=$((night / 2 % 20))
           tens=$([ "$line" -lt 10 ] && echo 02468 || echo 13579)
           mkdir -p .cargo
           {
+            echo "examine_globs = ["
+            git ls-files 'src/*.rs' | awk -v n="$((night % 2))" 'NR % 2 == n { printf "  \"%s\",\n", $0 }'
+            echo "]"
             echo "examine_re = [':([0-9]*[$tens])?$((line % 10)):[0-9]+: ']"
             echo 'profile = "mutants"'
             # The tests end a run that hangs themselves, after 600 seconds.
