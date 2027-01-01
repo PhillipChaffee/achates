@@ -80,7 +80,7 @@ static unsigned ck_version(void)
 #endif
 
 static const char *const words[] = {
-    "", "a", "A", "aB", "Ab", "abc", "ABD", "\xc3\x89", "\xc3\xa9", "0 %s",
+    "", "a", "A", "aB", "Ab", "abc", "ABE", "\xc3\x89", "\xc3\xa9", "0 %s",
     "a long string that passes the sixteen bytes one vector step compares",
     "A LONG STRING THAT PASSES THE SIXTEEN BYTES ONE VECTOR STEP COMPARES",
 };

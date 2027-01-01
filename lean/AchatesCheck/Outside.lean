@@ -183,11 +183,11 @@ def qsort (cmp : Ptr → Ptr → Ptr → M I32) (base : Ptr) (n size : U64) (f :
       if i ≠ j then
         let a ← base.add size i
         let b ← base.add size j
-        let ab := (← cmp f a b).toInt
-        let ba := (← cmp f b a).toInt
-        if ab = 0 ∨ ab.sign + ba.sign ≠ 0 then
+        let there := (← cmp f a b).toInt
+        let back := (← cmp f b a).toInt
+        if there = 0 ∨ there.sign + back.sign ≠ 0 then
           unsupported "qsort with a comparison that does not order the elements"
-        if ab > 0 then place := place + 1
+        if there > 0 then place := place + 1
     sorted := sorted.set! place (some i)
   let old ← Mem.loadBytes base (n * size)
   let mut new := #[]
@@ -294,12 +294,12 @@ def reduce (num den : Int) (most : Nat) : Int × Nat × Bool :=
   let (rn, rd, exact) := if n ≤ most ∧ d ≤ most then (n, d, true) else go 200 n d (0, 1) (1, 0)
   (sign * rn, rd, exact)
 
-def av_reduce (pn pd : Ptr) (num den most : I64) : M I32 := do
+def av_reduce (numAt denAt : Ptr) (num den most : I64) : M I32 := do
   if most.toInt < 0 ∨ most.toInt ≥ 2 ^ 31 then unsupported "av_reduce with a limit that is no int"
   if num.toInt = -(2 ^ 63) ∨ den.toInt = -(2 ^ 63) then unsupported "av_reduce of INT64_MIN"
   let (n, d, exact) := reduce num.toInt den.toInt most.toInt.toNat
-  Mem.store pn (SInt.ofInt 32 n)
-  Mem.store pd (SInt.ofInt 32 d)
+  Mem.store numAt (SInt.ofInt 32 n)
+  Mem.store denAt (SInt.ofInt 32 d)
   pure (if exact then 1 else 0)
 
 /-- `av_dict_get` (`libavutil/dict.c`) in no dictionary: nothing is found.

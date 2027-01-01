@@ -904,16 +904,7 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
     } else {
         format!("{function}({})", args.join(", "))
     };
-    let (mut catch, mut release) = (String::new(), String::new());
-    for (on, flag) in [
-        (!plan.streams.is_empty(), "ck_catch"),
-        (plan.alone, "ck_alone"),
-    ] {
-        if on {
-            let _ = write!(catch, "{flag} = 1;\n    ");
-            let _ = write!(release, "{flag} = 0;\n    ");
-        }
-    }
+    let (catch, release) = around_call(plan);
     let ret = plan.ret.as_ref().map(|s| (s.c_type(), g.observer(s)));
     let mut s = c_prelude(includes, plan);
     s.push('\n');
@@ -925,29 +916,60 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
         s,
         "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            prctl(PR_SET_DUMPABLE, 0);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            {catch}(void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
     );
-    if let Some((ty, o)) = &ret {
-        // The function may return `const char *`; the harness only reads it.
-        let cast = if matches!(plan.ret, Some(Shape::CStr)) {
-            "(char *)"
-        } else {
-            ""
-        };
-        let _ = writeln!(
-            s,
-            "    {catch}{ty} r = {cast}{call};\n    {release}fputs(\"ok ret=\", stdout);\n    {o}(r);"
-        );
-    } else {
-        let _ = writeln!(s, "    {catch}{call};\n    {release}fputs(\"ok\", stdout);");
-    }
+    s.push_str(&c_call(plan, &call, ret.as_ref(), &catch, &release));
     s.push_str(&after);
-    if !plan.heap.records.is_empty() {
-        s.push_str("    ck_obs_heap();\n");
+    for (on, observe) in [
+        (!plan.heap.records.is_empty(), "ck_obs_heap"),
+        (!plan.streams.is_empty(), "ck_obs_term"),
+        (true, "ck_obs_inputs"),
+        (true, "ck_obs_slots"),
+    ] {
+        if on {
+            let _ = writeln!(s, "    {observe}();");
+        }
     }
-    if !plan.streams.is_empty() {
-        s.push_str("    ck_obs_term();\n");
-    }
-    s.push_str("    ck_obs_inputs();\n    ck_obs_slots();\n}\n");
+    s.push_str("}\n");
     s
+}
+
+/// The call, and its result printed: the C type of the result and the
+/// function that prints one are `ret`.
+fn c_call(
+    plan: &Plan,
+    call: &str,
+    ret: Option<&(String, String)>,
+    catch: &str,
+    release: &str,
+) -> String {
+    let Some((ty, o)) = ret else {
+        return format!("    {catch}{call};\n    {release}fputs(\"ok\", stdout);\n");
+    };
+    // The function may return `const char *`; the harness only reads it.
+    let cast = if matches!(plan.ret, Some(Shape::CStr)) {
+        "(char *)"
+    } else {
+        ""
+    };
+    format!(
+        "    {catch}{ty} r = {cast}{call};\n    {release}fputs(\"ok ret=\", stdout);\n    {o}(r);\n"
+    )
+}
+
+/// What goes before and after the call, so that the functions the harness
+/// takes the place of know that the call is running.
+fn around_call(plan: &Plan) -> (String, String) {
+    let flags = [
+        (!plan.streams.is_empty(), "ck_catch"),
+        (plan.alone, "ck_alone"),
+    ];
+    let set = |to: u8| {
+        let mut s = String::new();
+        for (_, flag) in flags.iter().filter(|(on, _)| *on) {
+            let _ = write!(s, "{flag} = {to};\n    ");
+        }
+        s
+    };
+    (set(1), set(0))
 }
 
 /// The top of the harness: what it includes and the runtime it shares.

@@ -128,7 +128,25 @@ const FOREIGN: &[&str] = &["_IO_FILE", "stream"];
 /// their elements.
 const ELEMENTS: u64 = 16;
 
-fn is_char(t: &QualType) -> bool {
+/// The role of a member that is looked at in one piece and points to no
+/// record.
+fn role_of(cx: &Reading<'_>, t: &QualType) -> Option<Role> {
+    match &t.ty {
+        Type::Bool { .. } => Some(Role::Bool),
+        Type::Float { kind, .. } => Some(Role::Float(*kind)),
+        Type::Atomic(t) if matches!(t.ty, Type::Bool { .. }) => Some(Role::Bool),
+        Type::Array {
+            elem,
+            len: Some(len),
+        } if is_char(elem) => Some(Role::Bytes(*len)),
+        Type::Pointer(p) => Some(if is_char(p) { Role::Str } else { Role::Null }),
+        Type::Record { name, .. } if is_lock(name) => Some(Role::Lock),
+        Type::Record { .. } => Some(Role::Bstr),
+        t => cx.int(t).map(Role::Int),
+    }
+}
+
+const fn is_char(t: &QualType) -> bool {
     matches!(
         &t.ty,
         Type::Int(IntType {
@@ -346,64 +364,70 @@ impl Heap {
 
     /// Adds a member that is no pointer, and the parts of one that has any.
     fn member(&mut self, cx: &Reading<'_>, t: &QualType, place: &Place, out: &mut Vec<Member>) {
-        let (offset, bits) = match place.at {
-            FieldAt::Bytes(off) => (off, None),
-            FieldAt::Bits { byte, shift, width } => (byte, Some((shift, width))),
-        };
-        let role = match &t.ty {
-            Type::Bool { .. } | Type::Int(IntType { signed: false, .. }) if bits.is_some() => {
-                bits.map(|(shift, width)| Role::Bits { shift, width })
+        let (offset, role) = match place.at {
+            FieldAt::Bytes(off) => {
+                if self.parts(cx, t, off, &place.name, out) {
+                    return;
+                }
+                (off, role_of(cx, t))
             }
-            _ if bits.is_some() => None,
-            Type::Bool { .. } => Some(Role::Bool),
-            Type::Float { kind, .. } => Some(Role::Float(*kind)),
-            Type::Atomic(t) if matches!(t.ty, Type::Bool { .. }) => Some(Role::Bool),
+            FieldAt::Bits { byte, shift, width } => {
+                let whole = matches!(
+                    t.ty,
+                    Type::Bool { .. } | Type::Int(IntType { signed: false, .. })
+                );
+                (byte, whole.then_some(Role::Bits { shift, width }))
+            }
+        };
+        out.extend(role.map(|role| Member {
+            name: place.name.clone(),
+            offset,
+            role,
+        }));
+    }
+
+    /// Adds the elements of a short array and the members of a struct;
+    /// false for a member that is looked at in one piece.
+    fn parts(
+        &mut self,
+        cx: &Reading<'_>,
+        t: &QualType,
+        offset: u64,
+        name: &str,
+        out: &mut Vec<Member>,
+    ) -> bool {
+        match &t.ty {
             Type::Array {
                 elem,
                 len: Some(len),
-            } if is_char(elem) => Some(Role::Bytes(*len)),
-            Type::Pointer(p) => Some(if is_char(p) { Role::Str } else { Role::Null }),
-            Type::Array {
-                elem,
-                len: Some(len),
-            } if *len <= ELEMENTS => {
+            } if !is_char(elem) && *len <= ELEMENTS => {
                 if let Ok((size, _)) = cx.lay.size_align(elem) {
                     for i in 0..*len {
                         let at = Place {
                             at: FieldAt::Bytes(offset + i * size),
-                            name: format!("{}[{i}]", place.name),
+                            name: format!("{name}[{i}]"),
                         };
                         self.member(cx, elem, &at, out);
                     }
                 }
-                None
+                true
             }
-            Type::Record { name, .. } if is_lock(name) => Some(Role::Lock),
-            Type::Record { kind, name } => {
-                if crate::check::shape::is_bstr(cx.tu, *kind, name) {
-                    Some(Role::Bstr)
+            Type::Record { kind, name: tag }
+                if !is_lock(tag) && !crate::check::shape::is_bstr(cx.tu, *kind, tag) =>
+            {
+                let prefix = if name.is_empty() {
+                    String::new()
                 } else {
-                    let prefix = if place.name.is_empty() {
-                        String::new()
-                    } else {
-                        format!("{}.", place.name)
-                    };
-                    if let Some(def) = cx.tu.records.get(&(*kind, name.clone()))
-                        && *kind == RecordKind::Struct
-                    {
-                        self.members(cx, def, offset, &prefix, out);
-                    }
-                    None
+                    format!("{name}.")
+                };
+                if let Some(def) = cx.tu.records.get(&(*kind, tag.clone()))
+                    && *kind == RecordKind::Struct
+                {
+                    self.members(cx, def, offset, &prefix, out);
                 }
+                true
             }
-            t => cx.int(t).map(Role::Int),
-        };
-        if let Some(role) = role {
-            out.push(Member {
-                name: place.name.clone(),
-                offset,
-                role,
-            });
+            _ => false,
         }
     }
 
@@ -610,7 +634,7 @@ impl Role {
 }
 
 /// What the table [`Heap::c`] writes is made of.
-pub(crate) const C_TYPES: &str = r#"
+pub(crate) const C_TYPES: &str = r"
 enum {
     CKR_END, CKR_BOOL, CKR_INT, CKR_COUNT, CKR_F32, CKR_F64, CKR_BITS,
     CKR_BYTES, CKR_BSTR, CKR_STR, CKR_WORDS, CKR_OBJ, CKR_LIST, CKR_VALUE,
@@ -621,7 +645,7 @@ enum {
    length, first and used the offsets a ring buffer has, or -1. */
 struct ck_member { size_t off; int role; int x, y, z, w, first, used; };
 struct ck_rec { size_t size; const struct ck_member *members; };
-"#;
+";
 
 /// The part of the C harness that makes and prints records from the table
 /// [`Heap::c`] writes, in the order and form of `AchatesCheck/Heap.lean`.

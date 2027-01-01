@@ -55,7 +55,7 @@ impl Objects {
             .find(|i| self.made.get(*i).is_some_and(|m| m.rec == rec))
     }
 
-    fn has_room(&self) -> bool {
+    const fn has_room(&self) -> bool {
         self.made.len() < MOST && self.open.len() < DEEPEST
     }
 }
@@ -285,26 +285,27 @@ impl Gen<'_> {
         }
     }
 
+    /// The member `m` of a record `rec` that points to another `rec`, as
+    /// those of a list do: back to the record before, on to a new one.
+    fn link(&mut self, m: &Member, rec: usize, out: &mut Vec<String>) {
+        let before = self.objects.open.iter().rev().nth(1).copied();
+        match before.filter(|i| self.objects.made.get(*i).is_some_and(|x| x.rec == rec)) {
+            Some(i) if m.name.ends_with("prev") => out.push(format!("@{i}")),
+            _ if m.name.ends_with("next") && self.objects.has_room() && self.rng.chance(1, 2) => {
+                self.new_object(rec, true, None, out);
+            }
+            _ => out.push("N".into()),
+        }
+    }
+
     /// A member `m` of the record `rec` that points to the record `to`.
     fn object_member(&mut self, rec: usize, m: &Member, to: usize, out: &mut Vec<String>) {
         let Some(heap) = self.heap else { return };
-        let around = self.objects.around(to);
-        // A link of a list: back to the record before, on to a new one.
         if rec == to {
-            let before = self.objects.open.iter().rev().nth(1).copied();
-            match before.filter(|i| self.objects.made.get(*i).is_some_and(|x| x.rec == to)) {
-                Some(i) if m.name.ends_with("prev") => out.push(format!("@{i}")),
-                _ if m.name.ends_with("next")
-                    && self.objects.has_room()
-                    && self.rng.chance(1, 2) =>
-                {
-                    self.new_object(to, true, None, out);
-                }
-                _ => out.push("N".into()),
-            }
+            self.link(m, to, out);
             return;
         }
-        if let Some(i) = around
+        if let Some(i) = self.objects.around(to)
             && self.rng.chance(31, 32)
         {
             out.push(format!("@{i}"));
