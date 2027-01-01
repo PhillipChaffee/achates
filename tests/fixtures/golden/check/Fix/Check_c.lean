@@ -128,10 +128,12 @@ def many_calls (fuel : Nat) : M I32 := do
     if !(decide (i_2 < (90000 : I32))) then break
     for _ in Once.mk do
       let t1 : I32 ← Check_c.bump fuel k_1
-      k_1 := t1
-    let t2 : I32 := i_2
-    let t3 : I32 ← SInt.add t2 1
-    i_2 := t3
+      let t2 : I32 ← Check_c.bump fuel t1
+      let t3 : I32 ← Check_c.bump fuel t2
+      k_1 := t3
+    let t4 : I32 := i_2
+    let t5 : I32 ← SInt.add t4 1
+    i_2 := t5
   return k_1
 
 /-- C function `vformat_sum`, check.c:89.

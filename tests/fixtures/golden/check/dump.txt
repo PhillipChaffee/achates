@@ -236,8 +236,14 @@ compound
         call direct bump : int:i32
           implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
             function bump : fn(int:i32) -> int:i32
-          implicit-cast LValueToRValue : int:i32
-            var local k#1 : int:i32 lvalue
+          call direct bump : int:i32
+            implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+              function bump : fn(int:i32) -> int:i32
+            call direct bump : int:i32
+              implicit-cast FunctionToPointerDecay : ptr<fn(int:i32) -> int:i32>
+                function bump : fn(int:i32) -> int:i32
+              implicit-cast LValueToRValue : int:i32
+                var local k#1 : int:i32 lvalue
   return
     implicit-cast LValueToRValue : int:i32
       var local k#1 : int:i32 lvalue

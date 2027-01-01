@@ -362,9 +362,7 @@ impl Ctx<'_> {
         let cases: Vec<String> = (0..self.opts.count)
             .map(|_| generator.case(&t.plan.params))
             .collect();
-        let began = Instant::now();
         let lean = self.run_lean(t, &dir, &cases)?;
-        res.lean_seconds = began.elapsed().as_secs_f64();
         res.inputs = cases.len();
         let (c_input, mut bad) = sort_cases(&mut res, &cases, &lean);
         if !c_input.is_empty() && !self.run_c(t, &dir, &c_input, &lean, &mut res, &mut bad)? {

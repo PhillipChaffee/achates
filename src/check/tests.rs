@@ -315,17 +315,15 @@ fn a_corrupted_definition_disagrees_on_a_reported_input() {
 
 #[test]
 fn many_calls_do_not_make_the_model_quadratic() {
-    // Before `Mem.alloc` stopped copying the block array, the 90,000 calls
-    // took about 14 s per input; now they take well under one. Only the
-    // model's run is timed: the C compiler and the planted bugs take longer
-    // than it does, and longer still beside the other tests.
+    // Were `Mem.alloc` to copy the block array, as it once did, the 270,000
+    // calls would take minutes, and a model that is silent for `IDLE` has
+    // crashed; they take a few seconds.
     let r = match run("calls", CHECK, &["many_calls"], 2, None) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };
     let f = result(&r, "many_calls");
     assert_eq!(f.compared, 2, "{}", r.summary());
-    assert!(f.lean_seconds < 10.0, "{} s", f.lean_seconds);
 }
 
 fn shapes() -> &'static Report {

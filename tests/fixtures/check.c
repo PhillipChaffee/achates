@@ -81,7 +81,7 @@ int many_calls(void)
 {
     int k = 0;
     for (int i = 0; i < 90000; i++)
-        k = bump(k);
+        k = bump(bump(bump(k)));
     return k;
 }
 

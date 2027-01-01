@@ -462,7 +462,7 @@ misbehaviour.
 
 | Bug | Fix | Test that would have caught it |
 | --- | --- | --- |
-| `Mem.alloc` copied the whole block array on each allocation (quadratic run time for loops that call functions with locals) | `lean/Achates/Memory.lean`: read the block count before the push | `check::tests::many_calls_do_not_make_the_model_quadratic` (fixture `many_calls`, 90,000 calls): 45 s and a stalled driver with the old code, under 1 s with the fix |
+| `Mem.alloc` copied the whole block array on each allocation (quadratic run time for loops that call functions with locals) | `lean/Achates/Memory.lean`: read the block count before the push | `check::tests::many_calls_do_not_make_the_model_quadratic` (fixture `many_calls`, 270,000 calls): the driver stalls with the old code, a few seconds with the fix |
 | The model tried to hold allocations up to 2^47 bytes, exhausting the machine's memory | `Mem.allocLimit = 2^26`, used by `Mem.alloc` and `ta_realloc_size`; the `alloc-succeeds` assumption text in every emitted definition says so (`pilot/misc` re-emitted) | `resize_append` on `misc/` in `make check-misc`; no small fixture, because the old failure is the machine running out of memory |
 | A stored NaN got the bytes of Lean's one NaN, not those C stores | `Mem.store` and `Mem.storeList` are `unsupported` for a NaN (`CVal.noBytes`) | `emit::tests::t_nan_bytes`; row 8 above |
 
