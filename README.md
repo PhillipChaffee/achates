@@ -1,5 +1,7 @@
 # Achates
 
+![coverage](https://coveralls.io/repos/github/PhillipChaffee/achates/badge.svg?branch=main)
+
 Translates C into Lean 4, so that properties of C code can be proved and a
 Rust port can be proved equal to the C it replaces.
 
