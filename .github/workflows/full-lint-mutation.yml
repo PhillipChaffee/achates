@@ -13,9 +13,14 @@ jobs:
   # without which the tests fail before a mutant is made.
   mutation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 350  # each mutant takes a build and the whole test suite, about three minutes
+    timeout-minutes: 350
     env:
       CARGO_MUTANTS_JOBS: 2
+      # A mutant is caught by its first failure, most often within seconds of
+      # the quick tests. They would wait behind the tests that wait for Lean,
+      # so all start at once, and the run ends when one fails.
+      ACHATES_STOP_AT_FAILURE: 1
+      RUST_TEST_THREADS: 300
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - name: Install clang
@@ -31,25 +36,21 @@ jobs:
           cache-directories: ~/.cache/full-lint
       - name: Install cargo-mutants
         run: ./gates tools mutation
-      # All of the 10,300 mutants would take days of machine time. A night
-      # takes one file in four and, in those, one line in twenty: 154 mutants
-      # on average and 214 at most, which is five hours, and eighty nights take
-      # all. Fewer would leave a night's score to chance. (By line alone would
-      # not do: cargo-mutants applies `examine_re` to every kind of mutant but
-      # "delete field", of which there are a hundred.)
+      # All of the 10,300 mutants would take two days. A night takes one line
+      # in twenty: some 620 mutants, so that chance moves a night's score by
+      # about a point, and twenty nights take all. (cargo-mutants applies
+      # `examine_re` to every kind of mutant but "delete field", of which
+      # there are a hundred: a night takes those of every line.)
       - name: Pick the mutants of this night
         run: |
-          night=$(($(date +%s) / 86400))
-          line=$((night / 4 % 20))
+          line=$(($(date +%s) / 86400 % 20))
           tens=$([ "$line" -lt 10 ] && echo 02468 || echo 13579)
           mkdir -p .cargo
           {
-            echo "examine_globs = ["
-            git ls-files 'src/*.rs' | awk -v n="$((night % 4))" 'NR % 4 == n { printf "  \"%s\",\n", $0 }'
-            echo "]"
             echo "examine_re = [':([0-9]*[$tens])?$((line % 10)):[0-9]+: ']"
-            # The tests end a run that hangs themselves, after 400 seconds.
-            echo "minimum_test_timeout = 600"
+            echo 'profile = "mutants"'
+            # The tests end a run that hangs themselves, after 600 seconds.
+            echo "minimum_test_timeout = 900"
           } | tee .cargo/mutants.toml
       - name: Mutation gate (survivors tolerated, errors fail, floor 85)
         run: |
@@ -60,4 +61,5 @@ jobs:
           sudo systemd-run --scope --uid="$(id -u)" --gid="$(id -g)" \
             -p MemoryMax=12G -p MemorySwapMax=0 -p OOMPolicy=continue \
             env "PATH=$PATH" "HOME=$HOME" "CARGO_MUTANTS_JOBS=$CARGO_MUTANTS_JOBS" \
+            "ACHATES_STOP_AT_FAILURE=$ACHATES_STOP_AT_FAILURE" "RUST_TEST_THREADS=$RUST_TEST_THREADS" \
             ./gates mutation
