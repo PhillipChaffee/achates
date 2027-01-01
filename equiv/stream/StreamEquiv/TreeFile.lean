@@ -12,12 +12,13 @@ open Achates
 
 /-- A function whose one local is made where it starts and ends where it
 returns: its body is run with the local's block, and what holds after it
-holds once that block is gone. -/
-theorem Sim.scope {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {g : Aeneas.Std.Result γ}
+holds once that block is gone. Neither step changes the world outside. -/
+theorem Sim.scope_seen {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {g : Aeneas.Std.Result γ}
     {sz al : Nat} (hsz : sz < Mem.allocLimit) {body : Nat → Ptr → Achates.M α}
     (hb : ∀ nb M, m.blocks.size ≤ nb → nb < M.blocks.size → Moved m M [] [nb] Nowhere →
-      Host.Writable M (.obj nb 0) sz al →
-      Sim (fun x m' y => ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) → R x m'' y) (fun fu => body fu (.obj nb 0)) M g) :
+      Host.Writable M (.obj nb 0) sz al → M.world = m.world →
+      Sim (fun x m' y => ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) →
+        m''.world = m'.world → R x m'' y) (fun fu => body fu (.obj nb 0)) M g) :
     Sim R (fun fu => Mem.alloca sz al >>= fun p => body fu p >>= fun x =>
       Mem.popFrame [p] >>= fun _ => pure x) m g := by
   refine Sim.step (s_alloca sz al m hsz) ?_
@@ -30,12 +31,22 @@ theorem Sim.scope {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Pr
     rcases Nat.lt_or_ge 1 al with h1 | h1
     · exact .inr ⟨by simp, Nat.mod_self _⟩
     · exact .inl h1
-  refine Sim.cut (hb m.blocks.size _ (Nat.le_refl _) (by simp) (moved_push_stack [] (by simp) (by simp) Nowhere) hw) ?_
+  refine Sim.cut (hb m.blocks.size _ (Nat.le_refl _) (by simp) (moved_push_stack [] (by simp) (by simp) Nowhere) hw rfl) ?_
   intro x m' h
   have h1 := run_popFrame_map m' [m.blocks.size]
   refine Sim.step h1 (Sim.leaf (h _ (fun A A' W hm => moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) (fun i hi => by
     obtain rfl := List.mem_singleton.mp hi
-    exact hm.stack (by simp) (by simp)) _)))
+    exact hm.stack (by simp) (by simp)) _) rfl))
+
+/-- `Sim.scope_seen` where nothing is said of the world outside. -/
+theorem Sim.scope {α γ : Type} {R : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem} {g : Aeneas.Std.Result γ}
+    {sz al : Nat} (hsz : sz < Mem.allocLimit) {body : Nat → Ptr → Achates.M α}
+    (hb : ∀ nb M, m.blocks.size ≤ nb → nb < M.blocks.size → Moved m M [] [nb] Nowhere →
+      Host.Writable M (.obj nb 0) sz al →
+      Sim (fun x m' y => ∀ m'', (∀ A A' W, Moved M m' A A' W → Moved m' m'' [nb] [] Nowhere) → R x m'' y) (fun fu => body fu (.obj nb 0)) M g) :
+    Sim R (fun fu => Mem.alloca sz al >>= fun p => body fu p >>= fun x =>
+      Mem.popFrame [p] >>= fun _ => pure x) m g :=
+  Sim.scope_seen hsz fun nb M h1 h2 h3 h4 _ => (hb nb M h1 h2 h3 h4).mono fun _ _ h m'' h5 _ => h m'' h5
 
 /-- What two branches both go on with, proved once for every state they may
 leave. The proof of the branches, which comes first, says what that is. -/
@@ -345,22 +356,24 @@ theorem Loose.file_at {c : Nat} {w : stream_file.Priv}
 
 open Equiv.TreeTactic Equiv.SimTactic in
 /-- `get_size` of `stream_file.c` on both sides, for a stream without its ring, which a read hands it. Its own
-theorem is about a stream that has one. -/
-theorem stream_file_get_size_owned (H : Type) (inst : rmpv_stream.host.Host H) (h : H) {init : Achates.M Unit}
+theorem is about a stream that has one. The world goes on between the calls
+outside. -/
+theorem stream_file_get_size_owned_seen (H : Type) (inst : rmpv_stream.host.Host H) (h : H) {sees : Nat → H → Prop} {init : Achates.M Unit}
     {wd : World} {K : Nat → Prop} {d : Nat} {m0 m : Mem} {N0 : List Nat} {W : Nat → Nat → Prop} {b c : Nat} {q : Ptr}
     {P : List Nat} {v : rmpv_stream.stream_h.Stream} {w : rmpv_stream.stream_file.Priv} {n : Nums}
-    (hS0 : Loose init wd K d m0 N0 W b q (.obj c 0) P (withPriv v (.File w)) n m)
+    (h_seen : sees m.world h) (hS0 : Loose init wd K d m0 N0 W b q (.obj c 0) P (withPriv v (.File w)) n m)
     (hf : v.fill_buffer = .FileFillBuffer) [Stream.Ext.fstat]
-    (contract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat) :
-    Equal (fun r m' y => (y.1 = i64 r ∧ y.2.2 = withPriv v (.File w)) ∧
+    (contract_fstat : Host.Seen.fstat sees Stream.Ext.fstat.call inst.fstat) :
+    Equal (fun r m' y => ((y.1 = i64 r ∧ y.2.2 = withPriv v (.File w)) ∧ sees m'.world y.2.1) ∧
         Loose init wd K d m0 N0 W b q (.obj c 0) P (withPriv v (.File w)) n m')
       (fun fuel => Stream.Stream.Stream_file_c.get_size fuel (.obj b 0)) m
       (rmpv_stream.stream_file.get_size inst h (withPriv v (.File w))) := by
   refine Sim.equal ?_
   tree_unfold
   unfold rmpv_stream.stream_file.get_size rmpv_stream.stream_file.priv_fd
-  refine Sim.scope (by decide) ?_
-  intro nb M hnb hlt hm hw
+  refine Sim.scope_seen (by decide) ?_
+  intro nb M hnb hlt hm hw hwd
+  have h_sees : sees M.world h := seen_carry h_seen hwd
   have hS := hS0.enter hm (fun i j => i = nb ∨ Nowhere i j)
   have hn : nb ∉ b :: P := fun hc => absurd (hS0.apart _ hc).1 (by omega)
   have hK : ¬ K nb := fun hc => absurd (hS0.kept.1 _ hc) (by omega)
@@ -368,13 +381,14 @@ theorem stream_file_get_size_owned (H : Type) (inst : rmpv_stream.host.Host H) (
   inner_run1
   inner_run1
   obtain ⟨M1, e1, hS1, hw1⟩ := hS.local_undefine hn hK (fun _ => .inl rfl) hw
-  refine Sim.step e1 ?_
+  carry refine Sim.step e1 ?_
   clear hS
   have hS := hS1
   obtain ⟨k, hA, ⟨h_fd, -⟩, -⟩ := hS.file_at hf
   inner_run1
   host_call
-  rintro r M2 ⟨⟨ok, mode, size⟩, h1⟩ - ⟨hu, hr, hv⟩
+  clear h_sees
+  rintro r M2 ⟨⟨ok, mode, size⟩, h1⟩ - ⟨⟨hu, hr, hv⟩, h_sees⟩
   dsimp only at hr hv ⊢
   replace hS := hS.local_wrote hu hn hK (fun _ => .inl rfl)
   replace hv : ok = true → FieldIs M2 (.obj nb 0) 24 Achates.U32 (imU32 mode) ∧ FieldIs M2 (.obj nb 0) 48 Achates.I64 (imI64 size) := hv
@@ -383,7 +397,7 @@ theorem stream_file_get_size_owned (H : Type) (inst : rmpv_stream.host.Host H) (
       Sim P0 (fun _ => pure x) M2 (.ok (y, h1, withPriv v (.File w))) := by
     intro x y hx
     subst hP
-    exact Sim.leaf fun m'' h2 => ⟨_, rfl, ⟨hx, rfl⟩, hS0.leave hnb hlt hm hS (h2 _ _ _ hS.moved) fun _ _ h => h.elim⟩
+    exact Sim.leaf fun m'' h2 h3 => ⟨_, rfl, ⟨⟨hx, rfl⟩, seen_carry h_sees h3⟩, hS0.leave hnb hlt hm hS (h2 _ _ _ hS.moved) fun _ _ h => h.elim⟩
   cases ok with
   | false =>
     rw [if_neg (by simpa using hr)]
@@ -430,6 +444,21 @@ theorem stream_file_get_size_owned (H : Type) (inst : rmpv_stream.host.Host H) (
       | false => simpa using hend _ (-1)#i64 (by decide)
       | true => simpa using h_tail
 
+/-- `stream_file_get_size_owned_seen` for a world that answers a call by its
+arguments alone. -/
+theorem stream_file_get_size_owned (H : Type) (inst : rmpv_stream.host.Host H) (h : H) {init : Achates.M Unit}
+    {wd : World} {K : Nat → Prop} {d : Nat} {m0 m : Mem} {N0 : List Nat} {W : Nat → Nat → Prop} {b c : Nat} {q : Ptr}
+    {P : List Nat} {v : rmpv_stream.stream_h.Stream} {w : rmpv_stream.stream_file.Priv} {n : Nums}
+    (hS0 : Loose init wd K d m0 N0 W b q (.obj c 0) P (withPriv v (.File w)) n m)
+    (hf : v.fill_buffer = .FileFillBuffer) [Stream.Ext.fstat]
+    (contract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat) :
+    Equal (fun r m' y => (y.1 = i64 r ∧ y.2.2 = withPriv v (.File w)) ∧
+        Loose init wd K d m0 N0 W b q (.obj c 0) P (withPriv v (.File w)) n m')
+      (fun fuel => Stream.Stream.Stream_file_c.get_size fuel (.obj b 0)) m
+      (rmpv_stream.stream_file.get_size inst h (withPriv v (.File w))) :=
+  (stream_file_get_size_owned_seen H inst h (sees := Host.Seen.Still) trivial hS0 hf
+    ((Host.Seen.fstat_still _ _).mpr contract_fstat)).imp fun _ _ _ ⟨⟨h1, _⟩, h2⟩ => ⟨h1, h2⟩
+
 end StreamGen
 end Equiv
 
@@ -463,10 +492,10 @@ elab "local_put " k:term:max ppSpace x:term:max ppSpace f:ident " keeps " "[" fs
     first
       | (obtain ⟨_, $hr, $hS, $hw, $f, $hz⟩ := ($hS).local_num $hn $hK
           (fun _ => .inl rfl) $hw (by decide) $k $x (by decide) (by decide)
-         refine Equiv.Sim.step $hr ?_)
+         carry refine Equiv.Sim.step $hr ?_)
       | (obtain ⟨_, $hr, $hS, $hw, $f, $hz⟩ := ($hS).local_zero $hn $hK
           (fun _ => .inl rfl) $hw $k (by decide) (by decide)
-         refine Equiv.Sim.step $hr ?_))))
+         carry refine Equiv.Sim.step $hr ?_))))
   for g in fs.getElems do
     evalTactic (← `(tactic| replace $g:ident := $hz _ _ _ $g (by decide)))
 
@@ -510,11 +539,15 @@ macro "file_end" : tactic => `(tactic| (
   first
     | (refine Equiv.Sim.port ($(mkIdent `h_last) _ _ _ _ _) ?_
        refine Equiv.Sim.leaf ?_
-       exact $(mkIdent `h_stop) _ _ _ $(mkIdent `hS))
+       first
+         | exact $(mkIdent `h_stop) _ _ _ $(mkIdent `hS)
+         | exact $(mkIdent `h_stop) _ _ _ $(mkIdent `hS) $(mkIdent `h_sees))
     | (refine Equiv.Sim.add32 fun c hc _ => ?_
        rw [show c = $(mkIdent `rt1) by rw [$(mkIdent `h_rt1):ident] at hc; exact (by simpa using hc : _ = _).symm]
        refine Equiv.Sim.leaf ?_
-       exact $(mkIdent `h_on) _ _ _ $(mkIdent `hfd) $(mkIdent `hS))))
+       first
+         | exact $(mkIdent `h_on) _ _ _ $(mkIdent `hfd) $(mkIdent `hS)
+         | exact $(mkIdent `h_on) _ _ _ $(mkIdent `hfd) $(mkIdent `hS) $(mkIdent `h_sees))))
 
 /-- A call outside in the rest of a round: it changes no memory of the program's. -/
 macro "file_call" : tactic => `(tactic| (
@@ -528,12 +561,22 @@ macro "file_call" : tactic => `(tactic| (
     | (rintro x M4 h4 - hq
        try dsimp only at hq ⊢
        replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq)
+    | (clear $(mkIdent `h_sees)
+       rintro x M4 ⟨y, h4⟩ - ⟨⟨hq, h_same⟩, $(mkIdent `h_sees)⟩
+       try dsimp only at h_same $(mkIdent `h_sees):ident ⊢
+       subst h_same
+       replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq
+       cases y)
+    | (clear $(mkIdent `h_sees)
+       rintro x M4 h4 - ⟨hq, $(mkIdent `h_sees)⟩
+       try dsimp only at hq $(mkIdent `h_sees):ident ⊢
+       replace $(mkIdent `hS) := ($(mkIdent `hS)).quiet hq)
   all_goals file_known))
 
 /-- `p->appending = true;`. -/
 macro "file_grows" : tactic => `(tactic| (
   obtain ⟨_, -, -, -, -, M5, h_run, $(mkIdent `hS)⟩ := ($(mkIdent `hS)).file_at $(mkIdent `h_fn)
-  refine Equiv.Sim.step h_run ?_
+  carry refine Equiv.Sim.step h_run ?_
   try dsimp only at $(mkIdent `hS):ident
   file_known))
 

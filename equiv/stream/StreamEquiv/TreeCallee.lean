@@ -94,6 +94,30 @@ structure Wrote (K : Nat → Prop) (m0 : Mem) (N0 : List Nat) (p : Ptr) (len : I
   out : Outside K N p
   nonneg : 0 ≤ x
 
+/-- `Held.fn_bytes` for a callee that says more, `S`, of the memory after it and the
+port's results: how the world is seen. -/
+theorem Held.fn_bytes_seen {α γ δ : Type} (hS : Held init wd K d m0 N0 Nowhere b r pp P v n buf e k m)
+    {f : δ → stream_h.Stream} {p : Ptr} {len : Int} {s : List Aeneas.Std.U8} {fx : δ → Aeneas.Std.I32}
+    {t : δ → List Aeneas.Std.U8} {S : Mem → δ → Prop}
+    {c : Nat → Achates.M Achates.I32} {g : Aeneas.Std.Result δ} {kc : Nat → Achates.I32 → Achates.M α}
+    {rk : δ → Aeneas.Std.Result γ} {P0 : α → Mem → Aeneas.Std.Result γ → Prop}
+    (h : Equal (fun x m' y => (Got p len s x m' (fx y) (t y) ∧ S m' y) ∧
+      After wd K d m (.obj b 0) (b :: r :: P) (Span p (SInt.toInt x).toNat) m' (f y)) c m g)
+    (hmono : FuelMono c) {l : Nat} (hw : Host.Writable m p l 1) (ho : Outside K (b :: r :: P) p)
+    (hk : ∀ M y r' pp' P', Wrote K m0 N0 p len s M (b :: r' :: P') (fx y).val (t y) →
+      Held init wd K d M (b :: r' :: P') Nowhere b r' pp' P' (f y) (numsOf (f y)) (f y).buffer.val
+        (f y).buf_end.val (f y).buffer_mask.val M → S M y → Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
+    Sim P0 (fun fu => c fu >>= kc fu) m (Aeneas.Std.bind g rk) := by
+  refine Sim.call h hmono ?_
+  rintro x M y - ⟨⟨⟨h1, h2, h3⟩, hs⟩, N', hT, hm⟩
+  have hx : x = imI32 (fx y) := by rw [h1]; exact (imI32_i32 x).symm
+  have hv : SInt.toInt x = (fx y).val := by rw [h1]; rfl
+  obtain ⟨r', pp', P', rfl, hS'⟩ := hS.call hT hm (fun _ _ h => (span_outside ho h).2)
+    (fun _ _ h => h.elim) (fun _ _ h => h)
+  rw [hv] at h2 h3 hS'
+  rw [hx]
+  exact hk M y r' pp' P' ⟨hS'.moved, h3, ho.moved hm hw, h2⟩ hS'.root hs
+
 /-- A call of a function that also fills the caller's buffer (`Got`). -/
 theorem Held.fn_bytes {α γ δ : Type} (hS : Held init wd K d m0 N0 Nowhere b r pp P v n buf e k m)
     {f : δ → stream_h.Stream} {p : Ptr} {len : Int} {s : List Aeneas.Std.U8} {fx : δ → Aeneas.Std.I32}
@@ -106,16 +130,9 @@ theorem Held.fn_bytes {α γ δ : Type} (hS : Held init wd K d m0 N0 Nowhere b r
     (hk : ∀ M y r' pp' P', Wrote K m0 N0 p len s M (b :: r' :: P') (fx y).val (t y) →
       Held init wd K d M (b :: r' :: P') Nowhere b r' pp' P' (f y) (numsOf (f y)) (f y).buffer.val
         (f y).buf_end.val (f y).buffer_mask.val M → Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
-    Sim P0 (fun fu => c fu >>= kc fu) m (Aeneas.Std.bind g rk) := by
-  refine Sim.call h hmono ?_
-  rintro x M y - ⟨⟨h1, h2, h3⟩, N', hT, hm⟩
-  have hx : x = imI32 (fx y) := by rw [h1]; exact (imI32_i32 x).symm
-  have hv : SInt.toInt x = (fx y).val := by rw [h1]; rfl
-  obtain ⟨r', pp', P', rfl, hS'⟩ := hS.call hT hm (fun _ _ h => (span_outside ho h).2)
-    (fun _ _ h => h.elim) (fun _ _ h => h)
-  rw [hv] at h2 h3 hS'
-  rw [hx]
-  exact hk M y r' pp' P' ⟨hS'.moved, h3, ho.moved hm hw, h2⟩ hS'.root
+    Sim P0 (fun fu => c fu >>= kc fu) m (Aeneas.Std.bind g rk) :=
+  Held.fn_bytes_seen hS (S := fun _ _ => True) (h.imp fun _ _ _ ⟨h1, h2⟩ => ⟨⟨h1, trivial⟩, h2⟩) hmono hw ho
+    fun M y r' pp' P' h1 h2 _ => hk M y r' pp' P' h1 h2
 
 /-- The state after a read of the stream without its ring into a caller's
 bytes, which left the ring and its numbers. -/
@@ -166,6 +183,33 @@ def AfterBare (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (s q : Ptr) (N
     (W : Nat → Nat → Prop) (m' : Mem) (v' : stream_h.Stream) : Prop :=
   ∃ N', Bare wd K d m' s q v' N' ∧ Moved m m' N N' W
 
+/-- `Held.fn_bare` for a callee that says more, `S`, of the memory after it and the
+port's results: how the world is seen. -/
+theorem Held.fn_bare_seen {α γ δ : Type}
+    (hS : Held init wd K d m0 N0 Nowhere b r pp P v (numsOf v) v.buffer.val v.buf_end.val
+      v.buffer_mask.val m)
+    {f : δ → stream_h.Stream} {p : Ptr} {len : Int} {s : List Aeneas.Std.U8} {fx : δ → Aeneas.Std.I32}
+    {t : δ → List Aeneas.Std.U8} {S : Mem → δ → Prop}
+    {c : Nat → Achates.M Achates.I32} {g : Aeneas.Std.Result δ} {kc : Nat → Achates.I32 → Achates.M α}
+    {rk : δ → Aeneas.Std.Result γ} {P0 : α → Mem → Aeneas.Std.Result γ → Prop}
+    (h : Equal (fun x m' y => ((Got p len s x m' (fx y) (t y) ∧ SameRing v (f y)) ∧ S m' y) ∧
+      AfterBare wd K d m (.obj b 0) (.obj r 0) (b :: P) (Span p (SInt.toInt x).toNat) m' (f y)) c m g)
+    (hmono : FuelMono c) {l : Nat} (hw : Host.Writable m p l 1) (ho : Outside K (b :: r :: P) p)
+    (hk : ∀ M y r' pp' P', Wrote K m0 N0 p len s M (b :: r' :: P') (fx y).val (t y) →
+      Held init wd K d M (b :: r' :: P') Nowhere b r' pp' P' (f y) (numsOf (f y)) (f y).buffer.val
+        (f y).buf_end.val (f y).buffer_mask.val M → S M y → Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
+    Sim P0 (fun fu => c fu >>= kc fu) m (Aeneas.Std.bind g rk) := by
+  refine Sim.call h hmono ?_
+  rintro x M y - ⟨⟨⟨⟨h1, h2, h3⟩, h4⟩, hs⟩, N', hT, hm⟩
+  have hx : x = imI32 (fx y) := by rw [h1]; exact (imI32_i32 x).symm
+  have hv : SInt.toInt x = (fx y).val := by rw [h1]; rfl
+  obtain ⟨pp', P', hN', hS'⟩ := hS.read hT hm ho h4 (fun _ _ h => h.elim) (fun _ _ h => h)
+  rw [hv] at h2 h3 hS'
+  rw [hx]
+  obtain ⟨pp2, P2, hN2, hS2⟩ := hS.root.read hT hm ho h4 (fun _ _ h => h.elim) (fun _ _ h => h)
+  have he : P' = P2 := (List.cons.inj (hN'.symm.trans hN2)).2
+  exact hk M y r pp' P' ⟨hS'.moved, h3, he ▸ ho.moved hS2.moved hw, h2⟩ hS'.root hs
+
 /-- `Held.fn_bytes` for a callee that needs no ring and leaves it as it is. -/
 theorem Held.fn_bare {α γ δ : Type}
     (hS : Held init wd K d m0 N0 Nowhere b r pp P v (numsOf v) v.buffer.val v.buf_end.val
@@ -180,17 +224,9 @@ theorem Held.fn_bare {α γ δ : Type}
     (hk : ∀ M y r' pp' P', Wrote K m0 N0 p len s M (b :: r' :: P') (fx y).val (t y) →
       Held init wd K d M (b :: r' :: P') Nowhere b r' pp' P' (f y) (numsOf (f y)) (f y).buffer.val
         (f y).buf_end.val (f y).buffer_mask.val M → Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
-    Sim P0 (fun fu => c fu >>= kc fu) m (Aeneas.Std.bind g rk) := by
-  refine Sim.call h hmono ?_
-  rintro x M y - ⟨⟨⟨h1, h2, h3⟩, h4⟩, N', hT, hm⟩
-  have hx : x = imI32 (fx y) := by rw [h1]; exact (imI32_i32 x).symm
-  have hv : SInt.toInt x = (fx y).val := by rw [h1]; rfl
-  obtain ⟨pp', P', hN', hS'⟩ := hS.read hT hm ho h4 (fun _ _ h => h.elim) (fun _ _ h => h)
-  rw [hv] at h2 h3 hS'
-  rw [hx]
-  obtain ⟨pp2, P2, hN2, hS2⟩ := hS.root.read hT hm ho h4 (fun _ _ h => h.elim) (fun _ _ h => h)
-  have he : P' = P2 := (List.cons.inj (hN'.symm.trans hN2)).2
-  exact hk M y r pp' P' ⟨hS'.moved, h3, he ▸ ho.moved hS2.moved hw, h2⟩ hS'.root
+    Sim P0 (fun fu => c fu >>= kc fu) m (Aeneas.Std.bind g rk) :=
+  Held.fn_bare_seen hS (S := fun _ _ => True) (h.imp fun _ _ _ ⟨h1, h2⟩ => ⟨⟨h1, trivial⟩, h2⟩) hmono hw ho
+    fun M y r' pp' P' h1 h2 _ => hk M y r' pp' P' h1 h2
 
 end
 end StreamGen

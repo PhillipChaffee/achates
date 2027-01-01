@@ -1,4 +1,4 @@
-import Equiv.Sim
+import Equiv.SimTactic
 import Equiv.Inward
 
 /-!
@@ -88,3 +88,65 @@ theorem Sim.leaf_seen {A B S : α → Mem → γ → Prop} {a : α} {y : γ} (hs
   exact Sim.leaf ⟨y, rfl, ⟨hA, hs⟩, hB⟩
 
 end Equiv
+
+namespace Equiv.SimTactic
+open Lean Elab Tactic Meta
+
+/-- What the proof knows of the world now: `h_sees : sees M.world h`. -/
+def seenHyp : TacticM (Option LocalDecl) := withMainContext do
+  return (← getLCtx).findFromUserName? `h_sees
+
+/-- Where a test of `Sim.carry` is what the C side does next, goes past it
+with what it tested, as `h_sees`. -/
+def tested : TacticM Unit := do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless t.isAppOfArity ``Equiv.Sim 6 do return
+  simNorm
+  let some x ← withMainContext nextOp | return
+  unless x.isAppOf ``Equiv.test do return
+  let h := mkIdent `h_sees
+  evalTactic (← `(tactic| (refine Equiv.Sim.tested (fun $h => ?_); replace $h := id $h)))
+  withMainContext do
+    let some d := (← getLCtx).findFromUserName? `h_sees | return
+    replaceMainGoal [← (← getMainGoal).replaceLocalDeclDefEq d.fvarId (← instantiateMVars d.type).headBeta]
+
+/-- Runs `tac`, a step of the C side's own, so that what is known of the
+world is known after it too. The step has to be `Inward`. Where nothing is
+known of the world it is `tac` alone. -/
+def carry (tac : TacticM Unit) : TacticM Unit := do
+  let some d ← seenHyp | tac
+  let g :: others ← getGoals | throwError "carry: no goal"
+  setGoals [g]
+  let h := mkIdent d.userName
+  evalTactic (← `(tactic| refine Equiv.Sim.carry $h (fun _ => ?_) ?_))
+  let [g1, g2] ← getGoals | throwError "carry: a step and what comes after it"
+  setGoals [g1]
+  evalTactic (← `(tactic| inward))
+  setGoals [← g2.tryClear d.fvarId]
+  tac
+  let mut out := []
+  for g in ← getGoals do
+    setGoals [g]
+    tested
+    out := out ++ (← getGoals)
+  setGoals (out ++ others)
+
+/-- Runs `tac`, which gives a new `h_sees`, and drops the old one. -/
+def withNewSeen (tac : TacticM Unit) : TacticM Unit := do
+  let old ← seenHyp
+  tac
+  if let some d := old then
+    setGoals (← (← getGoals).mapM (·.tryClear d.fvarId))
+
+/-- Calls the newest fact of how `sees` sees a world `h_sees`. -/
+def nameSeen (sees : Expr) : TacticM Unit := withMainContext do
+  for d in (← getLCtx).decls.toArray.reverse.filterMap id do
+    if d.isImplementationDetail then continue
+    if (← instantiateMVars d.type).consumeMData.getAppFn == sees then
+      replaceMainGoal [← (← getMainGoal).rename d.fvarId `h_sees]
+      return
+
+elab "tested" : tactic => tested
+elab "carry " tac:tactic : tactic => carry (evalTactic tac)
+
+end Equiv.SimTactic

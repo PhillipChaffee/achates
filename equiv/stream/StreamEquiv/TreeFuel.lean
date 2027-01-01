@@ -105,7 +105,9 @@ partial def treeFuel : TacticM Unit := withMainContext do
         return
     -- A function known by what it does.
     let hf := mkIdent `h_fill
-    return ← evalTactic (← `(tactic| exact Equiv.StreamGen.AllFill.mono_le $hf _ (by simp [Equiv.StreamGen.FillFns.all]) _ _ _ _))
+    return ← evalTactic (← `(tactic| first
+      | exact Equiv.StreamGen.AllFill.mono_le $hf _ (by simp [Equiv.StreamGen.FillFns.all]) _ _ _ _
+      | exact Equiv.StreamGen.AllFillSeen.mono_le $hf _ (by simp [Equiv.StreamGen.FillFns.all]) _ _ _ _))
   if let .str `Equiv.StreamGen.PtrCall g := f then
     let mono := mkIdent (.str `Equiv.StreamGen.PtrCall (g ++ "_mono"))
     return ← evalTactic (← `(tactic| first

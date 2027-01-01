@@ -135,6 +135,40 @@ theorem Held.cancel {α γ H : Type} {Q : α → Mem → Aeneas.Std.Result γ �
   obtain ⟨hu, rfl⟩ := hu
   exact hk M x' h1 (h.unchanged hu)
 
+/-- `Held.msg` in a world that goes on. -/
+theorem Held.msg_seen {α γ H L : Type} {Q : α → Mem → Aeneas.Std.Result γ → Prop} {sees : Nat → H → Prop}
+    (h : Held init wd K d m0 N0 W b r pp P v n buf e k m)
+    {f : Ptr → Achates.I32 → Ptr → List VArg → Achates.M Unit}
+    {g : H → L → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Slice rmpv_stream.rmpv_misc.cprintf.CArg → Aeneas.Std.Result H}
+    (hc : Host.Seen.mpMsg sees f g) {log fmt : Ptr} {lev : Achates.I32} {lev' : Aeneas.Std.I32}
+    {args : List VArg} {hh : H} {lg : L} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    {cs : Aeneas.Std.Slice rmpv_stream.rmpv_misc.cprintf.CArg} (hw : sees m.world hh) (hl : lev' = i32 lev)
+    (ht : ∀ M, StaticsReady init M → IsCStr M fmt s) (ha : Host.ArgsAre m args cs.val)
+    {kc : Nat → Unit → Achates.M α} {rk : H → Aeneas.Std.Result γ}
+    (hk : ∀ M h1, Held init wd K d m0 N0 W b r pp P v n buf e k M → sees M.world h1 →
+      Sim Q (fun fu => kc fu ()) M (rk h1)) :
+    Sim Q (fun fu => f log lev fmt args >>= kc fu) m
+      (Aeneas.Std.bind (g hh lg lev' s cs) rk) := by
+  subst hl
+  exact Sim.call (hc m hh log lg lev fmt s args cs hw (ht m h.kept.ready) ha) (fun _ => FuelLe.refl _)
+    fun _ M y _ hu => hk M y (h.unchanged hu.1) hu.2
+
+/-- `Held.cancel` in a world that goes on. -/
+theorem Held.cancel_seen {α γ H : Type} {Q : α → Mem → Aeneas.Std.Result γ → Prop} {sees : Nat → H → Prop}
+    (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {names : Ptr → Aeneas.Std.U64 → Prop}
+    {f : Ptr → Achates.M Bool} {g : H → rmpv_stream.cancel.Cancel → Aeneas.Std.Result (Bool × H)}
+    (hc : Host.Seen.cancelTest sees names f g) {c : Ptr} {hh : H} {cl : rmpv_stream.cancel.Cancel}
+    (hw : sees m.world hh) (hn : Host.Named names c cl.ptr) {kc : Nat → Bool → Achates.M α}
+    {rk : Bool × H → Aeneas.Std.Result γ}
+    (hk : ∀ M x h1, Held init wd K d m0 N0 W b r pp P v n buf e k M → sees M.world h1 →
+      Sim Q (fun fu => kc fu x) M (rk (x, h1))) :
+    Sim Q (fun fu => f c >>= kc fu) m (Aeneas.Std.bind (g hh cl) rk) := by
+  refine Sim.call (hc m hh c cl hw hn) (fun _ => FuelLe.refl _) fun x M y _ hu => ?_
+  obtain ⟨x', h1⟩ := y
+  obtain ⟨⟨hu, rfl⟩, hs⟩ := hu
+  exact hk M x' h1 (h.unchanged hu) hs
+
 /-! ## A new ring -/
 
 /-- A block of `sz` bytes that is no ring yet and has no children. -/
@@ -358,7 +392,7 @@ end Equiv
 
 namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
-open Equiv.SimTactic (newM newS)
+open Equiv.SimTactic (newM newS seenHyp withNewSeen)
 
 /-- `mp_msg` on both sides: the format by the statics, the arguments one by
 one, and the state as it was. -/
@@ -367,9 +401,14 @@ elab "tree_msg" : tactic => do
   evalTactic (← `(tactic| (tree_port; tree_img)))
   let hS := mkIdent `hS
   let hc := mkIdent `contract_mp_msg
-  withNewHeld do
-    evalTactic (← `(tactic|
-      refine Equiv.StreamGen.Held.msg $hS $hc ?hl ?ht ?ha (fun $newM _ $newS => ?hk)))
+  withNewHeld <| withNewSeen do
+    match ← seenHyp with
+    | none => evalTactic (← `(tactic|
+        refine Equiv.StreamGen.Held.msg $hS $hc ?hl ?ht ?ha (fun $newM _ $newS => ?hk)))
+    | some _ =>
+      let h := mkIdent `h_sees
+      evalTactic (← `(tactic|
+        refine Equiv.StreamGen.Held.msg_seen $hS $hc $h ?hl ?ht ?ha (fun $newM _ $newS $h => ?hk)))
     evalTactic (← `(tactic| (
       case hl => with_unfolding_all rfl
       case ht => exact fun _ h => by static_region h
@@ -380,9 +419,14 @@ elab "tree_cancel" : tactic => do
   let hS := mkIdent `hS
   let newM := mkIdent `M
   let newS := mkIdent `hS
-  withNewHeld do
-    evalTactic (← `(tactic|
-      refine Equiv.StreamGen.Held.cancel $hS $(mkIdent `contract_mp_cancel_test) (by assumption)
-        (fun $newM _ _ $newS => ?_)))
+  let hc := mkIdent `contract_mp_cancel_test
+  withNewHeld <| withNewSeen do
+    match ← seenHyp with
+    | none => evalTactic (← `(tactic|
+        refine Equiv.StreamGen.Held.cancel $hS $hc (by assumption) (fun $newM _ _ $newS => ?_)))
+    | some _ =>
+      let h := mkIdent `h_sees
+      evalTactic (← `(tactic|
+        refine Equiv.StreamGen.Held.cancel_seen $hS $hc $h (by assumption) (fun $newM _ _ $newS $h => ?_)))
 
 end Equiv.TreeTactic

@@ -65,6 +65,21 @@ def Fills (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat) (f :
         y.2.2.1 = withPriv v y.2.2.1.priv_)
       (fun fuel => c fuel s buf len) m (g h v t (i32 len))
 
+/-- `Fills` in a world that goes on between calls: `sees` relates the state
+of what lies outside the C side to the port's, before the call and after. -/
+def FillsSeen {H : Type} (sees : Nat → H → Prop) (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat)
+    (f : backend.FillBufferFn) (c : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32)
+    (g : H → stream_h.Stream → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Result (Aeneas.Std.I32 × H × stream_h.Stream × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
+  ∀ (m : Mem) (h : H) (s q : Ptr) (v : stream_h.Stream) (N : List Nat) (buf : Ptr)
+    (t : Aeneas.Std.Slice Aeneas.Std.U8) (len : Achates.I32),
+    sees m.world h → KeptIn init K m → Bare wd K d m s q v N → v.fill_buffer = f →
+    Host.Writable m buf (SInt.toInt len).toNat 1 → Outside K N buf → 0 < SInt.toInt len →
+    SInt.toInt len ≤ t.length →
+    Equal (fun r m' y => (ReadOf wd K d m s q N buf len t.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
+        y.2.2.1 = withPriv v y.2.2.1.priv_) ∧ sees m'.world y.2.1)
+      (fun fuel => c fuel s buf len) m (g h v t (i32 len))
+
 theorem span_mono {p : Ptr} {k l : Nat} (h : k ≤ l) : ∀ i j, Span p k i j → Span p l i j := by
   intro i j
   cases p with
@@ -124,6 +139,22 @@ structure AllFill (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : N
     FuelMono (fun f => c.concat f s b l) ∧ FuelMono (fun f => c.slice f s b l) ∧
     FuelMono (fun f => c.aesCtr f s b l)
 
+/-- `AllFill` in a world that goes on between calls (`FillsSeen`). -/
+structure AllFillSeen {H : Type} (sees : Nat → H → Prop) (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat)
+    (inst : host.Host H) (c : FillFns) : Prop where
+  bs : FillsSeen sees init wd K d .BsFillBuffer c.bs (fun (h : H) s t l =>
+    Aeneas.Std.bind (stream_bstr.bs_fill_buffer s t l) fun (i, s1, t1) => .ok (i, h, s1, t1))
+  cb : FillsSeen sees init wd K d .CbFillBuffer c.cb (stream_cb.fill_buffer inst)
+  file : FillsSeen sees init wd K d .FileFillBuffer c.file (stream_file.fill_buffer inst)
+  lavf : FillsSeen sees init wd K d .LavfFillBuffer c.lavf (stream_lavf.fill_buffer inst)
+  concat : FillsSeen sees init wd K d .ConcatFillBuffer c.concat (stream_concat.fill_buffer inst)
+  slice : FillsSeen sees init wd K d .SliceFillBuffer c.slice (stream_slice.fill_buffer inst)
+  aes : FillsSeen sees init wd K d .AesCtrFillBuffer c.aesCtr (stream_aes_ctr.fill_buffer inst)
+  mono : ∀ s b l, FuelMono (fun f => c.bs f s b l) ∧ FuelMono (fun f => c.cb f s b l) ∧
+    FuelMono (fun f => c.file f s b l) ∧ FuelMono (fun f => c.lavf f s b l) ∧
+    FuelMono (fun f => c.concat f s b l) ∧ FuelMono (fun f => c.slice f s b l) ∧
+    FuelMono (fun f => c.aesCtr f s b l)
+
 /-- The C side's function that a stream's `fill_buffer` points to. -/
 def FillFns.fn (c : FillFns) : backend.FillBufferFn → Nat → Ptr → Ptr → Achates.I32 →
     Achates.M Achates.I32
@@ -168,6 +199,42 @@ theorem AllFill.fn {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : 
   cases f
   case Null =>
     refine ⟨fun m h s q v N buf t len _ _ _ _ _ _ _ => ⟨0, fun _ _ => ?_⟩, fun _ _ _ _ => FuelLe.refl _⟩
+    exact .inr (.inl ⟨_, rfl, trivial⟩)
+  case BsFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g1, fun s b l => (g8 s b l).1⟩
+  case CbFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g2, fun s b l => (g8 s b l).2.1⟩
+  case FileFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g3, fun s b l => (g8 s b l).2.2.1⟩
+  case LavfFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g4, fun s b l => (g8 s b l).2.2.2.1⟩
+  case ConcatFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g5, fun s b l => (g8 s b l).2.2.2.2.1⟩
+  case SliceFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g6, fun s b l => (g8 s b l).2.2.2.2.2.1⟩
+  case AesCtrFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g7, fun s b l => (g8 s b l).2.2.2.2.2.2⟩
+
+theorem AllFillSeen.mono_le {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {H : Type} {sees : Nat → H → Prop}
+    {inst : host.Host H} {c : FillFns} (h : AllFillSeen sees init wd K d inst c)
+    (g : Nat → Ptr → Ptr → Achates.I32 → Achates.M Achates.I32) (hg : g ∈ c.all) (n : Nat) (s b : Ptr)
+    (l : Achates.I32) : FuelLe (g n s b l) (g (n + 1) s b l) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h.mono s b l
+  simp only [FillFns.all, List.mem_cons, List.not_mem_nil, or_false] at hg
+  rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [h1 n, h2 n, h3 n, h4 n, h5 n, h6 n, h7 n]
+
+/-- `AllFill.fn` in a world that goes on between calls. -/
+theorem AllFillSeen.fn {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {H : Type} {sees : Nat → H → Prop}
+    {inst : host.Host H} {c : FillFns} (h : AllFillSeen sees init wd K d inst c) (f : backend.FillBufferFn) :
+    FillsSeen sees init wd K d f (c.fn f) (backend.call_fill_buffer inst) ∧
+      ∀ s b l, FuelMono (fun fu => c.fn f fu s b l) := by
+  have hcall : ∀ g : H → stream_h.Stream → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Result (Aeneas.Std.I32 × H × stream_h.Stream × Aeneas.Std.Slice Aeneas.Std.U8),
+      (∀ h v t l, v.fill_buffer = f → backend.call_fill_buffer inst h v t l = g h v t l) →
+      ∀ {x}, FillsSeen sees init wd K d f x g → FillsSeen sees init wd K d f x (backend.call_fill_buffer inst) := by
+    intro g hg x hx m h s q v N buf t len h0 h1 h2 h3 h4 h5 h6 h7
+    rw [hg _ _ _ _ h3]
+    exact hx m h s q v N buf t len h0 h1 h2 h3 h4 h5 h6 h7
+  have heq : ∀ (h : H) (v : stream_h.Stream) t l, backend.call_fill_buffer inst h v t l = _ :=
+    fun h v t l => by rw [backend.call_fill_buffer]
+  obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8⟩ := h
+  cases f
+  case Null =>
+    refine ⟨fun m h s q v N buf t len _ _ _ _ _ _ _ _ => ⟨0, fun _ _ => ?_⟩, fun _ _ _ _ => FuelLe.refl _⟩
     exact .inr (.inl ⟨_, rfl, trivial⟩)
   case BsFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g1, fun s b l => (g8 s b l).1⟩
   case CbFillBuffer => exact ⟨hcall _ (fun h v t l hv => by rw [heq]; cases v; cases hv; rfl) g2, fun s b l => (g8 s b l).2.1⟩

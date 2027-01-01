@@ -86,7 +86,7 @@ end Equiv
 
 namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
-open Equiv.SimTactic (goalArgs fuelFun nextOp stateHyp)
+open Equiv.SimTactic (goalArgs fuelFun nextOp stateHyp seenHyp withNewSeen nameSeen carry)
 
 /-- The proof of `After` from the state. -/
 macro "held_after" : tactic => `(tactic| first
@@ -105,6 +105,13 @@ another way. -/
 def calleeThm (n : Name) : MetaM Name := do
   let owned := (callee n).appendAfter "_owned"
   return if (← getEnv).contains owned then owned else callee n
+
+/-- The theorem of the function the C side calls `n` in a world that goes on
+between calls, where it has one: a function that calls nothing outside needs
+none. -/
+def seenThm (n : Name) : MetaM (Option Name) := do
+  let seen := (← calleeThm n).appendAfter "_seen"
+  return if (← getEnv).contains seen then some seen else none
 
 /-- Whether the environment has a theorem of the C function `n` that says
 which stream is there after it. -/
@@ -194,15 +201,9 @@ def ruleAt (n : Name) (hS : FVarId) : MetaM Expr := do
     t := b.instantiate1 x
   return e
 
-/-- A call of a function that has a theorem in this file. -/
-elab "tree_call" : tactic => do
-  simNorm
-  imgHead
-  portNorm
-  let some x ← withMainContext nextOp | throwError "tree_call: no operation"
-  let some op := x.getAppFn.constName? | throwError "tree_call: no function{indentExpr x}"
-  let thm ← calleeThm op
-  unless ← hasCallee op do throwError "tree_call: no theorem of {op}"
+/-- The call `x` of the function that `thm` is about. `sees` is what `thm`
+says of the world, where it is about one that goes on between calls. -/
+def callBy (x : Expr) (thm : Name) (sees : Option Expr) : TacticM Unit := do
   let δ ← withMainContext do
     let r := (← goalArgs)[5]!.consumeMData
     unless r.isAppOfArity ``Aeneas.Std.bind 4 do throwError "tree_call: no bind in the port{indentExpr r}"
@@ -214,13 +215,17 @@ elab "tree_call" : tactic => do
   let (h, holes, t) ← g.withContext do
     let c ← mkConstWithFreshMVarLevels thm
     let (xs, _, t) ← forallMetaTelescope (← inferType c)
+    if let some s := sees then
+      for x in xs do
+        if (← x.mvarId!.getTag) == `sees then x.mvarId!.assign s
     return (mkAppN c xs, xs, t.consumeMData)
   unless t.isAppOfArity ``Equiv.Equal 6 do throwError "tree_call: {thm} is not of two sides"
   -- The rule whose form the theorem has.
   let mut found := none
   let mut err := m!""
-  for (rule, bytes) in [(``Equiv.StreamGen.Held.fn_bytes, true), (``Equiv.StreamGen.Held.fn_bare, true),
-      (``Equiv.StreamGen.Held.fn, false)] do
+  let rules := if sees.isSome then [``Equiv.StreamGen.Held.fn_bytes_seen, ``Equiv.StreamGen.Held.fn_bare_seen]
+    else [``Equiv.StreamGen.Held.fn_bytes, ``Equiv.StreamGen.Held.fn_bare]
+  for (rule, bytes) in rules.map (·, true) ++ [(``Equiv.StreamGen.Held.fn, false)] do
     if found.isSome then break
     let s ← saveState
     try
@@ -264,7 +269,9 @@ elab "tree_call" : tactic => do
     else if u.isForall && !(u.isAppOf ``Equiv.StreamGen.Outside) then
       let hs := mkIdent `hS
       evalTactic (← `(tactic| (clear $hs; rintro $(mkIdent `M):ident $pat:rcasesPat r' pp' P')))
-      if bytes then evalTactic (← `(tactic| (intro hw $hs; dsimp only at hw $hs:ident)))
+      if bytes then
+        evalTactic (← `(tactic| (intro hw $hs; dsimp only at hw $hs:ident)))
+        if sees.isSome then evalTactic (← `(tactic| (intro h_seen; dsimp only at h_seen)))
       else
         evalTactic (← `(tactic| (intro x hq $hs; dsimp only at hq $hs:ident)))
         -- The result as the image of the port's value.
@@ -273,9 +280,25 @@ elab "tree_call" : tactic => do
           | (obtain ⟨x', hx'⟩ := Equiv.ex_i64 x; subst hx'; simp only [Equiv.i64_imI64] at hq)
           | skip))
         evalTactic (← `(tactic| tree_results hq))
+      if let some s := sees then nameSeen s
       rest := rest ++ (← getGoals)
     else if ← isProp u then evalTactic (← `(tactic| tree_side))
   setGoals rest
+
+/-- A call of a function that has a theorem in this file. Where the proof
+knows how the world is seen, it is the callee's theorem that says so after
+the call, or the call is a step like the C side's own. -/
+elab "tree_call" : tactic => do
+  simNorm
+  imgHead
+  portNorm
+  let some x ← withMainContext nextOp | throwError "tree_call: no operation"
+  let some op := x.getAppFn.constName? | throwError "tree_call: no function{indentExpr x}"
+  unless ← hasCallee op do throwError "tree_call: no theorem of {op}"
+  match ← seenHyp, ← seenThm op with
+  | some d, some thm => withNewSeen <| callBy x thm (← instantiateMVars d.type).consumeMData.getAppFn
+  | _, _ => carry <| callBy x (← calleeThm op) none
+
 /-- `e` is a test, or a bind whose first part is one. -/
 def testOf (e : Expr) (bind : Name) (at_ : Nat) : Option Expr :=
   let e := e.consumeMData
@@ -406,6 +429,7 @@ def leafStep : TacticM Unit := do
   evalTactic (← `(tactic| (
     subst $(mkIdent `hP)
     try dsimp only [Equiv.Round]
+    try refine Equiv.Sim.leaf_seen $(mkIdent `h_sees) ?_
     first
       | (first
           | refine Equiv.Sim.leaf ⟨(_, _, _, _, _), rfl, ?h_i, ?h_l⟩
