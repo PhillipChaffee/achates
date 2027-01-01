@@ -20,24 +20,36 @@ rare.c:125 packed_float_write: not emitted: store of a floating value to a membe
 rare.c:133 atomic_members: emitted
 rare.c:141 volatile_beside_call: emitted
 rare.c:148 use_undecided: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
+rare.c:152 blocks_that_compute_nothing: emitted
+rare.c:171 for_its_effects: emitted
+rare.c:178 counts_in_every_statement: emitted
+rare.c:217 attributes_of_locals: emitted
+rare.c:225 next_size: emitted
+rare.c:227 next_byte: emitted
+rare.c:229 characters: emitted
+rare.c:233 widest: emitted
+rare.c:236 of_variable_arguments: emitted
+rare.c:247 members_apart: emitted
+rare.c:249 members_that_meet: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
 ./rare.h:2 depends_on_unit: not emitted: defined differently in rare.c and rare_too.c
 ./rare.h:5 same_everywhere: emitted
 rare_too.c:5 unit_of_too: emitted
 rare_too.c:8 use_undecided_too: not emitted: `undecided` is declared with two types: I32 → M I32 and I64 → M I64
 
 Selected functions, emitted of total, per file:
-    18 / 22   rare.c
+    28 / 33   rare.c
      1 / 2    rare_too.c
-    19 / 24   total
+    29 / 35   total
 
 Header functions, emitted of total, per file:
      1 / 2    ./rare.h
      1 / 2    total
 
-Emitted without taking any selection function as a parameter: 18
+Emitted without taking any selection function as a parameter: 28
 
 Reasons a function was not emitted, by number of functions:
      2  `undecided` is declared with two types: I32 → M I32 and I64 → M I64
+     1  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
      1  defined differently in rare.c and rare_too.c
      1  object `to_that`: object `to_elsewhere`: object `elsewhere` is defined outside the selection: no layout for struct opaque
      1  store of a floating value to a member of a packed record

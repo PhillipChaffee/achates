@@ -146,3 +146,104 @@ int volatile_beside_call(volatile int *p, int (*f)(int, int, int, int)) {
    rare_too.c with another. */
 int undecided(int);
 int use_undecided(int x) { return undecided(x); }
+
+/* Statements. */
+
+int blocks_that_compute_nothing(int n) {
+    if (n > 1) {
+    } else {
+        int unused_here = n;
+    }
+    for (; n > 5;) {
+        n--;
+        int last = n;
+    }
+    switch (n) {
+    case 1:
+        break;
+    default: {
+        int last = n;
+    }
+    }
+    return n;
+}
+
+int for_its_effects(int n) {
+    n++, n *= 2;
+    (void)(n += 1);
+    (void)n;
+    return n;
+}
+
+int counts_in_every_statement(int n) {
+    while (n > 3) {
+        static int in_while = 1;
+        n -= in_while;
+    }
+    do {
+        static int in_do = 2;
+        n -= in_do;
+    } while (n > 2);
+    for (int in_init = 4; n < in_init; n++) {
+        static int in_for = 1;
+        n += in_for;
+    }
+    switch (n) {
+    case 4: {
+        static int in_case = 5;
+        n += in_case;
+        break;
+    }
+    default: {
+        static int in_default = 6;
+        n += in_default;
+    }
+    }
+    if (n) {
+        static int in_then = 7;
+        n += in_then;
+    } else {
+        static int in_else = 8;
+        n += in_else;
+    }
+    goto end;
+end: {
+    static int in_label = 9;
+    n += in_label;
+}
+    return n;
+}
+
+int attributes_of_locals(int n) {
+    int a __attribute__((unused)) = n;
+    static int b __attribute__((used)) = 1;
+    return n + b;
+}
+
+/* Values, continued. */
+
+enum size *next_size(enum size *p) { return p + 1; }
+
+void *next_byte(void *p) { return p + 1; }
+
+int characters(int n) {
+    return n ? '\xff' : n + 1 ? '\x80\0\0\0' : n + 2 ? '\x7f\xff\xff\xff' : 'a';
+}
+
+__int128 widest(__int128 n) { return n + 1; }
+
+/* The type `va_arg` names, compared by its spelling where that decides. */
+int of_variable_arguments(int n, ...) {
+    __builtin_va_list ap;
+    __builtin_va_start(ap, n);
+    enum size *e = __builtin_va_arg(ap, enum size *);
+    struct pair *p = __builtin_va_arg(ap, struct pair *);
+    int(*a)[2] = __builtin_va_arg(ap, int(*)[2]);
+    __builtin_va_end(ap);
+    return *e + p->a + (*a)[1];
+}
+
+/* Members written in one expression do not meet unless they are the same. */
+int members_apart(struct pair *p) { return (p->a = 1) + (p->b = 2); }
+
+int members_that_meet(struct pair *p) { return (p->a = 1) + (p->a = 2); }

@@ -57,7 +57,7 @@ test:
 
 # Writes tests/fixtures/golden again, after a change to the output that is meant.
 golden:
-	ACHATES_GOLDEN=write cargo test --locked -- golden_tests committed_files
+	ACHATES_GOLDEN=write cargo test --locked -- golden_tests committed_files a_report_says
 
 lean:
 	cd lean && lake build --wfail

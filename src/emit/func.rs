@@ -397,7 +397,7 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn local(&mut self, v: &LocalVar) {
-        if !v.attrs.iter().all(|a| a == "unused" || a == "used") {
+        if !v.attrs.iter().all(|a| a == "Unused" || a == "Used") {
             self.refuse(format!("attribute on local `{}`", v.name));
         }
         match self.vars.get(&VarKey::Local(v.id)).cloned() {

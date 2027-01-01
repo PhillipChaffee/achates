@@ -1,0 +1,21 @@
+ping.c  ping_first         1 lines  ok
+ping.c  ping_same_part     1 lines  ok
+ping.c  ping_third         1 lines  ok
+ping.c  within_b           1 lines  ok
+ping.c  within_a           1 lines  ok
+ping.c  ping_recursive     1 lines  ok
+ping.c  ping_even          1 lines  ok
+ping.c  ping_to_apart      1 lines  ok
+pong.c  pong_second        1 lines  ok
+pong.c  pong_fourth        1 lines  ok
+pong.c  pong_fifth         1 lines  ok
+pong.c  pong_odd           1 lines  ok
+apart.c  deeper             1 lines  ok
+apart.c  apart              1 lines  ok
+apart.c  apart_too          1 lines  ok
+
+apart.c: 3 of 3 functions fully represented (100.0%)
+ping.c: 8 of 8 functions fully represented (100.0%)
+pong.c: 4 of 4 functions fully represented (100.0%)
+total: 15 of 15 functions fully represented (100.0%), in 3 files
+total with reachable header functions: 15 of 15 functions fully represented together with every header function they reach (100.0%)

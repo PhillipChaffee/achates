@@ -127,6 +127,21 @@ fn rare_forms() {
 }
 
 #[test]
+fn files_that_call_each_other() {
+    check(
+        "mutual",
+        (
+            "mutual",
+            &[
+                ("ping.c", "-std=c11 -O1"),
+                ("pong.c", "-std=c11 -O1"),
+                ("apart.c", "-std=c11 -O1"),
+            ],
+        ),
+    );
+}
+
+#[test]
 fn functions_to_check() {
     check("check", CHECK);
     check("shapes", SHAPES);

@@ -285,4 +285,183 @@ def volatile_beside_call [Ext.«int(*)(int,int,int,int)»] (fuel : Nat) (p : Ptr
   let t3 : I32 ← SInt.add t1 t2
   return t3
 
+/-- C function `blocks_that_compute_nothing`, rare.c:152.
+-/
+def blocks_that_compute_nothing (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  if (decide (n_v > (1 : I32))) then
+    pure ()
+  else
+    let mut unused_here_1 : I32 := n_v
+    pure ()
+  for _ in Fuel.mk fuel do
+    if !(decide (n_v > (5 : I32))) then break
+    let t1 : I32 := n_v
+    let t2 : I32 ← SInt.sub t1 1
+    n_v := t2
+    let mut last_2 : I32 := n_v
+    pure ()
+  let t3 := n_v
+  let t4 : Nat := if t3 == (1 : I32) then 0 else 1
+  for _ in Once.mk do
+    if t4 ≤ 0 then
+      break
+    if t4 ≤ 1 then
+      let mut last_3 : I32 := n_v
+      pure ()
+  return n_v
+
+/-- C function `for_its_effects`, rare.c:171.
+-/
+def for_its_effects (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  let t1 : I32 := n_v
+  let t2 : I32 ← SInt.add t1 1
+  n_v := t2
+  let t3 : I32 ← SInt.mul n_v (2 : I32)
+  n_v := t3
+  let t4 : I32 ← SInt.add n_v (1 : I32)
+  n_v := t4
+  return n_v
+
+/-- C function `counts_in_every_statement`, rare.c:178.
+-/
+def counts_in_every_statement (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  for _ in Once.mk do
+    for _ in Fuel.mk fuel do
+      if !(decide (n_v > (3 : I32))) then break
+      let t1 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_while
+      let t2 : I32 ← SInt.sub n_v t1
+      n_v := t2
+    for _ in Fuel.mk fuel do
+      for _ in Once.mk do
+        let t3 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_do
+        let t4 : I32 ← SInt.sub n_v t3
+        n_v := t4
+      if !(decide (n_v > (2 : I32))) then break
+    let mut in_init_3 : I32 := (4 : I32)
+    for _ in Fuel.mk fuel do
+      if !(decide (n_v < in_init_3)) then break
+      for _ in Once.mk do
+        let t5 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_for
+        let t6 : I32 ← SInt.add n_v t5
+        n_v := t6
+      let t7 : I32 := n_v
+      let t8 : I32 ← SInt.add t7 1
+      n_v := t8
+    let t9 := n_v
+    let t10 : Nat := if t9 == (4 : I32) then 0 else 1
+    for _ in Once.mk do
+      if t10 ≤ 0 then
+        let t11 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_case
+        let t12 : I32 ← SInt.add n_v t11
+        n_v := t12
+        break
+      if t10 ≤ 1 then
+        let t13 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_default
+        let t14 : I32 ← SInt.add n_v t13
+        n_v := t14
+    if (n_v != 0) then
+      let t15 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_then
+      let t16 : I32 ← SInt.add n_v t15
+      n_v := t16
+    else
+      let t17 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_else
+      let t18 : I32 ← SInt.add n_v t17
+      n_v := t18
+    break
+  let t19 : I32 ← Mem.load I32 Statics.s_Rare_c_counts_in_every_statement_in_label
+  let t20 : I32 ← SInt.add n_v t19
+  n_v := t20
+  return n_v
+
+/-- C function `attributes_of_locals`, rare.c:217.
+-/
+def attributes_of_locals (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  let mut a_1 : I32 := n_v
+  let t1 : I32 ← Mem.load I32 Statics.s_Rare_c_attributes_of_locals_b
+  let t2 : I32 ← SInt.add n_v t1
+  return t2
+
+/-- C function `next_size`, rare.c:225.
+-/
+def next_size (fuel : Nat) (p : Ptr) : M Ptr := do
+  let mut p_v : Ptr := p
+  let t1 : Ptr ← Ptr.add p_v 4 (SInt.toInt (1 : I32))
+  return t1
+
+/-- C function `next_byte`, rare.c:227.
+-/
+def next_byte (fuel : Nat) (p : Ptr) : M Ptr := do
+  let mut p_v : Ptr := p
+  let t1 : Ptr ← Ptr.add p_v 1 (SInt.toInt (1 : I32))
+  return t1
+
+/-- C function `characters`, rare.c:229.
+-/
+def characters (fuel : Nat) (n : I32) : M I32 := do
+  let mut n_v : I32 := n
+  let mut t4 : I32 := default
+  if (n_v != 0) then
+    t4 := (SInt.ofInt 32 (-1))
+  else
+    let t1 : I32 ← SInt.add n_v (1 : I32)
+    let mut t3 : I32 := default
+    if (t1 != 0) then
+      t3 := (SInt.ofInt 32 (-2147483648))
+    else
+      let t2 : I32 ← SInt.add n_v (2 : I32)
+      t3 := (if (t2 != 0) then (2147483647 : I32) else (97 : I32))
+    t4 := t3
+  return t4
+
+/-- C function `widest`, rare.c:233.
+-/
+def widest (fuel : Nat) (n : I128) : M I128 := do
+  let mut n_v : I128 := n
+  let t1 : I128 ← SInt.add n_v (SInt.toS 128 (1 : I32))
+  return t1
+
+/-- C function `of_variable_arguments`, rare.c:236.
+-/
+def of_variable_arguments (fuel : Nat) (n : I32) («variadic args» : List VArg) : M I32 := do
+  let «va args» ← VaList.enter «variadic args»
+  let «va call» ← VaList.call
+  let ap_1 ← Mem.alloca 24 8
+  let result : I32 ← (do
+    let mut n_v : I32 := n
+    Mem.undefine ap_1 24
+    VaList.start ap_1 «va args» «va call»
+    let t1 : Ptr ← VaList.argPtr ap_1 "?enum size"
+    let mut e_2 : Ptr := t1
+    let t2 : Ptr ← VaList.argPtr ap_1 "struct pair"
+    let mut p_3 : Ptr := t2
+    let t3 : Ptr ← VaList.argPtr ap_1 "?array<int:i32; 2>"
+    let mut a_4 : Ptr := t3
+    VaList.end ap_1 «va call»
+    let t4 : U32 ← Mem.load U32 e_2
+    let t5 : I32 ← Mem.load I32 p_3
+    let t6 : Ptr ← Ptr.add a_4 4 (SInt.toInt (1 : I32))
+    let t7 : I32 ← Mem.load I32 t6
+    return (UInt.toS 32 ((t4 + (SInt.toU 32 t5)) + (SInt.toU 32 t7)))
+    : M I32)
+  Mem.popFrame [ap_1]
+  VaList.checkEnded «va call»
+  VaList.leave «va args»
+  pure result
+
+/-- C function `members_apart`, rare.c:247.
+-/
+def members_apart (fuel : Nat) (p : Ptr) : M I32 := do
+  let mut p_v : Ptr := p
+  let t1 : I32 := (1 : I32)
+  Mem.store p_v t1
+  let t2 : Ptr ← Ptr.add p_v 1 4
+  let t3 : I32 := (2 : I32)
+  Mem.store t2 t3
+  let t4 : I32 ← SInt.add t1 t3
+  return t4
+
 end Fix.Rare_c
