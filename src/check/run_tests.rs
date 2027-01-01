@@ -36,6 +36,11 @@ int wrong(int x) { return x; }
 int stops(int x) { return x; }
 int undefined(int x) { return x; }
 int endless(int x) { return x; }
+int never(int x)
+{
+    assert(x != x);
+    return x;
+}
 ";
 
 /// Called with the function's module and the file of its inputs.
@@ -53,6 +58,7 @@ while read -r i x; do
       *) echo "$i ok ret=$x" ;;
     esac ;;
     *_undefined) echo "$i ub overflow" ;;
+    *_never) echo "$i assert x != x" ;;
     *_endless) [ "$i" = 3 ] && echo "$i fuel" || echo "$i ok ret=$x" ;;
     *) echo "$i ok ret=$x" ;;
   esac
@@ -167,6 +173,10 @@ fn a_function_gets_the_verdict_its_results_give() {
         ]
     );
 
+    let never = of("never");
+    assert_eq!((never.aborts, never.compared), (COUNT, 0));
+    assert_eq!(never.status, Status::CheckedSensitive);
+
     let endless = of("endless");
     assert_eq!(
         (endless.status, endless.disagreements),
@@ -274,6 +284,26 @@ fn the_harness_is_compiled_with_the_units_own_arguments() {
         ["-std=c11", "-O2", "-Wall", "-fconserve-stack"]
     );
     assert_eq!(rsp(&dir.join("args")).unwrap(), ["-O1", "-lm"]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A function that calls itself is read once, and a long chain of calls is
+/// followed for forty functions.
+#[test]
+fn constants_are_collected_from_the_callees() {
+    let chain: String = (1..60)
+        .rev()
+        .map(|i| format!("int f{i}(int x) {{ return f{}(x) + {i}; }}\n", i + 1))
+        .collect();
+    let c = format!("int f60(int x) {{ return x ? f60(x - 1) : 60; }}\n{chain}");
+    let (dir, entries) = crate::tests::fixture(&[("main.c", &c)]);
+    let a = emit::analyse(&entries.iter().collect::<Vec<_>>(), &[]).unwrap();
+    let of = |name: &str| {
+        let row = a.rows.iter().find(|r| r.name == name).unwrap();
+        super::dictionary(&a, &row.key).ints
+    };
+    assert_eq!(of("f1"), (1..=40).collect::<Vec<i128>>());
+    assert_eq!(of("f60"), [1, 60]);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

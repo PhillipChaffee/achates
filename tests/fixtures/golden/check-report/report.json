@@ -90,6 +90,34 @@
       }
     },
     {
+      "function": "never",
+      "file": "main.c",
+      "line": 19,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.never",
+      "status": "checked-and-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 0,
+      "aborts": 50,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 2,
+        "generated": 2,
+        "compiled": 2,
+        "caught": 2,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [],
+        "equivalent": []
+      }
+    },
+    {
       "function": "positive",
       "file": "main.c",
       "line": 10,
