@@ -1076,7 +1076,23 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_resize_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 401821,
+          "seconds": 54.6,
+          "result": "proved"
+        }
+      ],
+      "cached": false
+    }
   },
   {
     "c": "stream_create_instance",
@@ -1425,6 +1441,22 @@
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_unbuffered_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 11200,
+          "seconds": 13.5,
+          "result": "proved"
+        }
+      ],
+      "cached": false
     }
   },
   {
@@ -1481,6 +1513,22 @@
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_more_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 322691,
+          "seconds": 35.2,
+          "result": "proved"
+        }
+      ],
+      "cached": false
     }
   },
   {
@@ -1537,6 +1585,22 @@
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_partial_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 76052,
+          "seconds": 7.8,
+          "result": "proved"
+        }
+      ],
+      "cached": false
     }
   },
   {
@@ -1903,7 +1967,23 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_drop_buffers_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 9527,
+          "seconds": 10.3,
+          "result": "proved"
+        }
+      ],
+      "cached": false
+    }
   },
   {
     "c": "stream_rebase_position",
@@ -3787,7 +3867,23 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_file_fill_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 456423,
+          "seconds": 42.1,
+          "result": "proved"
+        }
+      ],
+      "cached": false
+    }
   },
   {
     "c": "write_buffer",
