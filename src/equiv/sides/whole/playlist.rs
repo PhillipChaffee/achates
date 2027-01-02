@@ -56,6 +56,12 @@ const SHUFFLE: (&str, &str) = (
     "common/CommonEquiv/PlaylistShuffle.lean",
 );
 
+/// The entries of a list sorted.
+const SORT: (&str, &str) = (
+    "CommonEquiv.PlaylistSort",
+    "common/CommonEquiv/PlaylistSort.lean",
+);
+
 /// The entries of a list handed to another.
 const TRANSFER: (&str, &str) = (
     "CommonEquiv.PlaylistTransfer",
@@ -587,5 +593,24 @@ pub(super) const RANDOM_ORDER: Whole = Whole {
       (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
       (@R@ inst h w pl)",
     tactic: include_str!("playlist_shuffle_proof.txt"),
+    ..tags::SET
+};
+
+/// The entries of the list sorted by the place each had before the shuffle.
+pub(super) const ORIGINAL_ORDER: Whole = Whole {
+    ops: "let Ptr.add Mem.load if!= Mem.load Ptr.add Mem.load Ext.qsort.call call pure",
+    c: &["Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr"],
+    modules: &[SORT, STRINGS],
+    shape: "list pointer argument, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+    ],
+    statement: "(m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Shuffled w pl.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
+      (@R@ w pl)",
+    tactic: include_str!("playlist_unshuffle_proof.txt"),
     ..tags::SET
 };

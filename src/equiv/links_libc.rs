@@ -12,7 +12,8 @@ pub(crate) struct Libc {
     /// function, if there is one.
     pub(crate) contract: &'static str,
     /// What the definition takes before them: terms that name the port's
-    /// types, with `{misc}` for the crate the model is in.
+    /// types, with `{misc}` for the crate the model is in, and [`COMPARE`]
+    /// for the comparison the C body gives it.
     pub(crate) args: &'static str,
     /// The port's model, below the crate that ports `misc/`, or after
     /// [`HOLDER`] below the crate that holds that one; none where the port
@@ -26,7 +27,30 @@ pub(crate) struct Libc {
 /// `misc/` but in the one that holds it.
 const HOLDER: &str = "super.";
 
+/// Stands in [`Libc::args`] for the C function whose pointer the call gives
+/// the library: its name, as the C model passes it, and the function.
+const COMPARE: &str = "{compare}";
+
 impl Libc {
+    /// The contract's own arguments, for a theorem of the C function whose
+    /// body is `calls`, in the library `root`.
+    pub(crate) fn args_of(&self, calls: &str, root: &str) -> Result<String, String> {
+        if !self.args.contains(COMPARE) {
+            return Ok(self.args.to_owned());
+        }
+        let call = format!("Ext.{}.call ", self.c);
+        let given = calls.split_once(&call).map(|(_, rest)| rest);
+        given
+            .and_then(|rest| rest.lines().next())
+            .and_then(|line| line.split_once("(Ptr.fn \""))
+            .and_then(|(_, rest)| rest.split_once('"'))
+            .map(|(name, _)| {
+                let function = format!("\"{name}\" {root}.{name}");
+                self.args.replace(COMPARE, &function)
+            })
+            .ok_or_else(|| format!("no function's name is given to `{}`", self.c))
+    }
+
     /// The port's model by its full name, where the crate that ports
     /// `misc/` is `misc_crate`.
     pub(crate) fn model(&self, misc_crate: &str) -> Option<String> {
@@ -332,5 +356,17 @@ pub(crate) const LIBC: &[Libc] = &[
         words: "given an allocation that holds just a string and its NUL, and at least one byte \
                 not in it, none of them a NUL, returns the allocation, moved to a new block, with \
                 the bytes after the string, and writes nothing else",
+    },
+    Libc {
+        c: "qsort",
+        of: "libc",
+        contract: "Equiv.Contract.qsort",
+        args: "{compare}",
+        rust: Some("super.clib.qsort"),
+        words: "given an array of pointers and a comparison that agrees with the port's on any two \
+                of them and writes nothing, leaves the pointers in the array as the port's \
+                `clib::qsort` leaves its own (glibc 2.39's merge sort, with the memory it asks \
+                for), and writes nothing else; where the comparison is undefined as soon as one of \
+                two elements or more takes part, the call is undefined",
     },
 ];

@@ -102,7 +102,7 @@ const KIN_VA_MODULE: (&str, &str) = ("Equiv.KinVa", "Equiv/KinVa.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 48] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 49] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -138,6 +138,11 @@ const NAMED_MODULES: [(&str, (&str, &str)); 48] = [
     ("Equiv.Host.configAvopts ", links::NET_MODULE),
     ("Equiv.Host.userPath ", links::NET_MODULE),
     ("Equiv.Contract.snprintfLld ", links::NET_MODULE),
+    // The contract of the sort of an array of pointers.
+    (
+        "Equiv.Contract.qsort ",
+        ("CommonEquiv.Qsort", "common/CommonEquiv/Qsort.lean"),
+    ),
     // The contract of the two calls that add text to a talloc string.
     (
         "Equiv.Contract.taAppend ",

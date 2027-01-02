@@ -775,7 +775,9 @@ impl<'a> Linker<'a> {
                 libc,
             } => {
                 if let Some(l) = LIBC.get(*libc) {
-                    assume::libc(l, class, &self.name(binder, root), &self.misc_crate, out);
+                    let args = l.args_of(&self.calls, root)?;
+                    let h = self.name(binder, root);
+                    assume::libc((l, &args), class, &h, &self.misc_crate, out);
                 }
             }
             Leaf::Host {

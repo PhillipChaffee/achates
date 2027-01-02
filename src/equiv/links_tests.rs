@@ -635,3 +635,35 @@ fn a_statement_on_the_c_sides_own_run_names_it_with_its_values() {
     // The contracts come first: the run is of the function they speak of.
     assert!(out.contains("(m : Achates.Mem) (contract_h : P) (h_alloc : "));
 }
+
+#[test]
+fn a_contract_of_a_sort_names_the_comparison_the_body_gives() {
+    let (own, other) = (own(), other());
+    let libc = LIBC.iter().position(|l| l.c == "qsort").expect("qsort");
+    let leaf = Leaf::Libc {
+        class: "O.Ext.qsort".to_owned(),
+        binder: "Ext.qsort".to_owned(),
+        root: "O".to_owned(),
+        libc,
+    };
+    let body = "  Ext.qsort.call t3 n (8 : U64) (Ptr.fn \"O.List_c.by_age\")\n  f (Ptr.fn \"x\")";
+    let mut out = Linked::default();
+    linker(&own, &other)
+        .of_body(body)
+        .assume(&leaf, &mut out)
+        .expect("assumed");
+    assert_eq!(
+        out.binders[1],
+        "(contract_qsort_o : Equiv.Contract.qsort \"O.List_c.by_age\" O.O.List_c.by_age \
+         O.Ext.qsort.call r.clib.qsort)"
+    );
+    // A pointer the body computes names no function.
+    let mut none = Linked::default();
+    let why = linker(&own, &other)
+        .of_body("  Ext.qsort.call t3 n (8 : U64) t9")
+        .assume(&leaf, &mut none);
+    assert_eq!(
+        why,
+        Err("no function's name is given to `qsort`".to_owned())
+    );
+}
