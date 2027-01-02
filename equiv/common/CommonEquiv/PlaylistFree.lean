@@ -316,76 +316,82 @@ theorem reparent_size (M : Mem) (b : Nat) (p : Option Nat) : (reparentMem M b p)
 /-- `P` with the parent of entry `k` changed. -/
 def putP (P : Nat → Option Nat) (k : Nat) (j : Option Nat) (i : Nat) : Option Nat := if i = k then j else P i
 
-theorem Table.adopt (T : Table N P H M w) (hk : w.entries.val[k.val]? = some (some e)) {j : Option Nat} (hj : ∀ i, j = some i → i < w.lists.val.length) :
-    Mid [] (fun r => r = .ent k.val) N M N (reparentMem M (N.ent k.val) (j.map N.lst)) ∧
-      Table N (putP P k.val j) H (reparentMem M (N.ent k.val) (j.map N.lst)) w := by
-  have hr := (T.ent _ _ hk).1
-  have hoth : ∀ i, i ≠ N.ent k.val → (reparentMem M (N.ent k.val) (j.map N.lst)).blocks[i]? = M.blocks[i]? := fun i hi => by
+/-- The block `b` given the parent `p`, which is a list or none. -/
+theorem Heap.reparent (h : Heap N M) {b : Nat} {s : Role} (hb : N.role b = some s) {p : Option Nat} (hp : ∀ q, p = some q → ∃ i, N.role q = some (.lst i))
+    (hs : ∀ q, Up N s q) : Mid [] (fun r => r = s) N M N (reparentMem M b p) ∧ Heap N (reparentMem M b p) := by
+  have hoth : ∀ i, i ≠ b → (reparentMem M b p).blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [reparent_get, ite_eq_right (Ne.symm hi)]
-  have hinv : ∀ (i : Nat) (blk : Block), (reparentMem M (N.ent k.val) (j.map N.lst)).blocks[i]? = some blk →
-      ∃ b0, M.blocks[i]? = some b0 ∧ blk.live = b0.live ∧ (Good b0 → Good blk) ∧ blk.parent = if N.ent k.val = i then j.map N.lst else b0.parent := by
+  have hinv : ∀ (i : Nat) (blk : Block), (reparentMem M b p).blocks[i]? = some blk →
+      ∃ b0, M.blocks[i]? = some b0 ∧ blk.live = b0.live ∧ blk.parent = if b = i then p else b0.parent := by
     intro i blk hb
     rw [reparent_get] at hb
     split at hb
     · cases hm : M.blocks[i]? with
       | none => rw [hm] at hb; cases hb
-      | some b0 => rw [hm] at hb; cases hb; exact ⟨b0, rfl, rfl, fun h => h, by simp_all⟩
-    · rename_i hne; exact ⟨blk, hb, rfl, fun h => h, by simp [hne]⟩
-  have hlst : ∀ i, j = some i → N.role (N.lst i) = some (.lst i) := fun i hi =>
-    (T.lst i _ (List.getElem?_eq_getElem (hj i hi))).1
-  refine ⟨⟨by rw [reparent_size], fun i hi hx => hoth i (by rintro rfl; exact hx _ hr rfl), fun _ _ => rfl,
+      | some b0 => rw [hm] at hb; cases hb; exact ⟨b0, rfl, rfl, by simp_all⟩
+    · rename_i hne; exact ⟨blk, hb, rfl, by simp [hne]⟩
+  refine ⟨⟨by rw [reparent_size], fun i hi hx => hoth i (by rintro rfl; exact hx _ hb rfl), fun _ _ => rfl,
     fun i hi ha => ?_, fun _ _ => rfl, fun _ _ => rfl⟩, ?_⟩
   · have := ha.lt
     rw [reparent_size] at this
     omega
-  · have hheap : Heap N (reparentMem M (N.ent k.val) (j.map N.lst)) := by
-      refine ⟨fun i r hi => ?_, fun i blk p r h1 h2 h3 h4 => ?_, fun i blk r h1 h2 h3 => ?_, parentsIn_iff.mpr fun i blk p h1 h2 h3 => ?_⟩
-      · obtain ⟨blk, hb, hg⟩ := T.heap.good i r hi
-        obtain ⟨p, hp⟩ := reparent_same M (N.ent k.val) (j.map N.lst) i blk hb
-        exact ⟨_, hp, hg⟩
-      · obtain ⟨b0, g1, g2, -, g4⟩ := hinv i blk h1
-        rw [g4] at h3
-        split at h3
-        · cases j with
-          | none => cases h3
-          | some j' =>
-            cases h3
-            rw [hlst j' rfl] at h4
-            cases h4
-            trivial
-        · exact T.heap.kids i b0 p r g1 (g2 ▸ h2) h3 h4
-      · obtain ⟨b0, g1, g2, -, g4⟩ := hinv i blk h2
-        rw [g4]
-        split
-        · rename_i e0
-          subst e0
-          rw [hr] at h1
-          cases h1
-          trivial
-        · exact T.heap.up i b0 r h1 g1 (g2 ▸ h3)
-      · obtain ⟨b0, g1, g2, -, g4⟩ := hinv i blk h1
-        rw [reparent_size]
-        rw [g4] at h3
-        split at h3
-        · cases j with
-          | none => cases h3
-          | some j' => cases h3; exact T.heap.lt (hlst j' rfl)
-        · exact parentsIn_iff.mp T.heap.parents i b0 p g1 (g2 ▸ h2) h3
-    refine T.upd (fun r => r = .ent k.val) hheap T.within (fun _ _ h => h) (fun _ _ => rfl) rfl
-      (fun i r hi hx _ => hoth i (ne_of_role hi hr hx)) (fun i _ => reparent_same _ _ _ i) (Nat.le_refl _) rfl (fun k' oe h => ?_)
-      fun j ol h => .inl ⟨h, fun r hr => by rcases hr with rfl | rfl | rfl <;> simp, rfl⟩
-    by_cases e0 : k' = k.val
-    · subst e0
-      rw [hk] at h
-      cases h
-      obtain ⟨-, h1, h2, h3⟩ := T.ent _ _ hk
-      refine .inr ⟨hr, h1.keep ⟨fun _ _ h _ => h, fun i _ _ _ => reparent_same _ _ _ i⟩ T.heap hr rfl rfl, fun blk hb => ?_, h3⟩
-      obtain ⟨b0, -, -, -, g4⟩ := hinv _ blk hb
-      rw [g4, ite_eq_left rfl]
+  refine ⟨fun i r hi => ?_, fun i blk q r h1 h2 h3 h4 => ?_, fun i blk r h1 h2 h3 => ?_, parentsIn_iff.mpr fun i blk q h1 h2 h3 => ?_⟩
+  · obtain ⟨blk, hb, hg⟩ := h.good i r hi
+    obtain ⟨p, hp⟩ := reparent_same M b p i blk hb
+    exact ⟨_, hp, hg⟩
+  · obtain ⟨b0, g1, g2, g4⟩ := hinv i blk h1
+    rw [g4] at h3
+    split at h3
+    · obtain ⟨j, hj⟩ := hp q h3
+      rw [hj] at h4
+      cases h4
+      trivial
+    · exact h.kids i b0 q r g1 (g2 ▸ h2) h3 h4
+  · obtain ⟨b0, g1, g2, g4⟩ := hinv i blk h2
+    rw [g4]
+    split
+    · rename_i e0
+      subst e0
+      rw [hb] at h1
+      cases h1
+      exact hs _
+    · exact h.up i b0 r h1 g1 (g2 ▸ h3)
+  · obtain ⟨b0, g1, g2, g4⟩ := hinv i blk h1
+    rw [reparent_size]
+    rw [g4] at h3
+    split at h3
+    · obtain ⟨j, hj⟩ := hp q h3
+      exact h.lt hj
+    · exact parentsIn_iff.mp h.parents i b0 q g1 (g2 ▸ h2) h3
+
+theorem Table.adopt (T : Table N P H M w) (hk : w.entries.val[k.val]? = some (some e)) {j : Option Nat} (hj : ∀ i, j = some i → i < w.lists.val.length) :
+    Mid [] (fun r => r = .ent k.val) N M N (reparentMem M (N.ent k.val) (j.map N.lst)) ∧
+      Table N (putP P k.val j) H (reparentMem M (N.ent k.val) (j.map N.lst)) w := by
+  have hr := (T.ent _ _ hk).1
+  obtain ⟨hmid, hheap⟩ := T.heap.reparent hr (p := j.map N.lst) (fun q hq => by
+    cases j with
+    | none => cases hq
+    | some i => cases hq; exact ⟨i, (T.lst i _ (List.getElem?_eq_getElem (hj i rfl))).1⟩) fun _ => trivial
+  refine ⟨hmid, ?_⟩
+  refine T.upd (fun r => r = .ent k.val) hheap T.within (fun _ _ h => h) (fun _ _ => rfl) rfl
+    (fun i r hi hx _ => hmid.same i (T.lt _ _ hi) fun r' hr' => by rw [hi] at hr'; cases hr'; exact hx) (fun i _ => reparent_same _ _ _ i) (Nat.le_refl _) rfl (fun k' oe h => ?_)
+    fun j ol h => .inl ⟨h, fun r hr => by rcases hr with rfl | rfl | rfl <;> simp, rfl⟩
+  by_cases e0 : k' = k.val
+  · subst e0
+    rw [hk] at h
+    cases h
+    obtain ⟨-, h1, h2, h3⟩ := T.ent _ _ hk
+    refine .inr ⟨hr, h1.keep ⟨fun _ _ h _ => h, fun i _ _ _ => reparent_same _ _ _ i⟩ T.heap hr rfl rfl, fun blk hb => ?_, h3⟩
+    rw [reparent_get, ite_eq_left rfl] at hb
+    cases hm : M.blocks[N.ent k.val]? with
+    | none => rw [hm] at hb; cases hb
+    | some b0 =>
+      rw [hm] at hb
+      cases hb
       unfold putP
       rw [ite_eq_left rfl]
-    · refine .inl ⟨h, fun r hr => ?_, ite_eq_right e0⟩
-      rcases hr with rfl | rfl | rfl <;> simp [e0]
+  · refine .inl ⟨h, fun r hr => ?_, ite_eq_right e0⟩
+    rcases hr with rfl | rfl | rfl <;> simp [e0]
 
 /-! ## The bit-field `removed` -/
 

@@ -213,7 +213,7 @@ def ArrIn (M : Mem) (b E n : Nat) (q : Ptr) : Prop :=
 
 /-- The size of the array asked, and the array moved where the place `n` is
 not in it. -/
-theorem grow_calls (ho : Own M b) {es : U64} {E : Nat} (hes : es.toNat = E) (hE : E = 8 ∨ E = 32) (ha : ArrIn M b E n q)
+theorem grow_calls_at (ho : Own M b) {es : U64} {E n0 : Nat} (hes : es.toNat = E) (hE : E = 8 ∨ E = 32) (ha : ArrIn M b E n0 q)
     (hn : n < allocBound) (hsm : 2 * E * (n + 1) < Mem.allocLimit) {x : U64} (hx : x.toNat = n) : ∃ sz d : U64, (Talloc.ta_get_size q).run M = .ok (sz, M) ∧
       UInt.div sz es = .ok d ∧
       (¬ x ≥ d → ∃ a, q = .obj a 0 ∧ E * (n + 1) ≤ (blockOf M a).data.size) ∧
@@ -275,6 +275,18 @@ theorem grow_calls (ho : Own M b) {es : U64} {E : Nat} (hes : es.toNat = E) (hE 
       intro e
       rw [e] at h
       rcases hE with rfl | rfl <;> omega
+
+/-- The same for one more element. -/
+theorem grow_calls (ho : Own M b) {es : U64} {E : Nat} (hes : es.toNat = E) (hE : E = 8 ∨ E = 32) (ha : ArrIn M b E n q)
+    (hn : n < allocBound) (hsm : 2 * E * (n + 1) < Mem.allocLimit) {x : U64} (hx : x.toNat = n) : ∃ sz d : U64, (Talloc.ta_get_size q).run M = .ok (sz, M) ∧
+      UInt.div sz es = .ok d ∧
+      (¬ x ≥ d → ∃ a, q = .obj a 0 ∧ E * (n + 1) ≤ (blockOf M a).data.size) ∧
+      (x ≥ d → ∃ (k size : U64) (M1 : Mem), (Talloc.ta_calc_prealloc_elems x).run M = .ok (k, M) ∧
+        (Talloc.ta_calc_array_size es k).run M = .ok (size, M) ∧
+        (Talloc.ta_xrealloc_size (.obj b 0) q size).run M = .ok (.obj M.blocks.size 0, M1) ∧
+        (∀ loc, (Talloc.ta_dbg_set_loc (.obj M.blocks.size 0) loc).run M1 = .ok (.obj M.blocks.size 0, M1)) ∧
+        Regrown M b q (2 * E * (n + 1)) M1) :=
+  grow_calls_at ho hes hE ha hn hsm hx
 
 /-- A count as the index that C makes of it. -/
 theorem toU_len {n : I32} {k : Nat} (h : n.toInt = k) (hk : k < 2 ^ 31) : (SInt.toU 64 n).toNat = k := by
