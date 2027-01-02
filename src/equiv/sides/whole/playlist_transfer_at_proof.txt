@@ -1,0 +1,85 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+have h_to := @S0@ inferInstance
+sim_norm
+sim_list h_w with h_pl
+obtain ⟨n, hn, hnl⟩ := hL.num
+sim_field hn
+port_by num_entries_ok hl
+port_by list_ref_ok hl
+rw [count_eq hnl]
+sim_field hL.current
+cases hcur : l.current with
+| none =>
+  sim_norm
+  port_ok
+  sim_either
+  · exact absurd hc (by simp [Names.entP])
+  sim_either
+  swap
+  · exact absurd (by rw [ge_zero]; omega) hc
+  refine Equiv.Sim.port (massert_yes (show (0 : Int) ≤ n.toInt by omega)) ?_
+  sim_field hn
+  sim_either
+  swap
+  · exact absurd (decide_eq_true (Int.le_refl _)) hc
+  refine Equiv.Sim.port (massert_yes (show n.toInt ≤ n.toInt by omega)) ?_
+  refine Equiv.Sim.tail ?_
+  refine Equiv.Sim.call_end (h_to m h_statics N w h_w pl h_pl src h_src n h_count) (by sim_fuel_mono) rfl ?_
+  rintro r M y - h
+  exact Equiv.Sim.leaf ⟨_, rfl, h⟩
+| some cur =>
+  sim_either
+  swap
+  · exact absurd rfl hc
+  have hcl := h_w.current_lt hl cur hcur
+  sim_field (hcur ▸ hL.current)
+  rcases h_w.entry_or hcl with ⟨e, he⟩ | hd
+  swap
+  · sim_dead add_dead hd _ _ _
+  sim_field (h_w.entry he).pl_index
+  refine Equiv.Sim.port (Aeneas.Std.bind_assoc_eq _ _ _) ?_
+  port_by entry_ref_ok he
+  refine Equiv.Sim.port (Aeneas.Std.bind_assoc_eq _ _ _) ?_
+  sim_int int_add (ci32 e.pl_index) 1 with k hk hkv
+  port_by port_add (a := e.pl_index) (b := 1#i32) hkv
+  sim_field hL.replaced
+  sim_either
+  · refine Equiv.Sim.port (congrArg (Aeneas.Std.bind · _) (ite_eq_left hc)) ?_
+    sim_int int_add k 1 with k2 hk2 hkv2
+    port_by port_add (a := i32 k) (b := 1#i32) hkv2
+    sim_either
+    swap
+    · rw [ge_zero] at hc
+      exact asserted (StaticStr.at @K0@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no hc)
+    rw [ge_zero] at hc
+    refine Equiv.Sim.port (massert_yes hc) ?_
+    sim_field hn
+    sim_either
+    swap
+    · exact asserted (StaticStr.at @K3@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no fun h => hc (decide_eq_true h))
+    refine Equiv.Sim.port (massert_yes (of_decide_eq_true hc)) ?_
+    refine Equiv.Sim.tail ?_
+    refine Equiv.Sim.call_end (h_to m h_statics N w h_w pl h_pl src h_src k2 h_count) (by sim_fuel_mono) rfl ?_
+    rintro r M y - h
+    exact Equiv.Sim.leaf ⟨_, rfl, h⟩
+  · refine Equiv.Sim.port (congrArg (Aeneas.Std.bind · _) (ite_eq_right hc)) ?_
+    port_ok
+    sim_either
+    swap
+    · rw [ge_zero] at hc
+      exact asserted (StaticStr.at @K0@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no hc)
+    rw [ge_zero] at hc
+    refine Equiv.Sim.port (massert_yes hc) ?_
+    sim_field hn
+    sim_either
+    swap
+    · exact asserted (StaticStr.at @K3@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no fun h => hc (decide_eq_true h))
+    refine Equiv.Sim.port (massert_yes (of_decide_eq_true hc)) ?_
+    refine Equiv.Sim.tail ?_
+    refine Equiv.Sim.call_end (h_to m h_statics N w h_w pl h_pl src h_src k h_count) (by sim_fuel_mono) rfl ?_
+    rintro r M y - h
+    exact Equiv.Sim.leaf ⟨_, rfl, h⟩

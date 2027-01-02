@@ -50,6 +50,12 @@ const CLEAR: (&str, &str) = (
     "common/CommonEquiv/PlaylistClear.lean",
 );
 
+/// The entries of a list handed to another.
+const TRANSFER: (&str, &str) = (
+    "CommonEquiv.PlaylistTransfer",
+    "common/CommonEquiv/PlaylistTransfer.lean",
+);
+
 /// What a theorem asks of the memory.
 const HELD: &str = "the memory holds the port's table (`Playlist.Play`): each live number is a live talloc \
      block with the same members, each freed one is a dead block, and each entry is under the list \
@@ -471,5 +477,83 @@ pub(super) const CLEAR_OTHERS: Whole = Whole {
       (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
       (@R@ w pl)",
     tactic: include_str!("playlist_clear_others_proof.txt"),
+    ..tags::SET
+};
+
+/// All entries of a list put at a place of another.
+pub(super) const TRANSFER_TO: Whole = Whole {
+    ops: "let let let Ptr.ne let if set else Libc.«__assert_fail» set call let Ptr.add Mem.load \
+          let loop once let Ptr.add Mem.load let if≤ set else Libc.«__assert_fail» set let loop \
+          once Ptr.add Mem.load let Mem.load Talloc.ta_get_size UInt.div if≥ loop once Mem.load \
+          Talloc.ta_calc_prealloc_elems Talloc.ta_calc_array_size Talloc.ta_xrealloc_size \
+          Talloc.ta_dbg_set_loc Mem.store break-if!= break-if!= Mem.load Ptr.add Ptr.add Mem.load \
+          Ptr.add Ptr.add Mem.load Libc.memmove Ptr.add Mem.load let Mem.store break-if!= let loop \
+          break-if< once Mem.load Ptr.add Mem.load let Mem.store Ptr.add SInt.add Mem.store \
+          Ptr.add Ptr.add Mem.load let Mem.store Mem.store Mem.load Ptr.add Mem.load Ptr.add \
+          Mem.store Talloc.ta_steal_ Ptr.add Mem.load Talloc.ta_steal_ pure let SInt.add set \
+          SInt.add call Ptr.add let Mem.store Ptr.add Ptr.add Mem.load Mem.store Ptr.add Ptr.add \
+          Mem.load Mem.store let if!= Ptr.add Mem.load set else set return",
+    c: &["Ptr", "I32", "Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "Std.I32", "playlist.PlaylistPtr"],
+    modules: &[TRANSFER, STRINGS],
+    adjacency: true,
+    shape: "list pointer, int and list pointer arguments, int64_t result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        "the two lists have fewer than 2^20 entries together: a longer array is an allocation the \
+         C model does not run",
+    ],
+    statement: "[Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (src : @RR@.playlist.PlaylistPtr) (h_src : src.id.val < w.lists.val.length) (d : Achates.I32) (h_count : ∀ l ls, w.lists.val[pl.id.val]? = some (some l) → w.lists.val[src.id.val]? = some (some ls) → l.entries.val.length + ls.entries.val.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.i64 r = y.1 ∧ Equiv.Playlist.HandedOver N m w pl.id.val src.id.val m' y.2)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) d (.obj (N.lst src.id.val) 0)) m
+      (@R@ w pl (Equiv.i32 d) src)",
+    tactic: include_str!("playlist_transfer_to_proof.txt"),
+    ..tags::SET
+};
+
+/// All entries of a list put after the current one of another.
+pub(super) const TRANSFER_AT: Whole = Whole {
+    ops: "let let Ptr.add Mem.load let Ptr.add Mem.load if!= Ptr.add Mem.load Ptr.add Mem.load \
+          SInt.add set Ptr.add Mem.load if SInt.add set let if≥ set else Libc.«__assert_fail» set \
+          Ptr.add Mem.load let if≤ set else Libc.«__assert_fail» set call return",
+    c: &["Ptr", "Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "playlist.PlaylistPtr"],
+    modules: &[TRANSFER, STRINGS],
+    adjacency: true,
+    shape: "two list pointer arguments, int64_t result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        "the two lists have fewer than 2^20 entries together: a longer array is an allocation the \
+         C model does not run",
+    ],
+    statement: "[Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (src : @RR@.playlist.PlaylistPtr) (h_src : src.id.val < w.lists.val.length) (h_count : ∀ l ls, w.lists.val[pl.id.val]? = some (some l) → w.lists.val[src.id.val]? = some (some ls) → l.entries.val.length + ls.entries.val.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.i64 r = y.1 ∧ Equiv.Playlist.HandedOver N m w pl.id.val src.id.val m' y.2)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) (.obj (N.lst src.id.val) 0)) m
+      (@R@ w pl src)",
+    tactic: include_str!("playlist_transfer_at_proof.txt"),
+    ..tags::SET
+};
+
+/// All entries of a list put at the end of another.
+pub(super) const APPEND_LIST: Whole = Whole {
+    ops: "let let Ptr.add Mem.load call return",
+    c: &["Ptr", "Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "playlist.PlaylistPtr"],
+    modules: &[TRANSFER, STRINGS],
+    adjacency: true,
+    shape: "two list pointer arguments, int64_t result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        "the two lists have fewer than 2^20 entries together: a longer array is an allocation the \
+         C model does not run",
+    ],
+    statement: "[Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (src : @RR@.playlist.PlaylistPtr) (h_src : src.id.val < w.lists.val.length) (h_count : ∀ l ls, w.lists.val[pl.id.val]? = some (some l) → w.lists.val[src.id.val]? = some (some ls) → l.entries.val.length + ls.entries.val.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.i64 r = y.1 ∧ Equiv.Playlist.HandedOver N m w pl.id.val src.id.val m' y.2)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) (.obj (N.lst src.id.val) 0)) m
+      (@R@ w pl src)",
+    tactic: include_str!("playlist_append_list_proof.txt"),
     ..tags::SET
 };

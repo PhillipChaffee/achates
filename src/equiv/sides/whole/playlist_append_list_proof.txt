@@ -1,0 +1,16 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+have h_to := @S0@ inferInstance
+sim_norm
+sim_list h_w with h_pl
+obtain ⟨n, hn, hnl⟩ := hL.num
+sim_field hn
+port_by num_entries_ok hl
+rw [count_eq hnl]
+refine Equiv.Sim.tail ?_
+refine Equiv.Sim.call_end (h_to m h_statics N w h_w pl h_pl src h_src n h_count) (by sim_fuel_mono) rfl ?_
+rintro r M y - h
+exact Equiv.Sim.leaf ⟨_, rfl, h⟩
