@@ -212,7 +212,10 @@ const FULL: &str = "no live allocation is under the struct but the map's own (`F
      `talloc_free_children` frees every other one too";
 
 /// The steps of a map filled with the tags of another.
-const REPLACED: (&str, &str) = ("CommonEquiv.TagsReplace", "common/CommonEquiv/TagsReplace.lean");
+const REPLACED: (&str, &str) = (
+    "CommonEquiv.TagsReplace",
+    "common/CommonEquiv/TagsReplace.lean",
+);
 
 /// A map made empty and filled with a copy of each tag of another: both
 /// arrays allocated at their last size, then a loop over the places.
@@ -240,5 +243,31 @@ pub(super) const REPLACE: Whole = Whole {
       (fun fuel => @C@ fuel (.obj @P0@ 0) (.obj @P1@ 0)) m
       (@R@ v_t v_src)",
     tactic: include_str!("tags_replace_proof.txt"),
+    ..SET_COMMON
+};
+
+/// The steps of a map made under another allocation.
+const DUPED: (&str, &str) = ("CommonEquiv.TagsDup", "common/CommonEquiv/TagsDup.lean");
+
+/// A map made and filled with a copy of another: a struct of zeros, then
+/// [`REPLACE`].
+pub(super) const DUP: Whole = Whole {
+    ops: "let let Talloc.ta_zalloc_size Talloc.ta_dbg_set_loc call let call return",
+    c: &["Ptr", "Ptr"],
+    rust: &["tags.MpTags"],
+    modules: &[MAP, STEPS, COMMON, CLEARED, REPLACED, DUPED],
+    shape: "talloc parent and struct pointer arguments, a new struct given back",
+    preconditions: &[
+        HELD,
+        "the map has fewer than 2^20 entries, and each of its strings is shorter than 1 MiB",
+        "the new struct's parent is NULL or a live talloc allocation, and no array or string of \
+         the map",
+        "every block's talloc parent is a block (`ParentsIn`)",
+    ],
+    statement: "(m : Achates.Mem) (h_parents : Equiv.ParentsIn m) (@P0@ : Achates.Ptr) (h_parent : Equiv.TallocParent m @P0@) (ρ : Nat → Option Equiv.Tags.Role) (@P1@ : Nat) (v_t : @RR@.tags.MpTags) (h_t : @TAGS@.Holds m ρ @P1@ v_t) (h_under : ∀ p, Equiv.parentOf @P0@ = some p → ρ p = none ∨ ρ p = some .root) (h_t_count : v_t.keys.val.length < Equiv.allocBound) (h_t_small : @TAGS@.Short v_t) :
+    Equiv.Equal (fun r m' y => @TAGS@.Made m m' (Equiv.parentOf @P0@) r y)
+      (fun fuel => @C@ fuel @P0@ (.obj @P1@ 0)) m
+      (@R@ v_t)",
+    tactic: include_str!("tags_dup_proof.txt"),
     ..SET_COMMON
 };
