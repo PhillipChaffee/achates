@@ -351,6 +351,42 @@ impl Project {
         format!("{}.{}.{}", self.crate_of(file), stem(file), snake(c_name))
     }
 
+    /// Where [`Self::rust`] names no definition of `r_defs`: the function of
+    /// that name in the one part of the file's module that has it (a long
+    /// file's port has modules below its own, as `msg.rings` of `msg.c`), or
+    /// in the module of the file's name of the one crate the Aeneas file
+    /// holds that has it (`rmpv_misc` ports the functions of
+    /// `common/common.c` that `misc/` calls). With the rule that found it.
+    pub(crate) fn rust_elsewhere(
+        &self,
+        file: &str,
+        c_name: &str,
+        r_defs: &BTreeMap<String, Def>,
+    ) -> Option<(String, &'static str)> {
+        let (own, module, name) = (self.crate_of(file), stem(file), snake(c_name));
+        let only = |found: Vec<String>| <[String; 1]>::try_from(found).ok().map(|[f]| f);
+        let head = format!("{own}.{module}.");
+        let below = r_defs
+            .keys()
+            .filter(|k| {
+                k.strip_prefix(&head)
+                    .and_then(|k| k.split_once('.'))
+                    .is_some_and(|(_, f)| f == name)
+            })
+            .cloned()
+            .collect();
+        let in_a_crate = || {
+            self.inner_crates
+                .iter()
+                .map(|c| format!("{}.{c}.{module}.{name}", self.r_root))
+                .filter(|k| r_defs.contains_key(k))
+                .collect()
+        };
+        only(below)
+            .map(|f| (f, "a part of the file's module"))
+            .or_else(|| only(in_a_crate()).map(|f| (f, "the file's module in a crate it holds")))
+    }
+
     /// The namespace of the crate that ports the directory of `file`; the
     /// selection's own where the Aeneas file has no other for it. A
     /// directory with no crate of its own is ported where the file's
@@ -762,6 +798,55 @@ mod tests {
         assert_eq!(
             p.rust("../m/osdep/io.c", "mp_mkostemps"),
             "rmpv_stream.io.mp_mkostemps"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+        Ok(())
+    }
+
+    #[test]
+    fn a_function_is_found_in_a_part_of_its_module_or_a_crate_held() -> Result<()> {
+        let dir = scratch("elsewhere");
+        std::fs::create_dir_all(dir.join("common"))?;
+        std::fs::write(
+            dir.join("lakefile.toml"),
+            "[[lean_lib]]\nname = \"CommonEquiv\"\nsrcDir = \"common\"\n",
+        )?;
+        let status: Vec<Value> = serde_json::from_str(
+            r#"[{"lean":"Common.Common.Msg_c.f","file":"../m/common/msg.c"}]"#,
+        )?;
+        let names = [
+            "msg.mp_msg_test",
+            "msg.rings.log_read",
+            "msg.rings.twice",
+            "msg.terminal.twice",
+            "stats.rings.of_another_file",
+            "common.mp_gcd",
+            "rmpv_misc.common.mp_log2",
+        ];
+        let text: Vec<String> = names
+            .iter()
+            .map(|n| format!("def {n} : Result Std.U8 := do\n  ok 0#u8\n\n"))
+            .collect();
+        let r = defs(&format!("namespace rmpv_common\n\n{}", text.concat()));
+        let rust_lean = Path::new("x/CommonRec/RmpvCommon.lean");
+        let p = Project::derive(&status, &r, rust_lean, &dir, &dir.join("common"))?;
+        let found = |file: &str, name: &str| {
+            p.rust_elsewhere(file, name, &r)
+                .map(|(f, _)| f.trim_start_matches("rmpv_common.").to_owned())
+        };
+        let msg = "../m/common/msg.c";
+        assert_eq!(
+            found(msg, "log_read").as_deref(),
+            Some("msg.rings.log_read")
+        );
+        // Two parts have one of that name: no guess. Nor is another file's
+        // part, or a function that is nowhere, taken.
+        assert_eq!(found(msg, "twice"), None);
+        assert_eq!(found(msg, "of_another_file"), None);
+        assert_eq!(found(msg, "nowhere"), None);
+        assert_eq!(
+            found("../m/common/common.c", "mp_log2").as_deref(),
+            Some("rmpv_misc.common.mp_log2")
         );
         let _ = std::fs::remove_dir_all(dir);
         Ok(())
