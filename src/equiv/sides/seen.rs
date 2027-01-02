@@ -26,10 +26,11 @@ impl Sides {
     /// own goal ([`seen::lift`]).
     fn lifted(&self, e: &Value) -> Option<(Goal, Reach)> {
         let (own, reach) = self.pair(e).1?;
-        let (_, _, rust) = self.names_of(e)?;
-        let returned = owned::parts(&self.r_defs.get(&rust)?.ret);
-        let (_, state) = returned.into_iter().find(|(ty, _)| ty == "H")?;
-        let mut goal = seen::lift(&own, &state, &|thm| self.taken(thm))?;
+        let sides = seen::Sides {
+            callee: &|thm| self.taken(thm),
+            state: &|thm| self.state_after(thm),
+        };
+        let mut goal = seen::lift(&own, &sides)?;
         let new = goal.imports.iter().filter(|i| !own.imports.contains(i));
         for file in self.library_files(&new.cloned().collect::<Vec<_>>()) {
             let text = crate::fsx::read_to_string(&file).unwrap_or_default();
@@ -38,12 +39,25 @@ impl Sides {
         Some((goal, reach))
     }
 
+    /// The `status.json` entry of the function with the theorem `thm`.
+    fn entry_of(&self, thm: &str) -> Option<&Value> {
+        let mut named = self.theorems.iter();
+        let (lean_name, _) = named.find(|(_, name)| *name == thm)?;
+        self.emitted.get(lean_name)
+    }
+
+    /// The state of the world that the port's function with the theorem `thm`
+    /// returns, as a part of its result.
+    fn state_after(&self, thm: &str) -> Option<String> {
+        let (_, _, rust) = self.names_of(self.entry_of(thm)?)?;
+        let mut returned = owned::parts(&self.r_defs.get(&rust)?.ret).into_iter();
+        returned.find(|(ty, _)| ty == "H").map(|(_, state)| state)
+    }
+
     /// How a proof for a world that goes on takes the theorem `thm` of this
     /// selection.
     fn taken(&self, thm: &str) -> Option<Callee> {
-        let mut named = self.theorems.iter();
-        let (lean_name, _) = named.find(|(_, name)| *name == thm)?;
-        let e = self.emitted.get(lean_name)?;
+        let e = self.entry_of(thm)?;
         if let Some((goal, _)) = self.seen_pair(e) {
             return self.proved_module(&goal).map(|_| Callee::Seen(goal.name));
         }

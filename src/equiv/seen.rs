@@ -19,6 +19,8 @@
 //! proof has marks too where a template writes it; the tactic for structs
 //! goes by the contracts in the context and needs none.
 
+use std::fmt::Write as _;
+
 use super::prove::Goal;
 
 /// What the name of such a theorem adds to its function's own.
@@ -63,6 +65,12 @@ const CONTRACTS: [&str; 28] = [
 
 /// How a contract of `Equiv/Host.lean` is written.
 const HOST: &str = ": Equiv.Host.";
+
+/// Whether `statement`, in a proof for a world that goes on, speaks of how
+/// that proof sees the world.
+pub(super) fn in_callers_world(statement: &str) -> bool {
+    statement.contains(START) && !statement.contains(RELATION)
+}
 
 /// The name of the theorem beside `own`.
 pub(super) fn name(own: &str) -> String {
@@ -118,6 +126,10 @@ const STEPS: [(&str, &str); 3] = [
     ("StreamEquiv.TreeWrite", "StreamEquiv.StillSeen"),
 ];
 
+/// The tactics for a whole function that go by what is in the context, as the
+/// one for structs does.
+const TACTICS: [&str; 3] = ["sim_known ", "sim_known_names ", "sim_other_names "];
+
 /// How the proof of a caller takes the theorem of a callee.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Callee {
@@ -127,23 +139,29 @@ pub(super) enum Callee {
     Inward,
 }
 
-/// The goal beside `own`, an ordinary one, for a world that goes on. `state`
-/// is the port's state after the run, and `callee` how the proof takes the
-/// theorem of each callee. None where a contract or a callee has no like of
+/// What the two sides say of the functions that a goal is about.
+pub(super) struct Sides<'a> {
+    /// How the proof takes the theorem of this name.
+    pub(super) callee: &'a dyn Fn(&str) -> Option<Callee>,
+    /// The port's state after a run of the function with the theorem of this
+    /// name, as a part of its result `y`.
+    pub(super) state: &'a dyn Fn(&str) -> Option<String>,
+}
+
+/// The goal beside `own`, an ordinary one, for a world that goes on. None where a contract or a callee has no like of
 /// its own, or where the proof is a script that marks nothing.
-pub(super) fn lift(
-    own: &Goal,
-    state: &str,
-    callee: &dyn Fn(&str) -> Option<Callee>,
-) -> Option<Goal> {
+pub(super) fn lift(own: &Goal, sides: &Sides<'_>) -> Option<Goal> {
     let scripts = [&own.script, &own.prelude, &own.aux];
-    let marked = scripts.into_iter().flatten().any(|s| has_marks(s));
+    let marked = scripts
+        .into_iter()
+        .flatten()
+        .any(|s| has_marks(s) || s.lines().any(|l| TACTICS.iter().any(|t| l.starts_with(t))));
     let plain = own.script.is_none() && own.aux.is_none() && own.transport.is_none();
     if !own.text.contains(STATE) || !(marked || plain) {
         return None;
     }
     let lifted = |text: &Option<String>| match text {
-        Some(t) => proof(&resolve(t, true), own, state, callee).map(Some),
+        Some(t) => proof(&resolve(t, true), own, sides).map(Some),
         None => Some(None),
     };
     let text = own
@@ -152,7 +170,9 @@ pub(super) fn lift(
         .replacen(MEMORY, &format!("{MEMORY}{START}"), 1);
     let mut imports: Vec<String> = Vec::new();
     for i in &own.imports {
-        let proved = i.split_once(".Proved.").map(|(lib, n)| (lib, callee(n)));
+        let proved = i
+            .split_once(".Proved.")
+            .map(|(lib, n)| (lib, (sides.callee)(n)));
         imports.push(match proved {
             Some((lib, Some(Callee::Seen(n)))) => format!("{lib}.Proved.{n}"),
             _ => i.clone(),
@@ -163,7 +183,7 @@ pub(super) fn lift(
     imports.push(CALLEES.to_owned());
     Some(Goal {
         name: name(&own.name),
-        text: said(&text, own, state)?,
+        text: said(&text, own, &(sides.state)(&own.name)?)?,
         unfold: own.unfold.clone(),
         sources: own.sources.clone(),
         script: lifted(&own.script)?,
@@ -204,46 +224,70 @@ fn said(text: &str, own: &Goal, state: &str) -> Option<String> {
             out.push_str(part);
         }
     }
-    let lines = out.split_inclusive('\n').map(|line| {
-        let found = line.split_once(SAYS);
-        let found = found.and_then(|(head, rest)| Some((head, rest.strip_suffix(")\n")?)));
-        found.map_or_else(
-            || line.to_owned(),
-            |(head, said)| format!("{head}{SAYS}{})\n", result(said, None, Some(state))),
-        )
-    });
-    Some(lines.collect())
+    let mut lines = String::with_capacity(out.len());
+    for line in out.split_inclusive('\n') {
+        lines.push_str(&goes_on(line, state)?);
+    }
+    Some(lines)
+}
+
+/// `line` with how the world is seen after the run it speaks of, if it does.
+fn goes_on(line: &str, state: &str) -> Option<String> {
+    let Some((head, rest)) = line.split_once(SAYS) else {
+        return Some(line.to_owned());
+    };
+    let mut depth = 0_i32;
+    let end = rest.find(|c: char| {
+        depth += i32::from(c == '(') - i32::from(c == ')');
+        depth < 0
+    })?;
+    let (said, rest) = rest.split_at(end);
+    let said = result(said, None, Some(state));
+    Some(format!("{head}{SAYS}{said}{rest}"))
 }
 
 /// The proof `text` of `own`, or what it states before, with the theorems
 /// of its callees as a caller in such a world takes them.
-fn proof(
-    text: &str,
-    own: &Goal,
-    state: &str,
-    callee: &dyn Fn(&str) -> Option<Callee>,
-) -> Option<String> {
+fn proof(text: &str, own: &Goal, sides: &Sides<'_>) -> Option<String> {
+    let state = (sides.state)(&own.name)?;
     let mut out = String::with_capacity(text.len());
-    for line in said(text, own, state)?.split_inclusive('\n') {
-        let taken = line
-            .trim()
+    for line in text.split_inclusive('\n') {
+        let indent: String = line.chars().take_while(|c| *c == ' ').collect();
+        let Some((hyp, rest)) = line
+            .trim_start()
             .strip_prefix("have h_")
-            .and_then(|l| l.split_once(" := @"));
-        let Some((hyp, theorem)) = taken else {
-            out.push_str(line);
+            .and_then(|l| l.split_once(' '))
+        else {
+            out.push_str(&said(line, own, &state)?);
             continue;
         };
-        let (space, name) = theorem.rsplit_once('.')?;
-        let indent: String = line.chars().take_while(|c| *c == ' ').collect();
-        let theorem = match callee(name)? {
-            Callee::Seen(name) => format!("{space}.{name}\n"),
-            Callee::Inward => {
-                format!("{space}.{name}\n{indent}goes_on_callee h_{hyp} h_sees\n")
-            }
-        };
-        out.push_str(&format!("{indent}have h_{hyp} := @{theorem}"));
+        if let Some(theorem) = rest.strip_prefix(":= @") {
+            let (space, name) = theorem.trim_end().rsplit_once('.')?;
+            let _ = match (sides.callee)(name)? {
+                Callee::Seen(name) => writeln!(out, "{indent}have h_{hyp} := @{space}.{name}"),
+                Callee::Inward => writeln!(
+                    out,
+                    "{line}{indent}goes_on_callee h_{hyp} h_sees",
+                    line = with_end(line)
+                ),
+            };
+        } else if rest.contains(SAYS) {
+            // A callee's theorem, proved here for this proof.
+            let stated = rest.contains(STATE).then(|| {
+                let line = line.replacen(MEMORY, &format!("{MEMORY}{START}"), 1);
+                said(&line, own, &(sides.state)(hyp)?)
+            });
+            out.push_str(&stated.flatten()?);
+        } else {
+            out.push_str(&said(line, own, &state)?);
+        }
     }
     Some(out)
+}
+
+/// `line` with its end.
+fn with_end(line: &str) -> String {
+    format!("{}\n", line.trim_end_matches('\n'))
 }
 
 /// `text` with the theorem `own`, and those whose names start with its own

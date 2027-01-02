@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use crate::equiv::project::Project;
 use crate::equiv::search::Failure;
+use crate::equiv::seen;
 use crate::equiv::world;
 
 /// One theorem to prove: its name, and its statement up to `:= by`.
@@ -206,6 +207,9 @@ fn hoist(lines: &[&str], main: &Main<'_>, callees: &mut Vec<Hoisted>) -> Vec<Str
         i += under;
         let body = hoist(&block, main, callees);
         let (bound, applied) = match main.world {
+            Some(w) if seen::in_callers_world(statement) => {
+                (format!("{w}{} ", seen::RELATION), " H inst sees")
+            }
             Some(w) if world::in_callers_world(statement) => (format!("{w} "), " H inst"),
             _ => (String::new(), ""),
         };

@@ -443,6 +443,20 @@
       ],
       "axioms": "'Equiv.StreamGen.check_stream_network' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "check_stream_network_seen": {
+      "key": "568185706eeae626292aca54a6f6a0d0aab3982c2746c39f5b204492038657e3",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 9808,
+          "seconds": 3.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.check_stream_network_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "close_f": {
       "key": "5d6cb877864438907e1fb4e0086f49cac578de73b3e6bbbd44e78ca74a4e7c8f",
       "proved": 5,
@@ -569,6 +583,20 @@
       ],
       "axioms": "'Equiv.StreamGen.get_safe_protocols' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "get_safe_protocols_seen": {
+      "key": "c342c97b9d2111bb99c8f90f23facb335b74a8702ed2a50ea6171a3112a57e1a",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 199970,
+          "seconds": 15.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.get_safe_protocols_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "get_unsafe_protocols": {
       "key": "3a36fb4fb6156415c1ea958fd4e59aa9c5a619ff695d3fee31ef3a19b22a0468",
       "proved": 5,
@@ -582,6 +610,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.get_unsafe_protocols' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "get_unsafe_protocols_seen": {
+      "key": "3f3a9374054e55b720a9faae198569ca47edfd98f3d86235e368d58e40452112",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 553809,
+          "seconds": 60.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.get_unsafe_protocols_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "h_to_i": {
       "key": "9820d275ec9bdaaad3a4d23c047b7e98cd67f24b8cb3785390960f51230da12c",
@@ -1627,7 +1669,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 85368,
-          "seconds": 8.1,
+          "seconds": 6.9,
           "result": "proved"
         }
       ],
