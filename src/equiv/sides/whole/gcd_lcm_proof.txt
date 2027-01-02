@@ -1,0 +1,20 @@
+refine Equiv.Sim.equal ?_
+unfold @R@
+simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok]
+sim_unfold
+have hv := fun v : Achates.I32 => Equiv.Gcd.nonzero v
+refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+· rw [Bool.and_eq_true] at hc
+  refine Equiv.Sim.port ((Equiv.Gcd.passes ((hv @P0@).trans hc.1)).trans (Equiv.Gcd.passes ((hv @P1@).trans hc.2))) ?_
+  refine Equiv.Sim.call_eq (@Equiv.Contract.avGcd@ m (Achates.SInt.toS 64 @P0@) (Achates.SInt.toS 64 @P1@)) (by sim_fuel_mono) rfl (fun t M g _ hg => ?_)
+  obtain ⟨hM, rfl⟩ := hg
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.2.2.1 _ _) (fun q hq => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.Gcd.div_ok hq)).trans (Equiv.result_bind_ok _ _)) ?_
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.2.1 _ _) (fun p hp => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.Gcd.mul_ok hp)).trans (Equiv.result_bind_ok _ _)) ?_
+  exact Equiv.Sim.leaf ⟨_, rfl, hM, rfl⟩
+· refine Equiv.Gcd.asserted h_statics @K0@ @K1@ @K2@ (e := .assertionFailure) ?_
+  cases hx : (@P0@ != 0)
+  · exact Equiv.Gcd.fails ((hv @P0@).trans hx)
+  · rw [hx, Bool.true_and] at hc
+    exact (Equiv.Gcd.passes ((hv @P0@).trans hx)).trans (Equiv.Gcd.fails ((hv @P1@).trans (Bool.eq_false_iff.mpr hc)))

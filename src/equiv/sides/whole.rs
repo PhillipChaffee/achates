@@ -27,6 +27,7 @@ mod cookies;
 mod create;
 mod ctr;
 mod file;
+mod gcd;
 mod given;
 mod icy;
 mod lavf;
@@ -118,7 +119,9 @@ static WHOLES: [Whole; 39] = [
 const COMMON_ROOT: &str = "Common";
 
 /// Those of `common/`, whose port has types of its own.
-static COMMON: [Whole; 16] = [
+static COMMON: [Whole; 18] = [
+    gcd::GCD,
+    gcd::LCM,
     rect::INTERSECTION,
     rect::ROTATE,
     rect::SUBTRACT,
