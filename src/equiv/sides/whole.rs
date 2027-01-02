@@ -22,6 +22,7 @@ use crate::equiv::search::{CLoop, Reach};
 
 mod av;
 mod avio;
+mod codecs;
 mod cookies;
 mod create;
 mod ctr;
@@ -116,7 +117,10 @@ static WHOLES: [Whole; 39] = [
 const COMMON_ROOT: &str = "Common";
 
 /// Those of `common/`, whose port has types of its own.
-static COMMON: [Whole; 10] = [
+static COMMON: [Whole; 13] = [
+    codecs::ADD,
+    codecs::ADD_NEW,
+    codecs::APPEND,
     tags::DUP,
     tags::REPLACE,
     tags::CLEAR,

@@ -1,0 +1,60 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_norm
+rcases h_entry with ⟨rfl, rfl⟩ | ⟨e, rfl, p1, p2, p3, f1, f2, f3, t1, t2, t3⟩
+· refine Equiv.Sim.port (show _ = Aeneas.Std.Result.ok v_to from rfl) ?_
+  exact Equiv.Sim.leaf ⟨_, rfl, Equiv.CommonCodecs.Added.none h_to h_parents⟩
+obtain ⟨b, o, rfl⟩ : ∃ b o, @P1@ = .obj b o := by
+  obtain ⟨b, o, h, -⟩ := Equiv.fieldIs_block f1
+  exact ⟨b, o, h⟩
+have f1 := (Equiv.Tree.FieldIs.runs f1).2
+rw [Int.add_zero] at f1
+have f2 := Equiv.Tree.FieldIs.runs f2
+have f3 := Equiv.Tree.FieldIs.runs f3
+obtain ⟨-, -, -, -, t1⟩ := t1
+obtain ⟨-, -, -, -, t2⟩ := t2
+have t3 : Equiv.CommonCodecs.MaybeStr m p3 (e.desc.map Equiv.CommonCodecs.view) := by
+  cases h : e.desc with
+  | none => rw [h] at t3; exact .inl ⟨rfl, t3⟩
+  | some d => rw [h] at t3; obtain ⟨-, -, -, -, t3⟩ := t3; exact .inr ⟨_, rfl, t3⟩
+have h_small := h_entry_small e rfl
+have h_call := @S0@ m h_parents S t q n v_to h_to h_count p1 _ t1 h_small.1 p2 _ t2 h_small.2.1 p3 _ t3 h_small.2.2
+have h_fwd : ∀ r, r = @RR@.codecs.mp_add_decoder v_to (Equiv.CommonCodecs.view e.codec) (Equiv.CommonCodecs.view e.decoder) (e.desc.map Equiv.CommonCodecs.view) →
+    Equiv.Sim (Equiv.Ret fun _ m' y => Equiv.CommonCodecs.Added m t q S y m') (fun f => do
+      let t5 : Achates.Ptr ← Achates.Mem.load Achates.Ptr (.obj b o)
+      let t6 : Achates.Ptr ← Achates.Ptr.add (.obj b o) 1 8
+      let t7 : Achates.Ptr ← Achates.Mem.load Achates.Ptr t6
+      let t8 : Achates.Ptr ← Achates.Ptr.add (.obj b o) 1 16
+      let t9 : Achates.Ptr ← Achates.Mem.load Achates.Ptr t8
+      @CR@.Common.Codecs_c.mp_add_decoder f (.obj t 0) t5 t7 t9
+      pure ()) m r := by
+  rintro r rfl
+  sim_by f1
+  sim_by f2.1
+  sim_by f2.2
+  sim_by f3.1
+  sim_by f3.2
+  refine Equiv.Sim.call_end h_call (by sim_fuel_mono) rfl ?_
+  rintro _ M y - hC
+  exact Equiv.Sim.leaf ⟨y, rfl, hC⟩
+refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
+rcases h_codec with ⟨rfl, rfl⟩ | ⟨c, rfl, h_c⟩
+· exact h_fwd _ (Equiv.CommonCodecs.new_any v_to e)
+have h_obj : ∃ b' o', @P2@ = .obj b' o' := by
+  obtain ⟨b', o', -, h, -⟩ := id h_c
+  exact ⟨b', o', h⟩
+obtain ⟨b', o', rfl⟩ := h_obj
+obtain ⟨y, h1, h2⟩ := Equiv.Tree.strcmp_eq t1 h_c
+refine Equiv.Sim.port (Equiv.CommonCodecs.new_some v_to e c h1) ?_
+refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd rfl h)
+sim_by f1
+sim_by h2
+by_cases hy : y = 0#i32
+· subst hy
+  exact h_fwd _ (ite_eq_left rfl)
+· have h_ne : (Equiv.Tree.cI32 y != (0 : Achates.I32)) = true := by
+    rw [bne, Equiv.Tree.cI32_beq_zero, decide_eq_false hy]
+    rfl
+  simp only [h_ne, ite_true]
+  refine Equiv.Sim.port (ite_eq_right hy) ?_
+  exact Equiv.Sim.leaf ⟨_, rfl, Equiv.CommonCodecs.Added.none h_to h_parents⟩

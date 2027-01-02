@@ -1,0 +1,49 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_norm
+show Equiv.Sim _ _ _ (@R@_loop v_list v_a 0#usize)
+have h_asmall : v_a.entries.val.length < Equiv.allocBound := by omega
+refine Equiv.Sim.loop_end (rf := fun s => @R@_loop s.1 v_a s.2) (s := (v_list, 0#usize)) (b := (0 : Achates.I32))
+  (fun b M s => Achates.SInt.toInt b = s.2.val ∧ s.2.val ≤ v_a.entries.val.length ∧
+    s.1.entries.val.length ≤ v_list.entries.val.length + s.2.val ∧ Equiv.CommonCodecs.Added m @P0@ q S s.1 M)
+  (fun s => v_a.entries.val.length - s.2.val)
+  (fun _ M r => ∃ y, r = .ok y ∧ Equiv.CommonCodecs.Added m @P0@ q S y M)
+  ⟨rfl, Nat.zero_le _, Nat.le_refl _, Equiv.CommonCodecs.Added.none h_list h_parents⟩ ?_ ?_
+· rintro n0 M ⟨v, i⟩ ⟨hn, hle, hk, hC⟩
+  dsimp only at hn hle hk hC ⊢
+  obtain ⟨S1, q1, n1, hL, hW, hs, hq⟩ := id hC
+  have hA := hW.reads h_a h_apart
+  have h_num := Equiv.Tree.FieldIs.runs hA.num
+  rw [Int.zero_add] at h_num
+  refine Equiv.Sim.step h_num.1 ?_
+  sim_norm
+  refine Equiv.Sim.step h_num.2 ?_
+  sim_norm
+  refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+  · have hlt := (Equiv.CommonCodecs.last_test h_a.count hn).mp hc
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨v, Equiv.CommonCodecs.append_last (by omega), hC⟩)
+  have hlt : i.val < v_a.entries.val.length := by
+    by_contra h
+    exact hc ((Equiv.CommonCodecs.last_test h_a.count hn).mpr h)
+  obtain ⟨n2, hn2, heq⟩ := Equiv.CommonCodecs.append_round (v := v) hlt h_asmall
+  refine Equiv.Sim.port heq ?_
+  refine Equiv.Sim.once ?_
+  sim_head
+  have h_items := (Equiv.Tree.FieldIs.runs hA.items).2
+  obtain ⟨b, rfl, hE⟩ := hA.entry i.val hlt
+  sim_by h_items
+  rw [hn]
+  have h_add : (Achates.Ptr.add (.obj b 0) 24 (i.val : Int)).run M = .ok (.obj b ((24 * i.val : Nat) : Int), M) := Equiv.CommonCodecs.entry_add hA hlt
+  sim_by h_add
+  refine Equiv.Sim.call (@S0@ M hW.parents S1 @P0@ q1 n1 v hL (by omega) _ _ (.inr ⟨_, rfl, hE.keep (fun _ _ => rfl) (fun _ _ => trivial) fun _ _ _ _ hx => hx⟩)
+    (fun e he => by cases he; exact h_a_small _ (List.getElem_mem hlt)) .null none (.inl ⟨rfl, rfl⟩)) (by sim_fuel_mono) ?_
+  rintro _ M1 y hy hC1
+  have hk1 := Equiv.CommonCodecs.add_len ((Equiv.CommonCodecs.new_any v _).symm.trans hy)
+  sim_head
+  obtain ⟨n3, h1, h2⟩ := Equiv.Tags.count_succ hn (Nat.lt_trans hlt h_asmall)
+  sim_by Equiv.run_lifted h1 _
+  exact Equiv.Sim.leaf (Equiv.Round.yield (y, n2) rfl ⟨h2.trans (by rw [hn2]), by dsimp only; omega, by dsimp only; omega,
+    Equiv.CommonCodecs.Added.trans h_list hW hs hq hC1⟩ (by dsimp only; omega))
+· rintro n0 M ⟨y, hy, hC⟩
+  refine Equiv.Sim.port hy ?_
+  exact Equiv.Sim.leaf ⟨y, rfl, hC⟩
