@@ -167,9 +167,10 @@ pub(super) fn lift(own: &Goal, sides: &Sides<'_>) -> Option<Goal> {
     if !own.text.contains(STATE) || !(marked || plain) {
         return None;
     }
-    let lifted = |text: &Option<String>| match text {
-        Some(t) => proof(&resolve(t, true), own, sides).map(Some),
-        None => Some(None),
+    let lifted = |text: &Option<String>| {
+        text.as_ref().map_or(Some(None), |t| {
+            proof(&resolve(t, true), own, sides).map(Some)
+        })
     };
     let text = own
         .text
@@ -329,6 +330,10 @@ pub(super) fn result(said: &str, end: Option<&str>, state: Option<&str>) -> Stri
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::expect_used,
+    reason = "a test that meets a surprise should fail there"
+)]
 mod tests {
     use super::*;
 

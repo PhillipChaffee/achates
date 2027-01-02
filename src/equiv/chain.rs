@@ -563,7 +563,7 @@ impl Chain {
 
     /// The world's state as the steps bind it, its name, and the
     /// quantifier over it. What only the steps in a world that goes on take
-    /// is marked ([`seen`](super::seen)).
+    /// is marked ([`seen`]).
     fn state(&self) -> (String, String, String) {
         self.parts.state.as_deref().and_then(bound).map_or_else(
             || (String::new(), String::new(), String::new()),

@@ -228,7 +228,7 @@ this. It is the one that counts (report, "Status now").
 
 Left by the close round, in the order it pays:
 
-- The frozen world, for all but six functions (next section).
+- The frozen world, for the opens, the closes of a whole stream and `control` (next section).
 - `WorldRun.lean` covers a network stream, `memory://` and `hex://`. For
   `slice://` the world needs `m_option_parse`, `strtol` and `snprintf`, for
   `aes-ctr://` the cipher too, and for a local file the system's calls.
@@ -241,14 +241,20 @@ Left by the close round, in the order it pays:
   `p` not NULL, and 36 files use it. After it, `mp_parse_content_disposition`
   can lose its hypothesis on `filename*`.
 
-## Lifting the frozen world (started: 6 theorems)
+## Lifting the frozen world (47 theorems and 20 closed ones; the opens are left)
 
 What is wrong: a contract of `Equiv/Host.lean` holds for every state `h`, so a C callee answers by its arguments alone, whatever
 happened before. `read` of 131,072 bytes from descriptor 3 gives the same count and the same bytes each time. A theorem of a
 function that reads in a loop says nothing of a run in which that call is answered in another way, as in a file of 1,000,003 bytes
 (8 reads, 1 repeated with other bytes), at the end of any file whose last two reads ask for the same length, or when a cancel comes
-in the middle. `docs/research/contract-check/repeat_calls.py` lists the 43 of 151 theorems whose C function can do so and that have
-no second theorem for it, and the 4 that have one.
+in the middle. `docs/research/contract-check/repeat_calls.py` lists the theorems whose C function can do so and that have no second
+theorem for it, and those that have one: REPEAT.
+
+**What is done.** Every function from the C library up to `stream_read`, `stream_seek`, `stream_write_buffer`,
+`stream_read_complete` and `stream_get_size` has a second theorem, `<name>_seen`, and the 20 closed theorems of them that are on a
+stream have one too, `<name>_seen_closed`. `StreamEquiv/WorldGoesOn.lean` states them over a file of any bytes that gives at most
+`piece` of them at a call: `stream_read_of_a_file` for one `stream_read`, `stream_reads_of_a_file` for a caller that reads again and
+again.
 
 **How it is lifted.**
 
@@ -271,31 +277,38 @@ no second theorem for it, and the 4 that have one.
   each callee again at each call and passed 3 GB.
 - *The generator* (`src/equiv/seen.rs`, `src/equiv/sides/seen.rs`) writes the `_seen` theorem beside a function's own. A template
   marks with `⟪` and `⟫` what only that proof has: names of the new conjuncts, one more argument, `carry` before a step that the
-  script applies itself. A function has one where it reads into a caller's buffer, or such a function calls it, and where
-  its template has marks (or it is run from end to end), each contract is in `HostSeen.lean`, and its callees that take the world
-  have one.
+  script applies itself. A function of a tree of blocks (`owned.rs`) has one where its template has marks, each contract is in
+  `HostSeen.lean` or `HostSeenMore.lean`, and its callees that take the world have one. Of any other function `seen::lift` makes the
+  goal from the function's own, by text: the binders, the contracts, and one more conjunct. It does so where the proof has marks,
+  or is the struct tier's alone, or is one of the tactics `TACTICS` names, which go by what is in the context. A callee that calls
+  nothing outside is taken by `goes_on_callee` (`Equiv/CalleeSeen.lean`).
+- *Loops.* `Equiv/SeenNames.lean` has the loop rules with one more part in the invariant, how the world is seen as the port's state
+  of the turn (`Sim.loop_bind_seen` and two made from it). `seen_loop` picks the rule by the context, and
+  `seen_yield`, `seen_done` and `seen_leaf` end a path in both proofs. After the last call outside `seen_rest` leaves the fact to
+  the end of the path.
 - *Names are found by place.* A callee is proved before its caller: `--only stream_read_more_seen --prove --keep` looks for the
   module of `stream_resize_buffer_seen`.
 
-**What the rest needs.** 81 open theorems of `stream/` that take the world have no such theorem yet, and no closed one has. By cause:
+**What the rest needs.** 40 open theorems of `stream/` that take the world have no such theorem, and 15 closed ones. By cause:
 
-| What is missing | Theorems | Lean time of their own proofs now |
+| What is missing | Theorems | Lean time of their own proofs |
 | --- | --- | --- |
-| Marks in five templates (`read`, `fuller`, `skip`, `byte`, `pass`); the contracts are there | 7: `stream_read`, `stream_peek`, `stream_read_peek`, `stream_read_char_fallback`, `stream_skip_read`, `stream_rebase_position`, `slice`'s `fill_buffer` | 41 s |
-| `AllSeek`, `AllSize` and `AllWrite` for a world that goes on, as `AllFillSeen` is, and the rules that call them | 11: the seeks, `stream_write_buffer`, `stream_read_complete`, `stream_skip_bom`, the reads of `concat` and `aes` | 220 s |
-| One contract each (`avio_*`, a client's callbacks, `write`, `lseek`, `close`), and the struct template's `host_call` with one more conjunct | 24: the backends' other functions, `control` | 940 s |
 | Some 30 contracts of the open (`OpHost`, `Callbacks`), and the frames of what an open makes (`Created`) with the fact beside them | 39: the opens, the cookies, the network options, the ICY headers | 2,059 s |
-| `IoHost`, `OpHost` and `IoAll.lean`, `OpAll.lean` for a world that goes on; the induction stays | the 35 closed ones | 203 s, without the two libraries |
+| `control` of `stream_lavf.c`: it calls `read_icy`, one of the 39. And `avio_has_read_seek`, a method of the port's world that answers what C reads in the context, gives a new state of the world, where C asks nothing. So the theorem needs one more hypothesis, that the number is seen as that state too | 1 | with the opens |
+| `OpHost` and `OpAll.lean` for a world that goes on, as `IoHostSeen` and `IoAllSeen.lean` are for the reads | 15 closed ones: the opens and what calls them | with the opens |
 
 The Lean times are the last tries in `equiv/stream/tiers.json`. Some of the 39 take the world for a message only. In `misc/` the
 ones that ask the outside (`mp_path_exists`, `mp_mkdirp` and their like, 9 by the count of the plan) need the contract of `stat`; the
 others need `Inward` alone.
 
-Do the first three rows and the closed reads next: after them `stream_read` of a whole file is covered from the C library up. The
-opens can wait, since an open asks most things once.
+The opens can wait, since an open asks most things once.
 
-**Costs.** A new field in `Mem` makes every module stale once: 792 modules, 19,314 s of Lean in one process, on a machine shared with other work, and no proof had to change. Six leaves of the tactics rebuilt a memory from its first four fields by number; `bstr_split_tok` stayed open until they took all fields. Every key in the two `tiers.json` is stale too, so the next full search runs every theorem again. The six new proofs took 164 s where their own
-theorems took 123 s.
+**Checks.** `contract-check/world_goes_on_check.c` has the contracts of the reads, `backends_go_on_check.c` those of the other calls.
+Each contract also holds in a world that is written down: `Equiv/HostSeenWorld.lean` and `HostSeenWorldMore.lean` (a file, with seeks)
+and `StreamEquiv/WorldSeenHolds.lean` (the calls that make or free blocks). `StreamEquiv/FromSeen.lean` and `WorldGoesOn.lean` get
+the old theorem from the new one for one of each shape of proof.
+
+**Costs.** A new field in `Mem` makes every module stale once: 792 modules, 19,314 s of Lean in one process, on a machine shared with other work, and no proof had to change. Six leaves of the tactics rebuilt a memory from its first four fields by number; `bstr_split_tok` stayed open until they took all fields. Every key in the two `tiers.json` is stale too, so the next full search runs every theorem again. TIMES
 
 ## Run it
 

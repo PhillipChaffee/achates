@@ -40,7 +40,7 @@ a second theorem, its *closed* one, that does not assume this. It is proved.
    takes them as one hypothesis, `h_host`: `IoHost` (18 contracts) or
    `OpHost` (those, 44 more, and some limits).
 2. **The outside gives the same answer to the same question for the whole
-   run**, except in the six theorems named `_seen` (below). A contract holds for every state of the world, so a C callee's
+   run**, except in the theorems named `_seen` (below). A contract holds for every state of the world, so a C callee's
    answer depends on its arguments alone. For `read` that is the descriptor
    and the length. A file of 1,000,003 bytes gave 8 calls of `read`, and 1
    of them repeats an earlier call (`read (3, buf, 131072)`) and gets other
@@ -465,25 +465,36 @@ port's state, the call does what the contract of the same name in
 port's method returns. So `read (3, buf, 131072)` may give other bytes each
 time, and none at the end.
 
-* Six functions have a theorem with these contracts beside their own, with
-  `_seen` after its name: the two reads into a caller's buffer whose
-  callees all have one (`fill_buffer` of `stream_file.c`,
-  `stream_read_partial`) and what the second calls (`stream_read_unbuffered`,
-  `stream_read_more`, `stream_resize_buffer`, `stream_drop_buffers`). Each
-  says what its own says, and that the world is seen as the port's state
-  after the call.
+* 47 functions have a theorem with these contracts beside their own, with
+  `_seen` after its name: every read, seek, write, size and close of a
+  backend, and what `stream.c` makes of them (`stream_read`, `stream_peek`,
+  `stream_seek`, `stream_write_buffer`, `stream_read_complete`,
+  `stream_get_size` and the rest), and the lists of protocols. Each says what
+  its own says, and that the world is seen as the port's state after the call.
+* 20 of them are closed (`_seen_closed`): they assume nothing of mpv's own
+  functions, only the contracts of the outside, as one hypothesis
+  (`IoHostSeen`, `StreamEquiv/IoAllSeen.lean`).
+* `StreamEquiv/WorldGoesOn.lean` states `stream_read` over a file
+  (`stream_read_of_a_file`): for any bytes, and any most that the file gives
+  at a call, mpv's `stream_read` and the port's return the same count and
+  leave the same bytes in the caller's buffer, and both are at the same place
+  in the file after it. `stream_reads_of_a_file` says it of a caller that
+  reads again and again with any lengths. What is assumed: the stream is one
+  that the port holds (`Tree`), made of mpv's own backends and not encrypted,
+  and the caller's buffer is long enough and apart from the stream. The
+  bytes may come from a descriptor, from FFmpeg or from a client.
 * Each says all that the old one does: with the relation that always holds it
-  is the old one (`StreamEquiv/WorldGoesOn.lean`, proved there of
-  `stream_file_fill_buffer` and `stream_read_partial`).
-* The contracts can hold: `Equiv/HostSeenWorld.lean` has a file of any bytes
-  and any size of its pieces, and the contracts that `fill_buffer` of
-  `stream_file.c` takes hold over it all at once (`fill_buffer_of_a_file`). On
-  a file of five bytes, read 4 at a time in pieces of 2, four equal calls give
-  2, 2, 1 and 0 bytes (`four_reads`). With the old contract no C function can
-  do that: the call never returns (`still_never_returns`).
-* `stream_read_partial_seen` still assumes that each backend's `fill_buffer`
-  does what the port's does, now in a world that goes on (`AllFillSeen`). Only
-  `stream_file.c`'s is proved so far.
+  is the old one. That is proved for one of each shape of proof
+  (`StreamEquiv/FromSeen.lean`, `WorldGoesOn.lean`).
+* The contracts can hold, all those of the reads, seeks and sizes at once:
+  the file of `Equiv/HostSeenWorld.lean` and `HostSeenWorldMore.lean`, of any
+  bytes and any size of its pieces. On a file of five bytes, read 4 at a time
+  in pieces of 2, four equal calls give 2, 2, 1 and 0 bytes (`four_reads`).
+  With the old contract no C function can do that: the call never returns
+  (`still_never_returns`). The calls that make or free blocks have an example
+  in `StreamEquiv/WorldSeenHolds.lean`.
+* Left without one: the 39 functions of the opens, and `control` of
+  `stream_lavf.c`, which calls one of them.
 
 **The `AVIOContext` is one of the stream's own blocks.** `avio_open2`
 leaves the context in the model's memory (`Host.avioOpen2`), and
@@ -594,6 +605,7 @@ and finds its planted bugs:
 | `streamCbLookup`, `OpensRo`, `cancelNewChild`, `cancelChildParent`, `cancelChildCb` | a client's protocol is found where it was registered; its open function gets a zeroed `info`; the cancel functions return and write nothing of the caller's | `contract-check/open_host_check.c`: 28 checks, 0 differ. Planted: 2 |
 | `openPath`, `errnoReturns`, `strerrorBuf`, `fcntlGetfd`, `fcntlGetfl`, `fcntlSetfl`, `cancelNew`, `cancelSetParent`, `strstr` | what `stream_file.c` asks of the system | `contract-check/file_host_check.c`: 55,344 checks, 0 differ. Planted: 8,115 |
 | `Host.Seen.read`, `fstat`, `poll`, `cancelTest`, `cancelWait`, `cancelGetFd`, `mpMsg` | each call answers by the state the last one left, and leaves the next one | `contract-check/world_goes_on_check.c`: 27,285 checks on mpv's own reads, 0 differ. Planted (one call, one answer): 71 |
+| `Host.Seen.lseekSet`, `write`, `close`, `fstatfs`, the six of an `AVIOContext`, a client's four, `avOptGet`, `avOptSet`, `avioSeekTime`, `strList`, `getenvWorld`, `configMetaCp`, `aesCrypt` | the same, for what the backends call beside their reads | `contract-check/backends_go_on_check.c`: 4,187 checks on mpv's own streams, 0 differ. Planted (one call, one answer): 70 |
 | `strtol` | glibc's, beside `strtoll` | `contract-check/strtoll_check.c`: 3,271,294 cases in each locale, 0 differ. Planted: 84, and 503,276 |
 | `aesAlloc`, `aesInit` | the net round's; here also with negative key lengths | `contract-check/aes_check.rs`: 9 refused lengths, 0 differ |
 | `h_free`, `h_global_log`, `h_null_log` | the world's `talloc_free`, `global_log` and `mp_null_log` return | `contract-check/stream_free_check.rs` for the first: 112 checks, 0 differ. Planted: 80. The others hand back a member and a constant in rmpv |
