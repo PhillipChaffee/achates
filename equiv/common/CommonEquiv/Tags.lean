@@ -264,26 +264,38 @@ variable {m M : Mem} {ρ : Nat → Option Role} {t : Nat} {v : rmpv_common.tags.
 
 /-- A map that callees changed, as the next one is given it, and what that
 one does to it as a change since the start. -/
+theorem Changed.again (h : Changed m ρ t v M) : ∃ ρ', Holds M ρ' t v ∧ ParentsIn M ∧ m.blocks.size ≤ M.blocks.size ∧
+    (∀ i, i < m.blocks.size → ρ' i ≠ none → ρ i ≠ none) ∧
+    (∀ i, i < m.blocks.size → ρ i = none → ρ' i = none ∧ M.blocks[i]? = m.blocks[i]?) ∧
+    ∀ v' M', Changed M ρ' t v' M' → Changed m ρ t v' M' := by
+  obtain ⟨hv, ρ', h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
+  refine ⟨ρ', ⟨hv, h7⟩, h6, h1, h3, fun i hi h0 => ⟨?_, h2 i hi h0⟩,
+    fun v' M' g => ⟨g.1, (Owns.trans h1 h2 h3 h4 h5 h8 g.2).1⟩⟩
+  by_contra e
+  exact h3 i hi e h0
+
+/-- A changed map as the state of a function without locals. -/
+theorem Changed.st (h : Changed m ρ t v M) :
+    St (Owns m ρ [] 0 t (count v.keys.val) (lists v.keys.val v.values.val)) m.blocks.size [] M :=
+  ⟨h.2, fun j s hj => by simp at hj, fun _ j _ hj => by simp at hj⟩
+
+/-- The same with the static objects, for a callee that reads some. -/
 theorem Changed.next (h : Changed m ρ t v M) {init : Achates.M Unit} (hs : StaticsReady init m)
     (hh : ∀ b, ρ b ≠ none → NotStatic init (.obj b 0)) : ∃ ρ', Holds M ρ' t v ∧ ParentsIn M ∧
       StaticsReady init M ∧ (∀ b, ρ' b ≠ none → NotStatic init (.obj b 0)) ∧
       (∀ i, i < m.blocks.size → ρ i = none → ρ' i = none ∧ M.blocks[i]? = m.blocks[i]?) ∧
       ∀ v' M', Changed M ρ' t v' M' → Changed m ρ t v' M' := by
-  obtain ⟨hv, ρ', h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  have hS : St (Owns m ρ [] 0 t (count v.keys.val) (lists v.keys.val v.values.val)) m.blocks.size [] M :=
-    ⟨⟨ρ', h1, h2, h3, h4, h5, h6, h7, h8⟩, fun j s hj => by simp at hj, fun _ j _ hj => by simp at hj⟩
-  refine ⟨ρ', ⟨hv, h7⟩, h6, hS.tag_statics hs hh, fun b hb => ?_, fun i hi h0 => ⟨?_, h2 i hi h0⟩,
-    fun v' M' g => ⟨g.1, (Owns.trans h1 h2 h3 h4 h5 h8 g.2).1⟩⟩
-  · by_cases e : b < m.blocks.size
-    · exact hh b (h3 b e hb)
-    · intro m0 h0 i o he
-      cases he
-      obtain ⟨m1, k0, k1, -⟩ := hs
-      rw [h0] at k0
-      cases k0
-      omega
-  · by_contra e
-    exact h3 i hi e h0
+  have hS := h.st
+  obtain ⟨ρ', h1, h2, h3, h4, h5, h6⟩ := h.again
+  refine ⟨ρ', h1, h2, hS.tag_statics hs hh, fun b hb => ?_, h5, h6⟩
+  by_cases e : b < m.blocks.size
+  · exact hh b (h4 b e hb)
+  · intro m0 h0 i o he
+    cases he
+    obtain ⟨m1, k0, k1, -⟩ := hs
+    rw [h0] at k0
+    cases k0
+    omega
 
 /-- A map that nothing changed yet. -/
 theorem Changed.start (h : Holds m ρ t v) (hp : ParentsIn m) : Changed m ρ t v m := by

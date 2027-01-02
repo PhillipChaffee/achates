@@ -182,3 +182,63 @@ pub(super) const REMOVE_STR: Whole = Whole {
     tactic: include_str!("tags_remove_str_proof.txt"),
     ..REMOVE
 };
+
+/// The steps of a map made empty.
+const CLEARED: (&str, &str) = ("CommonEquiv.TagsClear", "common/CommonEquiv/TagsClear.lean");
+
+/// A map made empty: the struct zeroed, then all under it freed.
+pub(super) const CLEAR: Whole = Whole {
+    ops: "Mem.alloca do let Mem.undefine Mem.store Ptr.add Mem.zero Ptr.add Mem.zero Mem.loadAgg \
+          Mem.storeAgg Talloc.ta_free_children pure Mem.popFrame pure",
+    c: &["Ptr"],
+    rust: &["tags.MpTags"],
+    modules: &[MAP, STEPS, COMMON, CLEARED],
+    shape: "struct pointer argument, no result, struct given back",
+    preconditions: &[
+        HELD,
+        FULL,
+        "every block's talloc parent is a block (`ParentsIn`)",
+    ],
+    statement: "(m : Achates.Mem) (h_parents : Equiv.ParentsIn m) (ρ : Nat → Option Equiv.Tags.Role) (@P0@ : Nat) (v_t : @RR@.tags.MpTags) (h_t : @TAGS@.Holds m ρ @P0@ v_t) (h_full : @TAGS@.Full m ρ) :
+    Equiv.Equal (fun _ m' y => @TAGS@.Cleared m ρ @P0@ y m')
+      (fun fuel => @C@ fuel (.obj @P0@ 0)) m
+      (@R@ v_t)",
+    tactic: include_str!("tags_clear_proof.txt"),
+    ..SET_COMMON
+};
+
+/// What a theorem asks of a map that it clears.
+const FULL: &str = "no live allocation is under the struct but the map's own (`Full`): \
+     `talloc_free_children` frees every other one too";
+
+/// The steps of a map filled with the tags of another.
+const REPLACED: (&str, &str) = ("CommonEquiv.TagsReplace", "common/CommonEquiv/TagsReplace.lean");
+
+/// A map made empty and filled with a copy of each tag of another: both
+/// arrays allocated at their last size, then a loop over the places.
+pub(super) const REPLACE: Whole = Whole {
+    ops: "let let call loop once Mem.load Ptr.add Mem.load Talloc.ta_calc_array_size \
+          Talloc.ta_xrealloc_size Talloc.ta_dbg_set_loc Mem.store break-if!= loop once Ptr.add \
+          Ptr.add Mem.load Ptr.add Mem.load Talloc.ta_calc_array_size Talloc.ta_xrealloc_size \
+          Talloc.ta_dbg_set_loc Mem.store break-if!= Ptr.add Ptr.add Mem.load Mem.store let loop \
+          Ptr.add Mem.load break-if< once Mem.load Ptr.add Mem.load Ptr.add Mem.load \
+          Talloc.ta_xstrdup Mem.store Ptr.add Mem.load Ptr.add Ptr.add Mem.load Ptr.add Mem.load \
+          Talloc.ta_xstrdup Mem.store let SInt.add set pure",
+    c: &["Ptr", "Ptr"],
+    rust: &["tags.MpTags", "tags.MpTags"],
+    modules: &[MAP, STEPS, COMMON, CLEARED, REPLACED],
+    shape: "two struct pointer arguments, no result, the first struct given back",
+    preconditions: &[
+        HELD,
+        FULL,
+        "the second map is held so too, and the two share no allocation",
+        "the second map has fewer than 2^20 entries, and each of its strings is shorter than 1 MiB",
+        "every block's talloc parent is a block (`ParentsIn`)",
+    ],
+    statement: "(m : Achates.Mem) (h_parents : Equiv.ParentsIn m) (ρ : Nat → Option Equiv.Tags.Role) (@P0@ : Nat) (v_t : @RR@.tags.MpTags) (h_t : @TAGS@.Holds m ρ @P0@ v_t) (h_full : @TAGS@.Full m ρ) (ρ_src : Nat → Option Equiv.Tags.Role) (@P1@ : Nat) (v_src : @RR@.tags.MpTags) (h_src : @TAGS@.Holds m ρ_src @P1@ v_src) (h_apart : ∀ b, ρ_src b ≠ none → ρ b = none) (h_src_count : v_src.keys.val.length < Equiv.allocBound) (h_src_small : @TAGS@.Short v_src) :
+    Equiv.Equal (fun _ m' y => @TAGS@.Changed m ρ @P0@ y m')
+      (fun fuel => @C@ fuel (.obj @P0@ 0) (.obj @P1@ 0)) m
+      (@R@ v_t v_src)",
+    tactic: include_str!("tags_replace_proof.txt"),
+    ..SET_COMMON
+};

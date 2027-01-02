@@ -116,7 +116,9 @@ static WHOLES: [Whole; 39] = [
 const COMMON_ROOT: &str = "Common";
 
 /// Those of `common/`, whose port has types of its own.
-static COMMON: [Whole; 7] = [
+static COMMON: [Whole; 9] = [
+    tags::REPLACE,
+    tags::CLEAR,
     tags::REMOVE,
     tags::REMOVE_STR,
     tags::GET,

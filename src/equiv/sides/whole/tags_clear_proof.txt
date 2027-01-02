@@ -1,0 +1,17 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as Equiv.Begin.pristine
+sim_steps
+obtain ⟨M1, M2, M3, v, hz, h1, h2, h3, h4, h5, h6, hS⟩ := @TAGS@.zeroed_local hS (j := 0) rfl
+sim_by h1
+sim_by h2
+sim_by h3
+sim_by h4
+sim_by h5
+sim_by h6
+obtain ⟨M4, M5, h7, h8, hO, hN, hl⟩ := @TAGS@.clear_run hS.world (hS.parents h_parents) h_t.2 h_full hz
+sim_by h7
+sim_by h8
+have hS' : Equiv.St (Equiv.Tags.Owns m ρ [] 1 @P0@ (Equiv.Tags.count []) (Equiv.Tags.lists [] [])) m.blocks.size [Equiv.rawS 24 8] M5 :=
+  (hS.owning rfl h_t.2 h_parents).owned rfl hO hl
+exact Equiv.Sim.leaf (@TAGS@.left_cleared hS' rfl (h_t.2.own _ _ h_t.2.root).lt hN rfl)
