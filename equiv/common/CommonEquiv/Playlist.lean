@@ -316,23 +316,32 @@ def ofEnt (k : Nat) (r : Role) : Prop := r = .ent k ∨ r = .par k ∨ r = .part
 /-- The roles of the blocks of list `j`. -/
 def ofLst (j : Nat) (r : Role) : Prop := r = .lst j ∨ r = .arr j ∨ r = .dir j
 
-theorem EntAt.keep {k : Nat} {e : Entry} (hk : Keeps (fun r => ofEnt k r ∨ r = .path) N N' M M') (hh : Heap N M)
-    (hr : N.role (N.ent k) = some (.ent k)) (he : N'.ent k = N.ent k) (hl : N'.lstP e.pl = N.lstP e.pl)
-    (h : EntAt N M k e) : EntAt N' M' k e := by
-  have hb := hk.same _ _ hr (.inl (.inl rfl))
+/-- An entry through steps that keep its blocks, but for the array of its
+parameters, of which `hp` says what is kept. -/
+theorem EntAt.keep_par {k : Nat} {e : Entry} (hk : Keeps (fun r => r = .ent k ∨ r = .part k ∨ r = .path) N N' M M')
+    (hh : Heap N M) (hr : N.role (N.ent k) = some (.ent k)) (he : N'.ent k = N.ent k) (hl : N'.lstP e.pl = N.lstP e.pl)
+    (hp : ∀ a, ParAt N M k a e.params.val → ParAt N' M' k a e.params.val) (h : EntAt N M k e) : EntAt N' M' k e := by
+  have hb := hk.same _ _ hr (.inl rfl)
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := h
   rw [← he] at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 hb
-  have hpart : ofEnt k (.part k) ∨ (.part k : Role) = .path := .inl (.inr (.inr rfl))
+  have hpart : (.part k : Role) = .ent k ∨ (.part k : Role) = .part k ∨ (.part k : Role) = .path := .inr (.inl rfl)
   refine ⟨hb.alive h1, by rw [hb.size h1]; exact h2, by rw [hl]; exact hb.field h3, hb.field h4, hb.field h5,
-    h6.keep hk hh hb hpart, h7.keep hk hh hb (.inr rfl), ?_, ?_, h10.keep hk hh hb hpart,
+    h6.keep hk hh hb hpart, h7.keep hk hh hb (.inr (.inr rfl)), ?_, ?_, h10.keep hk hh hb hpart,
     hb.field h11, ?_, hb.field h13, hb.field h14⟩
   · rcases h8 with ⟨g1, g2⟩ | ⟨a, g1, g2⟩
     · exact .inl ⟨hb.field g1, g2⟩
-    · exact .inr ⟨a, hb.field g1, g2.keep hk (.inl (.inr (.inl rfl))) hpart⟩
+    · exact .inr ⟨a, hb.field g1, hp a g2⟩
   · obtain ⟨n, g1, g2⟩ := h9
     exact ⟨n, hb.field g1, g2⟩
   · obtain ⟨n, g1, g2⟩ := h12
     exact ⟨n, hb.field g1, g2⟩
+
+theorem EntAt.keep {k : Nat} {e : Entry} (hk : Keeps (fun r => ofEnt k r ∨ r = .path) N N' M M') (hh : Heap N M)
+    (hr : N.role (N.ent k) = some (.ent k)) (he : N'.ent k = N.ent k) (hl : N'.lstP e.pl = N.lstP e.pl)
+    (h : EntAt N M k e) : EntAt N' M' k e :=
+  h.keep_par ⟨fun i r hi hr => hk.role i r hi (by rcases hr with h | h | h <;> simp [ofEnt, h]),
+    fun i r hi hr => hk.same i r hi (by rcases hr with h | h | h <;> simp [ofEnt, h])⟩ hh hr he hl
+    fun a hp => hp.keep hk (.inl (.inr (.inl rfl))) (.inl (.inr (.inr rfl)))
 
 theorem ArrAt.keep {R : Role → Prop} {H : Nat → Prop} {j a : Nat} {es : List EntryPtr} (hk : Keeps R N N' M M')
     (h1 : R (.arr j)) (he : ∀ c ∈ es, N'.ent c.id.val = N.ent c.id.val) (h : ArrAt N H M j a es) :
