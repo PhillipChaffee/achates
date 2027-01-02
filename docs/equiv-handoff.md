@@ -294,7 +294,7 @@ others need `Inward` alone.
 Do the first three rows and the closed reads next: after them `stream_read` of a whole file is covered from the C library up. The
 opens can wait, since an open asks most things once.
 
-**Costs.** A new field in `Mem` makes every module stale once. REBUILD The six new proofs took 164 s where their own
+**Costs.** A new field in `Mem` makes every module stale once: 792 modules, 19,314 s of Lean in one process, on a machine shared with other work, and no proof had to change. Six leaves of the tactics rebuilt a memory from its first four fields by number; `bstr_split_tok` stayed open until they took all fields. Every key in the two `tiers.json` is stale too, so the next full search runs every theorem again. The six new proofs took 164 s where their own
 theorems took 123 s.
 
 ## Run it
