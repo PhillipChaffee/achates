@@ -111,8 +111,8 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   refine Sim.call (hG.read.tree.tell hG.read.kept) (by tree_mono) ?_
   rintro t10 M7 y10 hy10 ⟨rfl, h10⟩
   subst h9 h10
-  obtain ⟨t9, rfl⟩ := ex_i64 t9
-  obtain ⟨t10, rfl⟩ := ex_i64 t10
+  obtain ⟨t9, rfl⟩ := Equiv.ex_i64 t9
+  obtain ⟨t10, rfl⟩ := Equiv.ex_i64 t10
   rw [i64_imI64] at hy10
   tree_math size hsize hsv
   port_ok hsize
