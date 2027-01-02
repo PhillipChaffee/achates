@@ -553,6 +553,9 @@ than 50 inputs compared: `encode_lavc_add_packet` (6), `mp_msg_uninit` (17),
 `mp_msg_update_msglevels` (30), `mp_codec_to_av_codec_id` (45) and
 `encode_lavc_add_stream` (48).
 
+`make check-common-fast`, part of `make ci`, runs 13 functions on 1,000
+inputs each: 9,949 compared, 0 disagreements, 76 of 95 mutants caught.
+
 ### Why 28 functions are not checkable
 
 - 21 always reach a function of FFmpeg with no model here, or stop at a

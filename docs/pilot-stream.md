@@ -190,8 +190,8 @@ of which 488 build the Lean driver (one module at a time).
   equivalent (the preprocessed text did not change).
 
 `make check-stream-fast`, part of `make ci`, runs 17 functions and the 6
-calls of `stream_read_partial` on the other files' streams: 23 runs, 36,503
-inputs compared, 0 disagreements, 101 of 153 planted bugs caught, 275
+calls of `stream_read_partial` on the other files' streams: 23 runs, 37,004
+inputs compared, 0 disagreements, 102 of 153 planted bugs caught, 212
 seconds with the driver built one module at a time.
 
 The functions emitted since objects outside the selection got blocks and

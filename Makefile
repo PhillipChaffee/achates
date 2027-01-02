@@ -172,11 +172,11 @@ check-common-fast:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --release --quiet -- $(CHECK_COMMON_ARGS) \
 			--work target/check-common-fast --count 1000 --mutants 8 \
-			--function mp_codec_info --function mp_format_time_fmt --function mp_append_utf8_bstr \
+			--function mp_select_decoders --function mp_format_time_fmt --function mp_append_utf8_bstr \
 			--function mp_tags_set_bstr --function mp_tags_filtered --function playlist_remove \
 			--function playlist_unshuffle --function playlist_entry_new --function mp_msg_va \
 			--function write_term_msg --function mp_msg_log_buffer_read \
-			--function stats_global_query --function mp_chapter_entry_copy \
+			--function stats_global_query --function stats_event \
 			> target/check-common-fast.txt \
 			|| { cat target/check-common-fast.txt; exit 1; }; \
 		tail -n 4 target/check-common-fast.txt; \

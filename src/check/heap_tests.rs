@@ -174,6 +174,14 @@ fn a_wrong_parent_and_a_lock_left_locked_disagree() {
     assert!(c.contains("{unlocked,"), "{lean}\n{c}");
 }
 
+/// A name that is not there is an error, not a check of fewer functions.
+#[test]
+fn a_function_that_is_not_there_is_refused() {
+    let err = run("heap-no-such", HEAP, &["ring_read", "ring_reed"], 10, None)
+        .expect_err("one of the two names is wrong");
+    assert!(err.contains("no function `ring_reed`"), "{err}");
+}
+
 /// The text written is part of the result, with the stream it goes to.
 #[test]
 fn another_text_or_stream_disagrees() {

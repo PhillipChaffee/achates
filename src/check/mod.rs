@@ -885,6 +885,13 @@ fn plan_all<'a>(
     };
     let wanted =
         |r: &Row| !given(r) && (opts.functions.is_empty() || opts.functions.contains(&r.name));
+    // A name that is wrong, or was right once, must not make the check smaller.
+    for name in &opts.functions {
+        anyhow::ensure!(
+            a.rows.iter().any(|r| !given(r) && r.name == *name),
+            "no function `{name}` in the selection"
+        );
+    }
     let override_flags = opts.cflags_file.as_deref().map(rsp).transpose()?;
     let mut targets = Vec::new();
     for (index, row) in a.rows.iter().enumerate().filter(|(_, r)| wanted(r)) {
