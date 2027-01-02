@@ -64,24 +64,13 @@ theorem count_kept {n : Nat} (h : n < 2 ^ 31) : SInt.toS 32 (SInt.ofInt 64 (n : 
   unfold SInt.toS
   rw [count_toInt h]
 
-/-- The contract holds for every file, however its pieces fall. -/
-theorem file_read (data : List Aeneas.Std.U8) (piece : Nat) :
-    Seen.read sees (readC data piece) (readR data piece) := by
-  rintro m h fd buf s len rfl ⟨b, o, rfl, hok⟩ h0 hlen
-  have hl31 : SInt.toInt len < 2 ^ 31 := by
-    have := BitVec.toInt_lt (x := len.bv)
-    simpa [SInt.toInt] using this
-  have hv : (i32 len).val = SInt.toInt len := rfl
-  have hn : (SInt.toU 64 len).toNat = (SInt.toInt len).toNat := by
-    have h1 : (SInt.toU 64 len).toNat = (len.bv.signExtend 64).toNat := rfl
-    have h2 : (len.bv.signExtend 64).toInt = len.bv.toInt := BitVec.toInt_signExtend_of_le (by decide)
-    have h3 : len.bv.toInt = SInt.toInt len := rfl
-    have h4 := BitVec.toInt_eq_toNat_cond (len.bv.signExtend 64)
-    have h5 := (len.bv.signExtend 64).isLt
-    rw [h1]
-    split at h4 <;> omega
-  have hg := next_length data piece m.world (SInt.toInt len).toNat
-  generalize hgot : next data piece m.world (SInt.toInt len).toNat = got at hg
+/-- Bytes stored in a caller's buffer of `n`, no more than it holds, as the port writes them: the C side's store of
+them gives what `ReadInto` asks, and the place in the file is as it was. -/
+theorem stored {m : Mem} {buf : Ptr} {n : Nat} {s : Aeneas.Std.Slice Aeneas.Std.U8} {got : List Aeneas.Std.U8}
+    (h_buf : Writable m buf n 1) (h_got : got.length ≤ n) (h_room : n ≤ s.length) :
+    ∃ m', (Mem.storeBytes buf (got.map byte).toArray 1).run m = .ok ((), m') ∧ m'.world = m.world ∧
+      ∀ w, ReadInto m { m' with world := w } buf n got.length s.val (over s got).val := by
+  obtain ⟨b, o, rfl, hok⟩ := h_buf
   have hacc : AccessOk m b o got.length 1 true := by
     unfold AccessOk at hok ⊢
     split at hok
@@ -103,30 +92,48 @@ theorem file_read (data : List Aeneas.Std.U8) (piece : Nat) :
       rw [List.length_append, List.length_drop]
       omega
     simpa using List.take_of_length_le hl
-  have hwd : (wr m b o (got.map byte).toArray).world = m.world := by
-    unfold wr
+  refine ⟨wr m b o (got.map byte).toArray, by rw [run_storeBytes_if, if_pos (by simpa using hacc)], ?_, fun _ =>
+    ⟨by omega, ?_, ?_, ?_, ?_⟩⟩
+  · unfold wr
     split <;> rfl
-  refine ⟨0, fun _ _ => .inl ⟨SInt.ofInt 64 got.length,
-    { wr m b o (got.map byte).toArray with world := (wr m b o (got.map byte).toArray).world + got.length }, ?_, _, rfl, ?_⟩⟩
+  · rw [hover]; simp only [List.length_append, List.length_drop]; omega
+  · exact unchangedIn_wr (unchangedIn_refl m _) (List.mem_singleton.mpr rfl) (Int.le_refl _) (by simp)
+  · rw [hover]
+    rw [show (got.length : Int).toNat = got.length from rfl, List.take_left']
+    · exact hreg
+    · rfl
+  · rw [hover]
+    simp
+
+/-- The contract holds for every file, however its pieces fall. -/
+theorem file_read (data : List Aeneas.Std.U8) (piece : Nat) :
+    Seen.read sees (readC data piece) (readR data piece) := by
+  rintro m h fd buf s len rfl hok h0 hlen
+  have hl31 : SInt.toInt len < 2 ^ 31 := by
+    have := BitVec.toInt_lt (x := len.bv)
+    simpa [SInt.toInt] using this
+  have hv : (i32 len).val = SInt.toInt len := rfl
+  have hn : (SInt.toU 64 len).toNat = (SInt.toInt len).toNat := by
+    have h1 : (SInt.toU 64 len).toNat = (len.bv.signExtend 64).toNat := rfl
+    have h2 : (len.bv.signExtend 64).toInt = len.bv.toInt := BitVec.toInt_signExtend_of_le (by decide)
+    have h3 : len.bv.toInt = SInt.toInt len := rfl
+    have h4 := BitVec.toInt_eq_toNat_cond (len.bv.signExtend 64)
+    have h5 := (len.bv.signExtend 64).isLt
+    rw [h1]
+    split at h4 <;> omega
+  have hg := next_length data piece m.world (SInt.toInt len).toNat
+  generalize hgot : next data piece m.world (SInt.toInt len).toNat = got at hg
+  obtain ⟨m', hst, hwd, hin⟩ := stored (s := s) hok hg (by omega)
+  refine ⟨0, fun _ _ => .inl ⟨SInt.ofInt 64 got.length, { m' with world := m'.world + got.length }, ?_, _, rfl, ?_⟩⟩
   · unfold readC
-    rw [hn]
-    have hst : (Mem.storeBytes (.obj b o) (got.map byte).toArray 1).run m =
-        .ok ((), wr m b o (got.map byte).toArray) := by
-      rw [run_storeBytes_if, if_pos (by simpa using hacc)]
-    rw [StateT.run_bind, StateT.run_get, pure_bind]
+    rw [hn, StateT.run_bind, StateT.run_get, pure_bind]
     dsimp only
     rw [hgot, StateT.run_bind, hst]
     rfl
   · simp only [hv, hgot, count_kept (show got.length < 2 ^ 31 by omega), count_toInt (show got.length < 2 ^ 31 by omega)]
-    refine ⟨⟨trivial, by omega, by omega, ?_, ?_, ?_, ?_⟩, congrArg (· + got.length) hwd⟩
-    · rw [hover]; simp only [List.length_append, List.length_drop]; omega
-    · exact unchangedIn_wr (unchangedIn_refl m _) (List.mem_singleton.mpr rfl) (Int.le_refl _) (by simp)
-    · rw [hover]
-      rw [show (got.length : Int).toNat = got.length from rfl, List.take_left']
-      · exact hreg
-      · rfl
-    · rw [hover]
-      simp
+    have h1 := hin (m'.world + got.length)
+    rw [Int.toNat_of_nonneg h0] at h1
+    exact ⟨⟨trivial, by omega, h1⟩, congrArg (· + got.length) hwd⟩
 
 /-- A file of five bytes that comes two at a time: two pieces, a shorter one
 and the end. -/
