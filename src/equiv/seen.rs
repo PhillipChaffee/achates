@@ -32,8 +32,13 @@ pub(super) const START: &str = " (h_sees : sees m.world h)";
 
 /// The contracts `Equiv/HostSeen.lean` and `Equiv/HostSeenMore.lean` state, by
 /// their names in the files of `Equiv/` that say them for every world.
-const CONTRACTS: [&str; 28] = [
+const CONTRACTS: [&str; 33] = [
+    "aesAlloc",
     "aesCrypt",
+    "aesInit",
+    "avFree",
+    "avFreeEither",
+    "avFreeText",
     "avOptGet",
     "avOptSet",
     "avioClose",
@@ -63,8 +68,28 @@ const CONTRACTS: [&str; 28] = [
     "write",
 ];
 
+/// The contracts of library functions that ask the world nothing, which
+/// `Equiv/QuietSeen.lean` states.
+const QUIET: [&str; 12] = [
+    "avDictFree",
+    "avDictGet",
+    "avDictSet",
+    "avLog2",
+    "memrchr",
+    "snprintfLld",
+    "strcasecmp",
+    "strncasecmp",
+    "strstr",
+    "strtoll",
+    "taAppend",
+    "taAsprintf",
+];
+
 /// How a contract of `Equiv/Host.lean` is written.
 const HOST: &str = ": Equiv.Host.";
+
+/// How a contract of a library function that asks the world nothing is.
+const LIBRARY: &str = ": Equiv.Contract.";
 
 /// Whether `statement`, in a proof for a world that goes on, speaks of how
 /// that proof sees the world.
@@ -111,11 +136,25 @@ pub(super) fn resolve(text: &str, seen: bool) -> String {
 const STATE: &str = "(h : H)";
 const MEMORY: &str = "(m : Achates.Mem)";
 
-/// How a statement starts what it says of a run that returns `r`.
-const SAYS: &str = "Equiv.Equal (fun r m' y => ";
+/// How a statement starts what it says of a run.
+const SAYS: &str = "Equiv.Equal (fun ";
+
+/// What a run returns, as a statement about it names it: to the C side's
+/// caller, `m'`, and to the port's.
+const RETURNS: [(&str, &str); 4] = [
+    ("r m' y => ", "r m' y => "),
+    ("_ m' y => ", "_ m' y => "),
+    ("r m' _ => ", "r m' y => "),
+    ("_ m' _ => ", "_ m' y => "),
+];
 
 /// The module of what such a proof uses of its callees' theorems.
 const CALLEES: &str = "Equiv.CalleeSeen";
+
+/// The tactic that starts a script whose steps name the rules themselves, and
+/// the module that has it.
+const ASKS: &str = "contracts_ask";
+const ASKED: &str = "Equiv.SimWorld";
 
 /// The modules of steps that state a contract's rule for every world, each
 /// with the one that states it for a world that goes on, which the theorem
@@ -189,6 +228,9 @@ pub(super) fn lift(own: &Goal, sides: &Sides<'_>) -> Option<Goal> {
         imports.extend(steps.map(|(_, seen)| (*seen).to_owned()));
     }
     imports.push(CALLEES.to_owned());
+    if scripts.into_iter().flatten().any(|s| s.contains(ASKS)) {
+        imports.push(ASKED.to_owned());
+    }
     Some(Goal {
         name: name(&own.name),
         text: said(&text, own, &(sides.state)(&own.name)?)?,
@@ -216,22 +258,9 @@ pub(super) fn settle(goal: &mut Goal) {
 /// contracts for a world that goes on, and with what each says of a run
 /// followed by how the world is seen after it.
 fn said(text: &str, own: &Goal, state: &str) -> Option<String> {
-    let mut out = String::with_capacity(text.len());
-    for (i, part) in renamed(text, &own.name).split(HOST).enumerate() {
-        if i > 0 {
-            let (contract, _) = part.split_once(' ')?;
-            if !CONTRACTS.contains(&contract) {
-                return None;
-            }
-            out.push_str(HOST);
-            out.push_str("Seen.");
-            out.push_str(contract);
-            out.push_str(" sees");
-            out.push_str(part.strip_prefix(contract)?);
-        } else {
-            out.push_str(part);
-        }
-    }
+    let named = renamed(text, &own.name);
+    let out = seen_by(&named, HOST, &CONTRACTS)?;
+    let out = seen_by(&out, LIBRARY, &QUIET)?;
     let mut lines = String::with_capacity(out.len());
     for line in out.split_inclusive('\n') {
         lines.push_str(&goes_on(line, state)?);
@@ -239,9 +268,31 @@ fn said(text: &str, own: &Goal, state: &str) -> Option<String> {
     Some(lines)
 }
 
+/// `text` with each contract that is written as `kind` says by its like, which
+/// `known` must have. A name with a capital is not a contract of a callee but a
+/// fact about the port's world alone, and stays.
+fn seen_by(text: &str, kind: &str, known: &[&str]) -> Option<String> {
+    let mut parts = text.split(kind);
+    let mut out = parts.next()?.to_owned();
+    for part in parts {
+        let (contract, _) = part.split_once(' ')?;
+        if contract.starts_with(|c: char| c.is_ascii_uppercase()) {
+            let _ = write!(out, "{kind}{part}");
+            continue;
+        }
+        known.contains(&contract).then_some(())?;
+        let _ = write!(out, "{kind}Seen.{contract} sees{}", part.strip_prefix(contract)?);
+    }
+    Some(out)
+}
+
 /// `line` with how the world is seen after the run it speaks of, if it does.
 fn goes_on(line: &str, state: &str) -> Option<String> {
-    let Some((head, rest)) = line.split_once(SAYS) else {
+    let run = line.split_once(SAYS).and_then(|(head, rest)| {
+        let mut named = RETURNS.iter();
+        named.find_map(|(own, seen)| Some((head, *seen, rest.strip_prefix(own)?)))
+    });
+    let Some((head, names, rest)) = run else {
         return Some(line.to_owned());
     };
     let mut depth = 0_i32;
@@ -251,7 +302,7 @@ fn goes_on(line: &str, state: &str) -> Option<String> {
     })?;
     let (said, rest) = rest.split_at(end);
     let said = result(said, None, Some(state));
-    Some(format!("{head}{SAYS}{said}{rest}"))
+    Some(format!("{head}{SAYS}{names}{said}{rest}"))
 }
 
 /// The proof `text` of `own`, or what it states before, with the theorems

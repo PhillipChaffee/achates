@@ -1,13 +1,14 @@
-static_strings_once [@T0@, @T1@, Equiv.Avdict.kUnset, Equiv.Avdict.anyKey]
+⟪contracts_ask
+⟫static_strings_once [@T0@, @T1@, Equiv.Avdict.kUnset, Equiv.Avdict.anyKey]
 refine Equiv.Sim.equal ?_
 sim_unfold
 rw [rmpv_stream.av_common.mp_avdict_print_unset]
 refine Equiv.Sim.loop_end (rf := fun s => rmpv_stream.av_common.mp_avdict_print_unset_loop inst s.1 v_log (Equiv.i32 @P1@) v_dict s.2)
-  (s := (h, 0#usize)) (fun (t : Achates.Ptr) M s => (s.2.val = 0 ∧ t = .null ∨ ∃ j, s.2.val = j + 1 ∧ ents @P2@ v_dict j t) ∧ s.2.val ≤ v_dict.elems.val.length ∧ Equiv.WorldGrew m M)
-  (fun s => v_dict.elems.val.length - s.2.val) (fun _ M r => ∃ h', r = .ok h' ∧ Equiv.WorldGrew m M)
-  ⟨.inl ⟨rfl, rfl⟩, Nat.zero_le _, Equiv.WorldGrew.refl m⟩ ?_ ?_
-· rintro t M ⟨h1, n⟩ ⟨ht, hn, hW⟩
-  dsimp only at ht hn hW ⊢
+  (s := (h, 0#usize)) (fun (t : Achates.Ptr) M s => (s.2.val = 0 ∧ t = .null ∨ ∃ j, s.2.val = j + 1 ∧ ents @P2@ v_dict j t) ∧ s.2.val ≤ v_dict.elems.val.length ∧ Equiv.WorldGrew m M⟪ ∧ sees M.world s.1⟫)
+  (fun s => v_dict.elems.val.length - s.2.val) (fun _ M r => ∃ h', r = .ok h' ∧ ⟪(⟫Equiv.WorldGrew m M⟪ ∧ sees M.world h')⟫)
+  ⟨.inl ⟨rfl, rfl⟩, Nat.zero_le _, Equiv.WorldGrew.refl m⟪, h_sees⟫⟩ ?_ ?_
+· rintro t M ⟨h1, n⟩ ⟨ht, hn, hW⟪, h_w⟫⟩
+  dsimp only at ht hn hW ⟪h_w ⟫⊢
   sim_norm
   have hfr : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]? := fun i hi => hW.same hi
   obtain ⟨r, M1, a1, a2, a3, a4⟩ := @Equiv.Contract.avDictGet@ M @P2@ v_dict @T0@ _ t n.val h_@P2@ (Equiv.region_frame h_static_0 hfr) rfl ht
@@ -31,12 +32,12 @@ refine Equiv.Sim.loop_end (rf := fun s => rmpv_stream.av_common.mp_avdict_print_
     refine Equiv.Sim.step b4 ?_
     sim_head
     refine Equiv.Sim.call (@Equiv.Host.mpMsg@ M1 h1 @P0@ v_log @P1@ _ _ _ (Equiv.Avdict.unsetArgs v_dict.elems.val[n.val]) (Equiv.region_frame h_static_1 fun i hi => hW1.same hi) (Equiv.Avdict.unset_args b5 b6)) (by sim_fuel_mono) ?_
-    rintro _ M2 h2 - hU
+    rintro _ M2 h2 - ⟪⟨⟫hU⟪, h_w2⟩⟫
     sim_norm
-    exact Equiv.Sim.leaf (Equiv.Round.yield (h2, n1) rfl ⟨.inr ⟨n.val, hn1, he⟩, by rw [hn1]; omega, hW1.trans (.of_unchanged hU)⟩ (by rw [hn1]; omega))
+    exact Equiv.Sim.leaf (Equiv.Round.yield (h2, n1) rfl ⟨.inr ⟨n.val, hn1, he⟩, by rw [hn1]; omega, hW1.trans (.of_unchanged hU)⟪, h_w2⟫⟩ (by rw [hn1]; omega))
   · rw [a3 h_ge]
     refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
-    exact Equiv.Sim.leaf (Equiv.Round.done ⟨h1, Equiv.Avdict.print_end h_ge, hW1⟩)
-· rintro t M ⟨h1, h, hW⟩
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨h1, Equiv.Avdict.print_end h_ge, hW1⟪, by world⟫⟩)
+· rintro t M ⟨h1, h, hW⟪, h_w⟫⟩
   rw [h]
-  exact Equiv.Sim.leaf ⟨h1, rfl, hW⟩
+  exact Equiv.Sim.leaf ⟨h1, rfl, hW⟪, h_w⟫⟩

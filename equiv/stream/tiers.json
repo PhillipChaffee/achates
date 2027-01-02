@@ -779,6 +779,20 @@
       ],
       "axioms": "'Equiv.StreamGen.mp_avdict_print_unset' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_avdict_print_unset_seen": {
+      "key": "62e671397f92beebb3e8267ecb2fd0c82461da9a186bf4268ffc0a38b25f5e8c",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 34815,
+          "seconds": 5.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_avdict_print_unset_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_charset_guess": {
       "key": "4fdd0ef5b233ca29d25b3151d15d90de467d5db0ccb1f4b6254afa0ebbfd1704",
       "proved": 5,
@@ -2010,6 +2024,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_env_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_env_open2_seen": {
+      "key": "3b58a6df49d1d08768ac7570050c117ab6e301825aa1fa43a2515089fbd437df",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 55322,
+          "seconds": 9.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_env_open2_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_file_fill_buffer": {
       "key": "c47b339a20a9bf7967a223f5e01e52fd43379e4e446c595be5c7b414f8f23850",
