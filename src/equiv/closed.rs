@@ -9,10 +9,12 @@
 //! contracts: the closed theorem.
 //!
 //! What a closed theorem says and how it follows is read off the open one's
-//! binders. There are two forms:
+//! binders. There are three forms:
 //!
 //! * no family of `open`s: mpv's functions are `ioFill`, `ioSeek`, `ioSize`
 //!   and `ioWrite`, and the contracts are those of `IoHost`;
+//! * the same of a theorem for a world that goes on between calls
+//!   ([`super::seen`]), whose contracts are those of `IoHostSeen`;
 //! * with one: mpv's opens are `mpvOpens` and `mpvOpens2`, the contracts are
 //!   those of `OpHost`, and the theorem takes that the C run ends (`RunEnds`),
 //!   since with some options mpv's `open` does not.
@@ -31,6 +33,10 @@ use super::{cache, sha256};
 
 /// What the name of a closed theorem adds to its open one's.
 const SUFFIX: &str = "_closed";
+
+/// What the name of a family's assumption adds where it is about a world
+/// that goes on between calls. It takes the relation first.
+const SEEN: &str = "Seen";
 
 /// The hypotheses a closed theorem takes in place of the families'.
 const HOST: &str = "h_host";
@@ -51,6 +57,8 @@ pub(super) fn is_closed(theorem: &str) -> bool {
 enum Form {
     /// Those of the functions that read, seek and write.
     Io,
+    /// The same in a world that goes on between calls.
+    Seen,
     /// Those of the functions that open a stream as well.
     Op,
 }
@@ -60,7 +68,16 @@ impl Form {
     const fn host(self) -> &'static str {
         match self {
             Self::Io => "IoHost",
+            Self::Seen => "IoHostSeen",
             Self::Op => "OpHost",
+        }
+    }
+
+    /// What its structure takes before the world.
+    const fn relation(self) -> &'static str {
+        match self {
+            Self::Seen => " sees",
+            Self::Io | Self::Op => "",
         }
     }
 
@@ -68,6 +85,7 @@ impl Form {
     const fn module(self) -> &'static str {
         match self {
             Self::Io => "IoAll",
+            Self::Seen => "IoAllSeen",
             Self::Op => "OpAll",
         }
     }
@@ -205,6 +223,7 @@ impl Declared {
 pub(super) struct Closer<'a> {
     project: &'a Project,
     io: Declared,
+    seen: Declared,
     op: Declared,
 }
 
@@ -222,10 +241,17 @@ impl<'a> Closer<'a> {
                 form.host(),
             )))
         };
-        let (Some(io), Some(op)) = (read(Form::Io)?, read(Form::Op)?) else {
+        let (Some(io), Some(seen), Some(op)) =
+            (read(Form::Io)?, read(Form::Seen)?, read(Form::Op)?)
+        else {
             return Ok(None);
         };
-        Ok(Some(Self { project, io, op }))
+        Ok(Some(Self {
+            project,
+            io,
+            seen,
+            op,
+        }))
     }
 
     /// The closed theorems of those of `goals` that take a family.
@@ -241,6 +267,8 @@ impl<'a> Closer<'a> {
         }
         let form = if families.iter().any(|(_, f)| *f == Family::Open) {
             Form::Op
+        } else if st.goes_on() {
+            Form::Seen
         } else {
             Form::Io
         };
@@ -275,13 +303,13 @@ impl<'a> Closer<'a> {
                 Taken::OfOwn(name) => {
                     late.push(own(b));
                     args.push(match form {
-                        Form::Io => name,
+                        Form::Io | Form::Seen => name,
                         Form::Op => format!("(AsksRoom.of_runs {name} h_runs)"),
                     });
                 }
             }
         }
-        let mut host = format!("{} {world} inst", form.host());
+        let mut host = format!("{}{} {world} inst", form.host(), form.relation());
         if form == Form::Op {
             for (name, t) in OP_PARAMS {
                 if !binders.iter().any(|b| bound(b) == Some(name)) {
@@ -362,9 +390,17 @@ impl<'a> Closer<'a> {
         })
     }
 
+    /// What the library declares of the functions that read, seek and write.
+    const fn reads(&self, form: Form) -> &Declared {
+        match form {
+            Form::Seen => &self.seen,
+            Form::Io | Form::Op => &self.io,
+        }
+    }
+
     /// The field of the form's structure that gives the hypothesis `name`.
     fn fact(&self, name: &str, form: Form) -> Option<String> {
-        let (io, op) = (&self.io.fields, &self.op.fields);
+        let (io, op) = (&self.reads(form).fields, &self.op.fields);
         let (short, prefix) = match name.strip_prefix("contract_") {
             Some(s) => (s, "c_"),
             None => (name.strip_prefix("h_")?, ""),
@@ -375,7 +411,7 @@ impl<'a> Closer<'a> {
             .map_or(short, |(_, f)| f);
         let own = format!("{prefix}{short}");
         match form {
-            Form::Io => io.contains(short).then(|| format!("{HOST}.{short}")),
+            Form::Io | Form::Seen => io.contains(short).then(|| format!("{HOST}.{short}")),
             Form::Op if op.contains(&own) => Some(format!("{HOST}.{own}")),
             Form::Op => io.contains(short).then(|| format!("{HOST}.io.{short}")),
         }
@@ -386,7 +422,7 @@ impl<'a> Closer<'a> {
     /// for the `write_buffer`s, which are mpv's own.
     fn classes(&self, st: &Statement<'_>, form: Form) -> Vec<String> {
         let mut out = match form {
-            Form::Io => self.io.classes.clone(),
+            Form::Io | Form::Seen => self.reads(form).classes.clone(),
             Form::Op => self.op.classes.clone(),
         };
         for b in &st.binders {
@@ -460,7 +496,7 @@ enum Taken {
 /// The proof of a closed theorem from `applied`, the open one applied.
 fn script(applied: &str, run: &str, form: Form) -> String {
     match form {
-        Form::Io => applied.to_owned(),
+        Form::Io | Form::Seen => applied.to_owned(),
         Form::Op => format!(
             "refine op_closed {HOST} (fun xIo xCl xOp => {}) ?_ ?_ {ENDS}\n\
              · intro n a a' b b' e e' ha hb he\n  \
@@ -490,7 +526,21 @@ fn family_proof(t: &str, form: Form) -> Option<FamilyProof> {
         return Some(FamilyProof::Term("mpvCloses_mono".to_owned()));
     }
     let words = binder_groups(claim);
-    let field = match last(words.first()?) {
+    let head = last(words.first()?);
+    if let Some(family) = head.strip_suffix(SEEN) {
+        let field = match family {
+            "AllFill" => "fill",
+            "AllSeek" => "seek",
+            "AllSize" => "size.size",
+            "AllWrite" => "write",
+            _ => return None,
+        };
+        let (k, d) = (words.get(4)?, words.get(5)?);
+        return Some(FamilyProof::Term(format!(
+            "((io_all_seen _ {HOST} {k} {d}).{field})"
+        )));
+    }
+    let field = match head {
         "AllOpen" => return Some(FamilyProof::Script),
         "AllFill" => "fill",
         "AllSeek" => "seek",
@@ -500,7 +550,7 @@ fn family_proof(t: &str, form: Form) -> Option<FamilyProof> {
         _ => return None,
     };
     let host = match form {
-        Form::Io => HOST.to_owned(),
+        Form::Io | Form::Seen => HOST.to_owned(),
         Form::Op => format!("{HOST}.io"),
     };
     let (k, d) = (words.get(3)?, words.get(4)?);
@@ -600,15 +650,24 @@ impl<'g> Statement<'g> {
             .collect()
     }
 
+    /// Whether the theorem is for a world that goes on between calls: an
+    /// assumption about a family says so.
+    fn goes_on(&self) -> bool {
+        let head = |b: &String| ty(b).and_then(|t| binder_groups(t).into_iter().next());
+        self.binders
+            .iter()
+            .filter_map(head)
+            .any(|h| last(&h).starts_with("All") && h.ends_with(SEEN))
+    }
+
     /// The world the families' hypotheses name.
     fn world(&self) -> Option<String> {
         self.binders.iter().find_map(|b| {
             let t = ty(b)?;
             let words = binder_groups(t.strip_prefix("∀ K d, ").unwrap_or(t));
-            last(words.first()?)
-                .starts_with("All")
-                .then(|| words.get(2).cloned())
-                .flatten()
+            let head = last(words.first()?);
+            let at = if head.ends_with(SEEN) { 3 } else { 2 };
+            head.starts_with("All").then(|| words.get(at).cloned())?
         })
     }
 }
@@ -671,6 +730,7 @@ mod tests {
         Closer {
             project,
             io: Declared::read(IO, "IoHost"),
+            seen: Declared::read(&IO.replace("IoHost", "IoHostSeen"), "IoHostSeen"),
             op: Declared::read(OP, "OpHost"),
         }
     }

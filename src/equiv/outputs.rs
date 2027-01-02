@@ -9,7 +9,7 @@ use anyhow::Result;
 
 use super::project::Project;
 use super::prove::{self, Goal, Tier};
-use super::{Found, Options, Outcome, Row};
+use super::{ClosedRow, Found, Options, Outcome, Row};
 
 /// The budget line and the statement with `tier`'s script. A file with
 /// more than one theorem (a chain's steps, or the theorems of the callees
@@ -74,10 +74,8 @@ pub(super) fn write_outputs(
             );
         }
     }
-    for r in rows.iter_mut() {
-        let closed = r.closed.iter_mut().flat_map(|c| &mut c.found.tries);
-        let seen = r.seen.iter_mut().flat_map(|s| &mut s.found.tries);
-        for t in r.found.tries.iter_mut().chain(closed).chain(seen) {
+    for (_, found) in rows.iter_mut().flat_map(Row::founds) {
+        for t in &mut found.tries {
             t.first_error = None;
         }
     }
@@ -98,21 +96,10 @@ pub(super) fn write_outputs(
     Ok(())
 }
 
-/// Where the rows say what became of the theorem `name`: a function's own
-/// its closed one, or the one for a world that goes on.
-fn found_of<'r>(rows: &'r mut [Row], name: &str) -> Option<&'r mut Found> {
-    for r in rows {
-        if r.theorem.as_deref() == Some(name) {
-            return Some(&mut r.found);
-        }
-        if let Some(c) = r.closed.as_mut().filter(|c| c.theorem == name) {
-            return Some(&mut c.found);
-        }
-        if let Some(s) = r.seen.as_mut().filter(|s| s.theorem == name) {
-            return Some(&mut s.found);
-        }
-    }
-    None
+/// Where the rows say what became of the theorem `name`.
+pub(super) fn found_of<'r>(rows: &'r mut [Row], name: &str) -> Option<&'r mut Found> {
+    let mut all = rows.iter_mut().flat_map(Row::founds);
+    all.find(|(n, _)| *n == name).map(|(_, found)| found)
 }
 
 /// The module of the theorem `g`, proved at `tier`: the header, the
@@ -348,6 +335,13 @@ fn seen_text(s: &mut String, rows: &[Row]) {
         "theorems for a world that goes on between calls: {}, proved: {proved}",
         seen.len()
     );
+    let closed = || seen.iter().filter_map(|s| s.closed.as_ref());
+    let _ = writeln!(
+        s,
+        "of them, theorems over mpv's own functions: {}, proved: {}",
+        closed().count(),
+        closed().filter(|c| c.found.proved.is_some()).count()
+    );
 }
 
 /// Each contract the rows' theorems assume, by its hypothesis, in words:
@@ -382,20 +376,7 @@ fn rows_text(s: &mut String, rows: &[Row], tiers: &[Tier]) {
             outcome(&r.found, tiers),
             assumed(r)
         );
-        if let Some(c) = &r.closed {
-            let _ = writeln!(
-                s,
-                "  over mpv's own functions, with the contracts of {}{}: {}{}",
-                c.contracts,
-                if c.ends {
-                    " and where the C run ends"
-                } else {
-                    ""
-                },
-                c.theorem,
-                outcome(&c.found, tiers)
-            );
-        }
+        closed_text(s, "  ", r.closed.as_ref(), tiers);
         if let Some(w) = &r.seen {
             let _ = writeln!(
                 s,
@@ -403,8 +384,28 @@ fn rows_text(s: &mut String, rows: &[Row], tiers: &[Tier]) {
                 w.theorem,
                 outcome(&w.found, tiers)
             );
+            closed_text(s, "    ", w.closed.as_ref(), tiers);
         }
     }
+}
+
+/// The line of a closed theorem, where there is one.
+fn closed_text(s: &mut String, indent: &str, closed: Option<&ClosedRow>, tiers: &[Tier]) {
+    let Some(c) = closed else {
+        return;
+    };
+    let ends = if c.ends {
+        " and where the C run ends"
+    } else {
+        ""
+    };
+    let _ = writeln!(
+        s,
+        "{indent}over mpv's own functions, with the contracts of {}{ends}: {}{}",
+        c.contracts,
+        c.theorem,
+        outcome(&c.found, tiers)
+    );
 }
 
 /// What the search found for a theorem, for its line of the summary.
