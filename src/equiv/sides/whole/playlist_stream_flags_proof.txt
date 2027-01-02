@@ -20,7 +20,7 @@ refine Equiv.Sim.loop_end
   rw [list_ref_ok hl]
   port_ok
   have hlen : (Aeneas.Std.alloc.vec.Vec.len l.entries).val = l.entries.val.length := Aeneas.Std.alloc.vec.Vec.len_val _
-  sim_split
+  sim_either
   · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int, hn, hc2] at hc
     port_else (fun h : i.val < (Aeneas.Std.alloc.vec.Vec.len l.entries).val => hc (by omega))
     exact Equiv.Sim.leaf (Equiv.Round.done ⟨w', rfl, N, hM, hT⟩)

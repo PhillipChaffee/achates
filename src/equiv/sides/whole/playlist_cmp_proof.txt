@@ -5,5 +5,74 @@ unfold @R@
 sim_norm
 sim_by h_a
 sim_by h_b
-trace_state
-sorry
+rcases h_w.entry_or h_x with ⟨e1, h1⟩ | hd
+swap
+· sim_dead add_dead hd _ _ _
+have hE1 := h_w.entry h1
+sim_field hE1.original
+rcases h_w.entry_or h_y with ⟨e2, h2⟩ | hd
+swap
+· sim_either
+  · sim_field hE1.original
+    sim_dead add_dead hd _ _ _
+  · sim_field hE1.pl_index
+    sim_dead add_dead hd _ _ _
+have hE2 := h_w.entry h2
+port_by entry_ref_ok h1
+port_by entry_ref_ok h2
+sim_either
+· rw [ge_zero] at hc
+  port_then (show (0 : Int) ≤ e1.original_index.val from hc)
+  sim_field hE1.original
+  sim_field hE2.original
+  rw [ci32_ne]
+  sim_either
+  · rw [ite_eq_left hc]
+    rw [cmp_eq]
+    sim_field hE1.original
+    sim_field hE2.original
+    sim_either
+    · rw [int_eq, ci32_int, ci32_int] at hc
+      rw [ite_eq_left hc]
+      exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+    · rw [int_eq, ci32_int, ci32_int] at hc
+      rw [ite_eq_right hc]
+      sim_field hE1.original
+      sim_field hE2.original
+      refine Equiv.Sim.leaf ⟨_, rfl, rfl, ?_⟩
+      by_cases h : e2.original_index.val < e1.original_index.val
+      · rw [ite_eq_left h, ite_eq_left ((gt_int (ci32 e1.original_index) (ci32 e2.original_index)).mpr h)]; rfl
+      · rw [ite_eq_right h, ite_eq_right (mt (gt_int (ci32 e1.original_index) (ci32 e2.original_index)).mp h)]; rfl
+  · rw [ite_eq_right hc]
+    rw [cmp_eq]
+    sim_field hE1.pl_index
+    sim_field hE2.pl_index
+    sim_either
+    · rw [int_eq, ci32_int, ci32_int] at hc
+      rw [ite_eq_left hc]
+      exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+    · rw [int_eq, ci32_int, ci32_int] at hc
+      rw [ite_eq_right hc]
+      sim_field hE1.pl_index
+      sim_field hE2.pl_index
+      refine Equiv.Sim.leaf ⟨_, rfl, rfl, ?_⟩
+      by_cases h : e2.pl_index.val < e1.pl_index.val
+      · rw [ite_eq_left h, ite_eq_left ((gt_int (ci32 e1.pl_index) (ci32 e2.pl_index)).mpr h)]; rfl
+      · rw [ite_eq_right h, ite_eq_right (mt (gt_int (ci32 e1.pl_index) (ci32 e2.pl_index)).mp h)]; rfl
+· rw [ge_zero] at hc
+  port_else (show ¬ (0 : Int) ≤ e1.original_index.val from hc)
+  rw [cmp_eq]
+  sim_field hE1.pl_index
+  sim_field hE2.pl_index
+  sim_either
+  · rw [int_eq, ci32_int, ci32_int] at hc
+    rw [ite_eq_left hc]
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+  · rw [int_eq, ci32_int, ci32_int] at hc
+    rw [ite_eq_right hc]
+    sim_field hE1.pl_index
+    sim_field hE2.pl_index
+    refine Equiv.Sim.leaf ⟨_, rfl, rfl, ?_⟩
+    by_cases h : e2.pl_index.val < e1.pl_index.val
+    · rw [ite_eq_left h, ite_eq_left ((gt_int (ci32 e1.pl_index) (ci32 e2.pl_index)).mpr h)]; rfl
+    · rw [ite_eq_right h, ite_eq_right (mt (gt_int (ci32 e1.pl_index) (ci32 e2.pl_index)).mp h)]; rfl

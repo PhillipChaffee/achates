@@ -1,4 +1,4 @@
-import CommonEquiv.PlaylistRead
+import CommonEquiv.PlaylistSame
 import Common.Common.Playlist_c
 
 /-!
@@ -21,6 +21,11 @@ open Aeneas.Std (Usize)
 block it had, and only blocks whose role is in `X` have changed. -/
 def Done (X : Role → Prop) (N : Names) (m M : Mem) (w : Playlists) : Prop :=
   ∃ N', After X N m N' M ∧ Play N' M w
+
+/-- The same where `P` says the talloc parent of each entry: inside a
+function an entry can be in a list that is not its parent yet. -/
+def DoneP (X : Role → Prop) (N : Names) (P : Nat → Option Nat) (m M : Mem) (w : Playlists) : Prop :=
+  ∃ N', After X N m N' M ∧ Table N' P noHole M w
 
 /-- The role of an entry that list `j` of the table holds. -/
 def Entries (w : Playlists) (j : Nat) (r : Role) : Prop :=
@@ -50,6 +55,11 @@ theorem LstAt.small {H : Nat → Prop} {j : Nat} {l : Lst} (h : LstAt N H M j l)
 end
 
 end Equiv.Playlist
+
+set_option hygiene false in
+/-- C's `pl->entries[i]` of a list whose `LstAt.cell` is open as `h1`,
+`h2` and `h3`: `h` says which place `i` is. -/
+macro "sim_cell " h:term : tactic => `(tactic| (sim_first h1; sim_by h2 _ $h; sim_by h3 (fun h => h)))
 
 /-- The next step stores the value in a member of a block the table holds:
 `h` says the block is one to write, and `hr` how big it is. -/

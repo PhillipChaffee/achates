@@ -5,6 +5,8 @@ unfold @R@
 sim_norm
 sim_list h_w with h_pl
 obtain ⟨n, hn, hnl⟩ := hL.num
-sim_field hn
+sim_by (Playlist.FieldIs.rd hn).1
+refine Equiv.Sim.tail ?_
+sim_by (Playlist.FieldIs.rd hn).2
 rw [num_entries_ok hl, count_eq hnl]
 exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩

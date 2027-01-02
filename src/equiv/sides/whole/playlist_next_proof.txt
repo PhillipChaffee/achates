@@ -3,5 +3,101 @@ open Achates Equiv Equiv.Playlist in
 sim_unfold
 unfold @R@
 sim_norm
-trace_state
-sorry
+sim_either
+swap
+· rw [dir_iff] at hc
+  exact asserted (StaticStr.at @K0@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no hc)
+rw [dir_iff] at hc
+refine Equiv.Sim.port (massert_yes hc) ?_
+have hd := (dir_val d).mp hc
+clear hc
+have h_index := @S0@ m N w h_w pl h_pl
+have h_rel := @S1@ m h_statics N w h_w
+sim_list h_w with h_pl
+have hcur := hL.current
+sim_field hcur
+port_by list_ref_ok hl
+rw [entP_null]
+cases hc : l.current with
+| none =>
+  rw [hc] at hcur
+  obtain ⟨n, hn, hnl⟩ := hL.num
+  sim_norm
+  sim_field hL.completed
+  rw [ofBool_eq]
+  by_cases h1 : (l.playlist_completed && decide (d < 0)) = true
+  · sim_either
+    swap
+    · exact absurd h1 hc
+    rw [Bool.and_eq_true, lt_zero] at h1
+    rw [ite_eq_left h1.1]
+    port_then (show (Equiv.i32 d).val < 0 from h1.2)
+    sim_field hn
+    sim_int int_sub n 1 with n1 hn1 hn2
+    port_by num_entries_ok hl
+    rw [count_eq hnl]
+    port_by port_sub (a := i32 n) (b := 1#i32) hn2
+    refine Equiv.Sim.tail (Equiv.Sim.call_end (h_index n1) (by sim_fuel_mono) rfl ?_)
+    rintro r M y - ⟨rfl, rfl⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+  refine Equiv.Sim.port (next_none hd h1) ?_
+  sim_either
+  · exact absurd hc h1
+  sim_field hcur
+  sim_either
+  swap
+  · exact absurd rfl hc
+  sim_field hL.started
+  sim_either
+  · rw [ite_eq_left hc]
+    refine Equiv.Sim.tail (Equiv.Sim.call_end (h_index 0) (by sim_fuel_mono) rfl ?_)
+    rintro r M y - ⟨rfl, rfl⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+  · rw [ite_eq_right hc]
+    sim_field hcur
+    sim_either
+    swap
+    · exact absurd rfl hc
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+| some c =>
+  rw [hc] at hcur
+  have hcl := h_w.current_lt hl c hc
+  sim_norm
+  sim_field hcur
+  sim_either
+  · cases hc
+  sim_field hcur
+  sim_either
+  · cases hc
+  sim_field hcur
+  rcases h_w.entry_or hcl with ⟨x, hx⟩ | hdd
+  swap
+  · sim_dead load_dead (α := Ptr) hdd _
+  have hE := h_w.entry hx
+  sim_first hE.pl
+  sim_same h_w.eq_lst (h_w.pl_lt hx) h_pl
+  port_by is_in_ok hx
+  sim_either
+  swap
+  · exact asserted (StaticStr.at @K3@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no hc)
+  refine Equiv.Sim.port (massert_yes hc) ?_
+  sim_either
+  · rw [lt_zero] at hc
+    port_then (show (Equiv.i32 d).val < 0 from hc)
+    sim_field hcur
+    refine Equiv.Sim.tail (Equiv.Sim.call_end (h_rel c hcl (SInt.ofInt 32 (-1))) (by sim_fuel_mono) rfl ?_)
+    rintro r M y - ⟨rfl, rfl⟩
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+  · rw [lt_zero] at hc
+    port_else (show ¬ (Equiv.i32 d).val < 0 from hc)
+    sim_field hL.replaced
+    rw [ofBool_eq]
+    sim_either
+    · rw [ite_eq_left hc]
+      sim_field hcur
+      exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+    · rw [ite_eq_right hc]
+      sim_field hcur
+      refine Equiv.Sim.call_end (h_rel c hcl 1) (by sim_fuel_mono) rfl ?_
+      rintro r M y - ⟨rfl, rfl⟩
+      exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩

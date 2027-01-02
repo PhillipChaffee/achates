@@ -240,6 +240,10 @@ macro "port_else " h:term : tactic => `(tactic| refine Equiv.Playlist.port_else 
 /-- A member of a struct at a live block: its address and its load. -/
 macro "sim_field " h:term : tactic => `(tactic| (sim_by (Equiv.Playlist.FieldIs.rd $h).1; sim_by (Equiv.Playlist.FieldIs.rd $h).2))
 
+/-- The same where the load is the last step. -/
+macro "sim_last " h:term : tactic => `(tactic| (
+  sim_by (Equiv.Playlist.FieldIs.rd $h).1; refine Equiv.Sim.tail ?_; sim_by (Equiv.Playlist.FieldIs.rd $h).2))
+
 /-- The load of a struct's first member. -/
 macro "sim_first " h:term : tactic => `(tactic| sim_by Equiv.Playlist.FieldIs.first $h)
 
@@ -249,12 +253,13 @@ macro "sim_dead " h:term : tactic => `(tactic| (obtain ⟨_, hub⟩ := $h; exact
 set_option hygiene false in
 /-- The next `if` of the C side alone: its condition, or the negation, is
 `hc`. -/
-macro "sim_split" : tactic => `(tactic| (
+macro "sim_either" : tactic => `(tactic| (
   sim_norm
   first
     | refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
     | refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
-  all_goals sim_head))
+  all_goals sim_head
+  all_goals try sim_norm))
 
 /-- The port's next step gives a value. -/
 macro "port_ok" : tactic => `(tactic| refine Equiv.Sim.port (Aeneas.Std.bind_ok _ _) ?_)

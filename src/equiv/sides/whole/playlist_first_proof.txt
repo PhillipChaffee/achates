@@ -8,7 +8,7 @@ obtain ⟨n, hn, hnl⟩ := hL.num
 sim_field hn
 port_by list_ref_ok hl
 port_by is_empty_eq l.entries
-sim_split
+sim_either
 · rw [int_ne, int_zero, hnl] at hc
   port_else (by simp; intro h; simp [h] at hc)
   have hi : 0 < l.entries.val.length := by omega

@@ -86,7 +86,7 @@ refine Equiv.Sim.do_once (fun _ M' => ∃ N', Run [L3, L2, L1] (fun r => r = .en
     sim_field hq
     sim_by g1
     sim_by Equiv.run_lifted g2 _
-    sim_split
+    sim_either
     · obtain ⟨k, size, B1, g5, g6, g7, g8, hRg⟩ := g4 (of_decide_eq_true hc)
       obtain ⟨k0, k1, k2, k3, k4⟩ := R.tab.grow_par hx hq hRg (by omega)
       refine Equiv.Sim.do_once (fun _ M' => M' = wr B1 (N3.ent e.id.val) (40 : Nat) (CVal.encode (Ptr.obj M9.blocks.size 0))) ?_ ?_

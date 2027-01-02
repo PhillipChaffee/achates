@@ -3,7 +3,7 @@ open Achates Equiv Equiv.Playlist in
 sim_unfold
 sim_norm
 unfold @R@
-sim_split
+sim_either
 · rw [ge_zero] at hc
   port_then hc
   sim_list h_w with h_pl
@@ -12,7 +12,7 @@ sim_split
   rw [num_entries_ok hl, count_eq hnl]
   port_ok
   have h0 := hc
-  sim_split
+  sim_either
   · rw [lt_int] at hc
     port_then hc
     rw [list_ref_ok hl]
