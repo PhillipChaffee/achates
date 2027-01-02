@@ -1,0 +1,927 @@
+../.mpv/common/av_common.c:43 mp_to_av_stream_type: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/common/av_common.c:53 mp_codec_params_to_av: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of avcodec_parameters_alloc
+../.mpv/common/av_common.c:108 mp_set_avctx_codec_headers: not checkable: no generated input has a defined result in the model (74 undefined, 1926 unsupported of 2000); 1926 inputs: unsupported the check has no model of avcodec_parameters_alloc; 74 inputs: ub arithmetic on a null pointer
+../.mpv/common/av_common.c:128 mp_get_codec_timebase: checked and sensitive; 2000 inputs, 1471 compared, 0 aborts confirmed, 84 undefined, 445 unsupported, out of contract 5%, 21 with a result that depends on the sign of a zero; mutants caught 4 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 27 candidates)
+  stopped: 445 inputs: unsupported the check has no model of av_d2q
+  stopped: 84 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:133:13 (in mp_get_codec_timebase) statement: `tb = av_inv_q(av_d2q(c->fps, 1000000));` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:134:36 (in mp_get_codec_timebase) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:149:20 (in mp_get_codec_timebase) logical: `||` -> `&&`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:150:9 (in mp_get_codec_timebase) statement: `tb = AV_TIME_BASE_Q;` -> `;`
+../.mpv/common/av_common.c:155 get_def_tb: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+../.mpv/common/av_common.c:162 mp_pts_to_av: checked and sensitive; 2000 inputs, 1596 compared, 0 aborts confirmed, 0 undefined, 404 unsupported, out of contract 0%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 404 inputs: unsupported llrint of a value that does not fit
+../.mpv/common/av_common.c:169 mp_pts_from_av: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 7 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+../.mpv/common/av_common.c:179 mp_set_av_packet: not checkable: no generated input has a defined result in the model (101 undefined, 1899 unsupported of 2000); 1899 inputs: unsupported the check has no model of av_packet_unref; 101 inputs: ub arithmetic on a null pointer
+../.mpv/common/av_common.c:205 mp_set_avcodec_threads: checked and sensitive; 2000 inputs, 1285 compared, 272 aborts confirmed, 227 undefined, 216 unsupported, out of contract 25%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 18 candidates)
+  stopped: 211 inputs: unsupported the check has no model of av_cpu_count
+  stopped: 73 inputs: ub dereference of a null pointer
+  stopped: 46 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:209:21 (in mp_set_avcodec_threads) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:209:23 (in mp_set_avcodec_threads) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:210:13 (in mp_set_avcodec_threads) statement: `mp_warn(l, "Could not determine thread count to use, defaulting to 1.\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:211:23 (in mp_set_avcodec_threads) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:215:17 (in mp_set_avcodec_threads) statement: `threads += 1;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:215:25 (in mp_set_avcodec_threads) arithmetic: `+=` -> `-=`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:219:9 (in mp_set_avcodec_threads) statement: `threads = MPMIN(threads, 16);` -> `;`
+../.mpv/common/av_common.c:225 add_codecs: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of av_codec_iterate
+../.mpv/common/av_common.c:242 mp_add_lavc_decoders: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of av_codec_iterate
+../.mpv/common/av_common.c:248 mp_add_lavc_encoders: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of av_codec_iterate
+../.mpv/common/av_common.c:253 mp_get_lavf_demuxers: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of av_demuxer_iterate
+../.mpv/common/av_common.c:268 mp_get_lavf_protocols: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of avio_enum_protocols
+../.mpv/common/av_common.c:280 mp_codec_to_av_codec_id: checked, agreement not shown to be sensitive; 2000 inputs, 45 compared, 0 aborts confirmed, 0 undefined, 1955 unsupported, out of contract 0%; mutants caught 0 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 1955 inputs: unsupported the check has no model of avcodec_descriptor_get_by_name
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:286:13 (in mp_codec_to_av_codec_id) statement: `id = desc->id;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:287:16 (in mp_codec_to_av_codec_id) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:290:17 (in mp_codec_to_av_codec_id) statement: `id = avcodec->id;` -> `;`
+../.mpv/common/av_common.c:296 mp_codec_from_av_codec_id: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of avcodec_descriptor_get
+../.mpv/common/av_common.c:310 mp_codec_is_lossless: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 1968 inputs: unsupported the check has no model of avcodec_descriptor_get_by_name; 32 inputs: unsupported the check has no model of avcodec_descriptor_get
+../.mpv/common/av_common.c:319 mp_set_avdict: checked, agreement not shown to be sensitive; 2000 inputs, 501 compared, 0 aborts confirmed, 0 undefined, 1499 unsupported, out of contract 0%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 1499 inputs: unsupported the check has no model of av_dict_set
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:321:39 (in mp_set_avdict) arithmetic: `++` -> `--`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:9 (in mp_set_avdict) statement: `av_dict_set(dict, kv[n * 2 + 0], kv[n * 2 + 1], 0);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:34 (in mp_set_avdict) constant: `2` -> `3`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:36 (in mp_set_avdict) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:49 (in mp_set_avdict) constant: `2` -> `3`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:51 (in mp_set_avdict) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:53 (in mp_set_avdict) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:322:57 (in mp_set_avdict) constant: `0` -> `1`
+../.mpv/common/av_common.c:327 mp_avdict_print_unset: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 2 generated (0 by timeout; 0 equivalent; 1 compiled, 2 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:331:9 (in mp_avdict_print_unset) statement: `mp_msg(log, msgl, "Could not set AVOption %s='%s'\n", t->key, t->value);` -> `;`
+../.mpv/common/av_common.c:336 resolve_positional_arg: checked and sensitive; 2000 inputs, 1813 compared, 0 aborts confirmed, 160 undefined, 27 unsupported, out of contract 8%; mutants caught 4 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 22 candidates)
+  stopped: 160 inputs: ub dereference of a null pointer
+  stopped: 27 inputs: unsupported the check has no model of av_opt_next
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:343:23 (in resolve_positional_arg) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:349:9 (in resolve_positional_arg) statement: `opt = av_opt_next(avobj, opt);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:355:19 (in resolve_positional_arg) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:359:9 (in resolve_positional_arg) statement: `offset = opt->offset;` -> `;`
+../.mpv/common/av_common.c:368 mp_set_avopts: not checkable: parameter type: ptr<ptr<char:i8>>: a pointer to a pointer that the function reads or passes on
+../.mpv/common/av_common.c:375 mp_set_avopts_pos: checked and sensitive; 2000 inputs, 502 compared, 0 aborts confirmed, 0 undefined, 1498 unsupported, out of contract 0%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 23 candidates)
+  stopped: 1498 inputs: unsupported the check has no model of av_opt_set
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:378:39 (in mp_set_avopts_pos) arithmetic: `++` -> `--`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:379:26 (in mp_set_avopts_pos) constant: `2` -> `3`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:385:13 (in mp_set_avopts_pos) statement: `success = -1;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:386:22 (in mp_set_avopts_pos) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:388:13 (in mp_set_avopts_pos) statement: `av_strerror(r, errstr, sizeof(errstr));` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:390:13 (in mp_set_avopts_pos) statement: `success = -1;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_common.c:390:24 (in mp_set_avopts_pos) constant: `1` -> `2`
+../.mpv/common/av_common.c:404 mp_free_av_packet: not checkable: no generated input has a defined result in the model (155 undefined, 1845 unsupported of 2000); 1845 inputs: unsupported the check has no model of av_packet_free; 155 inputs: ub dereference of a null pointer
+../.mpv/common/av_common.c:414 mp_codec_info_from_av: not checkable: no generated input has a defined result in the model (165 undefined, 1835 unsupported of 2000); 1835 inputs: unsupported the check has no model of av_get_profile_name; 165 inputs: ub arithmetic on a null pointer
+../.mpv/common/av_common.c:425 mp_codec_info_from_avcodecpar: not checkable: no generated input has a defined result in the model (81 undefined, 1919 unsupported of 2000); 1919 inputs: unsupported the check has no model of avcodec_find_decoder; 81 inputs: ub arithmetic on a null pointer
+/usr/include/x86_64-linux-gnu/libavutil/rational.h:159 av_inv_q: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+/usr/include/x86_64-linux-gnu/libavutil/rational.h:104 av_q2d: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/common/av_log.c:62 av_log_level_to_mp_level: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/common/av_log.c:77 get_av_log: checked, agreement not shown to be sensitive; 2000 inputs, 82 compared, 0 aborts confirmed, 1918 undefined, 0 unsupported, out of contract 96%; mutants caught 0 of 5 generated (0 by timeout; 0 equivalent; 2 compiled, 5 candidates)
+  stopped: 194 inputs: ub access of 8 bytes at offset 0 of an object of 0 bytes
+  stopped: 129 inputs: ub access of 8 bytes at offset 0 of an object of 7 bytes
+  stopped: 126 inputs: ub access of 8 bytes at offset 0 of an object of 2 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:93:32 (in get_av_log) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:96:39 (in get_av_log) comparison: `==` -> `!=`
+../.mpv/common/av_log.c:112 avclass_item_name: not checkable: no generated input has a defined result in the model (87 undefined, 1913 unsupported of 2000); 1913 inputs: unsupported the check has no model of av_default_item_name; 87 inputs: ub arithmetic on a null pointer
+../.mpv/common/av_log.c:117 mp_msg_av_log_callback: checked, agreement not shown to be sensitive; 2000 inputs, 1096 compared, 0 aborts confirmed, 901 undefined, 3 unsupported, out of contract 45%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 15 candidates)
+  stopped: 213 inputs: ub access of 8 bytes at offset 0 of an object of 0 bytes
+  stopped: 113 inputs: ub access of 8 bytes at offset 0 of an object of 7 bytes
+  stopped: 107 inputs: ub access of 8 bytes at offset 0 of an object of 3 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:129:9 (in mp_msg_av_log_callback) statement: `vfprintf(stderr, fmt, vl);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:136:26 (in mp_msg_av_log_callback) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:137:9 (in mp_msg_av_log_callback) statement: `bstr_xappend_vasprintf(log_root, &log_buffer, fmt, vl);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:142:13 (in mp_msg_av_log_callback) statement: `mp_msg(log, mp_level, "%s: %.*s", prefix, BSTR_P(log_buffer));` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:144:13 (in mp_msg_av_log_callback) statement: `mp_msg(log, mp_level, "%.*s", BSTR_P(log_buffer));` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:146:62 (in mp_msg_av_log_callback) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:146:65 (in mp_msg_av_log_callback) comparison: `==` -> `!=`
+../.mpv/common/av_log.c:153 init_libav: checked and sensitive; 2000 inputs, 1708 compared, 222 aborts confirmed, 70 undefined, 0 unsupported, out of contract 15%; mutants caught 1 of 8 generated (0 by timeout; 1 equivalent; 7 compiled, 11 candidates)
+  stopped: 70 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:155:5 (in init_libav) statement: `mp_mutex_lock(&log_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:157:9 (in init_libav) statement: `log_mpv_instance = global;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:159:9 (in init_libav) statement: `log_decaudio = mp_log_new(log_root, log_root, "audio");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:161:9 (in init_libav) statement: `log_demuxer = mp_log_new(log_root, log_root, "demuxer");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:163:9 (in init_libav) statement: `av_log_set_callback(mp_msg_av_log_callback);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:167:5 (in init_libav) statement: `avformat_network_init();` -> `;`
+../.mpv/common/av_log.c:174 uninit_libav: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:176:5 (in uninit_libav) statement: `mp_mutex_lock(&log_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:177:26 (in uninit_libav) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:178:9 (in uninit_libav) statement: `av_log_set_callback(av_log_default_callback);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:179:9 (in uninit_libav) statement: `log_mpv_instance = NULL;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:180:9 (in uninit_libav) statement: `talloc_free(log_root);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/av_log.c:182:5 (in uninit_libav) statement: `mp_mutex_unlock(&log_lock);` -> `;`
+../.mpv/common/av_log.c:195 check_library_versions: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of avcodec_version
+../.mpv/common/msg.h:63 mp_msg_test: checked and sensitive; 2000 inputs, 1772 compared, 0 aborts confirmed, 228 undefined, 0 unsupported, out of contract 12%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 92 inputs: ub dereference of a null pointer
+  stopped: 44 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+  stopped: 33 inputs: ub signed overflow in addition: 2147483651 does not fit in 32 bits
+../.mpv/common/codecs.c:24 mp_add_decoder: checked and sensitive; 2000 inputs, 1929 compared, 0 aborts confirmed, 71 undefined, 0 unsupported, out of contract 4%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 71 inputs: ub arithmetic on a null pointer
+../.mpv/common/codecs.c:37 add_new: checked and sensitive; 2000 inputs, 1952 compared, 0 aborts confirmed, 48 undefined, 0 unsupported, out of contract 3%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 39 inputs: ub string function applied to a pointer to no object
+  stopped: 9 inputs: ub arithmetic on a null pointer
+../.mpv/common/codecs.c:56 mp_select_decoders: checked and sensitive; 2000 inputs, 1508 compared, 1 aborts confirmed, 491 undefined, 0 unsupported, out of contract 25%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 409 inputs: ub string function applied to a pointer to no object
+  stopped: 82 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/codecs.c:74:22 (in mp_select_decoders) constant: `0` -> `1`
+../.mpv/common/codecs.c:88 mp_append_decoders: checked and sensitive; 2000 inputs, 1848 compared, 0 aborts confirmed, 152 undefined, 0 unsupported, out of contract 8%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 152 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/codecs.c:40:57 (in add_new) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/common/codecs.c:40:60 (in add_new) constant: `0` -> `1`
+../.mpv/common/codecs.c:94 mp_print_decoders: checked and sensitive; 2000 inputs, 663 compared, 91 aborts confirmed, 1237 undefined, 9 unsupported, out of contract 67%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 407 inputs: ub string function applied to a pointer to no object
+  stopped: 125 inputs: ub arithmetic on a pointer that designates no object
+  stopped: 100 inputs: ub arithmetic on a null pointer
+../.mpv/misc/bstr.h:61 bstr0: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/misc/bstr.h:275 bstr_equals0: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+../.mpv/misc/bstr.h:267 bstr_equals: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/ta/ta.h:161 ta_oom_p: checked and sensitive; 2000 inputs, 1913 compared, 87 aborts confirmed, 0 undefined, 0 unsupported, out of contract 5%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/common/common.c:45 mp_format_time_fmt: checked and sensitive; 2000 inputs, 1960 compared, 0 aborts confirmed, 40 undefined, 0 unsupported, out of contract 2%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 45 candidates)
+  stopped: 40 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:54:12 (in mp_format_time_fmt) comparison: `>=` -> `>`
+../.mpv/common/common.c:92 mp_format_time: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 45 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:54:12 (in mp_format_time_fmt) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:59:5 (in mp_format_time_fmt) statement: `tm = s / 60;` -> `;`
+../.mpv/common/common.c:97 mp_format_double: checked and sensitive; 2000 inputs, 1622 compared, 0 aborts confirmed, 0 undefined, 378 unsupported, out of contract 0%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 348 inputs: unsupported vsnprintf with a field width or precision above 2^12
+  stopped: 30 inputs: unsupported vsnprintf: %f of a NaN, whose sign glibc prints and the model does not keep
+../.mpv/common/common.c:117 mp_rect_union: checked and sensitive; 2000 inputs, 1689 compared, 0 aborts confirmed, 311 undefined, 0 unsupported, out of contract 16%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 311 inputs: ub dereference of a null pointer
+../.mpv/common/common.c:126 mp_rect_contains: checked and sensitive; 2000 inputs, 1839 compared, 0 aborts confirmed, 161 undefined, 0 unsupported, out of contract 8%; mutants caught 5 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  stopped: 161 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:128:29 (in mp_rect_contains) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:128:58 (in mp_rect_contains) comparison: `<` -> `<=`
+../.mpv/common/common.c:133 mp_rect_intersection: checked and sensitive; 2000 inputs, 1702 compared, 0 aborts confirmed, 298 undefined, 0 unsupported, out of contract 15%; mutants caught 7 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  stopped: 298 inputs: ub dereference of a null pointer
+../.mpv/common/common.c:143 mp_rect_equals: checked and sensitive; 2000 inputs, 1653 compared, 0 aborts confirmed, 347 undefined, 0 unsupported, out of contract 18%; mutants caught 2 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  stopped: 347 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:145:20 (in mp_rect_equals) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:145:42 (in mp_rect_equals) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:145:53 (in mp_rect_equals) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:146:20 (in mp_rect_equals) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:146:42 (in mp_rect_equals) comparison: `==` -> `!=`
+../.mpv/common/common.c:150 mp_rect_rotate: checked and sensitive; 2000 inputs, 1688 compared, 0 aborts confirmed, 312 undefined, 0 unsupported, out of contract 16%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 165 inputs: ub arithmetic on a null pointer
+  stopped: 6 inputs: ub signed overflow in subtraction: -2147483649 does not fit in 32 bits
+  stopped: 4 inputs: ub signed overflow in subtraction: 2147483649 does not fit in 32 bits
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:155:9 (in mp_rect_rotate) statement: `rotation -= 180;` -> `;`
+../.mpv/common/common.c:183 mp_rect_subtract: checked and sensitive; 2000 inputs, 1649 compared, 0 aborts confirmed, 351 undefined, 0 unsupported, out of contract 18%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 336 inputs: ub dereference of a null pointer
+  stopped: 7 inputs: ub access of 16 bytes at offset 16 of an object of 16 bytes
+  stopped: 5 inputs: ub access of 16 bytes at offset 0 of an object of 0 bytes
+../.mpv/common/common.c:213 mp_snprintf_cat: checked and sensitive; 2000 inputs, 175 compared, 262 aborts confirmed, 1189 undefined, 374 unsupported, out of contract 73%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 370 inputs: unsupported vsnprintf with a size no object has
+  stopped: 47 inputs: ub arithmetic on a null pointer
+  stopped: 25 inputs: ub access of 3 bytes at offset 0 of an object of 1 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:220:23 (in mp_snprintf_cat) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:221:5 (in mp_snprintf_cat) statement: `va_end(ap);` -> `;`
+../.mpv/common/common.c:228 mp_append_utf8_bstr: checked and sensitive; 2000 inputs, 1489 compared, 0 aborts confirmed, 511 undefined, 0 unsupported, out of contract 26%; mutants caught 1 of 3 generated (0 by timeout; 0 equivalent; 2 compiled, 3 candidates)
+  stopped: 370 inputs: ub shift by 36 of a 32-bit value
+  stopped: 141 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:230:15 (in mp_append_utf8_bstr) constant: `8` -> `9`
+../.mpv/common/common.c:242 mp_parse_escape: checked and sensitive; 2000 inputs, 1816 compared, 0 aborts confirmed, 184 undefined, 0 unsupported, out of contract 10%; mutants caught 3 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 70 candidates)
+  stopped: 168 inputs: ub arithmetic on a null pointer
+  stopped: 16 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:279:33 (in mp_parse_escape) constant: `6` -> `7`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:280:61 (in mp_parse_escape) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:287:40 (in mp_parse_escape) constant: `0x10000` -> `0x10001`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:287:48 (in mp_parse_escape) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:287:54 (in mp_parse_escape) arithmetic: `-` -> `+`
+../.mpv/common/common.c:299 mp_append_escaped_string_noalloc: checked and sensitive; 2000 inputs, 1591 compared, 0 aborts confirmed, 409 undefined, 0 unsupported, out of contract 21%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 322 inputs: ub dereference of a null pointer
+  stopped: 87 inputs: ub arithmetic on a null pointer
+../.mpv/common/common.c:337 mp_append_escaped_string: checked and sensitive; 2000 inputs, 1604 compared, 0 aborts confirmed, 396 undefined, 0 unsupported, out of contract 20%, 42 with a result that depends on the layout; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 25 candidates)
+  stopped: 318 inputs: ub dereference of a null pointer
+  stopped: 78 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:344:13 (in mp_append_escaped_string) statement: `bstr_xappend(talloc_ctx, dst, res);` -> `;`
+../.mpv/common/common.c:352 mp_strerror_buf: not checkable: no generated input has a defined result in the model (38 undefined, 1962 unsupported of 2000); 1962 inputs: unsupported the check has no model of av_strerror; 38 inputs: ub signed overflow in negation: 2147483648 does not fit in 32 bits
+../.mpv/common/common.c:359 mp_tag_str_buf: checked and sensitive; 2000 inputs, 820 compared, 0 aborts confirmed, 851 undefined, 329 unsupported, out of contract 43%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+  stopped: 329 inputs: unsupported vsnprintf with a size no object has
+  stopped: 41 inputs: ub access of 4 bytes at offset 4 of an object of 5 bytes
+  stopped: 39 inputs: ub access of 4 bytes at offset 4 of an object of 6 bytes
+../.mpv/common/common.c:375 mp_tprintf_buf: checked and sensitive; 2000 inputs, 1021 compared, 0 aborts confirmed, 623 undefined, 356 unsupported, out of contract 32%; mutants caught 2 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 351 inputs: unsupported vsnprintf with a size no object has
+  stopped: 39 inputs: ub dereference of a null pointer
+  stopped: 25 inputs: ub access of 3 bytes at offset 0 of an object of 1 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:380:5 (in mp_tprintf_buf) statement: `va_end(ap);` -> `;`
+../.mpv/common/common.c:384 mp_dup_str_array: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 4 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:387:17 (in mp_dup_str_array) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/common.c:391:9 (in mp_dup_str_array) statement: `MP_TARRAY_APPEND(tctx, r, num_r, NULL);` -> `;`
+../.mpv/common/common.c:400 mp_log2: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 3 of 8 generated (0 by timeout; 5 equivalent; 3 compiled, 10 candidates)
+../.mpv/common/common.c:418 mp_round_next_power_of_2: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+../.mpv/common/common.c:428 mp_lcm: checked and sensitive; 2000 inputs, 1760 compared, 240 aborts confirmed, 0 undefined, 0 unsupported, out of contract 12%; mutants caught 3 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+../.mpv/common/common.c:434 mp_gcd: checked, agreement not shown to be sensitive; 2000 inputs, 1943 compared, 0 aborts confirmed, 0 undefined, 57 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 57 inputs: unsupported av_gcd of INT64_MIN
+../.mpv/misc/bstr.h:226 bstr_cut: checked and sensitive; 2000 inputs, 1916 compared, 0 aborts confirmed, 84 undefined, 0 unsupported, out of contract 5%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 84 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:230:15 (in bstr_cut) comparison: `<` -> `<=`
+../.mpv/misc/ctype.h:14 mp_isalnum: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/misc/ctype.h:13 mp_isalpha: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 7 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+../.mpv/misc/ctype.h:12 mp_isdigit: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 3 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+../.mpv/misc/ctype.h:11 mp_islower: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 3 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+../.mpv/misc/ctype.h:10 mp_isupper: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 3 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+../.mpv/common/encode_lavc.c:97 encode_lavc_init: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of mp_get_config_group
+../.mpv/common/encode_lavc.c:153 encode_lavc_set_metadata: checked and sensitive; 2000 inputs, 347 compared, 43 aborts confirmed, 1610 undefined, 0 unsupported, out of contract 83%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 24 candidates)
+  stopped: 1523 inputs: ub arithmetic on a null pointer
+  stopped: 45 inputs: ub dereference of a null pointer
+  stopped: 16 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:158:5 (in encode_lavc_set_metadata) statement: `mp_mutex_lock(&ctx->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:172:49 (in encode_lavc_set_metadata) arithmetic: `+` -> `-`
+../.mpv/common/encode_lavc.c:188 encode_lavc_free: checked and sensitive; 2000 inputs, 88 compared, 17 aborts confirmed, 1578 undefined, 317 unsupported, out of contract 80%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
+  stopped: 1555 inputs: ub arithmetic on a null pointer
+  stopped: 196 inputs: unsupported the check has no model of avio_closep
+  stopped: 121 inputs: unsupported the check has no model of av_write_trailer
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:196:20 (in encode_lavc_free) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:198:9 (in encode_lavc_free) statement: `p->failed = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:202:42 (in encode_lavc_free) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:205:9 (in encode_lavc_free) statement: `MP_INFO(p, "video: encoded %lld bytes\n", p->vbytes);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:206:9 (in encode_lavc_free) statement: `MP_INFO(p, "audio: encoded %lld bytes\n", p->abytes);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:214:9 (in encode_lavc_free) statement: `p->failed = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:222:5 (in encode_lavc_free) statement: `talloc_free(ctx);` -> `;`
+../.mpv/common/encode_lavc.c:228 maybe_init_muxer: checked and sensitive; 2000 inputs, 488 compared, 3 aborts confirmed, 1488 undefined, 21 unsupported, out of contract 75%; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 23 candidates)
+  stopped: 1484 inputs: ub arithmetic on a null pointer
+  stopped: 11 inputs: unsupported the check has no model of av_dict_set
+  stopped: 8 inputs: unsupported the check has no model of avio_open
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:258:22 (in maybe_init_muxer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:258:53 (in maybe_init_muxer) arithmetic: `++` -> `--`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:265:5 (in maybe_init_muxer) statement: `mp_set_avdict(&opts, ctx->options->fopts);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:268:9 (in maybe_init_muxer) statement: `MP_FATAL(p, "Failed to initialize muxer.\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:269:9 (in maybe_init_muxer) statement: `p->failed = true;` -> `;`
+../.mpv/common/encode_lavc.c:288 find_mux_stream: checked and sensitive; 2000 inputs, 553 compared, 0 aborts confirmed, 1447 undefined, 0 unsupported, out of contract 73%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 1447 inputs: ub arithmetic on a null pointer
+../.mpv/common/encode_lavc.c:302 encode_lavc_expect_stream: checked and sensitive; 2000 inputs, 438 compared, 34 aborts confirmed, 1528 undefined, 0 unsupported, out of contract 79%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 1504 inputs: ub arithmetic on a null pointer
+  stopped: 14 inputs: ub dereference of a null pointer
+  stopped: 4 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:307:5 (in encode_lavc_expect_stream) statement: `mp_mutex_lock(&ctx->lock);` -> `;`
+../.mpv/common/encode_lavc.c:337 encode_lavc_add_stream: checked and sensitive; 2000 inputs, 48 compared, 2 aborts confirmed, 1950 undefined, 0 unsupported, out of contract 98%; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 18 candidates)
+  stopped: 1733 inputs: ub dereference of a null pointer
+  stopped: 215 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:359:5 (in encode_lavc_add_stream) statement: `dst->st = avformat_new_stream(p->muxer, NULL);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:363:5 (in encode_lavc_add_stream) statement: `dst->st->time_base = info->timebase;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:366:36 (in encode_lavc_add_stream) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:367:9 (in encode_lavc_add_stream) statement: `dst->st->sample_aspect_ratio = info->codecpar->sample_aspect_ratio;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:369:68 (in encode_lavc_add_stream) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:369:70 (in encode_lavc_add_stream) constant: `0` -> `1`
+../.mpv/common/encode_lavc.c:381 encode_lavc_add_packet: checked and sensitive; 2000 inputs, 6 compared, 1525 aborts confirmed, 384 undefined, 85 unsupported, out of contract 96%, 1 with a result that depends on the layout; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 26 candidates)
+  stopped: 350 inputs: ub arithmetic on a null pointer
+  stopped: 85 inputs: unsupported the check has no model of av_packet_unref
+  stopped: 2 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:388:5 (in encode_lavc_add_packet) statement: `mp_mutex_lock(&ctx->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:402:5 (in encode_lavc_add_packet) statement: `av_packet_rescale_ts(pkt, dst->encoder_timebase, dst->st->time_base);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:407:9 (in encode_lavc_add_packet) statement: `p->frames += 1;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:413:13 (in encode_lavc_add_packet) arithmetic: `/` -> `*`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:414:9 (in encode_lavc_add_packet) statement: `break;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:417:53 (in encode_lavc_add_packet) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:427:9 (in encode_lavc_add_packet) statement: `av_packet_unref(pkt);` -> `;`
+../.mpv/common/encode_lavc.c:430 mp_encoder_get_mux_timebase_unlocked: not checkable: no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000); 2000 inputs: ub arithmetic on a null pointer
+../.mpv/common/encode_lavc.c:435 encode_lavc_discontinuity: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 2 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:440:5 (in encode_lavc_discontinuity) statement: `mp_mutex_lock(&ctx->lock);` -> `;`
+../.mpv/common/encode_lavc.c:445 encode_lavc_printoptions: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of av_opt_next
+../.mpv/common/encode_lavc.c:519 encode_lavc_showhelp: checked, agreement not shown to be sensitive; 2000 inputs, 1905 compared, 0 aborts confirmed, 93 undefined, 2 unsupported, out of contract 5%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 36 candidates)
+  stopped: 92 inputs: ub arithmetic on a null pointer
+  stopped: 2 inputs: unsupported the check has no model of avformat_alloc_context
+  stopped: 1 inputs: ub signed overflow in addition: 2147483651 does not fit in 32 bits
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:529:9 (in encode_lavc_showhelp) statement: `mp_info(log, "Available output formats:\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:542:9 (in encode_lavc_showhelp) statement: `avformat_free_context(c);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:565:9 (in encode_lavc_showhelp) statement: `av_free(c);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:572:49 (in encode_lavc_showhelp) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:603:29 (in encode_lavc_showhelp) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:605:30 (in encode_lavc_showhelp) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:629:17 (in encode_lavc_showhelp) statement: `continue;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:640:17 (in encode_lavc_showhelp) statement: `continue;` -> `;`
+../.mpv/common/encode_lavc.c:650 encode_lavc_getstatus: checked and sensitive; 2000 inputs, 245 compared, 0 aborts confirmed, 1600 undefined, 155 unsupported, out of contract 80%, 7 with a result that depends on the sign of a zero; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 25 candidates)
+  stopped: 1495 inputs: ub arithmetic on a null pointer
+  stopped: 75 inputs: unsupported vsnprintf with a size no object has
+  stopped: 53 inputs: unsupported the check has no model of avio_size
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:663:5 (in encode_lavc_getstatus) statement: `mp_mutex_lock(&ctx->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:673:25 (in encode_lavc_getstatus) arithmetic: `/` -> `*`
+../.mpv/common/encode_lavc.c:691 encode_lavc_didfail: checked and sensitive; 2000 inputs, 628 compared, 0 aborts confirmed, 1372 undefined, 0 unsupported, out of contract 69%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 1372 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:695:5 (in encode_lavc_didfail) statement: `mp_mutex_lock(&ctx->lock);` -> `;`
+../.mpv/common/encode_lavc.c:701 encoder_destroy: not checkable: no generated input has a defined result in the model (1950 undefined, 50 unsupported of 2000); 196 inputs: ub pointer arithmetic leaves the object: offset 88 of 0 bytes; 119 inputs: ub pointer arithmetic leaves the object: offset 88 of 4 bytes; 110 inputs: ub pointer arithmetic leaves the object: offset 88 of 8 bytes
+../.mpv/common/encode_lavc.c:711 find_codec_for: not checkable: no generated input has a defined result in the model (1285 undefined, 715 unsupported of 2000); 1242 inputs: ub arithmetic on a null pointer; 562 inputs: unsupported the check has no model of avcodec_find_encoder_by_name; 153 inputs: unsupported the check has no model of av_guess_codec
+../.mpv/common/encode_lavc.c:742 encode_lavc_stream_type_ok: not checkable: no generated input has a defined result in the model (1248 undefined, 752 unsupported of 2000); 1248 inputs: ub arithmetic on a null pointer; 564 inputs: unsupported the check has no model of avcodec_find_encoder_by_name; 188 inputs: unsupported the check has no model of av_guess_codec
+../.mpv/common/encode_lavc.c:752 mp_encoder_context_alloc: checked and sensitive; 2000 inputs, 71 compared, 18 aborts confirmed, 1139 undefined, 772 unsupported, out of contract 58%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 16 candidates)
+  stopped: 1127 inputs: ub arithmetic on a null pointer
+  stopped: 619 inputs: unsupported the check has no model of avcodec_find_encoder_by_name
+  stopped: 152 inputs: unsupported the check has no model of av_guess_codec
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:762:5 (in mp_encoder_context_alloc) statement: `talloc_set_destructor(p, encoder_destroy);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:778:13 (in mp_encoder_context_alloc) statement: `MP_FATAL(p, "codec for %s not found\n", tname);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:782:5 (in mp_encoder_context_alloc) statement: `p->encoder = avcodec_alloc_context3(codec);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:783:5 (in mp_encoder_context_alloc) statement: `MP_HANDLE_OOM(p->encoder);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:788:5 (in mp_encoder_context_alloc) statement: `talloc_free(p);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:714:29 (in find_codec_for) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/encode_lavc.c:733:15 (in find_codec_for) logical: `&&` -> `||`
+../.mpv/common/encode_lavc.c:792 encoder_2pass_prepare: not checkable: no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000); 1838 inputs: ub dereference of a null pointer; 162 inputs: ub arithmetic on a null pointer
+../.mpv/common/encode_lavc.c:832 mp_encoder_init_codec_and_muxer: not checkable: no generated input has a defined result in the model (180 undefined, 1820 unsupported of 2000); 1820 inputs: unsupported the check has no model of avcodec_is_open; 180 inputs: ub arithmetic on a null pointer
+../.mpv/common/encode_lavc.c:899 mp_encoder_encode: not checkable: no generated input has a defined result in the model (159 undefined, 1841 unsupported of 2000); 1841 inputs: unsupported the check has no model of avcodec_send_frame; 159 inputs: ub arithmetic on a null pointer
+../.mpv/common/encode_lavc.c:935 mp_encoder_update_log: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of mp_get_config_group
+/usr/include/x86_64-linux-gnu/libavutil/timestamp.h:65 av_ts_make_time_string: checked and sensitive; 2000 inputs, 80 compared, 0 aborts confirmed, 189 undefined, 1731 unsupported, out of contract 10%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 1731 inputs: unsupported vsnprintf: conversion %g is not modelled
+  stopped: 167 inputs: ub dereference of a null pointer
+  stopped: 5 inputs: ub access of 6 bytes at offset 0 of an object of 1 bytes
+../.mpv/osdep/threads-posix.h:112 mp_mutex_init: checked, agreement not shown to be sensitive; 2000 inputs, 1913 compared, 0 aborts confirmed, 87 undefined, 0 unsupported, out of contract 5%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 0 compiled, 8 candidates)
+  stopped: 87 inputs: ub dereference of a null pointer
+../.mpv/ta/ta.h:174 ta_oom_s: checked and sensitive; 2000 inputs, 1962 compared, 38 aborts confirmed, 0 undefined, 0 unsupported, out of contract 2%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/common/msg.c:131 match_mod: checked and sensitive; 2000 inputs, 1961 compared, 0 aborts confirmed, 39 undefined, 0 unsupported, out of contract 2%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 36 inputs: ub string function applied to a pointer to no object
+  stopped: 3 inputs: ub memcmp with a null pointer
+../.mpv/common/msg.c:140 update_loglevel: checked and sensitive; 2000 inputs, 1558 compared, 0 aborts confirmed, 442 undefined, 0 unsupported, out of contract 23%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 31 candidates)
+  stopped: 225 inputs: ub arithmetic on a null pointer
+  stopped: 101 inputs: ub dereference of a null pointer
+  stopped: 37 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:143:5 (in update_loglevel) statement: `mp_mutex_lock(&root->lock);` -> `;`
+../.mpv/common/msg.c:171 mp_msg_set_max_level: checked and sensitive; 2000 inputs, 1813 compared, 0 aborts confirmed, 187 undefined, 0 unsupported, out of contract 10%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 36 candidates)
+  stopped: 80 inputs: ub dereference of a null pointer
+  stopped: 32 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+  stopped: 30 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:175:5 (in mp_msg_set_max_level) statement: `mp_mutex_lock(&log->root->lock);` -> `;`
+../.mpv/common/msg.c:183 mp_msg_level: checked and sensitive; 2000 inputs, 1801 compared, 0 aborts confirmed, 199 undefined, 0 unsupported, out of contract 10%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 34 candidates)
+  stopped: 90 inputs: ub dereference of a null pointer
+  stopped: 35 inputs: ub signed overflow in addition: 2147483651 does not fit in 32 bits
+  stopped: 33 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:143:5 (in update_loglevel) statement: `mp_mutex_lock(&root->lock);` -> `;`
+../.mpv/common/msg.c:196 term_msg_fileno: checked, agreement not shown to be sensitive; 2000 inputs, 1933 compared, 0 aborts confirmed, 67 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 67 inputs: ub arithmetic on a null pointer
+../.mpv/common/msg.c:201 term_msg_fp: checked, agreement not shown to be sensitive; 2000 inputs, 1927 compared, 0 aborts confirmed, 73 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 73 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:203:39 (in term_msg_fp) comparison: `==` -> `!=`
+../.mpv/common/msg.c:206 is_status_output: checked, agreement not shown to be sensitive; 2000 inputs, 1919 compared, 0 aborts confirmed, 81 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 81 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:208:13 (in is_status_output) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:212:17 (in is_status_output) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:212:31 (in is_status_output) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:212:56 (in is_status_output) comparison: `!=` -> `==`
+../.mpv/common/msg.c:220 prepare_prefix: checked and sensitive; 2000 inputs, 1363 compared, 387 aborts confirmed, 250 undefined, 0 unsupported, out of contract 32%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 36 candidates)
+  stopped: 245 inputs: ub arithmetic on a null pointer
+  stopped: 3 inputs: ub signed overflow in subtraction: 2147483657 does not fit in 32 bits
+  stopped: 1 inputs: ub signed overflow in subtraction: 2147483650 does not fit in 32 bits
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:249:38 (in prepare_prefix) comparison: `>` -> `>=`
+../.mpv/common/msg.c:264 msg_flush_status_line: checked and sensitive; 2000 inputs, 1701 compared, 219 aborts confirmed, 80 undefined, 0 unsupported, out of contract 15%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 18 candidates)
+  stopped: 80 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:271:9 (in msg_flush_status_line) statement: `terminal_lock_output();` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:286:9 (in msg_flush_status_line) statement: `terminal_unlock_output();` -> `;`
+../.mpv/common/msg.c:294 mp_msg_flush_status_line: checked and sensitive; 2000 inputs, 1723 compared, 184 aborts confirmed, 93 undefined, 0 unsupported, out of contract 14%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 93 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:299:5 (in mp_msg_flush_status_line) statement: `mp_mutex_lock(&log->root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:271:9 (in msg_flush_status_line) statement: `terminal_lock_output();` -> `;`
+../.mpv/common/msg.c:304 mp_msg_set_term_title: checked and sensitive; 2000 inputs, 1925 compared, 0 aborts confirmed, 75 undefined, 0 unsupported, out of contract 4%; mutants caught 4 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  stopped: 75 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:308:9 (in mp_msg_set_term_title) statement: `mp_mutex_lock(&log->root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:309:9 (in mp_msg_set_term_title) statement: `terminal_lock_output();` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:311:9 (in mp_msg_set_term_title) statement: `terminal_unlock_output();` -> `;`
+../.mpv/common/msg.c:316 mp_msg_has_status_line: checked and sensitive; 2000 inputs, 1469 compared, 0 aborts confirmed, 531 undefined, 0 unsupported, out of contract 27%; mutants caught 3 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 325 inputs: ub dereference of a null pointer
+  stopped: 206 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:319:5 (in mp_msg_has_status_line) statement: `mp_mutex_lock(&root->lock);` -> `;`
+../.mpv/common/msg.c:325 set_term_color: checked and sensitive; 2000 inputs, 1831 compared, 0 aborts confirmed, 169 undefined, 0 unsupported, out of contract 9%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 19 candidates)
+  stopped: 169 inputs: ub dereference of a null pointer
+../.mpv/common/msg.c:340 set_msg_color: checked and sensitive; 2000 inputs, 319 compared, 0 aborts confirmed, 1681 undefined, 0 unsupported, out of contract 84%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 70 inputs: ub pointer arithmetic leaves the object: offset -4 of 32 bytes
+  stopped: 54 inputs: ub access of 4 bytes at offset 32 of an object of 32 bytes
+  stopped: 52 inputs: ub pointer arithmetic leaves the object: offset -8 of 32 bytes
+../.mpv/common/msg.c:355 pretty_print_module: checked and sensitive; 2000 inputs, 1143 compared, 0 aborts confirmed, 857 undefined, 0 unsupported, out of contract 43%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 137 inputs: ub dereference of a null pointer
+  stopped: 91 inputs: ub pointer arithmetic leaves the object: offset -4 of 32 bytes
+  stopped: 83 inputs: ub arithmetic on a null pointer
+../.mpv/common/msg.c:378 test_terminal_level: checked and sensitive; 2000 inputs, 1763 compared, 0 aborts confirmed, 237 undefined, 0 unsupported, out of contract 12%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 237 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:381:18 (in test_terminal_level) comparison: `==` -> `!=`
+../.mpv/common/msg.c:384 append_terminal_line: checked and sensitive; 2000 inputs, 1186 compared, 0 aborts confirmed, 814 undefined, 0 unsupported, out of contract 41%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 37 candidates)
+  stopped: 389 inputs: ub arithmetic on a null pointer
+  stopped: 173 inputs: ub dereference of a null pointer
+  stopped: 37 inputs: ub pointer arithmetic leaves the object: offset -4 of 32 bytes
+../.mpv/common/msg.c:441 log_buffer_read: checked and sensitive; 2000 inputs, 904 compared, 1022 aborts confirmed, 74 undefined, 0 unsupported, out of contract 55%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 74 inputs: ub arithmetic on a null pointer
+../.mpv/common/msg.c:450 log_buffer_full: checked and sensitive; 2000 inputs, 1899 compared, 0 aborts confirmed, 101 undefined, 0 unsupported, out of contract 5%; mutants caught 2 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 101 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:452:5 (in log_buffer_full) statement: `mp_mutex_lock(&buffer->lock);` -> `;`
+../.mpv/common/msg.c:458 write_msg_to_buffers: checked and sensitive; 2000 inputs, 1319 compared, 354 aborts confirmed, 325 undefined, 2 unsupported, out of contract 34%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 33 candidates)
+  stopped: 245 inputs: ub arithmetic on a null pointer
+  stopped: 80 inputs: ub dereference of a null pointer
+  stopped: 2 inputs: unsupported the check has no model of pthread_cond_wait
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:474:41 (in write_msg_to_buffers) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:484:21 (in write_msg_to_buffers) statement: `mp_mutex_lock(&buffer->lock);` -> `;`
+../.mpv/common/msg.c:510 dump_stats: checked and sensitive; 2000 inputs, 1894 compared, 0 aborts confirmed, 106 undefined, 0 unsupported, out of contract 6%; mutants caught 2 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 97 inputs: ub dereference of a null pointer
+  stopped: 9 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:514:9 (in dump_stats) statement: `fprintf(root->stats_file, "%"PRId64" %.*s\n", mp_time_ns(), BSTR_P(text));` -> `;`
+../.mpv/common/msg.c:517 write_term_msg: checked and sensitive; 2000 inputs, 570 compared, 49 aborts confirmed, 1375 undefined, 6 unsupported, out of contract 72%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 47 candidates)
+  stopped: 397 inputs: ub arithmetic on a null pointer
+  stopped: 121 inputs: ub ta_get_size: not the start of a talloc allocation
+  stopped: 96 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:546:39 (in write_term_msg) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:559:52 (in write_term_msg) constant: `0` -> `1`
+../.mpv/common/msg.c:575 mp_msg_sanitize: checked and sensitive; 2000 inputs, 1826 compared, 0 aborts confirmed, 174 undefined, 0 unsupported, out of contract 9%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 104 candidates)
+  stopped: 174 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:591:51 (in mp_msg_sanitize) logical: `||` -> `&&`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:614:31 (in mp_msg_sanitize) constant: `1` -> `2`
+../.mpv/common/msg.c:643 utf8_tail_start: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+../.mpv/common/msg.c:653 mp_msg_va: checked and sensitive; 2000 inputs, 1255 compared, 7 aborts confirmed, 735 undefined, 3 unsupported, out of contract 38%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 39 candidates)
+  stopped: 124 inputs: ub arithmetic on a pointer that designates no object
+  stopped: 100 inputs: ub dereference of a null pointer
+  stopped: 47 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:690:9 (in mp_msg_va) statement: `dump_stats(log, lev, root->buffer);` -> `;`
+../.mpv/common/msg.c:717 destroy_log: checked and sensitive; 2000 inputs, 1921 compared, 0 aborts confirmed, 79 undefined, 0 unsupported, out of contract 4%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 79 inputs: ub arithmetic on a null pointer
+../.mpv/common/msg.c:735 mp_log_new: checked and sensitive; 2000 inputs, 1924 compared, 76 aborts confirmed, 0 undefined, 0 unsupported, out of contract 4%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:742:5 (in mp_log_new) statement: `talloc_set_destructor(log, destroy_log);` -> `;`
+../.mpv/common/msg.c:770 mp_msg_init: checked and sensitive; 2000 inputs, 235 compared, 1695 aborts confirmed, 70 undefined, 0 unsupported, out of contract 89%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 26 candidates)
+  stopped: 70 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:780:5 (in mp_msg_init) statement: `mp_mutex_init(&root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:781:5 (in mp_msg_init) statement: `mp_mutex_init(&root->log_file_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:765:9 (in mp_log_new) statement: `log->verbose_prefix = talloc_strdup(log, parent->verbose_prefix);` -> `;`
+../.mpv/common/msg.c:790 log_file_thread: checked and sensitive; 2000 inputs, 959 compared, 0 aborts confirmed, 358 undefined, 683 unsupported, out of contract 18%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 683 inputs: unsupported the check has no model of pthread_cond_wait
+  stopped: 154 inputs: ub arithmetic on a null pointer
+  stopped: 140 inputs: ub vfprintf to no stream
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:794:5 (in log_file_thread) statement: `mp_thread_set_name("log");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:796:5 (in log_file_thread) statement: `mp_mutex_lock(&root->log_file_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:807:13 (in log_file_thread) statement: `mp_mutex_lock(&root->log_file_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:808:13 (in log_file_thread) statement: `talloc_free(e);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:810:13 (in log_file_thread) statement: `mp_cond_broadcast(&root->log_file_wakeup);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:812:13 (in log_file_thread) statement: `mp_cond_wait(&root->log_file_wakeup, &root->log_file_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:818:5 (in log_file_thread) statement: `MP_THREAD_RETURN();` -> `;`
+../.mpv/common/msg.c:821 wakeup_log_file: checked and sensitive; 2000 inputs, 1931 compared, 0 aborts confirmed, 69 undefined, 0 unsupported, out of contract 4%; mutants caught 1 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 69 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:825:5 (in wakeup_log_file) statement: `mp_mutex_lock(&root->log_file_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:826:5 (in wakeup_log_file) statement: `mp_cond_broadcast(&root->log_file_wakeup);` -> `;`
+../.mpv/common/msg.c:831 terminate_log_file_thread: checked and sensitive; 2000 inputs, 565 compared, 399 aborts confirmed, 86 undefined, 950 unsupported, out of contract 25%; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 950 inputs: unsupported the check has no model of pthread_join
+  stopped: 86 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:835:5 (in terminate_log_file_thread) statement: `mp_mutex_lock(&root->log_file_lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:838:9 (in terminate_log_file_thread) statement: `mp_cond_broadcast(&root->log_file_wakeup);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:839:9 (in terminate_log_file_thread) statement: `wait_terminate = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:844:9 (in terminate_log_file_thread) statement: `mp_thread_join(root->log_file_thread);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:850:9 (in terminate_log_file_thread) statement: `fclose(root->log_file);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:851:5 (in terminate_log_file_thread) statement: `root->log_file = NULL;` -> `;`
+../.mpv/common/msg.c:856 check_new_path: checked and sensitive; 2000 inputs, 79 compared, 0 aborts confirmed, 1921 undefined, 0 unsupported, out of contract 96%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 1737 inputs: ub ta_free: not a talloc allocation
+  stopped: 184 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:868:9 (in check_new_path) statement: `talloc_free(*current_path);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:869:9 (in check_new_path) statement: `*current_path = NULL;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:875:5 (in check_new_path) statement: `talloc_free(tmp);` -> `;`
+../.mpv/common/msg.c:880 mp_msg_update_msglevels: checked and sensitive; 2000 inputs, 30 compared, 268 aborts confirmed, 618 undefined, 1084 unsupported, out of contract 45%; mutants caught 3 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 36 candidates)
+  stopped: 665 inputs: unsupported the check has no model of pthread_join
+  stopped: 419 inputs: unsupported the check has no model of mp_fopen
+  stopped: 338 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:914:17 (in mp_msg_update_msglevels) statement: `mp_mutex_lock(&root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:917:21 (in mp_msg_update_msglevels) statement: `root->early_filebuffer = NULL;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:918:17 (in mp_msg_update_msglevels) statement: `mp_mutex_unlock(&root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:933:21 (in mp_msg_update_msglevels) statement: `mp_msg_log_buffer_destroy(earlybuf);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:944:21 (in mp_msg_update_msglevels) statement: `terminate_log_file_thread(root);` -> `;`
+../.mpv/common/msg.c:973 mp_msg_force_stderr: checked and sensitive; 2000 inputs, 1452 compared, 0 aborts confirmed, 548 undefined, 0 unsupported, out of contract 28%; mutants caught 2 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 302 inputs: ub dereference of a null pointer
+  stopped: 246 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:977:5 (in mp_msg_force_stderr) statement: `mp_mutex_lock(&root->lock);` -> `;`
+../.mpv/common/msg.c:983 mp_msg_has_log_file: checked, agreement not shown to be sensitive; 2000 inputs, 1498 compared, 0 aborts confirmed, 502 undefined, 0 unsupported, out of contract 26%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 299 inputs: ub dereference of a null pointer
+  stopped: 203 inputs: ub arithmetic on a null pointer
+../.mpv/common/msg.c:990 mp_msg_uninit: checked and sensitive; 2000 inputs, 17 compared, 700 aborts confirmed, 731 undefined, 552 unsupported, out of contract 72%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
+  stopped: 552 inputs: unsupported the check has no model of pthread_join
+  stopped: 351 inputs: ub dereference of a null pointer
+  stopped: 201 inputs: ub access to an object after its lifetime ended
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:995:9 (in mp_msg_uninit) statement: `terminal_lock_output();` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1006:5 (in mp_msg_uninit) statement: `talloc_free(root->log_path);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1007:5 (in mp_msg_uninit) statement: `m_option_type_msglevels.free(&root->msg_levels);` -> `;`
+../.mpv/common/msg.c:1033 mp_msg_set_early_logging_raw: checked and sensitive; 2000 inputs, 1056 compared, 272 aborts confirmed, 671 undefined, 1 unsupported, out of contract 48%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 467 inputs: ub dereference of a null pointer
+  stopped: 204 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: unsupported allocation of 1331239264 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1038:5 (in mp_msg_set_early_logging_raw) statement: `mp_mutex_lock(&root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1045:13 (in mp_msg_set_early_logging_raw) statement: `mp_mutex_lock(&root->lock);` -> `;`
+../.mpv/common/msg.c:1060 mp_msg_set_early_logging: checked and sensitive; 2000 inputs, 954 compared, 314 aborts confirmed, 732 undefined, 0 unsupported, out of contract 53%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 323 inputs: ub dereference of a null pointer
+  stopped: 247 inputs: ub arithmetic on a null pointer
+  stopped: 162 inputs: ub access to an object after its lifetime ended
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1038:5 (in mp_msg_set_early_logging_raw) statement: `mp_mutex_lock(&root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1045:13 (in mp_msg_set_early_logging_raw) statement: `mp_mutex_lock(&root->lock);` -> `;`
+../.mpv/common/msg.c:1072 mp_msg_log_buffer_new: checked and sensitive; 2000 inputs, 776 compared, 492 aborts confirmed, 561 undefined, 171 unsupported, out of contract 53%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 15 candidates)
+  stopped: 341 inputs: ub dereference of a null pointer
+  stopped: 220 inputs: ub arithmetic on a null pointer
+  stopped: 19 inputs: unsupported allocation of 17179869176 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1079:5 (in mp_msg_log_buffer_new) statement: `mp_mutex_lock(&root->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1109:5 (in mp_msg_log_buffer_new) statement: `mp_mutex_init(&buffer->lock);` -> `;`
+../.mpv/common/msg.c:1119 mp_msg_log_buffer_resize: checked and sensitive; 2000 inputs, 1017 compared, 691 aborts confirmed, 89 undefined, 203 unsupported, out of contract 39%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 31 candidates)
+  stopped: 89 inputs: ub arithmetic on a null pointer
+  stopped: 31 inputs: unsupported allocation of 17179869176 bytes
+  stopped: 4 inputs: unsupported allocation of 67108864 bytes
+../.mpv/common/msg.c:1153 mp_msg_log_buffer_set_silent: checked and sensitive; 2000 inputs, 1903 compared, 0 aborts confirmed, 97 undefined, 0 unsupported, out of contract 5%; mutants caught 2 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 97 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1155:5 (in mp_msg_log_buffer_set_silent) statement: `mp_mutex_lock(&buffer->lock);` -> `;`
+../.mpv/common/msg.c:1160 mp_msg_log_buffer_destroy: checked and sensitive; 2000 inputs, 1187 compared, 589 aborts confirmed, 224 undefined, 0 unsupported, out of contract 41%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 224 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1169:23 (in mp_msg_log_buffer_destroy) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1183:5 (in mp_msg_log_buffer_destroy) statement: `mp_mutex_destroy(&buffer->lock);` -> `;`
+../.mpv/common/msg.c:1192 mp_msg_log_buffer_read: checked and sensitive; 2000 inputs, 1856 compared, 0 aborts confirmed, 144 undefined, 0 unsupported, out of contract 8%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 15 candidates)
+  stopped: 80 inputs: ub arithmetic on a null pointer
+  stopped: 19 inputs: ub va_arg of type long for an unsigned long argument 18446744073709551615 that long cannot represent
+  stopped: 10 inputs: ub va_arg of type long for an unsigned long argument 18446744073709551614 that long cannot represent
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1196:5 (in mp_msg_log_buffer_read) statement: `mp_mutex_lock(&buffer->lock);` -> `;`
+../.mpv/common/msg.c:1222 mp_msg: checked and sensitive; 2000 inputs, 1325 compared, 6 aborts confirmed, 664 undefined, 5 unsupported, out of contract 34%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 42 candidates)
+  stopped: 102 inputs: ub arithmetic on a pointer that designates no object
+  stopped: 84 inputs: ub dereference of a null pointer
+  stopped: 55 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1227:5 (in mp_msg) statement: `va_end(va);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:690:9 (in mp_msg_va) statement: `dump_stats(log, lev, root->buffer);` -> `;`
+../.mpv/common/msg.c:1254 mp_msg_find_level: checked and sensitive; 2000 inputs, 1962 compared, 0 aborts confirmed, 38 undefined, 0 unsupported, out of contract 2%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 38 inputs: ub string function applied to a pointer to no object
+  survivor /home/user/rmpv/formal/.mpv/common/msg.c:1256:18 (in mp_msg_find_level) constant: `0` -> `1`
+../.mpv/misc/bstr.h:290 bstr_eatstart0: checked, agreement not shown to be sensitive; 2000 inputs, 1798 compared, 0 aborts confirmed, 202 undefined, 0 unsupported, out of contract 11%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 156 inputs: ub dereference of a null pointer
+  stopped: 46 inputs: ub memcmp with a null pointer
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:63:62 (in bstr0) constant: `0` -> `1`
+../.mpv/misc/bstr.h:155 bstr_getline: checked, agreement not shown to be sensitive; 2000 inputs, 1936 compared, 0 aborts confirmed, 64 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 64 inputs: ub arithmetic on a null pointer
+../.mpv/misc/bstr.h:51 bstrdup: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/misc/bstr.h:39 bstrdup0: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/osdep/threads-posix.h:165 mp_cond_broadcast: checked, agreement not shown to be sensitive; 2000 inputs, 1913 compared, 87 aborts confirmed, 0 undefined, 0 unsupported, out of contract 5%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 0 compiled, 1 candidates)
+../.mpv/osdep/threads-posix.h:159 mp_cond_destroy: checked, agreement not shown to be sensitive; 2000 inputs, 1931 compared, 69 aborts confirmed, 0 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 0 compiled, 1 candidates)
+../.mpv/osdep/threads-posix.h:138 mp_cond_init: checked, agreement not shown to be sensitive; 2000 inputs, 1929 compared, 71 aborts confirmed, 0 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 7 generated (0 by timeout; 0 equivalent; 0 compiled, 7 candidates)
+../.mpv/osdep/threads-posix.h:177 mp_cond_wait: checked, agreement not shown to be sensitive; 2000 inputs, 0 compared, 87 aborts confirmed, 0 undefined, 1913 unsupported, out of contract 5%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 0 compiled, 1 candidates)
+  stopped: 1913 inputs: unsupported the check has no model of pthread_cond_wait
+../.mpv/osdep/threads-posix.h:221 mp_thread_set_name: checked, agreement not shown to be sensitive; 2000 inputs, 1965 compared, 0 aborts confirmed, 35 undefined, 0 unsupported, out of contract 2%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 0 compiled, 9 candidates)
+  stopped: 35 inputs: ub string function applied to a pointer to no object
+../.mpv/common/playlist.c:30 playlist_entry_new: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:35:5 (in playlist_entry_new) statement: `talloc_free(local_filename);` -> `;`
+../.mpv/common/playlist.c:41 playlist_entry_add_param: checked and sensitive; 2000 inputs, 1920 compared, 0 aborts confirmed, 80 undefined, 0 unsupported, out of contract 4%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 80 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:47 playlist_entry_add_params: checked and sensitive; 2000 inputs, 1810 compared, 0 aborts confirmed, 190 undefined, 0 unsupported, out of contract 10%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 43 inputs: ub access of 16 bytes at offset 32 of an object of 32 bytes
+  stopped: 41 inputs: ub access of 16 bytes at offset 0 of an object of 0 bytes
+  stopped: 41 inputs: ub access of 16 bytes at offset 96 of an object of 96 bytes
+../.mpv/common/playlist.c:55 playlist_set_params: checked and sensitive; 2000 inputs, 1807 compared, 0 aborts confirmed, 193 undefined, 0 unsupported, out of contract 10%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 79 inputs: ub arithmetic on a null pointer
+  stopped: 35 inputs: ub access of 16 bytes at offset 0 of an object of 0 bytes
+  stopped: 34 inputs: ub access of 16 bytes at offset 64 of an object of 64 bytes
+../.mpv/common/playlist.c:64 playlist_update_indexes: checked and sensitive; 2000 inputs, 1908 compared, 0 aborts confirmed, 92 undefined, 0 unsupported, out of contract 5%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 92 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:75 playlist_insert_at: checked and sensitive; 2000 inputs, 1072 compared, 828 aborts confirmed, 100 undefined, 0 unsupported, out of contract 47%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 100 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:85:5 (in playlist_insert_at) statement: `add->pl_index = index;` -> `;`
+../.mpv/common/playlist.c:93 playlist_entry_unref: checked and sensitive; 2000 inputs, 1437 compared, 463 aborts confirmed, 100 undefined, 0 unsupported, out of contract 29%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 80 inputs: ub arithmetic on a null pointer
+  stopped: 20 inputs: ub signed overflow in subtraction: -2147483649 does not fit in 32 bits
+../.mpv/common/playlist.c:102 playlist_remove: checked and sensitive; 2000 inputs, 1152 compared, 747 aborts confirmed, 101 undefined, 0 unsupported, out of contract 43%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 16 candidates)
+  stopped: 76 inputs: ub dereference of a null pointer
+  stopped: 21 inputs: ub signed overflow in subtraction: -2147483649 does not fit in 32 bits
+  stopped: 4 inputs: ub signed overflow in addition: 2147483648 does not fit in 32 bits
+../.mpv/common/playlist.c:122 playlist_clear: checked and sensitive; 2000 inputs, 1100 compared, 775 aborts confirmed, 125 undefined, 0 unsupported, out of contract 45%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 80 inputs: ub arithmetic on a null pointer
+  stopped: 44 inputs: ub signed overflow in subtraction: -2147483649 does not fit in 32 bits
+  stopped: 1 inputs: ub access to an object after its lifetime ended
+../.mpv/common/playlist.c:133 playlist_clear_except_current: checked and sensitive; 2000 inputs, 1774 compared, 108 aborts confirmed, 118 undefined, 0 unsupported, out of contract 12%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 82 inputs: ub arithmetic on a null pointer
+  stopped: 36 inputs: ub signed overflow in subtraction: -2147483649 does not fit in 32 bits
+../.mpv/common/playlist.c:144 playlist_move: checked and sensitive; 2000 inputs, 1373 compared, 623 aborts confirmed, 4 undefined, 0 unsupported, out of contract 32%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 3 inputs: ub signed overflow in addition: 2147483648 does not fit in 32 bits
+  stopped: 1 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:161:47 (in playlist_move) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:162:62 (in playlist_move) constant: `1` -> `2`
+../.mpv/common/playlist.c:165 playlist_append_file: checked and sensitive; 2000 inputs, 1889 compared, 27 aborts confirmed, 84 undefined, 0 unsupported, out of contract 6%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+  stopped: 84 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:35:5 (in playlist_entry_new) statement: `talloc_free(local_filename);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:90:5 (in playlist_insert_at) statement: `talloc_steal(pl, add);` -> `;`
+../.mpv/common/playlist.c:170 playlist_populate_playlist_path: checked and sensitive; 2000 inputs, 1915 compared, 0 aborts confirmed, 85 undefined, 0 unsupported, out of contract 5%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 85 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:179 playlist_shuffle: checked and sensitive; 2000 inputs, 1916 compared, 0 aborts confirmed, 84 undefined, 0 unsupported, out of contract 5%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 14 candidates)
+  stopped: 84 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:184:23 (in playlist_shuffle) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:184:43 (in playlist_shuffle) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:188:37 (in playlist_shuffle) constant: `1` -> `2`
+../.mpv/common/playlist.c:193 cmp_unshuffle: checked and sensitive; 2000 inputs, 1532 compared, 0 aborts confirmed, 468 undefined, 0 unsupported, out of contract 24%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 311 inputs: ub dereference of a null pointer
+  stopped: 157 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:203 playlist_unshuffle: checked and sensitive; 2000 inputs, 1632 compared, 0 aborts confirmed, 88 undefined, 280 unsupported, out of contract 5%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 280 inputs: unsupported qsort with a comparison that does not order the elements
+  stopped: 88 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:206:64 (in playlist_unshuffle) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:207:37 (in playlist_unshuffle) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:67:17 (in playlist_update_indexes) constant: `0` -> `1`
+../.mpv/common/playlist.c:211 playlist_get_first: checked and sensitive; 2000 inputs, 1912 compared, 0 aborts confirmed, 88 undefined, 0 unsupported, out of contract 5%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 88 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:217 playlist_get_last: checked and sensitive; 2000 inputs, 1931 compared, 0 aborts confirmed, 69 undefined, 0 unsupported, out of contract 4%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 69 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:222 playlist_get_next: checked and sensitive; 2000 inputs, 430 compared, 1560 aborts confirmed, 10 undefined, 0 unsupported, out of contract 79%; mutants caught 3 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 24 candidates)
+  stopped: 9 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub signed overflow in addition: -2147483649 does not fit in 32 bits
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:225:61 (in playlist_get_next) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:225:63 (in playlist_get_next) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:233:19 (in playlist_get_next) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:233:21 (in playlist_get_next) constant: `0` -> `1`
+../.mpv/common/playlist.c:240 playlist_entry_get_rel: checked and sensitive; 2000 inputs, 510 compared, 1480 aborts confirmed, 10 undefined, 0 unsupported, out of contract 75%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 7 inputs: ub dereference of a null pointer
+  stopped: 3 inputs: ub signed overflow in addition: 2147483648 does not fit in 32 bits
+../.mpv/common/playlist.c:249 playlist_get_first_in_next_playlist: checked and sensitive; 2000 inputs, 426 compared, 1554 aborts confirmed, 18 undefined, 0 unsupported, out of contract 79%, 2 without end in both; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 13 inputs: ub arithmetic on a null pointer
+  stopped: 3 inputs: ub signed overflow in addition: 2147483648 does not fit in 32 bits
+  stopped: 2 inputs: ub signed overflow in addition: -2147483649 does not fit in 32 bits
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:260:19 (in playlist_get_first_in_next_playlist) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:260:21 (in playlist_get_first_in_next_playlist) constant: `0` -> `1`
+../.mpv/common/playlist.c:267 playlist_get_first_in_same_playlist: checked and sensitive; 2000 inputs, 1991 compared, 0 aborts confirmed, 7 undefined, 0 unsupported, out of contract 1%, 2 without end in both; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 7 inputs: ub signed overflow in addition: -2147483649 does not fit in 32 bits
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:293:5 (in playlist_get_first_in_same_playlist) statement: `mp_path_strip_trailing_separator(playlist_path);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:313:5 (in playlist_get_first_in_same_playlist) statement: `talloc_free(tmp);` -> `;`
+../.mpv/common/playlist.c:317 playlist_set_stream_flags: checked and sensitive; 2000 inputs, 1914 compared, 0 aborts confirmed, 86 undefined, 0 unsupported, out of contract 5%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 86 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:323 playlist_transfer_entries_to: checked and sensitive; 2000 inputs, 477 compared, 1363 aborts confirmed, 160 undefined, 0 unsupported, out of contract 77%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 22 candidates)
+  stopped: 160 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:356 playlist_transfer_entries: checked and sensitive; 2000 inputs, 926 compared, 932 aborts confirmed, 142 undefined, 0 unsupported, out of contract 54%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 129 inputs: ub arithmetic on a null pointer
+  stopped: 13 inputs: ub signed overflow in addition: 2147483648 does not fit in 32 bits
+../.mpv/common/playlist.c:371 playlist_append_entries: checked and sensitive; 2000 inputs, 1838 compared, 0 aborts confirmed, 162 undefined, 0 unsupported, out of contract 9%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 22 candidates)
+  stopped: 162 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:342:5 (in playlist_transfer_entries_to) statement: `playlist_update_indexes(pl, dst_index + count, -1);` -> `;`
+../.mpv/common/playlist.c:378 playlist_entry_to_index: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 3 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+../.mpv/common/playlist.c:385 playlist_entry_count: checked, agreement not shown to be sensitive; 2000 inputs, 1906 compared, 0 aborts confirmed, 94 undefined, 0 unsupported, out of contract 5%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 94 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:392 playlist_entry_from_index: checked and sensitive; 2000 inputs, 1933 compared, 0 aborts confirmed, 67 undefined, 0 unsupported, out of contract 4%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 67 inputs: ub arithmetic on a null pointer
+../.mpv/common/playlist.c:397 playlist_parse_file: checked and sensitive; 2000 inputs, 0 compared, 564 aborts confirmed, 192 undefined, 1244 unsupported, out of contract 38%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 15 candidates)
+  stopped: 1238 inputs: unsupported the check has no model of demux_open_url
+  stopped: 95 inputs: ub dereference of a null pointer
+  stopped: 29 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:413:11 (in playlist_parse_file) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:415:9 (in playlist_parse_file) statement: `playlist_populate_playlist_path(d->playlist, file);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:416:9 (in playlist_parse_file) statement: `playlist_transfer_entries(ret, d->playlist);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:417:58 (in playlist_parse_file) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:422:5 (in playlist_parse_file) statement: `demux_free(d);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:425:9 (in playlist_parse_file) statement: `mp_verbose(log, "Playlist successfully parsed\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/playlist.c:427:9 (in playlist_parse_file) statement: `mp_err(log, "Error while parsing playlist\n");` -> `;`
+../.mpv/common/playlist.c:439 playlist_set_current: checked and sensitive; 2000 inputs, 1594 compared, 0 aborts confirmed, 406 undefined, 0 unsupported, out of contract 21%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 332 inputs: ub string function applied to a pointer to no object
+  stopped: 74 inputs: ub arithmetic on a null pointer
+../.mpv/misc/bstr.h:238 bstr_startswith: checked and sensitive; 2000 inputs, 1920 compared, 0 aborts confirmed, 80 undefined, 0 unsupported, out of contract 4%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 80 inputs: ub memcmp with a null pointer
+../.mpv/common/recorder.c:77 add_stream: checked and sensitive; 2000 inputs, 1767 compared, 0 aborts confirmed, 82 undefined, 151 unsupported, out of contract 5%, 355 with a result that depends on the sign of a zero; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 18 candidates)
+  stopped: 151 inputs: unsupported the check has no model of avformat_new_stream
+  stopped: 76 inputs: ub dereference of a null pointer
+  stopped: 6 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:97:5 (in add_stream) statement: `avp = mp_codec_params_to_av(sh->codec);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:112:9 (in add_stream) statement: `avp->video_delay = 16;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:117:64 (in add_stream) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:117:66 (in add_stream) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:120:11 (in add_stream) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:127:9 (in add_stream) statement: `avcodec_parameters_free(&avp);` -> `;`
+../.mpv/common/recorder.c:131 mp_recorder_create: checked, agreement not shown to be sensitive; 2000 inputs, 0 compared, 242 aborts confirmed, 98 undefined, 1660 unsupported, out of contract 17%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 41 candidates)
+  stopped: 1660 inputs: unsupported the check has no model of demux_packet_pool_get
+  stopped: 98 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:148:9 (in mp_recorder_create) statement: `MP_ERR(priv, "No streams.\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:162:78 (in mp_recorder_create) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:168:42 (in mp_recorder_create) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:168:44 (in mp_recorder_create) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:186:13 (in mp_recorder_create) statement: `a_stream->codecpar->codec_type = AVMEDIA_TYPE_ATTACHMENT;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:211:48 (in mp_recorder_create) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:216:5 (in mp_recorder_create) statement: `priv->opened = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:219:5 (in mp_recorder_create) statement: `priv->base_ts = MP_NOPTS_VALUE;` -> `;`
+../.mpv/common/recorder.c:233 flush_packets: checked and sensitive; 2000 inputs, 1918 compared, 0 aborts confirmed, 82 undefined, 0 unsupported, out of contract 5%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 82 inputs: ub arithmetic on a null pointer
+../.mpv/common/recorder.c:243 mux_packet: not checkable: no generated input has a defined result in the model (1883 undefined, 117 unsupported of 2000); 1701 inputs: ub arithmetic on a null pointer; 182 inputs: ub dereference of a null pointer; 115 inputs: unsupported the check has no model of av_packet_unref
+../.mpv/common/recorder.c:275 mux_packets: checked and sensitive; 2000 inputs, 982 compared, 0 aborts confirmed, 949 undefined, 69 unsupported, out of contract 48%, 232 with a result that depends on the layout; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 866 inputs: ub arithmetic on a null pointer
+  stopped: 83 inputs: ub dereference of a null pointer
+  stopped: 69 inputs: unsupported the check has no model of av_packet_unref
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:281:18 (in mux_packets) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:281:23 (in mux_packets) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:281:44 (in mux_packets) arithmetic: `++` -> `--`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:282:9 (in mux_packets) statement: `mux_packet(rst, rst->packets[n]);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:283:9 (in mux_packets) statement: `talloc_free(rst->packets[n]);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:286:5 (in mux_packets) statement: `rst->num_packets = 0;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:286:24 (in mux_packets) constant: `0` -> `1`
+../.mpv/common/recorder.c:291 check_restart: checked and sensitive; 2000 inputs, 1313 compared, 7 aborts confirmed, 680 undefined, 0 unsupported, out of contract 35%, 248 with a result that depends on the layout; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 24 candidates)
+  stopped: 600 inputs: ub dereference of a null pointer
+  stopped: 79 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+../.mpv/common/recorder.c:332 mp_recorder_destroy: checked and sensitive; 2000 inputs, 901 compared, 0 aborts confirmed, 333 undefined, 766 unsupported, out of contract 17%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 14 candidates)
+  stopped: 455 inputs: unsupported the check has no model of av_packet_free
+  stopped: 333 inputs: ub arithmetic on a null pointer
+  stopped: 205 inputs: unsupported the check has no model of av_write_trailer
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:335:27 (in mp_recorder_destroy) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:337:13 (in mp_recorder_destroy) statement: `mux_packets(rst);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:338:13 (in mp_recorder_destroy) statement: `mp_free_av_packet(&rst->avpkt);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:341:41 (in mp_recorder_destroy) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:346:43 (in mp_recorder_destroy) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:347:13 (in mp_recorder_destroy) statement: `MP_ERR(priv, "Closing file failed\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:352:5 (in mp_recorder_destroy) statement: `flush_packets(priv);` -> `;`
+../.mpv/common/recorder.c:357 mp_recorder_mark_discontinuity: checked and sensitive; 2000 inputs, 1157 compared, 0 aborts confirmed, 737 undefined, 106 unsupported, out of contract 37%, 110 with a result that depends on the layout; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 737 inputs: ub arithmetic on a null pointer
+  stopped: 100 inputs: unsupported the check has no model of av_packet_unref
+  stopped: 6 inputs: unsupported store of a NaN: the model does not keep the sign and payload of a NaN, which C does
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:362:9 (in mp_recorder_mark_discontinuity) statement: `mux_packets(rst);` -> `;`
+../.mpv/common/recorder.c:375 mp_recorder_get_sink: checked and sensitive; 2000 inputs, 1922 compared, 0 aborts confirmed, 78 undefined, 0 unsupported, out of contract 4%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 78 inputs: ub arithmetic on a null pointer
+../.mpv/common/recorder.c:389 mp_recorder_feed_packet: checked and sensitive; 2000 inputs, 527 compared, 0 aborts confirmed, 376 undefined, 1097 unsupported, out of contract 19%, 127 with a result that depends on the layout; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 1092 inputs: unsupported the check has no model of demux_copy_packet
+  stopped: 263 inputs: ub arithmetic on a null pointer
+  stopped: 113 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:396:9 (in mp_recorder_feed_packet) statement: `check_restart(priv);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:408:9 (in mp_recorder_feed_packet) statement: `priv->dts_warning = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:411:22 (in mp_recorder_feed_packet) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:415:26 (in mp_recorder_feed_packet) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:421:5 (in mp_recorder_feed_packet) statement: `pkt = demux_copy_packet(rst->owner->packet_pool, pkt);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:424:5 (in mp_recorder_feed_packet) statement: `MP_TARRAY_APPEND(rst, rst->packets, rst->num_packets, pkt);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/recorder.c:426:5 (in mp_recorder_feed_packet) statement: `check_restart(priv);` -> `;`
+../.mpv/common/stats.c:70 stats_destroy: checked and sensitive; 2000 inputs, 529 compared, 1398 aborts confirmed, 73 undefined, 0 unsupported, out of contract 74%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 73 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:77:5 (in stats_destroy) statement: `mp_mutex_destroy(&stats->lock);` -> `;`
+../.mpv/common/stats.c:80 stats_global_init: checked and sensitive; 2000 inputs, 511 compared, 1399 aborts confirmed, 90 undefined, 0 unsupported, out of contract 75%; mutants caught 3 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 90 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:84:5 (in stats_global_init) statement: `ta_set_destructor(stats, stats_destroy);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:85:5 (in stats_global_init) statement: `mp_mutex_init(&stats->lock);` -> `;`
+../.mpv/common/stats.c:91 add_stat: checked, agreement not shown to be sensitive; 2000 inputs, 0 compared, 1914 aborts confirmed, 86 undefined, 0 unsupported, out of contract 100%; mutants caught 0 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 86 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:97:20 (in add_stat) constant: `80` -> `81`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:98:5 (in add_stat) statement: `node_map_add_double(ne, "value", num_val);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:100:9 (in add_stat) statement: `node_map_add_string(ne, "text", text);` -> `;`
+../.mpv/common/stats.c:103 cmp_entry: checked, agreement not shown to be sensitive; 2000 inputs, 1177 compared, 0 aborts confirmed, 823 undefined, 0 unsupported, out of contract 42%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 387 inputs: ub string function applied to a pointer to no object
+  stopped: 327 inputs: ub dereference of a null pointer
+  stopped: 109 inputs: ub arithmetic on a null pointer
+../.mpv/common/stats.c:110 stats_global_query: checked and sensitive; 2000 inputs, 1226 compared, 526 aborts confirmed, 238 undefined, 10 unsupported, out of contract 39%, 74 with a result that depends on the sign of a zero; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 63 candidates)
+  stopped: 97 inputs: ub arithmetic on a null pointer
+  stopped: 67 inputs: ub string function applied to a pointer to no object
+  stopped: 55 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:128:77 (in stats_global_query) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:189:17 (in stats_global_query) statement: `add_stat(out, e, "cpu", t_cpu, FMT_T(t_cpu, t_ms));` -> `;`
+../.mpv/common/stats.c:212 stats_ctx_destroy: checked and sensitive; 2000 inputs, 1591 compared, 0 aborts confirmed, 409 undefined, 0 unsupported, out of contract 21%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 332 inputs: ub arithmetic on a null pointer
+  stopped: 77 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:216:5 (in stats_ctx_destroy) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:222 stats_ctx_create: checked and sensitive; 2000 inputs, 1393 compared, 510 aborts confirmed, 97 undefined, 0 unsupported, out of contract 31%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 97 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:231:5 (in stats_ctx_create) statement: `ta_set_destructor(ctx, stats_ctx_destroy);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:233:5 (in stats_ctx_create) statement: `mp_mutex_lock(&base->lock);` -> `;`
+../.mpv/common/stats.c:241 find_entry: checked and sensitive; 2000 inputs, 1182 compared, 272 aborts confirmed, 546 undefined, 0 unsupported, out of contract 41%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 323 inputs: ub arithmetic on a null pointer
+  stopped: 195 inputs: ub %s with a null pointer
+  stopped: 28 inputs: ub string function applied to a pointer to no object
+../.mpv/common/stats.c:260 static_value: checked and sensitive; 2000 inputs, 1344 compared, 137 aborts confirmed, 508 undefined, 11 unsupported, out of contract 33%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+  stopped: 337 inputs: ub arithmetic on a null pointer
+  stopped: 84 inputs: ub dereference of a null pointer
+  stopped: 73 inputs: ub %s with a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:265:5 (in static_value) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:272 stats_value: checked and sensitive; 2000 inputs, 1363 compared, 121 aborts confirmed, 513 undefined, 3 unsupported, out of contract 32%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 359 inputs: ub arithmetic on a null pointer
+  stopped: 70 inputs: ub %s with a null pointer
+  stopped: 68 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:265:5 (in static_value) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:277 stats_size_value: checked and sensitive; 2000 inputs, 1364 compared, 122 aborts confirmed, 506 undefined, 8 unsupported, out of contract 32%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 322 inputs: ub arithmetic on a null pointer
+  stopped: 91 inputs: ub %s with a null pointer
+  stopped: 86 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:265:5 (in static_value) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:282 stats_time_start: checked and sensitive; 2000 inputs, 976 compared, 67 aborts confirmed, 957 undefined, 0 unsupported, out of contract 52%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
+  stopped: 820 inputs: ub dereference of a null pointer
+  stopped: 63 inputs: ub %s with a null pointer
+  stopped: 22 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:287:5 (in stats_time_start) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:296 stats_time_end: checked and sensitive; 2000 inputs, 956 compared, 84 aborts confirmed, 960 undefined, 0 unsupported, out of contract 53%; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 825 inputs: ub dereference of a null pointer
+  stopped: 54 inputs: ub %s with a null pointer
+  stopped: 26 inputs: ub access of 8 bytes at offset 32 of an object of 32 bytes
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:301:5 (in stats_time_end) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:304:9 (in stats_time_end) statement: `e->val_th += mp_thread_cpu_time_ns(e->thread_id) - e->cpu_start_ns;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:304:19 (in stats_time_end) arithmetic: `+=` -> `-=`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:305:19 (in stats_time_end) arithmetic: `+=` -> `-=`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:305:35 (in stats_time_end) arithmetic: `-` -> `+`
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:306:9 (in stats_time_end) statement: `e->time_start_ns = 0;` -> `;`
+../.mpv/common/stats.c:311 stats_event: checked and sensitive; 2000 inputs, 1372 compared, 106 aborts confirmed, 522 undefined, 0 unsupported, out of contract 32%, 107 with a result that depends on the sign of a zero; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 19 candidates)
+  stopped: 334 inputs: ub arithmetic on a null pointer
+  stopped: 97 inputs: ub %s with a null pointer
+  stopped: 82 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:315:5 (in stats_event) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:322 register_thread: checked and sensitive; 2000 inputs, 1126 compared, 230 aborts confirmed, 644 undefined, 0 unsupported, out of contract 44%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+  stopped: 351 inputs: ub arithmetic on a null pointer
+  stopped: 175 inputs: ub %s with a null pointer
+  stopped: 86 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:325:5 (in register_thread) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:332 stats_register_thread_cputime: checked and sensitive; 2000 inputs, 1172 compared, 247 aborts confirmed, 581 undefined, 0 unsupported, out of contract 42%; mutants caught 4 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 309 inputs: ub arithmetic on a null pointer
+  stopped: 158 inputs: ub %s with a null pointer
+  stopped: 90 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:325:5 (in register_thread) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/common/stats.c:337 stats_unregister_thread: checked and sensitive; 2000 inputs, 1154 compared, 226 aborts confirmed, 620 undefined, 0 unsupported, out of contract 43%; mutants caught 5 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 323 inputs: ub arithmetic on a null pointer
+  stopped: 197 inputs: ub %s with a null pointer
+  stopped: 75 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/stats.c:325:5 (in register_thread) statement: `mp_mutex_lock(&ctx->base->lock);` -> `;`
+../.mpv/osdep/threads-posix.h:243 mp_thread_cpu_time_ns: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 7 generated (0 by timeout; 0 equivalent; 0 compiled, 7 candidates)
+../.mpv/common/tags.c:26 mp_tags_set_str: checked and sensitive; 2000 inputs, 1915 compared, 0 aborts confirmed, 85 undefined, 0 unsupported, out of contract 5%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 18 candidates)
+  stopped: 85 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:42:5 (in mp_tags_set_bstr) statement: `MP_RESIZE_ARRAY(tags, tags->values, tags->num_keys + 1);` -> `;`
+../.mpv/common/tags.c:31 mp_tags_set_bstr: checked and sensitive; 2000 inputs, 1918 compared, 0 aborts confirmed, 82 undefined, 0 unsupported, out of contract 5%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+  stopped: 82 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:42:5 (in mp_tags_set_bstr) statement: `MP_RESIZE_ARRAY(tags, tags->values, tags->num_keys + 1);` -> `;`
+../.mpv/common/tags.c:48 mp_tags_remove_str: checked and sensitive; 2000 inputs, 1931 compared, 0 aborts confirmed, 69 undefined, 0 unsupported, out of contract 4%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 69 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:57:13 (in mp_tags_remove_bstr) statement: `talloc_free(tags->keys[n]);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:58:13 (in mp_tags_remove_bstr) statement: `talloc_free(tags->values[n]);` -> `;`
+../.mpv/common/tags.c:53 mp_tags_remove_bstr: checked and sensitive; 2000 inputs, 1924 compared, 0 aborts confirmed, 76 undefined, 0 unsupported, out of contract 4%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 76 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:57:13 (in mp_tags_remove_bstr) statement: `talloc_free(tags->keys[n]);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:58:13 (in mp_tags_remove_bstr) statement: `talloc_free(tags->values[n]);` -> `;`
+../.mpv/common/tags.c:66 mp_tags_get_str: checked and sensitive; 2000 inputs, 1910 compared, 0 aborts confirmed, 90 undefined, 0 unsupported, out of contract 5%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 90 inputs: ub arithmetic on a null pointer
+../.mpv/common/tags.c:71 mp_tags_get_bstr: checked and sensitive; 2000 inputs, 1918 compared, 0 aborts confirmed, 82 undefined, 0 unsupported, out of contract 5%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 82 inputs: ub arithmetic on a null pointer
+../.mpv/common/tags.c:80 mp_tags_clear: checked and sensitive; 2000 inputs, 1913 compared, 0 aborts confirmed, 87 undefined, 0 unsupported, out of contract 5%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 87 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:83:5 (in mp_tags_clear) statement: `talloc_free_children(tags);` -> `;`
+../.mpv/common/tags.c:88 mp_tags_dup: checked and sensitive; 2000 inputs, 1916 compared, 0 aborts confirmed, 84 undefined, 0 unsupported, out of contract 5%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 84 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:97:5 (in mp_tags_replace) statement: `mp_tags_clear(dst);` -> `;`
+../.mpv/common/tags.c:95 mp_tags_replace: checked and sensitive; 2000 inputs, 1845 compared, 0 aborts confirmed, 155 undefined, 0 unsupported, out of contract 8%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 86 inputs: ub dereference of a null pointer
+  stopped: 69 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:97:5 (in mp_tags_replace) statement: `mp_tags_clear(dst);` -> `;`
+../.mpv/common/tags.c:110 mp_tags_filtered: checked and sensitive; 2000 inputs, 1917 compared, 0 aborts confirmed, 83 undefined, 0 unsupported, out of contract 5%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 23 candidates)
+  stopped: 55 inputs: ub arithmetic on a null pointer
+  stopped: 28 inputs: ub strncasecmp with a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:119:55 (in mp_tags_filtered) constant: `1` -> `2`
+../.mpv/common/tags.c:132 mp_tags_merge: checked and sensitive; 2000 inputs, 1869 compared, 0 aborts confirmed, 131 undefined, 0 unsupported, out of contract 7%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 131 inputs: ub arithmetic on a null pointer
+../.mpv/common/tags.c:138 mp_tags_copy_from_av_dictionary: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 3 generated (0 by timeout; 0 equivalent; 2 compiled, 3 candidates)
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:143:9 (in mp_tags_copy_from_av_dictionary) statement: `mp_tags_set_str(tags, entry->key, entry->value);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:28:5 (in mp_tags_set_str) statement: `mp_tags_set_bstr(tags, bstr0(key), bstr0(value));` -> `;`
+../.mpv/common/tags.c:146 mp_tags_move_from_av_dictionary: checked, agreement not shown to be sensitive; 2000 inputs, 1820 compared, 0 aborts confirmed, 180 undefined, 0 unsupported, out of contract 9%; mutants caught 0 of 4 generated (0 by timeout; 0 equivalent; 3 compiled, 4 candidates)
+  stopped: 180 inputs: ub dereference of a null pointer
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:149:5 (in mp_tags_move_from_av_dictionary) statement: `mp_tags_copy_from_av_dictionary(tags, *av_dict_ptr);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:150:5 (in mp_tags_move_from_av_dictionary) statement: `av_dict_free(av_dict_ptr);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/common/tags.c:143:9 (in mp_tags_copy_from_av_dictionary) statement: `mp_tags_set_str(tags, entry->key, entry->value);` -> `;`
+../.mpv/misc/bstr.h:280 bstrcasecmp0: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/misc/bstr.h:45 bstrto0: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+
+Selected functions by status (197 in all):
+   150  checked and sensitive
+    19  checked, agreement not shown to be sensitive
+     0  disagrees
+    28  not checkable
+     0  not emitted
+
+Header functions by status (29 in all):
+    17  checked and sensitive
+    12  checked, agreement not shown to be sensitive
+     0  disagrees
+     0  not checkable
+     0  not emitted
+
+Reasons a function is not checkable, by number of functions:
+    12  no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000)
+     3  2000 inputs: unsupported the check has no model of av_codec_iterate
+     2  2000 inputs: unsupported the check has no model of mp_get_config_group
+     2  no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000)
+     1  101 inputs: ub arithmetic on a null pointer
+     1  110 inputs: ub pointer arithmetic leaves the object: offset 88 of 8 bytes
+     1  115 inputs: unsupported the check has no model of av_packet_unref
+     1  119 inputs: ub pointer arithmetic leaves the object: offset 88 of 4 bytes
+     1  1242 inputs: ub arithmetic on a null pointer
+     1  1248 inputs: ub arithmetic on a null pointer
+     1  153 inputs: unsupported the check has no model of av_guess_codec
+     1  155 inputs: ub dereference of a null pointer
+     1  159 inputs: ub arithmetic on a null pointer
+     1  162 inputs: ub arithmetic on a null pointer
+     1  165 inputs: ub arithmetic on a null pointer
+     1  1701 inputs: ub arithmetic on a null pointer
+     1  180 inputs: ub arithmetic on a null pointer
+     1  182 inputs: ub dereference of a null pointer
+     1  1820 inputs: unsupported the check has no model of avcodec_is_open
+     1  1835 inputs: unsupported the check has no model of av_get_profile_name
+     1  1838 inputs: ub dereference of a null pointer
+     1  1841 inputs: unsupported the check has no model of avcodec_send_frame
+     1  1845 inputs: unsupported the check has no model of av_packet_free
+     1  188 inputs: unsupported the check has no model of av_guess_codec
+     1  1899 inputs: unsupported the check has no model of av_packet_unref
+     1  1913 inputs: unsupported the check has no model of av_default_item_name
+     1  1919 inputs: unsupported the check has no model of avcodec_find_decoder
+     1  1926 inputs: unsupported the check has no model of avcodec_parameters_alloc
+     1  196 inputs: ub pointer arithmetic leaves the object: offset 88 of 0 bytes
+     1  1962 inputs: unsupported the check has no model of av_strerror
+     1  1968 inputs: unsupported the check has no model of avcodec_descriptor_get_by_name
+     1  2000 inputs: ub arithmetic on a null pointer
+     1  2000 inputs: unsupported the check has no model of av_demuxer_iterate
+     1  2000 inputs: unsupported the check has no model of av_opt_next
+     1  2000 inputs: unsupported the check has no model of avcodec_descriptor_get
+     1  2000 inputs: unsupported the check has no model of avcodec_parameters_alloc
+     1  2000 inputs: unsupported the check has no model of avcodec_version
+     1  2000 inputs: unsupported the check has no model of avio_enum_protocols
+     1  32 inputs: unsupported the check has no model of avcodec_descriptor_get
+     1  38 inputs: ub signed overflow in negation: 2147483648 does not fit in 32 bits
+     1  562 inputs: unsupported the check has no model of avcodec_find_encoder_by_name
+     1  564 inputs: unsupported the check has no model of avcodec_find_encoder_by_name
+     1  74 inputs: ub arithmetic on a null pointer
+     1  81 inputs: ub arithmetic on a null pointer
+     1  87 inputs: ub arithmetic on a null pointer
+     1  no generated input has a defined result in the model (101 undefined, 1899 unsupported of 2000)
+     1  no generated input has a defined result in the model (1248 undefined, 752 unsupported of 2000)
+     1  no generated input has a defined result in the model (1285 undefined, 715 unsupported of 2000)
+     1  no generated input has a defined result in the model (155 undefined, 1845 unsupported of 2000)
+     1  no generated input has a defined result in the model (159 undefined, 1841 unsupported of 2000)
+     1  no generated input has a defined result in the model (165 undefined, 1835 unsupported of 2000)
+     1  no generated input has a defined result in the model (180 undefined, 1820 unsupported of 2000)
+     1  no generated input has a defined result in the model (1883 undefined, 117 unsupported of 2000)
+     1  no generated input has a defined result in the model (1950 undefined, 50 unsupported of 2000)
+     1  no generated input has a defined result in the model (38 undefined, 1962 unsupported of 2000)
+     1  no generated input has a defined result in the model (74 undefined, 1926 unsupported of 2000)
+     1  no generated input has a defined result in the model (81 undefined, 1919 unsupported of 2000)
+     1  no generated input has a defined result in the model (87 undefined, 1913 unsupported of 2000)
+     1  parameter type: ptr<ptr<char:i8>>: a pointer to a pointer that the function reads or passes on
+
+Inputs: 450000 run through the model for 225 functions; 285178 compared with compiled C, 29525 aborts confirmed, 71088 undefined, 64205 unsupported, 0 disagreements; 760 with a result that depends on the layout.
+Mutants: 1153 generated of 2428 candidates, 6 set aside as equivalent, 1104 compiled, 799 caught (0 of them by timeout only), 305 survived (0 timed out where that does not count).
+Seed 1, 2000 inputs per function, at most 8 mutants per function. Time: 3958 s, of which 752 s building the Lean driver.
