@@ -26,7 +26,7 @@ fn contract_text(h: &str, call: &str, s: &Stated) -> String {
 /// The instance binder and the contract of a libc function, with the
 /// port's model of it, where it has one, in the crate `misc_crate`.
 pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut Linked) {
-    let rust = l.rust.map(|r| format!("{misc_crate}.{r}"));
+    let rust = l.model(misc_crate);
     let model = rust
         .as_deref()
         .map_or_else(String::new, |r| format!(" {r}"));

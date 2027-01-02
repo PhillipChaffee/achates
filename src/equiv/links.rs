@@ -502,7 +502,7 @@ impl<'a> Linker<'a> {
         // A function may have two contracts: by the port's model of it, and
         // by what it does alone, for a port that does the same without one.
         let of_name = || LIBC.iter().enumerate().filter(|(_, l)| l.c == c_name);
-        let model = |l: &libc::Libc| l.rust.map(|r| format!("{}.{r}", self.misc_crate));
+        let model = |l: &libc::Libc| l.model(&self.misc_crate);
         let here = |l: &libc::Libc| {
             let (model, rust) = (model(l), self.rust);
             model.is_none_or(|m| rust.is_none_or(|has| has(&m)))
@@ -868,7 +868,7 @@ pub(crate) use net::{MODULE as AVIO, OPEN_MODULE};
 
 #[path = "links_libc.rs"]
 mod libc;
-pub(crate) use libc::{LIBC, STRSTR};
+pub(crate) use libc::{AV_GCD, LIBC, STRSTR};
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

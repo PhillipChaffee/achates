@@ -427,6 +427,18 @@ fn a_libc_function_with_two_contracts_takes_the_one_the_port_can_name() {
 }
 
 #[test]
+fn a_model_beside_the_misc_crate_is_named_in_the_crate_that_holds_it() {
+    let model = |c: &str| {
+        LIBC.iter()
+            .find(|l| l.c == c)
+            .and_then(|l| l.model("r.rmpv_misc"))
+    };
+    assert_eq!(model("av_gcd").as_deref(), Some("r.avutil.av_gcd"));
+    let log2 = model("av_log2");
+    assert_eq!(log2.as_deref(), Some("r.rmpv_misc.common.mp_log2"));
+}
+
+#[test]
 fn every_contract_with_the_world_is_defined() {
     // The modules that define contracts with the world: `Host`, and those
     // only the theorems that take one of theirs import.
