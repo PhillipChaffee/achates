@@ -228,7 +228,7 @@ this. It is the one that counts (report, "Status now").
 
 Left by the close round, in the order it pays:
 
-- The frozen world (next section).
+- The frozen world, for all but six functions (next section).
 - `WorldRun.lean` covers a network stream, `memory://` and `hex://`. For
   `slice://` the world needs `m_option_parse`, `strtol` and `snprintf`, for
   `aes-ctr://` the cipher too, and for a local file the system's calls.
@@ -241,43 +241,61 @@ Left by the close round, in the order it pays:
   `p` not NULL, and 36 files use it. After it, `mp_parse_content_disposition`
   can lose its hypothesis on `filename*`.
 
-## A plan to lift the frozen world (not started)
+## Lifting the frozen world (started: 6 theorems)
 
 What is wrong: a contract of `Equiv/Host.lean` holds for every state `h`, so a C callee answers by its arguments alone, whatever
 happened before. `read` of 131,072 bytes from descriptor 3 gives the same count and the same bytes each time. A theorem of a
 function that reads in a loop says nothing of a run in which that call is answered in another way, as in a file of 1,000,003 bytes
 (8 reads, 1 repeated with other bytes), at the end of any file whose last two reads ask for the same length, or when a cancel comes
-in the middle. `docs/research/contract-check/repeat_calls.py` lists the 47 of 151 theorems whose C function can do so.
+in the middle. `docs/research/contract-check/repeat_calls.py` lists the 43 of 151 theorems whose C function can do so and that have
+no second theorem for it, and the 4 that have one.
 
-**Where the C side's state lives: a counter in `Mem`**, `calls : Nat`, beside `vaCalls`, which is a counter of the same kind. The
-C callee is a function of its arguments and `Mem`, so with the number of the call in `Mem` it can answer each call in its own way.
-That gives every run, since a run makes its calls one after another. A block of the world's is worse: every frame (`Unchanged`,
-`UnchangedIn`, `Moved` and some ten more) says that each old block is as it was, so each contract and frame would need an exception
-for one block. The frames speak of `blocks` only, so a field is out of their way.
+**How it is lifted.**
 
-**The contracts.** A theorem takes `sees : Nat -> H -> Prop`, any relation. A contract becomes: if `sees m.calls h`, then what it
-says now, and `sees m'.calls h'`. By kind:
+- *The state* is `Mem.world : Nat`, beside `vaCalls`. It is the state of the outside as a number, not a count of calls: a count is
+  the same for two histories of one length, so it could not tell whether the cancel came. The frames speak of `blocks` only, so
+  the field is out of their way.
+- *The contracts* (`Equiv/HostSeen.lean`) take `sees : Nat -> H -> Prop`, any relation. `read_still` and its like say that with the
+  relation that always holds each is the contract of `Equiv/Host.lean`.
+- *`Held` and its lemmas did not change.* The fact `h_sees : sees M.world h` stands beside them in the context. The trick that keeps
+  it over a step is `Sim.carry` (`Equiv/SimSeen.lean`): it puts a test of the fact after the step, which the C side has only in the
+  proof. The step's own rule is used as it is, and after it the test gives the fact in the new memory. If the test failed, the C side
+  would be undefined, and nothing would be asked. So no rule for a store, an allocation or a free has a twin.
+- *The steps* (`treeStep`, `tree_call`, `tree_msg`, `file_run1` and the rest) look for `h_sees`. Without it they do what they did.
+  With it they carry it over each step, and take a callee's `_seen` theorem where it has one. A callee that calls nothing outside
+  needs none.
+- *A function that calls nothing outside* leaves the number: `Inward` (`Equiv/Inward.lean`), which the tactic `inward` proves from
+  the function's body. `Equal.goes_on` then gives its theorem in a world that goes on, so the theorems of `misc/` keep their
+  statements and proofs. `Equiv/InwardMisc.lean` has ten of them, `json_parse` and `json_append` among them: 18 s and 1.3 GB for the
+  file. Give a function that others call its theorem by its own name (`bstr_xappend.inward`): without that, `json_parse` opened
+  each callee again at each call and passed 3 GB.
+- *The generator* (`src/equiv/seen.rs`, `src/equiv/sides/seen.rs`) writes the `_seen` theorem beside a function's own. A template
+  marks with `⟪` and `⟫` what only that proof has: names of the new conjuncts, one more argument, `carry` before a step that the
+  script applies itself. A function has one where it reads into a caller's buffer, or such a function calls it, and where
+  its template has marks (or it is run from end to end), each contract is in `HostSeen.lean`, and its callees that take the world
+  have one.
+- *Names are found by place.* A callee is proved before its caller: `--only stream_read_more_seen --prove --keep` looks for the
+  module of `stream_resize_buffer_seen`.
 
-- those that answer from the world (`read`, `poll`, `avio_*`, the cancel object, `open`, a client's callbacks, some 30): changed so;
-- those that answer nothing (`mp_msg`, `close`, the setters): they keep their text. One line for all: the state that they leave is
-  seen where the state before was;
-- those without a state (strings, dictionaries, `printf`): untouched. The AES contracts have a problem of their own (one key for
-  one object) and need the key in the memory, as the 208 bytes of an `AVIOContext` are.
+**What the rest needs.** 81 open theorems of `stream/` that take the world have no such theorem yet, and no closed one has. By cause:
 
-**What carries the relation by itself.** The emitted functions that call nothing outside (most of `misc/`) keep the counter. That
-is one lemma for each, of the shape and by the tactic of `FuelMono` (`fuel_mono`, `tree_fuel`), and one rule puts it beside
-`Equal`, so their theorems keep their statements and proofs. In the step logic, a step in memory writes `{ m with blocks := .. }`
-and keeps the counter by `rfl`. The rules that call a contract (`Sim` bind of an `Equal`) get `sees` with the rest of the
-postcondition. What does not come by itself: the invariants of the loops around such calls, the relations that hide the memory
-behind a frame (`Held`, `After`, `Created`), which need the counter as one more index, and scripts that name conjuncts by place.
+| What is missing | Theorems | Lean time of their own proofs now |
+| --- | --- | --- |
+| Marks in five templates (`read`, `fuller`, `skip`, `byte`, `pass`); the contracts are there | 7: `stream_read`, `stream_peek`, `stream_read_peek`, `stream_read_char_fallback`, `stream_skip_read`, `stream_rebase_position`, `slice`'s `fill_buffer` | 41 s |
+| `AllSeek`, `AllSize` and `AllWrite` for a world that goes on, as `AllFillSeen` is, and the rules that call them | 11: the seeks, `stream_write_buffer`, `stream_read_complete`, `stream_skip_bom`, the reads of `concat` and `aes` | 220 s |
+| One contract each (`avio_*`, a client's callbacks, `write`, `lseek`, `close`), and the struct template's `host_call` with one more conjunct | 24: the backends' other functions, `control` | 940 s |
+| Some 30 contracts of the open (`OpHost`, `Callbacks`), and the frames of what an open makes (`Created`) with the fact beside them | 39: the opens, the cookies, the network options, the ICY headers | 2,059 s |
+| `IoHost`, `OpHost` and `IoAll.lean`, `OpAll.lean` for a world that goes on; the induction stays | the 35 closed ones | 203 s, without the two libraries |
 
-**What has to be proved again.** The 90 theorems with a state (81 of `stream/`, 9 of `misc/`), each with one more hypothesis and
-one more conclusion; `IoAll.lean` and `OpAll.lean` (`AllFill` to `AllOpen` have a state too); and every module once, since `Mem`
-changes. The induction itself does not change. Item 7's world becomes one with a real history, which also makes it a better test.
+The Lean times are the last tries in `equiv/stream/tiers.json`. Some of the 39 take the world for a message only. In `misc/` the
+ones that ask the outside (`mp_path_exists`, `mp_mkdirp` and their like, 9 by the count of the plan) need the contract of `stat`; the
+others need `Inward` alone.
 
-**Size, honestly.** A round as large as the close round. The contracts and `FuelMono`'s twin are a small part of it, and `Held` with the ring's loops is the large one. Do it on the smallest case first: `fill_buffer` of
-`stream_file.c` alone (it loops around `read`), then `stream_read_partial`, then the rest. If `Held` cannot take the counter
-without new proofs of its 35 lemmas, stop there and say so.
+Do the first three rows and the closed reads next: after them `stream_read` of a whole file is covered from the C library up. The
+opens can wait, since an open asks most things once.
+
+**Costs.** A new field in `Mem` makes every module stale once: 792 modules, 19,314 s of Lean in one process, on a machine shared with other work, and no proof had to change. Six leaves of the tactics rebuilt a memory from its first four fields by number; `bstr_split_tok` stayed open until they took all fields. Every key in the two `tiers.json` is stale too, so the next full search runs every theorem again. The six new proofs took 164 s where their own
+theorems took 123 s.
 
 ## Run it
 

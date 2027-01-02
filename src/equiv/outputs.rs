@@ -76,7 +76,8 @@ pub(super) fn write_outputs(
     }
     for r in rows.iter_mut() {
         let closed = r.closed.iter_mut().flat_map(|c| &mut c.found.tries);
-        for t in r.found.tries.iter_mut().chain(closed) {
+        let seen = r.seen.iter_mut().flat_map(|s| &mut s.found.tries);
+        for t in r.found.tries.iter_mut().chain(closed).chain(seen) {
             t.first_error = None;
         }
     }
@@ -98,7 +99,7 @@ pub(super) fn write_outputs(
 }
 
 /// Where the rows say what became of the theorem `name`: a function's own
-/// or its closed one.
+/// its closed one, or the one for a world that goes on.
 fn found_of<'r>(rows: &'r mut [Row], name: &str) -> Option<&'r mut Found> {
     for r in rows {
         if r.theorem.as_deref() == Some(name) {
@@ -106,6 +107,9 @@ fn found_of<'r>(rows: &'r mut [Row], name: &str) -> Option<&'r mut Found> {
         }
         if let Some(c) = r.closed.as_mut().filter(|c| c.theorem == name) {
             return Some(&mut c.found);
+        }
+        if let Some(s) = r.seen.as_mut().filter(|s| s.theorem == name) {
+            return Some(&mut s.found);
         }
     }
     None
@@ -283,6 +287,7 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         count(&|r| r.closed.is_some()),
         count(&|r| r.closed.as_ref().is_some_and(|c| c.found.proved.is_some()))
     );
+    seen_text(&mut s, rows);
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {
         let key = r
@@ -330,6 +335,21 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
     s
 }
 
+/// How many theorems are for a world that goes on between calls, where there
+/// is one.
+fn seen_text(s: &mut String, rows: &[Row]) {
+    let seen: Vec<_> = rows.iter().filter_map(|r| r.seen.as_ref()).collect();
+    if seen.is_empty() {
+        return;
+    }
+    let proved = seen.iter().filter(|s| s.found.proved.is_some()).count();
+    let _ = writeln!(
+        s,
+        "theorems for a world that goes on between calls: {}, proved: {proved}",
+        seen.len()
+    );
+}
+
 /// Each contract the rows' theorems assume, by its hypothesis, in words:
 /// what `assumes` at the end of a row names.
 fn contracts_text(s: &mut String, rows: &[Row]) {
@@ -374,6 +394,14 @@ fn rows_text(s: &mut String, rows: &[Row], tiers: &[Tier]) {
                 },
                 c.theorem,
                 outcome(&c.found, tiers)
+            );
+        }
+        if let Some(w) = &r.seen {
+            let _ = writeln!(
+                s,
+                "  for a world that goes on between calls: {}{}",
+                w.theorem,
+                outcome(&w.found, tiers)
             );
         }
     }

@@ -40,7 +40,7 @@ a second theorem, its *closed* one, that does not assume this. It is proved.
    takes them as one hypothesis, `h_host`: `IoHost` (18 contracts) or
    `OpHost` (those, 44 more, and some limits).
 2. **The outside gives the same answer to the same question for the whole
-   run.** A contract holds for every state of the world, so a C callee's
+   run**, except in the six theorems named `_seen` (below). A contract holds for every state of the world, so a C callee's
    answer depends on its arguments alone. For `read` that is the descriptor
    and the length. A file of 1,000,003 bytes gave 8 calls of `read`, and 1
    of them repeats an earlier call (`read (3, buf, 131072)`) and gets other
@@ -51,8 +51,12 @@ a second theorem, its *closed* one, that does not assume this. It is proved.
    a loop or by several calls, and so are touched by this: all 35 with a
    closed theorem and 12 others (`contract-check/repeat_calls.py`, an upper
    bound).
-   How to lift this is in `docs/equiv-handoff.md`, "A plan to lift the
-   frozen world". It is not started.
+   Four of the 47 have a second theorem that does not assume it:
+   `fill_buffer` of `stream_file.c`, `stream_read_unbuffered`,
+   `stream_read_more` and `stream_read_partial`. See "A world that goes on
+   between calls", below. The other 43, and all 35 closed theorems, still
+   assume it. What they need is in `docs/equiv-handoff.md`, "Lifting the
+   frozen world".
 3. *The C run ends*, for the 14 closed theorems of functions that open a
    stream (`RunEnds`). One setting of mpv's does not end: cookies are on,
    and the file of cookies is a URL that `stream_lavf.c` opens, alone or behind
@@ -448,7 +452,38 @@ merged tree, their planted bugs too: `avio_context_check.c`,
 `read_prefix_check.c`, `config_check.c`, `stream_tree_check.c`,
 `stream_free_check.rs`, `read_file_check.rs`, `lavf_state_check.c`,
 `getenv_check.c`, `strtoll_check.c`, `aes_check.rs`,
-`file_host_check.c`, `open_host_check.c`, `open_state_check.c`.
+`file_host_check.c`, `open_host_check.c`, `open_state_check.c`,
+`world_goes_on_check.c`.
+
+**A world that goes on between calls.** The C model's memory has one more
+number, `Mem.world`: the state of what lies outside. A program's own steps
+leave it, and a function outside may change it and answer by it. A contract
+of `Equiv/HostSeen.lean` takes any relation `sees` between such a number and
+a state of the port's world. Where the number before a call is seen as the
+port's state, the call does what the contract of the same name in
+`Equiv/Host.lean` says, and the number after it is seen as the state the
+port's method returns. So `read (3, buf, 131072)` may give other bytes each
+time, and none at the end.
+
+* Six functions have a theorem with these contracts beside their own, with
+  `_seen` after its name: the two reads into a caller's buffer whose
+  callees all have one (`fill_buffer` of `stream_file.c`,
+  `stream_read_partial`) and what the second calls (`stream_read_unbuffered`,
+  `stream_read_more`, `stream_resize_buffer`, `stream_drop_buffers`). Each
+  says what its own says, and that the world is seen as the port's state
+  after the call.
+* Each says all that the old one does: with the relation that always holds it
+  is the old one (`StreamEquiv/WorldGoesOn.lean`, proved there of
+  `stream_file_fill_buffer` and `stream_read_partial`).
+* The contracts can hold: `Equiv/HostSeenWorld.lean` has a file of any bytes
+  and any size of its pieces, and the contracts that `fill_buffer` of
+  `stream_file.c` takes hold over it all at once (`fill_buffer_of_a_file`). On
+  a file of five bytes, read 4 at a time in pieces of 2, four equal calls give
+  2, 2, 1 and 0 bytes (`four_reads`). With the old contract no C function can
+  do that: the call never returns (`still_never_returns`).
+* `stream_read_partial_seen` still assumes that each backend's `fill_buffer`
+  does what the port's does, now in a world that goes on (`AllFillSeen`). Only
+  `stream_file.c`'s is proved so far.
 
 **The `AVIOContext` is one of the stream's own blocks.** `avio_open2`
 leaves the context in the model's memory (`Host.avioOpen2`), and
@@ -558,6 +593,7 @@ and finds its planted bugs:
 | `RingOption` | `stream-buffer-size` is from 4 KiB to 16 MiB | the same: what the option's table takes, and the default |
 | `streamCbLookup`, `OpensRo`, `cancelNewChild`, `cancelChildParent`, `cancelChildCb` | a client's protocol is found where it was registered; its open function gets a zeroed `info`; the cancel functions return and write nothing of the caller's | `contract-check/open_host_check.c`: 28 checks, 0 differ. Planted: 2 |
 | `openPath`, `errnoReturns`, `strerrorBuf`, `fcntlGetfd`, `fcntlGetfl`, `fcntlSetfl`, `cancelNew`, `cancelSetParent`, `strstr` | what `stream_file.c` asks of the system | `contract-check/file_host_check.c`: 55,344 checks, 0 differ. Planted: 8,115 |
+| `Host.Seen.read`, `fstat`, `poll`, `cancelTest`, `cancelWait`, `cancelGetFd`, `mpMsg` | each call answers by the state the last one left, and leaves the next one | `contract-check/world_goes_on_check.c`: 27,285 checks on mpv's own reads, 0 differ. Planted (one call, one answer): 71 |
 | `strtol` | glibc's, beside `strtoll` | `contract-check/strtoll_check.c`: 3,271,294 cases in each locale, 0 differ. Planted: 84, and 503,276 |
 | `aesAlloc`, `aesInit` | the net round's; here also with negative key lengths | `contract-check/aes_check.rs`: 9 refused lengths, 0 differ |
 | `h_free`, `h_global_log`, `h_null_log` | the world's `talloc_free`, `global_log` and `mp_null_log` return | `contract-check/stream_free_check.rs` for the first: 112 checks, 0 differ. Planted: 80. The others hand back a member and a constant in rmpv |

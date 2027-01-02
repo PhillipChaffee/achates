@@ -31,74 +31,74 @@ open Achates
 namespace Equiv
 
 section
-variable {bs : Array Block} (blk : Block) {a : Array VaArgs} {l : Array VaState} {c : Nat}
+variable {bs : Array Block} (blk : Block) {a : Array VaArgs} {l : Array VaState} {c w0 : Nat}
 
 /-- A memory from its parts. -/
 @[equiv_unfold] theorem mem_parts (m : Mem) :
-    (⟨m.blocks, m.vaArgs, m.vaLists, m.vaCalls⟩ : Mem) = m := rfl
+    (⟨m.blocks, m.vaArgs, m.vaLists, m.vaCalls, m.world⟩ : Mem) = m := rfl
 
 /-! ## A block below the last one pushed -/
 
 @[equiv_unfold] theorem accessOk_parts_push {b : Nat} (h : b < bs.size) (off : Int) (n al : Nat)
-    (w : Bool) : AccessOk ⟨bs.push blk, a, l, c⟩ b off n al w ↔ AccessOk ⟨bs, a, l, c⟩ b off n al w :=
-  accessOk_push ⟨bs, a, l, c⟩ blk h off n al w
+    (w : Bool) : AccessOk ⟨bs.push blk, a, l, c, w0⟩ b off n al w ↔ AccessOk ⟨bs, a, l, c, w0⟩ b off n al w :=
+  accessOk_push ⟨bs, a, l, c, w0⟩ blk h off n al w
 
 @[equiv_unfold] theorem addOk_parts_push {b : Nat} (h : b < bs.size) (off : Int) (es : Nat)
-    (i : Int) : AddOk ⟨bs.push blk, a, l, c⟩ b off es i ↔ AddOk ⟨bs, a, l, c⟩ b off es i :=
-  addOk_push ⟨bs, a, l, c⟩ blk h off es i
+    (i : Int) : AddOk ⟨bs.push blk, a, l, c, w0⟩ b off es i ↔ AddOk ⟨bs, a, l, c, w0⟩ b off es i :=
+  addOk_push ⟨bs, a, l, c, w0⟩ blk h off es i
 
 @[equiv_unfold] theorem run_add_parts_push {b : Nat} (h : b < bs.size) (off : Int) (es : Nat)
     (i : Int) :
-    (Ptr.add (.obj b off) es i).run ⟨bs.push blk, a, l, c⟩ =
-      withMem ((Ptr.add (.obj b off) es i).run ⟨bs, a, l, c⟩) ⟨bs.push blk, a, l, c⟩ :=
-  run_add_push ⟨bs, a, l, c⟩ blk h off es i
+    (Ptr.add (.obj b off) es i).run ⟨bs.push blk, a, l, c, w0⟩ =
+      withMem ((Ptr.add (.obj b off) es i).run ⟨bs, a, l, c, w0⟩) ⟨bs.push blk, a, l, c, w0⟩ :=
+  run_add_push ⟨bs, a, l, c, w0⟩ blk h off es i
 
 @[equiv_unfold] theorem run_load_parts_push {α : Type} [CVal α] {b : Nat} (h : b < bs.size)
     (off : Int) :
-    (Mem.load α (.obj b off)).run ⟨bs.push blk, a, l, c⟩ =
-      withMem ((Mem.load α (.obj b off)).run ⟨bs, a, l, c⟩) ⟨bs.push blk, a, l, c⟩ :=
-  run_load_push ⟨bs, a, l, c⟩ blk h off
+    (Mem.load α (.obj b off)).run ⟨bs.push blk, a, l, c, w0⟩ =
+      withMem ((Mem.load α (.obj b off)).run ⟨bs, a, l, c, w0⟩) ⟨bs.push blk, a, l, c, w0⟩ :=
+  run_load_push ⟨bs, a, l, c, w0⟩ blk h off
 
 @[equiv_unfold] theorem bytesAt_parts_push {b : Nat} (h : b < bs.size) (o : Int) (n : Nat) :
-    bytesAt ⟨bs.push blk, a, l, c⟩ b o n = bytesAt ⟨bs, a, l, c⟩ b o n :=
-  bytesAt_push ⟨bs, a, l, c⟩ blk h o n
+    bytesAt ⟨bs.push blk, a, l, c, w0⟩ b o n = bytesAt ⟨bs, a, l, c, w0⟩ b o n :=
+  bytesAt_push ⟨bs, a, l, c, w0⟩ blk h o n
 
 @[equiv_unfold] theorem blockOf_parts_push {b : Nat} (h : b < bs.size) :
-    blockOf ⟨bs.push blk, a, l, c⟩ b = blockOf ⟨bs, a, l, c⟩ b :=
-  blockOf_push ⟨bs, a, l, c⟩ blk h
+    blockOf ⟨bs.push blk, a, l, c, w0⟩ b = blockOf ⟨bs, a, l, c, w0⟩ b :=
+  blockOf_push ⟨bs, a, l, c, w0⟩ blk h
 
 /-! ## The last block pushed -/
 
 @[equiv_unfold] theorem accessOk_parts_new {b : Nat} (h : b = bs.size) (off : Int) (n al : Nat)
-    (w : Bool) : AccessOk ⟨bs.push blk, a, l, c⟩ b off n al w ↔
+    (w : Bool) : AccessOk ⟨bs.push blk, a, l, c, w0⟩ b off n al w ↔
       (blk.live = true ∧ 0 ≤ off ∧ off + n ≤ blk.data.size ∧ (w = true → blk.readonly = false) ∧
         (al ≤ 1 ∨ (off.toNat % al = 0 ∧ blk.align % al = 0))) := by
   subst h
-  exact accessOk_push_new ⟨bs, a, l, c⟩ blk off n al w
+  exact accessOk_push_new ⟨bs, a, l, c, w0⟩ blk off n al w
 
 @[equiv_unfold] theorem addOk_parts_new {b : Nat} (h : b = bs.size) (off : Int) (es : Nat)
-    (i : Int) : AddOk ⟨bs.push blk, a, l, c⟩ b off es i ↔
+    (i : Int) : AddOk ⟨bs.push blk, a, l, c, w0⟩ b off es i ↔
       (blk.live = true ∧ 0 ≤ off + i * es ∧ off + i * es ≤ blk.data.size) := by
   subst h
-  exact addOk_push_new ⟨bs, a, l, c⟩ blk off es i
+  exact addOk_push_new ⟨bs, a, l, c, w0⟩ blk off es i
 
 /-! ## A block that did not end -/
 
 @[equiv_unfold] theorem run_add_parts_kill {k b : Nat} (h : k ≠ b) (off : Int) (es : Nat)
     (i : Int) :
-    (Ptr.add (.obj b off) es i).run ⟨bs.modify k kill, a, l, c⟩ =
-      withMem ((Ptr.add (.obj b off) es i).run ⟨bs, a, l, c⟩) ⟨bs.modify k kill, a, l, c⟩ :=
-  run_add_kill ⟨bs, a, l, c⟩ h off es i
+    (Ptr.add (.obj b off) es i).run ⟨bs.modify k kill, a, l, c, w0⟩ =
+      withMem ((Ptr.add (.obj b off) es i).run ⟨bs, a, l, c, w0⟩) ⟨bs.modify k kill, a, l, c, w0⟩ :=
+  run_add_kill ⟨bs, a, l, c, w0⟩ h off es i
 
 @[equiv_unfold] theorem run_load_parts_kill {α : Type} [CVal α] {k b : Nat} (h : k ≠ b)
     (off : Int) :
-    (Mem.load α (.obj b off)).run ⟨bs.modify k kill, a, l, c⟩ =
-      withMem ((Mem.load α (.obj b off)).run ⟨bs, a, l, c⟩) ⟨bs.modify k kill, a, l, c⟩ :=
-  run_load_kill ⟨bs, a, l, c⟩ h off
+    (Mem.load α (.obj b off)).run ⟨bs.modify k kill, a, l, c, w0⟩ =
+      withMem ((Mem.load α (.obj b off)).run ⟨bs, a, l, c, w0⟩) ⟨bs.modify k kill, a, l, c, w0⟩ :=
+  run_load_kill ⟨bs, a, l, c, w0⟩ h off
 
 @[equiv_unfold] theorem blockOf_parts_kill {k b : Nat} (h : k ≠ b) :
-    blockOf ⟨bs.modify k kill, a, l, c⟩ b = blockOf ⟨bs, a, l, c⟩ b :=
-  blockOf_local (kill_get_ne ⟨bs, a, l, c⟩ h)
+    blockOf ⟨bs.modify k kill, a, l, c, w0⟩ b = blockOf ⟨bs, a, l, c, w0⟩ b :=
+  blockOf_local (kill_get_ne ⟨bs, a, l, c, w0⟩ h)
 
 /-! ## The frame -/
 
@@ -110,8 +110,8 @@ theorem except_parts_refl {m : Mem} {rs : List (Ptr × Nat)} {ks : List Nat}
 
 /-- A block pushed that is one of those the function ends. -/
 theorem except_parts_push {m : Mem} {rs : List (Ptr × Nat)} {ks : List Nat}
-    (h : UnchangedExcept m ⟨bs, a, l, c⟩ rs ks) (hk : bs.size ∈ ks) :
-    UnchangedExcept m ⟨bs.push blk, a, l, c⟩ rs ks := by
+    (h : UnchangedExcept m ⟨bs, a, l, c, w0⟩ rs ks) (hk : bs.size ∈ ks) :
+    UnchangedExcept m ⟨bs.push blk, a, l, c, w0⟩ rs ks := by
   obtain ⟨h1, h2, h3, -⟩ := except_push blk h
   refine ⟨h1, h2, fun i hi hi' hn => h3 i hi hi' fun hm => ?_, h.2.2.2⟩
   rcases List.mem_cons.mp hm with he | hm
@@ -120,8 +120,8 @@ theorem except_parts_push {m : Mem} {rs : List (Ptr × Nat)} {ks : List Nat}
 
 /-- A block ended. -/
 theorem except_parts_kill {m : Mem} {rs : List (Ptr × Nat)} {ks : List Nat} {k : Nat}
-    (h : UnchangedExcept m ⟨bs, a, l, c⟩ rs (k :: ks)) :
-    UnchangedExcept m ⟨bs.modify k kill, a, l, c⟩ rs ks :=
+    (h : UnchangedExcept m ⟨bs, a, l, c, w0⟩ rs (k :: ks)) :
+    UnchangedExcept m ⟨bs.modify k kill, a, l, c, w0⟩ rs ks :=
   except_kill h
 
 /-- `Unchanged` is the frame that names no region. -/

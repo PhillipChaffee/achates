@@ -103,13 +103,22 @@ structure VaState where
 /-- Memory: blocks are never reused, so a pointer to a freed block stays
 recognisable as dangling. The variadic argument lists and `va_list` values
 live beside the blocks; the bytes of a `va_list` object refer to one of
-`vaLists` (`MByte.va`). -/
+`vaLists` (`MByte.va`).
+
+What lies outside the program (files, the clock, the user) is one number
+here, `world`. No operation of the model changes it or reads it. A function
+with no body in the program is a parameter of it, and gets the memory: it can
+answer by `world` and leave another one, so that the same call can have
+another answer the next time. A number is enough for every world whose states
+can be listed: it is the place of the state in the list. -/
 structure Mem where
   blocks : Array Block := #[]
   vaArgs : Array VaArgs := #[]
   vaLists : Array VaState := #[]
   /-- Calls of functions that use `va_start`, `va_copy` or `va_end` so far. -/
   vaCalls : Nat := 0
+  /-- The state of what lies outside the program. -/
+  world : Nat := 0
   deriving Repr, Inhabited
 
 abbrev M := StateT Mem (Except Err)

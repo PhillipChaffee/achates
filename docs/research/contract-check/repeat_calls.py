@@ -6,6 +6,10 @@ answered in the same way however often it is made. A function that makes one suc
 whose C function can call one function of the outside world more than once in a run: in a loop, at several places on one path, or
 through the functions it calls. It reads the emitted C (`pilot/stream`) and `equiv/stream/results.json`.
 
+A function with a proved theorem for a world that goes on between calls (`seen` in the results, `Equiv/HostSeen.lean`) is counted
+apart: that theorem says what it does where the same call is answered in another way. Its closed theorem, if it has one, still
+has the contracts of `Equiv/Host.lean`.
+
 An upper bound: it takes the larger side of an `if`, and does not see that a branch returns early or that two calls have different
 arguments. A pointer to a backend's function is every backend's function that fits.
 
@@ -137,7 +141,7 @@ while changed:
 rows = json.loads((root / "equiv/stream/results.json").read_text())
 rows = rows["functions"] if isinstance(rows, dict) else rows
 proved = [r for r in rows if (r.get("proved") or (r.get("found") or {}).get("proved"))]
-asks, closed, both = [], 0, 0
+asks, on, closed, both = [], [], 0, 0
 for r in proved:
     name, file = r["c"], r["file"] if "file" in r else ""
     stem = re.sub(r"\W", "_", pathlib.Path(file).name).capitalize()
@@ -150,6 +154,9 @@ for r in proved:
         closed += 1
         both += bool(many)
     if many:
-        asks.append(f"{r.get('theorem', name)}: {', '.join(many)}")
+        goes_on = r.get("seen") and r["seen"]["proved"]
+        (on if goes_on else asks).append(f"{r.get('theorem', name)}: {', '.join(many)}")
 print("\n".join(asks))
-print(f"{len(asks)} of {len(proved)} theorems, {both} of the {closed} closed ones")
+print(f"{len(asks)} of {len(proved)} theorems; {both} of the {closed} closed ones")
+print(f"{len(on)} more have a theorem for a world that goes on between calls:")
+print("\n".join(on))

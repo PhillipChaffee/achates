@@ -302,13 +302,13 @@ theorem lit_get_ptr {b' : Nat} {o' : Int} (x : Array MByte) :
   show CVal.decode (α := Ptr) ((CVal.encode (Ptr.obj b' o') ++ x).extract 0 (0 + 8)) = _
   rw [CStr.extract_append_left _ _ _ (CStr.size_encode_ptr _), CStr.decode_encode_obj]
 
-theorem SlotView.store_lit {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+theorem SlotView.store_lit {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat}
     {b b' : Nat} {o o' ao : Int} {x : Array MByte} {args : List Agg} {a : Agg}
-    (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hx : x.size = 8) (hm : a ∈ args)
+    (ha : AccessOk ⟨X, va, vl, vc, w0⟩ b o 16 8 true) (hx : x.size = 8) (hm : a ∈ args)
     (hab : Agg.get Ptr a 0 = .ok (.obj b' ao)) :
     SlotView ⟨X.modify b fun blk =>
         { blk with data := write blk.data o.toNat (CVal.encode (Ptr.obj b' o') ++ x) }, va, vl,
-      vc⟩ (.obj b o) args :=
+      vc, w0⟩ (.obj b o) args :=
   SlotView.store (v := ⟨CVal.encode (Ptr.obj b' o') ++ x⟩) ha
     (by show (CVal.encode (Ptr.obj b' o') ++ x).size = 16
         rw [Array.size_append, CStr.size_encode_ptr, hx])
@@ -478,9 +478,8 @@ elab "null_measure_leaf" : tactic => do
       if (ty.getArg! 0).isFVar then continue
       if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
     let some a := found | throwError "null_measure_leaf: no memory the run left"
-    unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "null_measure_leaf: not a normal form"
-    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
-      a.getArg! 1, a.getArg! 2, a.getArg! 3])
+    unless a.isAppOfArity ``Achates.Mem.mk 5 do throwError "null_measure_leaf: not a normal form"
+    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn (a.getAppArgs.set! 0 (Equiv.Slot.stripLocals (a.getArg! 0))))
     Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
       refine Equiv.unchangedIn_and (m1 := $m1) ?hin ?hU ?hrest
       case hU => slot_pop

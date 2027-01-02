@@ -149,6 +149,12 @@ import StreamEquiv.Proved.mp_append_utf8_bstr
 import StreamEquiv.Proved.mp_tags_set_bstr
 import StreamEquiv.Proved.mp_set_avdict
 import StreamEquiv.Proved.mp_avdict_print_unset
+import StreamEquiv.Proved.stream_resize_buffer_seen
+import StreamEquiv.Proved.stream_read_unbuffered_seen
+import StreamEquiv.Proved.stream_read_more_seen
+import StreamEquiv.Proved.stream_read_partial_seen
+import StreamEquiv.Proved.stream_drop_buffers_seen
+import StreamEquiv.Proved.stream_file_fill_buffer_seen
 import StreamEquiv.Proved.load_cookies_from_closed
 import StreamEquiv.Proved.cookies_lavf_closed
 import StreamEquiv.Proved.stream_create_instance_closed

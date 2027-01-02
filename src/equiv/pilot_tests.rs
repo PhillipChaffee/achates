@@ -29,8 +29,8 @@ use serde_json::Value;
 
 use super::tree::CTree;
 use super::{
-    Closer, Options, Outcome, Proto, Record, Row, Sides, add_closed, cache, closed, search,
-    write_outputs,
+    Closer, Options, Outcome, Proto, Record, Row, Sides, add_closed, add_seen, cache, closed,
+    search, write_outputs,
 };
 
 fn root() -> PathBuf {
@@ -171,6 +171,9 @@ fn from_cache(results: &Path, rows: &[Row]) -> BTreeMap<String, bool> {
         if let (Some(c), Some(kept)) = (&row.closed, kept.get("closed")) {
             out.insert(c.theorem.clone(), cached(kept));
         }
+        if let (Some(s), Some(kept)) = (&row.seen, kept.get("seen")) {
+            out.insert(s.theorem.clone(), cached(kept));
+        }
     }
     out
 }
@@ -203,8 +206,11 @@ fn check(pilot: &Pilot) {
     }
     sides.state_contracts(&mut goals);
     sides.write_stated().unwrap();
-    if let Some(closer) = Closer::load(&sides.project).unwrap() {
-        let closed = closer.close(&goals);
+    let closed = Closer::load(&sides.project)
+        .unwrap()
+        .map(|c| c.close(&goals));
+    add_seen(&sides, &status, (&mut rows, &mut goals, &mut reach));
+    if let Some(closed) = closed {
         add_closed(&mut rows, &closed);
         goals.extend(closed.into_iter().filter_map(|c| c.goal.ok()));
         reach.resize_with(goals.len(), closed::reach);

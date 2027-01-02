@@ -53,7 +53,8 @@ tree_steps
 tree_port
 tree_if
 · subst hP
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, by change NUM2.val ≤ v_s.buffer_mask.val + 1; img_omega, rfl⟩, hS.after_self⟩
+⟪  refine Sim.leaf_seen h_sees ?_
+⟫  exact Sim.leaf ⟨_, rfl, ⟨rfl, by change NUM2.val ≤ v_s.buffer_mask.val + 1; img_omega, rfl⟩, hS.after_self⟩
 tree_steps
 tree_join fun J rk => ∀ z : Aeneas.Std.I32, Sim P0 (fun f => J f () (imI32 z)) m (rk z)
 · tree_if
@@ -75,7 +76,7 @@ have hN : nw.val ≤ 2 ^ 25 := by
 have hm0 := hS.moved
 obtain ⟨M1, nb, ha, hS1, hm1, hW, hnb, hnew1, hpar, hkid⟩ := hS.alloc
   (sz := imU64 (Aeneas.Std.IScalar.hcast .U64 nw)) (by change (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val < 2 ^ 26; img_omega)
-refine Sim.step ha ?_
+⟪carry ⟫refine Sim.step ha ?_
 refine Sim.step (run_ta_dbg_set_loc hpar _) ?_
 tree_port
 port_ok (from_elem_u8 _ _)
@@ -87,7 +88,7 @@ tree_steps
 tree_inline
 tree_steps
 tree_img
-refine Sim.call (ring_copy M1 wd K d hS.kept (.obj b 0) v_s _ hS.tree_self _ _ _ _ ?_ ?_ ?_) (by fuel_mono) ?_
+⟪carry ⟫refine Sim.call (ring_copy M1 wd K d hS.kept (.obj b 0) v_s _ hS.tree_self _ _ _ _ ?_ ?_ ?_) (by fuel_mono) ?_
 · change Host.Writable _ _ nw.val.toNat 1
   rwa [show nw.val.toNat = (Aeneas.Std.IScalar.hcast .U64 nw : Aeneas.Std.U64).val by img_omega]
 · intro _ _ he
@@ -95,7 +96,8 @@ refine Sim.call (ring_copy M1 wd K d hS.kept (.obj b 0) v_s _ hS.tree_self _ _ _
 · change nw.val ≤ (List.length _ : Int)
   rw [new_vec_length]; img_omega
 rintro a M2 ⟨a', s2⟩ - ⟨⟨ha, h0, hF⟩, N1, hT, hm2⟩
-obtain ⟨a, rfl⟩ := ex_i32 a
+⟪tested
+⟫obtain ⟨a, rfl⟩ := ex_i32 a
 have ha : a' = a := ha
 subst ha
 change 0 ≤ a'.val at h0
@@ -136,15 +138,16 @@ have hR : Ring M3 nb s2.val a'.val.toNat (nw.val.toNat - 1) := by
     exact ⟨w4, w5⟩
 have hkid' := ((hkid.moved hm2).moved hS.moved).moved hm3
 replace hS := hS3
-refine Sim.step hf ?_
+⟪carry ⟫refine Sim.step hf ?_
 tree_step
-refine Sim.step_ex (hS.ring hm0 hm12 hR ⟨fun h => hnb1 (by simp at h ⊢; tauto), hnb.2⟩ hkid')
+⟪carry ⟫refine Sim.step_ex (hS.ring hm0 hm12 hR ⟨fun h => hnb1 (by simp at h ⊢; tauto), hnb.2⟩ hkid')
   (fun M hS => ?_)
 tree_steps
 tree_math z hz hzv
 port_ok hz
 tree_steps
 subst hP
-refine Sim.leaf ⟨_, rfl, ⟨rfl, by change NUM2.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega, ?_⟩, hS.after rfl rfl (by img_omega) (by img_omega)⟩
+⟪refine Sim.leaf_seen h_sees ?_
+⟫refine Sim.leaf ⟨_, rfl, ⟨rfl, by change NUM2.val ≤ ((Aeneas.Std.IScalar.hcast .U32 z : Aeneas.Std.U32).val : Int) + 1; img_omega, ?_⟩, hS.after rfl rfl (by img_omega) (by img_omega)⟩
 change Aeneas.Std.core.num.U32.wrapping_sub (Aeneas.Std.IScalar.hcast .U32 a') (Aeneas.Std.IScalar.hcast .U32 t) = Aeneas.Std.core.num.U32.wrapping_sub v_s.buf_end v_s.buf_cur
 img_omega

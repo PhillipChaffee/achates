@@ -202,12 +202,12 @@ theorem otherView_lit {b b' : Nat} {o o' : Int} {x : Array MByte} (hne : b ≠ b
 /-- `BstrIn` after a store of the compound literal `(bstr){p, q - p}`
 into the 16 bytes (`split_ext`'s `*root`): `p` starts a region of the
 bytes of `s` in another block, and `q - p` is their number. -/
-theorem BstrIn.store_lit {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+theorem BstrIn.store_lit {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat}
     {b b' : Nat} {o o' z : Int} {s : Aeneas.Std.Slice Aeneas.Std.U8}
-    (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hr : Region ⟨X, va, vl, vc⟩ (.obj b' o') s.val)
+    (ha : AccessOk ⟨X, va, vl, vc, w0⟩ b o 16 8 true) (hr : Region ⟨X, va, vl, vc, w0⟩ (.obj b' o') s.val)
     (hz : z = s.val.length) (hn : s.val.length < 2 ^ 63) (hne : b ≠ b') :
     BstrIn ⟨X.modify b fun blk => { blk with data := (write blk.data o.toNat
-        (CVal.encode (Ptr.obj b' o') ++ CVal.encode (SInt.toU 64 (SInt.ofInt 64 z)))) }, va, vl, vc⟩
+        (CVal.encode (Ptr.obj b' o') ++ CVal.encode (SInt.toU 64 (SInt.ofInt 64 z)))) }, va, vl, vc, w0⟩
       (.obj b o) s :=
   BstrIn.store (v := ⟨_⟩) ha (isBstr_app_lit hr hz hn) (otherView_lit hne)
 
@@ -328,17 +328,17 @@ apart from them (`bstr_split_tok`'s `*out_left`, then `*out_right`): the
 first 16 bytes hold the `bstr`, whose slice is in a block neither store
 writes. The memory is written with its fields, as the run's normal form
 has it. -/
-theorem BstrIn.store_first {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+theorem BstrIn.store_first {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat}
     {b : Nat} {o : Int} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {b' : Nat} {o' : Int}
-    {v' : Agg} (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hv : IsBstr ⟨X, va, vl, vc⟩ v s)
+    {v' : Agg} (ha : AccessOk ⟨X, va, vl, vc, w0⟩ b o 16 8 true) (hv : IsBstr ⟨X, va, vl, vc, w0⟩ v s)
     (hov : OtherView (.obj b o) v) (hov' : OtherView (.obj b' o') v)
     (hp : ApartAt (.obj b o) 16 (.obj b' o') 16) (hsz : v'.bytes.size = 16) (h0' : 0 ≤ o') :
     BstrIn ⟨(X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }).modify b'
-      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc⟩ (.obj b o) s := by
+      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc, w0⟩ (.obj b o) s := by
   have h0 : 0 ≤ o := (accessOk_facts ha).1
   have hw : (⟨(X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }).modify b'
-      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc⟩ : Mem) =
-      wr (wr ⟨X, va, vl, vc⟩ b o v.bytes) b' o' v'.bytes := by
+      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc, w0⟩ : Mem) =
+      wr (wr ⟨X, va, vl, vc, w0⟩ b o v.bytes) b' o' v'.bytes := by
     simp [wr, h0, h0']
   rw [hw]
   obtain ⟨hsz16, q, hq, hl, hr⟩ := hv
@@ -361,16 +361,16 @@ theorem BstrIn.store_first {X : Array Block} {va : Array VaArgs} {vl : Array VaS
 /-- A store of 16 bytes, then a store of a whole `bstr` into other 16
 bytes (`*out_right`): these hold the `bstr`, whose slice is in a block
 neither store writes. -/
-theorem BstrIn.store_second {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+theorem BstrIn.store_second {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc w0 : Nat}
     {b : Nat} {o : Int} {v : Agg} {b' : Nat} {o' : Int} {v' : Agg}
-    {s' : Aeneas.Std.Slice Aeneas.Std.U8} (ha' : AccessOk ⟨X, va, vl, vc⟩ b' o' 16 8 true)
-    (h0 : 0 ≤ o) (hv' : IsBstr ⟨X, va, vl, vc⟩ v' s') (hov' : OtherView (.obj b' o') v')
+    {s' : Aeneas.Std.Slice Aeneas.Std.U8} (ha' : AccessOk ⟨X, va, vl, vc, w0⟩ b' o' 16 8 true)
+    (h0 : 0 ≤ o) (hv' : IsBstr ⟨X, va, vl, vc, w0⟩ v' s') (hov' : OtherView (.obj b' o') v')
     (hov : OtherView (.obj b o) v') :
     BstrIn ⟨(X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }).modify b'
-      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc⟩ (.obj b' o')
+      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc, w0⟩ (.obj b' o')
       s' := by
   have hw : (⟨X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }, va, vl,
-      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b o v.bytes := by
+      vc, w0⟩ : Mem) = wr ⟨X, va, vl, vc, w0⟩ b o v.bytes := by
     simp [wr, h0]
   refine BstrIn.store (X := X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes })
     ?_ ?_ hov'
@@ -692,9 +692,8 @@ elab "measure_leaf" : tactic => do
       if (ty.getArg! 0).isFVar then continue
       if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
     let some a := found | throwError "measure_leaf: no memory the run left"
-    unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "measure_leaf: not a normal form"
-    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
-      a.getArg! 1, a.getArg! 2, a.getArg! 3])
+    unless a.isAppOfArity ``Achates.Mem.mk 5 do throwError "measure_leaf: not a normal form"
+    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn (a.getAppArgs.set! 0 (Equiv.Slot.stripLocals (a.getArg! 0))))
     Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
       refine Equiv.unchangedIn_and (m1 := $m1) ?hin ?hU ?hrest
       case hU => slot_pop

@@ -3,6 +3,8 @@ import Equiv.Assert
 import StreamEquiv.Strings
 import Equiv.ReadBuf
 import Equiv.ImageOmega
+import Equiv.SimSeen
+import Equiv.HostSeen
 
 /-! # The steps of a read or a seek of a stream
 
@@ -468,7 +470,7 @@ def treeStep : TacticM Unit := do
     let some (_, _, l) := members.find? (·.1 == off) | throwError "tree_step: no member{indentExpr x}"
     if l.isAnonymous then throwError "tree_step: no store{indentExpr x}"
     imgHead
-    withNewHeld do evalTactic (← `(tactic|
+    Equiv.SimTactic.carry <| withNewHeld do evalTactic (← `(tactic|
       refine Equiv.Sim.step_ex (($hS).$(mkIdent l) _) (fun $newM $newS => ?_)))
   | _ => throwError "tree_step: no rule for{indentExpr x}"
 

@@ -42,6 +42,7 @@ mod pointers;
 mod printf;
 mod regrow;
 mod relations;
+mod seen;
 mod sims;
 mod slotloop;
 mod strlist;

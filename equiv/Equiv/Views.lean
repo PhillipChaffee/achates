@@ -57,12 +57,12 @@ theorem get_len_write_len (v : Agg) (x : Array MByte) (hx : x.size = 8) (hv : v.
 `len - k` for the `len` the 16 bytes held. They then hold the first
 `len - k` bytes of the view, at the same start. -/
 theorem BstrIn.store_len_sub {X : Array Block} {va : Array VaArgs} {vl : Array VaState}
-    {vc : Nat} {b : Nat} {o : Int} {s t : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat}
-    (h : BstrIn ⟨X, va, vl, vc⟩ (.obj b o) s) (hk : k ≤ s.length)
+    {vc w0 : Nat} {b : Nat} {o : Int} {s t : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat}
+    (h : BstrIn ⟨X, va, vl, vc, w0⟩ (.obj b o) s) (hk : k ≤ s.length)
     (ht : t.val = s.val.take (s.length - k)) :
     BstrIn ⟨X.modify b fun blk => { blk with
         data := write blk.data (o + 8).toNat (CVal.encode (UInt.ofNat 64 s.length - UInt.ofNat 64 k)) },
-      va, vl, vc⟩ (.obj b o) t := by
+      va, vl, vc, w0⟩ (.obj b o) t := by
   obtain ⟨b', o', v, hp, ha, hby, ⟨hsz, q, hq, hl, hr⟩, hov⟩ := h
   cases hp
   have h0 : 0 ≤ o := (accessOk_facts ha).1
@@ -80,7 +80,7 @@ theorem BstrIn.store_len_sub {X : Array Block} {va : Array VaArgs} {vl : Array V
   generalize hxdef : CVal.encode (UInt.ofNat 64 (s.length - k)) = x
   have hx : x.size = 8 := by rw [← hxdef]; exact CStr.size_encode_uint _
   have hw : (⟨X.modify b fun blk => { blk with data := write blk.data (o + 8).toNat x }, va, vl,
-      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b (o + 8) x := by
+      vc, w0⟩ : Mem) = wr ⟨X, va, vl, vc, w0⟩ b (o + 8) x := by
     simp [wr, show 0 ≤ o + 8 by omega]
   rw [hw]
   obtain ⟨qb, qo, rfl⟩ := region_obj hr
