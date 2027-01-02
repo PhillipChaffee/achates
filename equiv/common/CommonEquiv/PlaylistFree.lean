@@ -441,33 +441,29 @@ theorem EntAt.put_removed (h : EntAt N M b e) (ho : Own M (N.ent b)) (hr : N.rol
 
 /-! ## Freed -/
 
-theorem Table.free_ent (T : Table N P H M w) (hk : w.entries.val[k.val]? = some (some e)) :
-    ∃ M', (Talloc.ta_free (.obj (N.ent k.val) 0)).run M = .ok ((), M') ∧ Mid [] (ofEnt k.val) N M N M' ∧ Table N P H M' (setE w k none) := by
-  obtain ⟨hr, hE, hp, hpl⟩ := T.ent _ _ hk
-  have hlt := hE.alive.lt
-  have hown := T.own_ent hk
-  have htree : ∀ i, InTree M (N.ent k.val) i → ∃ r, N.role i = some r ∧ ofEnt k.val r ∧ (i = N.ent k.val ∨ r ≠ .ent k.val) := by
+/-- A block of the table freed: with it go blocks of the roles `X` alone,
+which hold each role that a child of them has. -/
+theorem Heap.free (h : Heap N M) {b : Nat} {s : Role} {X : Role → Prop} (hs : N.role b = some s) (hX : X s)
+    (hkid : ∀ r r', X r → Kid r r' → ∃ r1, r' = some r1 ∧ X r1) (ha : Alive M b) :
+    ∃ M', (Talloc.ta_free (.obj b 0)).run M = .ok ((), M') ∧ Mid [] X N M N M' ∧ Heap N M' ∧ ¬ Alive M' b := by
+  have hlt := ha.lt
+  have hown := h.own hs ha
+  have htree : ∀ i, InTree M b i → ∃ r, N.role i = some r ∧ X r := by
     intro i hi
     induction hi with
-    | root => exact ⟨_, hr, .inl rfl, .inl rfl⟩
+    | root => exact ⟨_, hs, hX⟩
     | child hb hl _ hpar _ ih =>
-      obtain ⟨r, h1, h2, -⟩ := ih
-      have hkid := T.heap.kids _ _ _ r hb hl hpar h1
-      rcases h2 with rfl | rfl | rfl
-      · rcases hkid with h | h
-        · exact ⟨_, h, .inr (.inl rfl), .inr (by simp)⟩
-        · exact ⟨_, h, .inr (.inr rfl), .inr (by simp)⟩
-      · exact hkid.elim
-      · exact ⟨_, hkid, .inr (.inr rfl), .inr (by simp)⟩
-  have hmem := fun i => mem_descendants (i := i) (r := N.ent k.val) hlt
-  have hget := killAll_get M (Talloc.descendants M (N.ent k.val))
-  have hoth : ∀ i, (∀ r, N.role i = some r → ¬ ofEnt k.val r) → (killAll M (Talloc.descendants M (N.ent k.val))).blocks[i]? = M.blocks[i]? := by
+      obtain ⟨r, h1, h2⟩ := ih
+      exact hkid r _ h2 (h.kids _ _ _ r hb hl hpar h1)
+  have hmem := fun i => mem_descendants (i := i) (r := b) hlt
+  have hget := killAll_get M (Talloc.descendants M b)
+  have hoth : ∀ i, (∀ r, N.role i = some r → ¬ X r) → (killAll M (Talloc.descendants M b)).blocks[i]? = M.blocks[i]? := by
     intro i hi
     rw [hget, ite_eq_right]
     intro h
-    obtain ⟨r, h1, h2, -⟩ := htree i ((hmem i).mp h)
+    obtain ⟨r, h1, h2⟩ := htree i ((hmem i).mp h)
     exact hi r h1 h2
-  have hinv : ∀ (i : Nat) (blk : Block), (killAll M (Talloc.descendants M (N.ent k.val))).blocks[i]? = some blk → blk.live = true →
+  have hinv : ∀ (i : Nat) (blk : Block), (killAll M (Talloc.descendants M b)).blocks[i]? = some blk → blk.live = true →
       M.blocks[i]? = some blk := by
     intro i blk hb hl
     rw [hget] at hb
@@ -476,45 +472,61 @@ theorem Table.free_ent (T : Table N P H M w) (hk : w.entries.val[k.val]? = some 
       | none => rw [hm] at hb; cases hb
       | some b0 => rw [hm] at hb; cases hb; cases hl
     · exact hb
-  have hrun : (Talloc.ta_free (.obj (N.ent k.val) 0)).run M = .ok ((), killAll M (Talloc.descendants M (N.ent k.val))) := by
+  have hrun : (Talloc.ta_free (.obj b 0)).run M = .ok ((), killAll M (Talloc.descendants M b)) := by
     obtain ⟨blk, hb, hl, hk', -⟩ := hown
     unfold Talloc.ta_free
     rw [StateT.run_bind, run_block (.inr ⟨_, blk, rfl, hb, hl, hk'⟩), except_bind_ok]
-    show (Talloc.freeBlocks "ta_free" (Talloc.descendants M (N.ent k.val))).run M = _
+    show (Talloc.freeBlocks "ta_free" (Talloc.descendants M b)).run M = _
     refine run_freeBlocks _ fun i hi x hx => ?_
     have hi' := (hmem i).mp hi
-    obtain ⟨r, h1, -, -⟩ := htree i hi'
-    obtain ⟨b0, g1, g2⟩ := T.heap.good i r h1
+    obtain ⟨r, h1, -⟩ := htree i hi'
+    obtain ⟨b0, g1, g2⟩ := h.good i r h1
     rw [hx] at g1
     cases g1
     refine (g2 ?_).2.2.2
     cases hi' with
     | root => rw [hb] at hx; cases hx; exact hl
     | child hb' hl' _ _ _ => rw [hx] at hb'; cases hb'; exact hl'
-  have hsz := killAll_size M (Talloc.descendants M (N.ent k.val))
-  have hdead : ¬ Alive (killAll M (Talloc.descendants M (N.ent k.val))) (N.ent k.val) := by
+  have hsz := killAll_size M (Talloc.descendants M b)
+  have hdead : ¬ Alive (killAll M (Talloc.descendants M b)) b := by
     rintro ⟨blk, hb, hl⟩
     rw [hget, ite_eq_left ((hmem _).mpr .root)] at hb
-    cases hm : M.blocks[N.ent k.val]? with
+    cases hm : M.blocks[b]? with
     | none => rw [hm] at hb; cases hb
     | some b0 => rw [hm] at hb; cases hb; cases hl
-  refine ⟨_, hrun, ⟨by rw [hsz], fun i _ hx => hoth i hx, fun _ _ => rfl, fun i hi ha => ?_, fun _ _ => rfl, fun _ _ => rfl⟩, ?_⟩
+  refine ⟨_, hrun, ⟨by rw [hsz], fun i _ hx => hoth i hx, fun _ _ => rfl, fun i hi ha => ?_, fun _ _ => rfl, fun _ _ => rfl⟩, ?_, hdead⟩
   · have := ha.lt
     rw [hsz] at this
     omega
-  have hheap : Heap N (killAll M (Talloc.descendants M (N.ent k.val))) := by
-    refine ⟨fun i r hi => ?_, fun i blk p r h1 h2 h3 h4 => T.heap.kids i blk p r (hinv i blk h1 h2) h2 h3 h4,
-      fun i blk r h1 h2 h3 => T.heap.up i blk r h1 (hinv i blk h2 h3) h3, parentsIn_iff.mpr fun i blk p h1 h2 h3 => ?_⟩
-    · obtain ⟨blk, hb, hg⟩ := T.heap.good i r hi
-      rw [hget, hb]
-      split
-      · exact ⟨_, rfl, fun h => by cases h⟩
-      · exact ⟨_, rfl, hg⟩
-    · rw [hsz]
-      exact parentsIn_iff.mp T.heap.parents i blk p (hinv i blk h1 h2) h2 h3
+  refine ⟨fun i r hi => ?_, fun i blk p r h1 h2 h3 h4 => h.kids i blk p r (hinv i blk h1 h2) h2 h3 h4,
+    fun i blk r h1 h2 h3 => h.up i blk r h1 (hinv i blk h2 h3) h3, parentsIn_iff.mpr fun i blk p h1 h2 h3 => ?_⟩
+  · obtain ⟨blk, hb, hg⟩ := h.good i r hi
+    rw [hget, hb]
+    split
+    · exact ⟨_, rfl, fun h => by cases h⟩
+    · exact ⟨_, rfl, hg⟩
+  · rw [hsz]
+    exact parentsIn_iff.mp h.parents i blk p (hinv i blk h1 h2) h2 h3
+
+/-- A block that a free of other roles leaves. -/
+theorem Mid.old {E : List Nat} {X : Role → Prop} {N N' : Names} {m M : Mem} (h : Mid E X N m N' M) (hh : Heap N m) {i : Nat} {r : Role}
+    (hi : N.role i = some r) (hx : ¬ X r) : M.blocks[i]? = m.blocks[i]? :=
+  h.same i (hh.lt hi) fun r' hr' => by rw [hi] at hr'; cases hr'; exact hx
+
+theorem Table.free_ent (T : Table N P H M w) (hk : w.entries.val[k.val]? = some (some e)) :
+    ∃ M', (Talloc.ta_free (.obj (N.ent k.val) 0)).run M = .ok ((), M') ∧ Mid [] (ofEnt k.val) N M N M' ∧ Table N P H M' (setE w k none) := by
+  obtain ⟨hr, hE, hp, hpl⟩ := T.ent _ _ hk
+  obtain ⟨M', hrun, hmid, hheap, hdead⟩ := T.heap.free (X := ofEnt k.val) hr (.inl rfl) (fun r r' hx hkid => by
+    rcases hx with rfl | rfl | rfl
+    · rcases hkid with h | h
+      · exact ⟨_, h, .inr (.inl rfl)⟩
+      · exact ⟨_, h, .inr (.inr rfl)⟩
+    · exact hkid.elim
+    · exact ⟨_, hkid, .inr (.inr rfl)⟩) hE.alive
+  refine ⟨M', hrun, hmid, ?_⟩
   refine T.upd (ofEnt k.val) hheap (fun i r hi => by simpa using T.within i r hi) (fun _ _ h => h) (fun _ _ => rfl) rfl
-    (fun i r hi hx _ => hoth i fun r' hr' => by rw [hi] at hr'; cases hr'; exact hx)
-    (fun i hi => .of_eq (hoth i fun r' hr' => by rw [hi] at hr'; cases hr'; simp [ofEnt])) (by simp) rfl (fun k' oe h => ?_)
+    (fun i r hi hx _ => hmid.old T.heap hi hx)
+    (fun i hi => .of_eq (hmid.old T.heap hi (by simp [ofEnt]))) (by simp) rfl (fun k' oe h => ?_)
     fun j ol h => .inl ⟨h, fun r hr => by rcases hr with rfl | rfl | rfl <;> simp [ofEnt], rfl⟩
   rw [setE_entries, List.getElem?_set] at h
   split at h
@@ -526,6 +538,53 @@ theorem Table.free_ent (T : Table N P H M w) (hk : w.entries.val[k.val]? = some 
   · rename_i e0
     refine .inl ⟨h, fun r hr => ?_, rfl⟩
     rcases hr with rfl | rfl | rfl <;> simp [ofEnt, Ne.symm e0]
+
+/-- `TA_FREEP(&pl->playlist_dir)`. -/
+theorem Table.drop_dir (T : Table N P H M w) {j : Usize} {l : Lst} (hj : w.lists.val[j.val]? = some (some l)) :
+    ∃ p M1, FieldIs M (.obj (N.lst j.val) 0) (32 : Nat) Ptr p ∧ (Talloc.ta_free p).run M = .ok ((), M1) ∧
+      (Ptr.add (.obj (N.lst j.val) 0) 1 32).run M1 = .ok (.obj (N.lst j.val) ((32 : Nat) : Int), M1) ∧
+      (Mem.store (.obj (N.lst j.val) ((32 : Nat) : Int)) Ptr.null).run M1 = .ok ((), wr M1 (N.lst j.val) (32 : Nat) (CVal.encode Ptr.null)) ∧
+      Mid [] (ofLst j.val) N M N (wr M1 (N.lst j.val) (32 : Nat) (CVal.encode Ptr.null)) ∧
+      Table N P H (wr M1 (N.lst j.val) (32 : Nat) (CVal.encode Ptr.null)) (setL w j (some { l with playlist_dir := none })) := by
+  obtain ⟨hr, hL, hc, hes⟩ := T.lst _ _ hj
+  have hfree : ∃ p M1, FieldIs M (.obj (N.lst j.val) 0) (32 : Nat) Ptr p ∧ (Talloc.ta_free p).run M = .ok ((), M1) ∧
+      Mid [] (fun r => r = .dir j.val) N M N M1 ∧ Heap N M1 := by
+    have hdir := hL.dir
+    cases hd : l.playlist_dir with
+    | none =>
+      rw [hd] at hdir
+      exact ⟨_, M, hdir, rfl, .refl _ _ _, T.heap⟩
+    | some d =>
+      rw [hd] at hdir
+      obtain ⟨c, h1, h2, h3, -⟩ := hdir
+      obtain ⟨M1, g1, g2, g3, -⟩ := T.heap.free (X := fun r => r = .dir j.val) h2 rfl (fun r r' hx hkid => by subst hx; exact hkid.elim) (h3 (by simp))
+      exact ⟨_, M1, h1, g1, g2, g3⟩
+  obtain ⟨p, M1, h1, h2, h3, h4⟩ := hfree
+  have hb := h3.old T.heap hr (by simp)
+  have hs := SameB.of_eq hb
+  have hal := hs.alive hL.alive
+  have hroom : 48 ≤ (blockOf M1 (N.lst j.val)).data.size := by rw [hs.size hL.alive]; exact hL.room
+  have hown := h4.own hr hal
+  have hmid : Mid [] (ofLst j.val) N M N (wr M1 (N.lst j.val) (32 : Nat) (CVal.encode Ptr.null)) :=
+    (h3.mono fun r h => .inr (.inr h)).wr T.lt hr _ _ (.inl rfl)
+  have hsz : (CVal.encode Ptr.null).size = 8 := plain_null.size
+  have hf : ∀ {α : Type} [CVal α] {c : Nat} {x : α}, FieldIs M (.obj (N.lst j.val) 0) (c : Int) α x → c + CVal.size α ≤ 32 ∨ 32 + 8 ≤ c →
+      FieldIs (wr M1 (N.lst j.val) (32 : Nat) (CVal.encode Ptr.null)) (.obj (N.lst j.val) 0) (c : Int) α x :=
+    fun h g => field_apart hsz (hs.field h) g
+  refine ⟨p, M1, h1, h2, hal.add hroom (by decide), store_field hown (Nat.le_trans (by decide) hroom) (by decide) plain_null, hmid, ?_⟩
+  refine T.set_lst hj (h4.wr _ _ _) T.within (fun _ _ h => h) rfl rfl (fun i r hi h5 h6 h7 => ?_) (fun _ _ => rfl) ?_ hc hes
+  · exact hmid.old T.heap hi (by simp [ofLst, h5, h6, h7])
+  refine ⟨(wr_alive ..).mpr hal, by rw [wr_size_block _ _ _ _ _ hal.lt]; exact hroom, ?_, ?_, hf hL.current (by decide),
+    hf hL.replaced (by decide), hf hL.completed (by decide), hf hL.started (by decide),
+    field_wr hown (Nat.le_trans (by decide) hroom) (.inr (by decide)) plain_null, hf hL.ids (by decide)⟩
+  · rcases hL.entries with ⟨g1, g2⟩ | ⟨a, g1, k1, k2, k3, k4⟩
+    · exact .inl ⟨hf g1 (by decide), g2⟩
+    · have ha : (wr M1 (N.lst j.val) (32 : Nat) (CVal.encode Ptr.null)).blocks[a]? = M.blocks[a]? :=
+        (Tree.wr_other M1 _ _ (ne_of_role k1 hr (by simp))).trans (h3.old T.heap k1 (by simp))
+      have ha' := SameB.of_eq ha
+      exact .inr ⟨a, hf g1 (by decide), k1, ha'.alive k2, by rw [ha'.size k2]; exact k3, fun i x hx hn => ha'.field (k4 i x hx hn)⟩
+  · obtain ⟨n, g1, g2⟩ := hL.num
+    exact ⟨n, hf g1 (by decide), g2⟩
 
 /-- The port's place of a freed entry, which was in no list. -/
 theorem owner_free (hk : w.entries.val[k.val]? = some (some e)) (hp : e.pl = none) : owner (setE w k none) = owner w := by

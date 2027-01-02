@@ -24,15 +24,15 @@ variable {N : Names} {M M1 M2 : Mem} {w : Playlists} {P : Nat → Option Nat} {H
 theorem Table.set_lst {N' : Names} (T : Table N P H M w) {j : Usize} {l l' : Lst} (hj : w.lists.val[j.val]? = some (some l)) (hh : Heap N' M2)
     (hin : ∀ i r, N'.role i = some r → r.In w.entries.val.length w.lists.val.length)
     (hrole : ∀ i r, N.role i = some r → N'.role i = some r) (hent : N'.ent = N.ent) (hlst : N'.lst = N.lst)
-    (hsame : ∀ i r, N.role i = some r → r ≠ .lst j.val → r ≠ .arr j.val → M2.blocks[i]? = M.blocks[i]?)
+    (hsame : ∀ i r, N.role i = some r → r ≠ .lst j.val → r ≠ .arr j.val → r ≠ .dir j.val → M2.blocks[i]? = M.blocks[i]?)
     (hH : ∀ i, i ≠ j.val → H' i = H i) (hl : LstAt N' (H' j.val) M2 j.val l')
     (hc : ∀ c, l'.current = some c → c.id.val < w.entries.val.length)
     (hes : ∀ c ∈ l'.entries.val, c.id.val < w.entries.val.length) : Table N' P H' M2 (setL w j (some l')) := by
   have hr := (T.lst _ _ hj).1
-  refine T.upd (fun r => r = .lst j.val ∨ r = .arr j.val) hh (fun i r hi => ?_) hrole (fun _ _ => by rw [hent]) hlst
-    (fun i r hi hx _ => hsame i r hi (fun e => hx (.inl e)) fun e => hx (.inr e))
-    (fun i hi => .of_eq (hsame i _ hi (by simp) (by simp)))
-    (Nat.le_refl _) (by simp) (fun k oe h => .inl ⟨h, fun r hr => by rcases hr with rfl | rfl | rfl <;> simp, rfl⟩)
+  refine T.upd (ofLst j.val) hh (fun i r hi => ?_) hrole (fun _ _ => by rw [hent]) hlst
+    (fun i r hi hx _ => hsame i r hi (fun e => hx (.inl e)) (fun e => hx (.inr (.inl e))) fun e => hx (.inr (.inr e)))
+    (fun i hi => .of_eq (hsame i _ hi (by simp) (by simp) (by simp)))
+    (Nat.le_refl _) (by simp) (fun k oe h => .inl ⟨h, fun r hr => by rcases hr with rfl | rfl | rfl <;> simp [ofLst], rfl⟩)
     fun j' ol h => ?_
   · simpa using hin i r hi
   · rw [setL_lists, List.getElem?_set] at h
@@ -45,7 +45,7 @@ theorem Table.set_lst {N' : Names} (T : Table N P H M w) {j : Usize} {l l' : Lst
       · cases h
     · rename_i e0
       refine .inl ⟨h, fun r hr => ?_, hH _ (Ne.symm e0)⟩
-      rcases hr with rfl | rfl | rfl <;> simp [Ne.symm e0]
+      rcases hr with rfl | rfl | rfl <;> simp [ofLst, Ne.symm e0]
 
 theorem setL_self {w : Playlists} {j : Usize} {l : Lst} (hj : w.lists.val[j.val]? = some (some l)) : setL w j (some l) = w := by
   have h : (setL w j (some l)).lists = w.lists := Aeneas.Std.alloc.vec.Vec.ext _ _ (by
@@ -89,7 +89,7 @@ theorem Table.grow_arr (T : Table N P H M w) {j : Usize} {l : Lst} (hj : w.lists
   refine ⟨store_field hown (Nat.le_trans (by decide) hroom) (.inr (by decide)) (plain_obj _), R.mid T.heap hr hq _ _, ?_, hnew,
     by rw [blockOf_eq hB2]; exact hsz⟩
   have hT := T.set_lst (M2 := wr M1 (N.lst j.val) (0 : Nat) (CVal.encode (Ptr.obj M.blocks.size 0))) (N' := N.add M.blocks.size (.arr j.val)) (H' := H) (l' := l) hj (hh1.wr _ _ _) (fun i r hi => ?_) hrole rfl rfl
-    (fun i r hi h1 h2 => ?_) (fun _ _ => rfl) ?_ hcl hel
+    (fun i r hi h1 h2 _ => ?_) (fun _ _ => rfl) ?_ hcl hel
   · rwa [setL_self hj] at hT
   · by_cases e : i = M.blocks.size
     · subst e; rw [Names.add_new] at hi; cases hi; exact hjl
@@ -261,7 +261,7 @@ theorem Table.move_arr (T : Table N P H M w) {j : Usize} {l : Lst} (hj : w.lists
   refine ⟨M1, hrun, hL1, store_field ho1 (Nat.le_trans (by decide) hL1.room) (.inr (by decide)) (plain_i32 n'),
     hMid.trans (mid_wr hr _ _ (.inl rfl)) (fun i r h => T.heap.lt h) fun _ _ _ _ h => h, ?_,
     field_apart (plain_i32 n').size (Tree.fieldIs_local hb hf) (by decide), ?_⟩
-  · refine T.set_lst hj (hH.wr _ _ _) T.within (fun _ _ h => h) rfl rfl (fun i r hi h1 h2 => ?_) (fun i hi => holes_ne hi)
+  · refine T.set_lst hj (hH.wr _ _ _) T.within (fun _ _ h => h) rfl rfl (fun i r hi h1 h2 _ => ?_) (fun i hi => holes_ne hi)
       (by rw [holes_self]; exact hL2) hcl hes
     rw [Tree.wr_other _ _ _ (ne_of_role hi hr h1)]
     exact hoth i (ne_of_role hi ga h2)
@@ -294,7 +294,7 @@ theorem Table.fill (T : Table N P H M w) {j : Usize} {l : Lst} (hj : w.lists.val
     omega
   · have hT := T.set_lst (M2 := wr M a (8 * i : Nat) (CVal.encode (Ptr.obj (N.ent l.entries.val[i].id.val) 0)))
       (H' := Holes H j.val fun k => H j.val k ∧ k ≠ i) (l' := l) hj (T.heap.wr _ _ _) T.within (fun _ _ h => h) rfl rfl
-      (fun i r hi h1 h2 => Tree.wr_other _ _ _ (ne_of_role hi ga h2)) (fun i hi => holes_ne hi) (by
+      (fun i r hi h1 h2 _ => Tree.wr_other _ _ _ (ne_of_role hi ga h2)) (fun i hi => holes_ne hi) (by
         rw [holes_self]
         refine hL.wr_arr hr ga _ _ rfl rfl hf ⟨ga, (wr_alive ..).mpr gal, by rw [wr_size_block _ _ _ _ _ gal.lt]; exact gsz, fun k e hk' hn => ?_⟩
         by_cases e0 : k = i
