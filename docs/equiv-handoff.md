@@ -248,7 +248,7 @@ happened before. `read` of 131,072 bytes from descriptor 3 gives the same count 
 function that reads in a loop says nothing of a run in which that call is answered in another way, as in a file of 1,000,003 bytes
 (8 reads, 1 repeated with other bytes), at the end of any file whose last two reads ask for the same length, or when a cancel comes
 in the middle. `docs/research/contract-check/repeat_calls.py` lists the theorems whose C function can do so and that have no second
-theorem for it, and those that have one: REPEAT.
+theorem for it, 19 of 151 and 15 of the 35 closed ones, and those that have one, 28 and 20.
 
 **What is done.** Every function from the C library up to `stream_read`, `stream_seek`, `stream_write_buffer`,
 `stream_read_complete` and `stream_get_size` has a second theorem, `<name>_seen`, and the 20 closed theorems of them that are on a
@@ -308,7 +308,13 @@ Each contract also holds in a world that is written down: `Equiv/HostSeenWorld.l
 and `StreamEquiv/WorldSeenHolds.lean` (the calls that make or free blocks). `StreamEquiv/FromSeen.lean` and `WorldGoesOn.lean` get
 the old theorem from the new one for one of each shape of proof.
 
-**Costs.** A new field in `Mem` makes every module stale once: 792 modules, 19,314 s of Lean in one process, on a machine shared with other work, and no proof had to change. Six leaves of the tactics rebuilt a memory from its first four fields by number; `bstr_split_tok` stayed open until they took all fields. Every key in the two `tiers.json` is stale too, so the next full search runs every theorem again. TIMES
+**Two names, one word.** A template's script runs in `Equiv.StreamGen`. A lemma of `Equiv` that it names without its namespace is
+another one where a module in reach has the same name there: `ex_i64` and `i64_max` were those of `RangeSteps.lean` once a proof
+imported `stream_get_size_seen`. Many names exist in both. Write `Equiv.` before such a one.
+
+**Costs.** A new field in `Mem` makes every module stale once: 792 modules, 19,314 s of Lean in one process, on a machine shared with other work, and no proof had to change. Six leaves of the tactics rebuilt a memory from its first four fields by number; `bstr_split_tok` stayed open until they took all fields. Every key in the two `tiers.json` is stale too, so the next full search runs every theorem again. The 47 `_seen`
+proofs take 1,196 s, their own theorems 1,167 s; the 20 closed ones take 40 s, as their own do (the last tries in
+`equiv/stream/tiers.json`).
 
 ## Run it
 

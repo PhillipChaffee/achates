@@ -51,12 +51,12 @@ a second theorem, its *closed* one, that does not assume this. It is proved.
    a loop or by several calls, and so are touched by this: all 35 with a
    closed theorem and 12 others (`contract-check/repeat_calls.py`, an upper
    bound).
-   Four of the 47 have a second theorem that does not assume it:
-   `fill_buffer` of `stream_file.c`, `stream_read_unbuffered`,
-   `stream_read_more` and `stream_read_partial`. See "A world that goes on
-   between calls", below. The other 43, and all 35 closed theorems, still
-   assume it. What they need is in `docs/equiv-handoff.md`, "Lifting the
-   frozen world".
+   28 of the 47 have a second theorem that does not assume it, and so do 20
+   of the 35 closed ones: all that read, seek, write or ask for a size, up to
+   `stream_read` and `stream_read_complete`. See "A world that goes on
+   between calls", below. The other 19, and 15 closed theorems, still assume
+   it: what opens a stream and `control`. What they need is in
+   `docs/equiv-handoff.md`, "Lifting the frozen world".
 3. *The C run ends*, for the 14 closed theorems of functions that open a
    stream (`RunEnds`). One setting of mpv's does not end: cookies are on,
    and the file of cookies is a URL that `stream_lavf.c` opens, alone or behind
