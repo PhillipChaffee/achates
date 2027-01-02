@@ -1,4 +1,5 @@
 import Equiv.SimLog
+import Equiv.SimWorld
 
 /-!
 # A guess that takes the first answer it finds
@@ -37,10 +38,10 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
     &" none " none:ident &" log " msg:ident &" case " cmp:ident
     &" texts " t2:ident t3:ident t4:ident t5:ident t1:ident t6:ident t7:ident t8:ident : tactic =>
   `(tactic| (
-    refine Equiv.Sim.equal ?_
+    seen_equal
     sim_unfold
     have hsz := And.left $hb
-    sim_begin
+    seen_begin
     obtain ⟨b, o, rfl⟩ := Equiv.region_obj $hcp
     obtain ⟨c, hc, hcv⟩ := Equiv.bstr0_ok $sc
     have hcp := ($hcp).content hc
@@ -49,7 +50,7 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
       rw [show @$bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl]
       exact hc
     have hz : ((0#usize : Aeneas.Std.Usize).val) = 0 := rfl
-    sim_step
+    seen_step
     sim_norm
     refine Equiv.Sim.step (hS.add_view0 $hcp) ?_
     sim_norm
@@ -74,14 +75,15 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
       sim_whole [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
         $none:ident, hk, hq, hy]
       refine Equiv.Sim.step (h_add _ hS) ?_
-      sim_msg $msg text $t2 args exact ⟨hS.cstr hcr, trivial⟩
+      seen_msg $msg text $t2 args exact ⟨hS.cstr hcr, trivial⟩
       refine Equiv.Sim.tail (Equiv.Sim.step (h_add _ hS) ?_)
-      exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, hcr.still hU⟩)
-    sim_step
-    refine Equiv.Sim.known ($bom _ hS.old (hS.bstr $hb)) (by sim_fuel_mono) ?_ ?_
+      seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, hcr.still hU⟩)
+    seen_step
+    seen_known ($bom _ hS.old (hS.bstr $hb))
     · sim_fails [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
         $none:ident, hk, hq]
     rintro r M y hy1 ⟨hU, hr⟩
+    seen_after
     replace hS := hS.call hU
     rcases y with _ | y
     case some =>
@@ -90,16 +92,17 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
       sim_whole [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
         $none:ident, hk, hq, hy1]
       sim_norm
-      sim_msg $msg text $t3 args exact ⟨hS.cstr hr1, trivial⟩
+      seen_msg $msg text $t3 args exact ⟨hS.cstr hr1, trivial⟩
       sim_norm
-      exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, hr1.still hU⟩)
+      seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, hr1.still hU⟩)
     obtain rfl : r = .null := hr
     sim_norm
-    sim_step
-    refine Equiv.Sim.known ($val _ _ _ (hS.bstr $hb)) (by sim_fuel_mono) ?_ ?_
+    seen_step
+    seen_known ($val _ _ _ (hS.bstr $hb))
     · sim_fails [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
         $none:ident, hk, hq, hy1]
     rintro r M _ hy2 ⟨hU, rfl⟩
+    seen_after
     replace hS := hS.call hU
     have h0 : decide (r ≥ (0 : Achates.I32)) = true ↔ Equiv.i32 r ≥ 0#i32 :=
       Equiv.i32_ge_test r 0
@@ -117,33 +120,34 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
         refine Equiv.Sim.ite (fun hz4 => ?_) (fun hz4 => ?_) <;>
           rw [Equiv.i32_ne_zero_test (Equiv.Tree.cI32 y),
             show Equiv.i32 (Equiv.Tree.cI32 y) = y from rfl] at hz4
-        · refine Equiv.Sim.known ($is _ (hS.statics h_statics) _ _ (hS.cstr $hcp) _ $cmp)
-            (by sim_fuel_mono) ?_ ?_
+        · seen_known ($is _ (hS.statics h_statics) _ _ (hS.cstr $hcp) _ $cmp)
           · sim_fails [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
               $none:ident, hk, hq, hy1, hy2, a, hy3, hz4]
           rintro _ M t hy4 ⟨hU, rfl⟩
+          seen_after
           replace hS := hS.call hU
           sim_whole [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
             $none:ident, hk, hq, hy1, hy2, a, hy3, hz4, hy4]
           cases t
           · sim_norm
             sim_port []
-            sim_msg $msg text $t5 args exact trivial
+            seen_msg $msg text $t5 args exact trivial
             sim_norm
-            exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, ($t1).still hU⟩)
+            seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, ($t1).still hU⟩)
           · sim_norm
             sim_port []
-            exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, ($t1).still hU⟩)
+            seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, ($t1).still hU⟩)
         · sim_whole [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
             $none:ident, hk, hq, hy1, hy2, a, hy3, hz4]
-          exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, ($t1).still hU⟩))
+          seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, ($t1).still hU⟩))
     · rcases Equiv.neither_known ht with a | a <;> (
         sim_norm
-        refine Equiv.Sim.known (($cmp _ _ _ _ _ (hS.cstr hcp1) (hS.cstr $t4)).also
-          ($cmp _ _ _ _ _ (hS.cstr $hcp) (hS.cstr $t4))) (by sim_fuel_mono) ?_ ?_
+        seen_known (($cmp _ _ _ _ _ (hS.cstr hcp1) (hS.cstr $t4)).also
+          ($cmp _ _ _ _ _ (hS.cstr $hcp) (hS.cstr $t4)))
         · sim_fails [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
             $none:ident, hk, hq, hy1, hy2, a]
         rintro t M _ hy3 ⟨⟨hU, rfl⟩, _, hy4, -, rfl⟩
+        seen_after
         replace hS := hS.call hU
         sim_norm
         refine Equiv.Sim.ite (fun hz4 => ?_) (fun hz4 => ?_) <;>
@@ -151,12 +155,12 @@ macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:i
           sim_whole [$port:ident, $inner:ident, $cut:ident, $utf8:ident, $broken:ident, $one:ident,
             $none:ident, hk, hq, hy1, hy2, a, hy3, hz4, hy4]
         · sim_norm
-          sim_msg $msg text $t6 args exact trivial
+          seen_msg $msg text $t6 args exact trivial
           sim_norm
-          sim_msg $msg text $t8 args exact ⟨hS.cstr $t7, trivial⟩
+          seen_msg $msg text $t8 args exact ⟨hS.cstr $t7, trivial⟩
           sim_norm
-          exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, ($t7).still hU⟩)
+          seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, ($t7).still hU⟩)
         · sim_norm
-          sim_msg $msg text $t8 args exact ⟨hS.cstr hcp1, trivial⟩
+          seen_msg $msg text $t8 args exact ⟨hS.cstr hcp1, trivial⟩
           sim_norm
-          exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, hcp1.still hU⟩))))
+          seen_ends (hS.left rfl rfl fun M' hU => ⟨hU, hcp1.still hU⟩))))

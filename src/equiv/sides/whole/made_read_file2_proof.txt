@@ -1,9 +1,10 @@
-open Achates Equiv @RR@ Equiv.StreamGen in
-refine Sim.equal ?_
+⟪contracts_ask
+⟫open Achates Equiv @RR@ Equiv.StreamGen in
+refine Sim.equal⟪_w⟫ ?_
 unfold @CR@.Stream.Stream_c.stream_read_file2 at h_alloc ⊢
 room_in @CR@.Stream.Stream_c.stream_read_complete h_alloc
 · room_same
-generalize hP : Ret _ = P0
+generalize hP : ⟪(fun a m' r => ⟫Ret _⟪ a m' r ∧ EndsSeen _ _ m' r)⟫ = P0
 unfold stream.stream_read_file2
 join_head
 have hcyc := cyc_le (cyc := free_stream.cyc) rfl fun _ => rfl
@@ -12,13 +13,13 @@ tree_port
 obtain ⟨M1, e1, hB1⟩ := (ArgLocals.nil m).alloca (j := 0) rfl (n := 16) (al := 8) (by decide)
 join_by e1
 have hS := (hB1.fresh (n := 1) rfl).raw_bstr (j := 0) rfl
-clear e1 hB1
+⟪try seen_now; ⟫clear e1 hB1
 obtain ⟨M2, e, hS⟩ := hS.store_ptr (j := 0) (x := Ptr.null) rfl rfl
 join_by e
 join_by (hS.at_member (j := 0) rfl 8 (by decide))
 obtain ⟨M3, e, hS⟩ := hS.zero_len (j := 0) rfl
 join_by e
-clear e
+⟪try seen_now; ⟫clear e
 have hF := hS.world
 have hold : ∀ i, K i → M3.blocks[i]? = m.blocks[i]? := hF.same h_kept
 have hU : StrAt K M3 up url.val := h_url.mono (fun _ h => h) hold
@@ -27,13 +28,13 @@ have hc : ∀ q, parentOf ctx = some q → q < m.blocks.size := by
   rcases h_ctx with rfl | ⟨b, blk, rfl, hb, -⟩
   · cases hq
   · cases hq; exact (Array.getElem?_eq_some_iff.mp hb).1
-refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
+refine Sim.call⟪_w⟫ (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
     (closeFns free_stream.cyc) (closeFns_mono hcyc) K M3 up .null gp url _ ⟨none⟩ g (hF.kept h_kept) (hF.parents h_parents) hU rfl
     (h_global.moved (fun _ h => h) hold) h_url_short
     _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
     _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
     _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (url_mono h_open (closeFns_mono hcyc) _ _ _ _) ?_
-rintro p M4 ⟨o, h1⟩ hcr ⟨hM, hpart⟩
+rintro p M4 ⟨o, h1⟩ ⟪h_w ⟫hcr ⟨hM, hpart⟩
 tree_port
 subst hP
 cases o with
@@ -46,16 +47,16 @@ cases o with
   join_head
   rw [show Aeneas.Std.Result.ok ((none : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)), h1) =
     Aeneas.Std.bind (stream.free_stream inst h1 none) fun h => .ok (none, h) by rw [stream.free_stream, Aeneas.Std.bind_ok]]
-  refine Sim.call (@S2@ h1 names cbs M4 _ _ [] hC (by rw [Equiv.frees_all h_free])
+  refine Sim.call⟪_w⟫ (@S2@ h1 names cbs M4 _ _ [] hC (by rw [Equiv.frees_all h_free])
     _ @Equiv.Host.avFree@ _ _ @Equiv.Host.close@ _ @Equiv.Host.avioClose@ inferInstance @Equiv.Host.closeFn@) (freeOver_mono hcyc _) ?_
-  rintro - M5 h2 - hF
+  rintro - M5 h2 ⟪h_w ⟫- hF
   have hS := Made.nothing (ctx := ctx) hS rfl hM _ hF
   join_head
   obtain ⟨a, e, ha, hq⟩ := hS.loadAgg_all (j := 0) rfl (.inr rfl)
   join_by e
   obtain ⟨M6, e, hG⟩ := Over.pop hS (a := a) (ob := none) ⟨ha, hq.1 _ rfl, hq.2 _ rfl⟩ rfl
-  refine Sim.step e ?_
-  exact Sim.leaf ⟨_, rfl, hG, nofun⟩
+  ⟪step_w ⟫refine Sim.step e ?_
+  exact Sim.leaf⟪_w⟫ ⟨_, rfl, hG, nofun⟩
 | some v =>
   obtain ⟨b, rfl, hadd, hdir⟩ := hM.directory
   obtain ⟨d, K', N, hK', hS⟩ := Made.over (ctx := ctx) hS rfl h_parents h_kept.1 hM
@@ -83,25 +84,25 @@ cases o with
     have hU4 : StrAt K M4 up url.val := h_url.mono (fun _ h => h) fun i hi => hS.world.over.old i (h_kept.1 i hi)
     obtain ⟨ub, ui, rfl, hU4, -⟩ := hU4
     rw [show msg.MSGL_ERR = i32 1 by unfold msg.MSGL_ERR; rfl]
-    refine Sim.call (@Equiv.Host.mpMsg@ M4 h1 lp v.log 1 @T0@ _ _ _ ?_ ?_) (fun _ => FuelLe.refl _) ?_
+    refine Sim.call⟪_w⟫ (@Equiv.Host.mpMsg@ M4 h1 lp v.log 1 @T0@ _ _ _ ?_ ?_) (fun _ => FuelLe.refl _) ?_
     · have h_statics := hK0.ready
       static_region h_statics
     · exact one_arg (arg_str (s := url) hU4 _)
-    rintro - M5 h2 - hQ
+    rintro - M5 h2 ⟪h_w ⟫- hQ
     have hS := MadeOver.quiet hS rfl hQ
     tree_port
     join_head
     obtain ⟨rs, hC, hD⟩ := MadeOver.freed hS rfl h_parents hc
-    refine Sim.call (@S2@ h2 names cbs M5 _ _ rs hC (by rw [Equiv.frees_all h_free])
+    refine Sim.call⟪_w⟫ (@S2@ h2 names cbs M5 _ _ rs hC (by rw [Equiv.frees_all h_free])
       _ @Equiv.Host.avFree@ _ _ @Equiv.Host.close@ _ @Equiv.Host.avioClose@ inferInstance @Equiv.Host.closeFn@) (freeOver_mono hcyc _) ?_
-    rintro - M6 h3 - hF
+    rintro - M6 h3 ⟪h_w ⟫- hF
     have hS := hD _ hF
     tree_port
     obtain ⟨a, e, ha, hq⟩ := hS.loadAgg_all (j := 0) rfl (.inr rfl)
     join_by e
     obtain ⟨M7, e, hG⟩ := Over.pop hS (a := a) (ob := none) ⟨ha, hq.1 _ rfl, hq.2 _ rfl⟩ rfl
-    refine Sim.step e ?_
-    exact Sim.leaf ⟨_, rfl, hG, nofun⟩
+    ⟪step_w ⟫refine Sim.step e ?_
+    exact Sim.leaf⟪_w⟫ ⟨_, rfl, hG, nofun⟩
   | false =>
     refine Sim.false_in (by decide) ?_
     port_no (by decide)
@@ -117,21 +118,21 @@ cases o with
       rcases h_ctx with rfl | ⟨c, blk, rfl, hb, h⟩
       · exact .inl rfl
       · exact .inr ⟨c, blk, rfl, (hS.world.over.old c (hc c rfl)).trans hb, h⟩
-    refine Sim.call (@S1@ h1 M4 ⟨names, cbs, keys⟩ K' d hK0 _ v N hS.world.tree ctx (imI32 mx) hS.world.over.parents hcM hcK
+    refine Sim.call⟪_w⟫ (@S1@ h1 M4 ⟨names, cbs, keys⟩ K' d hK0 _ v N hS.world.tree ctx (imI32 mx) hS.world.over.parents hcM hcK
       (fun hp => h_left (by simpa [hpart v rfl] using hp) h1 v hcr hd hp) inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.mpMsg@ cf h_fill cz h_size (fun hb => h_room (hb.imp (fun hp => by simpa [hpart v rfl] using hp) id))) (by tree_mono) ?_
-    rintro a M5 ⟨ob, h2, v2⟩ - ⟨hR, h_short⟩
+    rintro a M5 ⟨ob, h2, v2⟩ ⟪h_w ⟫- ⟨hR, h_short⟩
     obtain ⟨N', o, ho, ha, hS⟩ := MadeOver.read hS rfl hR
     tree_port
     join_head
     obtain ⟨M6, e, hS⟩ := hS.storeAgg (j := 0) (v := a) rfl (by unfold BytesAre at ha; split at ha <;> exact ha.1)
     join_by e
     obtain ⟨rs, hC, hD⟩ := MadeOver.freed hS rfl h_parents hc
-    refine Sim.call (@S2@ h2 names cbs M6 _ _ rs hC (by rw [Equiv.frees_all h_free])
+    refine Sim.call⟪_w⟫ (@S2@ h2 names cbs M6 _ _ rs hC (by rw [Equiv.frees_all h_free])
       _ @Equiv.Host.avFree@ _ _ @Equiv.Host.close@ _ @Equiv.Host.avioClose@ inferInstance @Equiv.Host.closeFn@) (freeOver_mono hcyc _) ?_
-    rintro - M7 h3 - hF
+    rintro - M7 h3 ⟪h_w ⟫- hF
     have hS := hD _ hF
     tree_port
     join_by (hS.loadAgg (j := 0) rfl)
     obtain ⟨M8, e, hG⟩ := Over.pop hS ha ho
-    refine Sim.step e ?_
-    exact Sim.leaf ⟨_, rfl, hG, by rwa [i32_imI32] at h_short⟩
+    ⟪step_w ⟫refine Sim.step e ?_
+    exact Sim.leaf⟪_w⟫ ⟨_, rfl, hG, by rwa [i32_imI32] at h_short⟩

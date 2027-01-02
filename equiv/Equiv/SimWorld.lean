@@ -1,6 +1,10 @@
 import Equiv.InwardMisc
 import Equiv.KeepsSeen
 import Equiv.QuietSeen
+import Equiv.SeenSteps
+import Equiv.SimFill
+import Equiv.SimLog
+import Equiv.SimMade
 import Equiv.SimSeen
 
 /-!
@@ -252,6 +256,23 @@ theorem Sim.body_w {R : α → Mem → γ → Prop} {st : γ → H} {ps : List P
   rintro a M' ⟨⟨y, hy, M'', hrun, hR⟩, hs⟩
   exact Sim.step hrun (Sim.leaf ⟨⟨y, hy, hR⟩, fun z hz => seen_carry (hs z hz) ((by inward : Inward _) _ _ _ hrun)⟩)
 
+theorem EndsSeen.bind {st : γ → H} {x : Aeneas.Std.Result δ} {f : δ → Aeneas.Std.Result γ}
+    (h : ∀ a, EndsSeen sees st m (f a)) : EndsSeen sees st m (Aeneas.Std.bind x f) := fun y hy => by
+  cases x using Aeneas.Std.Result.cases with
+  | ret a => exact h a y (by simpa using hy)
+  | vis e k => simp at hy
+  | div => simp at hy
+
+/-- What is left of a function, where what its theorem for one memory says
+leaves the number that the C memory keeps as it is. -/
+theorem Sim.rest_same {st : γ → H} {c : Nat → M α} (hs : EndsSeen sees st m r)
+    (hp : ∀ a m', P a m' r → m'.world = m.world) (h : Sim P c m r) :
+    Sim (fun a m' r => P a m' r ∧ EndsSeen sees st m' r) c m r := by
+  rcases h with ⟨n, a, m', hr, hP⟩ | h | h
+  · exact Or.inl ⟨n, a, m', hr, hP, fun y hy => by rw [hp a m' hP]; exact hs y hy⟩
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr h)
+
 /-- What is left of a function that asks the world nothing more, by what its
 theorem for one memory says. -/
 theorem Sim.rest_w {st : γ → H} {c : Nat → M α} (h : Sim P c m r) (hs : EndsSeen sees st m r)
@@ -311,13 +332,15 @@ private def keptSteps (sees : Expr) : TacticM (Array Kept) := withMainContext do
 
 /-- The facts `sees w' h` of the context, each taken on to the number `w` by the
 steps between, the newest first. -/
-private def factsFor (sees w : Expr) : TacticM (Array Expr) := withMainContext do
+def factsFor (sees w : Expr) : TacticM (Array Expr) := withMainContext do
   let steps ← keptSteps sees
   let mut facts : Array (Expr × Expr) := #[]
   for d in (← getLCtx).decls.toArray.reverse.filterMap id do
     if d.isImplementationDetail then continue
-    let .app (.app s w') _ := (← instantiateMVars d.type).consumeMData.headBeta | continue
-    if s.consumeMData == sees then facts := facts.push (← numberOf w', d.toExpr)
+    -- A premise that its callers prove themselves is an `autoParam`.
+    let t := (← instantiateMVars d.type).cleanupAnnotations.headBeta
+    let .app (.app s w') _ := t | continue
+    if s.consumeMData == sees then facts := facts.push (← numberOf w', ← mkExpectedTypeHint d.toExpr t)
   let w0 ← numberOf w
   let mut todo : Array (Expr × List Kept) := #[(w0, [])]
   let mut done : Array Expr := #[w0]
@@ -409,6 +432,76 @@ theorem Sim.rest_in {c : Nat → M α} (h : Sim P c m r) (hs : EndsSeen sees st 
 /-- Holds `p`, which `world` proves: how the contracts below ask it. -/
 theorem seen_by (p : Prop) (h : p := by world) : p := h
 
+/-- Holds `p`, which the context has: what a callee asks of a contract beside. -/
+theorem seen_assumed (p : Prop) (h : p := by assumption) : p := h
+
+/-- `Sim.carry` of a step that leaves the world seen as it was. -/
+theorem Sim.carry_in {β : Type} {h : H} {x : Nat → M β} {k : Nat → β → M α} (hw : sees m.world h)
+    (hx : ∀ f, LeavesSeen sees (x f))
+    (hs : Sim P (fun f => x f >>= fun a => test (fun M => sees M.world h) >>= fun _ => k f a) m r) :
+    Sim P (fun f => x f >>= k f) m r := by
+  refine Sim.run_eq (fun f => ?_) hs
+  rw [StateT.run_bind, StateT.run_bind]
+  cases hr : (x f).run m with
+  | error e => rfl
+  | ok p =>
+    have hp : sees p.2.world h := (hx f).goes hr h hw
+    change (k f p.1).run p.2 = (test (fun M => sees M.world h) >>= fun _ => k f p.1).run p.2
+    rw [StateT.run_bind, run_test hp]
+    rfl
+
+/-- `Sim.meet` in a world that goes on: each way says that it sees the world
+as `h`. -/
+theorem Sim.meet_w {β : Type} {h : H} {J : Nat → Unit → β → M α} {B : Nat → (Unit → β → M α) → M α}
+    (Q : β → Mem → Aeneas.Std.Result γ → Prop)
+    (hJ : ∀ b M r, sees M.world h → Q b M r → Sim P (fun f => J f () b) M r)
+    (hB : ∀ J' : Nat → Unit → β → M α,
+      (∀ b M r, Q b M r → (_ : sees M.world h := by world) → Sim P (fun f => J' f () b) M r) →
+      Sim P (fun f => B f (J' f)) m r) :
+    Sim P (fun f => have jp := J f; B f jp) m r := hB J fun b M r hQ hs => hJ b M r hs hQ
+
+/-- `Sim.meet_w` for ways that leave no value. -/
+theorem Sim.meet_unit_w {h : H} {J : Nat → Unit → M α} {B : Nat → (Unit → M α) → M α}
+    (Q : Mem → Aeneas.Std.Result γ → Prop)
+    (hJ : ∀ M r, sees M.world h → Q M r → Sim P (fun f => J f ()) M r)
+    (hB : ∀ J' : Nat → Unit → M α,
+      (∀ M r, Q M r → (_ : sees M.world h := by world) → Sim P (fun f => J' f ()) M r) →
+      Sim P (fun f => B f (J' f)) m r) :
+    Sim P (fun f => have jp := J f; B f jp) m r := hB J fun M r hQ hs => hJ M r hs hQ
+
+/-- `Sim.call_eq` of a callee whose theorem says how the world is seen after it. -/
+theorem Sim.call_eq_w {β δ : Type} {R S : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat → β → M α}
+    {rc rc' : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ}
+    (h : Equal (fun a m' y => R a m' y ∧ S a m' y) c m rc) (hc : FuelMono c) (he : rc' = rc)
+    (hk : ∀ a m' y, rc = .ok y → R a m' y → S a m' y → Sim P (fun f => k f a) m' (rk y)) :
+    Sim P (fun f => c f >>= k f) m (Aeneas.Std.bind rc' rk) :=
+  Sim.call_eq h hc he fun a m' y hy hr => hk a m' y hy hr.1 hr.2
+
+/-- `Sim.call_kin` of a callee that leaves the world seen as it was. -/
+theorem Sim.call_kin_in {β δ : Type} {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat → β → M α}
+    {rc rc' : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ} (par : Option Nat) (kk : Nat)
+    (h : Equal R c m rc) (hc : FuelMono c) (he : rc' = rc) (hkin : ∀ f, KeepsKin par kk (c f))
+    (hpar : ∀ b, par = some b → b < kk) (hm : kk ≤ m.blocks.size)
+    (hk : ∀ a m' y, SeenOn sees m m' → rc = .ok y → R a m' y ∧ KinStep par kk m m' → Sim P (fun f => k f a) m' (rk y))
+    (hi : ∀ f, LeavesSeen sees (c f) := by intro _; keeps) :
+    Sim P (fun f => c f >>= k f) m (Aeneas.Std.bind rc' rk) :=
+  Sim.call_eq ((Equal.kin h hkin hpar hm).goes hi) hc he fun a m' y he hr => hk a m' y hr.2 he hr.1
+
+/-- `Sim.known` of a callee that leaves the world seen as it was. -/
+theorem Sim.known_in {β δ : Type} {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat → β → M α}
+    {rc : Aeneas.Std.Result δ} (h : Equal R c m rc) (hc : FuelMono c) (hf : ∀ e, rc = .fail e → ∃ e', r = .fail e')
+    (hk : ∀ a m' y, rc = .ok y → R a m' y → SeenOn sees m m' → Sim P (fun f => k f a) m' r)
+    (hi : ∀ f, LeavesSeen sees (c f) := by intro _; keeps) : Sim P (fun f => c f >>= k f) m r :=
+  Sim.known (h.goes hi) hc hf fun a m' y hy hr => hk a m' y hy hr.1 hr.2
+
+/-- The port's call `f`, whose place in the C side asks the world nothing,
+leaves the world seen as it was. -/
+def Host.Seen.answers {H β : Type} (sees : Nat → H → Prop) (f : H → Aeneas.Std.Result (β × H)) : Prop :=
+  ∀ n h b h', sees n h → f h = .ok (b, h') → sees n h'
+
+theorem Host.Seen.answers_still {H β : Type} (f : H → Aeneas.Std.Result (β × H)) : answers Still f :=
+  fun _ _ _ _ _ _ => trivial
+
 end Equiv
 
 namespace Equiv.SimTactic
@@ -435,43 +528,220 @@ elab "sim_begin_as_w " st:ident : tactic => do
     replace $hB := $st $hB (n := $n) rfl
     try refine Equiv.Sim.body_w ?_)))
 
+/-- `sim_meet`, where each way sees the world as `h`. -/
+elab "sim_meet_w " h:ident ppSpace q:term : tactic => withMainContext do
+  let args ← goalArgs
+  let some (jF, bF) ← lambdaBoundedTelescope args[3]! 1 fun xs c => Equiv.Tags.joinParts xs c.headBeta
+    | throwError "sim_meet_w: no place where two ways meet"
+  let bJ ← Term.exprToSyntax jF
+  let bB ← Term.exprToSyntax bF
+  let sees ← Term.exprToSyntax (← relation)
+  let rule := mkIdent (match jF with
+    | .lam _ _ (.lam _ _ (.lam ..) _) _ => ``Equiv.Sim.meet_w
+    | _ => ``Equiv.Sim.meet_unit_w)
+  evalTactic (← `(tactic| refine $rule (sees := $sees) (h := $h) (J := $bJ) (B := $bB) $q ?_ ?_))
+  evalTactic (← `(tactic| rotate_left))
+
 macro "sim_begin_w" : tactic => `(tactic| sim_begin_as_w $(mkIdent ``Equiv.Begin.st))
 
-/-- The hypothesis `v : ty` in the place of `d`. -/
+/-- The hypotheses `v : ty` beside `d`, one of them by its name; `d` is `.._seen`
+now, for a callee that takes it. -/
 private def instead (d : LocalDecl) (new : List (Name × Expr × Expr)) : TacticM Unit := do
-  let mut g ← getMainGoal
+  let mut g ← (← getMainGoal).rename d.fvarId (d.userName.appendAfter "_seen")
   for (n, ty, v) in new do
     let (_, g') ← (← g.assert n ty v).intro1P
     g := g'
-  replaceMainGoal [← g.tryClear d.fvarId]
+  replaceMainGoal [g]
+
+/-- The type `p` of a last premise that the premise of `rule` names the proof
+of. -/
+private def proved (rule : Name) (p : Expr) : MetaM Expr := do
+  let auto ← forallTelescope (← inferType (mkConst rule)) fun xs _ => do
+    return (← inferType xs[1]!).appArg!
+  return mkApp2 (mkConst ``autoParam [.zero]) p auto
+
+/-- The facts about the port's answers alone, which `world` uses as they
+unfold. -/
+private def answers : List Name := [``Equiv.Host.Seen.answers, `Equiv.Host.Seen.tallocFree]
+
+/-- How a proof takes a contract for a world that goes on. -/
+private inductive Asked where
+  /-- It asks how the world is seen last, and `world` proves it: the type, this
+  from the contract, and the contract from this. -/
+  | last (type ask own : Expr)
+  /-- The contract for every world, and that the function leaves the world seen
+  as it was. -/
+  | both (type keeps : Expr)
+  /-- A fact about the port's answers alone. -/
+  | fact (type : Expr)
+
+private def asked (t : Expr) : MetaM (Option Asked) := do
+  let t := (← instantiateMVars t).consumeMData
+  if t.getForallBody.getAppFn.constName?.any answers.contains then
+    return some (.fact (← forallTelescope t fun xs b => do
+      mkForallFVars xs ((← unfoldDefinition? b).getD b).headBeta))
+  let some c := t.getAppFn.constName? | return none
+  unless (`Equiv.Host.Seen).isPrefixOf c || (`Equiv.Contract.Seen).isPrefixOf c do return none
+  let some u ← unfoldDefinition? t | return none
+  let u := u.headBeta
+  if u.isAppOfArity ``And 2 then return some (.both (u.getArg! 0) (u.getArg! 1))
+  forallTelescope u fun xs body => do
+    let some i ← xs.findIdxM? fun x => do
+      let .app (.app s w) _ := (← inferType x).consumeMData | return false
+      return s.isFVar && w.isAppOf ``Achates.Mem.world | return none
+    let others := xs.eraseIdx! i
+    withLocalDeclD `hw (← proved ``Equiv.seen_by (← inferType xs[i]!)) fun hw => do
+      let last := others.push hw
+      let type ← mkForallFVars last body
+      let ask ← withLocalDeclD `v t fun v => do mkLambdaFVars (#[v] ++ last) (mkAppN v (xs.set! i hw))
+      let own ← withLocalDeclD `v type fun v => do mkLambdaFVars (#[v] ++ xs) (mkAppN v (others.push xs[i]!))
+      return some (.last type ask own)
+
+/-- The theorem `v`, of type `t`, of a callee with a theorem for a world that
+goes on, as its caller's like takes it: for how the caller sees the world
+(`sees`), with each contract as the caller has it now, and last, for `world`
+and the context to prove, how the world is seen and what the contracts say
+beside. -/
+private def calleeAsks (sees v t : Expr) : MetaM (Option Expr) := forallTelescope t fun xs body => do
+  unless body.isAppOfArity ``Equiv.Equal 6 do return none
+  let st ← inferType sees
+  let some s ← xs.findIdxM? fun x => do withReducible (isDefEq (← inferType x) st) | return none
+  let sawn (ty : Expr) : Bool := match ty.consumeMData with
+    | .app (.app s' w) _ => s' == sees && w.isAppOf ``Achates.Mem.world
+    | _ => false
+  let rec go (i : Nat) (vals news lates : Array Expr) : MetaM Expr := do
+    if h : i < xs.size then
+      let d ← xs[i].fvarId!.getDecl
+      let ty := (← instantiateMVars d.type).replaceFVars (xs.extract 0 i) vals
+      let next (v : Expr) (new late : Array Expr) : MetaM Expr := go (i + 1) (vals.push v) (news ++ new) (lates ++ late)
+      if i == s then
+        next sees #[] #[]
+      else if sawn ty then
+        withLocalDeclD d.userName (← proved ``Equiv.seen_by ty) fun y => next y #[] #[y]
+      else match ← asked ty with
+        | some (.last type _ own) =>
+          withLocalDecl d.userName d.binderInfo type fun y => next (mkApp own y).headBeta #[y] #[]
+        | some (.both type keeps) =>
+          withLocalDecl d.userName d.binderInfo type fun y => do
+            withLocalDeclD `hk (← proved ``Equiv.seen_assumed keeps) fun hk => do
+              next (← mkExpectedTypeHint (← mkAppM ``And.intro #[y, hk]) ty) #[y] #[hk]
+        | some (.fact _) =>
+          withLocalDeclD `hf (← proved ``Equiv.seen_assumed ty) fun hf => next hf #[] #[hf]
+        | none =>
+          withLocalDecl d.userName d.binderInfo ty fun y => next y #[y] #[]
+    else mkLambdaFVars (news ++ lates) (mkAppN v vals)
+  return some (← go 0 #[] #[] #[])
 
 /-- Each contract for a world that goes on, as a hypothesis that asks how
 the world is seen last and has `world` prove it, so that it is applied as its
 like for every state of the world is. One that is its like and that the
-function leaves the world seen as it was becomes the two. -/
+function leaves the world seen as it was becomes the two. The theorems of
+callees in the context that are for such a world ask the same way. -/
 elab "contracts_ask" : tactic => do
-  let auto ← forallTelescope (← inferType (mkConst ``Equiv.seen_by)) fun xs _ => do
-    return (← inferType xs[1]!).appArg!
   for d in ← withMainContext (return (← getLCtx).decls.toArray.filterMap id) do
     if d.isImplementationDetail then continue
     withMainContext do
-      let t := (← instantiateMVars d.type).consumeMData
-      let some c := t.getAppFn.constName? | return
-      unless (`Equiv.Host.Seen).isPrefixOf c || (`Equiv.Contract.Seen).isPrefixOf c do return
-      let some t ← unfoldDefinition? t | return
-      let t := t.headBeta
-      if t.isAppOfArity ``And 2 then
-        return ← instead d [(d.userName, t.getArg! 0, mkProj ``And 0 d.toExpr),
-          (d.userName.appendAfter "_keeps", t.getArg! 1, mkProj ``And 1 d.toExpr)]
-      let some (ty, v) ← forallTelescope t fun xs body => do
-        let some i ← xs.findIdxM? fun x => do
-          let .app (.app s w) _ := (← inferType x).consumeMData | return false
-          return s.isFVar && w.isAppOf ``Achates.Mem.world | return none
-        let others := xs.eraseIdx! i
-        let ask := mkApp2 (mkConst ``autoParam [.zero]) (← inferType xs[i]!) auto
-        withLocalDeclD `hw ask fun hw => do
-          let ys := xs.set! i hw
-          return some (← mkForallFVars (others.push hw) body, ← mkLambdaFVars (others.push hw) (mkAppN d.toExpr ys)) | return
-      instead d [(d.userName, ty, v)]
+      match ← asked d.type with
+      | some (.last type ask _) => instead d [(d.userName, type, (mkApp ask d.toExpr).headBeta)]
+      | some (.both type keeps) => instead d [(d.userName, type, mkProj ``And 0 d.toExpr),
+          (d.userName.appendAfter "_keeps", keeps, mkProj ``And 1 d.toExpr)]
+      | some (.fact type) => instead d [(d.userName, type, d.toExpr)]
+      | none =>
+        let t := (← instantiateMVars d.type).consumeMData
+        unless t.isForall && t.getForallBody.isAppOf ``Equiv.Equal do return
+        let some v ← calleeAsks (← relation) d.toExpr t | return
+        instead d [(d.userName, ← inferType v, v)]
+
+end Equiv.SimTactic
+
+/-! ## Tactics that go by whether the world goes on
+
+In a tactic for a whole function: where the context says how the world is
+seen (`h_sees`) each is the rule that keeps it, and else the plain one. -/
+
+namespace Equiv.SimTactic
+open Lean Elab Tactic Meta
+
+/-- The start: `Sim.equal`. -/
+macro "seen_equal" : tactic => `(tactic|
+  if_seen (contracts_ask; refine Equiv.Sim.equal_w ?_) else (refine Equiv.Sim.equal ?_))
+
+/-- The function's locals: `sim_begin`. -/
+macro "seen_begin" : tactic => `(tactic| if_seen (sim_begin_w) else (sim_begin))
+
+/-- What a rule says of the world after a call, which comes last. -/
+elab "seen_after" : tactic => do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  if (← seenHyp).isSome && t.isArrow then evalTactic (← `(tactic| intro h_w))
+
+/-- How the world is seen at the goal's memory, as `h_sees`. -/
+elab "seen_now" : tactic => withMainContext do
+  let m := (← goalArgs)[4]!
+  let some f := (← factsFor (← relation) (← mkAppM ``Achates.Mem.world #[m]))[0]?
+    | throwError "seen_now: nothing says how the world is seen at{indentExpr m}"
+  let t := (← instantiateMVars (← Meta.inferType f)).consumeMData.headBeta
+  let t := Expr.app (.app t.appFn!.appFn! (← mkAppM ``Achates.Mem.world #[m])) t.appArg!
+  let (_, g) ← (← (← getMainGoal).assert `h_sees t (← mkExpectedTypeHint f t)).intro1P
+  replaceMainGoal [g]
+
+/-- Runs `tac`, a step or steps of the C side. Where the memory is another one
+after it, `h_sees` says how the world is seen there: the step is taken again
+with a test after it (`Sim.carry_in`), which the step cannot fail. -/
+def stepW (tac : TacticM Unit) : TacticM Unit := focus do
+  let memory (g : MVarId) : TacticM (Option Expr) := g.withContext do
+    let t := (← instantiateMVars (← g.getType)).consumeMData
+    return if t.isAppOfArity ``Equiv.Sim 6 then some (t.getArg! 4) else none
+  let m ← memory (← getMainGoal)
+  let s ← saveState
+  tac
+  if ← (← getGoals).allM fun g => return [none, m].contains (← memory g) then return
+  s.restore
+  evalTactic (← `(tactic| (seen_now; refine Equiv.Sim.carry_in $(mkIdent `h_sees) (fun _ => by keeps) ?_)))
+  tac
+  let mut out := []
+  for g in ← getGoals do
+    setGoals [g]
+    tested
+    out := out ++ (← getGoals)
+  setGoals out
+
+@[inherit_doc stepW] elab "step_w " tac:tactic : tactic => stepW (evalTactic tac)
+
+/-- `sim_step`, `sim_line` and their like, which keep what is known of the world. -/
+macro "sim_step_w" : tactic => `(tactic| step_w sim_step)
+@[inherit_doc tacticSim_step_w] macro "sim_line_w" : tactic => `(tactic| step_w sim_line)
+@[inherit_doc tacticSim_step_w] macro "sim_by_w " h:term : tactic =>
+  `(tactic| ((step_w refine Equiv.Sim.step $h ?_); sim_head))
+@[inherit_doc tacticSim_step_w] macro "sim_steps_w" : tactic => `(tactic| repeat' sim_step_w)
+@[inherit_doc tacticSim_step_w] macro "sim_lines_w" : tactic => `(tactic| repeat' sim_line_w)
+@[inherit_doc tacticSim_step_w] macro "seen_step" : tactic => `(tactic| if_seen (sim_step_w) else (sim_step))
+@[inherit_doc tacticSim_step_w] macro "seen_by_rule " "(" t:tacticSeq ")" : tactic => `(tactic| if_seen (step_w ($t)) else ($t))
+@[inherit_doc tacticSim_step_w] macro "seen_lines" : tactic => `(tactic| if_seen (sim_lines_w) else (sim_lines))
+
+set_option hygiene false in
+/-- `Sim.known` of a callee that asks the world nothing, by its theorem `h`. -/
+macro "seen_known " h:term:max : tactic => `(tactic|
+  if_seen (refine Equiv.Sim.known_in $h (by sim_fuel_mono) ?_ ?_) else (refine Equiv.Sim.known $h (by sim_fuel_mono) ?_ ?_))
+
+/-- The end of a path, whose relation `h` proves. -/
+macro "seen_ends " h:term:max : tactic => `(tactic|
+  if_seen (exact Equiv.Sim.leaf_w $h) else (exact Equiv.Sim.leaf $h))
+
+set_option hygiene false in
+/-- `sim_msg` of `Equiv/SimLog.lean`, which keeps what is known of the world. -/
+macro "seen_msg " con:ident &" text " txt:ident &" args " t:tacticSeq : tactic => `(tactic| (
+  sim_norm
+  if_seen (
+    refine Equiv.Sim.call_eq_w ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono)
+      (by with_unfolding_all rfl) ?_)
+  else (
+    refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono)
+      (by with_unfolding_all rfl) ?_)
+  · exact hS.cstr $txt
+  · ($t)
+  rintro _ M h' - hU
+  seen_after
+  replace hS := hS.call hU
+  sim_port []))
 
 end Equiv.SimTactic

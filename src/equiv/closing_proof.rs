@@ -18,6 +18,7 @@ use std::fmt::Write as _;
 use super::{Arm, Closing, Keeps, Leaf, fill, kept_by};
 use crate::equiv::chain::{self, Link};
 use crate::equiv::links::Linked;
+use crate::equiv::seen::resolve;
 
 /// The names the steps bind, which no C parameter may have.
 const NAMES: [&str; 16] = [
@@ -45,8 +46,9 @@ impl LeafProof {
             .map(|g| {
                 let n = chain::bound(g)?;
                 let given = match n {
-                    "H" | "inst" | "h" | "names" | "cbs" => n,
-                    "m" => "M",
+                    "H" | "inst" | "names" | "cbs" => n,
+                    "h" => "h⟪ sees⟫",
+                    "m" => "M⟪ h_sees⟫",
                     _ if n == arg => "(.obj b 0)",
                     _ if n == format!("v_{arg}") => "v",
                     _ if n == format!("h_{arg}") => "hrel'",
@@ -73,6 +75,11 @@ impl LeafProof {
 pub(crate) fn takes(arg: &str) -> bool {
     !NAMES.contains(&arg)
 }
+
+/// How the world is seen, and that the port's `talloc_free` leaves it so, as
+/// the steps of a proof for a world that goes on bind them.
+const KEEPS: &str =
+    "(sees : Nat → H → Prop) (h_keeps : Equiv.Host.Seen.tallocFree sees inst.@DROP@)";
 
 /// Everything the closing theorems' steps say.
 #[derive(Debug, Clone)]
@@ -115,11 +122,11 @@ theorem @P@.code @CLASSES@ (fuel : Nat) :
 const PORT_NULL: &str = "
 @BUDGET@/-- The port's `@CLOSE@` on a struct whose `@F@` is `Null` returns. -/
 theorem @P@.port_Null (H : Type) (inst : @HOST@ H) (h : H) (v : @T@) (hc : v.@F@ = .Null) :
-    ∃ y, @CLOSE@ inst h v = .ok y := by
+    ∃ y, @CLOSE@ inst h v = .ok y⟪ ∧ y.1 = h⟫ := by
   cases v
   cases hc
   rw [@CLOSE@]
-  exact ⟨_, rfl⟩
+  exact ⟨_, rfl⟪, rfl⟫⟩
 ";
 
 /// The port's closing function at each other variant.
@@ -152,13 +159,13 @@ const KID: &str = "
 struct its state keeps. -/
 theorem @P@.kid_@STEM@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@)
     (w : @PAYLOAD@) (hw : v.@FIELD@ = @CTOR@ w) :
-    Equiv.OneClosed (fun h v => @FREE@ inst h (some v)) h w.@INNER@ (@RUST@ inst h v)
+    Equiv.OneClosed⟪Seen (fun y => y.1)⟫ (fun h v => @FREE@ inst h (some v)) h w.@INNER@ (@RUST@ inst h v)
       (fun y => ∀ m p, @REL@ m p v → @REL@ m p y.2) := by
   rw [@RUST@]
   simp only [hw]
   rcases w.@INNER@ with _ | iv
-  · exact ⟨_, rfl, fun _ _ h => h⟩
-  · exact ⟨_, rfl, fun _ => ⟨_, rfl, fun _ _ h => h⟩⟩
+  · exact ⟨_, rfl, fun _ _ h => h⟪, rfl⟫⟩
+  · exact ⟨_, rfl, fun _ => ⟨_, rfl, fun _ _ h => h⟪, rfl⟫⟩⟩
 ";
 
 /// The port's loop over a vector of structs.
@@ -166,9 +173,9 @@ const KIDS: &str = "
 @BUDGET@/-- The port's loop `@RUST@_loop` frees each struct of the vector it is given in
 turn. -/
 theorem @P@.kids_@STEM@ (H : Type) (inst : @HOST@ H) :
-    Equiv.EachLoop (fun h v => @FREE@ inst h (some v)) (@RUST@_loop inst)
+    Equiv.EachLoop⟪Seen⟫ (fun h v => @FREE@ inst h (some v)) (@RUST@_loop inst)
       Equiv.toCome (fun _ => True) :=
-  Equiv.EachLoop.of_eq fun it h => by
+  Equiv.EachLoop⟪Seen⟫.of_eq fun it h => by
     refine (@RUST@_loop.eq_1 inst it h).trans (congrArg _ (funext fun ⟨o, _⟩ => ?_))
     cases o <;> rfl
 
@@ -177,10 +184,10 @@ returns after it. -/
 theorem @P@.taken_@STEM@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@)
     (w : @PAYLOAD@) (hw : v.@FIELD@ = @CTOR@ w) :
     ∃ g : H → _, @RUST@ inst h v = (@RUST@_loop inst w.@INNER@ h >>= g) ∧
-      ∀ z, ∃ y, g z = .ok y ∧ ∀ m p, @REL@ m p v → @REL@ m p y.2 := by
+      ∀ z, ∃ y, g z = .ok y ∧ ⟪(⟫∀ m p, @REL@ m p v → @REL@ m p y.2⟪) ∧ y.1 = z⟫ := by
   rw [@RUST@]
   simp only [hw]
-  exact ⟨_, Aeneas.Std.bind_ok _ _, fun _ => ⟨_, rfl, fun _ _ h => h⟩⟩
+  exact ⟨_, Aeneas.Std.bind_ok _ _, fun _ => ⟨_, rfl, fun _ _ h => h⟪, rfl⟫⟩⟩
 ";
 
 /// One struct, from what the calls on those it keeps do.
@@ -204,14 +211,14 @@ theorem @P@.member @WORLD@
     (ks : List (Achates.Ptr × @T@)) (rss : Nat → List Nat)
     (hn : @CLOSES@@A@ m b v own xs) (hkids : @KEPT@ m own (.obj b 0) v ks)
     (hK : Equiv.KeepsIn m M own) (hlen : ks.length < fuel)
-    (calls : Equiv.KidCalls m M own ks rss (@P@.at fuel)
+    (calls : Equiv.KidCalls⟪Seen sees⟫ m M own ks rss (@P@.at fuel)
       fun h v => @FREE@ inst h (some v))
     (hd : ∀ i, Equiv.InTree M b i → ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r i)
-    (h : H) :
-    Equiv.Agree (fun _ m' _ => Equiv.Freed M m' (b :: (xs ++ Equiv.rootsTo rss ks.length)))
+    (h : H)⟪ (h_sees : sees M.world h)⟫ :
+    Equiv.Agree (fun _ m' ⟪y⟫_ => Equiv.Freed M m' (b :: (xs ++ Equiv.rootsTo rss ks.length))⟪ ∧ sees m'.world y_⟫)
       ((@P@.at (fuel + 1) (.obj b 0)).run M) (@FREE@ inst h (some v)) := by
   rw [@P@.port_free]
-  refine Equiv.agree_freed ?_ fun y _ => h_free y.1 y.2
+  refine Equiv.agree_freed⟪_w (S := fun n y => sees n y.1) (S' := sees)⟫ ?_ fun y _ => ⟪(⟫h_free y.1 y.2⟪).imp fun _ e => ⟨e, fun _ hn => h_keeps _ _ _ _ hn e⟩⟫
   have hins := @P@.tree@A@ hn
   obtain ⟨hrel, hown, hap, htree, htin, hpriv, hctx@BACKENDS@, hends⟩ := hn
   obtain ⟨call, run, hat, hrun@CALLS@⟩ := @P@.code fuel
@@ -229,14 +236,16 @@ theorem @P@.member @WORLD@
   have hmem : Equiv.FieldIs M (.obj b 0) @BYTE@ Achates.Ptr (@MAP@ v.@F@) := by
     rel_get @REL@ hrel'
   rw [hat]
-  refine Equiv.freeStruct_agree hmem htree' (Equiv.apart_contexts htree' hx hd)
-    (fun M' i hx => by rw [hrun]; exact Equiv.run_freeField @FREER@ hx) ?_
+  refine Equiv.freeStruct_agree⟪_w (S := fun n (y : H × _) => sees n y.1)⟫ hmem htree' (Equiv.apart_contexts htree' hx hd)
+    (fun M' i hx => by rw [hrun]; exact Equiv.run_freeField @FREER@⟪.1⟫ hx) ⟪(fun y s => by rw [hrun]; exact Equiv.KeepsSeen.freeField (@FREER@.2 y.1) s) ⟫?_
   cases hc : v.@F@ with
   | Null =>
     have hk0 : ks = [] := by simpa only [@KEPT@, hc] using hkids
     have hx0 : xs = [] := hends@NOTEND@
     subst hk0 hx0
-    exact .inl ⟨rfl, rfl, @P@.port_Null H inst h v hc⟩
+    exact .inl ⟨rfl, rfl, ⟪by
+      obtain ⟨y, e1, e2⟩ := ⟫@P@.port_Null H inst h v hc⟪
+      exact ⟨y, e1, by change sees _ y.1; rw [e2]; exact h_sees⟩⟫⟩
 ";
 
 /// The struct's member holds a function that frees one kept struct.
@@ -247,8 +256,8 @@ const MEMBER_ONE: &str = "  | @V@ =>
     subst hx0
     refine .inr ⟨by simp [@MAP@], ?_⟩
     rw [hcode_@V@, @P@.port_@V@ H inst h v hc]
-    exact Equiv.agree_mono (Equiv.@CLOSER@ hK hp hq (hpriv q hq) hk calls hnull
-      (@P@.kid_@STEM@ H inst h v w hw)) fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt hroot
+    exact Equiv.agree_mono (Equiv.@CLOSER@⟪_w⟫ hK hp hq (hpriv q hq) hk calls hnull
+      (@P@.kid_@STEM@ H inst h v w hw)⟪ h_sees⟫) fun _ _ _ hy => ⟪⟨⟫Equiv.closed_of_freed hy⟪.1⟫.1 hlt hroot⟪, hy.2⟩⟫
 ";
 
 /// The struct's member holds a function that frees each struct of an array.
@@ -260,8 +269,8 @@ const MEMBER_EACH: &str = "  | @V@ =>
     refine .inr ⟨by simp [@MAP@], ?_⟩
     obtain ⟨g, hg, hz⟩ := @P@.taken_@STEM@ H inst h v w hw
     rw [hcode_@V@, @P@.port_@V@ H inst h v hc, hg]
-    exact Equiv.agree_mono (Equiv.closeEach_agree (fun z _ => hz z) hK hp hq (hpriv q hq) hk calls hlen
-      (@P@.kids_@STEM@ H inst) rfl) fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt hroot
+    exact Equiv.agree_mono (Equiv.closeEach_agree⟪_w (st := fun y => y.1)⟫ (fun z _ => hz z) hK hp hq (hpriv q hq) hk calls hlen
+      (@P@.kids_@STEM@ H inst) rfl⟪ h_sees⟫) fun _ _ _ hy => ⟪⟨⟫Equiv.closed_of_freed hy⟪.1⟫.1 hlt hroot⟪, hy.2⟩⟫
 ";
 
 /// The struct's member holds a function that keeps no struct, which has a
@@ -277,8 +286,8 @@ const MEMBER_LEAF: &str = "  | @V@ =>
       refine ⟨q, w, hw, Equiv.fieldIs_keeps hK hp hq, ?_⟩
       @BACK@
     exact Equiv.agree_mono (Equiv.agree_of_equal_const (Equiv.equal_at_fuel (fun _ _ => rfl)
-      (@THM@ @ARGS@) (fuel + 1)))
-      fun _ _ _ hy => Equiv.closed_of_unchangedIn hy.1 hlt
+      (@THM@⟪_seen⟫ @ARGS@) (fuel + 1)))
+      fun _ _ _ hy => ⟪⟨⟫Equiv.closed_of_unchangedIn hy⟪.1⟫.1 hlt⟪, hy.2⟩⟫
 ";
 
 /// The struct's member holds a function that keeps no struct and frees the
@@ -294,9 +303,9 @@ const MEMBER_ENDS: &str = "  | @V@ =>
       obtain ⟨q, w, hw, hq, hr⟩ := hb
       exact ⟨q, w, hw, Equiv.fieldIs_keeps hK hp hq, hr⟩
     exact Equiv.agree_mono (Equiv.agree_of_equal_const (Equiv.equal_at_fuel (fun _ _ => rfl)
-      (@THM@ @ARGS@) (fuel + 1)))
-      fun _ _ _ hy => Equiv.closed_of_freed hy.1 hlt fun r hr =>
-        Equiv.apart_contexts htree' hx hd b .root r (List.mem_append_left _ hr)
+      (@THM@⟪_seen⟫ @ARGS@) (fuel + 1)))
+      fun _ _ _ hy => ⟪⟨⟫Equiv.closed_of_freed hy⟪.1⟫.1 hlt fun r hr =>
+        Equiv.apart_contexts htree' hx hd b .root r (List.mem_append_left _ hr)⟪, hy.2⟩⟫
 ";
 
 /// Every struct, by the induction over the ones kept.
@@ -306,10 +315,10 @@ above their number: by induction over them. -/
 theorem @P@.all @WORLD@
     {m : Achates.Mem} {p : Achates.Ptr} {v : @T@} {rs : List Nat} {us : Nat → Prop}
     (h : Equiv.Wraps (@CLOSES@@A@) @KEPT@ m p v rs us) :
-    ∀ M, Equiv.KeepsIn m M us → ∀ fuel, rs.length < fuel → ∀ h : H,
-      Equiv.Agree (fun _ m' _ => Equiv.Freed M m' rs) ((@P@.at fuel p).run M)
+    ∀ M, Equiv.KeepsIn m M us → ∀ fuel, rs.length < fuel → ∀ h : H,⟪ sees M.world h →⟫
+      Equiv.Agree (fun _ m' ⟪y⟫_ => Equiv.Freed M m' rs⟪ ∧ sees m'.world y_⟫) ((@P@.at fuel p).run M)
         (@FREE@ inst h (some v)) :=
-  Equiv.wraps_agree (@P@.tree@A@) (@P@.member @ARGS@) h
+  Equiv.wraps_agree⟪_w⟫ (@P@.tree@A@) (@P@.member @ARGS@) h
 ";
 
 /// The freeing function's script: the run is that of a world whose method
@@ -319,17 +328,17 @@ rw [h_free]
 cases v_@S@ with
 | none =>
   obtain ⟨rfl, rfl⟩ := h_@S@
-  exact ⟨0, fun _ _ => .inl ⟨(), m, rfl, h, by rw [@FREE@], Equiv.freed_refl m⟩⟩
+  exact ⟨0, fun _ _ => .inl ⟨(), m, rfl, h, by rw [@FREE@], ⟪⟨⟫Equiv.freed_refl m⟪, h_sees⟩⟫⟩⟩
 | some v =>
   obtain ⟨us, hw⟩ := h_@S@
   exact ⟨rs.length + 1, fun fuel hf =>
-    @P@.all @FREED@ hw m (Equiv.keeps_refl m us) fuel hf h⟩";
+    @P@.all @FREED@ hw m (Equiv.keeps_refl m us) fuel hf h⟪ h_sees⟫⟩";
 
 /// The script of a closing function that calls the freeing one back.
 const KEEPER_SCRIPT: &str = "\
 rw [h_free]
 obtain ⟨us, hw⟩ := h_@S@
-obtain ⟨b, own, xs, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer
+obtain ⟨b, own, xs, ks, rss, rfl, rfl, hn, hkids, hcalls⟩ := Equiv.wraps_closer⟪_w⟫
   (@P@.tree@A@) (fun h => @P@.all @FREED@ h) hw
 obtain ⟨hrel, hown, hap, htree, htin, hpriv, -@BACKENDS@, hends⟩ := hn
 obtain rfl : xs = [] := hends@NOTENDS@
@@ -338,21 +347,21 @@ obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
   simpa only [@KEPT@, h_@S@_@F@] using hkids
 refine ⟨(b :: Equiv.rootsTo rss ks.length).length, fun fuel hf => ?_⟩
 obtain ⟨hlen, calls⟩ := hcalls fuel hf
-@CLOSED@ fun _ m' y hy => ⟨hy.1, hy.2 _ _ ?_⟩
+@CLOSED@ fun _ m' y ⟪⟨⟫hy⟪, hw1⟩⟫ => ⟪⟨⟫⟨hy.1, hy.2 _ _ ?_⟩⟪, hw1⟩⟫
 have hK := calls.keep ks.length (Nat.le_refl _) m' hy.1
 rel_keeps @REL@ @APART@ hK hp hap hrel";
 
 /// Its call on the one struct it keeps.
 const CLOSED_ONE: &str = "\
-refine Equiv.agree_mono (Equiv.@CLOSER@ (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
-  calls (fun _ => rfl) (@P@.kid_@STEM@ H (Equiv.frees inst) h v_@S@ w hw))";
+refine Equiv.agree_mono (Equiv.@CLOSER@⟪_w⟫ (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
+  calls (fun _ => rfl) (@P@.kid_@STEM@ H (Equiv.frees inst) h v_@S@ w hw)⟪ h_sees⟫)";
 
 /// Its loop over the array it keeps.
 const CLOSED_EACH: &str = "\
 obtain ⟨g, hg, hz⟩ := @P@.taken_@STEM@ H (Equiv.frees inst) h v_@S@ w hw
 rw [hg]
-refine Equiv.agree_mono (Equiv.closeEach_agree (fun z _ => hz z) (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
-  calls hlen (@P@.kids_@STEM@ H (Equiv.frees inst)) rfl)";
+refine Equiv.agree_mono (Equiv.closeEach_agree⟪_w (st := fun y => y.1)⟫ (fun z _ => hz z) (Equiv.keeps_refl m own) hp hq (hpriv q hq) hk
+  calls hlen (@P@.kids_@STEM@ H (Equiv.frees inst)) rfl⟪ h_sees⟫)";
 
 impl Steps {
     /// The steps of `closing`, from the freeing function's values `linked`
@@ -403,7 +412,7 @@ impl Steps {
             .map_or("", |(h, _)| h);
         let groups = chain::binder_groups(head);
         let bound: Vec<&str> = groups.iter().filter_map(|g| chain::bound(g)).collect();
-        self.args(false)
+        resolve(&self.args(false), false)
             .split_whitespace()
             .find(|a| !bound.contains(a))
             .map(str::to_owned)
@@ -414,7 +423,7 @@ impl Steps {
     fn binders(&self) -> String {
         let world = self.closing.world().replacen("(h : H) ", "", 1);
         format!(
-            "{world}(h_free : ∀ h1 v1, ∃ h2, inst.@DROP@ h1 v1 = .ok h2) {}",
+            "{world}(h_free : ∀ h1 v1, ∃ h2, inst.@DROP@ h1 v1 = .ok h2) ⟪{KEEPS} ⟫{}",
             self.world.join(" ")
         )
     }
@@ -424,9 +433,12 @@ impl Steps {
     /// theorem's script.
     fn args(&self, freed: bool) -> String {
         let world = if freed {
-            ["(Equiv.frees inst)", "(Equiv.frees_ok inst)"]
+            [
+                "(Equiv.frees inst)",
+                "(Equiv.frees_ok inst)⟪ sees (Equiv.Host.Seen.tallocFree_frees contract_talloc_free)⟫",
+            ]
         } else {
-            ["inst", "h_free"]
+            ["inst", "h_free⟪ sees h_keeps⟫"]
         };
         let mut out = format!("H {}{} {}", world[0], self.closing.takes_args(), world[1]);
         for n in self.world.iter().filter_map(|g| chain::bound(g)) {

@@ -1,4 +1,5 @@
-open Achates Equiv @RR@ Equiv.StreamGen in
+⟪contracts_ask
+⟫open Achates Equiv @RR@ Equiv.StreamGen in
 obtain ⟨ab, gp1, cp1, up1, ip1, sp1, rfl, hab, -, -, -, -, -, -, -, -, -, hsp, hspa⟩ := id h_args
 obtain ⟨ps, Ns, d, l, hL, hl, hT, hgiven⟩ := hspa.given h_new h_list
 have h_texts : ∀ M, Equiv.StaticsReady @CR@.Statics.init M →
@@ -6,7 +7,7 @@ have h_texts : ∀ M, Equiv.StaticsReady @CR@.Statics.init M →
   intro M h_statics
   static_texts [@T1@, @T2@, @T3@, noSubs, subDir, subSize]
   exact ⟨by assumption, by assumption, by assumption⟩
-refine Equiv.Sim.equal ?_
+refine Equiv.Sim.equal⟪_w⟫ ?_
 tree_unfold
 join_head
 join_by Equiv.run_ta_zalloc_size ((h_new.begin (.nil m) rfl).stream_parent (j := 0) rfl) _ (by decide)
@@ -21,18 +22,18 @@ revert hS
 generalize m.blocks.size = q at hqn ⊢
 intro hS
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
-refine Equiv.Sim.step_ex (hS.ptr hL 10 80 { c with priv := .obj q 0 } (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M1 hS => ?_
+⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 10 80 { c with priv := .obj q 0 } (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M1 hS => ?_
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
-refine Equiv.Sim.step_ex (hS.ptr hL 0 8 { c with priv := .obj q 0, fill := .fn "Stream.Stream_concat_c.fill_buffer" } (by decide +kernel) rfl rfl rfl (by decide)) fun M2 hS => ?_
+⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 0 8 { c with priv := .obj q 0, fill := .fn "Stream.Stream_concat_c.fill_buffer" } (by decide +kernel) rfl rfl rfl (by decide)) fun M2 hS => ?_
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
-refine Equiv.Sim.step_ex (hS.ptr hL 3 32 { c with priv := .obj q 0, fill := .fn "Stream.Stream_concat_c.fill_buffer", size := .fn "Stream.Stream_concat_c.get_size" } (by decide +kernel) rfl rfl rfl (by decide)) fun M3 hS => ?_
+⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 3 32 { c with priv := .obj q 0, fill := .fn "Stream.Stream_concat_c.fill_buffer", size := .fn "Stream.Stream_concat_c.get_size" } (by decide +kernel) rfl rfl rfl (by decide)) fun M3 hS => ?_
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
-refine Equiv.Sim.step_ex (hS.ptr hL 5 48 (concatC c q c.bits0 c.origin) (by decide +kernel) rfl rfl rfl (by decide)) fun M4 hS => ?_
+⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 5 48 (concatC c q c.bits0 c.origin) (by decide +kernel) rfl rfl rfl (by decide)) fun M4 hS => ?_
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
 obtain ⟨M5, e, hS5⟩ := hS.bit hL (s1 := 1) (v1 := 1) (by decide)
 join_by e
 have hS : Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q (UInt8.ofNat (setBitsNat c.bits0.toNat 1 1 1)) c.origin) 0 0 .null #[] l M5 := hS5
-clear hS5 e
+⟪try seen_now; ⟫clear hS5 e
 have hy : FlagsAre (UInt8.ofNat (setBitsNat c.bits0.toNat 1 1 1)) (flags0 (concatV v true 0#i32)) := flags_seek (sk := v.seekable) (o := v.stream_origin) h_new.fits.bits0 true 0#i32
 revert hS hy
 generalize UInt8.ofNat (setBitsNat c.bits0.toNat 1 1 1) = y
@@ -45,12 +46,12 @@ have h_back : ∀ sa, (∃ ss, a.special_arg = .Concat ss) → ArgsBack a { a wi
 obtain ⟨q1, e1, e2⟩ := hS.st.world.seen rfl hsp hab
 join_by e1
 join_by e2
-clear e1 e2 q1
+⟪try seen_now; ⟫clear e1 e2 q1
 have hsm := hL.small
 have h_bare : ∃ blk, m.blocks[stream]? = some blk ∧ blk.parent = none := by
   obtain ⟨blk, hb, h1⟩ := h_new.holds
   exact ⟨blk, hb, h1.2.2.2.2.2.2.1⟩
-generalize hP0 : Equiv.Ret _ = P0
+generalize hP0 : ⟪(fun a m' r => ⟫Equiv.Ret _⟪ a m' r ∧ Equiv.EndsSeen _ _ m' r)⟫ = P0
 tree_join_c (fun J r => ∀ t : Bool, (t = true ↔ ps.length = 0) → Equiv.Sim P0 (fun f => J f ⟨⟩ t) M5 r)
 · rcases hgiven with ⟨-, rfl, rfl⟩ | ⟨i, arr, ss, ha, hss, rfl, hi, harr, hf0, hf8, hfs, hG, hnd, hGK⟩
   · refine Equiv.Sim.if_false (by decide) ?_
@@ -75,11 +76,11 @@ by_cases h0 : ps.length = 0
   join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
   join_by hS.st.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
   rw [Equiv.StreamGen.lev_fatal]
-  refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h c.log v.log 0 _ _ [] _ (h_texts _ (hkS hS).ready).1 trivial) (by sim_fuel_mono) ?_
-  rintro - M6 h1 - hU
+  refine Equiv.Sim.call⟪_w⟫ (@Equiv.Host.mpMsg@ _ h c.log v.log 0 _ _ [] _ (h_texts _ (hkS hS).ready).1 trivial) (by sim_fuel_mono) ?_
+  rintro - M6 h1 ⟪h_w ⟫- hU
   join_head
   subst hP0
-  exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_error, ⟨rfl, .inr rfl⟩, h_fail (hS.quiet hL hU)⟩
+  exact Equiv.Sim.leaf⟪_w⟫ ⟨_, rfl, Equiv.StreamGen.open_error, ⟨rfl, .inr rfl⟩, h_fail (hS.quiet hL hU)⟩
 refine Equiv.Sim.if_false (fun hc => h0 (ht.mp hc)) ?_
 clear ht t
 rcases hgiven with ⟨-, -, rfl⟩ | ⟨i, arr, ss, ha, hss, rfl, hi, harr, hf0, hf8, hfs, hG, hnd, hGK⟩
@@ -90,7 +91,7 @@ join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
 obtain ⟨M6, e, hS6⟩ := hS.origin hL 0#i32
 join_by e
 have hS : Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y (Equiv.imI32 0#i32)) 0 0 .null #[] ss.val M6 := hS6
-clear hS6 e
+⟪try seen_now; ⟫clear hS6 e
 rw [concat_port_list inst h v a ha (fun hc => h0 (by rw [← hl, hc]; rfl))]
 have hnv := num_nat (s := ss.slice) hl (by omega)
 revert hnv
@@ -100,11 +101,11 @@ rw [← imI32_nat hnv] at hf8
 refine Equiv.Sim.loop_tail (rl := scanFrom inst v num) (rk := scanRest a)
   (fun (b : Option Achates.I32 × Achates.I32) M' (s : Rounds H) => ∃ y ap dt n, b = (none, Equiv.imI32 s.n) ∧ s.n.val = ((n : Nat) : Int) ∧
     Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y (Equiv.imI32 s.o)) n (Equiv.imI64 s.sz) ap dt s.l.val M' ∧
-    FlagsAre y (flags0 (concatV v s.sk s.o)))
-  (fun s => ps.length - s.n.val.toNat) ⟨y, .null, #[], 0, rfl, rfl, hS, hy⟩ ?_
-rintro b M ⟨h1, sk, o, L, sz, n1⟩ ⟨y1, ap, dt, n, rfl, hn, hS1, hy1⟩
+    FlagsAre y (flags0 (concatV v s.sk s.o))⟪ ∧ sees M'.world s.h⟫)
+  (fun s => ps.length - s.n.val.toNat) ⟨y, .null, #[], 0, rfl, rfl, hS, hy⟪, by world⟫⟩ ?_
+rintro b M ⟨h1, sk, o, L, sz, n1⟩ ⟨y1, ap, dt, n, rfl, hn, hS1, hy1⟪, h_w⟫⟩
 clear hS hy
-dsimp -zeta -zetaHave only at hn hS1 hy1 ⊢
+dsimp -zeta -zetaHave only at hn hS1 hy1⟪ h_w⟫ ⊢
 generalize hP1 : Equiv.Round _ _ _ _ _ = P1
 have hlen := hS1.len
 have hle := hS1.le
@@ -127,7 +128,7 @@ swap
   · refine Equiv.Sim.if_false (by decide) ?_
     join_head
     subst hP0
-    exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS1.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
+    exact Equiv.Sim.leaf⟪_w⟫ ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS1.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
       (concat_done_fits (v := v) (sk := false) h_new.fits hy1) rfl rfl rfl rfl rfl (.inl h_new.plain.2.2.1) rfl rfl h_new.plain.2.1⟩
   · refine Equiv.Sim.if_true (by decide) ?_
     join_head
@@ -135,7 +136,7 @@ swap
     obtain ⟨M2, e, hS2⟩ := hS1.seek hL (f := .fn "Stream.Stream_concat_c.seek") (by decide +kernel)
     join_by e
     subst hP0
-    exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS2.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
+    exact Equiv.Sim.leaf⟪_w⟫ ⟨_, rfl, Equiv.StreamGen.open_ok, h_back _ ⟨_, ha⟩, hS2.opened h_new hL (by omega) hG hnd hGK rfl h_new.no_ring rfl rfl
       (concat_done_fits (v := v) (sk := true) h_new.fits hy1) rfl rfl rfl rfl rfl (.inr rfl) rfl rfl h_new.plain.2.1⟩
 have hltp : n1 < num := by show n1.val < num.val; omega
 refine Equiv.Sim.if_false (by rw [decide_eq_true (show Equiv.imI32 n1 < Equiv.imI32 num from hltp)]; decide) ?_
@@ -169,8 +170,8 @@ swap
   join_by hS1.st.obj_add (j := 0) rfl (by decide) (by decide)
   join_by hS1.st.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
   rw [Equiv.StreamGen.lev_fatal]
-  refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h1 c.log v.log 0 _ _ _ _ (h_texts _ (hkS hS1).ready).2.1 sub_args) (by sim_fuel_mono) ?_
-  rintro - M2 h2 - hU
+  refine Equiv.Sim.call⟪_w⟫ (@Equiv.Host.mpMsg@ _ h1 c.log v.log 0 _ _ _ _ (h_texts _ (hkS hS1).ready).2.1 sub_args) (by sim_fuel_mono) ?_
+  rintro - M2 h2 ⟪h_w ⟫- hU
   join_head
   rw [Aeneas.Std.bind_ok]
   refine Equiv.Sim.leaf (hP2 _ _ _ ?_)
@@ -178,16 +179,16 @@ swap
   subst hP1
   refine Equiv.Sim.leaf (Equiv.Round.done ?_)
   subst hP0
-  exact Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.open_error, h_back _ ⟨_, ha⟩, h_fail (hS1.quiet hL hU)⟩
+  exact Equiv.Sim.leaf⟪_w⟫ ⟨_, rfl, Equiv.StreamGen.open_error, h_back _ ⟨_, ha⟩, h_fail (hS1.quiet hL hU)⟩
 refine Equiv.Sim.if_false (by decide) ?_
 rw [ite_eq_right (c := (false = true)) nofun, Aeneas.Std.bind_assoc]
 join_head
-refine Equiv.Sim.call (stream_get_size_still H inst h1 M ⟨names, cbs, keys⟩ K d (hkS hS1) _ _ _ (hpi ▸ hT) cz (h_size K d)) (by have h_size := h_size K d; tree_mono) ?_
-rintro x M2 ⟨x', h2, sub⟩ - ⟨hx, hU, hT2⟩
+refine Equiv.Sim.call⟪_w⟫ (stream_get_size_still⟪_seen⟫ H inst h1 ⟪sees ⟫M ⟪(by world) ⟫⟨names, cbs, keys⟩ K d (hkS hS1) _ _ _ (hpi ▸ hT) cz (h_size K d)) (by have h_size := h_size K d; tree_mono) ?_
+rintro x M2 ⟨x', h2, sub⟩ ⟪h_w ⟫- ⟨hx, hU, hT2⟩
 dsimp only at hx hT2
 subst hx
 replace hS := hS1.asked hL hU (i := j.val) (v' := sub) (fun _ _ => by rw [hpi]; exact hT2)
-clear hS1 hU hT hT2 hadd hdir h_dir e1 e2
+⟪try seen_now; ⟫clear hS1 hU hT hT2 hadd hdir h_dir e1 e2
 join_head
 obtain ⟨_, e1, e2⟩ := hS.st.world.seen rfl hf8 hi
 join_by e1
@@ -197,7 +198,7 @@ join_head
 -- the size
 tree_join_c (fun J r => ∀ (M' : Achates.Mem) (h' : H) (sk' : Bool) (sz' : Aeneas.Std.I64) (y' : UInt8),
   Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y' (Equiv.imI32 o)) j.val (Equiv.imI64 sz') ap dt (L.val.set j.val sub) M' →
-  FlagsAre y' (flags0 (concatV v sk' o)) →
+  FlagsAre y' (flags0 (concatV v sk' o)) → ⟪sees M'.world h' → ⟫
   Equiv.Sim P2 (fun f => J f ⟨⟩) M' (Aeneas.Std.bind (scanNext inst v num ⟨h1, sk, o, L, sz, n1⟩ j sub h' sk' sz') (scanRest a)))
 · unfold scanSized
   dsimp -zeta -zetaHave only
@@ -208,8 +209,8 @@ tree_join_c (fun J r => ∀ (M' : Achates.Mem) (h' : H) (sk' : Bool) (sz' : Aene
     join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
     join_by hS.st.obj_load (j := 0) (j' := 20) (o := 152) (x := c.log) rfl rfl (by decide) (by decide)
     rw [Equiv.StreamGen.lev_warn]
-    refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h2 c.log v.log 2 _ _ _ _ (h_texts _ (hkS hS).ready).2.2 sub_args) (by sim_fuel_mono) ?_
-    rintro - M3 h3 - hU
+    refine Equiv.Sim.call⟪_w⟫ (@Equiv.Host.mpMsg@ _ h2 c.log v.log 2 _ _ _ _ (h_texts _ (hkS hS).ready).2.2 sub_args) (by sim_fuel_mono) ?_
+    rintro - M3 h3 ⟪h_w ⟫- hU
     replace hS := hS.quiet hL hU
     join_head
     join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
@@ -218,7 +219,7 @@ tree_join_c (fun J r => ∀ (M' : Achates.Mem) (h' : H) (sk' : Bool) (sz' : Aene
     join_by hS4.st.obj_add (j := 1) rfl (by decide) (by decide)
     obtain ⟨M5, e, hS5⟩ := hS4.total hL (Equiv.imI64 (-1)#i64)
     join_by e
-    exact hJ M5 h3 false (-1)#i64 _ hS5 (flags_seek hy1 false o)
+    exact hJ M5 h3 false (-1)#i64 _ hS5 (flags_seek hy1 false o)⟪ (by world)⟫
   · refine Equiv.Sim.if_false (fun h => hw (warn_iff.mp h)) ?_
     rw [ite_eq_right hw]
     join_head
@@ -244,16 +245,16 @@ tree_join_c (fun J r => ∀ (M' : Achates.Mem) (h' : H) (sk' : Bool) (sz' : Aene
       rw [hz, Aeneas.Std.bind_ok]
       obtain ⟨M5, e, hS5⟩ := hS.total hL (Equiv.imI64 z)
       join_by e
-      exact hJ M5 h2 sk z _ hS5 hy1
+      exact hJ M5 h2 sk z _ hS5 hy1⟪ (by world)⟫
     · refine Equiv.Sim.if_false (fun h => ha0 (ht.mp h)) ?_
       have he : (if Equiv.i64 x ≥ 0#i64 then if sz ≥ 0#i64 then sz + Equiv.i64 x else .ok sz else .ok sz : Aeneas.Std.Result Aeneas.Std.I64) = .ok sz := by
         by_cases h3 : Equiv.i64 x ≥ 0#i64
         · rw [ite_eq_left h3, ite_eq_right fun h => ha0 ⟨h3, h⟩]
         · rw [ite_eq_right h3]
       rw [he, Aeneas.Std.bind_ok]
-      exact hJ M2 h2 sk sz _ hS hy1
-clear hS e1 e2 hy1 y1 M2 h2 x
-intro M2 h2 sk2 sz2 y2 hS hy
+      exact hJ M2 h2 sk sz _ hS hy1⟪ (by world)⟫
+⟪try seen_now; ⟫clear hS e1 e2 hy1 y1⟪; try clear⟫ M2 h2 x
+intro M2 h2 sk2 sz2 y2 hS hy⟪ h_w⟫
 unfold scanNext
 dsimp -zeta -zetaHave only
 rw [Aeneas.Std.bind_assoc]
@@ -271,18 +272,18 @@ join_by hsk
 -- the flag
 tree_join_c (fun J r => ∀ (M' : Achates.Mem) (y' : UInt8),
   Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y' (Equiv.imI32 o)) j.val (Equiv.imI64 sz2) ap dt (L.val.set j.val sub) M' →
-  FlagsAre y' (flags0 (concatV v (sk2 && sub.seekable) o)) → Equiv.Sim P2 (fun f => J f ⟨⟩) M' r)
+  FlagsAre y' (flags0 (concatV v (sk2 && sub.seekable) o)) → ⟪sees M'.world h2 → ⟫Equiv.Sim P2 (fun f => J f ⟨⟩) M' r)
 · cases sb
   · refine Equiv.Sim.if_true (by decide) ?_
     join_head
     join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
     obtain ⟨M4, e, hS4⟩ := hS.bit hL (s1 := 1) (v1 := 0) (by decide)
     join_by e
-    exact hJ M4 _ hS4 (by rw [hsb, Bool.and_false]; exact flags_seek hy false o)
+    exact hJ M4 _ hS4 (by rw [hsb, Bool.and_false]; exact flags_seek hy false o)⟪ (by world)⟫
   · refine Equiv.Sim.if_false (by decide) ?_
-    exact hJ M2 _ hS (by rw [hsb, Bool.and_true]; exact hy)
+    exact hJ M2 _ hS (by rw [hsb, Bool.and_true]; exact hy)⟪ (by world)⟫
 clear hS hy y2 hadd hsk horg hget
-intro M3 y3 hS hy
+intro M3 y3 hS hy⟪ h_w⟫
 have hget : (L.val.set j.val sub)[j.val] = sub := List.getElem_set_self _
 obtain ⟨pj, hpj, hadd, -, hsk, horg, -⟩ := (hS.trees j.val hjl2 hlt hjN).reads
 rw [hpi] at hpj
@@ -294,20 +295,20 @@ join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
 join_by hS.st.obj_load (j := 0) (j' := 9) (o := 72) (x := Equiv.imI32 o) rfl rfl (by decide) (by decide)
 join_by hadd 72 (by decide)
 join_by horg
-refine Equiv.Sim.call (@S2@ M3 (Equiv.imI32 o) (Equiv.imI32 sub.stream_origin)) (by sim_fuel_mono) ?_
-rintro x M4 y4 - ⟨hU, rfl⟩
+refine Equiv.Sim.call⟪_in⟫ (@S2@ M3 (Equiv.imI32 o) (Equiv.imI32 sub.stream_origin)) (by sim_fuel_mono) ?_
+rintro x M4 y4 ⟪h_w ⟫- ⟨hU, rfl⟩
 obtain ⟨M5, e, hS5⟩ := (hS.quiet hL hU).origin hL (Equiv.i32 x)
 join_head
 join_by e
 replace hS : Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) j.val (Equiv.imI64 sz2) ap dt (L.val.set j.val sub) M5 := hS5
 replace hy : FlagsAre y3 (flags0 (concatV v (sk2 && sub.seekable) (Equiv.i32 x))) := hy
-clear hS5 e hU horg hadd hsk M4
+⟪try seen_now; ⟫clear hS5 e hU horg hadd hsk⟪; try clear⟫ M4
 -- the pointer put into the array
-refine Equiv.Sim.loop_one (fun M' => ∃ ap' dt', Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) (j.val + 1) (Equiv.imI64 sz2) ap' dt' (L.val.set j.val sub) M') ?_ ?_
+refine Equiv.Sim.loop_one (fun M' => ⟪sees M'.world h2 ∧ ⟫∃ ap' dt', Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) (j.val + 1) (Equiv.imI64 sz2) ap' dt' (L.val.set j.val sub) M') ?_ ?_
 · join_head
   refine Equiv.Sim.once ?_
   join_head
-  refine Equiv.Sim.loop_one (fun M' => ∃ ap' dt', Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) j.val (Equiv.imI64 sz2) ap' dt' (L.val.set j.val sub) M' ∧ 8 * (j.val + 1) ≤ dt'.size) ?_ ?_
+  refine Equiv.Sim.loop_one (fun M' => ⟪sees M'.world h2 ∧ ⟫∃ ap' dt', Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) j.val (Equiv.imI64 sz2) ap' dt' (L.val.set j.val sub) M' ∧ 8 * (j.val + 1) ≤ dt'.size) ?_ ?_
   · join_head
     refine Equiv.Sim.once ?_
     join_head
@@ -321,7 +322,7 @@ refine Equiv.Sim.loop_one (fun M' => ∃ ap' dt', Scan ⟨names, cbs, keys⟩ K 
     rw [Equiv.Tree.toU64_ofInt32 _ (by omega)]
     refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
     · join_head
-      refine Equiv.Sim.loop_one (fun M' => ∃ ap' dt', Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) j.val (Equiv.imI64 sz2) ap' dt' (L.val.set j.val sub) M' ∧ 8 * (j.val + 1) ≤ dt'.size) ?_ ?_
+      refine Equiv.Sim.loop_one (fun M' => ⟪sees M'.world h2 ∧ ⟫∃ ap' dt', Scan ⟨names, cbs, keys⟩ K d m stream q (headCells ip gp) ps Ns (concatC c q y3 (Equiv.imI32 (Equiv.i32 x))) j.val (Equiv.imI64 sz2) ap' dt' (L.val.set j.val sub) M' ∧ 8 * (j.val + 1) ≤ dt'.size) ?_ ?_
       · join_head
         refine Equiv.Sim.once ?_
         join_head
@@ -334,14 +335,14 @@ refine Equiv.Sim.loop_one (fun M' => ∃ ap' dt', Scan ⟨names, cbs, keys⟩ K 
         join_by e1
         join_by hloc _
         join_by e2
-        exact Equiv.Sim.leaf ⟨rfl, q', dt', hS7, by omega⟩
-      · rintro M6 ⟨ap', dt', hS6, hr⟩
+        exact Equiv.Sim.leaf ⟨rfl, ⟪by world, ⟫q', dt', hS7, by omega⟩
+      · rintro M6 ⟨⟪h_w, ⟫ap', dt', hS6, hr⟩
         join_head
-        exact Equiv.Sim.leaf ⟨rfl, ap', dt', hS6, hr⟩
+        exact Equiv.Sim.leaf ⟨rfl, ⟪by world, ⟫ap', dt', hS6, hr⟩
     · have hful : ¬ dt.size / 8 ≤ j.val := fun h => hc (decide_eq_true (hfull.mpr h))
       join_head
-      exact Equiv.Sim.leaf ⟨rfl, ap, dt, hS, by omega⟩
-  · rintro M6 ⟨ap', dt', hS6, hr⟩
+      exact Equiv.Sim.leaf ⟨rfl, ⟪by world, ⟫ap, dt, hS, by omega⟩
+  · rintro M6 ⟨⟪h_w, ⟫ap', dt', hS6, hr⟩
     clear hS
     join_head
     join_by hS6.st.obj_load (j := 1) (j' := 0) (o := 0) (x := ap') rfl rfl (by decide) (by decide)
@@ -359,9 +360,9 @@ refine Equiv.Sim.loop_one (fun M' => ∃ ap' dt', Scan ⟨names, cbs, keys⟩ K 
     obtain ⟨M8, e4, hS8⟩ := hS7.count hL hlt (by omega) (by rw [hpi]; exact hdec)
     join_head
     join_by e4
-    exact Equiv.Sim.leaf ⟨rfl, _, dt2, hS8⟩
+    exact Equiv.Sim.leaf ⟨rfl, ⟪by world, ⟫_, dt2, hS8⟩
 clear hS ap dt
-rintro M6 ⟨ap, dt, hS⟩
+rintro M6 ⟨⟪h_w, ⟫ap, dt, hS⟩
 join_head
 refine Equiv.Sim.leaf (hP2 _ _ _ ?_)
 join_head
@@ -369,5 +370,5 @@ refine Equiv.Sim.add32 (a := n1) (b := 1#i32) fun z hz hzv => ?_
 rw [hz, Aeneas.Std.bind_ok]
 subst hP1
 have h1v : (1#i32 : Aeneas.Std.I32).val = 1 := rfl
-refine Equiv.Sim.leaf (Equiv.Round.yield (⟨h2, sk2 && sub.seekable, Equiv.i32 x, L.set j sub, sz2, z⟩ : Rounds H) rfl ⟨y3, ap, dt, j.val + 1, rfl, by dsimp only; omega, by dsimp only; rw [Aeneas.Std.Slice.set_val_eq]; exact hS, hy⟩ (by dsimp only; omega))
+refine Equiv.Sim.leaf (Equiv.Round.yield (⟨h2, sk2 && sub.seekable, Equiv.i32 x, L.set j sub, sz2, z⟩ : Rounds H) rfl ⟨y3, ap, dt, j.val + 1, rfl, by dsimp only; omega, by dsimp only; rw [Aeneas.Std.Slice.set_val_eq]; exact hS, hy⟪, by world⟫⟩ (by dsimp only; omega))
 

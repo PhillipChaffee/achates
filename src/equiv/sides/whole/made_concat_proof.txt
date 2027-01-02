@@ -1,6 +1,7 @@
-open Achates Equiv @RR@ Equiv.StreamGen in
-refine Sim.equal ?_
-generalize hP : Ret _ = P0
+⟪contracts_ask
+⟫open Achates Equiv @RR@ Equiv.StreamGen in
+refine Sim.equal⟪_w⟫ ?_
+generalize hP : ⟪(fun a m' r => ⟫Ret _⟪ a m' r ∧ EndsSeen _ _ m' r)⟫ = P0
 unfold @C@ @R@
 simp only [direct_flag, silent_flag, read_flag]
 join_head
@@ -16,7 +17,7 @@ obtain ⟨M3, e3, hB3⟩ := hB2.alloca (j := 2) rfl (n := 8) (al := 8) (by decid
 join_by e3
 have hS := ((hB3.fresh (n := 3) rfl).raw_struct (j := 0) (cs := [anyC 0 8, anyC 8 4, anyC 16 8, anyC 24 4]) rfl rfl (by simp [anyC])).raw_struct
   (j := 1) (cs := newArgs) rfl rfl (by simp [newArgs, anyC])
-clear e1 e2 e3 hB1 hB2 hB3
+⟪try seen_now; ⟫clear e1 e2 e3 hB1 hB2 hB3
 have hcd : CVal.decode (CVal.encode cp) = .ok cp := by
   cases hcp : c.ptr with
   | none => rw [hcp] at h_cancel; cases h_cancel; rfl
@@ -40,9 +41,9 @@ join_by e
 join_by (hS.at_member (j := 1) rfl 16 (by decide))
 obtain ⟨M10, e, hS⟩ := hS.put_val (j := 1) rfl 2 (x := @T0@) (o := 16) (CStr.decode_encode_obj _ _) ⟨_, rfl⟩ rfl (CStr.size_encode_ptr _) rfl (by decide) (by decide)
 join_by e
-refine Sim.step (show _ = Except.ok ((2 : I32), M10) from rfl) ?_
+⟪step_w ⟫refine Sim.step (show _ = Except.ok ((2 : I32), M10) from rfl) ?_
 join_head
-refine Sim.step (show _ = Except.ok ((4 : I32), M10) from rfl) ?_
+⟪step_w ⟫refine Sim.step (show _ = Except.ok ((4 : I32), M10) from rfl) ?_
 join_head
 join_by (hS.at_member (j := 1) rfl 24 (by decide))
 obtain ⟨M11, e, hS⟩ := hS.put_val (j := 1) rfl 3 (o := 24) (decode_encode_i32 _) ⟨_, rfl⟩ rfl rfl rfl (by decide) (by decide)
@@ -64,7 +65,7 @@ have hA := args_ready (a := ⟨g, c, ⟨Aeneas.Std.Array.to_slice (Aeneas.Std.Ar
   (jr := 2) hS (ja := 1) rfl (by decide) h_kept h_global
   (up := @T0@) h_cancel (by exact hU) rfl
   ⟨(by intro h; cases h), (by intro h; cases h)⟩ (special_concat hS (jb := 0) h_kept.1 rfl (by decide) h_streams)
-refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
+refine Sim.call⟪_w⟫ (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open
     c3 h_close K G M14 _ 0 _ _ (by intro si h; cases h; exact hS.local_field (j := 1) rfl 4 rfl (by decide) (by decide)) (hF.kept h_kept) (hF.parents h_parents) hr
     (fun hi => by have := h_kept.1 _ hi; omega) hA (show 9 + 8 < allocBound by decide)
     ⟨(by intro h; cases h), by
@@ -75,10 +76,10 @@ refine Sim.call (@S0@ h inferInstance names cbs keys h_names_kept h_global_log h
     _ @Equiv.Host.avFree@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@
     _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@
     _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance) (with_mono h_open h_close _ _) ?_
-rintro r M' ⟨⟨r', o⟩, h1, a1⟩ - ⟨k1, k2, k3, k4, -⟩
+rintro r M' ⟨⟨r', o⟩, h1, a1⟩ ⟪h_w ⟫- ⟨k1, k2, k3, k4, -⟩
 tree_port
 obtain ⟨p, e, hpn, M'', e', hM⟩ := k4.pop hF (by decide) (fun g hg => (h_streams.lt g hg).1) h_kept.1 hr
 subst hP
-refine Sim.step e ?_
-refine Sim.step e' ?_
-cases a1.special_arg <;> exact Sim.leaf ⟨_, rfl, hM⟩
+⟪step_w ⟫refine Sim.step e ?_
+⟪step_w ⟫refine Sim.step e' ?_
+cases a1.special_arg <;> exact Sim.leaf⟪_w⟫ ⟨_, rfl, hM⟩

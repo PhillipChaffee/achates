@@ -1,9 +1,10 @@
-static_strings_once [@T0@, @T1@, @T2@, Equiv.Cookies.format, Equiv.Cookies.secure, Equiv.Cookies.empty]
-refine Equiv.Sim.equal ?_
+⟪contracts_ask
+⟫static_strings_once [@T0@, @T1@, @T2@, Equiv.Cookies.format, Equiv.Cookies.secure, Equiv.Cookies.empty]
+refine Equiv.Sim.equal⟪_w⟫ ?_
 sim_unfold
 sim_head
-sim_by Equiv.Cookies.run_tmp m
-refine Equiv.Sim.step_all (a := .obj m.blocks.size 0) (fun _ => rfl) ?_
+sim_by⟪_w⟫ Equiv.Cookies.run_tmp m
+⟪step_w ⟫refine Equiv.Sim.step_all (a := .obj m.blocks.size 0) (fun _ => rfl) ?_
 have h_old : ∀ i, i < m.blocks.size → (Equiv.Cookies.withTmp m).blocks[i]? = m.blocks[i]? := fun i hi => Equiv.Cookies.withTmp_old m hi
 sim_join_ways (Equiv.Loop.cat s_@P3@.val 0 != 0#u8)
 · intro J hJ
@@ -11,14 +12,14 @@ sim_join_ways (Equiv.Loop.cat s_@P3@.val 0 != 0#u8)
   · obtain ⟨h1, h2, h3, h4⟩ := Equiv.Cookies.first_char (Equiv.region_frame h h_old)
     refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd h1 hc)
     sim_head
-    sim_by h2
-    sim_by h3
+    sim_by⟪_w⟫ h2
+    sim_by⟪_w⟫ h3
     rw [h4]
     exact hJ
   · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun hc => ?_)
     rw [Equiv.Cookies.cat_none h] at hJ
     exact hJ
-sim_meet fun p M r => ∃ y, r = Equiv.Cookies.rest y ∧ Equiv.TwoDeep (Equiv.Cookies.withTmp m) M (.obj m.blocks.size 0) ∧
+sim_meet fun p M r => ∃ y, ⟪sees M.world y.2 ∧ ⟫r = Equiv.Cookies.rest y ∧ Equiv.TwoDeep (Equiv.Cookies.withTmp m) M (.obj m.blocks.size 0) ∧
   Equiv.Cookies.ListAt M (Equiv.Cookies.withTmp m).blocks.size M.blocks.size p y.1.val.reverse ∧ Equiv.Cookies.size y.1.val ≤ 7000000
 · intro J hJ
   refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
@@ -37,16 +38,16 @@ sim_meet fun p M r => ∃ y, r = Equiv.Cookies.rest y ∧ Equiv.TwoDeep (Equiv.C
       have := Equiv.Cookies.field_block hb hg
       cases hc
       omega
-    refine Equiv.Sim.call (@S1@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open cf h_fill cz h_size _ (h_statics.frame h_old) (Equiv.Cookies.withTmp_parents h_parents) _ _ _ _ (Equiv.Cookies.withTmp_parent m) (Equiv.notStatic_local h_statics 0) _ h_@P1@ h_g v_log _ h_@P3@_short h_f
+    refine Equiv.Sim.call⟪_w⟫ (@S1@ h inferInstance names cbs keys h_names_kept h_global_log h_null_log h_free h_ring c1 c2 h_open cf h_fill cz h_size _ (h_statics.frame h_old) (Equiv.Cookies.withTmp_parents h_parents) _ _ _ _ (Equiv.Cookies.withTmp_parent m) (Equiv.notStatic_local h_statics 0) _ h_@P1@ h_g v_log _ h_@P3@_short h_f
     _ @Equiv.Host.avFree@ inferInstance _ @Equiv.Host.close@ inferInstance _ @Equiv.Host.avioClose@ _ contract_mp_get_lavf_demuxers _ contract_mp_get_lavf_protocols inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance _ @Equiv.Host.cancelTest@ _ @Equiv.Host.configMade@ @Equiv.Host.referencesMade@ _ @Equiv.Host.logMade@ _ @Equiv.Host.mpMsg@ _ @Equiv.Host.msgSetMaxLevel@ _ @Equiv.Contract.strncasecmp@ inferInstance @Equiv.Host.closeFn@) (by have h2 := fun a b c d e => Equiv.StreamGen.read2_mono (Equiv.StreamGen.cyc_le (cyc := Equiv.StreamGen.free_stream.cyc) rfl fun _ => rfl) h_open h_fill h_size a b c d e; fuel_shared) ?_
-    rintro p M y - ⟨hU, hL, hs⟩
-    exact hJ _ _ _ ⟨y, rfl, hU, hL, hs⟩
+    rintro p M y ⟪h_w ⟫- ⟨hU, hL, hs⟩
+    exact hJ _ _ _ ⟨y, ⟪by world, ⟫rfl, hU, hL, hs⟩
   · rw [Equiv.Cookies.lavf_none inst h v_global v_log (bne_eq_false_iff_eq.mp (Bool.eq_false_iff.mpr hc))]
-    exact hJ _ _ _ ⟨_, rfl, Equiv.Cookies.under_refl _ _, by simp [Equiv.Cookies.ListAt], by simp [Equiv.Cookies.size]⟩
-rintro p M r ⟨y, rfl, hU, hL, hsz⟩
+    exact hJ _ _ _ ⟨_, ⟪by world, ⟫rfl, Equiv.Cookies.under_refl _ _, by simp [Equiv.Cookies.ListAt], by simp [Equiv.Cookies.size]⟩
+rintro p M r ⟨y, ⟪h_w, ⟫rfl, hU, hL, hsz⟩
 obtain ⟨M1, h1, hS⟩ := Equiv.Cookies.strung_start hU hL h_@P0@ h_static_0
 sim_head
-sim_by h1
+sim_by⟪_w⟫ h1
 have h_len : (Aeneas.Std.alloc.vec.Vec.deref y.1).val = y.1.val := by simp [Aeneas.Std.alloc.vec.Vec.deref]
 have h_n : (Aeneas.Std.Slice.len (Aeneas.Std.alloc.vec.Vec.deref y.1)).val = y.1.val.length := by
   rw [Aeneas.Std.Slice.len_val]
@@ -55,13 +56,13 @@ have h_nil : (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8).val = [] := by simp
 generalize h_hi : M.blocks.size = hi at hS
 refine Equiv.Sim.loop_both (σ := Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.Usize)
   (rf := fun s => @RR@.cookies.cookies_lavf_list_loop (Aeneas.Std.alloc.vec.Vec.deref y.1) s.1 s.2)
-  (fun b M s => ∃ l r, b.2 = .obj r 0 ∧ Equiv.Cookies.Strung m @P0@ hi r b.1 l.reverse s.1.val M ∧
+  (fun b M s => ⟪sees M.world y.2 ∧ ⟫∃ l r, b.2 = .obj r 0 ∧ Equiv.Cookies.Strung m @P0@ hi r b.1 l.reverse s.1.val M ∧
     s.2.val ≤ y.1.val.length ∧ y.1.val.take s.2.val = l ∧ s.1.val.length + Equiv.Cookies.size l ≤ 7000000)
   (fun s => s.2.val)
-  (fun b M y => ∃ r, b.2 = .obj r 0 ∧ Equiv.Cookies.Strung m @P0@ hi r b.1 [] y.val M)
+  (fun b M z => ⟪sees M.world y.2 ∧ ⟫∃ r, b.2 = .obj r 0 ∧ Equiv.Cookies.Strung m @P0@ hi r b.1 [] z.val M)
   (s := (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8, Aeneas.Std.Slice.len (Aeneas.Std.alloc.vec.Vec.deref y.1)))
-  ⟨y.1.val, hi, rfl, by rw [h_nil]; exact hS, Nat.le_of_eq h_n, by rw [h_n, List.take_length], by rw [h_nil]; exact Nat.le_trans (Nat.le_of_eq (Nat.zero_add _)) hsz⟩ ?_ ?_
-· rintro ⟨p, q⟩ M ⟨s, n⟩ ⟨l, r, rfl, hS, hn, hl, hs⟩
+  ⟨⟪by world, ⟫y.1.val, hi, rfl, by rw [h_nil]; exact hS, Nat.le_of_eq h_n, by rw [h_n, List.take_length], by rw [h_nil]; exact Nat.le_trans (Nat.le_of_eq (Nat.zero_add _)) hsz⟩ ?_ ?_
+· rintro ⟨p, q⟩ M ⟨s, n⟩ ⟨⟪h_w, ⟫l, r, rfl, hS, hn, hl, hs⟩
   dsimp only at hS hn hl hs ⊢
   rcases List.eq_nil_or_concat l with rfl | ⟨l, c, rfl⟩
   · have hp : p = .null := hS.list
@@ -71,7 +72,7 @@ refine Equiv.Sim.loop_both (σ := Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aene
       rw [List.length_take, Nat.min_eq_left hn] at this
       exact this
     refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
-    exact Equiv.Sim.leaf (Equiv.Round.done ⟨s, Equiv.Cookies.lavf_end hn0, r, rfl, hS⟩)
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨s, Equiv.Cookies.lavf_end hn0, ⟪by world, ⟫r, rfl, hS⟩)
   · rw [List.concat_eq_append] at hS hl hs
     rw [List.reverse_append] at hS
     rw [Equiv.Cookies.size_concat] at hs
@@ -86,26 +87,26 @@ refine Equiv.Sim.loop_both (σ := Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aene
       exact Nat.lt_of_le_of_lt (by omega) (show 7000001 < Achates.Mem.allocLimit by decide))
     refine Equiv.Sim.ite (fun hc => absurd hc Bool.false_ne_true) (fun _ => ?_)
     sim_head
-    sim_by a1
-    sim_by a2
-    sim_by a3
-    sim_by a4
-    sim_by a5
-    sim_by a6
-    sim_by a7
-    sim_by a8
-    sim_by a9
+    sim_by⟪_w⟫ a1
+    sim_by⟪_w⟫ a2
+    sim_by⟪_w⟫ a3
+    sim_by⟪_w⟫ a4
+    sim_by⟪_w⟫ a5
+    sim_by⟪_w⟫ a6
+    sim_by⟪_w⟫ a7
+    sim_by⟪_w⟫ a8
+    sim_by⟪_w⟫ a9
     obtain ⟨r', M2, h2, h3, h4, hS⟩ := h1 "char" "char" "char" "char" "char"
-    sim_by h2
-    sim_by h3
-    sim_by h4
-    exact Equiv.Sim.leaf (Equiv.Round.yield (s1, n1) heq ⟨l, r', rfl, by rw [hs1]; exact hS, hn2, by rw [h_len] at hl1; exact hl1, by
+    sim_by⟪_w⟫ h2
+    sim_by⟪_w⟫ h3
+    sim_by⟪_w⟫ h4
+    exact Equiv.Sim.leaf (Equiv.Round.yield (s1, n1) heq ⟨⟪by world, ⟫l, r', rfl, by rw [hs1]; exact hS, hn2, by rw [h_len] at hl1; exact hl1, by
       have := Equiv.Cookies.line_len c
       rw [hs1, List.length_append]
       simp only [Equiv.Cookies.size, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at hs ⊢
       omega⟩ hn3)
-rintro ⟨p, q⟩ M y - ⟨r, rfl, hS⟩
+rintro ⟨p, q⟩ M y - ⟨⟪h_w, ⟫r, rfl, hS⟩
 sim_head
 obtain ⟨M2, h2, hG, hR⟩ := hS.free h_parents h_@P0@
-sim_by h2
-exact Equiv.Sim.leaf ⟨_, rfl, hG, hR, hS.nz⟩
+sim_by⟪_w⟫ h2
+exact Equiv.Sim.leaf⟪_w⟫ ⟨_, rfl, hG, hR, hS.nz⟩

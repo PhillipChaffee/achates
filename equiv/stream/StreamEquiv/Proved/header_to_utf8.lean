@@ -30,7 +30,7 @@ import Equiv.Ring
 import Equiv.SimFill
 import Equiv.SimGrow
 import Equiv.SimGuess
-import Equiv.SimStolen
+import Equiv.SimSteal
 import Equiv.SimUtf8
 import Equiv.SlotFacts
 import Equiv.SlotLoop

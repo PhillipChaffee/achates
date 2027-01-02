@@ -1,4 +1,5 @@
-open Achates Equiv @RR@ Equiv.StreamGen in
+⟪contracts_ask
+⟫open Achates Equiv @RR@ Equiv.StreamGen in
 unfold @CR@.Stream.Stream_c.stream_read_file at h_alloc ⊢
 unfold stream.stream_read_file
 have hx : stream_h.STREAM_READ_FILE_FLAGS_DEFAULT = .ok 100#i32 := by

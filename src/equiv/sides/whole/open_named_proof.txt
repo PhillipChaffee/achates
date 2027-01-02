@@ -1,4 +1,5 @@
-unfold @R@ @RR@.stream_h.STREAM_OK
+⟪contracts_ask
+⟫unfold @R@ @RR@.stream_h.STREAM_OK
 simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.LavfOpen.to_vec_eq]
 refine Equiv.StreamGen.Newborn.opens_named h_new ?_ rfl
 rintro M ⟨m0, hm0, hx⟩

@@ -1,5 +1,5 @@
 //! The template of a function that moves what a callee allocated under its
-//! own talloc parent (`Equiv/SimStolen.lean`): a first callee gives a C
+//! own talloc parent (`Equiv/SimSteal.lean`): a first callee gives a C
 //! string for its `struct bstr` argument, a second one returns that
 //! argument as it is or an allocation, and the function moves the
 //! allocation, which it knows by its pointer (`network.c`'s
@@ -9,7 +9,7 @@ use super::Site;
 use super::hand_on::ALLOCATED;
 
 /// The module of the template's facts and tactic.
-pub(crate) const MODULE: &str = "Equiv.SimStolen";
+pub(crate) const MODULE: &str = "Equiv.SimSteal";
 
 pub(super) const OPS: &str = "Mem.alloca Mem.alloca do let let Mem.storeAgg let Ptr.add Mem.load \
     Mem.loadAgg call let Ptr.add Mem.load Mem.loadAgg call Mem.storeAgg Mem.load Mem.load Ptr.ne \
