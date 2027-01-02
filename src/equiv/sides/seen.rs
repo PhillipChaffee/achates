@@ -4,10 +4,11 @@
 use serde_json::Value;
 
 use super::{Reached, Sides, short_name};
-use crate::equiv::owned::Form;
+use crate::equiv::owned::{self, Form};
 use crate::equiv::prove::Goal;
 use crate::equiv::search::Reach;
-use crate::equiv::seen;
+use crate::equiv::seen::{self, Callee};
+use crate::equiv::sha256;
 
 impl Sides {
     /// The goal of the function of the `status.json` entry `e` for a world
@@ -15,8 +16,39 @@ impl Sides {
     /// world can have one.
     pub(in crate::equiv) fn seen_pair(&self, e: &Value) -> Option<(Goal, Reach)> {
         let lean_name = e.get("lean")?.as_str()?;
-        self.goes_on(lean_name)
-            .then(|| self.seen_goal(lean_name))?
+        if self.owned_shape(lean_name).is_none() {
+            return self.lifted(e);
+        }
+        self.goes_on(lean_name).then(|| self.seen_goal(lean_name))?
+    }
+
+    /// The goal of a function of no form of block ownership, made from its
+    /// own goal ([`seen::lift`]).
+    fn lifted(&self, e: &Value) -> Option<(Goal, Reach)> {
+        let (own, reach) = self.pair(e).1?;
+        let (_, _, rust) = self.names_of(e)?;
+        let returned = owned::parts(&self.r_defs.get(&rust)?.ret);
+        let (_, state) = returned.into_iter().find(|(ty, _)| ty == "H")?;
+        let mut goal = seen::lift(&own, &state, &|thm| self.taken(thm))?;
+        let new = goal.imports.iter().filter(|i| !own.imports.contains(i));
+        for file in self.library_files(&new.cloned().collect::<Vec<_>>()) {
+            let text = crate::fsx::read_to_string(&file).unwrap_or_default();
+            goal.sources = sha256::hex(format!("{}\n{text}", goal.sources).as_bytes());
+        }
+        Some((goal, reach))
+    }
+
+    /// How a proof for a world that goes on takes the theorem `thm` of this
+    /// selection.
+    fn taken(&self, thm: &str) -> Option<Callee> {
+        let mut named = self.theorems.iter();
+        let (lean_name, _) = named.find(|(_, name)| *name == thm)?;
+        let e = self.emitted.get(lean_name)?;
+        if let Some((goal, _)) = self.seen_pair(e) {
+            return self.proved_module(&goal).map(|_| Callee::Seen(goal.name));
+        }
+        let (own, _) = self.pair(e).1?;
+        (!own.text.contains("host.Host H")).then_some(Callee::Inward)
     }
 
     /// Whether the C function `lean_name`, and each it calls that takes the

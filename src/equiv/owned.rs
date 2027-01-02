@@ -416,7 +416,7 @@ fn image(t: &str) -> Option<(&'static str, &'static str, &'static str)> {
 
 /// The parts of the tuple a Rust function returns, each with the projection
 /// that takes it from the result `y`.
-fn parts(ret: &str) -> Vec<(String, String)> {
+pub(super) fn parts(ret: &str) -> Vec<(String, String)> {
     let inner = ret
         .trim()
         .strip_prefix("Result ")

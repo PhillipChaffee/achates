@@ -503,6 +503,7 @@ fn add_seen(
         goals.push(g);
         reach.push(r);
     }
+    goals.iter_mut().for_each(seen::settle);
 }
 
 /// What became of one theorem in a run.

@@ -14,6 +14,12 @@
 //! end too. Its proof is the same text: a template marks with `⟪` and `⟫`
 //! what only this proof has. The steps themselves go by what is in the
 //! context (`h_sees`).
+//!
+//! [`lift`] makes the goal of any other function from its own goal. Its
+//! proof has marks too where a template writes it; the tactic for structs
+//! goes by the contracts in the context and needs none.
+
+use super::prove::Goal;
 
 /// What the name of such a theorem adds to its function's own.
 const SUFFIX: &str = "_seen";
@@ -90,6 +96,172 @@ pub(super) fn resolve(text: &str, seen: bool) -> String {
             None => out.push_str(part),
         }
     }
+    out
+}
+
+/// The binders of the port's state and of the C memory in a statement.
+const STATE: &str = "(h : H)";
+const MEMORY: &str = "(m : Achates.Mem)";
+
+/// How a statement starts what it says of a run that returns `r`.
+const SAYS: &str = "Equiv.Equal (fun r m' y => ";
+
+/// The module of what such a proof uses of its callees' theorems.
+const CALLEES: &str = "Equiv.CalleeSeen";
+
+/// The modules of steps that state a contract's rule for every world, each
+/// with the one that states it for a world that goes on, which the theorem
+/// for such a world imports beside it.
+const STEPS: [(&str, &str); 3] = [
+    ("Equiv.HostWrite", "Equiv.HostWriteSeen"),
+    ("StreamEquiv.TreeStill", "StreamEquiv.StillSeen"),
+    ("StreamEquiv.TreeWrite", "StreamEquiv.StillSeen"),
+];
+
+/// How the proof of a caller takes the theorem of a callee.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Callee {
+    /// The callee has a theorem for a world that goes on, of this name.
+    Seen(String),
+    /// It calls nothing outside.
+    Inward,
+}
+
+/// The goal beside `own`, an ordinary one, for a world that goes on. `state`
+/// is the port's state after the run, and `callee` how the proof takes the
+/// theorem of each callee. None where a contract or a callee has no like of
+/// its own, or where the proof is a script that marks nothing.
+pub(super) fn lift(
+    own: &Goal,
+    state: &str,
+    callee: &dyn Fn(&str) -> Option<Callee>,
+) -> Option<Goal> {
+    let scripts = [&own.script, &own.prelude, &own.aux];
+    let marked = scripts.into_iter().flatten().any(|s| has_marks(s));
+    let plain = own.script.is_none() && own.aux.is_none() && own.transport.is_none();
+    if !own.text.contains(STATE) || !(marked || plain) {
+        return None;
+    }
+    let lifted = |text: &Option<String>| match text {
+        Some(t) => proof(&resolve(t, true), own, state, callee).map(Some),
+        None => Some(None),
+    };
+    let text = own
+        .text
+        .replacen(STATE, &format!("{STATE}{RELATION}"), 1)
+        .replacen(MEMORY, &format!("{MEMORY}{START}"), 1);
+    let mut imports: Vec<String> = Vec::new();
+    for i in &own.imports {
+        let proved = i.split_once(".Proved.").map(|(lib, n)| (lib, callee(n)));
+        imports.push(match proved {
+            Some((lib, Some(Callee::Seen(n)))) => format!("{lib}.Proved.{n}"),
+            _ => i.clone(),
+        });
+        let steps = STEPS.iter().filter(|(own, _)| own == i);
+        imports.extend(steps.map(|(_, seen)| (*seen).to_owned()));
+    }
+    imports.push(CALLEES.to_owned());
+    Some(Goal {
+        name: name(&own.name),
+        text: said(&text, own, state)?,
+        unfold: own.unfold.clone(),
+        sources: own.sources.clone(),
+        script: lifted(&own.script)?,
+        transport: None,
+        imports,
+        prelude: lifted(&own.prelude)?,
+        aux: lifted(&own.aux)?,
+    })
+}
+
+/// `goal` without what it marks for the one beside it.
+pub(super) fn settle(goal: &mut Goal) {
+    for text in [&mut goal.script, &mut goal.prelude, &mut goal.aux]
+        .into_iter()
+        .flatten()
+    {
+        *text = resolve(text, false);
+    }
+}
+
+/// `text`, statements of `own`'s, by the name beside its own, with the
+/// contracts for a world that goes on, and with what each says of a run
+/// followed by how the world is seen after it.
+fn said(text: &str, own: &Goal, state: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    for (i, part) in renamed(text, &own.name).split(HOST).enumerate() {
+        if i > 0 {
+            let (contract, _) = part.split_once(' ')?;
+            if !CONTRACTS.contains(&contract) {
+                return None;
+            }
+            out.push_str(HOST);
+            out.push_str("Seen.");
+            out.push_str(contract);
+            out.push_str(" sees");
+            out.push_str(part.strip_prefix(contract)?);
+        } else {
+            out.push_str(part);
+        }
+    }
+    let lines = out.split_inclusive('\n').map(|line| {
+        let found = line.split_once(SAYS);
+        let found = found.and_then(|(head, rest)| Some((head, rest.strip_suffix(")\n")?)));
+        found.map_or_else(
+            || line.to_owned(),
+            |(head, said)| format!("{head}{SAYS}{})\n", result(said, None, Some(state))),
+        )
+    });
+    Some(lines.collect())
+}
+
+/// The proof `text` of `own`, or what it states before, with the theorems
+/// of its callees as a caller in such a world takes them.
+fn proof(
+    text: &str,
+    own: &Goal,
+    state: &str,
+    callee: &dyn Fn(&str) -> Option<Callee>,
+) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    for line in said(text, own, state)?.split_inclusive('\n') {
+        let taken = line
+            .trim()
+            .strip_prefix("have h_")
+            .and_then(|l| l.split_once(" := @"));
+        let Some((hyp, theorem)) = taken else {
+            out.push_str(line);
+            continue;
+        };
+        let (space, name) = theorem.rsplit_once('.')?;
+        let indent: String = line.chars().take_while(|c| *c == ' ').collect();
+        let theorem = match callee(name)? {
+            Callee::Seen(name) => format!("{space}.{name}\n"),
+            Callee::Inward => {
+                format!("{space}.{name}\n{indent}goes_on_callee h_{hyp} h_sees\n")
+            }
+        };
+        out.push_str(&format!("{indent}have h_{hyp} := @{theorem}"));
+    }
+    Some(out)
+}
+
+/// `text` with the theorem `own`, and those whose names start with its own
+/// (`<own>.step`), by the name beside it. A longer name that ends in `own`
+/// is not it.
+fn renamed(text: &str, own: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, after)) = rest.split_once(own) {
+        out.push_str(before);
+        let starts = !out.ends_with(|c: char| c.is_alphanumeric() || "._".contains(c));
+        out.push_str(own);
+        if starts && after.starts_with([' ', '.', '\n']) {
+            out.push_str(SUFFIX);
+        }
+        rest = after;
+    }
+    out.push_str(rest);
     out
 }
 
