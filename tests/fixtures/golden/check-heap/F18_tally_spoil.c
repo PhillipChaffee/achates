@@ -297,26 +297,14 @@ enum {
    length, first and used the offsets a ring buffer has, or -1. */
 struct ck_member { size_t off; int role; int x, y, z, w, first, used; };
 struct ck_rec { size_t size; const struct ck_member *members; };
-/* box */
+/* tally */
 static const struct ck_member ck_members0[] = {
-    {0, CKR_INT, 0, 32, 0, 0, -1, -1}, /* shade */
-    {4, CKR_INT, 1, 32, 0, 0, -1, -1}, /* sides[0] */
-    {8, CKR_INT, 1, 32, 0, 0, -1, -1}, /* sides[1] */
-    {12, CKR_INT, 1, 32, 0, 0, -1, -1}, /* sides[2] */
-    {16, CKR_LIST, CKR_VALUE, 1, 24, 32, -1, -1}, /* spots */
-    {24, CKR_COUNT, 1, 32, 0, 0, -1, -1}, /* spots_len */
-    {28, CKR_INT, 1, 32, 0, 0, -1, -1}, /* other_len */
-    {0, CKR_END, 0, 0, 0, 0, 0, 0}
-};
-/* point */
-static const struct ck_member ck_members1[] = {
-    {0, CKR_INT, 1, 32, 0, 0, -1, -1}, /* x */
-    {4, CKR_INT, 1, 32, 0, 0, -1, -1}, /* y */
+    {0, CKR_INT, 1, 32, 0, 0, -1, -1}, /* count */
+    {4, CKR_BOOL, 0, 0, 0, 0, -1, -1}, /* done */
     {0, CKR_END, 0, 0, 0, 0, 0, 0}
 };
 static const struct ck_rec ck_recs[] = {
-    {32, ck_members0},
-    {8, ck_members1},
+    {8, ck_members0},
 };
 
 enum { CK_MAX_OBJS = 64, CK_MAX_SEEN = 1024 };
@@ -612,7 +600,10 @@ static void ck_obs_rec(int r, const unsigned char *p)
         const unsigned char *q = p + m->off;
         void *v;
         switch (m->role) {
-        case CKR_BOOL: putchar(*q ? '1' : '0'); break;
+        case CKR_BOOL:
+            /* A byte that is no truth value is shown as it is. */
+            printf(*q > 1 ? "bool:%d" : "%d", *q);
+            break;
         case CKR_INT:
         case CKR_COUNT: {
             unsigned long long u = ck_get(q, m->y);
@@ -948,26 +939,20 @@ int main(int argc, char **argv)
     return 0;
 }
 
-static struct box * rd0(void)
+static struct tally * rd0(void)
 {
     return ck_read_obj(0, NULL);
 }
 
-static int rd1(void)
+static void ob1(int v)
 {
-    return (int)ck_sint();
-}
-
-static void ob2(enum shade v)
-{
-    printf("%llu", (unsigned long long)v);
+    printf("%lld", (long long)v);
 }
 
 static void ck_case(int expect_abort)
 {
     ck_nslots = 0;
-    struct box * a0 = rd0();
-    int a1 = rd1();
+    struct tally * a0 = rd0();
     if (expect_abort) {
         fflush(stdout);
         pid_t pid = fork();
@@ -979,7 +964,7 @@ static void ck_case(int expect_abort)
             if (!freopen("/dev/null", "w", stderr))
                 _exit(4);
             ck_catch = 1;
-    (void)box_paint(a0, a1);
+    (void)tally_spoil(a0);
             _exit(0);
         }
         int st = 0;
@@ -995,10 +980,10 @@ static void ck_case(int expect_abort)
         return;
     }
     ck_catch = 1;
-    enum shade r = box_paint(a0, a1);
+    int r = tally_spoil(a0);
     ck_catch = 0;
     fputs("ok ret=", stdout);
-    ob2(r);
+    ob1(r);
     ck_obs_heap();
     ck_obs_term();
     ck_obs_inputs();

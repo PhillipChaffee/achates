@@ -18,10 +18,11 @@ import Check.F14_time_spent
 import Check.F15_name_thread
 import Check.F16_home_dir
 import Check.F17_tally_up
-import Check.F18_list_use
-import Check.F19_box_sum
-import Check.F20_box_paint
-import Check.F21_take_both
+import Check.F18_tally_spoil
+import Check.F19_list_use
+import Check.F20_box_sum
+import Check.F21_box_paint
+import Check.F22_take_both
 
 /-! Written by `achates check`; do not edit. -/
 
@@ -47,10 +48,11 @@ def pick (name : String) : Option (List (H String)) :=
   | "F15_name_thread" => some [Check.F15_name_thread.run]
   | "F16_home_dir" => some [Check.F16_home_dir.run]
   | "F17_tally_up" => some [Check.F17_tally_up.run]
-  | "F18_list_use" => some [Check.F18_list_use.run]
-  | "F19_box_sum" => some [Check.F19_box_sum.run]
-  | "F20_box_paint" => some [Check.F20_box_paint.run]
-  | "F21_take_both" => some [@Check.F21_take_both.run never, @Check.F21_take_both.run always]
+  | "F18_tally_spoil" => some [Check.F18_tally_spoil.run]
+  | "F19_list_use" => some [Check.F19_list_use.run]
+  | "F20_box_sum" => some [Check.F20_box_sum.run]
+  | "F21_box_paint" => some [Check.F21_box_paint.run]
+  | "F22_take_both" => some [@Check.F22_take_both.run never, @Check.F22_take_both.run always]
   | _ => none
 
 def main (args : List String) : IO UInt32 := do

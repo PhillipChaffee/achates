@@ -1092,8 +1092,38 @@ struct tally
   field count : _Atomic<int:i32>
   field done : _Atomic<_Bool:u8>
 
+function tally_spoil(t: ptr<struct tally>) -> int:i32
+  linkage external, defined in main file, at heap.c:227:5, 6 lines
+compound
+  decl
+    local count#1 : int:i32
+      init:
+        atomic __c11_atomic_load : int:i32
+          unary address-of & : ptr<_Atomic<int:i32>>
+            member ->count : _Atomic<int:i32> lvalue
+              implicit-cast LValueToRValue : ptr<struct tally>
+                var param t (#0) : ptr<struct tally> lvalue
+          int 5 : int:i32
+  call direct memset : ptr<void>
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<void>, int:i32, unsigned long:u64) -> ptr<void>>
+      function memset : fn(ptr<void>, int:i32, unsigned long:u64) -> ptr<void>
+    implicit-cast BitCast : ptr<void>
+      implicit-cast LValueToRValue : ptr<struct tally>
+        var param t (#0) : ptr<struct tally> lvalue
+    int 202 : int:i32
+    sizeof = 8 (operand not evaluated) : unsigned long:u64
+      unary deref * : struct tally lvalue
+        implicit-cast LValueToRValue : ptr<struct tally>
+          var param t (#0) : ptr<struct tally> lvalue
+  return
+    implicit-cast LValueToRValue : int:i32
+      var local count#1 : int:i32 lvalue
+struct tally
+  field count : _Atomic<int:i32>
+  field done : _Atomic<_Bool:u8>
+
 function list_use(l: ptr<struct list>) -> _Bool:u8
-  linkage external, defined in main file, at heap.c:229:6, 7 lines
+  linkage external, defined in main file, at heap.c:237:6, 7 lines
 compound
   if
     cond:
@@ -1120,7 +1150,7 @@ struct list
 global in_use : ptr<struct list> static
 
 function box_sum(b: ptr<const struct box>) -> int:i32
-  linkage external, defined in main file, at heap.c:248:5, 9 lines
+  linkage external, defined in main file, at heap.c:256:5, 9 lines
 compound
   decl
     local s#1 : unsigned int:u32
@@ -1235,7 +1265,7 @@ enum shade : unsigned int:u32
   LIGHT = 6
 
 function box_paint(b: ptr<struct box>, other: int:i32) -> enum shade
-  linkage external, defined in main file, at heap.c:258:12, 8 lines
+  linkage external, defined in main file, at heap.c:266:12, 8 lines
 compound
   decl
     local old#1 : enum shade
@@ -1287,7 +1317,7 @@ enum shade : unsigned int:u32
   LIGHT = 6
 
 function take_both(a: ptr<union (typedef pthread_mutex_t)>, b: ptr<union (typedef pthread_mutex_t)>) -> int:i32
-  linkage external, defined in main file, at heap.c:268:5, 9 lines
+  linkage external, defined in main file, at heap.c:276:5, 9 lines
 compound
   call direct pthread_mutex_lock : int:i32
     implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>

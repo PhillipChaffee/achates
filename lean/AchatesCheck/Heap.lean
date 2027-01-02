@@ -219,7 +219,10 @@ partial def obsRec (h : Heap) (rc : Rec) (p : Ptr) : H String := do
 
 partial def obsMember (h : Heap) (role : Role) (p : Ptr) (off : Nat) : H String := do
   match role with
-  | .bool => pure (if ← loadAt Bool p off then "1" else "0")
+  | .bool =>
+    -- A byte that is no truth value, as after a `memset`, is shown as it is.
+    let b := (← loadAt (UInt 8) p off).toNat
+    pure (if b > 1 then s!"bool:{b}" else toString b)
   | .int true w | .count true w => pure (toString (← loadAt (SInt w) p off))
   | .int false w | .count false w => pure (toString (← loadAt (UInt w) p off))
   | .f32 => pure (obsFloat32 (← loadAt Float32 p off))

@@ -39,5 +39,5 @@ list_use via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1",
 
 
 
-Region { function: "list_use", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 229, lines: 7 }: 1
-233:5 statement `in_use = l;` -> `;`: ;
+Region { function: "list_use", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 237, lines: 7 }: 1
+241:5 statement `in_use = l;` -> `;`: ;

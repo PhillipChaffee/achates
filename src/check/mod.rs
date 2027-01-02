@@ -598,7 +598,7 @@ struct Trial<'a> {
 }
 
 /// On how many inputs of a function the check waits for C not to end.
-const ENDLESS: usize = 4;
+const ENDLESS: usize = 8;
 
 /// Whether the check noticed a mutant.
 enum Verdict {

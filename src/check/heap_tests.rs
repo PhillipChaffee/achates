@@ -69,6 +69,7 @@ fn functions_on_records_that_point_to_each_other_agree_and_catch_their_mutants()
         ("try_once", 2),
         ("home_dir", 2),
         ("tally_up", 2),
+        ("tally_spoil", 2),
         ("box_sum", 2),
         ("box_paint", 2),
         ("take_both", 2),

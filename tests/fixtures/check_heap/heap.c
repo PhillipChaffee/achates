@@ -223,6 +223,14 @@ int tally_up(struct tally *t)
     return atomic_fetch_add(&t->count, 1);
 }
 
+/* Leaves bytes that are no value of the members' types. */
+int tally_spoil(struct tally *t)
+{
+    int count = atomic_load(&t->count);
+    memset(t, 0xCA, sizeof(*t));
+    return count;
+}
+
 /* What one call leaves in static storage is not there for the next input. */
 static struct list *in_use;
 

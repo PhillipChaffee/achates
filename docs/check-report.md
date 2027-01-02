@@ -112,7 +112,7 @@ the random bytes are 3, 10, 17 and so on.
 | `ub` (undefined behaviour) | no | out of contract; counted per function |
 | `assert` or `abort` | yes, in a child process | the C must die from `SIGABRT`; counted as out of contract and as "aborts confirmed" |
 | `unsupported` (defined C the model does not cover) | no | counted per function; not compared |
-| `fuel` (a loop ran 100,000 rounds) | yes, in a child process, when at most 4 inputs of the function give it | the C must still run after 9 s; counted as "without end in both". Otherwise a **failed check** |
+| `fuel` (a loop ran 100,000 rounds) | yes, in a child process, when at most 8 inputs of the function give it | the C must still run after 9 s; counted as "without end in both". Otherwise a **failed check** |
 | driver crash, stall (30 s without output), or memory over 4 GiB | no | **failed check** |
 
 The C harness also fails the input when the call crashes, runs past 10 s

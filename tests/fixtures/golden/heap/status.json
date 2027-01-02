@@ -291,8 +291,25 @@
   },
   {
     "file": "heap.c",
+    "function": "tally_spoil",
+    "line": 227,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.tally_spoil",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs"
+    ],
+    "externals": [],
+    "models": [
+      "memset"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
     "function": "list_use",
-    "line": 229,
+    "line": 237,
     "origin": "MainFile",
     "lean": "Fix.Heap_c.list_use",
     "status": "emitted",
@@ -305,7 +322,7 @@
   {
     "file": "heap.c",
     "function": "box_sum",
-    "line": 248,
+    "line": 256,
     "origin": "MainFile",
     "lean": "Fix.Heap_c.box_sum",
     "status": "emitted",
@@ -318,7 +335,7 @@
   {
     "file": "heap.c",
     "function": "box_paint",
-    "line": 258,
+    "line": 266,
     "origin": "MainFile",
     "lean": "Fix.Heap_c.box_paint",
     "status": "emitted",
@@ -331,7 +348,7 @@
   {
     "file": "heap.c",
     "function": "take_both",
-    "line": 268,
+    "line": 276,
     "origin": "MainFile",
     "lean": "Fix.Heap_c.take_both",
     "status": "emitted",

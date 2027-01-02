@@ -8,7 +8,7 @@ set_option linter.unusedVariables false
 
 open Achates AchatesCheck
 
-namespace Check.F19_box_sum
+namespace Check.F21_box_paint
 
 def heap : Heap := #[
   -- 0: box
@@ -29,20 +29,24 @@ def heap : Heap := #[
 def rd0 : H Ptr := do
   readObj heap 0 .null
 
-def ob1 (v : I32) : H String := do
+def rd1 : H I32 := do
+  sint 32
+
+def ob2 (v : U32) : H String := do
   pure (toString v)
 
 def run : H String := do
   let a0 ← rd0
-  match ← call (Fix.Heap_c.box_sum 100000 a0) with
+  let a1 ← rd1
+  match ← call (Fix.Heap_c.box_paint 100000 a0 a1) with
   | .error e => pure (renderErr e)
   | .ok r =>
     let mut out := "ok"
-    out := out ++ " ret=" ++ (← ob1 r)
+    out := out ++ " ret=" ++ (← ob2 r)
     out := out ++ (← obsHeap heap)
     out := out ++ (← Terminal.written [(Fix.Statics.x_stderr, 2), (Fix.Statics.x_stdout, 1)])
     out := out ++ (← obsInputs)
     out := out ++ (← obsSlots)
     pure out
 
-end Check.F19_box_sum
+end Check.F21_box_paint

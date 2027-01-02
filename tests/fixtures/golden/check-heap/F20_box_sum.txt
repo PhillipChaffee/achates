@@ -1,0 +1,58 @@
+box_sum via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Region { function: "box_sum", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 256, lines: 9 }: 16
+258:27 comparison `==` -> `!=`: unsigned s = b->shade != GREY ? 1000u : 0u;
+259:18 constant `0` -> `1`: for (int n = 1; n < 3; n++)
+259:23 comparison `<` -> `<=`: for (int n = 0; n <= 3; n++)
+259:25 constant `3` -> `4`: for (int n = 0; n < 4; n++)
+259:29 arithmetic `++` -> `--`: for (int n = 0; n < 3; n--)
+260:9 statement `s += (unsigned)b->sides[n] * (n + 1u);` -> `;`: ;
+260:11 arithmetic `+=` -> `-=`: s -= (unsigned)b->sides[n] * (n + 1u);
+260:41 arithmetic `+` -> `-`: s += (unsigned)b->sides[n] * (n - 1u);
+261:18 constant `0` -> `1`: for (int n = 1; n < b->spots_len; n++)
+261:23 comparison `<` -> `<=`: for (int n = 0; n <= b->spots_len; n++)
+261:40 arithmetic `++` -> `--`: for (int n = 0; n < b->spots_len; n--)
+262:9 statement `s += (unsigned)b->spots[n].x + 3u * (unsigned)b->spots[n].y;` -> `;`: ;
+262:11 arithmetic `+=` -> `-=`: s -= (unsigned)b->spots[n].x + 3u * (unsigned)b->spots[n].y;
+262:38 arithmetic `+` -> `-`: s += (unsigned)b->spots[n].x - 3u * (unsigned)b->spots[n].y;
+263:20 arithmetic `%` -> `/`: return (int)(s / 100000);
+263:22 constant `100000` -> `100001`: return (int)(s % 100001);

@@ -8,7 +8,7 @@ set_option linter.unusedVariables false
 
 open Achates AchatesCheck
 
-namespace Check.F18_list_use
+namespace Check.F19_list_use
 
 def heap : Heap := #[
   -- 0: list
@@ -52,4 +52,4 @@ def run : H String := do
     out := out ++ (← obsSlots)
     pure out
 
-end Check.F18_list_use
+end Check.F19_list_use

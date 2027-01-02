@@ -16,33 +16,35 @@ heap.c:187 time_spent: emitted
 heap.c:198 name_thread: emitted
 heap.c:204 home_dir: emitted
 heap.c:219 tally_up: emitted
-heap.c:229 list_use: emitted
-heap.c:248 box_sum: emitted
-heap.c:258 box_paint: emitted
-heap.c:268 take_both: emitted
+heap.c:227 tally_spoil: emitted
+heap.c:237 list_use: emitted
+heap.c:256 box_sum: emitted
+heap.c:266 box_paint: emitted
+heap.c:276 take_both: emitted
 
 Selected functions, emitted of total, per file:
-    22 / 22   heap.c
-    22 / 22   total
+    23 / 23   heap.c
+    23 / 23   total
 
 Header functions, emitted of total, per file:
      0 / 0    total
 
-Emitted without taking any selection function as a parameter: 22
+Emitted without taking any selection function as a parameter: 23
 
 Reasons a function was not emitted, by number of functions:
 
 Assumptions, by number of emitted functions that rest on them:
      5  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
      2  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+     2  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
      2  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
-     1  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
 
 Modelled functions, by number of emitted functions that depend on them:
      3  __assert_fail
      2  ta_free
      2  ta_set_parent
      1  memcpy
+     1  memset
      1  ta_alloc_size
      1  ta_zalloc_size
 
@@ -64,4 +66,4 @@ Functions taken as parameters, by number of emitted functions that depend on the
 Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 3
   heap.c:53 list_remove
   heap.c:69 list_drop
-  heap.c:268 take_both
+  heap.c:276 take_both

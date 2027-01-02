@@ -438,7 +438,17 @@ def tally_up (fuel : Nat) (t : Ptr) : M I32 := do
   Mem.store t_v t4
   return t3
 
-/-- C function `list_use`, heap.c:229.
+/-- C function `tally_spoil`, heap.c:227.
+Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
+-/
+def tally_spoil (fuel : Nat) (t : Ptr) : M I32 := do
+  let mut t_v : Ptr := t
+  let t1 : I32 ← Mem.load I32 t_v
+  let mut count_1 : I32 := t1
+  let t2 : Ptr ← Libc.memset t_v (202 : I32) (8 : U64)
+  return count_1
+
+/-- C function `list_use`, heap.c:237.
 -/
 def list_use (fuel : Nat) (l : Ptr) : M Bool := do
   let mut l_v : Ptr := l
@@ -448,7 +458,7 @@ def list_use (fuel : Nat) (l : Ptr) : M Bool := do
   Mem.store Statics.g_Heap_c_in_use l_v
   return ((1 : I32) != 0)
 
-/-- C function `box_sum`, heap.c:248.
+/-- C function `box_sum`, heap.c:256.
 -/
 def box_sum (fuel : Nat) (b : Ptr) : M I32 := do
   let mut b_v : Ptr := b
@@ -489,7 +499,7 @@ def box_sum (fuel : Nat) (b : Ptr) : M I32 := do
   let t22 : U32 ← UInt.rem s_1 (SInt.toU 32 (100000 : I32))
   return (UInt.toS 32 t22)
 
-/-- C function `box_paint`, heap.c:258.
+/-- C function `box_paint`, heap.c:266.
 -/
 def box_paint (fuel : Nat) (b : Ptr) (other : I32) : M U32 := do
   let mut b_v : Ptr := b
@@ -506,7 +516,7 @@ def box_paint (fuel : Nat) (b : Ptr) (other : I32) : M U32 := do
   Mem.store t5 t6
   return old_1
 
-/-- C function `take_both`, heap.c:268.
+/-- C function `take_both`, heap.c:276.
 -/
 def take_both [Adjacency] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (a : Ptr) (b : Ptr) : M I32 := do
   let mut a_v : Ptr := a

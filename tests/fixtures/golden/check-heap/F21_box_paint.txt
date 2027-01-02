@@ -1,0 +1,48 @@
+box_paint via None, Needs { models: [], own: [], stubs: [] }, ["-std=c11", "-O1", "-D_GNU_SOURCE", "-fno-signed-zeros", "-I."]
+1
+-2147483648
+62
+4
+-2082504285
+32767
+8
+0
+2
+-2
+3
+60
+8192
+14
+26
+47
+1
+28
+-430620304
+19
+4
+-2128777397
+46
+2
+8
+1729185175
+62
+-2
+1
+65
+6
+5
+-1
+4
+-1497098365
+-1
+0
+-2
+15
+-1
+Region { function: "box_paint", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 266, lines: 8 }: 6
+269:5 statement `b->shade = old == DARK ? LIGHT : DARK;` -> `;`: ;
+269:20 comparison `==` -> `!=`: b->shade = old != DARK ? LIGHT : DARK;
+270:5 statement `b->sides[1] = other;` -> `;`: ;
+270:14 constant `1` -> `2`: b->sides[2] = other;
+271:5 statement `b->other_len = 7;` -> `;`: ;
+271:20 constant `7` -> `8`: b->other_len = 8;

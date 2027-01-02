@@ -628,7 +628,10 @@ static void ck_obs_rec(int r, const unsigned char *p)
         const unsigned char *q = p + m->off;
         void *v;
         switch (m->role) {
-        case CKR_BOOL: putchar(*q ? '1' : '0'); break;
+        case CKR_BOOL:
+            /* A byte that is no truth value is shown as it is. */
+            printf(*q > 1 ? "bool:%d" : "%d", *q);
+            break;
         case CKR_INT:
         case CKR_COUNT: {
             unsigned long long u = ck_get(q, m->y);

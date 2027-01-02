@@ -39,10 +39,10 @@ take_both via None, Needs { models: [ExtModel { name: "pthread_mutex_lock", lean
 
 
 
-Region { function: "take_both", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 268, lines: 9 }: 6
-270:5 statement `pthread_mutex_lock(a);` -> `;`: ;
-271:11 comparison `==` -> `!=`: if (a != b)
-272:16 constant `0` -> `1`: return 1;
-273:5 statement `pthread_mutex_lock(b);` -> `;`: ;
-274:5 statement `pthread_mutex_unlock(a);` -> `;`: ;
-275:12 constant `1` -> `2`: return 2;
+Region { function: "take_both", file: "REPO/tests/fixtures/check_heap/heap.c", first_line: 276, lines: 9 }: 6
+278:5 statement `pthread_mutex_lock(a);` -> `;`: ;
+279:11 comparison `==` -> `!=`: if (a != b)
+280:16 constant `0` -> `1`: return 1;
+281:5 statement `pthread_mutex_lock(b);` -> `;`: ;
+282:5 statement `pthread_mutex_unlock(a);` -> `;`: ;
+283:12 constant `1` -> `2`: return 2;
