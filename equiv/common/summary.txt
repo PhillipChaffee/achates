@@ -1,0 +1,386 @@
+C functions (selection and header helpers): 260
+paired with a Rust function: 246
+theorems generated: 79
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
+theorems with callees given their emitted definitions: 15
+theorems that assume contracts about callees: 21
+theorems that assume that functions of mpv's do what the port's do: 0, closed: 0
+    3  generated: C string and bstr arguments, scalar result
+    1  generated: C string and bstr pointer arguments, scalar result, bstr given back
+    1  generated: C string and talloc buffer and talloc parent and va_list arguments, printf count result, talloc buffer given back
+    1  generated: C string and talloc buffer and talloc parent and variadic arguments, printf count result, talloc buffer given back
+    1  generated: C string and talloc parent arguments and the outside world, C string result
+    1  generated: C string and talloc parent arguments, C string result
+    1  generated: C string arguments, bstr view result
+    1  generated: C string arguments, no result, C string given back
+    2  generated: C string arguments, scalar result
+    1  generated: bstr and bstr output arguments, bstr view result, bstr given back
+    1  generated: bstr and bstr output arguments, scalar result, bstr given back
+    1  generated: bstr and position output and scalar arguments, scalar result, position given back
+    2  generated: bstr and scalar arguments, bstr view result
+    1  generated: bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back
+    3  generated: bstr and talloc parent arguments, C string result
+    1  generated: bstr and talloc parent arguments, allocated bstr result
+    6  generated: bstr arguments, scalar result
+    1  generated: bstr pointer and scalar arguments, no result, bstr given back
+    1  generated: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr given back, talloc buffer given back
+    1  generated: bstr pointer arguments, scalar result, bstr given back
+    1  generated: output node, tag and parent node arguments, a node of a tagged tree written
+    3  generated: scalar and struct pointer arguments, scalar result
+    1  generated: scalar and struct pointer arguments, scalar result, struct given back
+    3  generated: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back
+   12  generated: scalar arguments, scalar result
+    5  generated: scalar arguments, truth value result
+    1  generated: size and talloc buffer the port does not take and talloc parent arguments, no result, room made in a talloc buffer
+    1  generated: struct pointer and C string arguments, C string or NULL result
+    1  generated: struct pointer and C string arguments, no result, struct given back
+    1  generated: struct pointer and bstr arguments, C string or NULL result
+    1  generated: struct pointer and bstr arguments, no result, struct given back
+    1  generated: struct pointer and scalar arguments, no result, struct given back
+    1  generated: struct pointer and three string arguments, no result, struct given back
+    1  generated: struct pointer and two C string arguments, no result, struct given back
+    1  generated: struct pointer and two bstr arguments, no result, struct given back
+    1  generated: struct pointer argument, no result, struct given back
+    1  generated: struct pointer arguments and the outside world, no result, struct given back
+    1  generated: struct pointer arguments, no result, struct given back
+    1  generated: struct pointer arguments, scalar result
+    1  generated: struct pointer arguments, scalar result, struct given back
+    1  generated: struct pointer, entry pointer and string arguments, no result, struct given back
+    1  generated: talloc parent and an array of C strings that ends with NULL, such an array returned
+    1  generated: talloc parent and struct pointer arguments, a new struct given back
+    1  generated: talloc parent arguments and the outside world, optional C string result
+    1  generated: three struct pointer arguments, scalar result, an array of structs given back
+    1  generated: two struct pointer arguments, bool result, the first struct given back
+    3  generated: two struct pointer arguments, no result, the first struct given back
+    2  no template yet: a setter of a map's new element whose port does not start with the adder's call
+    1  no template yet: a talloc buffer and another output: no frame states both a buffer that grows and another write
+    2  no template yet: argument `double:f64` ↔ `Std.U64`
+    1  no template yet: argument `ptr<ptr<struct AVDictionary>>` ↔ `avutil.AvDictionary`
+    2  no template yet: argument `ptr<struct AVRational>` ↔ `Option avutil.AvRational`: no fields of `Option avutil.AvRational` in the Aeneas output
+    2  no template yet: argument `ptr<struct bstr>` ↔ `Option`
+    1  no template yet: argument `ptr<struct encode_lavc_context>` ↔ `encode_lavc.EncodePriv`: no member relates: `global`
+    1  no template yet: argument `ptr<struct encoder_context>` ↔ `encode_lavc.encoder.EncoderContext`
+    1  no template yet: argument `ptr<struct mp_log>` ↔ `msg.MpLogFields`
+    2  no template yet: argument `ptr<struct mp_tags>` ↔ `tags.MpTags`: no member relates: `keys`
+    1  no template yet: argument `ptr<struct playlist>` ↔ `playlist.Playlists`: no member relates: `entries`
+    1  no template yet: argument `ptr<struct playlist_entry>` ↔ `playlist.Playlists`: no member relates: `pl`
+    1  no template yet: argument `ptr<struct sh_stream>` ↔ `Std.U64`: no fields of `Std.U64` in the Aeneas output
+    1  no template yet: argument `ptr<void>` ↔ `ffmpeg.AvObject`
+    1  no template yet: argument `ptr<void>` ↔ `msg.MpLogFields`
+    9  no template yet: parameter lists differ: C has 1, Rust has 2
+   12  no template yet: parameter lists differ: C has 2, Rust has 3
+    1  no template yet: parameter lists differ: C has 3, Rust has 2
+    5  no template yet: parameter lists differ: C has 3, Rust has 4
+    1  no template yet: result `ptr<char:i8>` ↔ `core.result.Result Unit rmpv_misc.cprintf.CommonPrintfError`
+    1  no template yet: result `ptr<struct _IO_FILE>` ↔ `msg.MpFile`
+    1  no template yet: result `ptr<struct mp_log_buffer_entry>` ↔ `msg.MpLogBufferEntry`
+    1  no template yet: result `unsigned long:u64` ↔ `Std.Usize`
+    1  no template yet: the C side calls no adder to a tagged tree's map that has a theorem
+    1  no template yet: the C side calls no copy of the key whose theorem the allocation tier proves
+    1  no template yet: the port calls no `..`
+  112  not generated: callees with neither a definition nor a contract
+    1  not generated: the port calls mp_get_user_path through its outside world, which the Rust side does not take
+    3  not matched: naming rule gives `..`, but `..` exists
+   11  not matched: no `..` in the Aeneas output
+proved at tier 0: 0
+proved at tier 1: 2
+proved at tier 2: 0
+proved at tier 3: 0
+proved at tables: 2
+proved at loop: 27
+proved at tier 2m: 0
+proved at enum: 0
+proved at transport: 25
+proved at struct: 6
+proved at alloc: 4
+proved at chain: 0
+outcomes from the cache, not run again: 77
+tries this run: 2 (2 theorems with one, 0 with two)
+open:   2  loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover
+open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+open:   7  loop: the script with the template's invariant does not close the theorem
+open:   1  memory correspondence
+open:   1  memory: static tables against Aeneas constants
+open:   1  struct: what the members' reads leave is not closed by tier 1's steps
+
+mp_to_av_stream_type -> rmpv_common.av_common.mp_to_av_stream_type: generated, proved at tier 1, 1 try (tier 1), cached
+mp_codec_params_to_av -> rmpv_common.av_common.mp_codec_params_to_av: not generated: callees with neither a definition nor a contract (av_mallocz)
+mp_set_avctx_codec_headers -> rmpv_common.av_common.mp_set_avctx_codec_headers: not generated: callees with neither a definition nor a contract (av_mallocz)
+mp_get_codec_timebase -> rmpv_common.av_common.mp_get_codec_timebase: not generated: callees with neither a definition nor a contract (av_d2q)
+get_def_tb -> rmpv_common.av_common.get_def_tb: no template yet: argument `ptr<struct AVRational>` ↔ `Option avutil.AvRational`: no fields of `Option avutil.AvRational` in the Aeneas output
+mp_pts_to_av -> rmpv_common.av_common.mp_pts_to_av: not generated: callees with neither a definition nor a contract (llrint)
+mp_pts_from_av -> rmpv_common.av_common.mp_pts_from_av: no template yet: argument `ptr<struct AVRational>` ↔ `Option avutil.AvRational`: no fields of `Option avutil.AvRational` in the Aeneas output
+mp_set_av_packet -> rmpv_common.av_common.mp_set_av_packet: not generated: callees with neither a definition nor a contract (av_packet_unref)
+mp_set_avcodec_threads -> rmpv_common.av_common.mp_set_avcodec_threads: not generated: callees with neither a definition nor a contract (abs)
+add_codecs -> rmpv_common.av_common.add_codecs: not generated: callees with neither a definition nor a contract (av_codec_is_decoder)
+mp_add_lavc_decoders -> rmpv_common.av_common.mp_add_lavc_decoders: not generated: callees with neither a definition nor a contract (av_codec_is_decoder)
+mp_add_lavc_encoders -> rmpv_common.av_common.mp_add_lavc_encoders: not generated: callees with neither a definition nor a contract (av_codec_is_decoder)
+mp_get_lavf_demuxers -> rmpv_common.av_common.mp_get_lavf_demuxers: not generated: callees with neither a definition nor a contract (av_demuxer_iterate)
+mp_get_lavf_protocols -> rmpv_common.av_common.mp_get_lavf_protocols: not generated: callees with neither a definition nor a contract (avio_enum_protocols)
+mp_codec_to_av_codec_id -> rmpv_common.av_common.mp_codec_to_av_codec_id: not generated: callees with neither a definition nor a contract (avcodec_descriptor_get_by_name)
+mp_codec_from_av_codec_id -> rmpv_common.av_common.mp_codec_from_av_codec_id: not generated: callees with neither a definition nor a contract (avcodec_descriptor_get)
+mp_codec_is_lossless -> rmpv_common.av_common.mp_codec_is_lossless: not generated: callees with neither a definition nor a contract (avcodec_descriptor_get)
+mp_set_avdict -> rmpv_common.av_common.mp_set_avdict: no template yet: argument `ptr<ptr<struct AVDictionary>>` ↔ `avutil.AvDictionary`
+mp_avdict_print_unset -> rmpv_common.av_common.mp_avdict_print_unset: not generated: callees with neither a definition nor a contract (abs)
+resolve_positional_arg -> rmpv_common.av_common.resolve_positional_arg: not generated: callees with neither a definition nor a contract (av_opt_next)
+mp_set_avopts -> rmpv_common.av_common.mp_set_avopts: not generated: callees with neither a definition nor a contract (abs)
+mp_set_avopts_pos -> rmpv_common.av_common.mp_set_avopts_pos: not generated: callees with neither a definition nor a contract (abs)
+mp_free_av_packet -> rmpv_common.av_common.mp_free_av_packet: not generated: callees with neither a definition nor a contract (av_packet_free)
+mp_codec_info_from_av -> rmpv_common.av_common.mp_codec_info_from_av: not generated: callees with neither a definition nor a contract (av_get_profile_name)
+mp_codec_info_from_avcodecpar -> rmpv_common.av_common.mp_codec_info_from_avcodecpar: not generated: callees with neither a definition nor a contract (av_get_profile_name)
+av_inv_q -> -: not matched: naming rule gives `rmpv_common.rational.av_inv_q`, but `rmpv_common.avutil.av_inv_q` exists
+av_q2d -> -: not matched: naming rule gives `rmpv_common.rational.av_q2d`, but `rmpv_common.avutil.av_q2d` exists
+av_log_level_to_mp_level -> rmpv_common.av_log.av_log_level_to_mp_level: generated, proved at tier 1, 1 try (tier 1), cached
+get_av_log -> rmpv_common.av_log.get_av_log: not generated: callees with neither a definition nor a contract (abs)
+avclass_item_name -> rmpv_common.av_log.avclass_item_name: no template yet: argument `ptr<void>` ↔ `ffmpeg.AvObject`
+mp_msg_av_log_callback -> rmpv_common.av_log.mp_msg_av_log_callback: not generated: callees with neither a definition nor a contract (abs)
+init_libav -> rmpv_common.av_log.init_libav: not generated: callees with neither a definition nor a contract (av_log_set_callback)
+uninit_libav -> rmpv_common.av_log.uninit_libav: not generated: callees with neither a definition nor a contract (av_log_set_callback)
+check_library_versions -> rmpv_common.av_log.check_library_versions: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_test -> rmpv_common.msg.mp_msg_test: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_add_decoder -> rmpv_common.codecs.mp_add_decoder: generated, proved at loop, 1 try (loop), cached
+add_new -> rmpv_common.codecs.add_new: generated, proved at loop, 1 try (loop), cached
+mp_select_decoders -> rmpv_common.codecs.mp_select_decoders: not generated: callees with neither a definition nor a contract (abs)
+mp_append_decoders -> rmpv_common.codecs.mp_append_decoders: generated, proved at loop, 1 try (loop)
+mp_print_decoders -> rmpv_common.codecs.mp_print_decoders: not generated: callees with neither a definition nor a contract (abs)
+bstr0 -> rmpv_common.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport), cached
+bstr_equals0 -> rmpv_common.rmpv_misc.bstr.bstr_equals0: generated, proved at transport, 1 try (transport), cached
+bstr_equals -> rmpv_common.rmpv_misc.bstr.bstr_equals: generated, proved at transport, 1 try (transport), cached
+ta_oom_p -> -: not matched: no `rmpv_common.ta.ta_oom_p` in the Aeneas output
+mp_format_time_fmt -> rmpv_common.common.mp_format_time_fmt: not generated: callees with neither a definition nor a contract (fabs)
+mp_format_time -> rmpv_common.common.mp_format_time: not generated: callees with neither a definition nor a contract (fabs)
+mp_format_double -> rmpv_common.common.mp_format_double: no template yet: argument `double:f64` ↔ `Std.U64`
+mp_rect_union -> rmpv_common.common.mp_rect_union: generated, proved at struct, 1 try (struct), cached
+mp_rect_contains -> rmpv_common.common.mp_rect_contains: generated, proved at struct, 1 try (struct), cached
+mp_rect_intersection -> rmpv_common.common.mp_rect_intersection: generated, proved at loop, 1 try (loop), cached
+mp_rect_equals -> rmpv_common.common.mp_rect_equals: generated, proved at struct, 1 try (struct), cached
+mp_rect_rotate -> rmpv_common.common.mp_rect_rotate: generated, proved at loop, 1 try (loop), cached
+mp_rect_subtract -> rmpv_common.common.mp_rect_subtract: generated, proved at loop, 1 try (loop), cached
+mp_snprintf_cat -> rmpv_common.common.mp_snprintf_cat: not generated: callees with neither a definition nor a contract (strnlen)
+mp_append_utf8_bstr -> rmpv_common.rmpv_misc.common.mp_append_utf8_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
+mp_parse_escape -> rmpv_common.rmpv_misc.common.mp_parse_escape: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll_misc
+mp_append_escaped_string_noalloc -> rmpv_common.common.mp_append_escaped_string_noalloc: no template yet: argument `ptr<struct bstr>` ↔ `Option (alloc.vec.Vec Std.U8)`
+mp_append_escaped_string -> rmpv_common.common.mp_append_escaped_string: no template yet: argument `ptr<struct bstr>` ↔ `Option (alloc.vec.Vec Std.U8)`
+mp_strerror_buf -> rmpv_common.common.mp_strerror_buf: not generated: callees with neither a definition nor a contract (av_strerror)
+mp_tag_str_buf -> rmpv_common.common.mp_tag_str_buf: not generated: callees with neither a definition nor a contract (strnlen)
+mp_tprintf_buf -> rmpv_common.common.mp_tprintf_buf: no template yet: result `ptr<char:i8>` ↔ `core.result.Result Unit rmpv_misc.cprintf.CommonPrintfError`
+mp_dup_str_array -> rmpv_common.common.mp_dup_str_array: generated, proved at loop, 1 try (loop)
+mp_log2 -> rmpv_common.rmpv_misc.common.mp_log2: generated, proved at transport, 1 try (transport), cached
+mp_round_next_power_of_2 -> rmpv_common.rmpv_misc.common.mp_round_next_power_of_2: generated, proved at transport, 1 try (transport), cached
+mp_lcm -> rmpv_common.common.mp_lcm: generated, proved at loop, 1 try (loop), cached; assumes contract_av_gcd
+mp_gcd -> rmpv_common.common.mp_gcd: generated, proved at loop, 1 try (loop), cached; assumes contract_av_gcd
+bstr_cut -> rmpv_common.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport), cached
+mp_isalnum -> rmpv_common.rmpv_misc.ctype.mp_isalnum: generated, proved at transport, 1 try (transport), cached
+mp_isalpha -> rmpv_common.rmpv_misc.ctype.mp_isalpha: generated, proved at transport, 1 try (transport), cached
+mp_isdigit -> rmpv_common.rmpv_misc.ctype.mp_isdigit: generated, proved at transport, 1 try (transport), cached
+mp_islower -> rmpv_common.rmpv_misc.ctype.mp_islower: generated, proved at transport, 1 try (transport), cached
+mp_isupper -> rmpv_common.rmpv_misc.ctype.mp_isupper: generated, proved at transport, 1 try (transport), cached
+encode_lavc_init -> rmpv_common.encode_lavc.encode_lavc_init: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_set_metadata -> rmpv_common.encode_lavc.encode_lavc_set_metadata: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_free -> rmpv_common.encode_lavc.encode_lavc_free: not generated: callees with neither a definition nor a contract (abs)
+maybe_init_muxer -> rmpv_common.encode_lavc.maybe_init_muxer: not generated: callees with neither a definition nor a contract (abs)
+find_mux_stream -> rmpv_common.encode_lavc.find_mux_stream: no template yet: argument `ptr<struct encode_lavc_context>` ↔ `encode_lavc.EncodePriv`: no member relates: `global` (no Rust field of that name), `options` (no Rust field of that name), `log` (no Rust field of that name), `priv` (no Rust field of that name), `oformat` (no Rust field of that name), `filename` (no Rust field of that name), `lock` (no Rust field of that name), `next_in_pts` (`double:f64` ↔ `Std.U64`), `discontinuity_pts_offset` (`double:f64` ↔ `Std.U64`)
+encode_lavc_expect_stream -> rmpv_common.encode_lavc.encode_lavc_expect_stream: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_add_stream -> rmpv_common.encode_lavc.encode_lavc_add_stream: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_add_packet -> rmpv_common.encode_lavc.encode_lavc_add_packet: not generated: callees with neither a definition nor a contract (abs)
+mp_encoder_get_mux_timebase_unlocked -> rmpv_common.encode_lavc.encoder.mp_encoder_get_mux_timebase_unlocked: no template yet: argument `ptr<struct encoder_context>` ↔ `encode_lavc.encoder.EncoderContext`
+encode_lavc_discontinuity -> rmpv_common.encode_lavc.encode_lavc_discontinuity: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+encode_lavc_printoptions -> rmpv_common.encode_lavc.help.encode_lavc_printoptions: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_showhelp -> rmpv_common.encode_lavc.help.encode_lavc_showhelp: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_getstatus -> rmpv_common.encode_lavc.encode_lavc_getstatus: not generated: callees with neither a definition nor a contract (mp_time_sec)
+encode_lavc_didfail -> rmpv_common.encode_lavc.encode_lavc_didfail: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+encoder_destroy -> rmpv_common.encode_lavc.encoder.encoder_destroy: not generated: callees with neither a definition nor a contract (av_packet_free)
+find_codec_for -> rmpv_common.encode_lavc.encoder.find_codec_for: not generated: callees with neither a definition nor a contract (abs)
+encode_lavc_stream_type_ok -> rmpv_common.encode_lavc.encoder.encode_lavc_stream_type_ok: not generated: callees with neither a definition nor a contract (abs)
+mp_encoder_context_alloc -> rmpv_common.encode_lavc.encoder.mp_encoder_context_alloc: not generated: callees with neither a definition nor a contract (abs)
+encoder_2pass_prepare -> rmpv_common.encode_lavc.encoder.encoder_2pass_prepare: not generated: callees with neither a definition nor a contract (abs)
+mp_encoder_init_codec_and_muxer -> rmpv_common.encode_lavc.encoder.mp_encoder_init_codec_and_muxer: not generated: callees with neither a definition nor a contract (abs)
+mp_encoder_encode -> rmpv_common.encode_lavc.encoder.mp_encoder_encode: not generated: callees with neither a definition nor a contract (abs)
+mp_encoder_update_log -> rmpv_common.encode_lavc.encoder.mp_encoder_update_log: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+av_ts_make_time_string -> -: not matched: naming rule gives `rmpv_common.timestamp.av_ts_make_time_string`, but `rmpv_common.avutil.av_ts_make_time_string` exists
+mp_mutex_init -> -: not matched: no `rmpv_common.threads_posix.mp_mutex_init` in the Aeneas output
+ta_oom_s -> -: not matched: no `rmpv_common.ta.ta_oom_s` in the Aeneas output
+match_mod -> rmpv_common.msg.match_mod: generated, open after 1 try (tier 2), cached: memory: static tables against Aeneas constants
+update_loglevel -> rmpv_common.msg.update_loglevel: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_msg_set_max_level -> rmpv_common.msg.mp_msg_set_max_level: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_msg_level -> rmpv_common.msg.mp_msg_level: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+term_msg_fileno -> rmpv_common.msg.terminal.term_msg_fileno: generated, proved at struct, 1 try (struct), cached
+term_msg_fp -> rmpv_common.msg.terminal.term_msg_fp: no template yet: result `ptr<struct _IO_FILE>` ↔ `msg.MpFile`
+is_status_output -> rmpv_common.msg.terminal.is_status_output: generated, proved at struct, 1 try (struct), cached
+prepare_prefix -> rmpv_common.msg.terminal.prepare_prefix: not generated: callees with neither a definition nor a contract (abs)
+msg_flush_status_line -> rmpv_common.msg.terminal.msg_flush_status_line: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_flush_status_line -> rmpv_common.msg.terminal.mp_msg_flush_status_line: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_set_term_title -> rmpv_common.msg.terminal.mp_msg_set_term_title: not generated: callees with neither a definition nor a contract (fprintf)
+mp_msg_has_status_line -> rmpv_common.msg.terminal.mp_msg_has_status_line: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+set_term_color -> rmpv_common.msg.terminal.set_term_color: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_vsnprintf, contract_vsnprintf_va
+set_msg_color -> rmpv_common.msg.terminal.set_msg_color: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_vsnprintf, contract_vsnprintf_va
+pretty_print_module -> rmpv_common.msg.terminal.pretty_print_module: no template yet: a talloc buffer and another output: no frame states both a buffer that grows and another write
+test_terminal_level -> rmpv_common.msg.terminal.test_terminal_level: not generated: callees with neither a definition nor a contract (terminal_in_background)
+append_terminal_line -> rmpv_common.msg.terminal.append_terminal_line: not generated: callees with neither a definition nor a contract (mp_time_sec)
+log_buffer_read -> rmpv_common.msg.rings.log_buffer_read: no template yet: result `ptr<struct mp_log_buffer_entry>` ↔ `msg.MpLogBufferEntry`
+log_buffer_full -> rmpv_common.msg.rings.log_buffer_full: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+write_msg_to_buffers -> rmpv_common.msg.rings.write_msg_to_buffers: not generated: callees with neither a definition nor a contract (pthread_cond_wait)
+dump_stats -> rmpv_common.msg.output.dump_stats: not generated: callees with neither a definition nor a contract (fprintf)
+write_term_msg -> rmpv_common.msg.output.write_term_msg: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_sanitize -> rmpv_common.msg.output.mp_msg_sanitize: generated, open after 1 try (tier 1), cached: memory correspondence
+utf8_tail_start -> rmpv_common.msg.output.utf8_tail_start: no template yet: result `unsigned long:u64` ↔ `Std.Usize`
+mp_msg_va -> rmpv_common.msg.output.mp_msg_va: not generated: callees with neither a definition nor a contract (abs)
+destroy_log -> rmpv_common.msg.destroy_log: no template yet: argument `ptr<void>` ↔ `msg.MpLogFields`
+mp_log_new -> rmpv_common.msg.mp_log_new: no template yet: argument `ptr<struct mp_log>` ↔ `msg.MpLogFields`
+mp_msg_init -> rmpv_common.msg.control.mp_msg_init: not generated: callees with neither a definition nor a contract (pthread_cond_init)
+log_file_thread -> rmpv_common.msg.control.log_file_thread: not generated: callees with neither a definition nor a contract (fflush)
+wakeup_log_file -> rmpv_common.msg.control.wakeup_log_file: not generated: callees with neither a definition nor a contract (pthread_cond_broadcast)
+terminate_log_file_thread -> rmpv_common.msg.control.terminate_log_file_thread: not generated: callees with neither a definition nor a contract (fclose)
+check_new_path -> rmpv_common.msg.control.check_new_path: not generated: the port calls mp_get_user_path through its outside world, which the Rust side does not take
+mp_msg_update_msglevels -> rmpv_common.msg.control.mp_msg_update_msglevels: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_force_stderr -> rmpv_common.msg.control.mp_msg_force_stderr: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_msg_has_log_file -> rmpv_common.msg.control.mp_msg_has_log_file: no template yet: parameter lists differ: C has 1, Rust has 2
+mp_msg_uninit -> rmpv_common.msg.control.mp_msg_uninit: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_set_early_logging_raw -> rmpv_common.msg.control.mp_msg_set_early_logging_raw: not generated: callees with neither a definition nor a contract (pthread_mutex_destroy)
+mp_msg_set_early_logging -> rmpv_common.msg.control.mp_msg_set_early_logging: not generated: callees with neither a definition nor a contract (pthread_mutex_destroy)
+mp_msg_log_buffer_new -> rmpv_common.msg.rings.mp_msg_log_buffer_new: not generated: callees with neither a definition nor a contract (pthread_mutex_init)
+mp_msg_log_buffer_resize -> rmpv_common.msg.rings.mp_msg_log_buffer_resize: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_msg_log_buffer_set_silent -> rmpv_common.msg.rings.mp_msg_log_buffer_set_silent: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_msg_log_buffer_destroy -> rmpv_common.msg.rings.mp_msg_log_buffer_destroy: not generated: callees with neither a definition nor a contract (pthread_mutex_destroy)
+mp_msg_log_buffer_read -> rmpv_common.msg.rings.mp_msg_log_buffer_read: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_msg -> rmpv_common.msg.mp_msg: not generated: callees with neither a definition nor a contract (abs)
+mp_msg_find_level -> rmpv_common.msg.mp_msg_find_level: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strcasecmp
+bstr_eatstart0 -> rmpv_common.rmpv_misc.bstr.bstr_eatstart0: generated, proved at transport, 1 try (transport), cached
+bstr_getline -> rmpv_common.rmpv_misc.bstr.bstr_getline: generated, proved at loop, 1 try (loop), cached
+bstrdup -> rmpv_common.rmpv_misc.bstr.bstrdup: generated, proved at alloc, 1 try (alloc), cached
+bstrdup0 -> rmpv_common.rmpv_misc.bstr.bstrdup0: generated, proved at transport, 1 try (transport), cached
+mp_cond_broadcast -> -: not matched: no `rmpv_common.threads_posix.mp_cond_broadcast` in the Aeneas output
+mp_cond_destroy -> -: not matched: no `rmpv_common.threads_posix.mp_cond_destroy` in the Aeneas output
+mp_cond_init -> -: not matched: no `rmpv_common.threads_posix.mp_cond_init` in the Aeneas output
+mp_cond_wait -> -: not matched: no `rmpv_common.threads_posix.mp_cond_wait` in the Aeneas output
+mp_thread_set_name -> -: not matched: no `rmpv_common.threads_posix.mp_thread_set_name` in the Aeneas output
+playlist_entry_new -> rmpv_common.playlist.playlist_entry_new: not generated: callees with neither a definition nor a contract (mp_file_url_to_filename)
+playlist_entry_add_param -> rmpv_common.playlist.playlist_entry_add_param: no template yet: parameter lists differ: C has 3, Rust has 4
+playlist_entry_add_params -> rmpv_common.playlist.playlist_entry_add_params: no template yet: argument `ptr<struct playlist_entry>` ↔ `playlist.Playlists`: no member relates: `pl` (no Rust field of that name), `pl_index` (no Rust field of that name), `id` (no Rust field of that name), `filename` (no Rust field of that name), `playlist_path` (no Rust field of that name), `params` (no Rust field of that name), `num_params` (no Rust field of that name), `title` (no Rust field of that name), `original_index` (no Rust field of that name), `playlist_prev_attempt` (no Rust field of that name), `init_failed` (no Rust field of that name), `removed` (no Rust field of that name), `reloading` (no Rust field of that name), `reserved` (no Rust field of that name), `stream_flags` (no Rust field of that name)
+playlist_set_params -> rmpv_common.playlist.playlist_set_params: no template yet: argument `ptr<struct playlist>` ↔ `playlist.Playlists`: no member relates: `entries` (`ptr<ptr<struct playlist_entry>>` ↔ `alloc.vec.Vec (Option playlist.PlaylistEntry)`), `num_entries` (no Rust field of that name), `current` (no Rust field of that name), `current_was_replaced` (no Rust field of that name), `playlist_completed` (no Rust field of that name), `playlist_started` (no Rust field of that name), `playlist_dir` (no Rust field of that name), `id_alloc` (no Rust field of that name)
+playlist_update_indexes -> rmpv_common.playlist.playlist_update_indexes: no template yet: parameter lists differ: C has 3, Rust has 4
+playlist_insert_at -> rmpv_common.playlist.playlist_insert_at: no template yet: parameter lists differ: C has 3, Rust has 4
+playlist_entry_unref -> rmpv_common.playlist.playlist_entry_unref: no template yet: parameter lists differ: C has 1, Rust has 2
+playlist_remove -> rmpv_common.playlist.playlist_remove: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_clear -> rmpv_common.playlist.playlist_clear: no template yet: parameter lists differ: C has 1, Rust has 2
+playlist_clear_except_current -> rmpv_common.playlist.playlist_clear_except_current: no template yet: parameter lists differ: C has 1, Rust has 2
+playlist_move -> rmpv_common.playlist.playlist_move: no template yet: parameter lists differ: C has 3, Rust has 4
+playlist_append_file -> rmpv_common.playlist.playlist_append_file: not generated: callees with neither a definition nor a contract (mp_file_url_to_filename)
+playlist_populate_playlist_path -> rmpv_common.playlist.playlist_populate_playlist_path: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_shuffle -> rmpv_common.playlist.playlist_shuffle: no template yet: parameter lists differ: C has 1, Rust has 2
+cmp_unshuffle -> rmpv_common.playlist.cmp_unshuffle: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_unshuffle -> rmpv_common.playlist.playlist_unshuffle: not generated: callees with neither a definition nor a contract (qsort)
+playlist_get_first -> rmpv_common.playlist.playlist_get_first: no template yet: parameter lists differ: C has 1, Rust has 2
+playlist_get_last -> rmpv_common.playlist.playlist_get_last: no template yet: parameter lists differ: C has 1, Rust has 2
+playlist_get_next -> rmpv_common.playlist.playlist_get_next: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_entry_get_rel -> rmpv_common.playlist.playlist_entry_get_rel: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_get_first_in_next_playlist -> rmpv_common.playlist.playlist_get_first_in_next_playlist: not generated: callees with neither a definition nor a contract (ta_talloc_strdup_append)
+playlist_get_first_in_same_playlist -> rmpv_common.playlist.playlist_get_first_in_same_playlist: not generated: callees with neither a definition nor a contract (ta_talloc_strdup_append)
+playlist_set_stream_flags -> rmpv_common.playlist.playlist_set_stream_flags: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_transfer_entries_to -> rmpv_common.playlist.playlist_transfer_entries_to: no template yet: parameter lists differ: C has 3, Rust has 4
+playlist_transfer_entries -> rmpv_common.playlist.playlist_transfer_entries: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_append_entries -> rmpv_common.playlist.playlist_append_entries: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_entry_to_index -> rmpv_common.playlist.playlist_entry_to_index: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_entry_count -> rmpv_common.playlist.playlist_entry_count: no template yet: parameter lists differ: C has 1, Rust has 2
+playlist_entry_from_index -> rmpv_common.playlist.playlist_entry_from_index: no template yet: parameter lists differ: C has 2, Rust has 3
+playlist_parse_file -> rmpv_common.playlist.playlist_parse_file: not generated: callees with neither a definition nor a contract (abs)
+playlist_set_current -> rmpv_common.playlist.playlist_set_current: no template yet: parameter lists differ: C has 1, Rust has 2
+bstr_startswith -> rmpv_common.rmpv_misc.bstr.bstr_startswith: generated, proved at transport, 1 try (transport), cached
+add_stream -> rmpv_common.recorder.add_stream: not generated: callees with neither a definition nor a contract (av_codec_get_id)
+mp_recorder_create -> rmpv_common.recorder.mp_recorder_create: not generated: callees with neither a definition nor a contract (abs)
+flush_packets -> rmpv_common.recorder.flush_packets: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+mux_packet -> rmpv_common.recorder.mux_packet: not generated: callees with neither a definition nor a contract (abs)
+mux_packets -> rmpv_common.recorder.mux_packets: not generated: callees with neither a definition nor a contract (abs)
+check_restart -> rmpv_common.recorder.check_restart: not generated: callees with neither a definition nor a contract (abs)
+mp_recorder_destroy -> rmpv_common.recorder.mp_recorder_destroy: not generated: callees with neither a definition nor a contract (abs)
+mp_recorder_mark_discontinuity -> rmpv_common.recorder.mp_recorder_mark_discontinuity: not generated: callees with neither a definition nor a contract (abs)
+mp_recorder_get_sink -> rmpv_common.recorder.mp_recorder_get_sink: no template yet: argument `ptr<struct sh_stream>` ↔ `Std.U64`: no fields of `Std.U64` in the Aeneas output
+mp_recorder_feed_packet -> rmpv_common.recorder.mp_recorder_feed_packet: not generated: callees with neither a definition nor a contract (abs)
+stats_destroy -> rmpv_common.stats.stats_destroy: not generated: callees with neither a definition nor a contract (pthread_mutex_destroy)
+stats_global_init -> rmpv_common.stats.stats_global_init: not generated: callees with neither a definition nor a contract (pthread_mutex_init)
+add_stat -> rmpv_common.stats.add_stat: no template yet: argument `double:f64` ↔ `Std.U64`
+cmp_entry -> rmpv_common.stats.cmp_entry: no template yet: parameter lists differ: C has 2, Rust has 3
+stats_global_query -> rmpv_common.stats.stats_global_query: not generated: callees with neither a definition nor a contract (clock_gettime)
+stats_ctx_destroy -> rmpv_common.stats.stats_ctx_destroy: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+stats_ctx_create -> rmpv_common.stats.stats_ctx_create: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+find_entry -> rmpv_common.stats.find_entry: no template yet: parameter lists differ: C has 2, Rust has 3
+static_value -> rmpv_common.stats.static_value: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+stats_value -> rmpv_common.stats.stats_value: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+stats_size_value -> rmpv_common.stats.stats_size_value: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+stats_time_start -> rmpv_common.stats.stats_time_start: not generated: callees with neither a definition nor a contract (abs)
+stats_time_end -> rmpv_common.stats.stats_time_end: not generated: callees with neither a definition nor a contract (abs)
+stats_event -> rmpv_common.stats.stats_event: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+register_thread -> rmpv_common.stats.register_thread: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+stats_register_thread_cputime -> rmpv_common.stats.stats_register_thread_cputime: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+stats_unregister_thread -> rmpv_common.stats.stats_unregister_thread: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
+mp_thread_cpu_time_ns -> -: not matched: no `rmpv_common.threads_posix.mp_thread_cpu_time_ns` in the Aeneas output
+mp_tags_set_str -> rmpv_common.tags.mp_tags_set_str: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_set_bstr -> rmpv_common.tags.mp_tags_set_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_remove_str -> rmpv_common.tags.mp_tags_remove_str: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_remove_bstr -> rmpv_common.tags.mp_tags_remove_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_get_str -> rmpv_common.tags.mp_tags_get_str: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_get_bstr -> rmpv_common.tags.mp_tags_get_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_clear -> rmpv_common.tags.mp_tags_clear: generated, proved at loop, 1 try (loop), cached
+mp_tags_dup -> rmpv_common.tags.mp_tags_dup: generated, proved at loop, 1 try (loop), cached
+mp_tags_replace -> rmpv_common.tags.mp_tags_replace: generated, proved at loop, 1 try (loop), cached
+mp_tags_filtered -> rmpv_common.tags.mp_tags_filtered: no template yet: parameter lists differ: C has 3, Rust has 2
+mp_tags_merge -> rmpv_common.tags.mp_tags_merge: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_copy_from_av_dictionary -> rmpv_common.tags.mp_tags_copy_from_av_dictionary: no template yet: argument `ptr<struct mp_tags>` ↔ `tags.MpTags`: no member relates: `keys` (`ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`), `values` (`ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`), `num_keys` (no Rust field of that name)
+mp_tags_move_from_av_dictionary -> rmpv_common.tags.mp_tags_move_from_av_dictionary: no template yet: argument `ptr<struct mp_tags>` ↔ `tags.MpTags`: no member relates: `keys` (`ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`), `values` (`ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`), `num_keys` (no Rust field of that name)
+bstrcasecmp0 -> rmpv_common.rmpv_misc.bstr.bstrcasecmp0: generated, proved at transport, 1 try (transport), cached; assumes contract_strncasecmp_misc
+bstrto0 -> rmpv_common.rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
+bstr_find -> rmpv_common.rmpv_misc.bstr.bstr_find: generated, proved at transport, 1 try (transport), cached
+bstr_splice -> rmpv_common.rmpv_misc.bstr.bstr_splice: generated, proved at transport, 1 try (transport), cached
+bstr_parse_utf8_code_length -> rmpv_common.rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at transport, 1 try (transport), cached
+bstr_decode_partial_utf8 -> rmpv_common.rmpv_misc.bstr.bstr_decode_partial_utf8: generated, proved at transport, 1 try (transport), cached
+bstr_decode_utf8 -> rmpv_common.rmpv_misc.bstr.bstr_decode_utf8: generated, proved at transport, 1 try (transport), cached
+resize_append -> rmpv_common.rmpv_misc.bstr.resize_append: generated, proved at alloc, 1 try (alloc), cached
+bstr_xappend -> rmpv_common.rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
+bstr_xappend_asprintf -> rmpv_common.rmpv_misc.bstr.bstr_xappend_asprintf: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+bstr_xappend_vasprintf -> rmpv_common.rmpv_misc.bstr.bstr_xappend_vasprintf: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+ucdLookup -> rmpv_common.rmpv_misc.codepoint_width.ucd_lookup: generated, proved at tables, 1 try (tables), cached
+ucdGraphemeJoins -> rmpv_common.rmpv_misc.codepoint_width.ucd_grapheme_joins: generated, proved at tables, 1 try (tables), cached
+ucdGraphemeDone -> rmpv_common.rmpv_misc.codepoint_width.ucd_grapheme_done: generated, proved at transport, 1 try (transport), cached
+ucdToCharacterWidth -> rmpv_common.rmpv_misc.codepoint_width.ucd_to_character_width: generated, proved at transport, 1 try (transport), cached
+is_valid_partial_sequence -> rmpv_common.rmpv_misc.codepoint_width.is_valid_partial_sequence: generated, proved at transport, 1 try (transport), cached
+term_disp_width -> rmpv_common.rmpv_misc.codepoint_width.term_disp_width: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem
+node_init -> rmpv_common.rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop), cached
+node_array_add -> rmpv_common.rmpv_misc.node.node_array_add: no template yet: the port calls no `rmpv_misc.node.node_init`
+node_map_add -> rmpv_common.rmpv_misc.node.node_map_add: no template yet: the C side calls no adder to a tagged tree's map that has a theorem
+node_map_badd -> rmpv_common.rmpv_misc.node.node_map_badd: no template yet: the C side calls no copy of the key whose theorem the allocation tier proves
+node_map_add_string -> rmpv_common.rmpv_misc.node.node_map_add_string: no template yet: a setter of a map's new element whose port does not start with the adder's call
+node_map_add_double -> rmpv_common.rmpv_misc.node.node_map_add_double: no template yet: a setter of a map's new element whose port does not start with the adder's call
+mp_path_strip_trailing_separator -> rmpv_common.rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, open after 1 try (tier 3), cached: loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover
+mp_path_is_absolute -> rmpv_common.rmpv_misc.path_utils.mp_path_is_absolute: generated, open after 1 try (tier 3), cached: loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover
+mp_path_join_bstr -> rmpv_common.rmpv_misc.path_utils.mp_path_join_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_ta_asprintf
+mp_path_join -> rmpv_common.rmpv_misc.path_utils.mp_path_join: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_ta_asprintf
+mp_getcwd -> rmpv_common.rmpv_misc.path_utils.mp_getcwd: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract___errno_location_errno, contract_getcwd, contract_getenv, contract_stat
+mp_normalize_path -> rmpv_common.rmpv_misc.path_utils.mp_normalize_path: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract___errno_location_errno, contract_getcwd, contract_getcwd_blocks, contract_getenv, contract_getenv_blocks, contract_realpath, contract_stat, contract_stat_blocks, contract_ta_asprintf, contract_ta_asprintf_blocks, contract_ta_talloc_strdup_append_buffer, contract_ta_talloc_strndup_append_buffer
+mp_is_url -> rmpv_common.rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
+bstr_find0 -> rmpv_common.rmpv_misc.bstr.bstr_find0: generated, proved at transport, 1 try (transport), cached
+rotl_u64 -> rmpv_common.rmpv_misc.random.rotl_u64: generated, proved at transport, 1 try (transport), cached
+mp_rand_next -> rmpv_common.rmpv_misc.random.mp_rand_next: generated, proved at struct, 2 tries (transport, then struct), cached
+mp_rand_in_range32 -> rmpv_common.rmpv_misc.random.mp_rand_in_range32: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem
+free_str_list -> -: not matched: no `rmpv_common.m_option.free_str_list` in the Aeneas output
+copy_str_list -> -: not matched: no `rmpv_common.m_option.copy_str_list` in the Aeneas output
+
+The contracts the theorems assume, in words:
+contract___errno_location_errno: `__errno_location` (the outside world, `contract___errno_location_errno`, `Equiv.Host.errnoLocation`) returns the same address every time, the one of the word that holds the C side's `errno`, and writes nothing; the world's `errno` always answers, and leaves the world as it was
+contract_av_gcd: `av_gcd` (`FFmpeg`, `contract_av_gcd`, `Equiv.Contract.avGcd`) returns what the port's `avutil::av_gcd` returns on the same two numbers, and writes nothing
+contract_av_log2: `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
+contract_getcwd: `getcwd` (the outside world, `contract_getcwd`, `Equiv.Host.WithErrno.getcwd`) handed `n` writable bytes, at least one, returns NULL exactly where the world's `getcwd` gives no path for the size `n`, and otherwise the pointer it was handed, where it leaves the world's path, of fewer than `n` bytes, and a NUL; writes no byte of the model's memory but those `n` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives
+contract_getcwd_blocks: `getcwd` (libc, `contract_getcwd_blocks`, `Equiv.Contract.getcwdBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it makes for itself has ended when it returns
+contract_getenv: `getenv` (the outside world, `contract_getenv`, `Equiv.Host.WithErrno.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL, apart from `errno`; it changes no block of the model's memory, `errno`'s word among them, and the string may be in a block the model did not hold (the environment), which is then the world's: no allocation of the program, read-only, with no destructor and no parent
+contract_getenv_blocks: `getenv` (libc, `contract_getenv_blocks`, `Equiv.Contract.getenvBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it adds is the environment's, no allocation of the program
+contract_realpath: `realpath` (the outside world, `contract_realpath`, `Equiv.Host.Files.realpath`) given a path with no NUL byte in it and NULL, returns NULL exactly where the world's `realpath` gives no path, and otherwise the start of a new block of `malloc`'s that holds just the world's path, with no NUL byte in it, and a NUL; writes no byte of the model's memory but `errno`
+contract_stat: `stat` (the outside world, `contract_stat`, `Equiv.Host.WithErrno.stat`) given a path with no NUL byte in it, returns 0 exactly where the world's `stat` succeeds, and on success leaves in its `struct stat` the world's `st_dev`, `st_ino` and `st_mode`; writes no byte of the model's memory but the 144 of the `struct stat` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives
+contract_stat_blocks: `stat` (libc, `contract_stat_blocks`, `Equiv.Contract.statBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it makes for itself has ended when it returns
+contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
+contract_strncasecmp_misc: `strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
+contract_strtoll_misc: `strtoll` (libc, `contract_strtoll_misc`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing
+contract_ta_asprintf: `ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL
+contract_ta_asprintf_blocks: `ta_asprintf` (libc, `contract_ta_asprintf_blocks`, `Equiv.Contract.taAsprintfBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it adds is an allocation under the parent it is handed, with no destructor, and the object it returns is one it made
+contract_ta_talloc_strdup_append_buffer: `ta_talloc_strdup_append_buffer` (mpv's `ta/`, `contract_ta_talloc_strdup_append_buffer`, `Equiv.Contract.strdupAppendBuffer`) given an allocation that holds just a string and its NUL, and a C string that is not empty and not in it, returns the allocation, moved to a new block, with the two strings one after the other, and writes nothing else
+contract_ta_talloc_strndup_append_buffer: `ta_talloc_strndup_append_buffer` (mpv's `ta/`, `contract_ta_talloc_strndup_append_buffer`, `Equiv.Contract.strndupAppendBuffer`) given an allocation that holds just a string and its NUL, and at least one byte not in it, none of them a NUL, returns the allocation, moved to a new block, with the bytes after the string, and writes nothing else
+contract_vsnprintf: `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed
+contract_vsnprintf_va: `vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner

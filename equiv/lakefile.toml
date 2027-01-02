@@ -1,5 +1,5 @@
 name = "equiv"
-defaultTargets = ["Equiv", "StreamEquiv"]
+defaultTargets = ["Equiv", "StreamEquiv", "CommonEquiv"]
 
 [[require]]
 name = "achates"

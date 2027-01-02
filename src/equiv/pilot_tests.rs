@@ -1,6 +1,7 @@
-//! The pilots: `achates equiv` on mpv's `misc/` and `stream/` as
+//! The pilots: `achates equiv` on mpv's `misc/`, `stream/` and `common/` as
 //! committed. With the tiers the cache records, the generator writes the
-//! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`),
+//! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`,
+//! `equiv/common/CommonEquiv/Proved/`),
 //! the strings modules, the open theorems (`open/Open.lean`) and the report
 //! (`results.json`, `summary.txt`) again,
 //! byte for byte.
@@ -10,7 +11,7 @@
 //! as in rmpv (`testdata/MiscRec/RmpvMisc.lean`), and the C prototypes,
 //! struct layouts and tagged trees, which come from mpv's build, are
 //! recorded in `testdata/<selection>_protos.json`,
-//! `testdata/<selection>_records.json`, `testdata/misc_trees.json` and
+//! `testdata/<selection>_records.json`, `testdata/<selection>_trees.json` and
 //! `testdata/<selection>_objects.json`.
 //! The bridge is copied into a directory `equiv` beside a link `pilot` to
 //! the committed one, as its configuration names the first selection's C
@@ -340,6 +341,18 @@ pub(super) const STREAM: Pilot = Pilot {
     generated: 151,
 };
 
+const COMMON: Pilot = Pilot {
+    name: "common",
+    c_project: "pilot/common",
+    rust_lean: "CommonRec/RmpvCommon.lean",
+    protos: include_str!("testdata/common_protos.json"),
+    records: include_str!("testdata/common_records.json"),
+    trees: include_str!("testdata/common_trees.json"),
+    objects: include_str!("testdata/common_objects.json"),
+    out: "common",
+    generated: 79,
+};
+
 #[test]
 fn the_committed_proofs_are_what_the_generator_writes() {
     check(&MISC);
@@ -348,4 +361,9 @@ fn the_committed_proofs_are_what_the_generator_writes() {
 #[test]
 fn the_committed_stream_proofs_are_what_the_generator_writes() {
     check(&STREAM);
+}
+
+#[test]
+fn the_committed_common_proofs_are_what_the_generator_writes() {
+    check(&COMMON);
 }

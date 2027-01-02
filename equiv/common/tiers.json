@@ -1,0 +1,1132 @@
+{
+  "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
+  "theorems": {
+    "add_new": {
+      "key": "fc01c20aa71b4a4bb530eb2c9bdc576c08e6118c1251d041b1cdbd3a8724dbc6",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1515,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.add_new' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "av_log_level_to_mp_level": {
+      "key": "73f6b0d100700cf8b8b6400068218808614b77d0176d5e7ce9c997ae35ba2090",
+      "proved": 1,
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 73394,
+          "seconds": 5.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.av_log_level_to_mp_level' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr0": {
+      "key": "c61e3bd1800b562a35b6ae45acba52455c57ced92ec7c8c9065e9a1aca9ab4a9",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 51,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_cut": {
+      "key": "268c7f51f12dfdc599180e5ba28a7ce8a31481bcf90cf890ad3ebefd8f04362f",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 53,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_decode_partial_utf8": {
+      "key": "faa2779c98c646b52ee1044910b5a058e291c0eb2a8d9834919dad0da07f1c8d",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 118,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_decode_partial_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_decode_utf8": {
+      "key": "543643d6bd15d4a678afe211a44154e6ac88119f193cac97f632353026739400",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 151,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_decode_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_eatstart0": {
+      "key": "b0be61cc7a2b1c5dedda725825687c599a23ee7dd6aefbba4113ea2db50bc4de",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 94,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_eatstart0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_equals": {
+      "key": "489f9af1918e84eb50b6952b2f304632865580c519e5dcffd3ffb836b7bd4a3c",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 83,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_equals' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_equals0": {
+      "key": "96f24dbf6601daadbd2a3d054b70c177e73b3bcb9d6928a8201fecdbca4efb2c",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 89,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_equals0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_find": {
+      "key": "b9ef1694a4eb877979bb54b864c863c6a0e280fd220742cf058e01ef2f6a03fb",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 90,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_find' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_find0": {
+      "key": "df41c472adc5f9da99c953e722094c284651127e001dc782d75aed5f784a7a6d",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 96,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_find0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_getline": {
+      "key": "af144d055962e6392b77da70ede0bfac1246e35bc3406bab9cf340965fee1342",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 14729,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_getline' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_parse_utf8_code_length": {
+      "key": "c30f676e9de752b57589556584801d8d913941420f1ff1e7509375823ec5e144",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 58,
+          "seconds": 1.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_splice": {
+      "key": "3af4debde6f287d709ae1a971269f0d41a1df4b13487b2a7e82ff64b9548ed1a",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 57,
+          "seconds": 1.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_splice' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_startswith": {
+      "key": "bbcda18f34e08b5a877533985b2ce78f58db265740139a77cd1f3608cf28101a",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 63,
+          "seconds": 1.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_startswith' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_xappend": {
+      "key": "a07f4066c1801846163b8d4d34e1496f4fa48e5a9d9ce9b10f0ecc36383dfed0",
+      "proved": 10,
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 1900175,
+          "seconds": 87.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_xappend' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_xappend_asprintf": {
+      "key": "c5e987035ec254eb70868f89cdd538445e2f14145b51061cfd86c84539d30ab0",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 299,
+          "seconds": 2.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_xappend_asprintf' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_xappend_vasprintf": {
+      "key": "6266b64424d99a68caab751202e8d1ce4ea9616a68ff05b3af26d28cf0be5a42",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 293,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstr_xappend_vasprintf' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstrcasecmp0": {
+      "key": "899996c628b7e791133a915a4edf2a8fc386a0b3697e440db20c03d404f13305",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 124,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstrcasecmp0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstrdup": {
+      "key": "6661c5c19cf70c80bd08a0b56a60bb19f75a8e6de7a21ead800cc494b83f0ae0",
+      "proved": 10,
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 51744,
+          "seconds": 4.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstrdup' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstrdup0": {
+      "key": "745ba1e5ab9ebe148619d0c47bb3687aba21cd16c2f4294c5ae4a2475ac8cb80",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 63,
+          "seconds": 1.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstrdup0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstrto0": {
+      "key": "b52b939854673ed6725c7a3fa418b9113899fecc0e636bf3174d5a64e30974f6",
+      "proved": 10,
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 14550,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.bstrto0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "flush_packets": {
+      "key": "a90d2b37de4bd6e9d4f6468cfe0d4eb49dcb7409f2b83a5621b613c250d27ba9",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 50727,
+          "seconds": 4.5,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_common.host.Host H\nh : H\nm : Achates.Mem\nv_priv : rmpv_common.recorder.MpRecorder\nh_parents : ParentsIn m\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nb✝ : ℕ\noff✝ : ℤ\nhok✝³ : AddOk m b✝ off✝ 1 36\n"
+        }
+      ]
+    },
+    "is_status_output": {
+      "key": "431577d5275f7eabaaad15869a3b9c135430e529544d10d5a752637513d76893",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 17558,
+          "seconds": 3.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.is_status_output' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "is_valid_partial_sequence": {
+      "key": "c67ebbfdd8aa3f0a4c23843df41f759789ac276667bf0c233f9c5d06dae00250",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 57,
+          "seconds": 2.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "match_mod": {
+      "key": "0f62924c0929288a9a5c8393a365d010fbe786d0f3172f1431c301e9e1080804",
+      "proved": null,
+      "reason": "memory: static tables against Aeneas constants",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 27293,
+          "seconds": 3.4,
+          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strcmp` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strcmp` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Common.Statics.init m\n  s_name s_mod : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝⁵ : ℕ\n  w✝⁴ : ℤ\n  w✝³ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝⁴ : rmpv_misc.clib.strlen_loop s_name 0#usize = Aeneas.Std.Result.ok w✝³.len\n  h_cut✝¹ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_name { «end» := w✝³.len } =\n      Aeneas.Std.Result.ok w✝³\n"
+        }
+      ]
+    },
+    "mp_add_decoder": {
+      "key": "1056f296ff7ef234055757f32f245a56df15838ce4dc38aff642a46bba6b6c6a",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2124,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_add_decoder' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_append_decoders": {
+      "key": "d141ced14f5ede85a7bc236c2d7f7b8abe4f3f3fe460062e41f9e477b04e68e6",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3861,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_append_decoders' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_append_utf8_bstr": {
+      "key": "ada04b747b2f86bb7c2dc580fccd3130e1b7f6a4781ad3b9caf77b53cf49b536",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2019181,
+          "seconds": 96.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_append_utf8_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_dup_str_array": {
+      "key": "b87d46f8a83329ca838d0678a40b279089e969d2dd20264d05b2d32094c28318",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 4455,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_dup_str_array' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_gcd": {
+      "key": "ca7bef2c1813488d00182699129ea9d1c997f5261081ad97b6adc90da5e24fdb",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 62,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_gcd' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_getcwd": {
+      "key": "f03dc6dd71c2842540326c4abe52eaced85f0e871d82d27e3774f367c14b5ad7",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 95141,
+          "seconds": 10.4,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase isTrue.isTrue.isFalse\nm : Achates.Mem\nh_statics : StaticsReady Common.Statics.init m\npath : Achates.Agg\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 367 0) (↑rmpv_common.rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_sz : path.bytes.size = 16\nh_path_len : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\nh_path_b : ℕ\nh_path_o : ℤ\nh_path_start : Achates.Agg.get Achates.Ptr path 0 = Except.ok (Achates.Ptr.obj h_path_b h_path_o)\n"
+        }
+      ]
+    },
+    "mp_is_url": {
+      "key": "36bfcd3d93bf0809d1862cda21decd1206f965f1868074282ee78f2216d043b4",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 115389,
+          "seconds": 8.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_is_url' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_isalnum": {
+      "key": "2c34bbd5fa159131b11a73b89e9c2a17ad2e5a1f822aff2c103e1d639bc772b9",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 57,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_isalnum' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_isalpha": {
+      "key": "058e44a483a18246d4c4392f1340e0b2f1b6e323f1de03e074111c9027d167ad",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 52,
+          "seconds": 3.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_isalpha' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_isdigit": {
+      "key": "4ef7356410eb9bfbf2b964320429a8da1fc8e31b891755eb01f99677b05cd55b",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 46,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_isdigit' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_islower": {
+      "key": "b4abaedd2a8a50992c9174ded7683ac74b3d5ad714d15efaf09c8a90f2578942",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 46,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_islower' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_isupper": {
+      "key": "f07a945db7c3990ede5406e369b3c623623d5d74a4cf7865dc7cefaa39054767",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 46,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_isupper' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_lcm": {
+      "key": "260796e4ab8b047b3376f6a37d36f0970b39bb921bcd4446dfe105c1eb93db0e",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 399,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_lcm' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_log2": {
+      "key": "d7ee725fe74e5fd8fc37c539c28a6d3704c5b1c0868a57715d3bbf974585aa98",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 47,
+          "seconds": 3.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_log2' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_msg_find_level": {
+      "key": "9b1d0b1d9fe169cb698c6d8c829e9a1814b64fbe21eea71b0dd9d78df2079ebe",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 1549,
+          "seconds": 3.4,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Common.Statics.init m\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Common.Ext.strcasecmp\n  contract_strcasecmp : Contract.strcasecmp Common.Ext.strcasecmp.call rmpv_common.rmpv_misc.clib.strcasecmp\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_s 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8) s_s\n"
+        }
+      ]
+    },
+    "mp_msg_sanitize": {
+      "key": "f871aca269b00ec47fbfe78eab4e416c5f59a5e9677fd8f498933d97854ce2db",
+      "proved": null,
+      "reason": "memory correspondence",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 212047,
+          "seconds": 15.4,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nm : Achates.Mem\ntext : Achates.Ptr\ns_text : Aeneas.Std.Slice Aeneas.Std.U8\nh_text : BstrIn m text s_text\nallow_sgr : Bool\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree (fun r m' y => UnchangedIn m m' [(text, 16)] ∧ BstrIn m' text y)\n    ((fun p => ((), p.2)) <$>\n      StateT.run\n        (forIn { n := x✝¹ } { bv := BitVec.signExtend 64 0#32 } fun x __s => do\n"
+        }
+      ]
+    },
+    "mp_normalize_path": {
+      "key": "98b47bd586f84dd1cb6264d5802b73ef80c68bb3c686e2abcf68cb2764359440",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2733309,
+          "seconds": 82.8,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase pos\nm : Achates.Mem\nh_statics : StaticsReady Common.Statics.init m\npath : Achates.Agg\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 367 0) (↑rmpv_common.rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_sz : path.bytes.size = 16\nh_path_len : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\nh_path_b : ℕ\nh_path_o : ℤ\nh_path_start : Achates.Agg.get Achates.Ptr path 0 = Except.ok (Achates.Ptr.obj h_path_b h_path_o)\n"
+        }
+      ]
+    },
+    "mp_parse_escape": {
+      "key": "95984f0f8fb41eeab35f3eeccc8420261a43171b604d7cf83be302495fb14838",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3103133,
+          "seconds": 157.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_parse_escape' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_path_is_absolute": {
+      "key": "7bf952fc88b8cbbed0b9d1ddbb5c86be2d65d2c158f79a69a8d07a37a8958a1a",
+      "proved": null,
+      "reason": "loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover",
+      "tries": [
+        {
+          "tier": 3,
+          "budget": 1000000,
+          "heartbeats": 61761,
+          "seconds": 7.6,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase isTrue.isTrue.isFalse\nm : Achates.Mem\nh_statics : StaticsReady Common.Statics.init m\npath : Achates.Agg\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 367 0) (↑rmpv_common.rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_sz : path.bytes.size = 16\nh_path_len : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\nh_path_b : ℕ\nh_path_o : ℤ\nh_path_start : Achates.Agg.get Achates.Ptr path 0 = Except.ok (Achates.Ptr.obj h_path_b h_path_o)\n"
+        }
+      ]
+    },
+    "mp_path_join": {
+      "key": "16c5c34588e23f21760597b6dbb770fe48bdcd98944acf1753199eb4d8559b5b",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2222071,
+          "seconds": 58.2,
+          "result": "script step failed: The main goal is",
+          "first_error": "The main goal is\n  Agree (fun r m' y => Grown m m' talloc_ctx ∧ IsCStr m' r y.slice)\n    (StateT.run (Common.Misc.Path_utils_c.mp_path_join_bstr fuel talloc_ctx r_bstr0✝ r_bstr0) m'✝)\n    (rmpv_common.rmpv_misc.path_utils.mp_path_join_bstr y✝¹ y✝)\nbut was expected to be\n  ℕ\n"
+        }
+      ]
+    },
+    "mp_path_join_bstr": {
+      "key": "38a04e2de9686afee2fa5aa9c6770045a12db8799b2dbe742e46ae4e55ed0f21",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2108941,
+          "seconds": 51.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_path_join_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_path_strip_trailing_separator": {
+      "key": "22210809092de5b79b44ea29fa56cc75b63a0e7ff7e25762cae64e063f1df97a",
+      "proved": null,
+      "reason": "loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover",
+      "tries": [
+        {
+          "tier": 3,
+          "budget": 1000000,
+          "heartbeats": 46472,
+          "seconds": 6.1,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase pos.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Common.Statics.init m\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 367 0) (↑rmpv_common.rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_b : ℕ\nh_path_o : ℤ\nh_path h_path_reg : Region m (Achates.Ptr.obj h_path_b h_path_o) (↑s_path ++ [0#uscalar])\nh_len : (↑s_path).length < 18446744073709551616\nh_ulen : (↑s_path).length < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits\nfuel : ℕ\n"
+        }
+      ]
+    },
+    "mp_rand_in_range32": {
+      "key": "d4efe5b91a942ff0ac3a9942c919719e6c03780f188c4e1a3783fbb2658b1cf8",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3432,
+          "seconds": 2.0,
+          "result": "script step failed: Type mismatch",
+          "first_error": "Type mismatch\n  rmpv_misc.random.mp_rand_next\nhas type\n  rmpv_misc.random.MpRandState → Aeneas.Std.Result (Aeneas.Std.U64 × rmpv_misc.random.MpRandState)\nbut is expected to have type\n  rmpv_common.rmpv_misc.random.MpRandState →\n    Aeneas.Std.Result (Aeneas.Std.U64 × rmpv_common.rmpv_misc.random.MpRandState)\n"
+        }
+      ]
+    },
+    "mp_rand_next": {
+      "key": "46a965780ebe4ce0c00eebdacba3f65b3c843f6afa0d53a7e8238e90f3aee977",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 269,
+          "seconds": 2.0,
+          "result": "script step failed: Type mismatch",
+          "first_error": "Type mismatch\n  rmpv_misc.random.mp_rand_next\nhas type\n  rmpv_misc.random.MpRandState → Aeneas.Std.Result (Aeneas.Std.U64 × rmpv_misc.random.MpRandState)\nbut is expected to have type\n  rmpv_common.rmpv_misc.random.MpRandState →\n    Aeneas.Std.Result (Aeneas.Std.U64 × rmpv_common.rmpv_misc.random.MpRandState)\n"
+        },
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 360180,
+          "seconds": 19.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rand_next' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_rect_contains": {
+      "key": "89737828c440d882ca679f7c25572af7b339722713f88033d88316efe92d3bd3",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 67315,
+          "seconds": 4.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rect_contains' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_rect_equals": {
+      "key": "fcc1ba25ea3dcff2af9af66732f2c2ff9cf579e8a188004377c916cd70756a43",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 24471,
+          "seconds": 3.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rect_equals' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_rect_intersection": {
+      "key": "ad1f2caf95837bd94eb17ad94d16518d2cdc29fd3913f9f0705014c2ee7561db",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 240668,
+          "seconds": 13.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rect_intersection' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_rect_rotate": {
+      "key": "fa3ce30686a8e9087957612dc3b7cd59b3850557d4f3160bd48a58086b86bf7d",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 291752,
+          "seconds": 17.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rect_rotate' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_rect_subtract": {
+      "key": "d0c92a4d3da48949635deda383dd1d9db0d0d9faef9aaa009d53edd107b4be60",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2268476,
+          "seconds": 128.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rect_subtract' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_rect_union": {
+      "key": "af5a6342aaf6589b2002e5d90b1496f2f6eb2c303fd5dec24743f7ceac7b9888",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 1596753,
+          "seconds": 73.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_rect_union' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_round_next_power_of_2": {
+      "key": "f8ceecf6e7054e626990d36f7c5958cf1cc38965347ccad40e89947d84bd98fb",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 56,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_round_next_power_of_2' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_clear": {
+      "key": "1218ccb0213a7e47e07800504f08af285760fffc39a79c3dc46f24cb9d976b04",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 398,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_clear' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_dup": {
+      "key": "e80a670ca349d17e9ce46b5fe65808b156b3bd653f62da517f27d68ceb1610b6",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 571,
+          "seconds": 4.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_dup' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_get_bstr": {
+      "key": "0b171d8fd6ee6790d1166573d31a3a76992f5e81afd3c8192fcfff490c87ff81",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2161,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_get_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_get_str": {
+      "key": "f0a88e795fcd19081f03e745baf3786c7480519dd3de3ba073a4386caf918027",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 831,
+          "seconds": 2.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_get_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_merge": {
+      "key": "89b7ced4e484fba48c85d027642083215cc29081ecdb8a4ae05d90ba25f2a523",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 4388,
+          "seconds": 2.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_merge' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_remove_bstr": {
+      "key": "32bc41c244556cdbf77f2bc006fccae791ee530880f4883cc872d91cf995802a",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 8475,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_remove_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_remove_str": {
+      "key": "15f2cd919c0a1ca04ab83be98c030b0974c377f730467ad1cfab32d96836ce27",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 8491,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_remove_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_replace": {
+      "key": "9751a516afa05d050c5cda1d1bd80dff1772cfb9df06ac464dac360ab83e9fa3",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 7547,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_replace' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_set_bstr": {
+      "key": "cbcb0591148964ad58cd3a4338299e10111e4fcfb669ab6baf492ce5aca2fcad",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 44353,
+          "seconds": 5.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_set_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_tags_set_str": {
+      "key": "c6f30029e23beb527838a33e1ca303f7b99973f57a0d7f9eb5fe65f0857748e3",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 9572,
+          "seconds": 2.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_tags_set_str' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_to_av_stream_type": {
+      "key": "6364d4833e430ff13d47a72443845eba70573d42263e58ef5ae681fa414d4e94",
+      "proved": 1,
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 19127,
+          "seconds": 3.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.mp_to_av_stream_type' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_init": {
+      "key": "702cda13ba881c930661d83b2461b0d04637acb9eadd6f68ec53a67a627b0b16",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2313994,
+          "seconds": 128.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.node_init' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "resize_append": {
+      "key": "87169a77c591b6eb98df157d596af3ad24a6065bd3e47693b4d9f075d2e3e767",
+      "proved": 10,
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 430859,
+          "seconds": 21.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.resize_append' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "rotl_u64": {
+      "key": "d571c403fcf7fe502ce3abe65e58eaf5f2b535565922b7a9dea8ab21b02933ef",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 48,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "set_msg_color": {
+      "key": "ec34fabdabfe73935e4d3a8a2fdcee10dcb5b0d2017081af3a87127c0821b43e",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2180778,
+          "seconds": 113.5,
+          "result": "script step failed: The main goal is",
+          "first_error": "The main goal is\n  Agree\n    (fun r m' y =>\n      TaGrown m m' text q_text ∧ ∃ q', TaBstr m' text q' ↑y ∧ TaFits m' q' (↑y).length ∧ TaFresh m q_text q')\n    (do\n      let p ← StateT.run (Common.Misc.Bstr_h.bstr0 fuel Common.Statics.str_210) m\n      let p ← StateT.run (Common.Misc.Bstr_c.bstr_xappend fuel talloc_ctx text p.1) p.2\n      Except.ok ((), p.2))\n    (rmpv_common.rmpv_misc.bstr.bstr_xappend v_text\n      (Aeneas.Std.Array.make 4#usize [27#u8, 91#u8, 48#u8, 109#u8]\n          rmpv_common.msg.terminal.set_term_color._proof_3).to_slice)\nbut was expected to be\n"
+        }
+      ]
+    },
+    "set_term_color": {
+      "key": "a85f0e9a4fc392aa07232a1e0f25553972d8cb3fa7019e2b7eafdfbc42529ce8",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2165043,
+          "seconds": 108.3,
+          "result": "script step failed: The main goal is",
+          "first_error": "The main goal is\n  Agree\n    (fun r m' y =>\n      TaGrown m m' text q_text ∧ ∃ q', TaBstr m' text q' ↑y ∧ TaFits m' q' (↑y).length ∧ TaFresh m q_text q')\n    (do\n      let p ← StateT.run (Common.Misc.Bstr_h.bstr0 fuel Common.Statics.str_210) m\n      let p ← StateT.run (Common.Misc.Bstr_c.bstr_xappend fuel talloc_ctx text p.1) p.2\n      Except.ok ((), p.2))\n    (rmpv_common.rmpv_misc.bstr.bstr_xappend v_text\n      (Aeneas.Std.Array.make 4#usize [27#u8, 91#u8, 48#u8, 109#u8]\n          rmpv_common.msg.terminal.set_term_color._proof_3).to_slice)\nbut was expected to be\n"
+        }
+      ]
+    },
+    "term_disp_width": {
+      "key": "922bda4c257cf0d0f129f369dca01a971fb924ac4c44b127b8dcd2417628a9f1",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 249631,
+          "seconds": 25.2,
+          "result": "script step failed: Application type mismatch: The argument",
+          "first_error": "Application type mismatch: The argument\n  hB\nhas type\n  ℕ\nof sort `Type` but is expected to have type\n  BstrIn M1 (Achates.Ptr.obj (m.blocks.size + 0) 0) ?m.54039\nof sort `Prop` in the application\n  St.call_moved hS ?m.54042 hU hB\n"
+        }
+      ]
+    },
+    "term_msg_fileno": {
+      "key": "cc4367ab53c9461e120de2aaf582b8f78c61033a07195f27b721085e933fef33",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 10972,
+          "seconds": 4.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.term_msg_fileno' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "ucdGraphemeDone": {
+      "key": "ca5c472ac0e7803802d493a3185ddd549fd43ac55cce778de34a1d536c627d26",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 46,
+          "seconds": 2.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.ucdGraphemeDone' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "ucdGraphemeJoins": {
+      "key": "bb7fd3b38d4804e7c32c26050c1293a678d3e4b126f4ab74a02833046b9ac551",
+      "proved": 4,
+      "tries": [
+        {
+          "tier": 4,
+          "budget": 8000000,
+          "heartbeats": 46328,
+          "seconds": 5.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.ucdGraphemeJoins' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "ucdLookup": {
+      "key": "97421e61f74b94451624cc680c8d39d5480cc30919c23ad8493194875f65d30d",
+      "proved": 4,
+      "tries": [
+        {
+          "tier": 4,
+          "budget": 8000000,
+          "heartbeats": 120685,
+          "seconds": 14.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.ucdLookup' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "ucdToCharacterWidth": {
+      "key": "5cfe5ccd5447df1ae567c109e30541b67cb27ca6363fe82a4a7fb7185875282f",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 45,
+          "seconds": 2.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.CommonGen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    }
+  }
+}
