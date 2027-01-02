@@ -1,0 +1,135 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as Equiv.Begin.pristine
+replace hS := hS.owning rfl h_t.2 h_parents
+have h_ksz : @P1@.bytes.size = 16 := h_key.1
+sim_steps
+rw [@TAGS@.remove_eq]
+refine Equiv.Sim.loop_end (rf := fun s => @R@_loop s.1 s_key s.2 >>= @TAGS@.paired) (s := (v_t, 0#usize)) (b := (0 : Achates.I32))
+  (fun b M s => Achates.SInt.toInt b = s.2.val ∧ s.2.val ≤ s.1.keys.val.length + 1 ∧
+    s.1.values.val.length = s.1.keys.val.length ∧ s.1.keys.val.length < Equiv.allocBound ∧
+    Equiv.St (Equiv.Tags.Owns m ρ [] 1 @P0@ (Equiv.Tags.count s.1.keys.val) (Equiv.Tags.lists s.1.keys.val s.1.values.val)) m.blocks.size [Equiv.aggS @P1@] M)
+  (fun s => s.1.keys.val.length - s.2.val)
+  (fun _ M r => ∃ y, r = .ok y ∧ y.values.val.length = y.keys.val.length ∧
+    Equiv.St (Equiv.Tags.Owns m ρ [] 1 @P0@ (Equiv.Tags.count y.keys.val) (Equiv.Tags.lists y.keys.val y.values.val)) m.blocks.size [Equiv.aggS @P1@] M)
+  ⟨rfl, Nat.zero_le _, h_t.1, h_t_small, hS⟩ ?_ ?_
+· clear hS
+  rintro n0 M ⟨v, n⟩ ⟨hn, hle, h_len, h_small, hS⟩
+  dsimp only at hn hle h_len h_small hS ⊢
+  sim_by hS.tag_count.1
+  sim_by hS.tag_count.2
+  refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+  · have hlt := (Equiv.Tags.count_test h_small hn).mp hc
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨v, @TAGS@.remove_last (by omega), h_len, hS⟩)
+  have hlt : n.val < v.keys.val.length := by
+    by_contra h
+    exact hc ((Equiv.Tags.count_test h_small hn).mpr h)
+  obtain ⟨n1, v1, hn1, hk1, hv1, heq⟩ := @TAGS@.remove_round (key := s_key) hlt h_len h_small
+  refine Equiv.Sim.port heq ?_
+  refine Equiv.Sim.once ?_
+  sim_head
+  sim_by hS.loadAgg (j := 0) rfl
+  obtain ⟨b, c, h1, h2, h3, h4⟩ := hS.tag_key (i := n.val) ((Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem hlt)))
+  sim_by h1
+  rw [hn]
+  sim_by h2
+  sim_by h3
+  refine Equiv.Sim.call (@@S0@ _ _ _ (hS.outside h_key h_key_t) _ _ h4 _ @Equiv.Contract.strncasecmp@) (by sim_fuel_mono) ?_
+  rintro r M1 y - ⟨hU, rfl⟩
+  replace hS := hS.owned_same rfl hU
+  clear h1 h2 h3 h4 hU
+  sim_head
+  refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
+  · refine Equiv.Sim.port (ite_eq_left ((Equiv.Tags.i32_zero _).mp hc)) ?_
+    have hv : n.val < v.values.val.length := h_len ▸ hlt
+    sim_head
+    obtain ⟨b, c, M2, h1, h2, h3, h4, hS⟩ := @TAGS@.free_elem hS rfl (s := false) (i := n.val) ((Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem hlt)))
+    sim_by h1
+    sim_by h2
+    sim_by h3
+    sim_by h4
+    clear h1 h2 h3 h4
+    sim_by hS.tag_values
+    obtain ⟨b, c, M3, h1, h2, h3, h4, hS⟩ := @TAGS@.free_elem hS rfl (s := true) (i := n.val) (by rw [Equiv.Tags.put_other _ (show (true : Bool) ≠ false by decide)]; exact (Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem hv)))
+    sim_by h1
+    sim_by h2
+    sim_by h3
+    sim_by h4
+    clear h1 h2 h3 h4
+    sim_by hS.tag_count.1
+    sim_by hS.tag_count.2
+    rw [Equiv.Tags.put_other _ (show (true : Bool) ≠ false by decide)] at hS
+    have hpl := @TAGS@.place_lt hn hlt h_small
+    have hpi := @TAGS@.place_int hn
+    have hsz := @TAGS@.moved_size hn hlt h_small
+    have hcnt := @TAGS@.count_erase hlt h_small
+    have one : Achates.SInt.toInt (1 : Achates.I32) = 1 := rfl
+    refine Equiv.Sim.do_once (fun _ M' => Equiv.St (Equiv.Tags.Owns m ρ [] 1 @P0@ (Equiv.Tags.count v.keys.val) (Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.lists v.keys.val v.values.val) false ((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none)) true ((Equiv.Tags.lists v.keys.val v.values.val true).set n.val none)) false (((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none).eraseIdx n.val))) m.blocks.size [Equiv.aggS @P1@] M') ?_ ?_
+    · refine Equiv.Sim.once ?_
+      sim_head
+      refine Equiv.Sim.ite_bind (fun _ => ?_) (fun h => absurd hpl h)
+      sim_head
+      have e : (Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.lists v.keys.val v.values.val) false ((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none)) true ((Equiv.Tags.lists v.keys.val v.values.val true).set n.val none)) false = ((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none) := (Equiv.Tags.put_other _ (by decide)).trans (Equiv.Tags.put_same _)
+      have hlen : ((Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.lists v.keys.val v.values.val) false ((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none)) true ((Equiv.Tags.lists v.keys.val v.values.val true).set n.val none)) false).length = v.keys.val.length := by rw [e]; simp [Equiv.Tags.lists]
+      obtain ⟨b, M4, h1, h2, h3, h4, h5⟩ := @TAGS@.remove_elem hS rfl (s := false) (i := n.val) (by rw [hlen]; exact hlt)
+      rw [hlen] at h4
+      rw [e] at h5
+      rw [hpi, one]
+      sim_by h1
+      sim_by h2
+      sim_by h1
+      sim_by h2
+      sim_by h3
+      sim_by h4 _ hsz
+      sim_by Equiv.run_lifted hcnt _
+      exact Equiv.Sim.leaf ⟨_, rfl, h5⟩
+    clear hS
+    rintro - M4 hS
+    sim_head
+    refine Equiv.Sim.do_once (fun _ M' => Equiv.St (Equiv.Tags.Owns m ρ [] 1 @P0@ (Equiv.Tags.count v1.keys.val) (Equiv.Tags.lists v1.keys.val v1.values.val)) m.blocks.size [Equiv.aggS @P1@] M') ?_ ?_
+    · refine Equiv.Sim.once ?_
+      sim_head
+      sim_by hS.tag_count.1
+      sim_by hS.tag_count.2
+      refine Equiv.Sim.ite_bind (fun _ => ?_) (fun h => absurd hpl h)
+      sim_head
+      have e : (Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.lists v.keys.val v.values.val) false ((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none)) true ((Equiv.Tags.lists v.keys.val v.values.val true).set n.val none)) false (((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none).eraseIdx n.val)) true = ((Equiv.Tags.lists v.keys.val v.values.val true).set n.val none) := (Equiv.Tags.put_other _ (by decide)).trans (Equiv.Tags.put_same _)
+      have hlen : ((Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.put (Equiv.Tags.lists v.keys.val v.values.val) false ((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none)) true ((Equiv.Tags.lists v.keys.val v.values.val true).set n.val none)) false (((Equiv.Tags.lists v.keys.val v.values.val false).set n.val none).eraseIdx n.val)) true).length = v.keys.val.length := by rw [e]; simp [Equiv.Tags.lists, h_len]
+      obtain ⟨b, M5, h1, h2, h3, h4, h5⟩ := @TAGS@.remove_elem hS rfl (s := true) (i := n.val) (by rw [hlen]; exact hlt)
+      rw [hlen] at h4
+      rw [e, @TAGS@.erase_pair] at h5
+      rw [hpi, one]
+      sim_by hS.tag_values
+      sim_by h1
+      sim_by h2
+      sim_by hS.tag_values
+      sim_by h1
+      sim_by h2
+      sim_by h3
+      sim_by hS.tag_count.1
+      sim_by hS.tag_count.2
+      sim_by h4 _ hsz
+      sim_by h5.tag_count.1
+      sim_by h5.tag_count.2
+      sim_by Equiv.run_lifted hcnt _
+      obtain ⟨M6, h6, h7⟩ := h5.tag_put_count rfl (Equiv.Tags.count (v.keys.val.eraseIdx n.val))
+      sim_by h6
+      rw [← hk1, ← hv1] at h7
+      exact Equiv.Sim.leaf ⟨_, rfl, h7⟩
+    clear hS
+    rintro - M5 hS
+    sim_head
+    obtain ⟨n2, h1, h2⟩ := Equiv.Tags.count_succ hn (Nat.lt_trans hlt h_small)
+    sim_by Equiv.run_lifted h1 _
+    have hkl : v1.keys.val.length = v.keys.val.length - 1 := by rw [hk1]; exact List.length_eraseIdx_of_lt hlt
+    have hvl : v1.values.val.length = v.values.val.length - 1 := by rw [hv1]; exact List.length_eraseIdx_of_lt hv
+    exact Equiv.Sim.leaf (Equiv.Round.yield (v1, n1) rfl ⟨h2.trans (by rw [hn1]), by dsimp only; omega, by dsimp only; omega, by dsimp only; omega, hS⟩ (by dsimp only; omega))
+  · refine Equiv.Sim.port (ite_eq_right (fun h => hc ((Equiv.Tags.i32_zero _).mpr h))) ?_
+    sim_head
+    obtain ⟨n2, h1, h2⟩ := Equiv.Tags.count_succ hn (Nat.lt_trans hlt h_small)
+    sim_by Equiv.run_lifted h1 _
+    exact Equiv.Sim.leaf (Equiv.Round.yield (v, n1) rfl ⟨h2.trans (by rw [hn1]), by dsimp only; omega, h_len, h_small, hS⟩ (by dsimp only; omega))
+· rintro n0 M ⟨y, hy, h_len, hS⟩
+  refine Equiv.Sim.port hy ?_
+  sim_head
+  exact Equiv.Sim.leaf (hS.left_owned rfl rfl fun M' h => ⟨h_len, h⟩)

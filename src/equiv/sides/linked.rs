@@ -139,8 +139,9 @@ impl Sides {
     }
 
     /// The Rust function to pair the C function `c_name` of `file` with,
-    /// whose `status.json` entry is `e`: the naming rule's, or the one that
-    /// logs for it ([`crate::equiv::logged`]).
+    /// whose `status.json` entry is `e`: the naming rule's, the one that
+    /// logs for it ([`crate::equiv::logged`]), or the one of its name in
+    /// another module that ports the file ([`Self::elsewhere`]).
     pub(super) fn rust_of(&self, e: &Value, file: &str, c_name: &str) -> String {
         let rust = self.project.rust(file, c_name);
         let logs = e
@@ -148,7 +149,27 @@ impl Sides {
             .and_then(Value::as_str)
             .and_then(|n| self.c_defs.get(n))
             .and_then(|c| crate::equiv::logged::partner(c, c_name, &rust, &self.r_defs));
-        logs.map_or(rust, str::to_owned)
+        logs.map(str::to_owned)
+            .or_else(|| self.elsewhere(file, c_name).map(|(f, _)| f))
+            .unwrap_or(rust)
+    }
+
+    /// The Rust function of the C function `c_name` of `file` where the
+    /// naming rule names none, with the rule that finds it
+    /// ([`super::project::Project::rust_elsewhere`]).
+    pub(super) fn elsewhere(&self, file: &str, c_name: &str) -> Option<(String, &'static str)> {
+        if self.r_defs.contains_key(&self.project.rust(file, c_name)) {
+            return None;
+        }
+        self.project.rust_elsewhere(file, c_name, &self.r_defs)
+    }
+
+    /// The rule that paired `rust` with the C function `c_name` of `file`,
+    /// where the naming rule alone does not.
+    pub(super) fn rule_of(&self, file: &str, c_name: &str, rust: &str) -> Option<&'static str> {
+        self.elsewhere(file, c_name)
+            .filter(|(f, _)| f == rust)
+            .map(|(_, rule)| rule)
     }
 
     /// The theorem of `lean_name`, paired with `rust`, that the other

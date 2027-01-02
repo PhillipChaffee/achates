@@ -9,8 +9,11 @@ selection:
 | `MiscRec` | `../../rmpv/pilot/misc-lean` | the rmpv port as Aeneas translates it (`-loops-to-rec`) |
 | `Stream` | `../pilot/stream` | mpv's `stream/` as Achates emits it |
 | `StreamRec` | `../../rmpv/pilot/stream-lean` | the port of `stream/`, which holds its own translation of `misc` (`rmpv_stream.rmpv_misc`) |
+| `Common` | `../pilot/common` | mpv's `common/` as Achates emits it |
+| `CommonRec` | `../../rmpv/pilot/common-lean` | the port of `common/`, which holds its own translation of `misc` too (`rmpv_common.rmpv_misc`) |
 | `Equiv` | here | the correspondence, the proof tiers, the general lemmas, and the proved theorems of `misc/` |
 | `StreamEquiv` | `stream/` | the proved theorems of `stream/` |
+| `CommonEquiv` | `common/` | the proved theorems of `common/` |
 
 The generated sides are libraries of this package, not required packages,
 because their Lake packages share names (both of `misc`'s are called
@@ -64,13 +67,16 @@ because their Lake packages share names (both of `misc`'s are called
 | `tiers.json` | Generated: the search cache, per theorem its outcome, tries, budgets and times, under a key of everything the outcome depends on |
 | `attempts/` | Generated, not committed: one Lean file per try |
 | `stream/` | The same generated files for `stream/`, with its proofs in `stream/StreamEquiv/Proved/` and its relations in `stream/StreamEquiv/Structs.lean` |
+| `common/` | The same generated files for `common/`, with its proofs in `common/CommonEquiv/Proved/` |
 | `stream/StreamEquiv/Io.lean`, `IoAll.lean`, `Op.lean`, `OpAll.lean` | mpv's own functions behind a stream's pointers, and the induction that they do what the port's do. The closed theorems (`stream/StreamEquiv/Proved/<name>_closed.lean`) stand on it |
 | `stream/StreamEquiv/StillSeen.lean`, `IoAllSeen.lean` | The same for a world that goes on between calls: each backend's functions, and the induction. The `_seen_closed` theorems stand on it |
 | `stream/StreamEquiv/WorldGoesOn.lean`, `FromSeen.lean`, `WorldSeenHolds.lean` | What these theorems say: `stream_read` over a file that comes in pieces, the old theorems from them, and a world for the contracts of calls that make or free blocks |
 | `stream/StreamEquiv/World.lean`, `WorldHolds.lean`, `WorldRun.lean` | One world in which every contract of the closed theorems holds, and runs of mpv's C in it |
 
 `make equiv` (in the repository root) regenerates the generated files of
-`misc/` and builds the project, `make equiv-stream` those of `stream/`;
+`misc/` and builds the project, `make equiv-stream` those of `stream/`, and
+`make equiv-common` those of `common/` (the port is found at
+`RMPV_COMMON_LEAN`, by default in the checkout of rmpv beside this one);
 `make equiv-build` only builds it, which checks the committed proofs and
 their axioms. A theorem whose `tiers.json` entry still holds is not run
 again; `achates equiv --prove --no-cache` searches every theorem. The report

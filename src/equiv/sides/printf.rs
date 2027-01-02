@@ -23,7 +23,7 @@ use crate::equiv::lean::{Def, named_in_order};
 use crate::equiv::links::{Linked, clause_name};
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::Passed;
-use crate::equiv::shape::printf::ctors;
+use crate::equiv::shape::printf::{ctors, home, placed};
 
 /// The module of the template's theorems, and its file.
 pub(super) const MODULE: (&str, &str) = ("Equiv.Printf", "Equiv/Printf.lean");
@@ -227,6 +227,7 @@ fn script(
     let (r_va, rr) = rust_side(rust, variadic, r_defs)?;
     let (h, h_va) = contract(linked)?;
     let root = rust.split('.').next().unwrap_or_default();
+    let failed = placed("{misc}.cprintf.PrintfError.Failed", &home(root));
     let (thm, unfold, held) = if variadic {
         (
             "asprintf_equal",
@@ -241,7 +242,7 @@ fn script(
         )
     };
     let mut out = format!(
-        "exact Equiv.Printf.{thm} {} {root}.cprintf.PrintfError.Failed\n  \
+        "exact Equiv.Printf.{thm} {} {failed}\n  \
          (a1 := {a1}) (a2 := {a2}) (a3 := {a3}) (a4 := {a4}) (rr := {})\n  \
          (c := fun fuel => {} fuel) (p := {rust})\n  \
          {h} {h_va} (fun _ => rfl)\n  \

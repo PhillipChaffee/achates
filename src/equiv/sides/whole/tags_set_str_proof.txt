@@ -1,0 +1,13 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+unfold @R@
+refine Equiv.Sim.call (@B0@ m @P1@ s_key h_key) (by sim_fuel_mono) ?_
+rintro r1 M1 y1 hy1 ⟨hU1, hB1, hP1⟩
+refine Equiv.Sim.call (@B0@ M1 @P2@ s_value (Equiv.Region.still hU1 h_value)) (by sim_fuel_mono) ?_
+rintro r2 M2 y2 hy2 ⟨hU2, hB2, hP2⟩
+have hU := Equiv.unchanged_trans hU1 hU2
+have e1 := @TAGS@.bstr0_le hy1
+have e2 := @TAGS@.bstr0_le hy2
+refine Equiv.Sim.call_end (@S1@ M2 (Equiv.staticsReady_unchanged h_statics hU) (h_parents.unchanged hU) ρ @P0@ v_t (h_t.still hU) h_t_heap h_t_small _ _ (Equiv.IsBstr.still hU2 hB1) (@TAGS@.OutsidePtr.view h_key_t hP1) (Nat.lt_of_le_of_lt e1 h_key_small) _ _ hB2 (@TAGS@.OutsidePtr.view h_value_t hP2) (Nat.lt_of_le_of_lt e2 h_value_small) _ @Equiv.Contract.strncasecmp@) (by sim_fuel_mono) rfl ?_
+rintro _ M3 y3 - h
+exact Equiv.Sim.leaf ⟨_, rfl, h.before hU⟩

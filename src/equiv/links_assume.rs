@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use super::libc::Libc;
 use super::{HostCall, HostContract, Linked, NAMES_BINDER, Stated, clause};
+use crate::equiv::shape::printf::placed;
 
 /// What the contracts of `FFmpeg`'s hash functions take first, a predicate
 /// that says which contexts stand for which bytes, and its binder, one for
@@ -26,7 +27,7 @@ fn contract_text(h: &str, call: &str, s: &Stated) -> String {
 /// The instance binder and the contract of a libc function, with the
 /// port's model of it, where it has one, in the crate `misc_crate`.
 pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut Linked) {
-    let rust = l.rust.map(|r| format!("{misc_crate}.{r}"));
+    let rust = l.model(misc_crate);
     let model = rust
         .as_deref()
         .map_or_else(String::new, |r| format!(" {r}"));
@@ -34,7 +35,7 @@ pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut L
         out.binders.push(HASHES_BINDER.to_owned());
     }
     out.binders.push(format!("[{class}]"));
-    let args = l.args.replace("{misc}", misc_crate);
+    let args = placed(l.args, misc_crate);
     let head = if args.is_empty() {
         l.contract.to_owned()
     } else {

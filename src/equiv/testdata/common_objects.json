@@ -1,0 +1,172 @@
+{
+  "=encode_config": {
+    "Other": "const struct m_sub_options"
+  },
+  "=log_buffer": {
+    "Other": "struct bstr"
+  },
+  "=log_decaudio": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "=log_decvideo": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "=log_demuxer": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "=log_lock": {
+    "Other": "union (typedef pthread_mutex_t)"
+  },
+  "=log_mpv_instance": {
+    "Other": "ptr<struct mpv_global>"
+  },
+  "=log_print_prefix": {
+    "Other": "_Bool:u8"
+  },
+  "=log_root": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "=m_option_type_msglevels": {
+    "Other": "const struct m_option_type"
+  },
+  "=mp_log_levels": {
+    "Strings": 9
+  },
+  "=mp_mpv_log_levels": {
+    "Ints": {
+      "len": 9,
+      "bits": 32,
+      "signed": true
+    }
+  },
+  "=mp_null_log": {
+    "Other": "const ptr<struct mp_log>"
+  },
+  "=mp_path_separators": {
+    "Chars": 2
+  },
+  "=mpv_builddate": {
+    "Chars": 8
+  },
+  "=mpv_copyright": {
+    "Chars": 53
+  },
+  "=mpv_version": {
+    "Chars": 27
+  },
+  "=null_log": {
+    "Other": "const struct mp_log"
+  },
+  "=s_joinRules": {
+    "Other": "array<array<const unsigned int:u32; 16>; 2>"
+  },
+  "=s_stage0": {
+    "Ints": {
+      "len": 544,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "=s_stage1": {
+    "Ints": {
+      "len": 1031,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "=s_stage2": {
+    "Ints": {
+      "len": 1916,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "=s_stage3": {
+    "Chars": 2114
+  },
+  "Av_log_c_log_buffer": {
+    "Other": "struct bstr"
+  },
+  "Av_log_c_log_decaudio": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "Av_log_c_log_decvideo": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "Av_log_c_log_demuxer": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "Av_log_c_log_lock": {
+    "Other": "union (typedef pthread_mutex_t)"
+  },
+  "Av_log_c_log_mpv_instance": {
+    "Other": "ptr<struct mpv_global>"
+  },
+  "Av_log_c_log_print_prefix": {
+    "Other": "_Bool:u8"
+  },
+  "Av_log_c_log_root": {
+    "Other": "ptr<struct mp_log>"
+  },
+  "Codepoint_width_c_s_joinRules": {
+    "Other": "array<array<const unsigned int:u32; 16>; 2>"
+  },
+  "Codepoint_width_c_s_stage0": {
+    "Ints": {
+      "len": 544,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "Codepoint_width_c_s_stage1": {
+    "Ints": {
+      "len": 1031,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "Codepoint_width_c_s_stage2": {
+    "Ints": {
+      "len": 1916,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "Codepoint_width_c_s_stage3": {
+    "Chars": 2114
+  },
+  "Encode_lavc_c_encode_config": {
+    "Other": "const struct m_sub_options"
+  },
+  "M_option_c_m_option_type_msglevels": {
+    "Other": "const struct m_option_type"
+  },
+  "Msg_c_mp_log_levels": {
+    "Strings": 9
+  },
+  "Msg_c_mp_mpv_log_levels": {
+    "Ints": {
+      "len": 9,
+      "bits": 32,
+      "signed": true
+    }
+  },
+  "Msg_c_mp_null_log": {
+    "Other": "const ptr<struct mp_log>"
+  },
+  "Msg_c_null_log": {
+    "Other": "const struct mp_log"
+  },
+  "Path_utils_c_mp_path_separators": {
+    "Chars": 2
+  },
+  "Version_c_mpv_builddate": {
+    "Chars": 8
+  },
+  "Version_c_mpv_copyright": {
+    "Chars": 53
+  },
+  "Version_c_mpv_version": {
+    "Chars": 27
+  }
+}

@@ -1,0 +1,93 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_norm
+show Equiv.Sim _ _ _ (@R@_loop s_list (Aeneas.Std.alloc.vec.Vec.new _) 0#usize)
+refine Equiv.Sim.loop_end (rf := fun s => @R@_loop s_list s.1 s.2) (s := (Aeneas.Std.alloc.vec.Vec.new _, 0#usize)) (b := (.null, 0, 0))
+  (fun (b : Achates.Ptr × Achates.I32 × Achates.I32) M s => b.2.1.toInt = s.2.val ∧ b.2.2.toInt = s.2.val ∧
+    s.2.val ≤ s_list.val.length ∧ s.1.val.length = s.2.val ∧ (b.1 ≠ .null → s.1.val ≠ []) ∧ Equiv.CommonStrs.Filled m @P0@ b.1 s.1.val M)
+  (fun s => s_list.val.length - s.2.val)
+  (fun b M r => ∃ y, r = .ok y ∧ b.2.1.toInt = y.val.length ∧ y.val.length = s_list.val.length ∧
+    (b.1 ≠ .null → y.val ≠ []) ∧ Equiv.CommonStrs.Filled m @P0@ b.1 y.val M)
+  ⟨rfl, rfl, Nat.zero_le _, rfl, fun h => absurd rfl h, Equiv.CommonStrs.Filled.start m _⟩ ?_ ?_
+· rintro ⟨r0, n0, k0⟩ M ⟨v, i⟩ ⟨hn, hk, hle, hv, h0, hF⟩
+  dsimp only at hn hk hle hv h0 hF ⊢
+  rcases Nat.lt_or_ge i.val s_list.val.length with hlt | h_ge
+  · have hL := h_list.resolve_left fun h => by rw [h.2] at hlt; cases hlt
+    obtain ⟨b, o, rfl⟩ := hL.obj
+    have hload := hL.load_at hF.old hle
+    have hadd := hL.add_at hF.old hk hle
+    obtain ⟨y, v1, i1, hy, hv1, hi1, heq⟩ := Equiv.CommonStrs.dup_round hlt h_count (hv.trans_lt (Nat.lt_trans hlt h_count))
+    refine Equiv.Sim.port heq ?_
+    refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+    sim_by hadd
+    sim_by hload
+    have hnn : (Equiv.strAt m (.obj b o) i.val != Achates.Ptr.null) = true := by
+      rw [hL.bne_null _ hle]; exact decide_eq_true hlt
+    refine Equiv.Sim.ite (fun hc => absurd hc (by rw [hnn]; decide)) (fun _ => ?_)
+    refine Equiv.Sim.once ?_
+    sim_head
+    rw [← hv] at hn
+    have hvl : v.val.length ≤ Equiv.allocBound := by omega
+    refine Equiv.Sim.do_once (fun (b : Achates.Ptr × Achates.I32) M' => b.2.toInt = ((v.val.length + 1 : Nat) : Int) ∧
+      Equiv.CommonStrs.Filled m @P0@ b.1 (v.val ++ [y]) M') ?_ ?_
+    · refine Equiv.Sim.once ?_
+      sim_head
+      strs_grow hF hn hvl under @P0@ (v.val) h_parents h_ctx of r
+      sim_head
+      obtain ⟨a, rfl, h1⟩ := hF.place hR hn
+      sim_by h1
+      sim_by hL.add_at hF.old hk hle
+      sim_by hL.load_at hF.old hle
+      obtain ⟨M1, h2, hG, hs⟩ := Equiv.strdup_new (c := y.slice) (hF.parent h_ctx) (Equiv.region_frame (hL.at _ hlt).2 hF.old)
+        (h_small _ (List.getElem_mem hlt)) hy
+      sim_by h2
+      obtain ⟨M2, h3, hF⟩ := hF.put hR hG hs
+      sim_by h3
+      obtain ⟨n1, h4, h5⟩ := Equiv.Tags.count_succ hn (by omega)
+      sim_by Equiv.run_lifted h4 _
+      exact Equiv.Sim.leaf ⟨_, rfl, h5, hF⟩
+    · rintro ⟨r1, n1⟩ M1 ⟨hn1, hF1⟩
+      sim_head
+      obtain ⟨k1, h4, h5⟩ := Equiv.Tags.count_succ hk (Nat.lt_trans hlt h_count)
+      sim_by Equiv.run_lifted h4 _
+      refine Equiv.Sim.leaf (Equiv.Round.yield (v1, i1) rfl ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ ?_)
+      · exact hn1.trans (by rw [hi1, hv])
+      · exact h5.trans (by rw [hi1])
+      · dsimp only; omega
+      · dsimp only; rw [hv1, hi1, List.length_append, List.length_singleton, hv]
+      · intro _; dsimp only; rw [hv1]; simp
+      · dsimp only; rw [hv1]; exact hF1
+      · dsimp only; omega
+  · have hi : i.val = s_list.val.length := Nat.le_antisymm hle h_ge
+    refine Equiv.Sim.ite (fun hc => ?_) (fun _ => ?_)
+    · have hL := h_list.resolve_left fun h => by rw [h.1] at hc; cases hc
+      obtain ⟨b, o, rfl⟩ := hL.obj
+      sim_by hL.add_at hF.old hk hle
+      sim_by hL.load_at hF.old hle
+      rw [hi, hL.last]
+      refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨v, Equiv.CommonStrs.dup_last hi, hn.trans (by rw [hv]), hv.trans hi, h0, hF⟩)
+    · refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨v, Equiv.CommonStrs.dup_last hi, hn.trans (by rw [hv]), hv.trans hi, h0, hF⟩)
+· rintro ⟨r0, n0, k0⟩ M ⟨y, hy, hn, hyl, h0, hF⟩
+  dsimp only at hn h0 hF ⊢
+  refine Equiv.Sim.port hy ?_
+  rcases hF.2 with ⟨rfl, hnil⟩ | ⟨a0, rfl, hA⟩
+  · refine Equiv.Sim.ite (fun hc => absurd hc (by decide)) (fun _ => ?_)
+    exact Equiv.Sim.leaf ⟨_, rfl, hF.1, .inl ⟨rfl, hnil⟩⟩
+  refine Equiv.Sim.ite (fun _ => ?_) (fun hc => absurd rfl hc)
+  have hyb : y.val.length ≤ Equiv.allocBound := by omega
+  refine Equiv.Sim.do_once (fun (b : Achates.Ptr × Achates.I32) M' => Equiv.CommonStrs.Copied m M' @P0@ b.1 y.val) ?_ ?_
+  · refine Equiv.Sim.once ?_
+    sim_head
+    strs_grow hF hn hyb under @P0@ (y.val) h_parents h_ctx of r
+    sim_head
+    obtain ⟨a, rfl, h1⟩ := hF.place hR hn
+    sim_by h1
+    obtain ⟨M2, h3, hC⟩ := hF.close hR (h0 (by simp))
+    sim_by h3
+    obtain ⟨n1, h4, h5⟩ := Equiv.Tags.count_succ hn (by omega)
+    sim_by Equiv.run_lifted h4 _
+    exact Equiv.Sim.leaf ⟨_, rfl, hC⟩
+  · rintro ⟨r1, n1⟩ M1 hC
+    exact Equiv.Sim.leaf ⟨_, rfl, hC⟩

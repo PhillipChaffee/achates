@@ -14,16 +14,37 @@ pub(crate) struct Libc {
     /// What the definition takes before them: terms that name the port's
     /// types, with `{misc}` for the crate the model is in.
     pub(crate) args: &'static str,
-    /// The port's model, below the crate that ports `misc/`; none where
-    /// the port does the same with its own vectors.
+    /// The port's model, below the crate that ports `misc/`, or after
+    /// [`HOLDER`] below the crate that holds that one; none where the port
+    /// does the same with its own vectors.
     pub(crate) rust: Option<&'static str>,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
 
+/// What a model's name starts with that is not in the crate that ports
+/// `misc/` but in the one that holds it.
+const HOLDER: &str = "super.";
+
+impl Libc {
+    /// The port's model by its full name, where the crate that ports
+    /// `misc/` is `misc_crate`.
+    pub(crate) fn model(&self, misc_crate: &str) -> Option<String> {
+        let rust = self.rust?;
+        let holder = misc_crate.rsplit_once('.').map_or(misc_crate, |(h, _)| h);
+        let below = rust.strip_prefix(HOLDER).map(|below| (holder, below));
+        let (root, name) = below.unwrap_or((misc_crate, rust));
+        Some(format!("{root}.{name}"))
+    }
+}
+
 /// The contract of `strstr` (`Equiv/FileHost.lean`), which a theorem that
 /// takes it imports.
 pub(crate) const STRSTR: &str = "Equiv.Contract.strstr";
+
+/// The contract of `av_gcd` (`Equiv/Gcd.lean`), which a theorem that takes
+/// it imports.
+pub(crate) const AV_GCD: &str = "Equiv.Contract.avGcd";
 
 /// The library functions (libc's, some of `FFmpeg`'s and one of mpv's
 /// allocator) a theorem may take with a contract. Each contract claims only
@@ -105,6 +126,15 @@ pub(crate) const LIBC: &[Libc] = &[
         words: "(`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 \
                 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
                 floor, and writes nothing",
+    },
+    Libc {
+        c: "av_gcd",
+        of: "`FFmpeg`",
+        contract: AV_GCD,
+        args: "",
+        rust: Some("super.avutil.av_gcd"),
+        words: "returns what the port's `avutil::av_gcd` returns on the same two numbers, and \
+                writes nothing",
     },
     Libc {
         c: "vsnprintf",

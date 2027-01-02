@@ -6,8 +6,10 @@
 //!
 //! The pairing is by name only: mpv's `misc/x.c` (or `x.h`) becomes the
 //! port's module `x`, and the C function's name in snake case its name
-//! there, as the port's conventions say. A function the rule does not find
-//! is reported, never guessed.
+//! there, as the port's conventions say. Where that module has parts, or a
+//! crate the port's file holds has the module, the one function of that name
+//! there is its pair ([`project::Project::rust_elsewhere`]). A function the
+//! rules do not find is reported, never guessed.
 
 mod arrays;
 mod asserts;
@@ -133,6 +135,10 @@ struct Row {
     theorem: Option<String>,
     file: String,
     rust: Option<String>,
+    /// Where the Rust function was found, when the naming rule alone does
+    /// not name it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rule: Option<&'static str>,
     /// `generated`, or why not.
     status: String,
     shape: Option<String>,
@@ -237,6 +243,7 @@ impl Row {
             theorem: None,
             file: file.to_owned(),
             rust: None,
+            rule: None,
             status: String::new(),
             shape: None,
             preconditions: vec![],

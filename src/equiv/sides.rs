@@ -850,6 +850,7 @@ impl Sides {
             row.status = why;
             return (row, None);
         }
+        row.rule = self.rule_of(&file, &c_name, &rust);
         row.rust = Some(rust.clone());
         let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
         let found = (

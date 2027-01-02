@@ -1,0 +1,19 @@
+have h_par : ∀ p, Equiv.parentOf @P0@ = some p → p < m.blocks.size := by
+  rcases h_parent with rfl | ⟨b, blk, rfl, hb, -⟩
+  · intro p hp; cases hp
+  · intro p hp; cases hp; exact (Array.getElem?_eq_some_iff.mp hb).1
+have h_zero := Equiv.run_ta_zalloc_size h_parent (24 : Achates.U64) (by decide)
+obtain ⟨h_new, h_full⟩ := @TAGS@.new_map (blk := ({ data := Array.replicate 24 (.byte 0), align := 16, kind := .talloc, parent := Equiv.parentOf @P0@ } : Achates.Block)) h_parents h_par ⟨rfl, rfl, rfl, rfl, rfl⟩ rfl
+have h_src := h_t.pushed (blk := ({ data := Array.replicate 24 (.byte 0), align := 16, kind := .talloc, parent := Equiv.parentOf @P0@ } : Achates.Block)) fun p _ hp => h_under p hp
+have h_lt : ∀ i, ρ i ≠ none → i < m.blocks.size := fun i hi => @TAGS@.TagsAt.lt h_t.2 hi
+refine Equiv.Sim.equal ?_
+sim_unfold
+unfold @R@
+sim_by h_zero
+sim_by Equiv.run_ta_dbg_set_loc (h_new.2.own _ _ h_new.2.root).parent _
+have h_oom : ∀ f, @CR@.Ta.Ta_h.ta_oom_p f (.obj m.blocks.size 0) = pure (Achates.Ptr.obj m.blocks.size 0) := fun f => rfl
+simp only [h_oom, pure_bind]
+refine Equiv.Sim.port (Aeneas.Std.bind_ok _ _) ?_
+refine Equiv.Sim.call_end (@S1@ _ (@TAGS@.parents_push h_parents h_par) _ _ _ h_new h_full ρ _ v_t h_src (fun b hb => ite_eq_right (Nat.ne_of_lt (h_lt b hb))) h_t_count h_t_small) (by sim_fuel_mono) rfl ?_
+rintro _ M y - hC
+exact Equiv.Sim.leaf ⟨_, rfl, hC.made⟩

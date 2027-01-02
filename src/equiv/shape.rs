@@ -929,10 +929,11 @@ fn check_back(
 
 /// The parameters the Rust side gives back as `backs`: for each, in
 /// order, the next parameter of its type that the C side may write
-/// through, or a struct the C side takes through a `const` pointer
-/// (`read_only`); or why they cannot be told apart.
+/// through, or where there are too few of these a struct the C side takes
+/// through a `const` pointer (`read_only`); or why they cannot be told
+/// apart.
 fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String> {
-    let can = |p: &Param<'_>, ty: &str| {
+    let written = |p: &Param<'_>, ty: &str| {
         (matches!(p.arg, Arg::Struct(_) | Arg::Buffer | Arg::CStr)
             && writable(p.ir)
             && p.rust == ty)
@@ -944,13 +945,19 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             || viewpos::back_type(p) == Some(ty)
             || columns::back_type(p) == Some(ty)
             || intout::comes_back_as(p, ty)
-            || (read_only(p) && p.rust == ty)
+    };
+    let needed = |ty: &str| backs.iter().filter(|x| **x == ty).count();
+    let can = |p: &Param<'_>, ty: &str| {
+        written(p, ty)
+            || (read_only(p)
+                && p.rust == ty
+                && params.iter().filter(|p| written(p, ty)).count() < needed(ty))
     };
     let mut out = Vec::new();
     let mut from = 0;
     for b in backs {
         let candidates = params.iter().filter(|p| can(p, b)).count();
-        if candidates > backs.iter().filter(|x| *x == b).count() {
+        if candidates > needed(b) {
             return Err(format!(
                 "output through a pointer: which `{b}` parameter the port gives back is ambiguous"
             ));

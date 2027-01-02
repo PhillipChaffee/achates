@@ -1,5 +1,5 @@
 name = "equiv"
-defaultTargets = ["Equiv", "StreamEquiv"]
+defaultTargets = ["Equiv", "StreamEquiv", "CommonEquiv"]
 
 [[require]]
 name = "achates"
@@ -33,6 +33,16 @@ name = "StreamRec"
 srcDir = "../../rmpv/pilot/stream-lean"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
+[[lean_lib]]
+name = "Common"
+srcDir = "../pilot/common"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "CommonRec"
+srcDir = "../../rmpv/pilot/common-lean"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
 # The tactics and lemmas, and the proofs of `misc/` (`Equiv/Proved/`), one
 # module for each theorem. `Equiv.Host`, the contracts with the stream port's
 # outside world, imports that port's translation, so `Equiv` does not import
@@ -53,4 +63,13 @@ name = "StreamEquiv"
 srcDir = "stream"
 roots = ["StreamEquiv.Proved"]
 globs = ["StreamEquiv.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+# The proofs of `common/`, which `achates equiv --out common` writes, laid out
+# as those of `stream/`.
+[[lean_lib]]
+name = "CommonEquiv"
+srcDir = "common"
+roots = ["CommonEquiv.Proved"]
+globs = ["CommonEquiv.+"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

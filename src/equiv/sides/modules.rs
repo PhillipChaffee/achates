@@ -102,7 +102,7 @@ const KIN_VA_MODULE: (&str, &str) = ("Equiv.KinVa", "Equiv/KinVa.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 47] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 48] = [
     (shape::stolen::FRAME, shape::stolen::MODULE),
     ("Equiv.Entry ", sims::rows::MODULE),
     (shape::truthout::ESCAPE, sims::unescape::MODULE),
@@ -192,6 +192,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 47] = [
     // of every theorem that assumes the contract (`links_clause.rs`).
     ("Equiv.Contract.vaKept ", printf::MODULE),
     (links::STRSTR, FILE_HOST_MODULE),
+    (links::AV_GCD, ("Equiv.Gcd", "Equiv/Gcd.lean")),
 ];
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each

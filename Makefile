@@ -1,5 +1,5 @@
 .PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast check-stream \
-	check-stream-fast check-common check-common-fast stream-scenario ci equiv equiv-stream equiv-build \
+	check-stream-fast check-common check-common-fast stream-scenario ci equiv equiv-stream equiv-common equiv-build \
 	golden
 
 # Lean may be unpacked under ~/.local/lean. It goes last: that directory also
@@ -216,6 +216,7 @@ ci: lint test lean pilot-emit pilot-build check-misc-fast check-stream-fast chec
 RMPV ?= $(CURDIR)/../rmpv
 RMPV_LEAN ?= $(RMPV)/pilot/misc-lean/MiscRec/RmpvMisc.lean
 RMPV_STREAM_LEAN ?= $(RMPV)/pilot/stream-lean/StreamRec/RmpvStream.lean
+RMPV_COMMON_LEAN ?= $(RMPV)/pilot/common-lean/CommonRec/RmpvCommon.lean
 
 equiv:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_LEAN)" ]; then \
@@ -240,7 +241,21 @@ equiv-stream:
 		echo "equiv-stream skipped: needs $(MPV_COMPILE_COMMANDS) and $(RMPV_STREAM_LEAN)"; \
 	fi
 
-# Checks the committed proofs (equiv/Equiv/Proved, equiv/stream/StreamEquiv/Proved)
+# The same for mpv's common/ (pilot/common) and its port, into equiv/common.
+# Run `make equiv` first, for the same reason.
+equiv-common:
+	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_COMMON_LEAN)" ]; then \
+		mkdir -p equiv/common \
+		&& cargo run --locked --quiet -- equiv --compile-commands "$(MPV_COMPILE_COMMANDS)" \
+			--select common/ $(COMMON_WITH) --c-project pilot/common --rust-lean "$(RMPV_COMMON_LEAN)" \
+			--lake-dir equiv --out equiv/common --prove > equiv/common/summary.txt \
+		&& $(MAKE) equiv-build; \
+	else \
+		echo "equiv-common skipped: needs $(MPV_COMPILE_COMMANDS) and $(RMPV_COMMON_LEAN)"; \
+	fi
+
+# Checks the committed proofs (equiv/Equiv/Proved, equiv/stream/StreamEquiv/Proved,
+# equiv/common/CommonEquiv/Proved)
 # and their axioms without running the search.
 equiv-build:
 	cd equiv && lake build

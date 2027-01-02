@@ -9,7 +9,7 @@ have h_len := h_t.1
 have h_ksz : @P1@.bytes.size = 16 := h_key.1
 have h_vsz : @P2@.bytes.size = 16 := h_value.1
 sim_steps
-rw [Equiv.Tags.set_eq]
+rw [@TAGS@.set_eq]
 refine Equiv.Sim.loop_bind
   (fun b M n => b.1 = none ∧ b.2.toInt = n.val ∧ n.val ≤ v_t.keys.val.length ∧
     Equiv.St (Equiv.Tags.Owns m ρ [] 2 @P0@ (Equiv.Tags.count v_t.keys.val) (Equiv.Tags.lists v_t.keys.val v_t.values.val)) m.blocks.size [Equiv.aggS @P1@, Equiv.aggS @P2@] M)
@@ -17,7 +17,7 @@ refine Equiv.Sim.loop_bind
   (fun b M r => (b.1 = some () ∧ ∃ y, r = .ok y ∧ y.values.val.length = y.keys.val.length ∧
       Equiv.St (Equiv.Tags.Owns m ρ [] 2 @P0@ (Equiv.Tags.count y.keys.val) (Equiv.Tags.lists y.keys.val y.values.val)) m.blocks.size [Equiv.aggS @P1@, Equiv.aggS @P2@] M) ∨
     (b.1 = none ∧ Equiv.St (Equiv.Tags.Owns m ρ [] 2 @P0@ (Equiv.Tags.count v_t.keys.val) (Equiv.Tags.lists v_t.keys.val v_t.values.val)) m.blocks.size [Equiv.aggS @P1@, Equiv.aggS @P2@] M ∧
-      r = Equiv.Tags.pushes v_t s_key s_value))
+      r = @TAGS@.pushes v_t s_key s_value))
   ⟨rfl, rfl, Nat.zero_le _, hS⟩ ?_ ?_
 · rintro ⟨r0, n0⟩ M n ⟨rfl, hn, hle, hS⟩
   dsimp only at hn ⊢
@@ -27,11 +27,11 @@ refine Equiv.Sim.loop_bind
   sim_norm
   refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
   · have hlt := (Equiv.Tags.count_test h_t_small hn).mp hc
-    exact Equiv.Sim.leaf (Equiv.Round.done (.inr ⟨rfl, hS, Equiv.Tags.last_eq (by omega)⟩))
+    exact Equiv.Sim.leaf (Equiv.Round.done (.inr ⟨rfl, hS, @TAGS@.last_eq (by omega)⟩))
   have hlt : n.val < v_t.keys.val.length := by
     by_contra h
     exact hc ((Equiv.Tags.count_test h_t_small hn).mpr h)
-  obtain ⟨n1, hn1, heq⟩ := Equiv.Tags.round_eq (key := s_key) (value := s_value) hlt h_len h_t_small
+  obtain ⟨n1, hn1, heq⟩ := @TAGS@.round_eq (key := s_key) (value := s_value) hlt h_len h_t_small
   refine Equiv.Sim.port heq ?_
   refine Equiv.Sim.once ?_
   sim_head
@@ -65,8 +65,8 @@ refine Equiv.Sim.loop_bind
     sim_head
     sim_by h4
     refine Equiv.Sim.leaf (Equiv.Round.done (.inl ⟨rfl, _, rfl, ?_, ?_⟩))
-    · exact Equiv.Tags.setAt_len.trans h_len
-    · rw [Equiv.Tags.setAt_vals]
+    · exact @TAGS@.setAt_len.trans h_len
+    · rw [@TAGS@.setAt_vals]
       rw [Equiv.Tags.put_same, Equiv.Tags.put_value (Nat.lt_of_lt_of_eq hlt h_len.symm)] at hS
       exact hS
   · refine Equiv.Sim.port (ite_eq_right (fun h => hc ((Equiv.Tags.i32_zero _).mpr h))) ?_

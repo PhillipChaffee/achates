@@ -316,6 +316,38 @@ imported `stream_get_size_seen`. Many names exist in both. Write `Equiv.` before
 proofs take 1,196 s, their own theorems 1,167 s; the 20 closed ones take 40 s, as their own do (the last tries in
 `equiv/stream/tiers.json`).
 
+## The theorems of `common/` (first round done)
+
+Results, hypotheses and the plan: [equiv-common.md](equiv-common.md). Its
+tables come from `docs/research/common-plan/common_plan.py`; run it with
+`--write` after each `make equiv-common`.
+
+The lemmas written by hand are in `equiv/common/CommonEquiv/`:
+
+| Files | Content |
+| --- | --- |
+| `Tags.lean`, `TagsRemove.lean`, `TagsClear.lean`, `TagsDup.lean`, `TagsReplace.lean` | `struct mp_tags` against `MpTags` (`Tags.Holds`), and its changes one step at a time. `Equiv/SimTags.lean` has the part shared with `stream/`. |
+| `Codecs.lean`, `CodecsRoom.lean`, `CodecsAdd.lean`, `CodecsPort.lean` | `struct mp_decoder_list` against `MpDecoderList`: an array of structs that grows (`MP_TARRAY_GROW`) |
+| `StrArray.lean` | An array of strings that grows, with a NULL at its end. `strs_grow` runs `MP_TARRAY_GROW` in a proof. |
+| `Rect.lean`, `RectSteps.lean`, `RectCut.lean`, `RectTurn.lean` | The rectangles of `common.c` |
+| `Gcd.lean` | `mp_gcd` and `mp_lcm` on the contract of `av_gcd` |
+| `SamePort.lean` | `same_port`: a function of the port's `misc` crate is the same in `common/`'s translation |
+
+The statements and scripts are in `src/equiv/sides/whole/` (`tags.rs`,
+`codecs.rs`, `strs.rs`, `rect.rs`, `gcd.rs`) and match by the C operations
+and the types, not by a name.
+
+Traps met:
+
+- `rmpv_common.rmpv_misc` is another translation of the same crate. Its
+  structs are other types (`CommonCArg`, `CommonMpvNode`), so a `rfl` between
+  the two that unfolds everything passes 3 GB. `same_port` goes by lemmas.
+- The transport tier does not take a `misc/` theorem that assumes
+  `StaticsReady`, as the two selections have other static objects. 7 helpers
+  stay open for this.
+- `src/equiv/testdata/common_*.json` hold what the generator reads from
+  mpv's build. When `pilot/common` changes, they must be written again.
+
 ## Run it
 
 - `export PATH=$PATH:$HOME/.local/lean/bin` with Lean LAST. Its bundled
@@ -325,6 +357,7 @@ proofs take 1,196 s, their own theorems 1,167 s; the 20 closed ones take 40 s, a
   `equiv/lakefile.toml`). Worktrees must be siblings of the checkout.
 - One theorem: `achates equiv ... --only name --prove` (no cache, no
   output files; without `--prove` it prints the predicted tier).
+- `make equiv-common` after `make equiv`, for the same reason as `stream/`, next.
 - `make equiv-stream` after `make equiv`: a `stream/` theorem about a
   `misc/` function is proved by the `misc/` theorem (transport tier), and
   its cache key holds that proof.

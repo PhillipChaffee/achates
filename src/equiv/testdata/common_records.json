@@ -1,0 +1,4162 @@
+[
+  {
+    "tag": "AVClass",
+    "size": 72,
+    "align": 8,
+    "members": [
+      {
+        "name": "class_name",
+        "ty": "ptr<const char:i8>",
+        "byte": 0
+      },
+      {
+        "name": "item_name",
+        "ty": "ptr<fn(ptr<void>) -> ptr<const char:i8>>",
+        "byte": 8
+      },
+      {
+        "name": "option",
+        "ty": "ptr<const struct AVOption>",
+        "byte": 16
+      },
+      {
+        "name": "version",
+        "ty": "int:i32",
+        "byte": 24
+      },
+      {
+        "name": "log_level_offset_offset",
+        "ty": "int:i32",
+        "byte": 28
+      },
+      {
+        "name": "parent_log_context_offset",
+        "ty": "int:i32",
+        "byte": 32
+      },
+      {
+        "name": "category",
+        "ty": "enum (typedef AVClassCategory)",
+        "byte": 36
+      },
+      {
+        "name": "get_category",
+        "ty": "ptr<fn(ptr<void>) -> enum (typedef AVClassCategory)>",
+        "byte": 40
+      },
+      {
+        "name": "query_ranges",
+        "ty": "ptr<fn(ptr<ptr<struct AVOptionRanges>>, ptr<void>, ptr<const char:i8>, int:i32) -> int:i32>",
+        "byte": 48
+      },
+      {
+        "name": "child_next",
+        "ty": "ptr<fn(ptr<void>, ptr<void>) -> ptr<void>>",
+        "byte": 56
+      },
+      {
+        "name": "child_class_iterate",
+        "ty": "ptr<fn(ptr<ptr<void>>) -> ptr<const struct AVClass>>",
+        "byte": 64
+      }
+    ]
+  },
+  {
+    "tag": "AVCodecContext",
+    "size": 944,
+    "align": 8,
+    "members": [
+      {
+        "name": "av_class",
+        "ty": "ptr<const struct AVClass>",
+        "byte": 0
+      },
+      {
+        "name": "log_level_offset",
+        "ty": "int:i32",
+        "byte": 8
+      },
+      {
+        "name": "codec_type",
+        "ty": "enum AVMediaType",
+        "byte": 12
+      },
+      {
+        "name": "codec",
+        "ty": "ptr<const struct AVCodec>",
+        "byte": 16
+      },
+      {
+        "name": "codec_id",
+        "ty": "enum AVCodecID",
+        "byte": 24
+      },
+      {
+        "name": "codec_tag",
+        "ty": "unsigned int:u32",
+        "byte": 28
+      },
+      {
+        "name": "priv_data",
+        "ty": "ptr<void>",
+        "byte": 32
+      },
+      {
+        "name": "internal",
+        "ty": "ptr<struct AVCodecInternal>",
+        "byte": 40
+      },
+      {
+        "name": "opaque",
+        "ty": "ptr<void>",
+        "byte": 48
+      },
+      {
+        "name": "bit_rate",
+        "ty": "long:i64",
+        "byte": 56
+      },
+      {
+        "name": "bit_rate_tolerance",
+        "ty": "int:i32",
+        "byte": 64
+      },
+      {
+        "name": "global_quality",
+        "ty": "int:i32",
+        "byte": 68
+      },
+      {
+        "name": "compression_level",
+        "ty": "int:i32",
+        "byte": 72
+      },
+      {
+        "name": "flags",
+        "ty": "int:i32",
+        "byte": 76
+      },
+      {
+        "name": "flags2",
+        "ty": "int:i32",
+        "byte": 80
+      },
+      {
+        "name": "extradata",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 88
+      },
+      {
+        "name": "extradata_size",
+        "ty": "int:i32",
+        "byte": 96
+      },
+      {
+        "name": "time_base",
+        "ty": "struct AVRational",
+        "byte": 100
+      },
+      {
+        "name": "ticks_per_frame",
+        "ty": "int:i32",
+        "byte": 108
+      },
+      {
+        "name": "delay",
+        "ty": "int:i32",
+        "byte": 112
+      },
+      {
+        "name": "width",
+        "ty": "int:i32",
+        "byte": 116
+      },
+      {
+        "name": "height",
+        "ty": "int:i32",
+        "byte": 120
+      },
+      {
+        "name": "coded_width",
+        "ty": "int:i32",
+        "byte": 124
+      },
+      {
+        "name": "coded_height",
+        "ty": "int:i32",
+        "byte": 128
+      },
+      {
+        "name": "gop_size",
+        "ty": "int:i32",
+        "byte": 132
+      },
+      {
+        "name": "pix_fmt",
+        "ty": "enum AVPixelFormat",
+        "byte": 136
+      },
+      {
+        "name": "draw_horiz_band",
+        "ty": "ptr<fn(ptr<struct AVCodecContext>, ptr<const struct AVFrame>, ptr<int:i32>, int:i32, int:i32, int:i32) -> void>",
+        "byte": 144
+      },
+      {
+        "name": "get_format",
+        "ty": "ptr<fn(ptr<struct AVCodecContext>, ptr<const enum AVPixelFormat>) -> enum AVPixelFormat>",
+        "byte": 152
+      },
+      {
+        "name": "max_b_frames",
+        "ty": "int:i32",
+        "byte": 160
+      },
+      {
+        "name": "b_quant_factor",
+        "ty": "float:f32",
+        "byte": 164
+      },
+      {
+        "name": "b_quant_offset",
+        "ty": "float:f32",
+        "byte": 168
+      },
+      {
+        "name": "has_b_frames",
+        "ty": "int:i32",
+        "byte": 172
+      },
+      {
+        "name": "i_quant_factor",
+        "ty": "float:f32",
+        "byte": 176
+      },
+      {
+        "name": "i_quant_offset",
+        "ty": "float:f32",
+        "byte": 180
+      },
+      {
+        "name": "lumi_masking",
+        "ty": "float:f32",
+        "byte": 184
+      },
+      {
+        "name": "temporal_cplx_masking",
+        "ty": "float:f32",
+        "byte": 188
+      },
+      {
+        "name": "spatial_cplx_masking",
+        "ty": "float:f32",
+        "byte": 192
+      },
+      {
+        "name": "p_masking",
+        "ty": "float:f32",
+        "byte": 196
+      },
+      {
+        "name": "dark_masking",
+        "ty": "float:f32",
+        "byte": 200
+      },
+      {
+        "name": "slice_count",
+        "ty": "int:i32",
+        "byte": 204
+      },
+      {
+        "name": "slice_offset",
+        "ty": "ptr<int:i32>",
+        "byte": 208
+      },
+      {
+        "name": "sample_aspect_ratio",
+        "ty": "struct AVRational",
+        "byte": 216
+      },
+      {
+        "name": "me_cmp",
+        "ty": "int:i32",
+        "byte": 224
+      },
+      {
+        "name": "me_sub_cmp",
+        "ty": "int:i32",
+        "byte": 228
+      },
+      {
+        "name": "mb_cmp",
+        "ty": "int:i32",
+        "byte": 232
+      },
+      {
+        "name": "ildct_cmp",
+        "ty": "int:i32",
+        "byte": 236
+      },
+      {
+        "name": "dia_size",
+        "ty": "int:i32",
+        "byte": 240
+      },
+      {
+        "name": "last_predictor_count",
+        "ty": "int:i32",
+        "byte": 244
+      },
+      {
+        "name": "me_pre_cmp",
+        "ty": "int:i32",
+        "byte": 248
+      },
+      {
+        "name": "pre_dia_size",
+        "ty": "int:i32",
+        "byte": 252
+      },
+      {
+        "name": "me_subpel_quality",
+        "ty": "int:i32",
+        "byte": 256
+      },
+      {
+        "name": "me_range",
+        "ty": "int:i32",
+        "byte": 260
+      },
+      {
+        "name": "slice_flags",
+        "ty": "int:i32",
+        "byte": 264
+      },
+      {
+        "name": "mb_decision",
+        "ty": "int:i32",
+        "byte": 268
+      },
+      {
+        "name": "intra_matrix",
+        "ty": "ptr<unsigned short:u16>",
+        "byte": 272
+      },
+      {
+        "name": "inter_matrix",
+        "ty": "ptr<unsigned short:u16>",
+        "byte": 280
+      },
+      {
+        "name": "intra_dc_precision",
+        "ty": "int:i32",
+        "byte": 288
+      },
+      {
+        "name": "skip_top",
+        "ty": "int:i32",
+        "byte": 292
+      },
+      {
+        "name": "skip_bottom",
+        "ty": "int:i32",
+        "byte": 296
+      },
+      {
+        "name": "mb_lmin",
+        "ty": "int:i32",
+        "byte": 300
+      },
+      {
+        "name": "mb_lmax",
+        "ty": "int:i32",
+        "byte": 304
+      },
+      {
+        "name": "bidir_refine",
+        "ty": "int:i32",
+        "byte": 308
+      },
+      {
+        "name": "keyint_min",
+        "ty": "int:i32",
+        "byte": 312
+      },
+      {
+        "name": "refs",
+        "ty": "int:i32",
+        "byte": 316
+      },
+      {
+        "name": "mv0_threshold",
+        "ty": "int:i32",
+        "byte": 320
+      },
+      {
+        "name": "color_primaries",
+        "ty": "enum AVColorPrimaries",
+        "byte": 324
+      },
+      {
+        "name": "color_trc",
+        "ty": "enum AVColorTransferCharacteristic",
+        "byte": 328
+      },
+      {
+        "name": "colorspace",
+        "ty": "enum AVColorSpace",
+        "byte": 332
+      },
+      {
+        "name": "color_range",
+        "ty": "enum AVColorRange",
+        "byte": 336
+      },
+      {
+        "name": "chroma_sample_location",
+        "ty": "enum AVChromaLocation",
+        "byte": 340
+      },
+      {
+        "name": "slices",
+        "ty": "int:i32",
+        "byte": 344
+      },
+      {
+        "name": "field_order",
+        "ty": "enum AVFieldOrder",
+        "byte": 348
+      },
+      {
+        "name": "sample_rate",
+        "ty": "int:i32",
+        "byte": 352
+      },
+      {
+        "name": "channels",
+        "ty": "int:i32",
+        "byte": 356
+      },
+      {
+        "name": "sample_fmt",
+        "ty": "enum AVSampleFormat",
+        "byte": 360
+      },
+      {
+        "name": "frame_size",
+        "ty": "int:i32",
+        "byte": 364
+      },
+      {
+        "name": "frame_number",
+        "ty": "int:i32",
+        "byte": 368
+      },
+      {
+        "name": "block_align",
+        "ty": "int:i32",
+        "byte": 372
+      },
+      {
+        "name": "cutoff",
+        "ty": "int:i32",
+        "byte": 376
+      },
+      {
+        "name": "channel_layout",
+        "ty": "unsigned long:u64",
+        "byte": 384
+      },
+      {
+        "name": "request_channel_layout",
+        "ty": "unsigned long:u64",
+        "byte": 392
+      },
+      {
+        "name": "audio_service_type",
+        "ty": "enum AVAudioServiceType",
+        "byte": 400
+      },
+      {
+        "name": "request_sample_fmt",
+        "ty": "enum AVSampleFormat",
+        "byte": 404
+      },
+      {
+        "name": "get_buffer2",
+        "ty": "ptr<fn(ptr<struct AVCodecContext>, ptr<struct AVFrame>, int:i32) -> int:i32>",
+        "byte": 408
+      },
+      {
+        "name": "qcompress",
+        "ty": "float:f32",
+        "byte": 416
+      },
+      {
+        "name": "qblur",
+        "ty": "float:f32",
+        "byte": 420
+      },
+      {
+        "name": "qmin",
+        "ty": "int:i32",
+        "byte": 424
+      },
+      {
+        "name": "qmax",
+        "ty": "int:i32",
+        "byte": 428
+      },
+      {
+        "name": "max_qdiff",
+        "ty": "int:i32",
+        "byte": 432
+      },
+      {
+        "name": "rc_buffer_size",
+        "ty": "int:i32",
+        "byte": 436
+      },
+      {
+        "name": "rc_override_count",
+        "ty": "int:i32",
+        "byte": 440
+      },
+      {
+        "name": "rc_override",
+        "ty": "ptr<struct RcOverride>",
+        "byte": 448
+      },
+      {
+        "name": "rc_max_rate",
+        "ty": "long:i64",
+        "byte": 456
+      },
+      {
+        "name": "rc_min_rate",
+        "ty": "long:i64",
+        "byte": 464
+      },
+      {
+        "name": "rc_max_available_vbv_use",
+        "ty": "float:f32",
+        "byte": 472
+      },
+      {
+        "name": "rc_min_vbv_overflow_use",
+        "ty": "float:f32",
+        "byte": 476
+      },
+      {
+        "name": "rc_initial_buffer_occupancy",
+        "ty": "int:i32",
+        "byte": 480
+      },
+      {
+        "name": "trellis",
+        "ty": "int:i32",
+        "byte": 484
+      },
+      {
+        "name": "stats_out",
+        "ty": "ptr<char:i8>",
+        "byte": 488
+      },
+      {
+        "name": "stats_in",
+        "ty": "ptr<char:i8>",
+        "byte": 496
+      },
+      {
+        "name": "workaround_bugs",
+        "ty": "int:i32",
+        "byte": 504
+      },
+      {
+        "name": "strict_std_compliance",
+        "ty": "int:i32",
+        "byte": 508
+      },
+      {
+        "name": "error_concealment",
+        "ty": "int:i32",
+        "byte": 512
+      },
+      {
+        "name": "debug",
+        "ty": "int:i32",
+        "byte": 516
+      },
+      {
+        "name": "err_recognition",
+        "ty": "int:i32",
+        "byte": 520
+      },
+      {
+        "name": "reordered_opaque",
+        "ty": "long:i64",
+        "byte": 528
+      },
+      {
+        "name": "hwaccel",
+        "ty": "ptr<const struct AVHWAccel>",
+        "byte": 536
+      },
+      {
+        "name": "hwaccel_context",
+        "ty": "ptr<void>",
+        "byte": 544
+      },
+      {
+        "name": "error",
+        "ty": "array<unsigned long:u64; 8>",
+        "byte": 552
+      },
+      {
+        "name": "dct_algo",
+        "ty": "int:i32",
+        "byte": 616
+      },
+      {
+        "name": "idct_algo",
+        "ty": "int:i32",
+        "byte": 620
+      },
+      {
+        "name": "bits_per_coded_sample",
+        "ty": "int:i32",
+        "byte": 624
+      },
+      {
+        "name": "bits_per_raw_sample",
+        "ty": "int:i32",
+        "byte": 628
+      },
+      {
+        "name": "lowres",
+        "ty": "int:i32",
+        "byte": 632
+      },
+      {
+        "name": "thread_count",
+        "ty": "int:i32",
+        "byte": 636
+      },
+      {
+        "name": "thread_type",
+        "ty": "int:i32",
+        "byte": 640
+      },
+      {
+        "name": "active_thread_type",
+        "ty": "int:i32",
+        "byte": 644
+      },
+      {
+        "name": "execute",
+        "ty": "ptr<fn(ptr<struct AVCodecContext>, ptr<fn(ptr<struct AVCodecContext>, ptr<void>) -> int:i32>, ptr<void>, ptr<int:i32>, int:i32, int:i32) -> int:i32>",
+        "byte": 648
+      },
+      {
+        "name": "execute2",
+        "ty": "ptr<fn(ptr<struct AVCodecContext>, ptr<fn(ptr<struct AVCodecContext>, ptr<void>, int:i32, int:i32) -> int:i32>, ptr<void>, ptr<int:i32>, int:i32) -> int:i32>",
+        "byte": 656
+      },
+      {
+        "name": "nsse_weight",
+        "ty": "int:i32",
+        "byte": 664
+      },
+      {
+        "name": "profile",
+        "ty": "int:i32",
+        "byte": 668
+      },
+      {
+        "name": "level",
+        "ty": "int:i32",
+        "byte": 672
+      },
+      {
+        "name": "skip_loop_filter",
+        "ty": "enum AVDiscard",
+        "byte": 676
+      },
+      {
+        "name": "skip_idct",
+        "ty": "enum AVDiscard",
+        "byte": 680
+      },
+      {
+        "name": "skip_frame",
+        "ty": "enum AVDiscard",
+        "byte": 684
+      },
+      {
+        "name": "subtitle_header",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 688
+      },
+      {
+        "name": "subtitle_header_size",
+        "ty": "int:i32",
+        "byte": 696
+      },
+      {
+        "name": "initial_padding",
+        "ty": "int:i32",
+        "byte": 700
+      },
+      {
+        "name": "framerate",
+        "ty": "struct AVRational",
+        "byte": 704
+      },
+      {
+        "name": "sw_pix_fmt",
+        "ty": "enum AVPixelFormat",
+        "byte": 712
+      },
+      {
+        "name": "pkt_timebase",
+        "ty": "struct AVRational",
+        "byte": 716
+      },
+      {
+        "name": "codec_descriptor",
+        "ty": "ptr<const struct AVCodecDescriptor>",
+        "byte": 728
+      },
+      {
+        "name": "pts_correction_num_faulty_pts",
+        "ty": "long:i64",
+        "byte": 736
+      },
+      {
+        "name": "pts_correction_num_faulty_dts",
+        "ty": "long:i64",
+        "byte": 744
+      },
+      {
+        "name": "pts_correction_last_pts",
+        "ty": "long:i64",
+        "byte": 752
+      },
+      {
+        "name": "pts_correction_last_dts",
+        "ty": "long:i64",
+        "byte": 760
+      },
+      {
+        "name": "sub_charenc",
+        "ty": "ptr<char:i8>",
+        "byte": 768
+      },
+      {
+        "name": "sub_charenc_mode",
+        "ty": "int:i32",
+        "byte": 776
+      },
+      {
+        "name": "skip_alpha",
+        "ty": "int:i32",
+        "byte": 780
+      },
+      {
+        "name": "seek_preroll",
+        "ty": "int:i32",
+        "byte": 784
+      },
+      {
+        "name": "chroma_intra_matrix",
+        "ty": "ptr<unsigned short:u16>",
+        "byte": 792
+      },
+      {
+        "name": "dump_separator",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 800
+      },
+      {
+        "name": "codec_whitelist",
+        "ty": "ptr<char:i8>",
+        "byte": 808
+      },
+      {
+        "name": "properties",
+        "ty": "unsigned int:u32",
+        "byte": 816
+      },
+      {
+        "name": "coded_side_data",
+        "ty": "ptr<struct AVPacketSideData>",
+        "byte": 824
+      },
+      {
+        "name": "nb_coded_side_data",
+        "ty": "int:i32",
+        "byte": 832
+      },
+      {
+        "name": "hw_frames_ctx",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 840
+      },
+      {
+        "name": "trailing_padding",
+        "ty": "int:i32",
+        "byte": 848
+      },
+      {
+        "name": "max_pixels",
+        "ty": "long:i64",
+        "byte": 856
+      },
+      {
+        "name": "hw_device_ctx",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 864
+      },
+      {
+        "name": "hwaccel_flags",
+        "ty": "int:i32",
+        "byte": 872
+      },
+      {
+        "name": "apply_cropping",
+        "ty": "int:i32",
+        "byte": 876
+      },
+      {
+        "name": "extra_hw_frames",
+        "ty": "int:i32",
+        "byte": 880
+      },
+      {
+        "name": "discard_damaged_percentage",
+        "ty": "int:i32",
+        "byte": 884
+      },
+      {
+        "name": "max_samples",
+        "ty": "long:i64",
+        "byte": 888
+      },
+      {
+        "name": "export_side_data",
+        "ty": "int:i32",
+        "byte": 896
+      },
+      {
+        "name": "get_encode_buffer",
+        "ty": "ptr<fn(ptr<struct AVCodecContext>, ptr<struct AVPacket>, int:i32) -> int:i32>",
+        "byte": 904
+      },
+      {
+        "name": "ch_layout",
+        "ty": "struct AVChannelLayout",
+        "byte": 912
+      },
+      {
+        "name": "frame_num",
+        "ty": "long:i64",
+        "byte": 936
+      }
+    ]
+  },
+  {
+    "tag": "AVCodecParameters",
+    "size": 192,
+    "align": 8,
+    "members": [
+      {
+        "name": "codec_type",
+        "ty": "enum AVMediaType",
+        "byte": 0
+      },
+      {
+        "name": "codec_id",
+        "ty": "enum AVCodecID",
+        "byte": 4
+      },
+      {
+        "name": "codec_tag",
+        "ty": "unsigned int:u32",
+        "byte": 8
+      },
+      {
+        "name": "extradata",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 16
+      },
+      {
+        "name": "extradata_size",
+        "ty": "int:i32",
+        "byte": 24
+      },
+      {
+        "name": "format",
+        "ty": "int:i32",
+        "byte": 28
+      },
+      {
+        "name": "bit_rate",
+        "ty": "long:i64",
+        "byte": 32
+      },
+      {
+        "name": "bits_per_coded_sample",
+        "ty": "int:i32",
+        "byte": 40
+      },
+      {
+        "name": "bits_per_raw_sample",
+        "ty": "int:i32",
+        "byte": 44
+      },
+      {
+        "name": "profile",
+        "ty": "int:i32",
+        "byte": 48
+      },
+      {
+        "name": "level",
+        "ty": "int:i32",
+        "byte": 52
+      },
+      {
+        "name": "width",
+        "ty": "int:i32",
+        "byte": 56
+      },
+      {
+        "name": "height",
+        "ty": "int:i32",
+        "byte": 60
+      },
+      {
+        "name": "sample_aspect_ratio",
+        "ty": "struct AVRational",
+        "byte": 64
+      },
+      {
+        "name": "field_order",
+        "ty": "enum AVFieldOrder",
+        "byte": 72
+      },
+      {
+        "name": "color_range",
+        "ty": "enum AVColorRange",
+        "byte": 76
+      },
+      {
+        "name": "color_primaries",
+        "ty": "enum AVColorPrimaries",
+        "byte": 80
+      },
+      {
+        "name": "color_trc",
+        "ty": "enum AVColorTransferCharacteristic",
+        "byte": 84
+      },
+      {
+        "name": "color_space",
+        "ty": "enum AVColorSpace",
+        "byte": 88
+      },
+      {
+        "name": "chroma_location",
+        "ty": "enum AVChromaLocation",
+        "byte": 92
+      },
+      {
+        "name": "video_delay",
+        "ty": "int:i32",
+        "byte": 96
+      },
+      {
+        "name": "channel_layout",
+        "ty": "unsigned long:u64",
+        "byte": 104
+      },
+      {
+        "name": "channels",
+        "ty": "int:i32",
+        "byte": 112
+      },
+      {
+        "name": "sample_rate",
+        "ty": "int:i32",
+        "byte": 116
+      },
+      {
+        "name": "block_align",
+        "ty": "int:i32",
+        "byte": 120
+      },
+      {
+        "name": "frame_size",
+        "ty": "int:i32",
+        "byte": 124
+      },
+      {
+        "name": "initial_padding",
+        "ty": "int:i32",
+        "byte": 128
+      },
+      {
+        "name": "trailing_padding",
+        "ty": "int:i32",
+        "byte": 132
+      },
+      {
+        "name": "seek_preroll",
+        "ty": "int:i32",
+        "byte": 136
+      },
+      {
+        "name": "ch_layout",
+        "ty": "struct AVChannelLayout",
+        "byte": 144
+      },
+      {
+        "name": "framerate",
+        "ty": "struct AVRational",
+        "byte": 168
+      },
+      {
+        "name": "coded_side_data",
+        "ty": "ptr<struct AVPacketSideData>",
+        "byte": 176
+      },
+      {
+        "name": "nb_coded_side_data",
+        "ty": "int:i32",
+        "byte": 184
+      }
+    ]
+  },
+  {
+    "tag": "AVFrame",
+    "size": 480,
+    "align": 8,
+    "members": [
+      {
+        "name": "data",
+        "ty": "array<ptr<unsigned char:u8>; 8>",
+        "byte": 0
+      },
+      {
+        "name": "linesize",
+        "ty": "array<int:i32; 8>",
+        "byte": 64
+      },
+      {
+        "name": "extended_data",
+        "ty": "ptr<ptr<unsigned char:u8>>",
+        "byte": 96
+      },
+      {
+        "name": "width",
+        "ty": "int:i32",
+        "byte": 104
+      },
+      {
+        "name": "height",
+        "ty": "int:i32",
+        "byte": 108
+      },
+      {
+        "name": "nb_samples",
+        "ty": "int:i32",
+        "byte": 112
+      },
+      {
+        "name": "format",
+        "ty": "int:i32",
+        "byte": 116
+      },
+      {
+        "name": "key_frame",
+        "ty": "int:i32",
+        "byte": 120
+      },
+      {
+        "name": "pict_type",
+        "ty": "enum AVPictureType",
+        "byte": 124
+      },
+      {
+        "name": "sample_aspect_ratio",
+        "ty": "struct AVRational",
+        "byte": 128
+      },
+      {
+        "name": "pts",
+        "ty": "long:i64",
+        "byte": 136
+      },
+      {
+        "name": "pkt_dts",
+        "ty": "long:i64",
+        "byte": 144
+      },
+      {
+        "name": "time_base",
+        "ty": "struct AVRational",
+        "byte": 152
+      },
+      {
+        "name": "coded_picture_number",
+        "ty": "int:i32",
+        "byte": 160
+      },
+      {
+        "name": "display_picture_number",
+        "ty": "int:i32",
+        "byte": 164
+      },
+      {
+        "name": "quality",
+        "ty": "int:i32",
+        "byte": 168
+      },
+      {
+        "name": "opaque",
+        "ty": "ptr<void>",
+        "byte": 176
+      },
+      {
+        "name": "repeat_pict",
+        "ty": "int:i32",
+        "byte": 184
+      },
+      {
+        "name": "interlaced_frame",
+        "ty": "int:i32",
+        "byte": 188
+      },
+      {
+        "name": "top_field_first",
+        "ty": "int:i32",
+        "byte": 192
+      },
+      {
+        "name": "palette_has_changed",
+        "ty": "int:i32",
+        "byte": 196
+      },
+      {
+        "name": "reordered_opaque",
+        "ty": "long:i64",
+        "byte": 200
+      },
+      {
+        "name": "sample_rate",
+        "ty": "int:i32",
+        "byte": 208
+      },
+      {
+        "name": "channel_layout",
+        "ty": "unsigned long:u64",
+        "byte": 216
+      },
+      {
+        "name": "buf",
+        "ty": "array<ptr<struct AVBufferRef>; 8>",
+        "byte": 224
+      },
+      {
+        "name": "extended_buf",
+        "ty": "ptr<ptr<struct AVBufferRef>>",
+        "byte": 288
+      },
+      {
+        "name": "nb_extended_buf",
+        "ty": "int:i32",
+        "byte": 296
+      },
+      {
+        "name": "side_data",
+        "ty": "ptr<ptr<struct AVFrameSideData>>",
+        "byte": 304
+      },
+      {
+        "name": "nb_side_data",
+        "ty": "int:i32",
+        "byte": 312
+      },
+      {
+        "name": "flags",
+        "ty": "int:i32",
+        "byte": 316
+      },
+      {
+        "name": "color_range",
+        "ty": "enum AVColorRange",
+        "byte": 320
+      },
+      {
+        "name": "color_primaries",
+        "ty": "enum AVColorPrimaries",
+        "byte": 324
+      },
+      {
+        "name": "color_trc",
+        "ty": "enum AVColorTransferCharacteristic",
+        "byte": 328
+      },
+      {
+        "name": "colorspace",
+        "ty": "enum AVColorSpace",
+        "byte": 332
+      },
+      {
+        "name": "chroma_location",
+        "ty": "enum AVChromaLocation",
+        "byte": 336
+      },
+      {
+        "name": "best_effort_timestamp",
+        "ty": "long:i64",
+        "byte": 344
+      },
+      {
+        "name": "pkt_pos",
+        "ty": "long:i64",
+        "byte": 352
+      },
+      {
+        "name": "pkt_duration",
+        "ty": "long:i64",
+        "byte": 360
+      },
+      {
+        "name": "metadata",
+        "ty": "ptr<struct AVDictionary>",
+        "byte": 368
+      },
+      {
+        "name": "decode_error_flags",
+        "ty": "int:i32",
+        "byte": 376
+      },
+      {
+        "name": "channels",
+        "ty": "int:i32",
+        "byte": 380
+      },
+      {
+        "name": "pkt_size",
+        "ty": "int:i32",
+        "byte": 384
+      },
+      {
+        "name": "hw_frames_ctx",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 392
+      },
+      {
+        "name": "opaque_ref",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 400
+      },
+      {
+        "name": "crop_top",
+        "ty": "unsigned long:u64",
+        "byte": 408
+      },
+      {
+        "name": "crop_bottom",
+        "ty": "unsigned long:u64",
+        "byte": 416
+      },
+      {
+        "name": "crop_left",
+        "ty": "unsigned long:u64",
+        "byte": 424
+      },
+      {
+        "name": "crop_right",
+        "ty": "unsigned long:u64",
+        "byte": 432
+      },
+      {
+        "name": "private_ref",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 440
+      },
+      {
+        "name": "ch_layout",
+        "ty": "struct AVChannelLayout",
+        "byte": 448
+      },
+      {
+        "name": "duration",
+        "ty": "long:i64",
+        "byte": 472
+      }
+    ]
+  },
+  {
+    "tag": "AVPacket",
+    "size": 104,
+    "align": 8,
+    "members": [
+      {
+        "name": "buf",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 0
+      },
+      {
+        "name": "pts",
+        "ty": "long:i64",
+        "byte": 8
+      },
+      {
+        "name": "dts",
+        "ty": "long:i64",
+        "byte": 16
+      },
+      {
+        "name": "data",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 24
+      },
+      {
+        "name": "size",
+        "ty": "int:i32",
+        "byte": 32
+      },
+      {
+        "name": "stream_index",
+        "ty": "int:i32",
+        "byte": 36
+      },
+      {
+        "name": "flags",
+        "ty": "int:i32",
+        "byte": 40
+      },
+      {
+        "name": "side_data",
+        "ty": "ptr<struct AVPacketSideData>",
+        "byte": 48
+      },
+      {
+        "name": "side_data_elems",
+        "ty": "int:i32",
+        "byte": 56
+      },
+      {
+        "name": "duration",
+        "ty": "long:i64",
+        "byte": 64
+      },
+      {
+        "name": "pos",
+        "ty": "long:i64",
+        "byte": 72
+      },
+      {
+        "name": "opaque",
+        "ty": "ptr<void>",
+        "byte": 80
+      },
+      {
+        "name": "opaque_ref",
+        "ty": "ptr<struct AVBufferRef>",
+        "byte": 88
+      },
+      {
+        "name": "time_base",
+        "ty": "struct AVRational",
+        "byte": 96
+      }
+    ]
+  },
+  {
+    "tag": "AVRational",
+    "size": 8,
+    "align": 4,
+    "members": [
+      {
+        "name": "num",
+        "ty": "int:i32",
+        "byte": 0
+      },
+      {
+        "name": "den",
+        "ty": "int:i32",
+        "byte": 4
+      }
+    ]
+  },
+  {
+    "tag": "MPOpts",
+    "size": 1488,
+    "align": 8,
+    "members": [
+      {
+        "name": "property_print_help",
+        "ty": "_Bool:u8",
+        "byte": 0
+      },
+      {
+        "name": "use_terminal",
+        "ty": "_Bool:u8",
+        "byte": 1
+      },
+      {
+        "name": "dump_stats",
+        "ty": "ptr<char:i8>",
+        "byte": 8
+      },
+      {
+        "name": "verbose",
+        "ty": "int:i32",
+        "byte": 16
+      },
+      {
+        "name": "msg_really_quiet",
+        "ty": "_Bool:u8",
+        "byte": 20
+      },
+      {
+        "name": "msg_levels",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 24
+      },
+      {
+        "name": "msg_color",
+        "ty": "_Bool:u8",
+        "byte": 32
+      },
+      {
+        "name": "msg_module",
+        "ty": "_Bool:u8",
+        "byte": 33
+      },
+      {
+        "name": "msg_time",
+        "ty": "_Bool:u8",
+        "byte": 34
+      },
+      {
+        "name": "log_file",
+        "ty": "ptr<char:i8>",
+        "byte": 40
+      },
+      {
+        "name": "operation_mode",
+        "ty": "int:i32",
+        "byte": 48
+      },
+      {
+        "name": "reset_options",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 56
+      },
+      {
+        "name": "script_files",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 64
+      },
+      {
+        "name": "script_opts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 72
+      },
+      {
+        "name": "js_memory_report",
+        "ty": "_Bool:u8",
+        "byte": 80
+      },
+      {
+        "name": "lua_load_osc",
+        "ty": "_Bool:u8",
+        "byte": 81
+      },
+      {
+        "name": "lua_load_ytdl",
+        "ty": "_Bool:u8",
+        "byte": 82
+      },
+      {
+        "name": "lua_ytdl_format",
+        "ty": "ptr<char:i8>",
+        "byte": 88
+      },
+      {
+        "name": "lua_ytdl_raw_options",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 96
+      },
+      {
+        "name": "lua_load_stats",
+        "ty": "_Bool:u8",
+        "byte": 104
+      },
+      {
+        "name": "lua_load_console",
+        "ty": "_Bool:u8",
+        "byte": 105
+      },
+      {
+        "name": "lua_load_auto_profiles",
+        "ty": "int:i32",
+        "byte": 108
+      },
+      {
+        "name": "lua_load_select",
+        "ty": "_Bool:u8",
+        "byte": 112
+      },
+      {
+        "name": "lua_load_positioning",
+        "ty": "_Bool:u8",
+        "byte": 113
+      },
+      {
+        "name": "lua_load_commands",
+        "ty": "_Bool:u8",
+        "byte": 114
+      },
+      {
+        "name": "lua_load_context_menu",
+        "ty": "_Bool:u8",
+        "byte": 115
+      },
+      {
+        "name": "auto_load_scripts",
+        "ty": "_Bool:u8",
+        "byte": 116
+      },
+      {
+        "name": "audio_exclusive",
+        "ty": "_Bool:u8",
+        "byte": 117
+      },
+      {
+        "name": "ao_null_fallback",
+        "ty": "_Bool:u8",
+        "byte": 118
+      },
+      {
+        "name": "audio_stream_silence",
+        "ty": "_Bool:u8",
+        "byte": 119
+      },
+      {
+        "name": "audio_wait_open",
+        "ty": "float:f32",
+        "byte": 120
+      },
+      {
+        "name": "force_vo",
+        "ty": "int:i32",
+        "byte": 124
+      },
+      {
+        "name": "softvol_volume",
+        "ty": "float:f32",
+        "byte": 128
+      },
+      {
+        "name": "rgain_mode",
+        "ty": "int:i32",
+        "byte": 132
+      },
+      {
+        "name": "rgain_preamp",
+        "ty": "float:f32",
+        "byte": 136
+      },
+      {
+        "name": "rgain_clip",
+        "ty": "_Bool:u8",
+        "byte": 140
+      },
+      {
+        "name": "rgain_fallback",
+        "ty": "float:f32",
+        "byte": 144
+      },
+      {
+        "name": "softvol_mute",
+        "ty": "_Bool:u8",
+        "byte": 148
+      },
+      {
+        "name": "softvol_max",
+        "ty": "float:f32",
+        "byte": 152
+      },
+      {
+        "name": "softvol_gain",
+        "ty": "float:f32",
+        "byte": 156
+      },
+      {
+        "name": "softvol_gain_min",
+        "ty": "float:f32",
+        "byte": 160
+      },
+      {
+        "name": "softvol_gain_max",
+        "ty": "float:f32",
+        "byte": 164
+      },
+      {
+        "name": "gapless_audio",
+        "ty": "int:i32",
+        "byte": 168
+      },
+      {
+        "name": "vo",
+        "ty": "ptr<struct mp_vo_opts>",
+        "byte": 176
+      },
+      {
+        "name": "ao_opts",
+        "ty": "ptr<struct ao_opts>",
+        "byte": 184
+      },
+      {
+        "name": "wintitle",
+        "ty": "ptr<char:i8>",
+        "byte": 192
+      },
+      {
+        "name": "media_title",
+        "ty": "ptr<char:i8>",
+        "byte": 200
+      },
+      {
+        "name": "video_equalizer",
+        "ty": "ptr<struct mp_csp_equalizer_opts>",
+        "byte": 208
+      },
+      {
+        "name": "stop_screensaver",
+        "ty": "int:i32",
+        "byte": 216
+      },
+      {
+        "name": "cursor_autohide_delay",
+        "ty": "int:i32",
+        "byte": 220
+      },
+      {
+        "name": "cursor_autohide_fs",
+        "ty": "_Bool:u8",
+        "byte": 224
+      },
+      {
+        "name": "subs_rend",
+        "ty": "ptr<struct mp_subtitle_opts>",
+        "byte": 232
+      },
+      {
+        "name": "subs_shared",
+        "ty": "ptr<struct mp_subtitle_shared_opts>",
+        "byte": 240
+      },
+      {
+        "name": "subs_filt",
+        "ty": "ptr<struct mp_sub_filter_opts>",
+        "byte": 248
+      },
+      {
+        "name": "osd_rend",
+        "ty": "ptr<struct mp_osd_render_opts>",
+        "byte": 256
+      },
+      {
+        "name": "osd_level",
+        "ty": "int:i32",
+        "byte": 264
+      },
+      {
+        "name": "osd_duration",
+        "ty": "int:i32",
+        "byte": 268
+      },
+      {
+        "name": "osd_fractions",
+        "ty": "_Bool:u8",
+        "byte": 272
+      },
+      {
+        "name": "osd_on_seek",
+        "ty": "int:i32",
+        "byte": 276
+      },
+      {
+        "name": "video_osd",
+        "ty": "_Bool:u8",
+        "byte": 280
+      },
+      {
+        "name": "untimed",
+        "ty": "_Bool:u8",
+        "byte": 281
+      },
+      {
+        "name": "stream_dump",
+        "ty": "ptr<char:i8>",
+        "byte": 288
+      },
+      {
+        "name": "stop_playback_on_init_failure",
+        "ty": "_Bool:u8",
+        "byte": 296
+      },
+      {
+        "name": "loop_times",
+        "ty": "int:i32",
+        "byte": 300
+      },
+      {
+        "name": "loop_file",
+        "ty": "int:i32",
+        "byte": 304
+      },
+      {
+        "name": "shuffle",
+        "ty": "_Bool:u8",
+        "byte": 308
+      },
+      {
+        "name": "ordered_chapters",
+        "ty": "_Bool:u8",
+        "byte": 309
+      },
+      {
+        "name": "ordered_chapters_files",
+        "ty": "ptr<char:i8>",
+        "byte": 312
+      },
+      {
+        "name": "chapter_merge_threshold",
+        "ty": "int:i32",
+        "byte": 320
+      },
+      {
+        "name": "chapter_seek_threshold",
+        "ty": "double:f64",
+        "byte": 328
+      },
+      {
+        "name": "chapter_file",
+        "ty": "ptr<char:i8>",
+        "byte": 336
+      },
+      {
+        "name": "merge_files",
+        "ty": "_Bool:u8",
+        "byte": 344
+      },
+      {
+        "name": "quiet",
+        "ty": "_Bool:u8",
+        "byte": 345
+      },
+      {
+        "name": "load_config",
+        "ty": "_Bool:u8",
+        "byte": 346
+      },
+      {
+        "name": "force_configdir",
+        "ty": "ptr<char:i8>",
+        "byte": 352
+      },
+      {
+        "name": "use_filedir_conf",
+        "ty": "_Bool:u8",
+        "byte": 360
+      },
+      {
+        "name": "hls_bitrate",
+        "ty": "int:i32",
+        "byte": 364
+      },
+      {
+        "name": "edition_id",
+        "ty": "int:i32",
+        "byte": 368
+      },
+      {
+        "name": "flatten_editions",
+        "ty": "_Bool:u8",
+        "byte": 372
+      },
+      {
+        "name": "disc_menu",
+        "ty": "_Bool:u8",
+        "byte": 373
+      },
+      {
+        "name": "show_dependent_tracks",
+        "ty": "_Bool:u8",
+        "byte": 374
+      },
+      {
+        "name": "initial_audio_sync",
+        "ty": "_Bool:u8",
+        "byte": 375
+      },
+      {
+        "name": "sync_max_video_change",
+        "ty": "double:f64",
+        "byte": 376
+      },
+      {
+        "name": "sync_max_audio_change",
+        "ty": "double:f64",
+        "byte": 384
+      },
+      {
+        "name": "sync_max_factor",
+        "ty": "int:i32",
+        "byte": 392
+      },
+      {
+        "name": "hr_seek",
+        "ty": "int:i32",
+        "byte": 396
+      },
+      {
+        "name": "hr_seek_demuxer_offset",
+        "ty": "float:f32",
+        "byte": 400
+      },
+      {
+        "name": "hr_seek_framedrop",
+        "ty": "_Bool:u8",
+        "byte": 404
+      },
+      {
+        "name": "audio_delay",
+        "ty": "double:f64",
+        "byte": 408
+      },
+      {
+        "name": "default_max_pts_correction",
+        "ty": "float:f32",
+        "byte": 416
+      },
+      {
+        "name": "autosync",
+        "ty": "int:i32",
+        "byte": 420
+      },
+      {
+        "name": "frame_dropping",
+        "ty": "int:i32",
+        "byte": 424
+      },
+      {
+        "name": "video_latency_hacks",
+        "ty": "_Bool:u8",
+        "byte": 428
+      },
+      {
+        "name": "term_osd",
+        "ty": "int:i32",
+        "byte": 432
+      },
+      {
+        "name": "term_osd_bar",
+        "ty": "_Bool:u8",
+        "byte": 436
+      },
+      {
+        "name": "term_osd_bar_chars",
+        "ty": "ptr<char:i8>",
+        "byte": 440
+      },
+      {
+        "name": "term_title",
+        "ty": "ptr<char:i8>",
+        "byte": 448
+      },
+      {
+        "name": "playing_msg",
+        "ty": "ptr<char:i8>",
+        "byte": 456
+      },
+      {
+        "name": "osd_playing_msg",
+        "ty": "ptr<char:i8>",
+        "byte": 464
+      },
+      {
+        "name": "osd_playing_msg_duration",
+        "ty": "int:i32",
+        "byte": 472
+      },
+      {
+        "name": "status_msg",
+        "ty": "ptr<char:i8>",
+        "byte": 480
+      },
+      {
+        "name": "osd_status_msg",
+        "ty": "ptr<char:i8>",
+        "byte": 488
+      },
+      {
+        "name": "osd_msg",
+        "ty": "array<ptr<char:i8>; 3>",
+        "byte": 496
+      },
+      {
+        "name": "playlist_entry_name",
+        "ty": "int:i32",
+        "byte": 520
+      },
+      {
+        "name": "player_idle_mode",
+        "ty": "int:i32",
+        "byte": 524
+      },
+      {
+        "name": "input_commands",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 528
+      },
+      {
+        "name": "consolecontrols",
+        "ty": "_Bool:u8",
+        "byte": 536
+      },
+      {
+        "name": "playlist_pos",
+        "ty": "int:i32",
+        "byte": 540
+      },
+      {
+        "name": "playlist_inherit_options",
+        "ty": "int:i32",
+        "byte": 544
+      },
+      {
+        "name": "play_start",
+        "ty": "struct m_rel_time",
+        "byte": 552
+      },
+      {
+        "name": "play_end",
+        "ty": "struct m_rel_time",
+        "byte": 568
+      },
+      {
+        "name": "play_length",
+        "ty": "struct m_rel_time",
+        "byte": 584
+      },
+      {
+        "name": "play_dir",
+        "ty": "int:i32",
+        "byte": 600
+      },
+      {
+        "name": "rebase_start_time",
+        "ty": "_Bool:u8",
+        "byte": 604
+      },
+      {
+        "name": "play_frames",
+        "ty": "int:i32",
+        "byte": 608
+      },
+      {
+        "name": "ab_loop",
+        "ty": "array<double:f64; 2>",
+        "byte": 616
+      },
+      {
+        "name": "ab_loop_count",
+        "ty": "int:i32",
+        "byte": 632
+      },
+      {
+        "name": "step_sec",
+        "ty": "double:f64",
+        "byte": 640
+      },
+      {
+        "name": "position_resume",
+        "ty": "_Bool:u8",
+        "byte": 648
+      },
+      {
+        "name": "position_check_mtime",
+        "ty": "_Bool:u8",
+        "byte": 649
+      },
+      {
+        "name": "position_save_on_quit",
+        "ty": "_Bool:u8",
+        "byte": 650
+      },
+      {
+        "name": "write_filename_in_watch_later_config",
+        "ty": "_Bool:u8",
+        "byte": 651
+      },
+      {
+        "name": "ignore_path_in_watch_later_config",
+        "ty": "_Bool:u8",
+        "byte": 652
+      },
+      {
+        "name": "watch_later_dir",
+        "ty": "ptr<char:i8>",
+        "byte": 656
+      },
+      {
+        "name": "watch_later_options",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 664
+      },
+      {
+        "name": "save_watch_history",
+        "ty": "_Bool:u8",
+        "byte": 672
+      },
+      {
+        "name": "watch_history_path",
+        "ty": "ptr<char:i8>",
+        "byte": 680
+      },
+      {
+        "name": "pause",
+        "ty": "_Bool:u8",
+        "byte": 688
+      },
+      {
+        "name": "keep_open",
+        "ty": "int:i32",
+        "byte": 692
+      },
+      {
+        "name": "keep_open_pause",
+        "ty": "_Bool:u8",
+        "byte": 696
+      },
+      {
+        "name": "image_display_duration",
+        "ty": "double:f64",
+        "byte": 704
+      },
+      {
+        "name": "lavfi_complex",
+        "ty": "ptr<char:i8>",
+        "byte": 712
+      },
+      {
+        "name": "stream_id",
+        "ty": "array<array<int:i32; 3>; 2>",
+        "byte": 720
+      },
+      {
+        "name": "stream_lang",
+        "ty": "array<ptr<ptr<char:i8>>; 3>",
+        "byte": 744
+      },
+      {
+        "name": "stream_auto_sel",
+        "ty": "_Bool:u8",
+        "byte": 768
+      },
+      {
+        "name": "subs_with_matching_audio",
+        "ty": "int:i32",
+        "byte": 772
+      },
+      {
+        "name": "subs_match_os_language",
+        "ty": "_Bool:u8",
+        "byte": 776
+      },
+      {
+        "name": "subs_fallback",
+        "ty": "int:i32",
+        "byte": 780
+      },
+      {
+        "name": "subs_fallback_forced",
+        "ty": "int:i32",
+        "byte": 784
+      },
+      {
+        "name": "audio_display",
+        "ty": "int:i32",
+        "byte": 788
+      },
+      {
+        "name": "display_tags",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 792
+      },
+      {
+        "name": "audio_files",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 800
+      },
+      {
+        "name": "demuxer_name",
+        "ty": "ptr<char:i8>",
+        "byte": 808
+      },
+      {
+        "name": "demuxer_thread",
+        "ty": "_Bool:u8",
+        "byte": 816
+      },
+      {
+        "name": "demux_termination_timeout",
+        "ty": "double:f64",
+        "byte": 824
+      },
+      {
+        "name": "demuxer_cache_wait",
+        "ty": "_Bool:u8",
+        "byte": 832
+      },
+      {
+        "name": "prefetch_open",
+        "ty": "_Bool:u8",
+        "byte": 833
+      },
+      {
+        "name": "audio_demuxer_name",
+        "ty": "ptr<char:i8>",
+        "byte": 840
+      },
+      {
+        "name": "sub_demuxer_name",
+        "ty": "ptr<char:i8>",
+        "byte": 848
+      },
+      {
+        "name": "cache_pause",
+        "ty": "_Bool:u8",
+        "byte": 856
+      },
+      {
+        "name": "cache_pause_initial",
+        "ty": "_Bool:u8",
+        "byte": 857
+      },
+      {
+        "name": "cache_pause_wait",
+        "ty": "float:f32",
+        "byte": 860
+      },
+      {
+        "name": "screenshot_image_opts",
+        "ty": "ptr<struct image_writer_opts>",
+        "byte": 864
+      },
+      {
+        "name": "screenshot_template",
+        "ty": "ptr<char:i8>",
+        "byte": 872
+      },
+      {
+        "name": "screenshot_dir",
+        "ty": "ptr<char:i8>",
+        "byte": 880
+      },
+      {
+        "name": "screenshot_sw",
+        "ty": "_Bool:u8",
+        "byte": 888
+      },
+      {
+        "name": "audio_output_channels",
+        "ty": "struct m_channels",
+        "byte": 896
+      },
+      {
+        "name": "audio_output_format",
+        "ty": "int:i32",
+        "byte": 920
+      },
+      {
+        "name": "force_srate",
+        "ty": "int:i32",
+        "byte": 924
+      },
+      {
+        "name": "playback_speed",
+        "ty": "double:f64",
+        "byte": 928
+      },
+      {
+        "name": "playback_pitch",
+        "ty": "double:f64",
+        "byte": 936
+      },
+      {
+        "name": "pitch_correction",
+        "ty": "_Bool:u8",
+        "byte": 944
+      },
+      {
+        "name": "vf_settings",
+        "ty": "ptr<struct m_obj_settings>",
+        "byte": 952
+      },
+      {
+        "name": "af_settings",
+        "ty": "ptr<struct m_obj_settings>",
+        "byte": 960
+      },
+      {
+        "name": "filter_opts",
+        "ty": "ptr<struct filter_opts>",
+        "byte": 968
+      },
+      {
+        "name": "dec_wrapper",
+        "ty": "ptr<struct dec_wrapper_opts>",
+        "byte": 976
+      },
+      {
+        "name": "sub_name",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 984
+      },
+      {
+        "name": "sub_paths",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 992
+      },
+      {
+        "name": "audiofile_paths",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1000
+      },
+      {
+        "name": "coverart_files",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1008
+      },
+      {
+        "name": "external_files",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1016
+      },
+      {
+        "name": "autoload_files",
+        "ty": "_Bool:u8",
+        "byte": 1024
+      },
+      {
+        "name": "sub_auto",
+        "ty": "int:i32",
+        "byte": 1028
+      },
+      {
+        "name": "sub_auto_exts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1032
+      },
+      {
+        "name": "audiofile_auto",
+        "ty": "int:i32",
+        "byte": 1040
+      },
+      {
+        "name": "audio_exts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1048
+      },
+      {
+        "name": "coverart_auto",
+        "ty": "int:i32",
+        "byte": 1056
+      },
+      {
+        "name": "image_exts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1064
+      },
+      {
+        "name": "coverart_whitelist",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1072
+      },
+      {
+        "name": "video_exts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1080
+      },
+      {
+        "name": "archive_exts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1088
+      },
+      {
+        "name": "playlist_exts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 1096
+      },
+      {
+        "name": "osd_bar_visible",
+        "ty": "_Bool:u8",
+        "byte": 1104
+      },
+      {
+        "name": "w32_register_opts",
+        "ty": "ptr<struct w32_register_opts>",
+        "byte": 1112
+      },
+      {
+        "name": "w32_priority",
+        "ty": "int:i32",
+        "byte": 1120
+      },
+      {
+        "name": "media_controls",
+        "ty": "_Bool:u8",
+        "byte": 1124
+      },
+      {
+        "name": "stream_bluray_opts",
+        "ty": "ptr<struct mp_bluray_opts>",
+        "byte": 1128
+      },
+      {
+        "name": "stream_cdda_opts",
+        "ty": "ptr<struct cdda_opts>",
+        "byte": 1136
+      },
+      {
+        "name": "stream_dvb_opts",
+        "ty": "ptr<struct dvb_opts>",
+        "byte": 1144
+      },
+      {
+        "name": "network_opts",
+        "ty": "ptr<struct mp_network_opts>",
+        "byte": 1152
+      },
+      {
+        "name": "stream_lavf_opts",
+        "ty": "ptr<struct stream_lavf_opts>",
+        "byte": 1160
+      },
+      {
+        "name": "demux_rawaudio",
+        "ty": "ptr<struct demux_rawaudio_opts>",
+        "byte": 1168
+      },
+      {
+        "name": "demux_rawvideo",
+        "ty": "ptr<struct demux_rawvideo_opts>",
+        "byte": 1176
+      },
+      {
+        "name": "demux_playlist",
+        "ty": "ptr<struct demux_playlist_opts>",
+        "byte": 1184
+      },
+      {
+        "name": "demux_lavf",
+        "ty": "ptr<struct demux_lavf_opts>",
+        "byte": 1192
+      },
+      {
+        "name": "demux_mkv",
+        "ty": "ptr<struct demux_mkv_opts>",
+        "byte": 1200
+      },
+      {
+        "name": "demux_opts",
+        "ty": "ptr<struct demux_opts>",
+        "byte": 1208
+      },
+      {
+        "name": "demux_cache_opts",
+        "ty": "ptr<struct demux_cache_opts>",
+        "byte": 1216
+      },
+      {
+        "name": "stream_opts",
+        "ty": "ptr<struct stream_opts>",
+        "byte": 1224
+      },
+      {
+        "name": "vd_lavc_params",
+        "ty": "ptr<struct vd_lavc_params>",
+        "byte": 1232
+      },
+      {
+        "name": "ad_lavc_params",
+        "ty": "ptr<struct ad_lavc_params>",
+        "byte": 1240
+      },
+      {
+        "name": "hwdec_opts",
+        "ty": "ptr<struct hwdec_opts>",
+        "byte": 1248
+      },
+      {
+        "name": "input_opts",
+        "ty": "ptr<struct input_opts>",
+        "byte": 1256
+      },
+      {
+        "name": "builtin_dnd",
+        "ty": "_Bool:u8",
+        "byte": 1264
+      },
+      {
+        "name": "clipboard_opts",
+        "ty": "ptr<struct clipboard_opts>",
+        "byte": 1272
+      },
+      {
+        "name": "curl_opts",
+        "ty": "ptr<struct curl_opts>",
+        "byte": 1280
+      },
+      {
+        "name": "encode_opts",
+        "ty": "ptr<struct encode_opts>",
+        "byte": 1288
+      },
+      {
+        "name": "ipc_path",
+        "ty": "ptr<char:i8>",
+        "byte": 1296
+      },
+      {
+        "name": "ipc_client",
+        "ty": "ptr<char:i8>",
+        "byte": 1304
+      },
+      {
+        "name": "resample_opts",
+        "ty": "ptr<struct mp_resample_opts>",
+        "byte": 1312
+      },
+      {
+        "name": "ra_ctx_opts",
+        "ty": "ptr<struct ra_ctx_opts>",
+        "byte": 1320
+      },
+      {
+        "name": "gl_video_opts",
+        "ty": "ptr<struct gl_video_opts>",
+        "byte": 1328
+      },
+      {
+        "name": "gl_next_opts",
+        "ty": "ptr<struct gl_next_opts>",
+        "byte": 1336
+      },
+      {
+        "name": "angle_opts",
+        "ty": "ptr<struct angle_opts>",
+        "byte": 1344
+      },
+      {
+        "name": "opengl_opts",
+        "ty": "ptr<struct opengl_opts>",
+        "byte": 1352
+      },
+      {
+        "name": "vulkan_opts",
+        "ty": "ptr<struct vulkan_opts>",
+        "byte": 1360
+      },
+      {
+        "name": "vulkan_display_opts",
+        "ty": "ptr<struct vulkan_display_opts>",
+        "byte": 1368
+      },
+      {
+        "name": "spirv_opts",
+        "ty": "ptr<struct spirv_opts>",
+        "byte": 1376
+      },
+      {
+        "name": "d3d11_opts",
+        "ty": "ptr<struct d3d11_opts>",
+        "byte": 1384
+      },
+      {
+        "name": "d3d11va_opts",
+        "ty": "ptr<struct d3d11va_opts>",
+        "byte": 1392
+      },
+      {
+        "name": "macos_opts",
+        "ty": "ptr<struct macos_opts>",
+        "byte": 1400
+      },
+      {
+        "name": "drm_opts",
+        "ty": "ptr<struct drm_opts>",
+        "byte": 1408
+      },
+      {
+        "name": "wingl_opts",
+        "ty": "ptr<struct wingl_opts>",
+        "byte": 1416
+      },
+      {
+        "name": "cuda_opts",
+        "ty": "ptr<struct cuda_opts>",
+        "byte": 1424
+      },
+      {
+        "name": "dvd_opts",
+        "ty": "ptr<struct dvd_opts>",
+        "byte": 1432
+      },
+      {
+        "name": "dvda_opts",
+        "ty": "ptr<struct dvda_opts>",
+        "byte": 1440
+      },
+      {
+        "name": "vaapi_opts",
+        "ty": "ptr<struct vaapi_opts>",
+        "byte": 1448
+      },
+      {
+        "name": "sws_opts",
+        "ty": "ptr<struct sws_opts>",
+        "byte": 1456
+      },
+      {
+        "name": "zimg_opts",
+        "ty": "ptr<struct zimg_opts>",
+        "byte": 1464
+      },
+      {
+        "name": "egl_opts",
+        "ty": "ptr<struct egl_opts>",
+        "byte": 1472
+      },
+      {
+        "name": "cuda_device",
+        "ty": "int:i32",
+        "byte": 1480
+      }
+    ]
+  },
+  {
+    "tag": "bstr",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "start",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 0
+      },
+      {
+        "name": "len",
+        "ty": "unsigned long:u64",
+        "byte": 8
+      }
+    ]
+  },
+  {
+    "tag": "demux_packet",
+    "size": 128,
+    "align": 8,
+    "members": [
+      {
+        "name": "pts",
+        "ty": "double:f64",
+        "byte": 0
+      },
+      {
+        "name": "dts",
+        "ty": "double:f64",
+        "byte": 8
+      },
+      {
+        "name": "duration",
+        "ty": "double:f64",
+        "byte": 16
+      },
+      {
+        "name": "pos",
+        "ty": "long:i64",
+        "byte": 24
+      },
+      {
+        "name": "",
+        "ty": "union (anonymous at ../.mpv/demux/packet.h:32:5)",
+        "byte": 32
+      },
+      {
+        "name": "stream",
+        "ty": "int:i32",
+        "byte": 48
+      },
+      {
+        "name": "keyframe",
+        "ty": "_Bool:u8",
+        "byte": 52
+      },
+      {
+        "name": "back_restart",
+        "ty": "_Bool:u8",
+        "byte": 53,
+        "bits": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "back_preroll",
+        "ty": "_Bool:u8",
+        "byte": 53,
+        "bits": [
+          1,
+          1
+        ]
+      },
+      {
+        "name": "is_cached",
+        "ty": "_Bool:u8",
+        "byte": 53,
+        "bits": [
+          2,
+          1
+        ]
+      },
+      {
+        "name": "is_wrapped_avframe",
+        "ty": "_Bool:u8",
+        "byte": 53,
+        "bits": [
+          3,
+          1
+        ]
+      },
+      {
+        "name": "segmented",
+        "ty": "_Bool:u8",
+        "byte": 54
+      },
+      {
+        "name": "codec",
+        "ty": "ptr<struct mp_codec_params>",
+        "byte": 56
+      },
+      {
+        "name": "start",
+        "ty": "double:f64",
+        "byte": 64
+      },
+      {
+        "name": "end",
+        "ty": "double:f64",
+        "byte": 72
+      },
+      {
+        "name": "animated",
+        "ty": "int:i32",
+        "byte": 80
+      },
+      {
+        "name": "seen",
+        "ty": "_Bool:u8",
+        "byte": 84
+      },
+      {
+        "name": "seen_pos",
+        "ty": "int:i32",
+        "byte": 88
+      },
+      {
+        "name": "sub_duration",
+        "ty": "double:f64",
+        "byte": 96
+      },
+      {
+        "name": "next",
+        "ty": "ptr<struct demux_packet>",
+        "byte": 104
+      },
+      {
+        "name": "avpacket",
+        "ty": "ptr<struct AVPacket>",
+        "byte": 112
+      },
+      {
+        "name": "cum_pos",
+        "ty": "unsigned long:u64",
+        "byte": 120
+      }
+    ]
+  },
+  {
+    "tag": "encode_lavc_context",
+    "size": 104,
+    "align": 8,
+    "members": [
+      {
+        "name": "global",
+        "ty": "ptr<struct mpv_global>",
+        "byte": 0
+      },
+      {
+        "name": "options",
+        "ty": "ptr<struct encode_opts>",
+        "byte": 8
+      },
+      {
+        "name": "log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 16
+      },
+      {
+        "name": "priv",
+        "ty": "ptr<struct encode_priv>",
+        "byte": 24
+      },
+      {
+        "name": "oformat",
+        "ty": "ptr<const struct AVOutputFormat>",
+        "byte": 32
+      },
+      {
+        "name": "filename",
+        "ty": "ptr<const char:i8>",
+        "byte": 40
+      },
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 48
+      },
+      {
+        "name": "next_in_pts",
+        "ty": "double:f64",
+        "byte": 88
+      },
+      {
+        "name": "discontinuity_pts_offset",
+        "ty": "double:f64",
+        "byte": 96
+      }
+    ]
+  },
+  {
+    "tag": "encode_opts",
+    "size": 80,
+    "align": 8,
+    "members": [
+      {
+        "name": "file",
+        "ty": "ptr<char:i8>",
+        "byte": 0
+      },
+      {
+        "name": "format",
+        "ty": "ptr<char:i8>",
+        "byte": 8
+      },
+      {
+        "name": "fopts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 16
+      },
+      {
+        "name": "vcodec",
+        "ty": "ptr<char:i8>",
+        "byte": 24
+      },
+      {
+        "name": "vopts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 32
+      },
+      {
+        "name": "acodec",
+        "ty": "ptr<char:i8>",
+        "byte": 40
+      },
+      {
+        "name": "aopts",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 48
+      },
+      {
+        "name": "rawts",
+        "ty": "_Bool:u8",
+        "byte": 56
+      },
+      {
+        "name": "copy_metadata",
+        "ty": "_Bool:u8",
+        "byte": 57
+      },
+      {
+        "name": "set_metadata",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 64
+      },
+      {
+        "name": "remove_metadata",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 72
+      }
+    ]
+  },
+  {
+    "tag": "encoder_context",
+    "size": 96,
+    "align": 8,
+    "members": [
+      {
+        "name": "global",
+        "ty": "ptr<struct mpv_global>",
+        "byte": 0
+      },
+      {
+        "name": "options",
+        "ty": "ptr<struct encode_opts>",
+        "byte": 8
+      },
+      {
+        "name": "log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 16
+      },
+      {
+        "name": "oformat",
+        "ty": "ptr<const struct AVOutputFormat>",
+        "byte": 24
+      },
+      {
+        "name": "encode_lavc_ctx",
+        "ty": "ptr<struct encode_lavc_context>",
+        "byte": 32
+      },
+      {
+        "name": "type",
+        "ty": "enum stream_type",
+        "byte": 40
+      },
+      {
+        "name": "info",
+        "ty": "struct encoder_stream_info",
+        "byte": 48
+      },
+      {
+        "name": "encoder",
+        "ty": "ptr<struct AVCodecContext>",
+        "byte": 64
+      },
+      {
+        "name": "mux_stream",
+        "ty": "ptr<struct mux_stream>",
+        "byte": 72
+      },
+      {
+        "name": "twopass_bytebuffer",
+        "ty": "ptr<struct stream>",
+        "byte": 80
+      },
+      {
+        "name": "pkt",
+        "ty": "ptr<struct AVPacket>",
+        "byte": 88
+      }
+    ]
+  },
+  {
+    "tag": "encoder_stream_info",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "timebase",
+        "ty": "struct AVRational",
+        "byte": 0
+      },
+      {
+        "name": "codecpar",
+        "ty": "ptr<struct AVCodecParameters>",
+        "byte": 8
+      }
+    ]
+  },
+  {
+    "tag": "m_option",
+    "size": 88,
+    "align": 8,
+    "members": [
+      {
+        "name": "name",
+        "ty": "ptr<const char:i8>",
+        "byte": 0
+      },
+      {
+        "name": "type",
+        "ty": "ptr<const struct m_option_type>",
+        "byte": 8
+      },
+      {
+        "name": "flags",
+        "ty": "unsigned long:u64",
+        "byte": 16
+      },
+      {
+        "name": "force_update",
+        "ty": "_Bool:u8",
+        "byte": 24
+      },
+      {
+        "name": "alias_use_prefix",
+        "ty": "_Bool:u8",
+        "byte": 25
+      },
+      {
+        "name": "offset",
+        "ty": "int:i32",
+        "byte": 28
+      },
+      {
+        "name": "min",
+        "ty": "double:f64",
+        "byte": 32
+      },
+      {
+        "name": "max",
+        "ty": "double:f64",
+        "byte": 40
+      },
+      {
+        "name": "priv",
+        "ty": "ptr<void>",
+        "byte": 48
+      },
+      {
+        "name": "defval",
+        "ty": "ptr<const void>",
+        "byte": 56
+      },
+      {
+        "name": "deprecation_message",
+        "ty": "ptr<const char:i8>",
+        "byte": 64
+      },
+      {
+        "name": "validate",
+        "ty": "ptr<fn(ptr<struct mp_log>, ptr<const struct m_option>, struct bstr, ptr<void>) -> int:i32>",
+        "byte": 72
+      },
+      {
+        "name": "help",
+        "ty": "ptr<fn(ptr<struct mp_log>, ptr<const struct m_option>, struct bstr) -> int:i32>",
+        "byte": 80
+      }
+    ]
+  },
+  {
+    "tag": "mp_codec_params",
+    "size": 480,
+    "align": 8,
+    "members": [
+      {
+        "name": "type",
+        "ty": "enum stream_type",
+        "byte": 0
+      },
+      {
+        "name": "codec",
+        "ty": "_Atomic<ptr<const char:i8>>",
+        "byte": 8
+      },
+      {
+        "name": "codec_desc",
+        "ty": "_Atomic<ptr<const char:i8>>",
+        "byte": 16
+      },
+      {
+        "name": "codec_profile",
+        "ty": "_Atomic<ptr<const char:i8>>",
+        "byte": 24
+      },
+      {
+        "name": "decoder",
+        "ty": "_Atomic<ptr<const char:i8>>",
+        "byte": 32
+      },
+      {
+        "name": "decoder_desc",
+        "ty": "_Atomic<ptr<const char:i8>>",
+        "byte": 40
+      },
+      {
+        "name": "codec_tag",
+        "ty": "unsigned int:u32",
+        "byte": 48
+      },
+      {
+        "name": "extradata",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 56
+      },
+      {
+        "name": "extradata_size",
+        "ty": "int:i32",
+        "byte": 64
+      },
+      {
+        "name": "lav_codecpar",
+        "ty": "ptr<struct AVCodecParameters>",
+        "byte": 72
+      },
+      {
+        "name": "native_tb_num",
+        "ty": "int:i32",
+        "byte": 80
+      },
+      {
+        "name": "native_tb_den",
+        "ty": "int:i32",
+        "byte": 84
+      },
+      {
+        "name": "first_packet",
+        "ty": "ptr<struct demux_packet>",
+        "byte": 88
+      },
+      {
+        "name": "samplerate",
+        "ty": "int:i32",
+        "byte": 96
+      },
+      {
+        "name": "channels",
+        "ty": "struct mp_chmap",
+        "byte": 100
+      },
+      {
+        "name": "force_channels",
+        "ty": "_Bool:u8",
+        "byte": 165
+      },
+      {
+        "name": "block_align",
+        "ty": "int:i32",
+        "byte": 168
+      },
+      {
+        "name": "replaygain_data",
+        "ty": "ptr<struct replaygain_data>",
+        "byte": 176
+      },
+      {
+        "name": "avi_dts",
+        "ty": "_Bool:u8",
+        "byte": 184
+      },
+      {
+        "name": "fps",
+        "ty": "double:f64",
+        "byte": 192
+      },
+      {
+        "name": "reliable_fps",
+        "ty": "_Bool:u8",
+        "byte": 200
+      },
+      {
+        "name": "par_w",
+        "ty": "int:i32",
+        "byte": 204
+      },
+      {
+        "name": "par_h",
+        "ty": "int:i32",
+        "byte": 208
+      },
+      {
+        "name": "disp_w",
+        "ty": "int:i32",
+        "byte": 212
+      },
+      {
+        "name": "disp_h",
+        "ty": "int:i32",
+        "byte": 216
+      },
+      {
+        "name": "rotate",
+        "ty": "int:i32",
+        "byte": 220
+      },
+      {
+        "name": "stereo_mode",
+        "ty": "int:i32",
+        "byte": 224
+      },
+      {
+        "name": "color",
+        "ty": "struct pl_color_space",
+        "byte": 228
+      },
+      {
+        "name": "repr",
+        "ty": "struct pl_color_repr",
+        "byte": 384
+      },
+      {
+        "name": "chroma_location",
+        "ty": "enum pl_chroma_location",
+        "byte": 416
+      },
+      {
+        "name": "crop",
+        "ty": "struct mp_rect",
+        "byte": 420
+      },
+      {
+        "name": "dovi",
+        "ty": "_Bool:u8",
+        "byte": 436
+      },
+      {
+        "name": "dv_profile",
+        "ty": "unsigned char:u8",
+        "byte": 437
+      },
+      {
+        "name": "dv_level",
+        "ty": "unsigned char:u8",
+        "byte": 438
+      },
+      {
+        "name": "dv_el_present",
+        "ty": "_Bool:u8",
+        "byte": 439
+      },
+      {
+        "name": "bits_per_coded_sample",
+        "ty": "int:i32",
+        "byte": 440
+      },
+      {
+        "name": "format_name",
+        "ty": "ptr<char:i8>",
+        "byte": 448
+      },
+      {
+        "name": "bitrate",
+        "ty": "int:i32",
+        "byte": 456
+      },
+      {
+        "name": "frame_based",
+        "ty": "double:f64",
+        "byte": 464
+      },
+      {
+        "name": "duration",
+        "ty": "double:f64",
+        "byte": 472
+      }
+    ]
+  },
+  {
+    "tag": "mp_decoder_entry",
+    "size": 24,
+    "align": 8,
+    "members": [
+      {
+        "name": "codec",
+        "ty": "ptr<const char:i8>",
+        "byte": 0
+      },
+      {
+        "name": "decoder",
+        "ty": "ptr<const char:i8>",
+        "byte": 8
+      },
+      {
+        "name": "desc",
+        "ty": "ptr<const char:i8>",
+        "byte": 16
+      }
+    ]
+  },
+  {
+    "tag": "mp_decoder_list",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "entries",
+        "ty": "ptr<struct mp_decoder_entry>",
+        "byte": 0
+      },
+      {
+        "name": "num_entries",
+        "ty": "int:i32",
+        "byte": 8
+      }
+    ]
+  },
+  {
+    "tag": "mp_log",
+    "size": 192,
+    "align": 8,
+    "members": [
+      {
+        "name": "root",
+        "ty": "ptr<struct mp_log_root>",
+        "byte": 0
+      },
+      {
+        "name": "prefix",
+        "ty": "ptr<const char:i8>",
+        "byte": 8
+      },
+      {
+        "name": "verbose_prefix",
+        "ty": "ptr<const char:i8>",
+        "byte": 16
+      },
+      {
+        "name": "max_level",
+        "ty": "int:i32",
+        "byte": 24
+      },
+      {
+        "name": "level",
+        "ty": "_Atomic<int:i32>",
+        "byte": 28
+      },
+      {
+        "name": "terminal_level",
+        "ty": "int:i32",
+        "byte": 32
+      },
+      {
+        "name": "reload_counter",
+        "ty": "_Atomic<unsigned long:u64>",
+        "byte": 40
+      },
+      {
+        "name": "partial",
+        "ty": "array<struct bstr; 9>",
+        "byte": 48
+      }
+    ]
+  },
+  {
+    "tag": "mp_log_buffer",
+    "size": 112,
+    "align": 8,
+    "members": [
+      {
+        "name": "root",
+        "ty": "ptr<struct mp_log_root>",
+        "byte": 0
+      },
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 8
+      },
+      {
+        "name": "entries",
+        "ty": "ptr<ptr<struct mp_log_buffer_entry>>",
+        "byte": 48
+      },
+      {
+        "name": "capacity",
+        "ty": "int:i32",
+        "byte": 56
+      },
+      {
+        "name": "entry0",
+        "ty": "int:i32",
+        "byte": 60
+      },
+      {
+        "name": "num_entries",
+        "ty": "int:i32",
+        "byte": 64
+      },
+      {
+        "name": "dropped",
+        "ty": "unsigned long:u64",
+        "byte": 72
+      },
+      {
+        "name": "silent",
+        "ty": "_Bool:u8",
+        "byte": 80
+      },
+      {
+        "name": "wakeup_cb",
+        "ty": "ptr<fn(ptr<void>) -> void>",
+        "byte": 88
+      },
+      {
+        "name": "wakeup_cb_ctx",
+        "ty": "ptr<void>",
+        "byte": 96
+      },
+      {
+        "name": "level",
+        "ty": "int:i32",
+        "byte": 104
+      }
+    ]
+  },
+  {
+    "tag": "mp_log_root",
+    "size": 368,
+    "align": 8,
+    "members": [
+      {
+        "name": "global",
+        "ty": "ptr<struct mpv_global>",
+        "byte": 0
+      },
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 8
+      },
+      {
+        "name": "log_file_lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 48
+      },
+      {
+        "name": "log_file_wakeup",
+        "ty": "struct (typedef mp_cond)",
+        "byte": 88
+      },
+      {
+        "name": "msg_levels",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 144
+      },
+      {
+        "name": "use_terminal",
+        "ty": "_Bool:u8",
+        "byte": 152
+      },
+      {
+        "name": "module",
+        "ty": "_Bool:u8",
+        "byte": 153
+      },
+      {
+        "name": "show_time",
+        "ty": "_Bool:u8",
+        "byte": 154
+      },
+      {
+        "name": "blank_lines",
+        "ty": "int:i32",
+        "byte": 156
+      },
+      {
+        "name": "status_lines",
+        "ty": "int:i32",
+        "byte": 160
+      },
+      {
+        "name": "color",
+        "ty": "array<_Bool:u8; 3>",
+        "byte": 164
+      },
+      {
+        "name": "isatty",
+        "ty": "array<_Bool:u8; 3>",
+        "byte": 167
+      },
+      {
+        "name": "verbose",
+        "ty": "int:i32",
+        "byte": 172
+      },
+      {
+        "name": "really_quiet",
+        "ty": "_Bool:u8",
+        "byte": 176
+      },
+      {
+        "name": "force_stderr",
+        "ty": "_Bool:u8",
+        "byte": 177
+      },
+      {
+        "name": "buffers",
+        "ty": "ptr<ptr<struct mp_log_buffer>>",
+        "byte": 184
+      },
+      {
+        "name": "num_buffers",
+        "ty": "int:i32",
+        "byte": 192
+      },
+      {
+        "name": "early_buffer",
+        "ty": "ptr<struct mp_log_buffer>",
+        "byte": 200
+      },
+      {
+        "name": "early_filebuffer",
+        "ty": "ptr<struct mp_log_buffer>",
+        "byte": 208
+      },
+      {
+        "name": "stats_file",
+        "ty": "ptr<struct _IO_FILE>",
+        "byte": 216
+      },
+      {
+        "name": "buffer",
+        "ty": "struct bstr",
+        "byte": 224
+      },
+      {
+        "name": "term_msg",
+        "ty": "struct bstr",
+        "byte": 240
+      },
+      {
+        "name": "term_msg_tmp",
+        "ty": "struct bstr",
+        "byte": 256
+      },
+      {
+        "name": "status_line",
+        "ty": "struct bstr",
+        "byte": 272
+      },
+      {
+        "name": "status_log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 288
+      },
+      {
+        "name": "term_status_msg",
+        "ty": "struct bstr",
+        "byte": 296
+      },
+      {
+        "name": "reload_counter",
+        "ty": "_Atomic<unsigned long:u64>",
+        "byte": 312
+      },
+      {
+        "name": "log_path",
+        "ty": "ptr<char:i8>",
+        "byte": 320
+      },
+      {
+        "name": "stats_path",
+        "ty": "ptr<char:i8>",
+        "byte": 328
+      },
+      {
+        "name": "log_file_thread",
+        "ty": "unsigned long:u64",
+        "byte": 336
+      },
+      {
+        "name": "log_file",
+        "ty": "ptr<struct _IO_FILE>",
+        "byte": 344
+      },
+      {
+        "name": "log_file_buffer",
+        "ty": "ptr<struct mp_log_buffer>",
+        "byte": 352
+      },
+      {
+        "name": "log_file_thread_active",
+        "ty": "_Bool:u8",
+        "byte": 360
+      },
+      {
+        "name": "module_indent",
+        "ty": "int:i32",
+        "byte": 364
+      }
+    ]
+  },
+  {
+    "tag": "mp_rand_state",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "v",
+        "ty": "array<unsigned long:u64; 4>",
+        "byte": 0
+      }
+    ]
+  },
+  {
+    "tag": "mp_recorder",
+    "size": 64,
+    "align": 8,
+    "members": [
+      {
+        "name": "global",
+        "ty": "ptr<struct mpv_global>",
+        "byte": 0
+      },
+      {
+        "name": "log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 8
+      },
+      {
+        "name": "packet_pool",
+        "ty": "ptr<struct demux_packet_pool>",
+        "byte": 16
+      },
+      {
+        "name": "streams",
+        "ty": "ptr<ptr<struct mp_recorder_sink>>",
+        "byte": 24
+      },
+      {
+        "name": "num_streams",
+        "ty": "int:i32",
+        "byte": 32
+      },
+      {
+        "name": "opened",
+        "ty": "_Bool:u8",
+        "byte": 36
+      },
+      {
+        "name": "muxing",
+        "ty": "_Bool:u8",
+        "byte": 37
+      },
+      {
+        "name": "muxing_from_start",
+        "ty": "_Bool:u8",
+        "byte": 38
+      },
+      {
+        "name": "dts_warning",
+        "ty": "_Bool:u8",
+        "byte": 39
+      },
+      {
+        "name": "base_ts",
+        "ty": "double:f64",
+        "byte": 40
+      },
+      {
+        "name": "rebase_ts",
+        "ty": "double:f64",
+        "byte": 48
+      },
+      {
+        "name": "mux",
+        "ty": "ptr<struct AVFormatContext>",
+        "byte": 56
+      }
+    ]
+  },
+  {
+    "tag": "mp_recorder_sink",
+    "size": 64,
+    "align": 8,
+    "members": [
+      {
+        "name": "owner",
+        "ty": "ptr<struct mp_recorder>",
+        "byte": 0
+      },
+      {
+        "name": "sh",
+        "ty": "ptr<struct sh_stream>",
+        "byte": 8
+      },
+      {
+        "name": "av_stream",
+        "ty": "ptr<struct AVStream>",
+        "byte": 16
+      },
+      {
+        "name": "avpkt",
+        "ty": "ptr<struct AVPacket>",
+        "byte": 24
+      },
+      {
+        "name": "max_out_pts",
+        "ty": "double:f64",
+        "byte": 32
+      },
+      {
+        "name": "discont",
+        "ty": "_Bool:u8",
+        "byte": 40
+      },
+      {
+        "name": "proper_eof",
+        "ty": "_Bool:u8",
+        "byte": 41
+      },
+      {
+        "name": "packets",
+        "ty": "ptr<ptr<struct demux_packet>>",
+        "byte": 48
+      },
+      {
+        "name": "num_packets",
+        "ty": "int:i32",
+        "byte": 56
+      }
+    ]
+  },
+  {
+    "tag": "mp_rect",
+    "size": 16,
+    "align": 4,
+    "members": [
+      {
+        "name": "x0",
+        "ty": "int:i32",
+        "byte": 0
+      },
+      {
+        "name": "y0",
+        "ty": "int:i32",
+        "byte": 4
+      },
+      {
+        "name": "x1",
+        "ty": "int:i32",
+        "byte": 8
+      },
+      {
+        "name": "y1",
+        "ty": "int:i32",
+        "byte": 12
+      }
+    ]
+  },
+  {
+    "tag": "mp_tags",
+    "size": 24,
+    "align": 8,
+    "members": [
+      {
+        "name": "keys",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 0
+      },
+      {
+        "name": "values",
+        "ty": "ptr<ptr<char:i8>>",
+        "byte": 8
+      },
+      {
+        "name": "num_keys",
+        "ty": "int:i32",
+        "byte": 16
+      }
+    ]
+  },
+  {
+    "tag": "mpv_global",
+    "size": 56,
+    "align": 8,
+    "members": [
+      {
+        "name": "log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 0
+      },
+      {
+        "name": "config",
+        "ty": "ptr<struct m_config_shadow>",
+        "byte": 8
+      },
+      {
+        "name": "client_api",
+        "ty": "ptr<struct mp_client_api>",
+        "byte": 16
+      },
+      {
+        "name": "configdir",
+        "ty": "ptr<char:i8>",
+        "byte": 24
+      },
+      {
+        "name": "stats",
+        "ty": "ptr<struct stats_base>",
+        "byte": 32
+      },
+      {
+        "name": "packet_pool",
+        "ty": "ptr<struct demux_packet_pool>",
+        "byte": 40
+      },
+      {
+        "name": "curl",
+        "ty": "ptr<struct curl_ctx>",
+        "byte": 48
+      }
+    ]
+  },
+  {
+    "tag": "mpv_node",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "u",
+        "ty": "union (anonymous at ../.mpv/include/mpv/client.h:765:5)",
+        "byte": 0
+      },
+      {
+        "name": "format",
+        "ty": "enum mpv_format",
+        "byte": 8
+      }
+    ]
+  },
+  {
+    "tag": "mux_stream",
+    "size": 120,
+    "align": 8,
+    "members": [
+      {
+        "name": "index",
+        "ty": "int:i32",
+        "byte": 0
+      },
+      {
+        "name": "name",
+        "ty": "array<char:i8; 80>",
+        "byte": 4
+      },
+      {
+        "name": "ctx",
+        "ty": "ptr<struct encode_lavc_context>",
+        "byte": 88
+      },
+      {
+        "name": "codec_type",
+        "ty": "enum AVMediaType",
+        "byte": 96
+      },
+      {
+        "name": "encoder_timebase",
+        "ty": "struct AVRational",
+        "byte": 100
+      },
+      {
+        "name": "st",
+        "ty": "ptr<struct AVStream>",
+        "byte": 112
+      }
+    ]
+  },
+  {
+    "tag": "playlist",
+    "size": 48,
+    "align": 8,
+    "members": [
+      {
+        "name": "entries",
+        "ty": "ptr<ptr<struct playlist_entry>>",
+        "byte": 0
+      },
+      {
+        "name": "num_entries",
+        "ty": "int:i32",
+        "byte": 8
+      },
+      {
+        "name": "current",
+        "ty": "ptr<struct playlist_entry>",
+        "byte": 16
+      },
+      {
+        "name": "current_was_replaced",
+        "ty": "_Bool:u8",
+        "byte": 24
+      },
+      {
+        "name": "playlist_completed",
+        "ty": "_Bool:u8",
+        "byte": 25
+      },
+      {
+        "name": "playlist_started",
+        "ty": "_Bool:u8",
+        "byte": 26
+      },
+      {
+        "name": "playlist_dir",
+        "ty": "ptr<char:i8>",
+        "byte": 32
+      },
+      {
+        "name": "id_alloc",
+        "ty": "unsigned long:u64",
+        "byte": 40
+      }
+    ]
+  },
+  {
+    "tag": "playlist_entry",
+    "size": 80,
+    "align": 8,
+    "members": [
+      {
+        "name": "pl",
+        "ty": "ptr<struct playlist>",
+        "byte": 0
+      },
+      {
+        "name": "pl_index",
+        "ty": "int:i32",
+        "byte": 8
+      },
+      {
+        "name": "id",
+        "ty": "unsigned long:u64",
+        "byte": 16
+      },
+      {
+        "name": "filename",
+        "ty": "ptr<char:i8>",
+        "byte": 24
+      },
+      {
+        "name": "playlist_path",
+        "ty": "ptr<char:i8>",
+        "byte": 32
+      },
+      {
+        "name": "params",
+        "ty": "ptr<struct playlist_param>",
+        "byte": 40
+      },
+      {
+        "name": "num_params",
+        "ty": "int:i32",
+        "byte": 48
+      },
+      {
+        "name": "title",
+        "ty": "ptr<char:i8>",
+        "byte": 56
+      },
+      {
+        "name": "original_index",
+        "ty": "int:i32",
+        "byte": 64
+      },
+      {
+        "name": "playlist_prev_attempt",
+        "ty": "_Bool:u8",
+        "byte": 68,
+        "bits": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "init_failed",
+        "ty": "_Bool:u8",
+        "byte": 68,
+        "bits": [
+          1,
+          1
+        ]
+      },
+      {
+        "name": "removed",
+        "ty": "_Bool:u8",
+        "byte": 68,
+        "bits": [
+          2,
+          1
+        ]
+      },
+      {
+        "name": "reloading",
+        "ty": "_Bool:u8",
+        "byte": 68,
+        "bits": [
+          3,
+          1
+        ]
+      },
+      {
+        "name": "reserved",
+        "ty": "int:i32",
+        "byte": 72
+      },
+      {
+        "name": "stream_flags",
+        "ty": "int:i32",
+        "byte": 76
+      }
+    ]
+  },
+  {
+    "tag": "playlist_param",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "name",
+        "ty": "struct bstr",
+        "byte": 0
+      },
+      {
+        "name": "value",
+        "ty": "struct bstr",
+        "byte": 16
+      }
+    ]
+  },
+  {
+    "tag": "sh_stream",
+    "size": 120,
+    "align": 8,
+    "members": [
+      {
+        "name": "type",
+        "ty": "enum stream_type",
+        "byte": 0
+      },
+      {
+        "name": "index",
+        "ty": "int:i32",
+        "byte": 4
+      },
+      {
+        "name": "demuxer_id",
+        "ty": "int:i32",
+        "byte": 8
+      },
+      {
+        "name": "ff_index",
+        "ty": "int:i32",
+        "byte": 12
+      },
+      {
+        "name": "codec",
+        "ty": "ptr<struct mp_codec_params>",
+        "byte": 16
+      },
+      {
+        "name": "title",
+        "ty": "ptr<char:i8>",
+        "byte": 24
+      },
+      {
+        "name": "lang",
+        "ty": "ptr<char:i8>",
+        "byte": 32
+      },
+      {
+        "name": "default_track",
+        "ty": "_Bool:u8",
+        "byte": 40
+      },
+      {
+        "name": "forced_track",
+        "ty": "_Bool:u8",
+        "byte": 41
+      },
+      {
+        "name": "dependent_track",
+        "ty": "_Bool:u8",
+        "byte": 42
+      },
+      {
+        "name": "visual_impaired_track",
+        "ty": "_Bool:u8",
+        "byte": 43
+      },
+      {
+        "name": "hearing_impaired_track",
+        "ty": "_Bool:u8",
+        "byte": 44
+      },
+      {
+        "name": "original_track",
+        "ty": "_Bool:u8",
+        "byte": 45
+      },
+      {
+        "name": "commentary_track",
+        "ty": "_Bool:u8",
+        "byte": 46
+      },
+      {
+        "name": "image",
+        "ty": "_Bool:u8",
+        "byte": 47
+      },
+      {
+        "name": "still_image",
+        "ty": "_Bool:u8",
+        "byte": 48
+      },
+      {
+        "name": "absent",
+        "ty": "_Bool:u8",
+        "byte": 49
+      },
+      {
+        "name": "hls_bitrate",
+        "ty": "int:i32",
+        "byte": 52
+      },
+      {
+        "name": "program_ids",
+        "ty": "ptr<int:i32>",
+        "byte": 56
+      },
+      {
+        "name": "num_program_ids",
+        "ty": "int:i32",
+        "byte": 64
+      },
+      {
+        "name": "tags",
+        "ty": "ptr<struct mp_tags>",
+        "byte": 72
+      },
+      {
+        "name": "missing_timestamps",
+        "ty": "_Bool:u8",
+        "byte": 80
+      },
+      {
+        "name": "seek_preroll",
+        "ty": "double:f64",
+        "byte": 88
+      },
+      {
+        "name": "attached_picture",
+        "ty": "ptr<struct demux_packet>",
+        "byte": 96
+      },
+      {
+        "name": "group",
+        "ty": "ptr<struct sh_stream_group>",
+        "byte": 104
+      },
+      {
+        "name": "ds",
+        "ty": "ptr<struct demux_stream>",
+        "byte": 112
+      }
+    ]
+  },
+  {
+    "tag": "stat_entry",
+    "size": 96,
+    "align": 8,
+    "members": [
+      {
+        "name": "name",
+        "ty": "array<char:i8; 32>",
+        "byte": 0
+      },
+      {
+        "name": "full_name",
+        "ty": "ptr<const char:i8>",
+        "byte": 32
+      },
+      {
+        "name": "type",
+        "ty": "enum val_type",
+        "byte": 40
+      },
+      {
+        "name": "val_d",
+        "ty": "double:f64",
+        "byte": 48
+      },
+      {
+        "name": "val_rt",
+        "ty": "long:i64",
+        "byte": 56
+      },
+      {
+        "name": "val_th",
+        "ty": "long:i64",
+        "byte": 64
+      },
+      {
+        "name": "time_start_ns",
+        "ty": "long:i64",
+        "byte": 72
+      },
+      {
+        "name": "cpu_start_ns",
+        "ty": "long:i64",
+        "byte": 80
+      },
+      {
+        "name": "thread_id",
+        "ty": "unsigned long:u64",
+        "byte": 88
+      }
+    ]
+  },
+  {
+    "tag": "stats_ctx",
+    "size": 48,
+    "align": 8,
+    "members": [
+      {
+        "name": "base",
+        "ty": "ptr<struct stats_base>",
+        "byte": 0
+      },
+      {
+        "name": "prefix",
+        "ty": "ptr<const char:i8>",
+        "byte": 8
+      },
+      {
+        "name": "list",
+        "ty": "struct (anonymous at ../.mpv/common/stats.c:37:5)",
+        "byte": 16
+      },
+      {
+        "name": "entries",
+        "ty": "ptr<ptr<struct stat_entry>>",
+        "byte": 32
+      },
+      {
+        "name": "num_entries",
+        "ty": "int:i32",
+        "byte": 40
+      }
+    ]
+  }
+]

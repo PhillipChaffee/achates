@@ -1,0 +1,133 @@
+[
+  {
+    "record": {
+      "tag": "mpv_node",
+      "size": 16,
+      "align": 8,
+      "members": [
+        {
+          "name": "u",
+          "ty": "union (anonymous at ../.mpv/include/mpv/client.h:765:5)",
+          "byte": 0
+        },
+        {
+          "name": "format",
+          "ty": "enum mpv_format",
+          "byte": 8
+        }
+      ]
+    },
+    "kind": "format",
+    "union": "u",
+    "members": [
+      [
+        "string",
+        "ptr<char:i8>"
+      ],
+      [
+        "flag",
+        "int:i32"
+      ],
+      [
+        "int64",
+        "long:i64"
+      ],
+      [
+        "double_",
+        "double:f64"
+      ],
+      [
+        "list",
+        "ptr<struct mpv_node_list>"
+      ],
+      [
+        "ba",
+        "ptr<struct mpv_byte_array>"
+      ]
+    ],
+    "constants": [
+      [
+        "MPV_FORMAT_NONE",
+        0
+      ],
+      [
+        "MPV_FORMAT_STRING",
+        1
+      ],
+      [
+        "MPV_FORMAT_OSD_STRING",
+        2
+      ],
+      [
+        "MPV_FORMAT_FLAG",
+        3
+      ],
+      [
+        "MPV_FORMAT_INT64",
+        4
+      ],
+      [
+        "MPV_FORMAT_DOUBLE",
+        5
+      ],
+      [
+        "MPV_FORMAT_NODE",
+        6
+      ],
+      [
+        "MPV_FORMAT_NODE_ARRAY",
+        7
+      ],
+      [
+        "MPV_FORMAT_NODE_MAP",
+        8
+      ],
+      [
+        "MPV_FORMAT_BYTE_ARRAY",
+        9
+      ]
+    ],
+    "kind_ty": "U32",
+    "pointees": {
+      "mpv_byte_array": {
+        "tag": "mpv_byte_array",
+        "size": 16,
+        "align": 8,
+        "members": [
+          {
+            "name": "data",
+            "ty": "ptr<void>",
+            "byte": 0
+          },
+          {
+            "name": "size",
+            "ty": "unsigned long:u64",
+            "byte": 8
+          }
+        ]
+      },
+      "mpv_node_list": {
+        "tag": "mpv_node_list",
+        "size": 24,
+        "align": 8,
+        "members": [
+          {
+            "name": "num",
+            "ty": "int:i32",
+            "byte": 0
+          },
+          {
+            "name": "values",
+            "ty": "ptr<struct mpv_node>",
+            "byte": 8
+          },
+          {
+            "name": "keys",
+            "ty": "ptr<ptr<char:i8>>",
+            "byte": 16
+          }
+        ]
+      }
+    }
+  }
+]

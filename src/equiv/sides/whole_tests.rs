@@ -5,7 +5,7 @@
     reason = "a test that meets a surprise should fail there"
 )]
 
-use super::{Library, Marks, WHOLES, literals, needed_by, own_rules, whole};
+use super::{COMMON, Library, Marks, WHOLES, Whole, literals, needed_by, own_rules, whole};
 use crate::equiv::calls::Summary;
 use crate::equiv::lean::{self, Def};
 
@@ -57,16 +57,20 @@ fn a_name_that_is_not_there_is_said() {
     );
 }
 
+/// The goals of each list a selection takes its own from.
+const LISTS: [&[Whole]; 2] = [&WHOLES, &COMMON];
+
 #[test]
 fn every_goal_names_a_module_that_is_there() {
-    assert!(WHOLES.iter().all(|w| !w.preconditions.is_empty()));
+    let all = || LISTS.into_iter().flatten();
+    assert!(all().all(|w| !w.preconditions.is_empty()));
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
-    for (module, file) in WHOLES.iter().flat_map(|w| w.modules) {
-        // The relations of a stream are in the folder of `stream/`'s proofs.
-        let from = if module.starts_with("StreamEquiv.") {
-            "stream/"
-        } else {
-            ""
+    for (module, file) in all().flat_map(|w| w.modules) {
+        // The relations of a folder's own are in the folder of its proofs.
+        let from = match module.split_once('.') {
+            Some(("StreamEquiv", _)) => "stream/",
+            Some(("CommonEquiv", _)) => "common/",
+            _ => "",
         };
         assert_eq!(format!("{from}{}.lean", module.replace('.', "/")), *file);
         assert!(root.join(file).is_file(), "{file}");
@@ -134,7 +138,7 @@ fn a_binder_that_only_a_function_with_a_hypothesis_needs_is_free() {
 
 #[test]
 fn a_term_given_a_callee_is_one_the_statement_binds() {
-    for w in &WHOLES {
+    for w in LISTS.into_iter().flatten() {
         let mut seen = std::collections::BTreeSet::new();
         for (c, term) in w.given.iter().copied().flatten() {
             assert!(seen.insert(*c), "{c} has two terms");
@@ -153,14 +157,16 @@ fn a_term_given_a_callee_is_one_the_statement_binds() {
 
 #[test]
 fn no_two_goals_take_the_same_functions() {
-    for (i, a) in WHOLES.iter().enumerate() {
-        for b in WHOLES.iter().skip(i + 1) {
-            assert!(
-                (a.ops, a.c, a.rust) != (b.ops, b.c, b.rust),
-                "{} and {}",
-                a.shape,
-                b.shape
-            );
+    for list in LISTS {
+        for (i, a) in list.iter().enumerate() {
+            for b in list.iter().skip(i + 1) {
+                assert!(
+                    (a.ops, a.c, a.rust) != (b.ops, b.c, b.rust),
+                    "{} and {}",
+                    a.shape,
+                    b.shape
+                );
+            }
         }
     }
 }

@@ -1,0 +1,126 @@
+have h_sheld := h_src.2
+have h_slt : ∀ i, ρ_src i ≠ none → i < m.blocks.size := fun i hi => @TAGS@.TagsAt.lt h_sheld hi
+have h_slen := h_src.1
+refine Equiv.Sim.equal ?_
+sim_unfold
+unfold @R@
+refine Equiv.Sim.call (@S0@ m h_parents ρ @P0@ v_t h_t h_full) (by sim_fuel_mono) ?_
+rintro _ M1 y1 hy1 ⟨hC, hN⟩
+cases Aeneas.Std.Result.ok_injective hy1
+obtain ⟨ρ1, hH1, hP1, hsz1, -, hOld, hNext⟩ := hC.again
+have hS := @TAGS@.Changed.st (@TAGS@.Changed.start hH1 hP1)
+have hSrc : ∀ {q xs M}, Equiv.St (Equiv.Tags.Owns M1 ρ1 [] 0 @P0@ q xs) M1.blocks.size [] M →
+    ∀ i, ρ_src i ≠ none → M.blocks[i]? = m.blocks[i]? := fun hS i hi =>
+  (Equiv.Tags.Owns.old hS.world (Nat.lt_of_lt_of_le (h_slt i hi) hsz1) (hOld i (h_slt i hi) (h_apart i hi)).1).trans
+    (hOld i (h_slt i hi) (h_apart i hi)).2
+obtain ⟨size, hsize, hcalc⟩ := @TAGS@.array_size h_src_count
+sim_head
+refine Equiv.Sim.do_once (fun _ M' => Equiv.St (Equiv.Tags.Owns M1 ρ1 [] 0 @P0@ (Equiv.Tags.count []) (Equiv.Tags.put (Equiv.Tags.lists [] []) false (List.replicate v_src.keys.val.length none))) M1.blocks.size [] M' ∧
+  Equiv.FieldIs M' (.obj @P0@ 0) (Equiv.Tags.off true) Achates.Ptr .null) ?_ ?_
+· refine Equiv.Sim.once ?_
+  sim_head
+  obtain ⟨p, M2, M3, h1, h2, h3, h4, h5, h6⟩ := @TAGS@.fresh_array hS rfl (s := false) rfl (hN false) h_src_count hsize
+  have h_num := @TAGS@.read_count h_sheld (hSrc hS)
+  sim_by h1
+  sim_by h_num.1
+  sim_by h_num.2
+  sim_by hcalc _
+  sim_by h2
+  sim_by h3 _
+  sim_by h4
+  exact Equiv.Sim.leaf ⟨_, rfl, h5, h6 true (by decide) (hN true)⟩
+clear hS hN
+rintro - M2 ⟨hS, hN⟩
+sim_head
+refine Equiv.Sim.do_once (fun _ M' => Equiv.St (Equiv.Tags.Owns M1 ρ1 [] 0 @P0@ (Equiv.Tags.count []) (@TAGS@.parts [] [] v_src.keys.val.length)) M1.blocks.size [] M') ?_ ?_
+· refine Equiv.Sim.once ?_
+  sim_head
+  obtain ⟨p, M3, M4, h1, h2, h3, h4, h5, -⟩ := @TAGS@.fresh_array hS rfl (s := true) rfl hN h_src_count hsize
+  have h_num := @TAGS@.read_count h_sheld (hSrc hS)
+  rw [@TAGS@.parts_start] at h5
+  sim_by hS.tag_values
+  sim_by hS.tag_values
+  sim_by h1
+  sim_by h_num.1
+  sim_by h_num.2
+  sim_by hcalc _
+  sim_by h2
+  sim_by h3 _
+  sim_by h4
+  exact Equiv.Sim.leaf ⟨_, rfl, h5⟩
+clear hS hN
+rintro - M2 hS
+sim_head
+have h_num := @TAGS@.read_count h_sheld (hSrc hS)
+sim_by hS.tag_count.1
+sim_by h_num.1
+sim_by h_num.2
+obtain ⟨M3, h1, hS⟩ := hS.tag_put_count rfl (Equiv.Tags.count v_src.keys.val)
+sim_by h1
+clear h1 h_num
+sim_norm
+refine Equiv.Sim.loop_end (rf := fun s => @R@_loop s.1 v_src s.2) (s := ({ keys := Aeneas.Std.alloc.vec.Vec.new _, values := Aeneas.Std.alloc.vec.Vec.new _ }, 0#usize)) (b := (0 : Achates.I32))
+  (fun b M s => Achates.SInt.toInt b = s.2.val ∧ s.1.keys.val.length = s.2.val ∧ s.1.values.val.length = s.2.val ∧
+    s.2.val ≤ v_src.keys.val.length ∧
+    Equiv.St (Equiv.Tags.Owns M1 ρ1 [] 0 @P0@ (Equiv.Tags.count v_src.keys.val) (@TAGS@.parts s.1.keys.val s.1.values.val v_src.keys.val.length)) M1.blocks.size [] M)
+  (fun s => v_src.keys.val.length - s.2.val)
+  (fun _ M r => ∃ y, r = .ok y ∧ @TAGS@.Changed m ρ @P0@ y M)
+  ⟨rfl, rfl, rfl, Nat.zero_le _, hS⟩ ?_ ?_
+· clear hS
+  rintro n0 M ⟨v, n⟩ ⟨hn, hk, hv, hle, hS⟩
+  dsimp only at hn hk hv hle hS ⊢
+  have h_num := @TAGS@.read_count h_sheld (hSrc hS)
+  sim_by h_num.1
+  sim_by h_num.2
+  refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+  · have hlt := (Equiv.Tags.count_test h_src_count hn).mp hc
+    have e1 : v.keys.val.length = v_src.keys.val.length := by omega
+    have e2 : v.values.val.length = v_src.keys.val.length := by omega
+    have hO := hS.world
+    rw [@TAGS@.parts_full e1 e2, ← @TAGS@.count_same e1] at hO
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨v, @TAGS@.replace_last (by omega), hNext v _ ⟨e2.trans e1.symm, hO⟩⟩)
+  have hlt : n.val < v_src.keys.val.length := by
+    by_contra h
+    exact hc ((Equiv.Tags.count_test h_src_count hn).mpr h)
+  clear h_num hc
+  refine Equiv.Sim.once ?_
+  sim_head
+  obtain ⟨b, h1, h2, h3⟩ := hS.tag_slot rfl (s := false) (i := n.val) (by show n.val < (@TAGS@.part _ _).length; rw [@TAGS@.part_len (by simp only [Bool.false_eq_true, ite_false]; omega)]; exact hlt)
+  sim_by h1
+  rw [hn]
+  sim_by h2
+  obtain ⟨b1, c, g1, g2, g3, g4, g5⟩ := @TAGS@.read_elem (s := false) (i := n.val) h_sheld (hSrc hS) ((Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem hlt)))
+  sim_by g1
+  sim_by g2
+  sim_by g3
+  obtain ⟨r, M4, w1, x1, f1, f2, f3, f4⟩ := @TAGS@.new_str hS.tag_parent (Equiv.region_at_block (hSrc hS c (by rw [g5]; simp)) g4) (@TAGS@.short_get h_src_small.1 hlt)
+  sim_by f1
+  obtain ⟨M5, h4, hS⟩ := h3 _ _ _ f2
+  sim_by h4
+  have e : n.val = v.keys.val.length := hk.symm
+  rw [e, @TAGS@.parts_key (by omega)] at hS
+  clear h1 h2 h3 h4 g1 g2 g3 g4 g5 f1 f2
+  obtain ⟨b, h1, h2, h3⟩ := hS.tag_slot rfl (s := true) (i := n.val) (by show n.val < (@TAGS@.part _ _).length; rw [@TAGS@.part_len (by simp only [ite_true]; omega)]; exact hlt)
+  sim_by hS.tag_values
+  sim_by h1
+  sim_by h2
+  obtain ⟨b1, c, g1, g2, g3, g4, g5⟩ := @TAGS@.read_elem (s := true) (i := n.val) h_sheld (hSrc hS) ((Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem (h_slen ▸ hlt))))
+  sim_by @TAGS@.read_values h_sheld (hSrc hS)
+  sim_by g1
+  sim_by g2
+  sim_by g3
+  obtain ⟨r, M4, w2, x2, f1, f2, f5, f6⟩ := @TAGS@.new_str hS.tag_parent (Equiv.region_at_block (hSrc hS c (by rw [g5]; simp)) g4) (@TAGS@.short_get h_src_small.2 (h_slen ▸ hlt))
+  sim_by f1
+  obtain ⟨M5, h4, hS⟩ := h3 _ _ _ f2
+  sim_by h4
+  have e : n.val = v.values.val.length := hv.symm
+  rw [e, @TAGS@.parts_value (by omega)] at hS
+  obtain ⟨n1, d, hn1, hd1, hd2, heq⟩ := @TAGS@.replace_round (dst := v) hlt h_slen h_src_count f3 f4 f5 f6 (by omega) (by omega)
+  refine Equiv.Sim.port heq ?_
+  rw [← hd1, ← hd2] at hS
+  obtain ⟨n2, h1, h2⟩ := Equiv.Tags.count_succ hn (Nat.lt_trans hlt h_src_count)
+  sim_by Equiv.run_lifted h1 _
+  exact Equiv.Sim.leaf (Equiv.Round.yield (d, n1) rfl ⟨h2.trans (by rw [hn1]), by dsimp only; rw [hd1, List.length_append, hk, hn1]; rfl, by dsimp only; rw [hd2, List.length_append, hv, hn1]; rfl, by dsimp only; omega, hS⟩ (by dsimp only; omega))
+· rintro n0 M ⟨y, hy, hC⟩
+  refine Equiv.Sim.port hy ?_
+  exact Equiv.Sim.leaf ⟨y, rfl, hC⟩

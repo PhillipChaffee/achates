@@ -1,0 +1,68 @@
+refine Equiv.Sim.equal ?_
+obtain ⟨b1, o1, rfl, hv⟩ := h_@P0@.cells
+obtain ⟨b2, o2, rfl, hw⟩ := h_@P1@.cells
+rw [Equiv.Rect.subtract_eq]
+have ha : b1 ≠ b ∨ o1 + 16 ≤ o ∨ o + 64 ≤ o1 := by simp only [Equiv.ApartAt] at h_apart; omega
+sim_unfold
+obtain ⟨M1, M2, M3, M4, M5, h1, h2, h3, h4, h5, hW, hk, hr⟩ := Equiv.Rect.cut_start (b := b) (o := o) hv
+sim_by h1
+sim_by h2
+sim_by h3
+sim_by h4
+sim_by h5
+clear h1 h2 h3 h4 h5
+have hv5 := hv.kept (hk b1 hv.lt)
+sim_by Equiv.Rect.read_all hv5.whole
+refine Equiv.Sim.step_or (Equiv.Rect.write_all hv5) ?_
+rintro - M6 hS
+have hw6 := (hw.kept (hk b2 hw.lt)).other hS.2.1 (.inl (by have := hw.lt; omega))
+sim_head
+refine Equiv.Sim.call (@S0@ _ _ _ hS.1.is _ _ hw6.is (Or.inl (by have := hw.lt; omega))) (by sim_fuel_mono) ?_
+rintro r M7 ⟨r', c⟩ - ⟨hU, hc, hr'⟩
+dsimp only at hr'
+subst hr'
+refine Equiv.Sim.cut (Q := fun (z : Achates.I32) M r => ∃ (n : Aeneas.Std.Usize) (res : Aeneas.Std.Array rmpv_common.common.MpRect 4#usize), r = Equiv.Rect.cut5 res n ∧ z.toInt = ((n.val : Nat) : Int) ∧ n.val ≤ 4 ∧ Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o n.val v_res res M) ?_ ?_
+rotate_left
+· rintro z M8 ⟨n, res, h1, h2, h3, hC⟩
+  refine Equiv.Sim.port h1 ?_
+  obtain ⟨M9, h4, h5, h6⟩ := hC.done
+  sim_by h4
+  exact Equiv.Sim.leaf ⟨_, rfl, Equiv.Rect.pieces h2 h3 h5 h6 hC.rest⟩
+have hC : Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o (0#usize : Aeneas.Std.Usize).val v_res v_res M7 := Equiv.Rect.cut_first (res := v_res) hW hk hr hv h_res ha hS hU (hc.cells')
+clear hW hk hr hS hU hc hw6 hv5
+have hz : (0 : Achates.I32).toInt = ((0#usize : Aeneas.Std.Usize).val : Int) := rfl
+have hn : (0#usize : Aeneas.Std.Usize).val ≤ 0 := Nat.le_refl _
+cases r'
+· exact Equiv.Sim.leaf ⟨0#usize, v_res, Equiv.Rect.none_eq v_res, hz, Nat.zero_le _, hC⟩
+show Equiv.Sim _ _ _ (Equiv.Rect.cut1 v_@P0@ c v_res 0#usize)
+generalize (0 : Achates.I32) = z at hz ⊢
+generalize (0#usize : Aeneas.Std.Usize) = n at hz hn hC ⊢
+obtain ⟨res, hres⟩ : ∃ r, r = v_res := ⟨_, rfl⟩
+replace hC : Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o n.val v_res res M7 := hres ▸ hC
+refine Equiv.Sim.port (congrArg (fun r => Equiv.Rect.cut1 v_@P0@ c r n) hres.symm) ?_
+sim_head
+repeat cut_read hC hC.src
+apply Equiv.Rect.meet (Q := fun (z : Achates.I32) M r => ∃ (n : Aeneas.Std.Usize) (res : Aeneas.Std.Array rmpv_common.common.MpRect 4#usize), r = Equiv.Rect.cut2 v_@P0@ c res n ∧ z.toInt = ((n.val : Nat) : Int) ∧ n.val ≤ 1 ∧ Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o n.val v_res res M)
+case ht => cut_more 1 { v_@P0@ with y1 := c.y0 } (Equiv.img_slt32 v_@P0@.y0 c.y0)
+case he => cut_none (Equiv.img_slt32 v_@P0@.y0 c.y0)
+clear hres hz hn hC n res z M7
+rintro z M7 - ⟨n, res, rfl, hz, hn, hC⟩
+repeat cut_read hC hC.src
+apply Equiv.Rect.meet (Q := fun (z : Achates.I32) M r => ∃ (n : Aeneas.Std.Usize) (res : Aeneas.Std.Array rmpv_common.common.MpRect 4#usize), r = Equiv.Rect.cut3 v_@P0@ c res n ∧ z.toInt = ((n.val : Nat) : Int) ∧ n.val ≤ 2 ∧ Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o n.val v_res res M)
+case ht => cut_more 2 { c with x0 := v_@P0@.x0, x1 := c.x0 } (Equiv.img_slt32 v_@P0@.x0 c.x0)
+case he => cut_none (Equiv.img_slt32 v_@P0@.x0 c.x0)
+clear hz hn hC n res z M7
+rintro z M7 - ⟨n, res, rfl, hz, hn, hC⟩
+repeat cut_read hC hC.src
+apply Equiv.Rect.meet (Q := fun (z : Achates.I32) M r => ∃ (n : Aeneas.Std.Usize) (res : Aeneas.Std.Array rmpv_common.common.MpRect 4#usize), r = Equiv.Rect.cut4 v_@P0@ c res n ∧ z.toInt = ((n.val : Nat) : Int) ∧ n.val ≤ 3 ∧ Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o n.val v_res res M)
+case ht => cut_more 3 { c with x0 := c.x1, x1 := v_@P0@.x1 } (Equiv.img_sgt32 v_@P0@.x1 c.x1)
+case he => cut_none (Equiv.img_sgt32 v_@P0@.x1 c.x1)
+clear hz hn hC n res z M7
+rintro z M7 - ⟨n, res, rfl, hz, hn, hC⟩
+repeat cut_read hC hC.src
+apply Equiv.Rect.meet (Q := fun (z : Achates.I32) M r => ∃ (n : Aeneas.Std.Usize) (res : Aeneas.Std.Array rmpv_common.common.MpRect 4#usize), r = Equiv.Rect.cut5 res n ∧ z.toInt = ((n.val : Nat) : Int) ∧ n.val ≤ 4 ∧ Equiv.Rect.Cutting m b1 o1 v_@P0@ c b o n.val v_res res M)
+case ht => cut_more 4 { v_@P0@ with y0 := c.y1 } (Equiv.img_sgt32 v_@P0@.y1 c.y1)
+case he => cut_none (Equiv.img_sgt32 v_@P0@.y1 c.y1)
+clear hz hn hC n res z M7
+rintro z M7 - ⟨n, res, rfl, hz, hn, hC⟩
+exact Equiv.Sim.leaf ⟨_, _, rfl, hz, hn, hC⟩

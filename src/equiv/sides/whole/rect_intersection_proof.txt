@@ -1,0 +1,30 @@
+refine Equiv.Sim.equal ?_
+obtain ⟨b, o, rfl, hC⟩ := h_@P0@.cells
+obtain ⟨b2, o2, rfl, hD⟩ := h_@P1@.cells
+have ha : b2 ≠ b ∨ o2 + 16 ≤ o ∨ o + 16 ≤ o2 := by simp only [Equiv.ApartAt] at h_apart; omega
+refine Equiv.Sim.port (Equiv.Rect.intersection_eq v_@P0@ v_@P1@) ?_
+have hW : Equiv.Rect.Work m 0 [(.obj b o, 16)] m := Equiv.Rect.Work.start
+sim_unfold
+repeat rect_read hC hD
+rect_join (Equiv.imI32 (Equiv.Rect.big v_@P0@.x0 v_@P1@.x0)) ; (rect_arm hC.load0 h hc hz) ; (rect_arm hD.load0 h hc hz)
+rect_put hC.put0 hC hD hW ha
+repeat rect_read hC hD
+rect_join (Equiv.imI32 (Equiv.Rect.big v_@P0@.y0 v_@P1@.y0)) ; (sim_by hC.at4; rect_arm hC.load4 h hc hz) ; (sim_by hD.at4; rect_arm hD.load4 h hc hz)
+rect_put hC.put4 hC hD hW ha
+repeat rect_read hC hD
+rect_join (Equiv.imI32 (Equiv.Rect.small v_@P0@.x1 v_@P1@.x1)) ; (sim_by hD.at8; rect_arm hD.load8 h hc hz) ; (sim_by hC.at8; rect_arm hC.load8 h hc hz)
+rect_put hC.put8 hC hD hW ha
+repeat rect_read hC hD
+rect_join (Equiv.imI32 (Equiv.Rect.small v_@P0@.y1 v_@P1@.y1)) ; (sim_by hD.at12; rect_arm hD.load12 h hc hz) ; (sim_by hC.at12; rect_arm hC.load12 h hc hz)
+rect_put hC.put12 hC hD hW ha
+repeat rect_read hC hD
+have h_end : ∀ c, c = (decide ((Equiv.Rect.both v_@P0@ v_@P1@).x1 > (Equiv.Rect.both v_@P0@ v_@P1@).x0) && decide ((Equiv.Rect.both v_@P0@ v_@P1@).y1 > (Equiv.Rect.both v_@P0@ v_@P1@).y0)) → _ :=
+  fun c hc => (⟨hW.done, (hC.at (Equiv.Rect.both v_@P0@ v_@P1@) ⟨rfl, rfl, rfl, rfl⟩).is, hc.symm.trans (Equiv.Rect.ofBool_test c).symm⟩ :
+    Equiv.UnchangedIn m _ [(.obj b o, 16)] ∧ Equiv.Rect.At _ (.obj b o) (Equiv.Rect.both v_@P0@ v_@P1@) ∧ _ = (Achates.SInt.ofBool 32 c != 0))
+refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+· rw [decide_eq_true_eq, Equiv.img_sgt32] at hc
+  repeat rect_read hC hD
+  refine Equiv.Sim.leaf ⟨_, rfl, h_end _ ?_⟩
+  exact (decide_eq_decide.mpr (iff_of_eq (Equiv.img_sgt32 _ _))).trans (congrArg (· && _) (decide_eq_true hc)).symm
+· rw [decide_eq_true_eq, Equiv.img_sgt32] at hc
+  exact Equiv.Sim.leaf ⟨_, rfl, h_end _ (congrArg (· && _) (decide_eq_false hc)).symm⟩

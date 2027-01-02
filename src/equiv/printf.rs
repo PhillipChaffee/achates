@@ -62,17 +62,44 @@ pub(super) const fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
 }
 
 /// The port's type of the arguments, as the translation of `misc/` names
-/// it.
-const ARGS: &str = "Slice cprintf.PrintfArg";
+/// it, and as that of `common/` does.
+const ARGS: [&str; 2] = [
+    "Slice cprintf.PrintfArg",
+    "Slice rmpv_misc.cprintf.CommonCArg",
+];
 
-/// The port's result for C's `int`.
-const RESULT: &str = "core.result.Result Std.I32 cprintf.PrintfError";
+/// The port's result for C's `int`, in the two translations.
+const RESULTS: [&str; 2] = [
+    "core.result.Result Std.I32 cprintf.PrintfError",
+    "core.result.Result Std.I32 rmpv_misc.cprintf.CommonPrintfError",
+];
+
+/// The root of the translation of `common/`, which has names of its own for
+/// the types of `cprintf`.
+const COMMON: &str = "rmpv_common";
+
+/// The crate with the module `cprintf`, where the port's crate is `root`.
+pub(crate) fn home(root: &str) -> String {
+    let inner = if root == COMMON { ".rmpv_misc" } else { "" };
+    format!("{root}{inner}")
+}
+
+/// `text` with the crate `home` for `{misc}`, and the types of `cprintf`,
+/// which it names as the translation of `misc/` does, as `home` names them.
+pub(crate) fn placed(text: &str, home: &str) -> String {
+    let text = text.replace("{misc}", home);
+    if home.split('.').next() != Some(COMMON) {
+        return text;
+    }
+    text.replace("cprintf.PrintfArg", "cprintf.CommonCArg")
+        .replace("cprintf.PrintfError", "cprintf.CommonPrintfError")
+}
 
 /// The constructors of the port's argument under the crate `root`, as
 /// `Equiv.Contract.ArgCtors` takes them, `%p`'s left out (the libc
 /// contract of `vsnprintf` takes the same, `links.rs`).
 pub(crate) fn ctors(root: &str) -> String {
-    let t = format!("{root}.cprintf.PrintfArg");
+    let t = placed("{misc}.cprintf.PrintfArg", &home(root));
     format!("⟨{t}.Int, {t}.UInt, {t}.Long, {t}.ULong, {t}.Double, {t}.Str⟩")
 }
 
@@ -80,9 +107,10 @@ pub(crate) fn ctors(root: &str) -> String {
 /// takes as `rust`, if it is a `va_list` or the variadic arguments and the
 /// port takes its slice of arguments; `root` is the port's crate.
 pub(super) fn arg<'a>(c_lean: &str, ir: &str, rust: &str, root: &'a str) -> Option<Arg<'a>> {
-    match (c_lean, ir, rust) {
-        ("Ptr", VA_LIST, ARGS) => Some(Arg::VaList(root)),
-        (VARIADIC, VARIADIC_IR, ARGS) => Some(Arg::VaArgs(root)),
+    match (c_lean, ir) {
+        _ if !ARGS.contains(&rust) => None,
+        ("Ptr", VA_LIST) => Some(Arg::VaList(root)),
+        (VARIADIC, VARIADIC_IR) => Some(Arg::VaArgs(root)),
         _ => None,
     }
 }
@@ -90,7 +118,7 @@ pub(super) fn arg<'a>(c_lean: &str, ir: &str, rust: &str, root: &'a str) -> Opti
 /// Whether C's `int` result `c_lean` is the port's `Result<i32,
 /// PrintfError>`, `rust`.
 pub(super) fn counts(c_lean: &str, rust: &str) -> bool {
-    c_lean == "I32" && rust == RESULT
+    c_lean == "I32" && RESULTS.contains(&rust)
 }
 
 /// The relation of such a result `r` and the port's `y`.
@@ -105,7 +133,7 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
     let (Arg::VaList(root) | Arg::VaArgs(root)) = p.arg else {
         return (String::new(), String::new(), "", None);
     };
-    let ty = format!("Aeneas.Std.Slice {root}.cprintf.PrintfArg");
+    let ty = placed("Aeneas.Std.Slice {misc}.cprintf.PrintfArg", &home(root));
     let are = format!("Equiv.Contract.ArgsAre {} m", ctors(root));
     let each = format!(
         "each the port's argument of `s_{n}` at its place as `vsnprintf` reads it: an `int` \
@@ -153,10 +181,12 @@ pub(super) fn modelled(params: &[Param<'_>]) -> Result<Vec<(String, String)>, St
             .filter(|f| f.arg == Arg::CStr)
             .ok_or_else(|| format!("the arguments `{}` (`{}`) follow no format", p.name, p.ir))?;
         let (n, f) = (p.name, fmt.name);
+        let failed = placed("{misc}.cprintf.PrintfError.Failed", &home(root));
+        let home = home(root);
         out.push((
             format!(
-                "(h_{n}_modelled : ∀ e, {root}.cprintf.vsnprintf s_{f} s_{n} = .ok (.Err e) → \
-                 ∃ c, e = {root}.cprintf.PrintfError.Failed c)"
+                "(h_{n}_modelled : ∀ e, {home}.cprintf.vsnprintf s_{f} s_{n} = .ok (.Err e) → \
+                 ∃ c, e = {failed} c)"
             ),
             format!(
                 "the port's `cprintf::vsnprintf` formats `s_{f}` with `s_{n}`, or fails where \
@@ -209,24 +239,42 @@ mod tests {
     #[test]
     fn a_va_list_or_the_variadic_arguments_is_the_ports_slice_of_arguments() {
         assert_eq!(
-            arg("Ptr", VA_LIST, ARGS, "rmpv_misc"),
+            arg("Ptr", VA_LIST, ARGS[0], "rmpv_misc"),
             Some(Arg::VaList("rmpv_misc"))
         );
         assert_eq!(
-            arg(VARIADIC, VARIADIC_IR, ARGS, "rmpv_misc"),
+            arg(VARIADIC, VARIADIC_IR, ARGS[0], "rmpv_misc"),
             Some(Arg::VaArgs("rmpv_misc"))
         );
         // A `va_list` the port takes as something else, or another pointer.
         assert_eq!(arg("Ptr", VA_LIST, "Slice Std.U8", "rmpv_misc"), None);
-        assert_eq!(arg("Ptr", "ptr<void>", ARGS, "rmpv_misc"), None);
-        assert!(counts("I32", RESULT));
+        assert_eq!(arg("Ptr", "ptr<void>", ARGS[0], "rmpv_misc"), None);
+        assert!(counts("I32", RESULTS[0]));
         assert!(!counts("I32", "Std.I32"));
+    }
+
+    #[test]
+    fn the_translation_of_common_names_the_types_its_own_way() {
+        let root = "rmpv_common";
+        assert_eq!(
+            arg(VARIADIC, VARIADIC_IR, ARGS[1], root),
+            Some(Arg::VaArgs(root))
+        );
+        assert!(counts("I32", RESULTS[1]));
+        let args = ctors(root);
+        assert!(args.starts_with("⟨rmpv_common.rmpv_misc.cprintf.CommonCArg.Int, "));
+        let failed = |root: &str| placed("{misc}.cprintf.PrintfError.Failed", &home(root));
+        assert_eq!(
+            failed(root),
+            "rmpv_common.rmpv_misc.cprintf.CommonPrintfError.Failed"
+        );
+        assert_eq!(failed("rmpv_misc"), "rmpv_misc.cprintf.PrintfError.Failed");
     }
 
     #[test]
     fn the_arguments_follow_a_format_the_port_models() {
         let fmt = param("fmt", "ptr<const char:i8>", "Slice Std.U8", Arg::CStr);
-        let ap = param("ap", VA_LIST, ARGS, Arg::VaList("rmpv_misc"));
+        let ap = param("ap", VA_LIST, ARGS[0], Arg::VaList("rmpv_misc"));
         let (binders, r_arg, kind, why) = param_text(&ap);
         assert!(binders.contains("(h_ap : Equiv.Contract.VaHolds m ap va_ap)"));
         assert!(binders.contains(&format!(
@@ -243,15 +291,25 @@ mod tests {
             "(h_ap_modelled : ∀ e, rmpv_misc.cprintf.vsnprintf s_fmt s_ap = .ok (.Err e)"
         ));
         // Arguments with no format before them.
-        let args = param(VARIADIC_NAME, VARIADIC_IR, ARGS, Arg::VaArgs("rmpv_misc"));
+        let args = param(
+            VARIADIC_NAME,
+            VARIADIC_IR,
+            ARGS[0],
+            Arg::VaArgs("rmpv_misc"),
+        );
         assert!(modelled(&[args]).is_err());
     }
 
     #[test]
     fn the_arguments_are_apart_from_the_buffer() {
         let s = param("s", "ptr<struct bstr>", "alloc.vec.Vec Std.U8", Arg::TaBstr);
-        let ap = param("ap", VA_LIST, ARGS, Arg::VaList("rmpv_misc"));
-        let args = param(VARIADIC_NAME, VARIADIC_IR, ARGS, Arg::VaArgs("rmpv_misc"));
+        let ap = param("ap", VA_LIST, ARGS[0], Arg::VaList("rmpv_misc"));
+        let args = param(
+            VARIADIC_NAME,
+            VARIADIC_IR,
+            ARGS[0],
+            Arg::VaArgs("rmpv_misc"),
+        );
         assert_eq!(
             apart(&s, &ap).as_deref(),
             Some("Equiv.TaApartPtr s q_s ap ∧ Equiv.ArgsApart s q_s va_ap")
