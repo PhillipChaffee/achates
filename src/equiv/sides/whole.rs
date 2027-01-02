@@ -35,6 +35,7 @@ mod made;
 mod meta;
 mod net;
 mod open;
+mod playlist;
 mod rect;
 mod steps;
 mod strs;
@@ -120,7 +121,7 @@ static WHOLES: [Whole; 39] = [
 const COMMON_ROOT: &str = "Common";
 
 /// Those of `common/`, whose port has types of its own.
-static COMMON: [Whole; 19] = [
+static COMMON: [Whole; 22] = [
     strs::DUP,
     gcd::GCD,
     gcd::LCM,
@@ -140,6 +141,9 @@ static COMMON: [Whole; 19] = [
     tags::MERGE,
     tags::SET_COMMON,
     tags::SET_STR,
+    playlist::FROM_INDEX,
+    playlist::STREAM_FLAGS,
+    playlist::ADD_PARAM,
 ];
 
 /// The goals for the selection of the C side `c_def`.

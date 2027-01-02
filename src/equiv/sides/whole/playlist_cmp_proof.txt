@@ -1,0 +1,9 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+sim_by h_a
+sim_by h_b
+trace_state
+sorry

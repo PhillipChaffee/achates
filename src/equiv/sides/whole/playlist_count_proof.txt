@@ -1,0 +1,10 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+sim_list h_w with h_pl
+obtain ⟨n, hn, hnl⟩ := hL.num
+sim_field hn
+rw [num_entries_ok hl, count_eq hnl]
+exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩

@@ -1,0 +1,62 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+sim_norm
+show Equiv.Sim _ _ _ (@R@_loop w pl (i32 f) 0#usize)
+refine Equiv.Sim.loop_end
+  (rf := fun s : @RR@.playlist.Playlists × Aeneas.Std.Usize =>
+    @R@_loop s.1 pl (i32 f) s.2) (s := (w, 0#usize))
+  (fun b M s => b.toInt = (s.2.val : Int) ∧ s.1.lists = w.lists ∧ Mid [] (Entries w pl.id.val) N m N M ∧ Play N M s.1)
+  (fun s => (match w.lists.val[pl.id.val]? with | some (some l) => l.entries.val.length | _ => 0) - s.2.val)
+  (fun b M r => ∃ y, r = .ok y ∧ Done (Entries w pl.id.val) N m M y)
+  ⟨rfl, rfl, .refl _ _ _, h_w⟩ ?_ ?_
+· rintro n M ⟨w', i⟩ ⟨hn, hls, hM, hT⟩
+  dsimp only at hn hls hT ⊢
+  rw [@R@_loop]
+  have h_pl' : pl.id.val < w'.lists.val.length := by rw [hls]; exact h_pl
+  sim_list hT with h_pl'
+  obtain ⟨c, hc1, hc2⟩ := hL.num
+  sim_field hc1
+  rw [list_ref_ok hl]
+  port_ok
+  have hlen : (Aeneas.Std.alloc.vec.Vec.len l.entries).val = l.entries.val.length := Aeneas.Std.alloc.vec.Vec.len_val _
+  sim_split
+  · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int, hn, hc2] at hc
+    port_else (fun h : i.val < (Aeneas.Std.alloc.vec.Vec.len l.entries).val => hc (by omega))
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨w', rfl, N, hM, hT⟩)
+  · rw [Bool.not_eq_true', Bool.not_eq_false, lt_int, hn, hc2] at hc
+    have hi : i.val < l.entries.val.length := by omega
+    port_then (show i.val < (Aeneas.Std.alloc.vec.Vec.len l.entries).val by omega)
+    rw [vec_at _ _ (List.getElem?_eq_getElem hi)]
+    port_ok
+    sim_once
+    obtain ⟨a, h1, -, h2, h3⟩ := hL.cell hi
+    sim_first h1
+    sim_by h2 _ hn
+    sim_by h3 (fun h => h)
+    have hk : l.entries.val[i.val].id.val < w'.entries.val.length := hT.held hl (List.getElem_mem hi)
+    rcases hT.entry_or hk with ⟨e, he⟩ | hd
+    swap
+    · sim_dead Equiv.Playlist.add_dead hd _ _ _
+    have hE := hT.entry he
+    have hw := hT.own_ent he
+    have hr := (hT.ent _ _ he).1
+    sim_by hE.alive.add hE.room (k := 76) (by decide)
+    sim_store hw, hE.room, (plain_i32 f)
+    rw [entry_mut_ok he]
+    port_ok
+    sim_int Playlist.int_add n 1 with n1 hn1 hn2
+    obtain ⟨i1, hi1, hi2⟩ := Playlist.usize_succ hi hL.small
+    port_by hi1
+    refine Equiv.Sim.leaf (Equiv.Round.yield (s := (setE w' l.entries.val[i.val].id (some { e with stream_flags := i32 f }), i1)) rfl
+      ⟨?_, ?_, ?_, ?_⟩ ?_)
+    · rw [hn2, hn, hi2, int_one]; rfl
+    · exact hls
+    · exact hM.wr h_w.lt hr _ _ ⟨l, by rw [← hls]; exact hl, _, List.getElem_mem hi, rfl⟩
+    · exact hT.put he (hE.put_stream hw hr f) rfl
+    · rw [← hls, hl]
+      dsimp only
+      omega
+· rintro n M ⟨y, hy, N', h1, h2⟩
+  rw [hy]
+  exact Equiv.Sim.leaf ⟨_, rfl, N', h1, h2⟩

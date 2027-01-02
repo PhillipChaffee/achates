@@ -1,0 +1,28 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+cases e with
+| none => exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+| some e =>
+  have he := h_e e rfl
+  sim_split
+  swap
+  · exact absurd rfl hc
+  rcases h_w.entry_or he with ⟨x, hx⟩ | hd
+  swap
+  · sim_dead load_dead hd _
+  have hE := h_w.entry hx
+  sim_first hE.pl
+  sim_same ne_of_eq (h_w.eq_lst (h_w.pl_lt hx) h_pl)
+  port_by is_in_ok hx
+  sim_split
+  · rw [Bool.not_eq_true', decide_eq_false_iff_not] at hc
+    port_else (by simpa using hc)
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+  · rw [Bool.not_eq_true', decide_eq_false_iff_not, Decidable.not_not] at hc
+    port_then (by simpa using hc)
+    sim_field hE.pl_index
+    port_by entry_ref_ok hx
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩

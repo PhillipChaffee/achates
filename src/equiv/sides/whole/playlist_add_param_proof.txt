@@ -1,0 +1,136 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+sim_norm
+unfold @R@
+obtain ⟨L1, M1, hrun, R, hL1, -, -⟩ := (Run.start h_w (X := fun _ => False)).alloca 16 (by decide)
+sim_by hrun
+obtain ⟨L2, M2, hrun, R, hL2, hS, hb⟩ := R.alloca 16 (by decide)
+sim_by hrun
+have hne12 : L2 ≠ L1 := Nat.ne_of_gt (Nat.lt_of_lt_of_le hL1.lt hb)
+replace hL1 := hL1.step hS (Ne.symm hne12)
+obtain ⟨L3, M3, hrun, R, hL3, hS, hb⟩ := R.alloca 32 (by decide)
+sim_by hrun
+have hne13 : L3 ≠ L1 := Nat.ne_of_gt (Nat.lt_of_lt_of_le hL1.lt hb)
+have hne23 : L3 ≠ L2 := Nat.ne_of_gt (Nat.lt_of_lt_of_le hL2.lt hb)
+replace hL1 := hL1.step hS (Ne.symm hne13)
+replace hL2 := hL2.step hS (Ne.symm hne23)
+obtain ⟨M4, hrun, R, hL1, hS, hload1, -⟩ := R.put (o := 0) (by simp) hL1 h_name.1 (by omega) rfl
+sim_by hrun
+replace hL2 := hL2.step hS hne12
+replace hL3 := hL3.step hS hne13
+obtain ⟨M5, hrun, R, hL2, hS, hload2, -⟩ := R.put (o := 0) (by simp) hL2 h_value.1 (by omega) rfl
+sim_by hrun
+replace hload1 : (Mem.loadAgg (.obj L1 0) 16 8).run M5 = .ok (c_name, M5) := load_same hload1 (hS _ hL1.lt (Ne.symm hne12))
+replace hL3 := hL3.step hS hne23
+sim_by hload1
+have hlt := h_w.heap.lt (h_w.role_ent h_e)
+have hltM := Nat.lt_of_lt_of_le hlt R.mid.size
+have hr := h_w.role_ent h_e
+rcases h_w.entry_or h_e with ⟨x, hx⟩ | hd
+swap
+· refine Equiv.Sim.call (Playlist.bstrdup_dead M5 _ (fun h => hd (((SameB.of_eq (R.mid.same _ hlt fun _ _ => id)).alive_iff hlt).mp h))
+    hltM _ _ (R.bstr h_name) _) (by sim_fuel_mono) (R := fun _ _ _ => False) fun _ _ _ _ h => h.elim
+have hx' := (R.tab.entry hx).own R.tab.heap hr
+refine Equiv.Sim.call (Playlist.bstrdup_made _ _ hx'.parent _ _ (R.bstr h_name) h_name_small) (by sim_fuel_mono) ?_
+rintro v1 M6 y1 hy1 ⟨hv1, nb1, hvw1, hmade1⟩
+sim_head
+obtain ⟨N2, he2, hr2, hm2, R2, hstr1⟩ := R.dup hr h_e hv1 hvw1 hmade1
+have hload2' := load_same hload2 (R.loc_same hm2 (b := L2) (by simp))
+have hL2' := hL2.same (R.loc_same hm2 (b := L2) (by simp))
+have hL3' := hL3.same (R.loc_same hm2 (b := L3) (by simp))
+obtain ⟨M7, hrun, R2, hL3', hS, -, hput, -⟩ := R2.put (o := 0) (by simp) hL3' hvw1.1 (by omega) rfl
+have hf1 := hstr1 M7 L3 0 (R2.loc L3 (by simp)).2.1 hS (hput _ 0 _ hvw1.2.1 (by decide) (by decide))
+  (hput _ 8 _ hvw1.2.2 (by decide) (by decide))
+sim_by hrun
+sim_by load_same hload2' (hS _ hL2'.lt (Ne.symm hne23))
+rw [← he2] at hr2 hx'
+rw [← he2]
+have hx' := (R2.tab.entry hx).own R2.tab.heap hr2
+refine Equiv.Sim.call (Playlist.bstrdup_made _ _ hx'.parent _ _ (R2.bstr h_value) h_value_small) (by sim_fuel_mono) ?_
+rintro v2 M8 y2 hy2 ⟨hv2, nb2, hvw2, hmade2⟩
+sim_head
+obtain ⟨N3, he3, hr3, hm3, R3, hstr2⟩ := R2.dup hr2 h_e hv2 hvw2 hmade2
+have hL3' := hL3'.same (R2.loc_same hm3 (b := L3) (by simp))
+have hf1 := hf1.step hm3 R2.tab.heap (R2.loc L3 (by simp)).2.1 id
+sim_by hL3'.add (k := 16) (by omega)
+have hnone := (R3.loc L3 (by simp)).2.1
+have hh3 := R3.tab.heap
+obtain ⟨M9, hrun, R3, hL3', hS, -, hput, hkeep⟩ := R3.put (o := 16) (by simp) hL3' hvw2.1 (by omega) rfl
+have hf2 := hstr2 M9 L3 16 hnone hS (hput _ 0 _ hvw2.2.1 (by decide) (by decide)) (hput _ 8 _ hvw2.2.2 (by decide) (by decide))
+have hf1 := hf1.put hh3 hnone hS fun α _ c x hc h8 h => hkeep α c x (.inl (by omega)) h
+sim_by hrun
+rw [← he3] at hr3
+rw [← he3]
+port_by entry_mut_ok hx
+obtain ⟨ps, hps, hps'⟩ := Equiv.Tags.push_eq x.params { «name» := y1, value := y2 } (Nat.lt_of_succ_lt (h_params x hx))
+port_by hps
+have R := R3.mono (Y := fun r => r = .ent e.id.val ∨ r = .par e.id.val) fun _ h => h.elim
+clear hstr1 hstr2 hmade1 hmade2 R2 R3 hload1 hload2' hload2
+refine Equiv.Sim.do_once (fun _ M' => ∃ N', Run [L3, L2, L1] (fun r => r = .ent e.id.val ∨ r = .par e.id.val) N m (owner w) noHole N' M'
+  (setE w e.id (some { x with params := ps }))) ?_ ?_
+· sim_once
+  refine Equiv.Sim.do_once (fun _ M' => ∃ N' a, N'.ent = N3.ent ∧ Mid [] (fun r => r = .ent e.id.val ∨ r = .par e.id.val) N3 M9 N' M' ∧
+    Playlist.Table N' (owner w) noHole M' w ∧ FieldIs M' (.obj (N'.ent e.id.val) 0) (40 : Nat) Ptr (.obj a 0) ∧
+    32 * (x.params.val.length + 1) ≤ (blockOf M' a).data.size) ?_ ?_
+  · sim_once
+    have hE := R.tab.entry hx
+    obtain ⟨n, hn, hnl⟩ := hE.num
+    obtain ⟨q, hq, ha⟩ := hE.arr R.tab.heap
+    have hsmall := h_params x hx
+    have ho := hE.own R.tab.heap hr3
+    unfold allocBound at hsmall
+    obtain ⟨sz, d, g1, g2, g3, g4⟩ := Playlist.grow_calls ho (es := 32) (E := 32) rfl (.inr rfl) ha (by unfold allocBound; omega)
+      (by unfold Mem.allocLimit; omega) (x := SInt.toU 64 n) (Playlist.toU_len hnl (by omega))
+    sim_field hn
+    sim_field hq
+    sim_by g1
+    sim_by Equiv.run_lifted g2 _
+    sim_split
+    · obtain ⟨k, size, B1, g5, g6, g7, g8, hRg⟩ := g4 (of_decide_eq_true hc)
+      obtain ⟨k0, k1, k2, k3, k4⟩ := R.tab.grow_par hx hq hRg (by omega)
+      refine Equiv.Sim.do_once (fun _ M' => M' = wr B1 (N3.ent e.id.val) (40 : Nat) (CVal.encode (Ptr.obj M9.blocks.size 0))) ?_ ?_
+      · sim_once
+        sim_by hE.alive.add hE.room (k := 40) (by decide)
+        sim_field hq
+        sim_by g5
+        sim_by g6
+        sim_by g7
+        sim_by g8 _
+        sim_by k0
+        exact Equiv.Sim.leaf ⟨_, rfl, rfl⟩
+      rintro - _ rfl
+      exact Equiv.Sim.leaf ⟨_, rfl, N3.add M9.blocks.size (.par e.id.val), _, rfl, k1, k2, k3, by rw [k4]; omega⟩
+    · obtain ⟨a, rfl, hroom⟩ := g3 fun h => hc (decide_eq_true h)
+      exact Equiv.Sim.leaf ⟨_, rfl, N3, a, rfl, .refl _ _ _, R.tab, hq, hroom⟩
+  rintro - M10 ⟨N4, a, he4, hm, hT, hfa, hroom⟩
+  sim_head
+  have hnone4 := (hm.role L3 hL3'.lt).trans hnone
+  have hL4 := hL3'.same (hm.same L3 hL3'.lt fun r hr => by rw [hnone] at hr; cases hr)
+  replace hf1 := hf1.step hm R.tab.heap hnone (by simp)
+  replace hf2 := hf2.step hm R.tab.heap hnone (by simp)
+  replace R := R.step hm (fun _ _ _ _ h => h) hT
+  have hE := hT.entry hx
+  obtain ⟨n, hn, hnl⟩ := hE.num
+  rw [← he4]
+  sim_field hfa
+  sim_field hn
+  sim_by (hE.par_alive hfa).slot (E := 32) (by omega) hnl
+  sim_by hL4.load
+  have hsmall := h_params x hx
+  unfold allocBound at hsmall
+  obtain ⟨n1, hn1, hn2⟩ := Playlist.int_succ (a := n) (by omega) (by omega)
+  obtain ⟨k1, k2, k3, k4, k5⟩ := hT.push_par (e' := { x with params := ps }) hx hfa hroom rfl hps' hL4 hnone4 hf1 hf2 (n' := n1)
+    (by rw [hn2, hnl]; simp [hps'])
+  sim_by k1
+  sim_field k2 _ 48 _ hn
+  sim_by Equiv.run_lifted hn1 _
+  sim_by k3
+  exact Equiv.Sim.leaf ⟨_, rfl, N4, R.step k4 (fun _ _ _ _ h => h) k5⟩
+· rintro - M10 ⟨N4, R⟩
+  sim_head
+  obtain ⟨M11, hrun, R⟩ := R.pop (ps := [.obj L1 0, .obj L2 0, .obj L3 0]) (by simp; tauto) (by simp)
+  sim_by hrun
+  refine Equiv.Sim.leaf ⟨_, rfl, N4, R.mid, ?_⟩
+  unfold Playlist.Play
+  exact (owner_setE (e' := { x with params := ps }) hx rfl) ▸ R.tab

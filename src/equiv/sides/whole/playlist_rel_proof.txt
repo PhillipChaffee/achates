@@ -1,0 +1,30 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+sim_split
+swap
+· rw [dir_iff] at hc
+  exact asserted (StaticStr.at @K0@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no hc)
+rw [dir_iff] at hc
+refine Equiv.Sim.port (massert_yes hc) ?_
+rcases h_w.entry_or h_e with ⟨x, hx⟩ | hd
+swap
+· sim_dead load_dead hd _
+have hE := h_w.entry hx
+sim_first hE.pl
+port_by entry_ref_ok hx
+rw [lstP_null]
+cases hp : x.pl with
+| none => exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+| some p =>
+  have hpl := hE.pl
+  rw [hp] at hpl
+  sim_first hpl
+  sim_field hE.pl_index
+  sim_int int_add (ci32 x.pl_index) d with i hi hv
+  port_by port_add (a := x.pl_index) (b := i32 d) hv
+  refine Equiv.Sim.call_end (@S0@ m N w h_w p (h_w.pl_lt hx p hp) i) (by sim_fuel_mono) rfl ?_
+  rintro r M y - ⟨rfl, rfl⟩
+  exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩

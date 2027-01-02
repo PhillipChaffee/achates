@@ -1,0 +1,35 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+sim_norm
+unfold @R@
+sim_split
+· rw [ge_zero] at hc
+  port_then hc
+  sim_list h_w with h_pl
+  obtain ⟨n, hn, hnl⟩ := hL.num
+  sim_field hn
+  rw [num_entries_ok hl, count_eq hnl]
+  port_ok
+  have h0 := hc
+  sim_split
+  · rw [lt_int] at hc
+    port_then hc
+    rw [list_ref_ok hl]
+    rw [hnl] at hc
+    have hi : i.toInt.toNat < l.entries.val.length := by omega
+    obtain ⟨a, h1, -, h2, h3⟩ := hL.cell hi
+    sim_first h1
+    sim_by h2 _ (by omega)
+    sim_by h3 (fun h => h)
+    port_ok
+    port_ok
+    rw [vec_at _ _ (by rw [Equiv.index_i32 h0]; exact List.getElem?_eq_getElem hi)]
+    port_ok
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+  · rw [lt_int] at hc
+    port_else hc
+    exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩
+· rw [ge_zero] at hc
+  port_else hc
+  exact Equiv.Sim.leaf ⟨_, rfl, rfl, rfl⟩

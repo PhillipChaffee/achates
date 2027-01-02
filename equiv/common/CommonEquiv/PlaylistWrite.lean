@@ -6,7 +6,7 @@ import Common.Common.Playlist_c
 
 * `Done X`: what a call that writes guarantees: the memory holds the port's
   new table, and only blocks of a role in `X` have changed.
-* `Listed w j`: the entries that list `j` of the table `w` holds, which are
+* `Entries w j`: the entries that list `j` of the table `w` holds, which are
   the roles a walk of the list writes.
 * `Play.hold`: an entry of the table and its block, to write a member.
 -/
@@ -23,7 +23,7 @@ def Done (X : Role → Prop) (N : Names) (m M : Mem) (w : Playlists) : Prop :=
   ∃ N', After X N m N' M ∧ Play N' M w
 
 /-- The role of an entry that list `j` of the table holds. -/
-def Listed (w : Playlists) (j : Nat) (r : Role) : Prop :=
+def Entries (w : Playlists) (j : Nat) (r : Role) : Prop :=
   ∃ l, w.lists.val[j]? = some (some l) ∧ ∃ p ∈ l.entries.val, r = .ent p.id.val
 
 section
