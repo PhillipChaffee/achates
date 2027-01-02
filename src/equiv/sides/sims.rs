@@ -39,6 +39,9 @@ pub(super) mod rows;
 #[path = "sims_ends.rs"]
 mod ends;
 
+#[path = "sims_linked.rs"]
+mod linked_calls;
+
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
 
@@ -717,14 +720,17 @@ impl Site<'_> {
 
     /// That this selection's copy `f` of a function of the port is the
     /// first selection's: the two are Aeneas's translations of the same
-    /// Rust function, equal by unfolding. None for a function of another
-    /// crate.
+    /// Rust function, equal by unfolding or ([`linked_calls::SAME_PORT`])
+    /// by a lemma. None for a function of another crate, or for one that
+    /// returns a type of each crate's own.
     fn copy_of(&self, f: &str) -> Option<String> {
         let (here, home) = self.crates()?;
         let name = f.strip_prefix(&here)?;
-        Some(format!(
-            "show @{f} = @{home}{name} by with_unfolding_all rfl"
-        ))
+        if linked_calls::has_own_type(self, f) {
+            return None;
+        }
+        let proof = linked_calls::same_by(self);
+        Some(format!("show @{f} = @{home}{name} by {proof}"))
     }
 
     /// The template's tactic where the lemmas of its module fit: as it is,
@@ -757,6 +763,9 @@ impl Site<'_> {
             }
         }
         if let Some(eq) = self.copy_of(self.rust) {
+            for h in linked_calls::rooms(self) {
+                let _ = writeln!(out, "rw [{eq}] at {h}");
+            }
             let _ = writeln!(out, "rw [{eq}]");
         }
         match self.crates() {
@@ -949,11 +958,16 @@ impl Sides {
         if let Some(s) = self.writer_script(c_def, rust, (passed, linked), reach) {
             return Some(s);
         }
-        let t = template(c_def, passed)?;
+        let plain = template(c_def, passed);
+        let named = linked_calls::by_name(c_def, &linked.emitted);
+        let t = plain.or_else(|| template(&named, passed))?;
         if row.adjacency && !t.layout {
             return None;
         }
         let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
+        if plain.is_none() {
+            summaries = self.with_linked_steps(summaries, (c_def, &named), &linked.emitted)?;
+        }
         if t.module == width::MODULE {
             // The script follows a pointer through what every callee that
             // moves the string on leaves.
@@ -1005,6 +1019,9 @@ impl Sides {
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
+        if s.script.contains(linked_calls::SAME) {
+            s.imports.insert(linked_calls::SAME_PORT.0.to_owned());
+        }
         // A callee's theorem that relates structs, or that of a callee of
         // its own, names the relation.
         let relation = format!("{}.Rel_", self.project.namespace());
@@ -1127,6 +1144,9 @@ impl Sides {
                 let text = crate::fsx::read_to_string(&file).unwrap_or_default();
                 *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
             }
+        }
+        if imports.contains(linked_calls::SAME_PORT.0) {
+            self.add_module(linked_calls::SAME_PORT, &mut BTreeSet::new(), sources);
         }
         self.add_imported_callees(imports, sources);
     }
