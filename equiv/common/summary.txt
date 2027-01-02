@@ -5,6 +5,8 @@ theorems for every `Adjacency` (the C side compares pointers the layout may make
 theorems with callees given their emitted definitions: 15
 theorems that assume contracts about callees: 21
 theorems that assume that functions of mpv's do what the port's do: 0, closed: 0
+theorems for a world that goes on between calls: 1, proved: 0
+of them, theorems over mpv's own functions: 0, proved: 0
     3  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
     1  generated: C string and talloc buffer and talloc parent and va_list arguments, printf count result, talloc buffer given back
@@ -94,8 +96,8 @@ proved at transport: 25
 proved at struct: 6
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 77
-tries this run: 2 (2 theorems with one, 0 with two)
+outcomes from the cache, not run again: 74
+tries this run: 5 (5 theorems with one, 0 with two)
 open:   2  loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   7  loop: the script with the template's invariant does not close the theorem
@@ -138,8 +140,8 @@ init_libav -> rmpv_common.av_log.init_libav: not generated: callees with neither
 uninit_libav -> rmpv_common.av_log.uninit_libav: not generated: callees with neither a definition nor a contract (av_log_set_callback)
 check_library_versions -> rmpv_common.av_log.check_library_versions: not generated: callees with neither a definition nor a contract (abs)
 mp_msg_test -> rmpv_common.msg.mp_msg_test: not generated: callees with neither a definition nor a contract (pthread_mutex_lock)
-mp_add_decoder -> rmpv_common.codecs.mp_add_decoder: generated, proved at loop, 1 try (loop), cached
-add_new -> rmpv_common.codecs.add_new: generated, proved at loop, 1 try (loop), cached
+mp_add_decoder -> rmpv_common.codecs.mp_add_decoder: generated, proved at loop, 1 try (loop)
+add_new -> rmpv_common.codecs.add_new: generated, proved at loop, 1 try (loop)
 mp_select_decoders -> rmpv_common.codecs.mp_select_decoders: not generated: callees with neither a definition nor a contract (abs)
 mp_append_decoders -> rmpv_common.codecs.mp_append_decoders: generated, proved at loop, 1 try (loop)
 mp_print_decoders -> rmpv_common.codecs.mp_print_decoders: not generated: callees with neither a definition nor a contract (abs)
@@ -164,7 +166,7 @@ mp_append_escaped_string -> rmpv_common.common.mp_append_escaped_string: no temp
 mp_strerror_buf -> rmpv_common.common.mp_strerror_buf: not generated: callees with neither a definition nor a contract (av_strerror)
 mp_tag_str_buf -> rmpv_common.common.mp_tag_str_buf: not generated: callees with neither a definition nor a contract (strnlen)
 mp_tprintf_buf -> rmpv_common.common.mp_tprintf_buf: no template yet: result `ptr<char:i8>` ↔ `core.result.Result Unit rmpv_misc.cprintf.CommonPrintfError`
-mp_dup_str_array -> rmpv_common.common.mp_dup_str_array: generated, proved at loop, 1 try (loop)
+mp_dup_str_array -> rmpv_common.common.mp_dup_str_array: generated, proved at loop, 1 try (loop), cached
 mp_log2 -> rmpv_common.rmpv_misc.common.mp_log2: generated, proved at transport, 1 try (transport), cached
 mp_round_next_power_of_2 -> rmpv_common.rmpv_misc.common.mp_round_next_power_of_2: generated, proved at transport, 1 try (transport), cached
 mp_lcm -> rmpv_common.common.mp_lcm: generated, proved at loop, 1 try (loop), cached; assumes contract_av_gcd
@@ -289,6 +291,7 @@ bstr_startswith -> rmpv_common.rmpv_misc.bstr.bstr_startswith: generated, proved
 add_stream -> rmpv_common.recorder.add_stream: not generated: callees with neither a definition nor a contract (av_codec_get_id)
 mp_recorder_create -> rmpv_common.recorder.mp_recorder_create: not generated: callees with neither a definition nor a contract (abs)
 flush_packets -> rmpv_common.recorder.flush_packets: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+  for a world that goes on between calls: flush_packets_seen, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
 mux_packet -> rmpv_common.recorder.mux_packet: not generated: callees with neither a definition nor a contract (abs)
 mux_packets -> rmpv_common.recorder.mux_packets: not generated: callees with neither a definition nor a contract (abs)
 check_restart -> rmpv_common.recorder.check_restart: not generated: callees with neither a definition nor a contract (abs)
@@ -316,8 +319,8 @@ stats_unregister_thread -> rmpv_common.stats.stats_unregister_thread: not genera
 mp_thread_cpu_time_ns -> -: not matched: no `rmpv_common.threads_posix.mp_thread_cpu_time_ns` in the Aeneas output
 mp_tags_set_str -> rmpv_common.tags.mp_tags_set_str: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
 mp_tags_set_bstr -> rmpv_common.tags.mp_tags_set_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
-mp_tags_remove_str -> rmpv_common.tags.mp_tags_remove_str: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
-mp_tags_remove_bstr -> rmpv_common.tags.mp_tags_remove_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
+mp_tags_remove_str -> rmpv_common.tags.mp_tags_remove_str: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp_misc
+mp_tags_remove_bstr -> rmpv_common.tags.mp_tags_remove_bstr: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp_misc
 mp_tags_get_str -> rmpv_common.tags.mp_tags_get_str: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
 mp_tags_get_bstr -> rmpv_common.tags.mp_tags_get_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
 mp_tags_clear -> rmpv_common.tags.mp_tags_clear: generated, proved at loop, 1 try (loop), cached

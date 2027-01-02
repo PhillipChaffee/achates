@@ -2,7 +2,7 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "add_new": {
-      "key": "fc01c20aa71b4a4bb530eb2c9bdc576c08e6118c1251d041b1cdbd3a8724dbc6",
+      "key": "71502c09a01a626d3dd4f23ce413a5266a203fb3b51553dedc9760aabe2744db",
       "proved": 5,
       "tries": [
         {
@@ -324,6 +324,21 @@
         }
       ]
     },
+    "flush_packets_seen": {
+      "key": "3047f6d4cdb931e03a29c6310764c1952c36fc236d94e8108af41a2067c7da10",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 52107,
+          "seconds": 4.5,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_common.host.Host H\nh : H\nsees : ℕ → H → Prop\nm : Achates.Mem\nh_sees : sees m.world h\nv_priv : rmpv_common.recorder.MpRecorder\nh_parents : ParentsIn m\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nb✝ : ℕ\n"
+        }
+      ]
+    },
     "is_status_output": {
       "key": "431577d5275f7eabaaad15869a3b9c135430e529544d10d5a752637513d76893",
       "proved": 9,
@@ -368,28 +383,28 @@
       ]
     },
     "mp_add_decoder": {
-      "key": "1056f296ff7ef234055757f32f245a56df15838ce4dc38aff642a46bba6b6c6a",
+      "key": "8dad17a849da5764d8c0d76c39e5e5d9d9d0320ff00df3f91fe682087a15c5d7",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 2124,
-          "seconds": 2.0,
+          "seconds": 2.3,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.CommonGen.mp_add_decoder' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_decoders": {
-      "key": "d141ced14f5ede85a7bc236c2d7f7b8abe4f3f3fe460062e41f9e477b04e68e6",
+      "key": "f0874134ae921bcf3626ef95e1577c1580fa1229ef043131b04f159c81931a83",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 3861,
-          "seconds": 2.4,
+          "seconds": 2.3,
           "result": "proved"
         }
       ],
@@ -888,28 +903,28 @@
       "axioms": "'Equiv.CommonGen.mp_tags_merge' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_tags_remove_bstr": {
-      "key": "32bc41c244556cdbf77f2bc006fccae791ee530880f4883cc872d91cf995802a",
+      "key": "13df7ed15e96cdf313dfb5f78421dafa59e241bb52379544d18fe3d0cf666c39",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 8475,
-          "seconds": 2.7,
+          "seconds": 2.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.CommonGen.mp_tags_remove_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_tags_remove_str": {
-      "key": "15f2cd919c0a1ca04ab83be98c030b0974c377f730467ad1cfab32d96836ce27",
+      "key": "9dd15faa54eb13d9051d9ce1b297b11b0bcea54b7739eca92937d8a89d7e44e3",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 8491,
-          "seconds": 2.7,
+          "seconds": 2.3,
           "result": "proved"
         }
       ],

@@ -25,6 +25,7 @@ import Equiv.BstrRef
 import Equiv.ByValue
 import Equiv.CStrBack
 import Equiv.CStrViews
+import Equiv.CalleeSeen
 import Equiv.Chain
 import Equiv.Dispatch
 import Equiv.Entropy
@@ -909,5 +910,27 @@ theorem mp_rand_in_range32 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Com
   case old => rel_old [Equiv.CommonGen.Rel_mp_rand_state] h_s
   case loop => in_range_eq rmpv_common.rmpv_misc.random.mp_rand_in_range32_loop.eq_def
   case div => in_range_div rmpv_common.rmpv_misc.random.mp_rand_in_range32_loop.fixpoint_induct
+
+/- First error of struct:
+unsolved goals
+H : Type
+inst : rmpv_common.host.Host H
+h : H
+sees : ℕ → H → Prop
+m : Achates.Mem
+h_sees : sees m.world h
+v_priv : rmpv_common.recorder.MpRecorder
+h_parents : ParentsIn m
+x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
+b✝ : ℕ
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Common.Common.Recorder_c.flush_packets` and `rmpv_common.recorder.flush_packets`. Shape: struct pointer arguments and the outside world, no result, struct given back. -/
+theorem flush_packets_seen (H : Type) (inst : rmpv_common.host.Host H) (h : H) (sees : Nat → H → Prop) (m : Achates.Mem) (h_sees : sees m.world h) (priv : Achates.Ptr) (v_priv : rmpv_common.recorder.MpRecorder) (h_priv : Equiv.CommonGen.Rel_mp_recorder m priv v_priv) (h_parents : Equiv.ParentsIn m) :
+    Equiv.Equal (fun r m' y => (Equiv.UnchangedIn m m' [(priv, 64)] ∧ Equiv.CommonGen.Rel_mp_recorder m' priv y.2) ∧ sees m'.world y.1)
+      (fun fuel => Common.Common.Recorder_c.flush_packets fuel priv) m
+      (rmpv_common.recorder.flush_packets inst h v_priv) := by
+  equiv_struct [Common.Common.Recorder_c.flush_packets, rmpv_common.recorder.flush_packets, rmpv_common.recorder.free_packets, rmpv_common.recorder.take_packets, Equiv.CommonGen.Rel_mp_recorder, Equiv.CommonGen.Apart_mp_recorder]
 
 end Equiv.CommonGen

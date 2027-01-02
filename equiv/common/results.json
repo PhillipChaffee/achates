@@ -772,11 +772,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2124,
-        "seconds": 2.0,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "add_new",
@@ -812,7 +812,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_select_decoders",
@@ -869,7 +869,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 3861,
-        "seconds": 2.4,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -1475,7 +1475,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_log2",
@@ -4333,7 +4333,23 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "flush_packets_seen",
+      "proved": null,
+      "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "first_error": "unsolved goals\nH : Type\ninst : rmpv_common.host.Host H\nh : H\nsees : ℕ → H → Prop\nm : Achates.Mem\nh_sees : sees m.world h\nv_priv : rmpv_common.recorder.MpRecorder\nh_parents : ParentsIn m\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nb✝ : ℕ\n",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 52107,
+          "seconds": 4.5,
+          "result": "unsolved goals"
+        }
+      ],
+      "cached": false
+    }
   },
   {
     "c": "mux_packet",
@@ -5004,11 +5020,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 8491,
-        "seconds": 2.7,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tags_remove_bstr",
@@ -5040,11 +5056,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 8475,
-        "seconds": 2.7,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tags_get_str",
