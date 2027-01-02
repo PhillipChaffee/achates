@@ -1,6 +1,6 @@
 import Equiv.HostSeenMore
 import Equiv.InwardMisc
-import Equiv.SimSeen
+import Equiv.SeenSteps
 import StreamEquiv.TreeStill
 
 /-!
@@ -17,13 +17,6 @@ set_option maxRecDepth 8192
 
 namespace Equiv.StreamGen
 open Achates Equiv rmpv_stream
-
-/-- The end of a function's locals leaves the world outside as it was. -/
-theorem _root_.Equiv.Left.seen {α γ H : Type} {sees : Nat → H → Prop} {ps : List Ptr} {R : α → Mem → γ → Prop} {a : α} {M : Mem}
-    {r : Aeneas.Std.Result γ} {f : γ → H} (h : Left ps R a M r) (hs : ∀ y, r = .ok y → sees M.world (f y)) :
-    Left ps (fun a m y => R a m y ∧ sees m.world (f y)) a M r := by
-  obtain ⟨y, hy, M', hrun, hR⟩ := h
-  exact ⟨y, hy, M', hrun, hR, seen_carry (hs y hy) (Mem.popFrame.inward ps M () M' hrun)⟩
 
 variable {H : Type} {sees : Nat → H → Prop} (inst : host.Host H) {init : Achates.M Unit} {wd : World} {K : Nat → Prop}
   {d : Nat}
@@ -58,9 +51,7 @@ theorem file_size_made_seen (h : H) [Stream.Ext.fstat]
   dsimp only at ho hf ⊢
   have hend : ∀ (x : I64) (y : Aeneas.Std.I64), y = i64 x → Sim (Left [Ptr.obj (m.blocks.size + 0) 0] fun r m' (y : Aeneas.Std.I64 × H) => (Unchanged m m' ∧ y.1 = i64 r) ∧ sees m'.world y.2)
       (fun _ => (pure x : Achates.M I64)) M2 (.ok (y, h4)) := fun x y he =>
-    Sim.leaf ((hS.left rfl rfl fun _ hU => ⟨hU, he⟩).seen fun _ hy => by
-      cases Aeneas.Std.Result.ok_injective hy
-      exact h_sees)
+    Sim.leaf (Equiv.Left.seen h_sees rfl (hS.left rfl rfl fun _ hU => ⟨hU, he⟩))
   sim_norm
   refine Sim.ite (fun hr => ?_) (fun hr => ?_)
   rotate_left

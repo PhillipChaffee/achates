@@ -11,8 +11,8 @@ number of the world and the port's state, for none of them asks the world or
 changes its number.
 -/
 
-namespace Equiv.StreamGen.OneWorld
-open Achates Equiv Aeneas.Std
+namespace Equiv.OneWorld
+open Achates Equiv rmpv_stream Equiv.StreamGen Aeneas.Std
 
 set_option linter.concreteInstances false
 
@@ -44,4 +44,4 @@ theorem metaCp_seen (conf : Ptr) :
   exact gives (a := .obj m.blocks.size 0) (m' := more m (demuxOpts tp m.blocks.size)) rfl rfl
     ⟨⟨more_kept, more_tree ⟨rfl, rfl, rfl, rfl⟩ (by simp [heap]), _, ⟨_, _, rfl, by omega⟩, hq, more_text (j := 1) rfl rfl rfl⟩, hw⟩
 
-end Equiv.StreamGen.OneWorld
+end Equiv.OneWorld
