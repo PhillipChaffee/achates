@@ -536,11 +536,13 @@ bytes or more. Of a stream whose size is not known, the C code reads up to
 def ShortOf (max_size : Aeneas.Std.I32) (o : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) : Prop :=
   ∀ t, o = some t → 999 ≤ max_size.val → ((t.val.length : Nat) : Int) ≤ max_size.val
 
-/-- The function's own objects end where it returns. -/
-theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M Agg}
+/-- The function's own objects end where it returns. `S` is what else the body
+leaves, which is to hold of the memory without them. -/
+theorem Locals.pop_handed_keeps {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M Agg}
     {g : Aeneas.Std.Result γ} {o : γ → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {f : γ → stream_h.Stream}
-    {Q : γ → Prop} (hb : Sim (Ret fun x m' y => Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y) ∧ Q y) body M g) :
-    Sim (Ret fun x m' y => Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y) ∧ Q y)
+    {Q : γ → Prop} {S : Mem → γ → Prop} (hS : ∀ m' y, S m' y → S (killAll m' L) y)
+    (hb : Sim (Ret fun x m' y => (Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y) ∧ Q y) ∧ S m' y) body M g) :
+    Sim (Ret fun x m' y => (Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y) ∧ Q y) ∧ S m' y)
       (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
   have hN : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → ∀ i ∈ N', i ∉ L := by
     intro m' N' hm i hi hl
@@ -571,8 +573,8 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
   have kept : ∀ {m' : Mem} {N'}, Moved M m' N0 N' (InBlocks L) → KeptIn init K m' := fun hm =>
     h.kept.moved hm (fun i hi => (h.tree.apart i hi).2) (fun i j hi => (h.apart i hi).2.1)
   refine Sim.cut hb ?_
-  rintro x m' ⟨y, hy, hq, hQ⟩
-  refine Sim.step (run_popFrame_map m' L) (Sim.leaf ⟨y, hy, ?_, hQ⟩)
+  rintro x m' ⟨y, hy, ⟨hq, hQ⟩, hs⟩
+  refine Sim.step (run_popFrame_map m' L) (Sim.leaf ⟨y, hy, ⟨?_, hQ⟩, hS _ _ hs⟩)
   cases he : o y with
   | none =>
     rw [he] at hq
@@ -615,6 +617,28 @@ theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {bo
       simp_all [without, killAll]
     rw [hc]
     exact pop h8
+
+/-- The function's own objects end where it returns. -/
+theorem Locals.pop_handed {γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M Agg}
+    {g : Aeneas.Std.Result γ} {o : γ → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {f : γ → stream_h.Stream}
+    {Q : γ → Prop} (hb : Sim (Ret fun x m' y => Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y) ∧ Q y) body M g) :
+    Sim (Ret fun x m' y => Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y) ∧ Q y)
+      (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
+  refine Sim.mono (h.pop_handed_keeps (ctx := ctx) (o := o) (f := f) (Q := Q) (S := fun _ _ => True) (fun _ _ _ => trivial) (Sim.mono hb ?_)) ?_
+  · rintro x m' ⟨y, hy, hq⟩
+    exact ⟨y, hy, hq, trivial⟩
+  · rintro x m' ⟨y, hy, hq, -⟩
+    exact ⟨y, hy, hq⟩
+
+/-- As `Locals.pop_handed`, where the body also says how the world is seen. -/
+theorem Locals.pop_handed_seen {γ H : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M Agg}
+    {g : Aeneas.Std.Result γ} {o : γ → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} {f : γ → stream_h.Stream}
+    {Q : γ → Prop} {sees : Nat → H → Prop} {st : γ → H}
+    (hb : Sim (Ret fun x m' y => (Handed wd K d M s N0 (InBlocks L) ctx x (o y) m' (f y) ∧ Q y) ∧
+      sees m'.world (st y)) body M g) :
+    Sim (Ret fun x m' y => (Handed wd K d m0 s N0 Nowhere ctx x (o y) m' (f y) ∧ Q y) ∧ sees m'.world (st y))
+      (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g :=
+  h.pop_handed_keeps (S := fun m' y => sees m'.world (st y)) (fun _ _ h => h) hb
 
 end StreamGen
 end Equiv

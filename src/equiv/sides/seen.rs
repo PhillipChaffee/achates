@@ -11,34 +11,12 @@ use crate::equiv::seen;
 
 impl Sides {
     /// The goal of the function of the `status.json` entry `e` for a world
-    /// that goes on between calls. A function has one where it reads into a
-    /// caller's buffer or a function that has one calls it, and where its
-    /// callees that take the world can have one.
+    /// that goes on between calls, where it and its callees that take the
+    /// world can have one.
     pub(in crate::equiv) fn seen_pair(&self, e: &Value) -> Option<(Goal, Reach)> {
         let lean_name = e.get("lean")?.as_str()?;
-        self.seen_read(lean_name)
-            .then(|| self.seen_goal(lean_name))?
-    }
-
-    /// Whether the C function `lean_name` is such a read or a callee of one.
-    fn seen_read(&self, lean_name: &str) -> bool {
         self.goes_on(lean_name)
-            && (self.with_form(lean_name, |f, _| f.reads()) == Some(true)
-                || self.callers(lean_name).iter().any(|n| self.seen_read(n)))
-    }
-
-    /// The functions of this form that call the C function `lean_name`.
-    fn callers(&self, lean_name: &str) -> Vec<&str> {
-        let calls = |n: &&str| {
-            let c = self.c_defs.get(*n);
-            c.is_some_and(|c| self.called(c).iter().any(|d| d.name == lean_name))
-        };
-        self.emitted
-            .keys()
-            .map(String::as_str)
-            .filter(|n| self.owned_shape(n).is_some())
-            .filter(calls)
-            .collect()
+            .then(|| self.seen_goal(lean_name))?
     }
 
     /// Whether the C function `lean_name`, and each it calls that takes the

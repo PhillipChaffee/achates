@@ -22,16 +22,37 @@ const SUFFIX: &str = "_seen";
 pub(super) const RELATION: &str = " (sees : Nat → H → Prop)";
 pub(super) const START: &str = " (h_sees : sees m.world h)";
 
-/// The contracts `Equiv/HostSeen.lean` states, by their names in
-/// `Equiv/Host.lean`.
-const CONTRACTS: [&str; 7] = [
+/// The contracts `Equiv/HostSeen.lean` and `Equiv/HostSeenMore.lean` state, by
+/// their names in the files of `Equiv/` that say them for every world.
+const CONTRACTS: [&str; 28] = [
+    "aesCrypt",
+    "avOptGet",
+    "avOptSet",
+    "avioClose",
+    "avioFlush",
+    "avioReadPartial",
+    "avioSeek",
+    "avioSeekTime",
+    "avioSize",
+    "avioWrite",
     "cancelGetFd",
     "cancelTest",
     "cancelWait",
+    "close",
+    "closeFn",
+    "configMetaCp",
     "fstat",
+    "fstatfs",
+    "getenvWorld",
+    "lseekSet",
     "mpMsg",
     "poll",
     "read",
+    "readFn",
+    "seekFn",
+    "sizeFn",
+    "strList",
+    "write",
 ];
 
 /// How a contract of `Equiv/Host.lean` is written.

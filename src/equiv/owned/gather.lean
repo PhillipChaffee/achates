@@ -9,17 +9,22 @@ have hBig : ¬ (v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt (imI32 N
   ⟨by simpa using fun h1 => h (.inl h1), Int.not_le.mp fun h1 => h (.inr h1)⟩
 generalize (v_s.allow_partial_read = true ∨ 2 ^ 26 ≤ SInt.toInt (imI32 NUM1) + 2) = Big at hBig ⊢
 obtain ⟨M1, nl, e1, hO⟩ := Owns.first h_s h_statics h_parents h_ctx
-refine Sim.step e1 ?_
+⟪see e1
+⟫refine Sim.step e1 ?_
 obtain ⟨M2, c1, e1, hO⟩ := hO.more
-refine Sim.step e1 ?_
+⟪see e1
+⟫refine Sim.step e1 ?_
 obtain ⟨M3, c2, e1, hO⟩ := hO.more
-refine Sim.step e1 ?_
+⟪see e1
+⟫refine Sim.step e1 ?_
 obtain ⟨M4, c3, e1, hO⟩ := hO.more
-refine Sim.step e1 ?_
+⟪see e1
+⟫refine Sim.step e1 ?_
 obtain ⟨M5, c4, e1, hO⟩ := hO.more
-refine Sim.step e1 ?_
+⟪see e1
+⟫refine Sim.step e1 ?_
 simp only [List.nil_append, List.cons_append] at hO
-refine Locals.pop_handed hO.locals ?_
+refine Locals.pop_handed⟪_seen⟫ hO.locals ?_
 have hG := hO.gather h_ctx_off
 generalize hP : Ret _ = P0
 clear hO h_s h_statics h_parents h_ctx h_ctx_off h_alloc e1
@@ -56,18 +61,20 @@ obtain ⟨r, pp, P, -, hS⟩ := hG.held
 tree_steps
 tree_if
 · obtain ⟨m1, m2, m3, a, e1, e2, e3, e4, e5, hH⟩ := hG.none (c := c1) (by simp)
-  refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
+⟪  see e1 e2 e3 e4 e5
+⟫  refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
   subst hP
-  exact Sim.leaf ⟨_, rfl, hH, nofun⟩
+  exact Sim.leaf ⟨_, rfl, ⟪⟨⟫hH, nofun⟪⟩, h_sees⟫⟩
 clear hS
 obtain ⟨M6, e1, hG⟩ := hG.undefine
-refine Sim.step e1 ?_
+⟪see e1
+⟫refine Sim.step e1 ?_
 tree_norm
 refine Sim.alone (hG.read.tree.tell_alone hG.read.kept) ?_
 rintro t8 _ ⟨rfl, h8⟩
-refine Sim.call (stream_get_size_owned H inst h _ wd K d hG.read.kept _ v_s _ hG.read.tree c_get_size h_size) (by tree_mono) ?_
-rintro t9 M7 ⟨y9, h2, s1⟩ hy9 ⟨⟨h9, h_priv, -⟩, hA⟩
-dsimp only at h9 h_priv hA
+refine Sim.call (stream_get_size_owned⟪_seen⟫ H⟪ sees⟫ inst h _ ⟪h_sees ⟫wd K d hG.read.kept _ v_s _ hG.read.tree c_get_size h_size) (by tree_mono) ?_
+rintro t9 M7 ⟨y9, h2, s1⟩ hy9 ⟨⟪⟨⟫⟨h9, h_priv, -⟩⟪, h_sees⟩⟫, hA⟩
+dsimp only at h9 h_priv hA⟪ h_sees⟫
 have h_np : ¬ Big → s1.allow_partial_read = false := fun hb => h_priv.partial_.trans (hBig hb).1
 refine Sim.port (show _ = _ from rfl) ?_
 obtain ⟨N1, hG⟩ := hG.after hA
@@ -116,14 +123,15 @@ tree_join_c (fun J _ => Sim P0 (fun f => J f () true) M7 (.ok (none, h2, s1)) �
 refine ⟨?_, fun rl hrl hsz => ?_⟩
 · tree_norm
   obtain ⟨m1, m2, m3, a, e1, e2, e3, e4, e5, hH⟩ := hG.none (c := c2) (by simp)
-  refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
+⟪  see e1 e2 e3 e4 e5
+⟫  refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
   subst hP
-  exact Sim.leaf ⟨_, rfl, hH, nofun⟩
+  exact Sim.leaf ⟨_, rfl, ⟪⟨⟫hH, nofun⟪⟩, h_sees⟫⟩
 unfold wholeRest ROOT.stream.read_complete_bufsize
 tree_port
 tree_norm
 tree_join_c (fun J _ => ∀ (w : Aeneas.Std.I32) M', w.val = 1000 ∨ 0 < size.val ∧ w.val = Int.bmod (size.val + 1) (2 ^ 32) →
-  Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX .null 0 [] s1 N1 (some (imI32 w)) M' →
+  Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX .null 0 [] s1 N1 (some (imI32 w)) M' →⟪ sees M'.world h2 →⟫
   Sim P0 (fun f => J f ()) M' (Aeneas.Std.bind (if s1.allow_partial_read = true then
     Aeneas.Std.bind (NUM1 + 1#i32) fun i => ROOT.stream.min_int w i else .ok w) fun bufsize =>
     Aeneas.Std.bind (rl h2 s1 bufsize 0#i32 (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) 0#i32) (wholeEnd NUM1)))
@@ -133,21 +141,23 @@ tree_join_c (fun J _ => ∀ (w : Aeneas.Std.I32) M', w.val = 1000 ∨ 0 < size.v
     port_ok hw1
     tree_img
     obtain ⟨M8, e1, hG⟩ := hG.set (imI32 (Aeneas.Std.IScalar.cast .I32 w1))
-    refine Sim.step e1 ?_
-    refine hJ _ _ (.inr ⟨hq, ?_⟩) hG
+⟪    see e1
+⟫    refine Sim.step e1 ?_
+    refine hJ _ _ (.inr ⟨hq, ?_⟩) hG⟪ h_sees⟫
     rw [Aeneas.Std.IScalar.cast_val_eq, hwv1]
     rfl
   · obtain ⟨M8, e1, hG⟩ := hG.set (imI32 1000#i32)
-    refine Sim.step e1 ?_
+⟪    see e1
+⟫    refine Sim.step e1 ?_
     tree_port
-    exact hJ _ _ (.inl rfl) hG
-clear hG
-intro w M8 hw hG
+    exact hJ _ _ (.inl rfl) hG⟪ h_sees⟫
+clear hG⟪ h_sees⟫
+intro w M8 hw hG⟪ h_sees⟫
 tree_norm
 obtain ⟨e1, e2⟩ := hG.asks
 refine Sim.step e1 (Sim.step e2 ?_)
 tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 ∧ NUM1.val = 0) ∨ b.val < 0 → ((¬ Big → 0 ≤ b.val) ∧ (b.val ≤ NUM1.val + 1 ∨ b.val ≤ 1000)) →
-  Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX .null 0 [] s1 N1 (some (imI32 b)) M' →
+  Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX .null 0 [] s1 N1 (some (imI32 b)) M' →⟪ sees M'.world h2 →⟫
   Sim P0 (fun f => J f ()) M' (Aeneas.Std.bind (rl h2 s1 b 0#i32 (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) 0#i32) (wholeEnd NUM1)))
 · have h2' : (NUM1.val + 1) % 2 ^ 32 = NUM1.val + 1 := by omega
   by_cases h_part : s1.allow_partial_read = true
@@ -172,20 +182,22 @@ tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 
       tree_again hw2
       tree_norm
       obtain ⟨M9, e3, hG⟩ := hG.set (imI32 w2)
-      refine Sim.step e3 ?_
+⟪      see e3
+⟫      refine Sim.step e3 ?_
       tree_port
-      exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG
+      exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG⟪ h_sees⟫
     · replace hq : ¬ w2.val < w.val := hq
       refine Sim.step (hG.val _ rfl) ?_
       tree_norm
       obtain ⟨M9, e3, hG⟩ := hG.set (imI32 w)
-      refine Sim.step e3 ?_
+⟪      see e3
+⟫      refine Sim.step e3 ?_
       tree_port
-      exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG
+      exact hJ _ _ (by omega) ⟨fun hb => absurd h_part (by rw [h_np hb]; decide), by omega⟩ hG⟪ h_sees⟫
   · tree_no (by simp [h_part])
     port_no h_part
     tree_port
-    refine hJ _ _ ?_ ⟨fun _ => ?_, ?_⟩ hG
+    refine hJ _ _ ?_ ⟨fun _ => ?_, ?_⟩ hG⟪ h_sees⟫
     all_goals
       rcases hw with hw | ⟨hw, hw'⟩
       · omega
@@ -193,30 +205,30 @@ tree_join_c (fun J _ => ∀ (b : Aeneas.Std.I32) M', 2 ≤ b.val ∨ (b.val = 1 
         · rw [Int.bmod_def] at hw'
           split at hw' <;> omega
         · exact absurd hsz h_part
-clear hG hw h_over
-intro b M9 hb hcap hG
+clear hG hw h_over⟪ h_sees⟫
+intro b M9 hb hcap hG⟪ h_sees⟫
 refine Sim.loop_both
   (rf := fun s : H × ROOT.stream_h.Stream × Aeneas.Std.I32 × Aeneas.Std.I32 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × Aeneas.Std.I32 =>
     rl s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2)
   (s := (h2, s1, b, 0#i32, Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8, 0#i32))
-  (fun x M s => ∃ q sz N', x = (none, imI32 s.2.2.2.1, q) ∧ s.2.2.2.2.2 = 0#i32 ∧
+  (fun x M s => ⟪sees M.world s.1 ∧ ⟫∃ q sz N', x = (none, imI32 s.2.2.2.1, q) ∧ s.2.2.2.2.2 = 0#i32 ∧
     (0 ≤ s.2.2.2.1.val ∧ s.2.2.2.1.val ≤ s.2.2.2.2.1.val.length ∧ (s.2.2.2.1.val ≤ s.2.2.1.val ∨ s.2.2.2.1.val = 0)) ∧
     (2 ≤ s.2.2.1.val ∨ (s.2.2.1.val = 1 ∧ NUM1.val = 0) ∨ s.2.2.1.val < 0) ∧
       ((¬ Big → 0 ≤ s.2.2.1.val) ∧ (s.2.2.1.val ≤ NUM1.val + 1 ∨ s.2.2.1.val ≤ 1000)) ∧
     Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX q sz
       (s.2.2.2.2.1.val.take s.2.2.2.1.val.toNat) s.2.1 N' (some (imI32 s.2.2.1)) M)
   (fun s => (NUM1.val + 1 - s.2.2.1.val).toNat)
-  (fun x M y => (y.2.2.2.2 = 3#i32 ∧ ∃ a, x.1 = some a ∧
+  (fun x M y => ⟪sees M.world y.1 ∧ ⟫((y.2.2.2.2 = 3#i32 ∧ ∃ a, x.1 = some a ∧
       Handed wd K d M5 (Ptr.obj b0 0) N (InBlocks [nl, c1, c2, c3, c4]) CTX a none M y.2.1) ∨
     (y.2.2.2.2 ≠ 3#i32 ∧ ∃ nb sz N' T, x = (none, imI32 T, Ptr.obj nb 0) ∧
       T = (if y.2.2.2.2 = 1#i32 then NUM1 else y.2.2.1) ∧ 0 ≤ T.val ∧ T.val ≤ y.2.2.2.1.val.length ∧ (T.val ≤ NUM1.val ∨ T.val ≤ 999) ∧
       ∃ z, Gather INIT wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) CTX (Ptr.obj nb 0) sz
-        (y.2.2.2.1.val.take T.val.toNat) y.2.1 N' z M))
-  ⟨.null, 0, N1, rfl, rfl, ⟨Int.le_refl _, Int.le_refl _, .inr rfl⟩, hb, hcap, hG⟩ ?_ ?_
-· clear hG hb hcap
-  rintro _ M ⟨h3, s2, bs, tot, v, st⟩ ⟨q, sz, N', hx, rfl, hT, hb, hcap, hG⟩
+        (y.2.2.2.1.val.take T.val.toNat) y.2.1 N' z M)))
+  ⟨⟪h_sees, ⟫.null, 0, N1, rfl, rfl, ⟨Int.le_refl _, Int.le_refl _, .inr rfl⟩, hb, hcap, hG⟩ ?_ ?_
+· clear hG hb hcap⟪ h_sees⟫
+  rintro _ M ⟨h3, s2, bs, tot, v, st⟩ ⟨⟪h_sees, ⟫q, sz, N', hx, rfl, hT, hb, hcap, hG⟩
   generalize hR : Round _ _ _ _ _ = P1
-  dsimp only at hx hT hb hcap hG
+  dsimp only at hx hT hb hcap hG⟪ h_sees⟫
   subst hx
   refine Sim.port (show _ = rl h3 s2 bs tot v 0#i32 from rfl) ?_
   rw [hrl]
@@ -232,7 +244,8 @@ refine Sim.loop_both
     rcases hT.2.2 with h | h
     · left; omega
     · right; exact List.eq_nil_of_length_eq_zero (by omega))
-  have ht0 := hT.1
+⟪  see e1
+⟫  have ht0 := hT.1
   have ht1 : tot.val ≤ bs.val := by omega
   have ht2 := hT.2.1
   replace hb : 2 ≤ bs.val ∨ NUM1.val = 0 := by omega
@@ -250,10 +263,10 @@ refine Sim.loop_both
   port_ok h_mut
   port_ok hroom
   have h_room' := hG.read.room (k := room.val.toNat) (o := tot.val) (by omega) (by omega)
-  refine Sim.call (stream_read H inst h3 _ wd K d hG.read.kept _ s2 _ hG.read.tree (Ptr.obj nb tot.val) (imI32 room) part
+  refine Sim.call (stream_read⟪_seen⟫ H inst h3⟪ sees⟫ _ ⟪h_sees ⟫wd K d hG.read.kept _ s2 _ hG.read.tree (Ptr.obj nb tot.val) (imI32 room) part
     h_room'.1 h_room'.2 (by change room.val ≤ _; omega) contract_mp_cancel_test contract_mp_msg c_fill_buffer h_fill) (by tree_mono) ?_
-  rintro x M1 ⟨rs, h4, s4, sl⟩ - ⟨⟨hx, h0x, hF⟩, hA⟩
-  dsimp only at hx hF hA
+  rintro x M1 ⟨rs, h4, s4, sl⟩ - ⟨⟪⟨⟫⟨hx, h0x, hF⟩⟪, h_sees⟩⟫, hA⟩
+  dsimp only at hx hF hA⟪ h_sees⟫
   obtain ⟨x, rfl⟩ := ex_i32 x
   rw [i32_imI32] at hx
   subst hx
@@ -300,7 +313,7 @@ refine Sim.loop_both
     replace hG := hG.cut NUM1.val.toNat
     rw [List.take_take, Nat.min_eq_left (by omega)] at hG
     subst hR
-    refine Sim.leaf ⟨_, rfl, .inr ⟨show (1#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, NUM1, rfl, rfl, h0, ?_, Or.inl (Int.le_refl _), _, hG⟩⟩
+    refine Sim.leaf ⟨_, rfl, ⟪h_sees, ⟫.inr ⟨show (1#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, NUM1, rfl, rfl, h0, ?_, Or.inl (Int.le_refl _), _, hG⟩⟩
     change NUM1.val ≤ (back sl).val.length; omega
   tree_norm
   refine Sim.step (hG.val _ rfl) ?_
@@ -310,7 +323,7 @@ refine Sim.loop_both
     port_no (by decide)
     refine Sim.port (wholeRound_end hrl (by decide) _ _ _ _ _) ?_
     subst hR
-    refine Sim.leaf ⟨_, rfl, .inr ⟨show (2#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, tot', rfl, rfl, by omega, ?_, by have := hcap.2; omega, _, hG⟩⟩
+    refine Sim.leaf ⟨_, rfl, ⟪h_sees, ⟫.inr ⟨show (2#i32 : Aeneas.Std.I32) ≠ 3#i32 by decide, nb, _, N2, tot', rfl, rfl, by omega, ?_, by have := hcap.2; omega, _, hG⟩⟩
     change tot'.val ≤ (back sl).val.length; omega
   tree_no hlt
   refine Sim.step (hG.val _ rfl) ?_
@@ -320,11 +333,13 @@ refine Sim.loop_both
     port_no (by decide)
     refine Sim.port (wholeRound_end hrl (by decide) _ _ _ _ _) ?_
     obtain ⟨M2, e1, hG⟩ := hG.free
-    refine Sim.step e1 ?_
+⟪    see e1
+⟫    refine Sim.step e1 ?_
     obtain ⟨m1, m2, m3, a, e1, e2, e3, e4, e5, hH⟩ := hG.none (c := c3) (by simp)
-    refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.step e5 ?_))))
+⟪    see e1 e2 e3 e4 e5
+⟫    refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.step e5 ?_))))
     subst hR
-    exact Sim.leaf ⟨_, rfl, .inl ⟨rfl, a, rfl, hH⟩⟩
+    exact Sim.leaf ⟨_, rfl, ⟪h_sees, ⟫.inl ⟨rfl, a, rfl, hH⟩⟩
   tree_no hgt
   obtain rfl := hs0 hc hlt hgt
   clear hs0 hs1 hs2 hs3 hc
@@ -347,10 +362,11 @@ refine Sim.loop_both
     tree_again hw2
     tree_norm
     obtain ⟨M2, e1, hG⟩ := hG.set (imI32 w2)
-    refine Sim.step e1 ?_
+⟪    see e1
+⟫    refine Sim.step e1 ?_
     tree_port
     subst hR
-    refine Sim.leaf ⟨(h4, s4, w2, tot', back sl, 0#i32), rfl, ⟨_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, ?_, hG⟩, ?_⟩
+    refine Sim.leaf ⟨(h4, s4, w2, tot', back sl, 0#i32), rfl, ⟨⟪h_sees, ⟫_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, ?_, hG⟩, ?_⟩
     · change 0 ≤ tot'.val; omega
     · change tot'.val ≤ (back sl).val.length; omega
     · change tot'.val ≤ w2.val ∨ _; omega
@@ -362,25 +378,26 @@ refine Sim.loop_both
     tree_again hw1
     tree_norm
     obtain ⟨M2, e1, hG⟩ := hG.set (imI32 w1)
-    refine Sim.step e1 ?_
+⟪    see e1
+⟫    refine Sim.step e1 ?_
     tree_port
     subst hR
-    refine Sim.leaf ⟨(h4, s4, w1, tot', back sl, 0#i32), rfl, ⟨_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, ?_, hG⟩, ?_⟩
+    refine Sim.leaf ⟨(h4, s4, w1, tot', back sl, 0#i32), rfl, ⟨⟪h_sees, ⟫_, _, N2, rfl, rfl, ⟨?_, ?_, ?_⟩, ?_, ?_, hG⟩, ?_⟩
     · change 0 ≤ tot'.val; omega
     · change tot'.val ≤ (back sl).val.length; omega
     · change tot'.val ≤ w1.val ∨ _; omega
     · change 2 ≤ w1.val ∨ _; omega
     · change (¬ Big → 0 ≤ w1.val) ∧ (w1.val ≤ NUM1.val + 1 ∨ w1.val ≤ 1000); exact ⟨fun _ => by omega, by omega⟩
     · change (NUM1.val + 1 - w1.val).toNat < (NUM1.val + 1 - bs.val).toNat; omega
-· clear hG hb hcap
-  rintro x M ⟨h3, s2, tot, v, st⟩ - (⟨hst, a, hx, hH⟩ | ⟨hst, nb, sz, N', T, hx, hT, hT0, hT1, h_most, z, hG⟩)
-  · dsimp only at hst hx hH
+· clear hG hb hcap⟪ h_sees⟫
+  rintro x M ⟨h3, s2, tot, v, st⟩ - ⟪⟨h_sees, ⟫(⟨hst, a, hx, hH⟩ | ⟨hst, nb, sz, N', T, hx, hT, hT0, hT1, h_most, z, hG⟩)⟪⟩⟫
+  · dsimp only at hst hx hH⟪ h_sees⟫
     subst hst
     obtain ⟨x, t, q⟩ := x
     replace hx : x = some a := hx
     subst hx hP
-    exact Sim.leaf ⟨_, rfl, hH, nofun⟩
-  dsimp only at hst hT hT1 h_most hG
+    exact Sim.leaf ⟨_, rfl, ⟪⟨⟫hH, nofun⟪⟩, h_sees⟫⟩
+  dsimp only at hst hT hT1 h_most hG⟪ h_sees⟫
   subst hx
   unfold wholeEnd
   refine Sim.port (if_neg hst) ?_
@@ -396,12 +413,14 @@ refine Sim.loop_both
   replace h_size' := (Classical.em Big).elim h_size' fun hB =>
     room_small (y := T1) (by omega) (by have := (hBig hB).2; omega)
   obtain ⟨-, hT2, M1, nb', e1, hG⟩ := hG.grow (by omega) h_size' (by left; omega)
-  refine Sim.step e1 (Sim.step (hG.loc _) ?_)
+⟪  see e1
+⟫  refine Sim.step e1 (Sim.step (hG.loc _) ?_)
   tree_norm
   refine Sim.step (hG.past (y := T) (by omega)) ?_
   obtain ⟨M2, N2, e1, hG⟩ := hG.nul (o := T.val) (by omega) (by omega)
     (c := imI32 0#i32) rfl (n := imU64 (Aeneas.Std.IScalar.hcast .U64 1#i32)) rfl
-  refine Sim.step e1 ?_
+⟪  see e1
+⟫  refine Sim.step e1 ?_
   tree_norm
   have hTu : ((Aeneas.Std.IScalar.hcast .Usize T : Aeneas.Std.Usize).val : Int) = T.val := ImageOmega.usize_i32 T (by omega)
   obtain ⟨v1, h_v1, h_v1l, h_v1t⟩ := port_resize v (Aeneas.Std.IScalar.hcast .Usize T)
@@ -413,9 +432,10 @@ refine Sim.loop_both
   obtain ⟨m1, m2, m3, a, e1, e2, e3, e4, e5, hH⟩ := hG.done (c := c4) (by simp) h_v (by omega) 
     (w := imU64 (Aeneas.Std.IScalar.hcast .U64 T)) (by
       change (Aeneas.Std.IScalar.hcast .U64 T : Aeneas.Std.U64).val = _; img_omega)
-  refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
+⟪  see e1 e2 e3 e4 e5
+⟫  refine Sim.step e1 (Sim.step e2 (Sim.step e3 (Sim.step e4 (Sim.tail (Sim.step e5 ?_)))))
   subst hP
-  refine Sim.leaf ⟨_, rfl, hH, fun t ht h9 => ?_⟩
+  refine Sim.leaf ⟨_, rfl, ⟪⟨⟫hH, fun t ht h9 => ?_⟪⟩, h_sees⟫⟩
   cases ht
   have := h_most
   rw [h_v, h_len]

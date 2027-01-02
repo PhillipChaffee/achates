@@ -49,13 +49,15 @@ pub(crate) const MODULES: [&str; 21] = [
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
-pub(crate) const FILES: [&str; 9] = [
+pub(crate) const FILES: [&str; 11] = [
     "Equiv/AllocRoom.lean",
     "Equiv/HostSeen.lean",
+    "Equiv/HostSeenMore.lean",
     "Equiv/Image.lean",
     "Equiv/ImageOmega.lean",
     "Equiv/ImageWide.lean",
     "Equiv/Inward.lean",
+    "Equiv/KeepsSeen.lean",
     "Equiv/Owned.lean",
     "Equiv/ReadBuf.lean",
     "Equiv/SimSeen.lean",
@@ -301,6 +303,12 @@ impl Shape {
             Self::Gathers => Some(include_str!("owned/gather.lean")),
             Self::Steps => None,
         }
+    }
+
+    /// Whether a proof of this shape is the run of both sides, whose steps go
+    /// by what is known of the world, so that its text marks nothing.
+    const fn runs(self) -> bool {
+        matches!(self, Self::Steps | Self::Passes | Self::Leaf)
     }
 
     /// In words, for the report.
@@ -656,14 +664,10 @@ impl Form<'_> {
     /// each contract it takes.
     pub(crate) fn goes_on(&self) -> bool {
         self.hosted()
-            && self
-                .shape
-                .text()
-                .map_or(self.shape == Shape::Steps, seen::has_marks)
+            && (self.shape.runs() || self.shape.text().is_some_and(seen::has_marks))
             && self.values.iter().all(|v| match v {
                 Value::Taken(_, Some(c)) => seen::contract(c).is_some(),
-                Value::Backend(m, _) => m == "fill_buffer",
-                Value::Taken(_, None) | Value::Given(_) => true,
+                Value::Taken(_, None) | Value::Given(_) | Value::Backend(..) => true,
             })
     }
 
@@ -671,11 +675,6 @@ impl Form<'_> {
     pub(crate) fn hosted(&self) -> bool {
         let world = |t: &str| t.contains("host.Host H");
         self.r.params.iter().any(|(_, t)| world(t))
-    }
-
-    /// Whether the function reads into a caller's buffer.
-    pub(crate) fn reads(&self) -> bool {
-        self.buffer().is_some_and(|b| b.written)
     }
 
     /// What both sides return, and what the theorem says of the memory and
@@ -688,10 +687,11 @@ impl Form<'_> {
         let after = at("stream_h.Stream").unwrap_or_else(|| "v_s".to_owned());
         let state = self.seen.then(|| at("H").unwrap_or_else(|| "h".to_owned()));
         if let Some(x) = self.context() {
-            return Ok(format!(
+            let said = format!(
                 "Handed wd K {depth} m {own} N Nowhere {x} r y.1 m' {after} ∧ ShortOf (Equiv.i32 {}) y.1",
                 self.most()
-            ));
+            );
+            return Ok(seen::result(&said, None, state.as_deref()));
         }
         let conv = match self.c.ret.trim() {
             "M Unit" => None,

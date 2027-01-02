@@ -98,6 +98,102 @@ def read (f : I32 → Ptr → U64 → M I64)
         ReadInto m m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val) ∧ sees m'.world y.2.1)
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
+/-- `fstatfs` (`Host.fstatfs`). -/
+def fstatfs (f : I32 → Ptr → M I32)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Result ((Bool × Aeneas.Std.I64) × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr), sees m.world h → Writable m buf 120 8 →
+    Equal (fun r m' y => (UnchangedIn m m' [(buf, 120)] ∧ (y.1.1 = true ↔ r = 0) ∧
+        (y.1.1 = true → FieldIs m' buf 0 I64 ⟨y.1.2.bv⟩)) ∧ sees m'.world y.2)
+      (fun _ => f fd buf) m (g h (i32 fd))
+
+/-- `write` (`Host.write`). -/
+def write (f : I32 → Ptr → U64 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), sees m.world h →
+    Region m buf (s.val.take (SInt.toInt len).toNat) → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => (Unchanged m m' ∧ y.1 = i32 (SInt.toS 32 r) ∧ -1 ≤ SInt.toInt r ∧ SInt.toInt r ≤ SInt.toInt len) ∧ sees m'.world y.2)
+      (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
+
+/-- `lseek` from the start (`Host.lseekSet`). -/
+def lseekSet (f : I32 → I64 → I32 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.I64 → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (off : I64), sees m.world h →
+    Equal (fun r m' y => (Unchanged m m' ∧ y.1 = i64 r) ∧ sees m'.world y.2) (fun _ => f fd off 0) m (g h (i32 fd) (i64 off))
+
+/-- `close` (`Host.close`). -/
+def close (f : I32 → M I32) (g : H → Aeneas.Std.I32 → Aeneas.Std.Result H) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32), sees m.world h → Equal (fun _ m' y => Unchanged m m' ∧ sees m'.world y) (fun _ => f fd) m (g h (i32 fd))
+
+/-- `avio_size` (`Host.avioSize`). -/
+def avioSize (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I64)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), sees m.world h → names c k.id →
+    Equal (fun r m' y => (Unchanged m m' ∧ y.1 = i64 r) ∧ sees m'.world y.2) (fun _ => f c) m (g h k)
+
+/-- `avio_seek` from the start (`Host.avioSeek`). -/
+def avioSeek (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → I64 → I32 → M I64)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.I64 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (off : I64), sees m.world h → names c k.id →
+    Equal (fun r m' y => (UnchangedIn m m' [(c, avioSizeof)] ∧ y.1 = i64 r) ∧ sees m'.world y.2) (fun _ => f c off 0) m
+      (g h k (i64 off) 0#i32)
+
+/-- `avio_read_partial` (`Host.avioReadPartial`). -/
+def avioReadPartial (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → I32 → M I32)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (buf : Ptr)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), sees m.world h → names c k.id →
+    Writable m buf (SInt.toInt len).toNat 1 → 0 ≤ SInt.toInt len →
+    SInt.toInt len ≤ (s.length : Int) → (∀ b o b' o', c = .obj b o → buf = .obj b' o' → b ≠ b') →
+    Equal (fun r m' y => (y.1 = i32 r ∧ ∃ m1, UnchangedIn m m1 [(c, avioSizeof)] ∧
+        ReadInto m1 m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val) ∧ sees m'.world y.2.1)
+      (fun _ => f c buf len) m (g h k s (i32 len))
+
+/-- A client's `read_fn` (`Host.readFn`). -/
+def readFn (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → Ptr → U64 → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo) (buf : Ptr)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (n : U64), sees m.world h → Writable m buf n.toNat 1 → n.toNat = s.length →
+    Equal (fun r m' y => (y.1 = i64 r ∧ -1 ≤ SInt.toInt r ∧
+        ReadInto m m' buf n.toNat (SInt.toInt r) s.val y.2.2.val) ∧ sees m'.world y.2.1)
+      (fun _ => f (cbs info.id).read (cbs info.id).cookie buf n) m (g h info s)
+
+/-- A client's `seek_fn` (`Host.seekFn`). -/
+def seekFn (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → I64 → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.I64 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo) (off : I64), sees m.world h →
+    Equal (fun r m' y => (Unchanged m m' ∧ y.1 = i64 r) ∧ sees m'.world y.2)
+      (fun _ => f (cbs info.id).seek (cbs info.id).cookie off) m (g h info (i64 off))
+
+/-- A client's `size_fn` (`Host.sizeFn`). -/
+def sizeFn (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo), sees m.world h →
+    Equal (fun r m' y => (Unchanged m m' ∧ y.1 = i64 r) ∧ sees m'.world y.2)
+      (fun _ => f (cbs info.id).size (cbs info.id).cookie) m (g h info)
+
+/-- A client's `close_fn` (`Host.closeFn`). -/
+def closeFn (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → M Unit)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Result H) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo), sees m.world h →
+    Equal (fun _ m' y => Unchanged m m' ∧ sees m'.world y)
+      (fun _ => f (cbs info.id).close (cbs info.id).cookie) m (g h info)
+
+/-- `mp_get_config_group` for `meta_cp` (`Host.configMetaCp`). -/
+def configMetaCp (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
+    (f : Ptr → Ptr → Ptr → M Ptr)
+    (g : H → rmpv_stream.global.MpvGlobal →
+      Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (tp gp : Ptr) (gl : rmpv_stream.global.MpvGlobal), sees m.world h →
+    TallocParent m tp → names gp gl.id →
+    Equal (fun r m' y => (KeptBlocks m m' ∧ NewTree m m' tp r ∧
+        ∃ q, (∃ c o, q = .obj c o ∧ m.blocks.size ≤ c) ∧ FieldIs m' r 152 Ptr q ∧ Region m' q (y.1.val ++ [⟨0⟩])) ∧ sees m'.world y.2)
+      (fun _ => f tp gp conf) m (g h gl)
+
 /-! ## A world that never changes what it answers -/
 
 /-- Takes the relation that always holds out of a contract. -/
@@ -128,6 +224,48 @@ theorem read_still (f : I32 → Ptr → U64 → M I64)
     (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) :
     read Still f g ↔ Host.read f g := by contract_still read
+theorem fstatfs_still (f : I32 → Ptr → M I32)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Result ((Bool × Aeneas.Std.I64) × H)) :
+    fstatfs Still f g ↔ Host.fstatfs f g := by contract_still fstatfs
+theorem write_still (f : I32 → Ptr → U64 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H)) :
+    write Still f g ↔ Host.write f g := by contract_still write
+theorem lseekSet_still (f : I32 → I64 → I32 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.I64 → Aeneas.Std.Result (Aeneas.Std.I64 × H)) :
+    lseekSet Still f g ↔ Host.lseekSet f g := by contract_still lseekSet
+theorem close_still (f : I32 → M I32) (g : H → Aeneas.Std.I32 → Aeneas.Std.Result H) :
+    close Still f g ↔ Host.close f g := by contract_still close
+theorem avioSize_still (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I64)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I64 × H)) :
+    avioSize Still names f g ↔ Host.avioSize names f g := by contract_still avioSize
+theorem avioSeek_still (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → I64 → I32 → M I64)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.I64 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H)) :
+    avioSeek Still names f g ↔ Host.avioSeek names f g := by contract_still avioSeek
+theorem avioReadPartial_still (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → I32 → M I32)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) :
+    avioReadPartial Still names f g ↔ Host.avioReadPartial names f g := by contract_still avioReadPartial
+theorem readFn_still (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → Ptr → U64 → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H × Aeneas.Std.Slice Aeneas.Std.U8)) :
+    readFn Still cbs f g ↔ Host.readFn cbs f g := by contract_still readFn
+theorem seekFn_still (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → I64 → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.I64 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H)) :
+    seekFn Still cbs f g ↔ Host.seekFn cbs f g := by contract_still seekFn
+theorem sizeFn_still (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Result (Aeneas.Std.I64 × H)) :
+    sizeFn Still cbs f g ↔ Host.sizeFn cbs f g := by contract_still sizeFn
+theorem closeFn_still (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → M Unit)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Result H) :
+    closeFn Still cbs f g ↔ Host.closeFn cbs f g := by contract_still closeFn
+theorem configMetaCp_still (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
+    (f : Ptr → Ptr → Ptr → M Ptr)
+    (g : H → rmpv_stream.global.MpvGlobal →
+      Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × H)) :
+    configMetaCp Still conf names f g ↔ Host.configMetaCp conf names f g := by contract_still configMetaCp
 
 end Host.Seen
 end Equiv

@@ -1,6 +1,7 @@
 import StreamEquiv.TreeFile
 import Equiv.Global
 import Equiv.SimCStr
+import Equiv.SimFirstView
 import Equiv.SlotFacts
 import Equiv.CStrBack
 
@@ -302,6 +303,35 @@ theorem Search.quiet (h : Search init wd K d m0 s N0 L c data v M) (hu : Unchang
     (fun _ _ _ _ _ h => h) (fun _ _ h => h.elim)
   exact ⟨h1, h2, h.view.frame fun i hi => by rw [hu.2.1 i hi, Array.getElem?_eq_getElem hi]⟩
 
+/-- A call that fills the function's own object `nb`; the port has an array.
+`S` is what else the call leaves, as how the world is seen. -/
+theorem Locals.read_seen {α γ δ : Type} (hl : Locals init wd K d m0 s v N0 L m) (hb : nb ∈ L) (hc : c ∈ L)
+    {k sz al : Nat} (hw : Host.Writable m (.obj nb 0) k 1) (hw2 : Host.Writable m (.obj c 0) sz al)
+    {f : δ → stream_h.Stream} {len : Int} {t : List Aeneas.Std.U8} {fx : δ → Aeneas.Std.I32}
+    {t' : δ → List Aeneas.Std.U8}
+    {S : Mem → δ → Prop} {cc : Nat → Achates.M Achates.I32} {g : Aeneas.Std.Result δ} {kc : Nat → Achates.I32 → Achates.M α}
+    {rk : δ → Aeneas.Std.Result γ} {P0 : α → Mem → Aeneas.Std.Result γ → Prop}
+    (h : Equal (fun x m' y => (Got (.obj nb 0) len t x m' (fx y) (t' y) ∧ S m' y) ∧
+      After wd K d m s N0 (Span (.obj nb 0) (SInt.toInt x).toNat) m' (f y)) cc m g)
+    (hmono : FuelMono cc)
+    (hk : ∀ M y, g = .ok y → 0 ≤ (fx y).val → BufFilled M (.obj nb 0) len (fx y).val t (t' y) →
+      After wd K d m s N0 (InBlocks L) M (f y) → KeptIn init K M → Host.Writable M (.obj c 0) sz al → S M y →
+      Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
+    Sim P0 (fun fu => cc fu >>= kc fu) m (Aeneas.Std.bind g rk) := by
+  refine Sim.call h hmono ?_
+  rintro x M y hg ⟨⟨⟨h1, h2, h3⟩, hs⟩, N', hT, hm⟩
+  have hx : x = imI32 (fx y) := by rw [h1]; exact (imI32_i32 x).symm
+  have hv : SInt.toInt x = (fx y).val := by rw [h1]; rfl
+  rw [hv] at h2 h3
+  rw [hx]
+  refine hk M y hg h2 h3 ⟨N', hT, hm.widen (fun _ h => h) (fun _ h => h) (fun _ h => .inl h) (fun _ h _ => h)
+    fun i j h => .inr ?_⟩ (hl.kept.moved hm (fun i hi => (hl.tree.apart i hi).2) fun i j h => ?_)
+    (hw2.moved hm fun b o he => ?_) hs
+  · exact h.1 ▸ hb
+  · exact h.1 ▸ (hl.apart nb hb).2.1
+  · cases he
+    exact (hl.apart c hc).1
+
 /-- A call that fills the function's own object `nb`; the port has an array. -/
 theorem Locals.read {α γ δ : Type} (hl : Locals init wd K d m0 s v N0 L m) (hb : nb ∈ L) (hc : c ∈ L)
     {k sz al : Nat} (hw : Host.Writable m (.obj nb 0) k 1) (hw2 : Host.Writable m (.obj c 0) sz al)
@@ -315,20 +345,30 @@ theorem Locals.read {α γ δ : Type} (hl : Locals init wd K d m0 s v N0 L m) (h
     (hk : ∀ M y, g = .ok y → 0 ≤ (fx y).val → BufFilled M (.obj nb 0) len (fx y).val t (t' y) →
       After wd K d m s N0 (InBlocks L) M (f y) → KeptIn init K M → Host.Writable M (.obj c 0) sz al →
       Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
-    Sim P0 (fun fu => cc fu >>= kc fu) m (Aeneas.Std.bind g rk) := by
-  refine Sim.call h hmono ?_
-  rintro x M y hg ⟨⟨h1, h2, h3⟩, N', hT, hm⟩
-  have hx : x = imI32 (fx y) := by rw [h1]; exact (imI32_i32 x).symm
-  have hv : SInt.toInt x = (fx y).val := by rw [h1]; rfl
-  rw [hv] at h2 h3
-  rw [hx]
-  refine hk M y hg h2 h3 ⟨N', hT, hm.widen (fun _ h => h) (fun _ h => h) (fun _ h => .inl h) (fun _ h _ => h)
-    fun i j h => .inr ?_⟩ (hl.kept.moved hm (fun i hi => (hl.tree.apart i hi).2) fun i j h => ?_)
-    (hw2.moved hm fun b o he => ?_)
-  · exact h.1 ▸ hb
-  · exact h.1 ▸ (hl.apart nb hb).2.1
-  · cases he
-    exact (hl.apart c hc).1
+    Sim P0 (fun fu => cc fu >>= kc fu) m (Aeneas.Std.bind g rk) :=
+  hl.read_seen hb hc hw hw2 (S := fun _ _ => True)
+    (h.weaken fun _ _ _ ⟨h1, h2⟩ => ⟨⟨h1, trivial⟩, h2⟩) hmono fun M y h1 h2 h3 h4 h5 h6 _ => hk M y h1 h2 h3 h4 h5 h6
+
+/-- The `bstr` of what was read, made in the function's own object `c`. The
+stores leave the world outside as it was. -/
+theorem Search.start_seen (h : After wd K d m s N0 (InBlocks L) M v) (hk : KeptIn init K M)
+    (hl : Locals init wd K d m0 s v' N0 L m) (hc : c ∈ L)
+    (hw : Host.Writable M (.obj c 0) 16 8) (hr : Region M (.obj nb 0) data.val) (hne : c ≠ nb) {x : U64}
+    (hx : x = UInt.ofNat 64 data.val.length) {α γ : Type} {kc : Nat → Achates.M α} {r : Aeneas.Std.Result γ}
+    {P0 : α → Mem → Aeneas.Std.Result γ → Prop}
+    (hs : ∀ M', Search init wd K d m s N0 L c data v M' → M'.world = M.world → Sim P0 kc M' r) :
+    Sim P0 (fun fu => Mem.store (.obj c 0) (Ptr.obj nb 0) >>= fun _ => Ptr.add (.obj c 0) 1 8 >>= fun p =>
+      Mem.store p x >>= fun _ => kc fu) M r := by
+  obtain ⟨m1, m2, h1, h2, h3, h4, h5⟩ := hw.bstr_made hr hne hx
+  refine Sim.step h1 (Sim.step h2 (Sim.step h3 (hs m2 ?_
+    (((by inward : Inward _) _ _ _ h3).trans (((by inward : Inward _) _ _ _ h2).trans ((by inward : Inward _) _ _ _ h1))))))
+  have hcN : ∀ N', Moved m M N0 N' (InBlocks L) → c ∉ N' := fun N' hm hi => by
+    rcases hm.own c hi with h | h
+    · exact (hl.apart c hc).1 h
+    · exact absurd (hl.apart c hc).2.2 (by omega)
+  obtain ⟨g1, g2⟩ := h.quiet hk h4 (fun i j h => h.1 ▸ (hl.apart c hc).2.1)
+    (fun N2 h2 i hi j h => hcN N2 h2 (h.1 ▸ hi)) (fun i j h => h.1 ▸ hc)
+  exact ⟨g1, g2, h5⟩
 
 /-- The `bstr` of what was read, made in the function's own object `c`. -/
 theorem Search.start (h : After wd K d m s N0 (InBlocks L) M v) (hk : KeptIn init K M)
@@ -338,16 +378,8 @@ theorem Search.start (h : After wd K d m s N0 (InBlocks L) M v) (hk : KeptIn ini
     {P0 : α → Mem → Aeneas.Std.Result γ → Prop}
     (hs : ∀ M', Search init wd K d m s N0 L c data v M' → Sim P0 kc M' r) :
     Sim P0 (fun fu => Mem.store (.obj c 0) (Ptr.obj nb 0) >>= fun _ => Ptr.add (.obj c 0) 1 8 >>= fun p =>
-      Mem.store p x >>= fun _ => kc fu) M r := by
-  obtain ⟨m1, m2, h1, h2, h3, h4, h5⟩ := hw.bstr_made hr hne hx
-  refine Sim.step h1 (Sim.step h2 (Sim.step h3 (hs m2 ?_)))
-  have hcN : ∀ N', Moved m M N0 N' (InBlocks L) → c ∉ N' := fun N' hm hi => by
-    rcases hm.own c hi with h | h
-    · exact (hl.apart c hc).1 h
-    · exact absurd (hl.apart c hc).2.2 (by omega)
-  obtain ⟨g1, g2⟩ := h.quiet hk h4 (fun i j h => h.1 ▸ (hl.apart c hc).2.1)
-    (fun N2 h2 i hi j h => hcN N2 h2 (h.1 ▸ hi)) (fun i j h => h.1 ▸ hc)
-  exact ⟨g1, g2, h5⟩
+      Mem.store p x >>= fun _ => kc fu) M r :=
+  Search.start_seen h hk hl hc hw hr hne hx fun M' h _ => hs M' h
 
 /-! ## The port's side -/
 

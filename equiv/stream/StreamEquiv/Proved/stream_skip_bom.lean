@@ -52,7 +52,8 @@ theorem stream_skip_bom (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m :
     exact ⟨_, _, h1, nb, rfl, h2, h3, by simpa using h5, h6⟩
   rintro _ M' ⟨nc, rfl, hl, hw2, hne, hm⟩
   replace hw := hw.moved hm (by simp)
-  refine Sim.assoc (Sim.step_ex (hl.undefine (by simp) hw) ?_)
+  refine Sim.assoc ?_
+  refine Sim.step_ex (hl.undefine (by simp) hw) ?_
   rintro M1 ⟨hl1, hm1⟩
   replace hw := hw.moved hm1 (by simp)
   replace hw2 := hw2.moved hm1 (by simp)

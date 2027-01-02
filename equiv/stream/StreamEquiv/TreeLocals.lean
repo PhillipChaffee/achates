@@ -129,11 +129,13 @@ theorem Locals.push (h : Locals init wd K d m0 s v N0 L M) {sz al : Nat} (hsz : 
     cases hc
     exact ⟨hN, hK⟩
 
-/-- The objects end where the function returns. -/
-theorem Locals.pop {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M α}
-    {g : Aeneas.Std.Result γ} {Q : α → γ → Prop} {f : γ → stream_h.Stream}
-    (hb : Sim (Ret fun x m' y => Q x y ∧ After wd K d M s N0 (InBlocks L) m' (f y)) body M g) :
-    Sim (Ret fun x m' y => Q x y ∧ After wd K d m0 s N0 Nowhere m' (f y))
+/-- The objects end where the function returns. What else the body leaves,
+`Q`, is to hold of the memory without them. -/
+theorem Locals.pop_keeps {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M α}
+    {g : Aeneas.Std.Result γ} {Q : α → Mem → γ → Prop} {f : γ → stream_h.Stream}
+    (hQ : ∀ x m' y, Q x m' y → Q x (killAll m' L) y)
+    (hb : Sim (Ret fun x m' y => Q x m' y ∧ After wd K d M s N0 (InBlocks L) m' (f y)) body M g) :
+    Sim (Ret fun x m' y => Q x m' y ∧ After wd K d m0 s N0 Nowhere m' (f y))
       (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
   refine Sim.cut hb ?_
   rintro x m' ⟨y, hy, hq, N', hT, hm⟩
@@ -151,12 +153,28 @@ theorem Locals.pop {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body :
     moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) hk _
   have hkept : KeptIn init K m' := h.kept.moved hm (fun i hi => (h.tree.apart i hi).2)
     (fun i j hi => (h.apart i hi).2.1)
-  refine Sim.leaf ⟨y, hy, hq, N', hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
+  refine Sim.leaf ⟨y, hy, hQ _ _ _ hq, N', hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
     (fun i hi => ⟨hN' i hi, fun _ h => h⟩), ?_⟩
   refine h.moved.trans (Moved.trans (hm.widen (by simp +contextual) (by simp +contextual) (fun i hi => ?_)
     (fun i hi hn => ?_) (fun i j hi => .inl (by simp only [List.mem_append]; exact .inl hi))) hx)
   · simp only [List.mem_append] at hi ⊢; tauto
   · simp only [List.mem_append, not_or] at hi hn; tauto
+
+/-- The objects end where the function returns. -/
+theorem Locals.pop {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M α}
+    {g : Aeneas.Std.Result γ} {Q : α → γ → Prop} {f : γ → stream_h.Stream}
+    (hb : Sim (Ret fun x m' y => Q x y ∧ After wd K d M s N0 (InBlocks L) m' (f y)) body M g) :
+    Sim (Ret fun x m' y => Q x y ∧ After wd K d m0 s N0 Nowhere m' (f y))
+      (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
+  exact h.pop_keeps (Q := fun x _ y => Q x y) (fun _ _ _ hq => hq) hb
+
+/-- As `Locals.pop`, where the body also says how the world is seen. -/
+theorem Locals.pop_seen {α γ H : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M α}
+    {g : Aeneas.Std.Result γ} {Q : α → γ → Prop} {f : γ → stream_h.Stream} {sees : Nat → H → Prop} {st : γ → H}
+    (hb : Sim (Ret fun x m' y => (Q x y ∧ sees m'.world (st y)) ∧ After wd K d M s N0 (InBlocks L) m' (f y)) body M g) :
+    Sim (Ret fun x m' y => (Q x y ∧ sees m'.world (st y)) ∧ After wd K d m0 s N0 Nowhere m' (f y))
+      (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g :=
+  h.pop_keeps (Q := fun x m' y => Q x y ∧ sees m'.world (st y)) (fun _ _ _ hq => hq) hb
 
 /-- An object's declaration is reached: its bytes are nobody's else. -/
 theorem Locals.undefine (h : Locals init wd K d m0 s v N0 L M) {nb n al : Nat} (hb : nb ∈ L)
