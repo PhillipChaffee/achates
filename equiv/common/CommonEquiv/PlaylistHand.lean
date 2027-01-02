@@ -298,22 +298,21 @@ variable {N : Names} {P : Nat → Option Nat} {H : Nat → Nat → Prop} {M : Me
 freed, and nothing where there is none. -/
 theorem Table.steal_path (T : Table N P H M w) {k : EntryPtr} {e : Entry} (hk : w.entries.val[k.id.val]? = some (some e)) {j : Nat} (hj : j < w.lists.val.length) (hal : Alive M (N.lst j)) :
     ∃ p, FieldIs M (.obj (N.ent k.id.val) 0) (32 : Nat) Ptr p ∧ ((∃ s, (Talloc.ta_steal_ (.obj (N.lst j) 0) p).run M = .error (.ub s)) ∨
-      ((p = .null ∧ (Talloc.ta_steal_ (.obj (N.lst j) 0) p).run M = .ok (p, M)) ∨
-        ∃ c, p = .obj c 0 ∧ N.role c = some .path ∧ (Talloc.ta_steal_ (.obj (N.lst j) 0) p).run M = .ok (p, reparentMem M c (some (N.lst j))) ∧
-          Mid [] (fun r => r = .path) N M N (reparentMem M c (some (N.lst j))) ∧ Table N P H (reparentMem M c (some (N.lst j))) w)) := by
+      ∃ M7, (Talloc.ta_steal_ (.obj (N.lst j) 0) p).run M = .ok (p, M7) ∧ ((p = .null ∧ M7 = M) ∨
+        ∃ c, p = .obj c 0 ∧ M7 = reparentMem M c (some (N.lst j)) ∧ N.role c = some .path ∧ Mid [] (fun r => r = .path) N M N M7 ∧ Table N P H M7 w)) := by
   have hp := (T.entry hk).path
   have hrl := (T.lst _ _ (List.getElem?_eq_getElem hj)).1
   cases hd : e.playlist_path with
   | none =>
     rw [hd] at hp
-    exact ⟨_, hp, .inr (.inl ⟨rfl, rfl⟩)⟩
+    exact ⟨_, hp, .inr ⟨M, rfl, .inl ⟨rfl, rfl⟩⟩⟩
   | some d =>
     rw [hd] at hp
     obtain ⟨c, h1, h2, -, -⟩ := hp
     refine ⟨_, h1, ?_⟩
     by_cases hc : Alive M c
     · obtain ⟨g1, g2⟩ := T.heap.reparent h2 (p := some (N.lst j)) (fun q hq => by cases hq; exact ⟨_, hrl⟩) fun _ => trivial
-      refine .inr (.inr ⟨c, rfl, h2, ?_, g1, ?_⟩)
+      refine .inr ⟨_, ?_, .inr ⟨c, rfl, rfl, h2, g1, ?_⟩⟩
       · unfold Talloc.ta_steal_
         rw [StateT.run_bind, run_ta_set_parent_obj (T.heap.own h2 hc).parent (T.heap.own hrl hal).parent]
         rfl

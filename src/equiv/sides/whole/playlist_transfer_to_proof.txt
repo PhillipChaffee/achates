@@ -1,0 +1,254 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+have h_first := @S0@
+have h_idx := @S1@
+sim_norm
+sim_same ne_of_eq (h_w.eq_lst (p := some pl) (pl := src) (fun q h => by cases h; exact h_pl) h_src)
+have hne : decide (lid (some pl) = some src.id.val) = decide (pl.id.val = src.id.val) := by simp
+rw [hne]
+have hid : (pl.id != src.id) = true ↔ pl.id.val ≠ src.id.val := by
+  rw [bne_iff_ne]
+  exact ⟨fun h g => h (Aeneas.Std.UScalar.eq_of_val_eq g), fun h g => h (by rw [g])⟩
+sim_either
+swap
+· exact asserted (StaticStr.at @K0@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no fun h => hc (by simpa using hid.mp h))
+have hne : pl.id.val ≠ src.id.val := by simpa using hc
+refine Equiv.Sim.port (massert_yes (hid.mpr hne)) ?_
+refine Equiv.Sim.call (h_first m N w h_w src h_src) (by sim_fuel_mono) ?_
+rintro r M y hy ⟨hmM, rfl⟩
+rw [hmM]
+clear hmM
+sim_head
+rcases h_w.list_or h_src with ⟨ls, hs⟩ | hd
+swap
+· sim_dead add_dead hd _ _ _
+have hS := h_w.list hs
+obtain ⟨cnt, hc1, hc2⟩ := hS.num
+sim_field hc1
+port_by num_entries_ok hs
+rw [count_eq hc2]
+rcases h_w.list_or h_pl with ⟨l, hl⟩ | hd
+swap
+· refine Equiv.Sim.do_once (fun _ _ => False) ?_ fun _ _ h => h.elim
+  sim_once
+  sim_dead add_dead hd _ _ _
+have hL := h_w.list hl
+obtain ⟨num, hn1, hn2⟩ := hL.num
+port_by list_mut_ok hl
+port_ok
+port_ok
+have hcv : (Aeneas.Std.IScalar.hcast .Usize (i32 cnt)).val = ls.entries.val.length := by
+  have h1 : (Aeneas.Std.IScalar.hcast .Usize (i32 cnt)).val = cnt.toInt.toNat := Equiv.index_i32 (by omega)
+  omega
+have hsum := h_count l ls hl hs
+unfold allocBound at hsum
+by_cases hi : (Aeneas.Std.IScalar.hcast .Usize (i32 d)).val ≤ l.entries.val.length
+swap
+· obtain ⟨er, her⟩ := insert_n_no (c := Aeneas.Std.IScalar.hcast .Usize (i32 cnt)) (x := { id := 0#usize }) hi
+  refine Equiv.Sim.do_once (fun _ _ => False) ?_ fun _ _ h => h.elim
+  sim_once
+  sim_field hn1
+  sim_either
+  · exact absurd ((gap_le hn2).mp hc) hi
+  exact asserted (StaticStr.at @K3@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (by rw [her]; exact Aeneas.Std.bind_fail _ _)
+obtain ⟨v, hv0, hv1, hv2, hv3, hv4⟩ := insert_n_ok (x := { id := 0#usize }) hi (by omega : _ + (Aeneas.Std.IScalar.hcast .Usize (i32 cnt)).val < 2 ^ 31)
+port_by hv0
+rw [hcv] at hv1 hv2 hv4
+obtain ⟨hdi, hdn⟩ := gap_nat hi (by omega)
+have hle := (gap_le hn2).mpr hi
+generalize (Aeneas.Std.IScalar.hcast .Usize (i32 d)).val = i at hi hv3 hv4 hdi hdn
+obtain ⟨z1, z2, z3, z4, z5⟩ := gap_sizes hdn hi hn2 hc2 (by omega)
+have hes : ∀ p ∈ v.val, p.id.val < w.entries.val.length := fun p hp => by
+  rcases hv2 p hp with h | ⟨rfl, h⟩
+  · exact h_w.held hl h
+  · exact Nat.lt_of_le_of_lt (Nat.zero_le _) (h_w.held hs (List.getElem_mem h))
+refine Equiv.Sim.do_once (fun _ M' => ∃ N1, Going N m w pl.id.val src.id.val l ls i 0 N1 M' (setL w pl.id (some { l with entries := v }))) ?_ ?_
+· sim_once
+  sim_field hn1
+  sim_either
+  swap
+  · exact absurd hle hc
+  refine Equiv.Sim.do_once (fun _ M' => ∃ N1 a, N1.lst pl.id.val = N.lst pl.id.val ∧ Mid [] (fun r => r = .lst pl.id.val ∨ r = .arr pl.id.val) N m N1 M' ∧
+    Playlist.Table N1 (owner w) noHole M' w ∧ FieldIs M' (.obj (N1.lst pl.id.val) 0) (0 : Nat) Ptr (.obj a 0) ∧
+    8 * (l.entries.val.length + ls.entries.val.length) ≤ (blockOf M' a).data.size) ?_ ?_
+  · sim_once
+    obtain ⟨q, hq, ha⟩ := hL.arr h_w.heap
+    obtain ⟨sz, e, g1, g2, g3, g4⟩ := Playlist.grow_calls_at (h_w.own_lst hl) (es := 8) (E := 8) rfl (.inl rfl) ha (n := l.entries.val.length + ls.entries.val.length) (by unfold allocBound; omega)
+      (by unfold Mem.allocLimit; omega) (x := SInt.toU 64 num + SInt.toU 64 cnt) z2
+    sim_field hn1
+    sim_first hq
+    sim_by g1
+    sim_by Equiv.run_lifted g2 _
+    sim_either
+    · obtain ⟨k, size, B1, g5, g6, g7, g8, hRg⟩ := g4 (of_decide_eq_true hc)
+      obtain ⟨k0, k1, k2, k3, k4⟩ := h_w.grow_arr hl hq hRg (by omega)
+      refine Equiv.Sim.do_once (fun _ M' => M' = wr B1 (N.lst pl.id.val) (0 : Nat) (CVal.encode (Ptr.obj m.blocks.size 0))) ?_ ?_
+      · sim_once
+        sim_first hq
+        sim_by g5
+        sim_by g6
+        sim_by g7
+        sim_by g8 _
+        sim_by k0
+        exact Equiv.Sim.leaf ⟨_, rfl, rfl⟩
+      rintro - _ rfl
+      exact Equiv.Sim.leaf ⟨_, rfl, N.add m.blocks.size (.arr pl.id.val), _, rfl, k1, k2, k3, by rw [k4]; omega⟩
+    · obtain ⟨a, rfl, hroom⟩ := g3 fun h => hc (decide_eq_true h)
+      exact Equiv.Sim.leaf ⟨_, rfl, N, a, rfl, .refl _ _ _, h_w, hq, by omega⟩
+  rintro - M1 ⟨N1, a, hj, hM1, hT1, hfa, hroom⟩
+  sim_head
+  have hL1 := hT1.list hl
+  obtain ⟨num', k1, k2⟩ := hL1.num
+  obtain rfl := int_ext (k2.trans hn2.symm)
+  obtain ⟨g1, g2, g3⟩ := hT1.open_gap hl hfa hi hroom hv1 hv3 hv4 hes
+  rw [← hj]
+  sim_first hfa
+  sim_by g1 _ z4
+  sim_by g2 _ z5
+  sim_first hfa
+  sim_by g1 _ z4
+  sim_field k1
+  obtain ⟨M2, f1, f2, f3, f4, f5⟩ := g3 _ _ z1 z3
+  sim_by f1
+  sim_by f2.alive.add f2.room (k := 8) (by decide)
+  obtain ⟨num', q1, q2⟩ := f2.num
+  obtain rfl := int_ext (q2.trans hn2.symm)
+  sim_by (FieldIs.rd q1).2
+  sim_by f3
+  exact Equiv.Sim.leaf ⟨_, rfl, N1, Going.start h_w hl hs (Ne.symm hne) hM1 f4 hv1 hv3 hv4 f5⟩
+rintro - M1 ⟨N1, hG⟩
+sim_head
+refine Equiv.Sim.loop_both (rf := fun z : @RR@.playlist.Playlists × Aeneas.Std.I32 => @R@_loop z.1 pl.id (i32 d) src.id (i32 cnt) z.2)
+  (s := (setL w pl.id (some { l with entries := v }), 0#i32))
+  (fun (b : Achates.I32) M z => i32 b = z.2 ∧ 0 ≤ b.toInt ∧ b.toInt ≤ ls.entries.val.length ∧
+    Going N m w pl.id.val src.id.val l ls i b.toInt.toNat N1 M z.1) (fun z => ls.entries.val.length - z.2.val.toNat)
+  (fun _ M y => Going N m w pl.id.val src.id.val l ls i ls.entries.val.length N1 M y)
+  ⟨rfl, Int.le_refl _, Int.natCast_nonneg _, hG⟩ ?_ ?_
+· rintro b M ⟨z, n⟩ ⟨hb, hb0, hbc, hG⟩
+  dsimp only at hb hG ⊢
+  subst hb
+  rw [@R@_loop]
+  sim_either
+  · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int] at hc
+    port_else hc
+    refine Equiv.Sim.leaf (Equiv.Round.done ⟨z, rfl, ?_⟩)
+    have hbe : b.toInt.toNat = ls.entries.val.length := by omega
+    exact hbe ▸ hG
+  rw [Bool.not_eq_true', Bool.not_eq_false, lt_int] at hc
+  port_then hc
+  have hn : b.toInt.toNat < ls.entries.val.length := by omega
+  have hT := hG.tab
+  have hS := hT.list hG.src
+  have hsj : N1.lst src.id.val = N.lst src.id.val := hG.mid.lst _ (h_w.role_lst h_src)
+  have hpj : N1.lst pl.id.val = N.lst pl.id.val := hG.mid.lst _ (h_w.role_lst h_pl)
+  sim_once
+  obtain ⟨x, h1, -, h2, h3⟩ := hS.cell hn
+  rw [← hsj, ← hpj]
+  sim_first h1
+  sim_by h2 _ (Int.toNat_of_nonneg hb0).symm
+  sim_by h3 (by rw [holes_ne (Ne.symm hne)]; exact id)
+  have hk := hT.held hG.src (List.getElem_mem hn)
+  rcases hT.entry_or hk with ⟨e, he⟩ | hd
+  swap
+  · sim_dead store_dead hd _ (plain_obj _)
+  obtain ⟨l', hl', hlen', hmem'⟩ := hG.dst
+  obtain ⟨idx, hx1, hx2⟩ := int_plus (a := d) (b := b) (by omega) (by omega)
+  have hxi : idx.toInt = ((i + b.toInt.toNat : Nat) : Int) := by omega
+  have hxv : (Aeneas.Std.IScalar.hcast .Usize (i32 idx)).val = i + b.toInt.toNat := by
+    have h1 : (Aeneas.Std.IScalar.hcast .Usize (i32 idx)).val = idx.toInt.toNat := Equiv.index_i32 (by omega)
+    omega
+  have hlt' : i + b.toInt.toNat < l'.entries.val.length := by omega
+  obtain ⟨v', hv1', hv2'⟩ := transfer_entry_ok (pl := pl) (src := src) (idx := i32 idx) (n := Aeneas.Std.IScalar.hcast .Usize (i32 b)) (e := e)
+    hG.src (place_at hb0 hn) hl' (by omega) he
+  rw [hxv] at hv2'
+  obtain ⟨a, M1, M2, M3, M4, M5, M6, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, hM6, hkeep, hT6⟩ :=
+    Play.hand hT hl' he hlt' (by unfold Gap; omega) hxi hv2'
+  dsimp only at hT6
+  have he6 := setE_get (w := setL z pl.id (some { l' with entries := v', id_alloc := u64 (cu64 l'.id_alloc + 1) })) (k := ls.entries.val[b.toInt.toNat].id)
+    (by simpa using (List.getElem?_eq_some_iff.mp he).1) (some (handed e pl (i32 idx) (u64 (cu64 l'.id_alloc + 1))))
+  have hz := (List.getElem?_eq_some_iff.mp hl').1
+  have hl6 := setL_get (w := z) hz (some { l' with entries := v', id_alloc := u64 (cu64 l'.id_alloc + 1) })
+  sim_by s1
+  sim_by s2
+  sim_by Equiv.run_lifted hx1 _
+  sim_by s3
+  sim_by s4
+  sim_by s5
+  sim_by s6
+  sim_by s7
+  sim_by s8
+  sim_by s9
+  sim_by s10
+  sim_by s11
+  sim_by s12
+  sim_by s13
+  sim_by s14
+  obtain ⟨q, hq, hst⟩ := hT6.steal_path he6 (j := pl.id.val) (by simpa using hz) (hT6.list hl6).alive
+  sim_field hq
+  rcases hst with hub | ⟨M7, hrun, hp7⟩
+  · sim_dead hub
+  sim_by hrun
+  obtain ⟨b1, hb1, hb2⟩ := Playlist.int_succ (a := b) hb0 (by omega)
+  sim_by Equiv.run_lifted hb1 _
+  port_by port_add (a := i32 d) (b := i32 b) hx2
+  port_ok
+  port_by hv1'
+  port_by port_add (a := i32 b) (b := 1#i32) hb2
+  have hbn : b1.toInt.toNat = b.toInt.toNat + 1 := by omega
+  refine Equiv.Sim.leaf (Equiv.Round.yield (s := (_, i32 b1)) rfl ⟨rfl, by omega, by omega, ?_⟩ ?_)
+  · rw [hbn]
+    exact hG.next h_w hs (Ne.symm hne) hn (List.getElem?_eq_getElem hn) hl' he hv2' hM6 hkeep rfl hT6 hq hp7
+  · show _ - b1.toInt.toNat < _ - b.toInt.toNat
+    omega
+rintro - M y1 - hG
+have hT := hG.tab.holes (H' := noHole) fun a b h => by
+  unfold Holes at h
+  split at h
+  · unfold Gap at h; omega
+  · exact h
+obtain ⟨t, ht1, ht2⟩ := int_plus (a := d) (b := cnt) (by omega) (by omega)
+sim_by Equiv.run_lifted ht1 _
+port_by port_add (a := i32 d) (b := i32 cnt) ht2
+rw [← hG.mid.lst _ (h_w.role_lst h_pl)]
+refine Equiv.Sim.call_eq (h_idx M N1 (owner y1) y1 hT pl (hG.lists ▸ h_pl) t (SInt.ofInt 32 (-1))) (by sim_fuel_mono) rfl ?_
+rintro - M3 y3 hy3 ⟨N3, hM3, hT3⟩
+sim_head
+have hmv := update_indexes_port hy3
+obtain ⟨l', M4, M5, M6, e1, e2, hs3, hp4, s1, s2, s3, s4, s5, s6, s7, s8, hP, hH⟩ := hG.finish h_w hl hs (Ne.symm hne) hM3 hT3 hmv
+rw [hG.mid.lst _ (h_w.role_lst h_pl), ← e1, ← e2]
+sim_by s1
+sim_by s2
+sim_by s3
+sim_field s4
+sim_by s5
+sim_by s6
+sim_field s7
+sim_by s8
+port_by list_mut_ok hs3
+port_by list_mut_ok hp4
+cases y with
+| none =>
+  sim_norm
+  exact Equiv.Sim.leaf ⟨_, rfl, rfl, hH⟩
+| some f =>
+  have hf := h_w.held hs (first_port hs hy f rfl)
+  have hfe : N3.ent f.id.val = N.ent f.id.val := by
+    rw [hM3.ent _ (hT.role_ent (hG.len ▸ hf)), hG.mid.ent _ (h_w.role_ent hf)]
+  sim_norm
+  sim_either
+  swap
+  · exact absurd rfl hc
+  have hf6 : f.id.val < y3.entries.val.length := by rw [hmv.len, hG.len]; exact hf
+  show Equiv.Sim _ _ _ (Aeneas.Std.bind (@RR@.playlist.entry_ref _ f) _)
+  rcases hP.entry_or (k := f.id.val) hf6 with ⟨x, hx⟩ | hd
+  swap
+  · rw [show N.entP (some f) = .obj (N3.ent f.id.val) 0 from congrArg (Ptr.obj · 0) hfe.symm]
+    sim_dead add_dead hd _ _ _
+  rw [show N.entP (some f) = .obj (N3.ent f.id.val) 0 from congrArg (Ptr.obj · 0) hfe.symm]
+  sim_field (hP.entry hx).id
+  port_by entry_ref_ok hx
+  port_ok
+  exact Equiv.Sim.leaf ⟨_, rfl, rfl, hH⟩

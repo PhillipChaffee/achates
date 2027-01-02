@@ -34,6 +34,15 @@ theorem store_dead {α : Type} [CVal α] {M : Mem} {b : Nat} (h : ¬ Alive M b) 
   rw [hv.3]
   exact hb _ _
 
+/-- A sum that an `int` holds. -/
+theorem int_plus {a b : I32} (h0 : 0 ≤ a.toInt + b.toInt) (h : a.toInt + b.toInt < 2 ^ 31) :
+    ∃ c, SInt.add a b = .ok c ∧ c.toInt = a.toInt + b.toInt := by
+  rcases int_add a b with h1 | ⟨s, h1⟩
+  · exact h1
+  · unfold SInt.add SInt.checked at h1
+    rw [ite_eq_left ⟨by omega, by omega⟩] at h1
+    cases h1
+
 section
 variable {x c : I32} {n : Nat}
 
@@ -64,6 +73,38 @@ theorem gap_nat (h : (Aeneas.Std.IScalar.hcast .Usize (i32 x)).val ≤ n) (hn : 
   · have h2 := (Equiv.hcast_usize_val (i32 x) (by decide)).2 (show x.toInt < 0 by omega)
     omega
 end
+
+/-- The sizes the C code works out for the gap, as numbers. -/
+theorem gap_sizes {d num cnt : I32} {len c i : Nat} (hd : (SInt.toU 64 d).toNat = i) (hi : i ≤ len) (hn : num.toInt = len) (hc : cnt.toInt = c)
+    (hs : len + c < 2 ^ 31) :
+    ((SInt.toU 64 num - SInt.toU 64 d) * (8 : U64)).toNat = 8 * (len - i) ∧ (SInt.toU 64 num + SInt.toU 64 cnt).toNat = len + c ∧
+      (UInt.toS 32 (SInt.toU 64 num + SInt.toU 64 cnt)).toInt = ((len + c : Nat) : Int) ∧ UInt.toInt (SInt.toU 64 d) = i ∧ UInt.toInt (SInt.toU 64 cnt) = c := by
+  have h1 := toU_len hn (by omega)
+  have h2 := toU_len hc (by omega)
+  have h3 : (SInt.toU 64 num + SInt.toU 64 cnt).toNat = len + c := by
+    show (_ + _) % 2 ^ 64 = _
+    rw [show (SInt.toU 64 num).bv.toNat = len from h1, show (SInt.toU 64 cnt).bv.toNat = c from h2]
+    omega
+  refine ⟨?_, h3, ?_, congrArg Int.ofNat hd, congrArg Int.ofNat h2⟩
+  · have h4 : ((8 : U64)).bv.toNat = 8 := rfl
+    have h5 : ((SInt.toU 64 num - SInt.toU 64 d) * (8 : U64)).toNat = ((SInt.toU 64 num).bv - (SInt.toU 64 d).bv).toNat * 8 % 2 ^ 64 := rfl
+    rw [h5, BitVec.toNat_sub_of_le (by show (SInt.toU 64 d).toNat ≤ (SInt.toU 64 num).toNat; omega)]
+    show ((SInt.toU 64 num).toNat - (SInt.toU 64 d).toNat) * 8 % 2 ^ 64 = _
+    rw [h1, hd]; omega
+  · show (BitVec.setWidth 32 (SInt.toU 64 num + SInt.toU 64 cnt).bv).toInt = _
+    have h6 : (BitVec.setWidth 32 (SInt.toU 64 num + SInt.toU 64 cnt).bv).toNat = len + c := by
+      rw [BitVec.toNat_setWidth]
+      show (SInt.toU 64 num + SInt.toU 64 cnt).toNat % _ = _
+      rw [h3]; omega
+    rw [BitVec.toInt_eq_toNat_of_lt (by rw [h6]; omega), h6]
+
+theorem insert_n_no {v : Aeneas.Std.alloc.vec.Vec EntryPtr} {at_ c : Usize} {x : EntryPtr} (h : ¬ at_.val ≤ v.val.length) :
+    ∃ e, rmpv_common.playlist.insert_n_at v at_ c x = .fail e := by
+  refine ⟨.assertionFailure, ?_⟩
+  unfold rmpv_common.playlist.insert_n_at
+  exact massert_no fun g => h (by
+    have g' : at_.val ≤ (Aeneas.Std.alloc.vec.Vec.len v).val := g
+    rwa [Aeneas.Std.alloc.vec.Vec.len_val] at g')
 
 section
 variable {N : Names} {P : Nat → Option Nat} {M : Mem} {w : Playlists}
@@ -286,5 +327,115 @@ end
 named, and the directory strings of the entries under their new list. -/
 def HandedOver (N : Names) (m : Mem) (w : Playlists) (j s : Nat) (M : Mem) (y : Playlists) : Prop :=
   Done (Across w j s) N m M y ∧ ∀ ls : Lst, w.lists.val[s]? = some (some ls) → Stolen N m M (PathOf N m ls.entries.val) (N.lst j)
+
+/-- The loop's state before its first round. -/
+theorem Going.start {N N1 : Names} {m M M1 : Mem} {w : Playlists} {pl : PlaylistPtr} {s : Nat} {l ls : Lst} {i : Nat}
+    (T0 : Play N m w) (hl : w.lists.val[pl.id.val]? = some (some l)) (hsrc : w.lists.val[s]? = some (some ls)) (hne : s ≠ pl.id.val)
+    (hM1 : Mid [] (fun r => r = .lst pl.id.val ∨ r = .arr pl.id.val) N m N1 M1) (hM2 : Mid [] (fun r => r = .lst pl.id.val ∨ r = .arr pl.id.val) N1 M1 N1 M)
+    {v : Aeneas.Std.alloc.vec.Vec EntryPtr} (hlen : v.val.length = l.entries.val.length + ls.entries.val.length)
+    (h1 : ∀ x, x < i → v.val[x]? = l.entries.val[x]?) (h2 : ∀ x, i + ls.entries.val.length ≤ x → v.val[x]? = l.entries.val[x - ls.entries.val.length]?)
+    (hT : Table N1 (owner w) (Holes noHole pl.id.val (Gap i ls.entries.val.length)) M (setL w pl.id (some { l with entries := v }))) :
+    Going N m w pl.id.val s l ls i 0 N1 M (setL w pl.id (some { l with entries := v })) := by
+  have hM := hM1.trans hM2 T0.lt fun _ _ _ _ h => h
+  have hjl := (List.getElem?_eq_some_iff.mp hl).1
+  refine ⟨hM.mono fun r h => h.elim .inl (.inr ∘ .inl), hT, by simp, rfl, ?_, ⟨_, setL_get hjl _, hlen, fun x p hx hg => .inl ?_⟩, fun k e h => ⟨e, h⟩, ?_, fun x q hx h => ?_⟩
+  · rw [setL_lists, List.getElem?_set_ne (Ne.symm hne)]
+    exact hsrc
+  · have hx' : v.val[x]? = some p := hx
+    unfold Gap at hg
+    by_cases e : x < i
+    · rw [h1 x e] at hx'; exact List.mem_of_getElem? hx'
+    · rw [h2 x (by omega)] at hx'; exact List.mem_of_getElem? hx'
+  · refine (Stolen.refl fun c => ?_).keep fun c hc => hM.old T0.heap hc (by simp)
+    rintro ⟨p, hp, -⟩
+    simp at hp
+  · exact Tree.fieldIs_local (hM.old T0.heap hx (by simp)) h
+
+theorem first_port {w : Playlists} {pl : PlaylistPtr} {l : Lst} (hl : w.lists.val[pl.id.val]? = some (some l)) {y : Option EntryPtr}
+    (h : rmpv_common.playlist.playlist_get_first w pl = .ok y) : ∀ c, y = some c → c ∈ l.entries.val := by
+  rintro c rfl
+  unfold rmpv_common.playlist.playlist_get_first at h
+  rw [list_ref_ok hl, Aeneas.Std.bind_ok, is_empty_eq, Aeneas.Std.bind_ok] at h
+  split at h
+  · cases Aeneas.Std.Result.ok_injective h
+  · rename_i hc
+    have hi : 0 < l.entries.val.length := Nat.pos_of_ne_zero fun h0 => hc (by simp [List.length_eq_zero_iff.mp h0])
+    rw [vec_at l.entries 0#usize (List.getElem?_eq_getElem hi), Aeneas.Std.bind_ok] at h
+    cases Aeneas.Std.Result.ok_injective h
+    exact List.getElem_mem hi
+
+/-- The end of the call, after the places are written: the source emptied and
+its two marks copied. -/
+theorem Going.finish {N N1 N3 : Names} {m M M3 : Mem} {w y y3 : Playlists} {pl src : PlaylistPtr} {l ls : Lst} {i : Nat}
+    (T0 : Play N m w) (hl : w.lists.val[pl.id.val]? = some (some l)) (hsrc : w.lists.val[src.id.val]? = some (some ls)) (hne : src.id.val ≠ pl.id.val)
+    (G : Going N m w pl.id.val src.id.val l ls i ls.entries.val.length N1 M y)
+    (hM3 : Mid [] (Entries y pl.id.val) N1 M N3 M3) (T3 : Table N3 (owner y) noHole M3 y3) (hmv : Moved y y3) :
+    ∃ (l' : Lst) (M4 M5 M6 : Mem), N3.lst pl.id.val = N.lst pl.id.val ∧ N3.lst src.id.val = N.lst src.id.val ∧ y3.lists.val[src.id.val]? = some (some ls) ∧
+      (setL y3 src.id (some { ls with entries := Aeneas.Std.alloc.vec.Vec.new EntryPtr })).lists.val[pl.id.val]? = some (some l') ∧
+      (Ptr.add (.obj (N3.lst src.id.val) 0) 1 8).run M3 = .ok (.obj (N3.lst src.id.val) ((8 : Nat) : Int), M3) ∧
+      (Mem.store (.obj (N3.lst src.id.val) ((8 : Nat) : Int)) (0 : I32)).run M3 = .ok ((), M4) ∧
+      (Ptr.add (.obj (N3.lst pl.id.val) 0) 1 25).run M4 = .ok (.obj (N3.lst pl.id.val) ((25 : Nat) : Int), M4) ∧
+      FieldIs M4 (.obj (N3.lst src.id.val) 0) (25 : Nat) Bool ls.playlist_completed ∧
+      (Mem.store (.obj (N3.lst pl.id.val) ((25 : Nat) : Int)) ls.playlist_completed).run M4 = .ok ((), M5) ∧
+      (Ptr.add (.obj (N3.lst pl.id.val) 0) 1 26).run M5 = .ok (.obj (N3.lst pl.id.val) ((26 : Nat) : Int), M5) ∧
+      FieldIs M5 (.obj (N3.lst src.id.val) 0) (26 : Nat) Bool ls.playlist_started ∧
+      (Mem.store (.obj (N3.lst pl.id.val) ((26 : Nat) : Int)) ls.playlist_started).run M5 = .ok ((), M6) ∧
+      (let y6 := setL (setL y3 src.id (some { ls with entries := Aeneas.Std.alloc.vec.Vec.new EntryPtr })) pl.id
+        (some { l' with playlist_completed := ls.playlist_completed, playlist_started := ls.playlist_started })
+      Play N3 M6 y6 ∧ HandedOver N m w pl.id.val src.id.val M6 y6) := by
+  have hjl := (List.getElem?_eq_some_iff.mp hl).1
+  have hsl := (List.getElem?_eq_some_iff.mp hsrc).1
+  have e1 : N1.lst pl.id.val = N.lst pl.id.val := G.mid.lst _ (T0.role_lst hjl)
+  have e2 : N1.lst src.id.val = N.lst src.id.val := G.mid.lst _ (T0.role_lst hsl)
+  have e3 : N3.lst pl.id.val = N1.lst pl.id.val := hM3.lst _ (G.tab.role_lst (G.lists ▸ hjl))
+  have e4 : N3.lst src.id.val = N1.lst src.id.val := hM3.lst _ (G.tab.role_lst (G.lists ▸ hsl))
+  obtain ⟨l', k1, k2, k3⟩ := G.dst
+  have hs3 : y3.lists.val[src.id.val]? = some (some ls) := by rw [hmv.lists]; exact G.src
+  have hp3 : y3.lists.val[pl.id.val]? = some (some l') := by rw [hmv.lists]; exact k1
+  have hp4 : (setL y3 src.id (some { ls with entries := Aeneas.Std.alloc.vec.Vec.new EntryPtr })).lists.val[pl.id.val]? = some (some l') := by
+    rw [setL_lists, List.getElem?_set_ne hne]
+    exact hp3
+  have hs4 := setL_get (List.getElem?_eq_some_iff.mp hs3).1 (some { ls with entries := Aeneas.Std.alloc.vec.Vec.new EntryPtr })
+  have L3 := T3.list hs3
+  have T4 := T3.emptied hs3
+  have L4 := T4.list hp4
+  have hrp := (T4.lst _ _ hp4).1
+  have hrs := (T4.lst _ _ hs4).1
+  have L5 := L4.put_completed (T4.own_lst hp4) hrp ls.playlist_completed
+  have T5 := T4.wr_lst hp4 L5 (fun c h => T4.current_lt hp4 c h) fun c => T4.held hp4
+  have hp5 := setL_get (List.getElem?_eq_some_iff.mp hp4).1 (some { l' with playlist_completed := ls.playlist_completed })
+  have hs5 : (setL (setL y3 src.id (some { ls with entries := Aeneas.Std.alloc.vec.Vec.new EntryPtr })) pl.id (some { l' with playlist_completed := ls.playlist_completed })).lists.val[src.id.val]? =
+      some (some { ls with entries := Aeneas.Std.alloc.vec.Vec.new EntryPtr }) := by
+    rw [setL_lists, List.getElem?_set_ne (Ne.symm hne)]
+    exact hs4
+  have L6 := (T5.list hp5).put_started (T5.own_lst hp5) hrp ls.playlist_started
+  have T6 := T5.wr_lst hp5 L6 (fun c h => T5.current_lt hp5 c h) fun c => T5.held hp5
+  rw [setL_setL] at T6
+  have hout : Mid [] (Across w pl.id.val src.id.val) N1 M N3 (wr (wr (wr M3 (N3.lst src.id.val) (8 : Nat) (CVal.encode (0 : I32))) (N3.lst pl.id.val) (25 : Nat) (CVal.encode ls.playlist_completed)) (N3.lst pl.id.val) (26 : Nat) (CVal.encode ls.playlist_started)) := by
+    refine (((hM3.mono ?_).wr G.tab.lt hrs _ _ (.inr (.inr (.inl rfl)))).wr G.tab.lt hrp _ _ (.inl rfl)).wr G.tab.lt hrp _ _ (.inl rfl)
+    rintro r ⟨l2, h1, p, h2, h3⟩
+    rw [k1] at h1
+    cases h1
+    obtain ⟨x, hx⟩ := List.getElem?_of_mem h2
+    rcases k3 x p hx (by unfold Gap; omega) with h | h
+    · exact .inr (.inr (.inr (.inl ⟨l, hl, p, h, h3⟩)))
+    · exact .inr (.inr (.inr (.inr (.inl ⟨ls, hsrc, p, h, h3⟩))))
+  refine ⟨l', _, _, _, e3.trans e1, e4.trans e2, hs3, hp4, L3.alive.add L3.room (by decide), store_field (T3.own_lst hs3) (Nat.le_trans (by decide) L3.room) (by decide) (plain_i32 _),
+    L4.alive.add L4.room (by decide), (T4.list hs4).completed, store_field (T4.own_lst hp4) (Nat.le_trans (by decide) L4.room) (by decide) (plain_bool _),
+    L5.alive.add L5.room (by decide), (T5.list hs5).started, store_field (T5.own_lst hp5) (Nat.le_trans (by decide) L5.room) (by decide) (plain_bool _), ?_⟩
+  have hP := T6
+  rw [← hmv.owner] at hP
+  refine ⟨hP, ⟨N3, G.mid.trans hout T0.lt fun _ _ _ _ h => h, hP⟩, fun ls' h => ?_⟩
+  rw [hsrc] at h
+  cases h
+  have hall : ls.entries.val.take ls.entries.val.length = ls.entries.val := List.take_length
+  rw [← hall]
+  refine G.stolen.keep fun c hc => ?_
+  have hc1 : N1.role c = some .path := (G.mid.role c (T0.lt _ _ hc)).trans hc
+  have hc3 : N3.role c = some .path := (hM3.role c (G.tab.lt _ _ hc1)).trans hc1
+  rw [wr_same hrp _ _ c _ hc3 (by simp), wr_same hrp _ _ c _ hc3 (by simp), wr_same hrs _ _ c _ hc3 (by simp)]
+  refine hM3.old G.tab.heap hc1 ?_
+  rintro ⟨_, _, _, _, h⟩
+  cases h
 
 end Equiv.Playlist
