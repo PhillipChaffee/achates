@@ -420,6 +420,18 @@ theorem EntAt.put_original (h : EntAt N M k e) (ho : Own M (N.ent k)) (hr : N.ro
   ent_rest h hr hs
   exact field_wr ho (Nat.le_trans (by decide) hroom) (.inr (by decide)) (plain_i32 v)
 
+/-- The count of the parameters written 0. C keeps the array. -/
+theorem EntAt.put_none (h : EntAt N M k e) (ho : Own M (N.ent k)) (hr : N.role (N.ent k) = some (.ent k)) :
+    EntAt N (wr M (N.ent k) (48 : Nat) (CVal.encode (0 : I32))) k { e with params := Aeneas.Std.alloc.vec.Vec.new _ } := by
+  have hs := (plain_i32 0).size
+  have hroom := h.room
+  ent_rest h hr hs
+  case params =>
+    rcases h.params_wr (o := 48) hs hr rfl (by decide) with ⟨g1, -⟩ | ⟨a, g1, g2, g3, -, -⟩
+    · exact .inl ⟨g1, rfl⟩
+    · exact .inr ⟨a, g1, g2, g3, Nat.zero_le _, fun i x hx => by cases hx⟩
+  case num => exact ⟨0, field_wr ho (Nat.le_trans (by decide) hroom) (.inr (by decide)) (plain_i32 0), rfl⟩
+
 theorem EntAt.put_reserved (h : EntAt N M k e) (ho : Own M (N.ent k)) (hr : N.role (N.ent k) = some (.ent k)) (v : I32) :
     EntAt N (wr M (N.ent k) (72 : Nat) (CVal.encode v)) k { e with reserved := i32 v } := by
   have hs := (plain_i32 v).size
@@ -566,6 +578,14 @@ theorem owner_setE (hk : w.entries.val[k.val]? = some (some e)) (hp : e'.pl = e.
     rw [ite_eq_left this, hk]
     simp [hp]
   · rfl
+
+theorem owner_setL (w : Playlists) (j : Aeneas.Std.Usize) (ol : Option Lst) : owner (setL w j ol) = owner w := rfl
+
+theorem Play.put_lst {j : Aeneas.Std.Usize} {l l' : Lst} (T : Play N M w) (hj : w.lists.val[j.val]? = some (some l))
+    (hl : LstAt N (noHole j.val) (wr M (N.lst j.val) o bs) j.val l')
+    (hc : ∀ c, l'.current = some c → c.id.val < w.entries.val.length)
+    (hes : ∀ c ∈ l'.entries.val, c.id.val < w.entries.val.length) :
+    Play N (wr M (N.lst j.val) o bs) (setL w j (some l')) := T.wr_lst hj hl hc hes
 
 theorem Play.put (T : Play N M w) (hk : w.entries.val[k.val]? = some (some e))
     (he : EntAt N (wr M (N.ent k.val) o bs) k.val e') (hp : e'.pl = e.pl) :

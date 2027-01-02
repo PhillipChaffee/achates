@@ -1,0 +1,179 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+rcases h_w.list_or h_pl with ⟨l, hl⟩ | hd
+swap
+· sim_either
+  all_goals sim_dead add_dead hd _ _ _
+have hL := h_w.list hl
+obtain ⟨c, hc1, hc2⟩ := hL.num
+port_by num_entries_ok hl
+port_by begin_eq s
+rw [count_eq hc2]
+port_by end_eq e c
+have hs := begin_ge s
+have he := end_le e c
+have hsmall := hL.small
+rw [hc2] at he
+revert hs he
+generalize (if decide (s > 0) = true then s else 0) = a
+generalize hz : (if decide (e < 0) = true then c else if decide (e > c) = true then c else e : Achates.I32) = z
+intro hs he
+sim_either
+· rw [ite_eq_left hc] at hz
+  subst hz
+  sim_field hc1
+  refine Equiv.Sim.loop_end
+    (rf := fun s : @RR@.playlist.Playlists × Aeneas.Std.I32 =>
+      @R@_loop s.1 pl (i32 c) s.2) (s := (w, i32 a))
+    (fun b M s => i32 b = s.2 ∧ 0 ≤ b.toInt ∧ s.1.lists = w.lists ∧ Mid [] (Entries w pl.id.val) N m N M ∧ Playlist.Table N P noHole M s.1)
+    (fun s => l.entries.val.length - s.2.val.toNat)
+    (fun b M r => ∃ y, r = .ok y ∧ DoneP (Entries w pl.id.val) N P m M y)
+    ⟨rfl, hs, rfl, .refl _ _ _, h_w⟩ ?_ ?_
+  · rintro n M ⟨w', i⟩ ⟨hn, hn0, hls, hM, hT⟩
+    dsimp only at hn hls hT ⊢
+    subst hn
+    rw [@R@_loop]
+    rw [← hls] at hl
+    have hL' := hT.list hl
+    sim_either
+    · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int] at hc
+      port_else hc
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨w', rfl, N, hM, hT⟩)
+    · rw [Bool.not_eq_true', Bool.not_eq_false, lt_int] at hc
+      have hi : n.toInt.toNat < l.entries.val.length := by omega
+      port_then hc
+      port_by list_ref_ok hl
+      sim_once
+      obtain ⟨x, h1, -, h2, h3⟩ := hL'.cell hi
+      sim_cell (Int.toNat_of_nonneg hn0).symm
+      port_ok
+      port_by vec_at _ _ (place_at hn0 hi)
+      have hk := hT.held hl (List.getElem_mem hi)
+      rcases hT.entry_or hk with ⟨e', he'⟩ | hd
+      swap
+      · sim_dead Equiv.Playlist.add_dead hd _ _ _
+      have hE := hT.entry he'
+      have hw := hT.own_ent he'
+      have hr := (hT.ent _ _ he').1
+      sim_by hE.alive.add hE.room (k := 8) (by decide)
+      sim_store hw, hE.room, (plain_i32 n)
+      port_by entry_mut_ok he'
+      obtain ⟨n1, hn1, hn2⟩ := Playlist.int_succ (a := n) hn0 (by omega)
+      sim_by Equiv.run_lifted hn1 _
+      port_by port_add (a := i32 n) (b := 1#i32) hn2
+      refine Equiv.Sim.leaf (Equiv.Round.yield (s := (setE w' (l.entries.val[n.toInt.toNat]'hi).id (some { e' with pl_index := i32 n }), i32 n1)) rfl
+        ⟨rfl, by omega, hls, ?_, ?_⟩ ?_)
+      · exact hM.wr h_w.lt hr _ _ ⟨l, by rw [← hls]; exact hl, _, List.getElem_mem hi, rfl⟩
+      · exact hT.wr_ent he' (hE.put_index hw hr n) (hT.ent _ _ he').2.2.2
+      · show _ - n1.toInt.toNat < _ - n.toInt.toNat
+        omega
+  · rintro n M ⟨y, hy, N', h1, h2⟩
+    rw [hy]
+    exact Equiv.Sim.leaf ⟨_, rfl, N', h1, h2⟩
+rw [ite_eq_right hc] at hz
+sim_field hc1
+sim_either
+· rw [ite_eq_left hc] at hz
+  subst hz
+  sim_field hc1
+  refine Equiv.Sim.loop_end
+    (rf := fun s : @RR@.playlist.Playlists × Aeneas.Std.I32 =>
+      @R@_loop s.1 pl (i32 c) s.2) (s := (w, i32 a))
+    (fun b M s => i32 b = s.2 ∧ 0 ≤ b.toInt ∧ s.1.lists = w.lists ∧ Mid [] (Entries w pl.id.val) N m N M ∧ Playlist.Table N P noHole M s.1)
+    (fun s => l.entries.val.length - s.2.val.toNat)
+    (fun b M r => ∃ y, r = .ok y ∧ DoneP (Entries w pl.id.val) N P m M y)
+    ⟨rfl, hs, rfl, .refl _ _ _, h_w⟩ ?_ ?_
+  · rintro n M ⟨w', i⟩ ⟨hn, hn0, hls, hM, hT⟩
+    dsimp only at hn hls hT ⊢
+    subst hn
+    rw [@R@_loop]
+    rw [← hls] at hl
+    have hL' := hT.list hl
+    sim_either
+    · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int] at hc
+      port_else hc
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨w', rfl, N, hM, hT⟩)
+    · rw [Bool.not_eq_true', Bool.not_eq_false, lt_int] at hc
+      have hi : n.toInt.toNat < l.entries.val.length := by omega
+      port_then hc
+      port_by list_ref_ok hl
+      sim_once
+      obtain ⟨x, h1, -, h2, h3⟩ := hL'.cell hi
+      sim_cell (Int.toNat_of_nonneg hn0).symm
+      port_ok
+      port_by vec_at _ _ (place_at hn0 hi)
+      have hk := hT.held hl (List.getElem_mem hi)
+      rcases hT.entry_or hk with ⟨e', he'⟩ | hd
+      swap
+      · sim_dead Equiv.Playlist.add_dead hd _ _ _
+      have hE := hT.entry he'
+      have hw := hT.own_ent he'
+      have hr := (hT.ent _ _ he').1
+      sim_by hE.alive.add hE.room (k := 8) (by decide)
+      sim_store hw, hE.room, (plain_i32 n)
+      port_by entry_mut_ok he'
+      obtain ⟨n1, hn1, hn2⟩ := Playlist.int_succ (a := n) hn0 (by omega)
+      sim_by Equiv.run_lifted hn1 _
+      port_by port_add (a := i32 n) (b := 1#i32) hn2
+      refine Equiv.Sim.leaf (Equiv.Round.yield (s := (setE w' (l.entries.val[n.toInt.toNat]'hi).id (some { e' with pl_index := i32 n }), i32 n1)) rfl
+        ⟨rfl, by omega, hls, ?_, ?_⟩ ?_)
+      · exact hM.wr h_w.lt hr _ _ ⟨l, by rw [← hls]; exact hl, _, List.getElem_mem hi, rfl⟩
+      · exact hT.wr_ent he' (hE.put_index hw hr n) (hT.ent _ _ he').2.2.2
+      · show _ - n1.toInt.toNat < _ - n.toInt.toNat
+        omega
+  · rintro n M ⟨y, hy, N', h1, h2⟩
+    rw [hy]
+    exact Equiv.Sim.leaf ⟨_, rfl, N', h1, h2⟩
+· rw [ite_eq_right hc] at hz
+  subst hz
+  refine Equiv.Sim.loop_end
+    (rf := fun s : @RR@.playlist.Playlists × Aeneas.Std.I32 =>
+      @R@_loop s.1 pl (i32 e) s.2) (s := (w, i32 a))
+    (fun b M s => i32 b = s.2 ∧ 0 ≤ b.toInt ∧ s.1.lists = w.lists ∧ Mid [] (Entries w pl.id.val) N m N M ∧ Playlist.Table N P noHole M s.1)
+    (fun s => l.entries.val.length - s.2.val.toNat)
+    (fun b M r => ∃ y, r = .ok y ∧ DoneP (Entries w pl.id.val) N P m M y)
+    ⟨rfl, hs, rfl, .refl _ _ _, h_w⟩ ?_ ?_
+  · rintro n M ⟨w', i⟩ ⟨hn, hn0, hls, hM, hT⟩
+    dsimp only at hn hls hT ⊢
+    subst hn
+    rw [@R@_loop]
+    rw [← hls] at hl
+    have hL' := hT.list hl
+    sim_either
+    · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int] at hc
+      port_else hc
+      exact Equiv.Sim.leaf (Equiv.Round.done ⟨w', rfl, N, hM, hT⟩)
+    · rw [Bool.not_eq_true', Bool.not_eq_false, lt_int] at hc
+      have hi : n.toInt.toNat < l.entries.val.length := by omega
+      port_then hc
+      port_by list_ref_ok hl
+      sim_once
+      obtain ⟨x, h1, -, h2, h3⟩ := hL'.cell hi
+      sim_cell (Int.toNat_of_nonneg hn0).symm
+      port_ok
+      port_by vec_at _ _ (place_at hn0 hi)
+      have hk := hT.held hl (List.getElem_mem hi)
+      rcases hT.entry_or hk with ⟨e', he'⟩ | hd
+      swap
+      · sim_dead Equiv.Playlist.add_dead hd _ _ _
+      have hE := hT.entry he'
+      have hw := hT.own_ent he'
+      have hr := (hT.ent _ _ he').1
+      sim_by hE.alive.add hE.room (k := 8) (by decide)
+      sim_store hw, hE.room, (plain_i32 n)
+      port_by entry_mut_ok he'
+      obtain ⟨n1, hn1, hn2⟩ := Playlist.int_succ (a := n) hn0 (by omega)
+      sim_by Equiv.run_lifted hn1 _
+      port_by port_add (a := i32 n) (b := 1#i32) hn2
+      refine Equiv.Sim.leaf (Equiv.Round.yield (s := (setE w' (l.entries.val[n.toInt.toNat]'hi).id (some { e' with pl_index := i32 n }), i32 n1)) rfl
+        ⟨rfl, by omega, hls, ?_, ?_⟩ ?_)
+      · exact hM.wr h_w.lt hr _ _ ⟨l, by rw [← hls]; exact hl, _, List.getElem_mem hi, rfl⟩
+      · exact hT.wr_ent he' (hE.put_index hw hr n) (hT.ent _ _ he').2.2.2
+      · show _ - n1.toInt.toNat < _ - n.toInt.toNat
+        omega
+  · rintro n M ⟨y, hy, N', h1, h2⟩
+    rw [hy]
+    exact Equiv.Sim.leaf ⟨_, rfl, N', h1, h2⟩

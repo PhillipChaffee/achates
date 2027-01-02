@@ -312,16 +312,38 @@ theorem port_sub {a b : Aeneas.Std.I32} {c : Achates.I32} (h : c.toInt = a.val -
   exact congrArg _ (IScalar.eq_of_val_eq (hv.trans h.symm))
 
 /-- The port's `start` and `end` of `playlist_update_indexes`. -/
-theorem start_eq (s : Achates.I32) : (if Equiv.i32 s > 0#i32 then Aeneas.Std.Result.ok (Equiv.i32 s) else .ok 0#i32) =
+theorem begin_eq (s : Achates.I32) : (if Equiv.i32 s > 0#i32 then Aeneas.Std.Result.ok (Equiv.i32 s) else .ok 0#i32) =
     .ok (Equiv.i32 (if decide (s > 0) = true then s else 0)) := by
   by_cases h : 0 < s.toInt
   · rw [ite_eq_left ((gt_zero s).mpr h), ite_eq_left (show Equiv.i32 s > 0#i32 from h)]
   · rw [ite_eq_right (mt (gt_zero s).mp h), ite_eq_right (show ¬ Equiv.i32 s > 0#i32 from h)]; rfl
 
-theorem start_ge (s : Achates.I32) : 0 ≤ (if decide (s > 0) = true then s else 0 : Achates.I32).toInt := by
+theorem begin_ge (s : Achates.I32) : 0 ≤ (if decide (s > 0) = true then s else 0 : Achates.I32).toInt := by
   by_cases h : 0 < s.toInt
   · rw [ite_eq_left ((gt_zero s).mpr h)]; omega
   · rw [ite_eq_right (mt (gt_zero s).mp h)]; exact Int.le_refl _
+
+/-- The port's `end`: the count for a negative one or one past it. -/
+theorem end_eq (e n : Achates.I32) :
+    (if Equiv.i32 e < 0#i32 then Aeneas.Std.Result.ok (Equiv.i32 n) else if Equiv.i32 e > Equiv.i32 n then .ok (Equiv.i32 n) else
+      .ok (Equiv.i32 e)) =
+    .ok (Equiv.i32 (if decide (e < 0) = true then n else if decide (e > n) = true then n else e)) := by
+  by_cases h : e.toInt < 0
+  · rw [ite_eq_left ((lt_zero e).mpr h), ite_eq_left (show Equiv.i32 e < 0#i32 from h)]
+  · rw [ite_eq_right (mt (lt_zero e).mp h), ite_eq_right (show ¬ Equiv.i32 e < 0#i32 from h)]
+    by_cases h1 : n.toInt < e.toInt
+    · rw [ite_eq_left ((gt_int e n).mpr h1), ite_eq_left (show Equiv.i32 e > Equiv.i32 n from h1)]
+    · rw [ite_eq_right (mt (gt_int e n).mp h1), ite_eq_right (show ¬ Equiv.i32 e > Equiv.i32 n from h1)]
+
+theorem end_le (e n : Achates.I32) :
+    (if decide (e < 0) = true then n else if decide (e > n) = true then n else e : Achates.I32).toInt ≤ n.toInt := by
+  split
+  · exact Int.le_refl _
+  split
+  · exact Int.le_refl _
+  rename_i h
+  have := mt (gt_int e n).mpr h
+  omega
 
 /-- One less, in the port's `usize`. -/
 theorem usize_pred {α : Type} {v : List α} {i : Usize} (h : 0 < v.length) (hi : i.val = v.length) :
@@ -342,6 +364,43 @@ theorem cmp_eq (a b : Aeneas.Std.I32) : rmpv_common.playlist.cmp_int a b =
     · rw [ite_eq_left h', ite_eq_left (show a > b from h')]
     · rw [ite_eq_right h', ite_eq_right (show ¬ a > b from h')]
 end
+
+theorem slice_val (y : Equiv.CommonStrs.Str) : y.slice.val = y.val := by
+  unfold Aeneas.Std.alloc.vec.Vec.slice; rfl
+theorem deref_slice (y : Equiv.CommonStrs.Str) : Aeneas.Std.alloc.vec.Vec.deref y = y.slice := Aeneas.Std.Slice.ext _ _ (by rw [slice_val]; exact Aeneas.Std.Slice.from_val ..)
+
+/-- The port's test that an entry is the file of its own playlist: what
+`strcmp` says of its file name and its playlist's path. -/
+theorem is_its_own_ok {e : Entry} {a b : Equiv.CommonStrs.Str} {y : Aeneas.Std.I32} (ha : e.filename = some a) (hb : e.playlist_path = some b)
+    (h : rmpv_misc.clib.strcmp a.slice b.slice = .ok y) :
+    rmpv_common.playlist.is_its_own_playlist e = .ok (decide (y = 0#i32)) := by
+  have h : rmpv_common.rmpv_misc.clib.strcmp a.slice b.slice = .ok y :=
+    (show @rmpv_common.rmpv_misc.clib.strcmp = @rmpv_misc.clib.strcmp by with_unfolding_all rfl) ▸ h
+  rw [← deref_slice, ← deref_slice] at h
+  unfold rmpv_common.playlist.is_its_own_playlist
+  rw [ha, hb]
+  show rmpv_common.playlist.same_path (some a) (some b) = _
+  unfold rmpv_common.playlist.same_path
+  exact (congrArg (Aeneas.Std.bind · fun i => Aeneas.Std.Result.ok (decide (i = 0#i32))) h).trans (Aeneas.Std.bind_ok _ _)
+
+theorem is_its_own_no {e : Entry} (hb : e.playlist_path = none) : rmpv_common.playlist.is_its_own_playlist e = .ok false := by
+  unfold rmpv_common.playlist.is_its_own_playlist
+  rw [hb]
+  rfl
+
+/-- `strcmp` with a freed string is undefined. -/
+theorem cstr_dead {M : Mem} {b c : Nat} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : ¬ Alive M b) (ha : IsCStr M (.obj c 0) s) :
+    ∃ s, (Libc.strcmp (.obj c 0) (.obj b 0)).run M = .error (.ub s) := by
+  obtain ⟨s', hs⟩ := live_dead h 0
+  refine ⟨s', ?_⟩
+  unfold Libc.strcmp
+  simp only [StateT.run_bind, Loop.run_cstr ha fun _ _ => rfl, Equiv.except_bind_ok]
+  unfold Libc.cstr
+  simp only [StateT.run_bind, hs]
+  rfl
+
+/-- `strcmp` of a string and NULL is undefined. -/
+theorem strcmp_null {M : Mem} (q : Ptr) : ∃ s, (Libc.strcmp .null q).run M = .error (.ub s) := ⟨_, rfl⟩
 
 end Equiv.Playlist
 

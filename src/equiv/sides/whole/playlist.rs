@@ -26,13 +26,25 @@ const GROW: (&str, &str) = (
     "common/CommonEquiv/PlaylistGrow.lean",
 );
 
+/// Copies of strings, and the calls a walk of a list makes.
+const WALK: (&str, &str) = (
+    "CommonEquiv.PlaylistWalk",
+    "common/CommonEquiv/PlaylistWalk.lean",
+);
+
 /// What a theorem asks of the memory.
 const HELD: &str = "the memory holds the port's table (`Playlist.Play`): each live number is a live talloc \
      block with the same members, each freed one is a dead block, and each entry is under the list \
      it says it is in";
+/// The same inside a function, where an entry may not be under its list yet.
+const HELD_P: &str = "the memory holds the port's table (`Playlist.Table`), each entry under a list or none, which \
+     the theorem takes as it is";
 /// What it asks of the pointers it is given.
 const NUMBERS: &str =
     "each pointer to a list or an entry is the block of a number of the table, live or freed";
+/// What it asks of an array of parameters that the caller gives.
+const ARGS: &str = "the parameters given are an array of as many as the count says, in memory that the call \
+     does not write, and each string is shorter than 1 MiB";
 
 /// The entry at a place of the list, or NULL.
 pub(super) const FROM_INDEX: Whole = Whole {
@@ -243,5 +255,113 @@ pub(super) const CMP: Whole = Whole {
       (fun fuel => @C@ fuel a b) m
       (@R@ w x y)",
     tactic: include_str!("playlist_cmp_proof.txt"),
+    ..tags::SET
+};
+
+/// The place of each entry of a part of the list written in it.
+pub(super) const INDEXES: Whole = Whole {
+    ops: "let let let let set let if< Ptr.add Mem.load set else Ptr.add Mem.load let if> Ptr.add \
+          Mem.load set else set set set let loop break-if< once Mem.load Ptr.add Mem.load Ptr.add \
+          Mem.store let SInt.add set pure",
+    c: &["Ptr", "I32", "I32"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "Std.I32", "Std.I32"],
+    modules: &[WRITE],
+    shape: "list pointer and two integer arguments, no result, table given back",
+    preconditions: &[
+        HELD_P,
+        NUMBERS,
+    ],
+    statement: "(m : Achates.Mem) (N : Equiv.Playlist.Names) (P : Nat → Option Nat) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Table N P Equiv.Playlist.noHole m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (s e : Achates.I32) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.DoneP (Equiv.Playlist.Entries w pl.id.val) N P m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) s e) m
+      (@R@ w pl (Equiv.i32 s) (Equiv.i32 e))",
+    tactic: include_str!("playlist_indexes_proof.txt"),
+    ..tags::SET
+};
+
+/// The entry whose file is the playlist itself made the current one.
+pub(super) const SET_CURRENT: Whole = Whole {
+    ops: "let Ptr.add Mem.load if!= return let loop Ptr.add Mem.load break-if< let once Mem.load \
+          Ptr.add Mem.load Ptr.add Mem.load let if!= Mem.load Ptr.add Mem.load Ptr.add Mem.load \
+          Mem.load Ptr.add Mem.load Ptr.add Mem.load Libc.strcmp set!= if Ptr.add Mem.load Ptr.add \
+          Mem.load Mem.store set break break-if SInt.add set pure",
+    c: &["Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr"],
+    modules: &[WRITE],
+    shape: "list pointer argument, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+    ],
+    statement: "(m : Achates.Mem) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (fun r => r = .lst pl.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
+      (@R@ w pl)",
+    tactic: include_str!("playlist_set_current_proof.txt"),
+    ..tags::SET
+};
+
+/// A copy of a path that each entry of the list then points to.
+pub(super) const PATH: Whole = Whole {
+    ops: "let let Talloc.ta_xstrdup let let loop Ptr.add Mem.load break-if< once Mem.load Ptr.add \
+          Mem.load let Ptr.add Mem.store let SInt.add set pure",
+    c: &["Ptr", "Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "Slice Std.U8"],
+    modules: &[WALK],
+    shape: "list pointer and C string arguments, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        "the path is a C string shorter than 1 MiB",
+    ],
+    statement: "(m : Achates.Mem) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (path : Achates.Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s) (h_small : s.length < Equiv.allocBound) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Entries w pl.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) path) m
+      (@R@ w pl s)",
+    tactic: include_str!("playlist_path_proof.txt"),
+    ..tags::SET
+};
+
+/// Each of an array of parameters added to an entry.
+pub(super) const ADD_PARAMS: Whole = Whole {
+    ops: "let let let let loop break-if< once Ptr.add Mem.loadAgg Ptr.add Ptr.add Mem.loadAgg call \
+          let SInt.add set pure",
+    c: &["Ptr", "Ptr", "I32"],
+    rust: &["playlist.Playlists", "playlist.EntryPtr", "Slice playlist.PlaylistParam"],
+    modules: &[WALK],
+    shape: "entry pointer, array and count arguments, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        ARGS,
+        "the entry has fewer than 2^20 parameters after the call",
+    ],
+    statement: "(m : Achates.Mem) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (e : @RR@.playlist.EntryPtr) (h_e : e.id.val < w.entries.val.length) (p : Achates.Ptr) (ps : Aeneas.Std.Slice @RR@.playlist.PlaylistParam) (n : Achates.I32) (h_n : n.toInt = ps.length) (h_p : Equiv.Playlist.ArgAt N (fun r => r = .ent e.id.val ∨ r = .par e.id.val) m p ps.val) (h_short : ∀ x ∈ ps.val, x.name.val.length < Equiv.allocBound ∧ x.value.val.length < Equiv.allocBound) (h_params : ∀ x, w.entries.val[e.id.val]? = some (some x) → x.params.val.length + ps.length < Equiv.allocBound) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (fun r => r = .ent e.id.val ∨ r = .par e.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.ent e.id.val) 0) p n) m
+      (@R@ w e ps)",
+    tactic: include_str!("playlist_add_params_proof.txt"),
+    ..tags::SET
+};
+
+/// The parameters of each entry of the list replaced.
+pub(super) const SET_PARAMS: Whole = Whole {
+    ops: "let let let let loop Ptr.add Mem.load break-if< once Mem.load Ptr.add Mem.load Ptr.add \
+          let Mem.store Mem.load Ptr.add Mem.load call let SInt.add set pure",
+    c: &["Ptr", "Ptr", "I32"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "Slice playlist.PlaylistParam"],
+    modules: &[WALK],
+    shape: "list pointer, array and count arguments, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        ARGS,
+        "the parameters are fewer than 2^20",
+    ],
+    statement: "(m : Achates.Mem) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (p : Achates.Ptr) (ps : Aeneas.Std.Slice @RR@.playlist.PlaylistParam) (n : Achates.I32) (h_n : n.toInt = ps.length) (h_p : Equiv.Playlist.ArgAt N (Equiv.Playlist.Params w pl.id.val) m p ps.val) (h_short : ∀ x ∈ ps.val, x.name.val.length < Equiv.allocBound ∧ x.value.val.length < Equiv.allocBound) (h_params : ps.length < Equiv.allocBound) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Params w pl.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) p n) m
+      (@R@ w pl ps)",
+    tactic: include_str!("playlist_set_params_proof.txt"),
     ..tags::SET
 };

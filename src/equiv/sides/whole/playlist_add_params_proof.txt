@@ -1,0 +1,62 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+sim_norm
+have h_add := @S0@
+have hlen : (Aeneas.Std.Slice.len ps).val = ps.val.length := Aeneas.Std.Slice.len_val _
+have hn31 : n.toInt < 2 ^ 31 := (BitVec.toInt_lt : n.bv.toInt < 2 ^ 31)
+have h_n' : n.toInt = (ps.val.length : Int) := h_n
+refine Equiv.Sim.loop_end
+  (rf := fun z : @RR@.playlist.Playlists × Aeneas.Std.Usize =>
+    @R@_loop z.1 e ps z.2) (s := (w, 0#usize))
+  (fun (b : Achates.I32) M s => b.toInt = (s.2.val : Int) ∧ s.1.entries.val.length = w.entries.val.length ∧
+    (∀ x, s.1.entries.val[e.id.val]? = some (some x) → x.params.val.length + (ps.val.length - s.2.val) < allocBound) ∧
+    ∃ N1, N1.ent e.id.val = N.ent e.id.val ∧ Mid [] (fun r => r = .ent e.id.val ∨ r = .par e.id.val) N m N1 M ∧ Play N1 M s.1)
+  (fun s => ps.val.length - s.2.val)
+  (fun b M r => ∃ y, r = .ok y ∧ Done (fun r => r = .ent e.id.val ∨ r = .par e.id.val) N m M y)
+  ⟨rfl, rfl, by simpa using h_params, N, rfl, .refl _ _ _, h_w⟩ ?_ ?_
+· rintro k M ⟨w', i⟩ ⟨hk, hle, hps, N1, he1, hM, hT⟩
+  dsimp only at hk hle hps hT ⊢
+  rw [@R@_loop]
+  sim_either
+  · rw [Bool.not_eq_true', ← Bool.not_eq_true, lt_int, hk, h_n'] at hc
+    port_else (fun h : i.val < (Aeneas.Std.Slice.len ps).val => hc (by omega))
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨w', rfl, N1, hM, hT⟩)
+  rw [Bool.not_eq_true', Bool.not_eq_false, lt_int, hk, h_n'] at hc
+  have hi : i.val < ps.val.length := by omega
+  port_then (show i.val < (Aeneas.Std.Slice.len ps).val by omega)
+  port_by Equiv.index_ok ps i (by simpa using hi)
+  sim_once
+  obtain ⟨q0, q1, g1, g2, k1, k2, k3, k4, k5, k6⟩ := (h_p.kept hM).cell hi
+  sim_by k1 _ hk
+  sim_by k2
+  sim_by k1 _ hk
+  sim_by k3
+  sim_by k4
+  have hs := h_short _ (List.getElem_mem hi)
+  rw [← he1]
+  refine Equiv.Sim.call (h_add M N1 w' hT e (hle ▸ h_e) (fun x hx => by have := hps x hx; omega) g1 _ (by rw [deref_slice]; exact k5) (by rw [deref_slice]; simpa [slice_val] using hs.1)
+    g2 _ (by rw [deref_slice]; exact k6) (by rw [deref_slice]; simpa [slice_val] using hs.2)) (by sim_fuel_mono) ?_
+  rintro - M' y hy ⟨N2, hM2, hT2⟩
+  sim_head
+  obtain ⟨x, qs, hx, hqs, rfl⟩ := add_param_port hy
+  obtain ⟨n1, hn1, hn2⟩ := Playlist.int_succ (a := k) (by omega) (by omega)
+  sim_by Equiv.run_lifted hn1 _
+  obtain ⟨i1, hi1, hi2⟩ := Equiv.succ_ok i (by have := Aeneas.Std.Slice.length_ineq ps; omega)
+  port_by hi1
+  refine Equiv.Sim.leaf (Equiv.Round.yield (s := (setE w' e.id (some { x with params := qs }), i1)) rfl
+    ⟨?_, ?_, fun x' hx' => ?_, N2, ?_, hM.trans hM2 h_w.lt fun _ _ _ _ h => h, hT2⟩ ?_)
+  · show n1.toInt = (i1.val : Int)
+    omega
+  · simpa using hle
+  · obtain rfl := setE_at hx hx'
+    have h1 := hps x hx
+    have h2 : qs.val.length = x.params.val.length + 1 := hqs
+    show qs.val.length + (ps.val.length - i1.val) < allocBound
+    omega
+  · exact hM2.ent _ (hT.role_ent (hle ▸ h_e))
+  · show ps.val.length - i1.val < ps.val.length - i.val
+    omega
+· rintro n M ⟨y, hy, N', h1, h2⟩
+  rw [hy]
+  exact Equiv.Sim.leaf ⟨_, rfl, N', h1, h2⟩

@@ -31,20 +31,31 @@ def DoneP (X : Role → Prop) (N : Names) (P : Nat → Option Nat) (m M : Mem) (
 def Entries (w : Playlists) (j : Nat) (r : Role) : Prop :=
   ∃ l, w.lists.val[j]? = some (some l) ∧ ∃ p ∈ l.entries.val, r = .ent p.id.val
 
-section
-variable {N : Names} {m M : Mem} {w w' : Playlists} {k : Usize} {e e' : Entry} {X : Role → Prop}
+/-- The same for the entries and their arrays of parameters. -/
+def Params (w : Playlists) (j : Nat) (r : Role) : Prop :=
+  ∃ l, w.lists.val[j]? = some (some l) ∧ ∃ p ∈ l.entries.val, r = .ent p.id.val ∨ r = .par p.id.val
 
-theorem Play.own_ent (T : Play N M w) (hk : w.entries.val[k.val]? = some (some e)) : Own M (N.ent k.val) :=
+section
+variable {N : Names} {P : Nat → Option Nat} {H : Nat → Nat → Prop} {m M : Mem} {w w' : Playlists} {k : Usize} {e e' : Entry} {X : Role → Prop}
+
+theorem Table.own_ent (T : Table N P H M w) (hk : w.entries.val[k.val]? = some (some e)) : Own M (N.ent k.val) :=
   (T.entry hk).own T.heap (T.ent _ _ hk).1
 
-theorem Play.own_lst (T : Play N M w) {l : Lst} (hk : w.lists.val[k.val]? = some (some l)) : Own M (N.lst k.val) :=
+theorem Table.own_lst (T : Table N P H M w) {l : Lst} (hk : w.lists.val[k.val]? = some (some l)) : Own M (N.lst k.val) :=
   (T.list hk).own T.heap (T.lst _ _ hk).1
 
-theorem Play.lt (T : Play N M w) : ∀ i r, N.role i = some r → i < M.blocks.size := fun _ _ h => T.heap.lt h
+theorem Table.lt (T : Table N P H M w) : ∀ i r, N.role i = some r → i < M.blocks.size := fun _ _ h => T.heap.lt h
 
 /-- The entries of a list are numbers of the table. -/
-theorem Play.held (T : Play N M w) {j : Nat} {l : Lst} (hl : w.lists.val[j]? = some (some l)) {p : EntryPtr}
+theorem Table.held (T : Table N P H M w) {j : Nat} {l : Lst} (hl : w.lists.val[j]? = some (some l)) {p : EntryPtr}
     (hp : p ∈ l.entries.val) : p.id.val < w.entries.val.length := (T.lst _ _ hl).2.2.2 p hp
+
+/-- The place of a list that C's `int` names, as the port's `usize`. -/
+theorem place_at {n : I32} {es : List EntryPtr} (h0 : 0 ≤ n.toInt) (hi : n.toInt.toNat < es.length) :
+    es[(Aeneas.Std.IScalar.hcast .Usize (i32 n)).val]? = some es[n.toInt.toNat] := by
+  have h : (Aeneas.Std.IScalar.hcast .Usize (i32 n)).val = n.toInt.toNat := Equiv.index_i32 h0
+  rw [h]
+  exact List.getElem?_eq_getElem hi
 
 /-- A list of the table holds fewer entries than an `int` can count. -/
 theorem LstAt.small {H : Nat → Prop} {j : Nat} {l : Lst} (h : LstAt N H M j l) : l.entries.val.length < 2 ^ 31 := by
