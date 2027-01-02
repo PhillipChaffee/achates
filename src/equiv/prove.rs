@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use crate::equiv::project::Project;
 use crate::equiv::search::Failure;
+use crate::equiv::seen;
 use crate::equiv::world;
 
 /// One theorem to prove: its name, and its statement up to `:= by`.
@@ -206,6 +207,9 @@ fn hoist(lines: &[&str], main: &Main<'_>, callees: &mut Vec<Hoisted>) -> Vec<Str
         i += under;
         let body = hoist(&block, main, callees);
         let (bound, applied) = match main.world {
+            Some(w) if seen::in_callers_world(statement) => {
+                (format!("{w}{} ", seen::RELATION), " H inst sees")
+            }
             Some(w) if world::in_callers_world(statement) => (format!("{w} "), " H inst"),
             _ => (String::new(), ""),
         };
@@ -737,7 +741,8 @@ mod tests {
             sources: String::new(),
             script: Some(
                 "have h_g (h : H) (m : M) : Equiv.Equal (R) (g inst) := by\n  tier [g]\n\
-                 have h_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\nrun [f]"
+                 have h_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\n\
+                 have h_s (h : H) (m : M) (h_sees : sees m.world h) : Equiv.Equal (R) (s inst) := by\n  tier [s]\nrun [f]"
                     .into(),
             ),
             transport: None,
@@ -757,8 +762,12 @@ mod tests {
              Equiv.Equal (R) (g inst) := by\n  tier [g]\n\n\
              /-- The theorem of `k`, for the proof of `f`. -/\n\
              theorem f.callee_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\n\n\
+             /-- The theorem of `s`, for the proof of `f`. -/\n\
+             theorem f.callee_s (H : Type) (inst : k.Host H) (sees : Nat → H → Prop) (h : H) (m : M) \
+             (h_sees : sees m.world h) : Equiv.Equal (R) (s inst) := by\n  tier [s]\n\n\
              /-- doc -/\ntheorem f (H : Type) (inst : k.Host H) (h : H) : True := by\n  \
-             have h_g := @f.callee_g H inst\n  have h_k := @f.callee_k\n  run [f]\n"
+             have h_g := @f.callee_g H inst\n  have h_k := @f.callee_k\n  \
+             have h_s := @f.callee_s H inst sees\n  run [f]\n"
         );
     }
 

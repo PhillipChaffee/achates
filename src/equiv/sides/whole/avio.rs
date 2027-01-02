@@ -39,7 +39,7 @@ pub(super) const WRITE: Whole = Whole {
     Equiv.Equal (fun r m' y => (y.1 = Equiv.i32 r ∧ Achates.SInt.toInt r ≤ Achates.SInt.toInt @P2@) ∧ Equiv.StreamGen.After ⟨names, cbs, keys⟩ K d m @P0@ N Equiv.Nowhere m' y.2.2)
       (fun fuel => @C@ fuel @P0@ @P1@ @P2@) m
       (@R@ inst h v_@P0@ s_@P1@ (Equiv.i32 @P2@))",
-    tactic: "exact Equiv.StreamGen.lavf_writes inst @Equiv.Host.avioWrite@ @Equiv.Host.avioFlush@ m h @P0@ \
+    tactic: "⟪refine Equiv.Equal.and_last ?_\n⟫exact Equiv.StreamGen.lavf_writes⟪_seen⟫ inst @Equiv.Host.avioWrite@ @Equiv.Host.avioFlush@ m h⟪ h_sees⟫ @P0@ \
              v_@P0@ N @P1@ s_@P1@ @P2@ h_statics h_@P0@ h_@P0@_write h_@P1@ h_@P2@ h_@P2@_room\n",
 };
 
@@ -55,7 +55,7 @@ pub(super) const SEEK: Whole = Whole {
     Equiv.Equal (fun r m' y => y.1 = Equiv.i32 r ∧ Equiv.StreamGen.After ⟨names, cbs, keys⟩ K d m @P0@ N Equiv.Nowhere m' y.2.2)
       (fun fuel => @C@ fuel @P0@ @P1@) m
       (@R@ inst h v_@P0@ (Equiv.i64 @P1@))",
-    tactic: "exact Equiv.StreamGen.lavf_seeks inst @Equiv.Host.avioSeek@ m h @P0@ v_@P0@ N @P1@ \
+    tactic: "⟪refine Equiv.Equal.and_last ?_\n⟫exact Equiv.StreamGen.lavf_seeks⟪_seen⟫ inst @Equiv.Host.avioSeek@ m h⟪ h_sees⟫ @P0@ v_@P0@ N @P1@ \
              h_statics h_@P0@ h_@P0@_seek\n",
     ..WRITE
 };
@@ -73,7 +73,7 @@ pub(super) const SIZE: Whole = Whole {
     Equiv.Equal (fun r m' y => Equiv.StreamGen.Stays ⟨names, cbs, keys⟩ K d m @P0@ v_@P0@ N r m' y.1 y.2.2)
       (fun fuel => @C@ fuel @P0@) m
       (@R@ inst h v_@P0@)",
-    tactic: "exact Equiv.StreamGen.lavf_stays inst @Equiv.Host.avioSize@ m h @P0@ v_@P0@ N \
+    tactic: "exact Equiv.StreamGen.lavf_stays⟪_seen⟫ inst @Equiv.Host.avioSize@ m h⟪ h_sees⟫ @P0@ v_@P0@ N \
              h_statics h_@P0@ h_@P0@_size\n",
     ..WRITE
 };

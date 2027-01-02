@@ -25,8 +25,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 62412,
-        "seconds": 6.3,
+        "heartbeats": 62415,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -57,7 +57,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 18241,
-        "seconds": 3.8,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -120,7 +120,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 171561,
-        "seconds": 23.1,
+        "seconds": 15.7,
         "result": "proved"
       }
     ],
@@ -137,7 +137,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 54264,
-          "seconds": 9.9,
+          "seconds": 7.2,
           "result": "proved"
         }
       ],
@@ -202,7 +202,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 71598,
-        "seconds": 12.2,
+        "seconds": 9.7,
         "result": "proved"
       }
     ],
@@ -219,7 +219,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 54634,
-          "seconds": 9.3,
+          "seconds": 6.9,
           "result": "proved"
         }
       ],
@@ -269,8 +269,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 3359,
-        "seconds": 2.5,
+        "heartbeats": 3365,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -298,8 +298,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 48156,
-        "seconds": 5.1,
+        "heartbeats": 48208,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
@@ -342,8 +342,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1999517,
-        "seconds": 179.6,
+        "heartbeats": 2002386,
+        "seconds": 122.5,
         "result": "proved"
       }
     ],
@@ -370,8 +370,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5634,
-        "seconds": 2.4,
+        "heartbeats": 5643,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -408,8 +408,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 78690,
-        "seconds": 16.2,
+        "heartbeats": 78691,
+        "seconds": 12.4,
         "result": "proved"
       }
     ],
@@ -456,7 +456,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 88332,
-        "seconds": 11.7,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
@@ -502,8 +502,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1485895,
-        "seconds": 151.6,
+        "heartbeats": 1488278,
+        "seconds": 96.6,
         "result": "proved"
       }
     ],
@@ -549,8 +549,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2581231,
-        "seconds": 208.5,
+        "heartbeats": 2586638,
+        "seconds": 156.2,
         "result": "proved"
       }
     ],
@@ -602,8 +602,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2475982,
-        "seconds": 193.5,
+        "heartbeats": 2478880,
+        "seconds": 150.0,
         "result": "proved"
       }
     ],
@@ -631,7 +631,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 51,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -659,7 +659,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 53,
-        "seconds": 2.2,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -691,7 +691,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 94,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -722,8 +722,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 14689,
-        "seconds": 3.3,
+        "heartbeats": 14730,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -756,7 +756,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 124,
-        "seconds": 2.2,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -789,8 +789,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 14475,
-        "seconds": 3.3,
+        "heartbeats": 14550,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -823,7 +823,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 63,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -849,7 +849,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37132,
-        "seconds": 5.4,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -877,7 +877,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 76781,
-        "seconds": 8.5,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -910,7 +910,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 77822,
-        "seconds": 9.5,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -944,8 +944,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 269491,
-        "seconds": 44.7,
+        "heartbeats": 269493,
+        "seconds": 38.2,
         "result": "proved"
       }
     ],
@@ -979,8 +979,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 319037,
-        "seconds": 32.3,
+        "heartbeats": 319080,
+        "seconds": 24.2,
         "result": "proved"
       }
     ],
@@ -1006,7 +1006,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174133,
-        "seconds": 13.4,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
@@ -1037,7 +1037,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 51637,
-        "seconds": 7.5,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -1071,8 +1071,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 390019,
-        "seconds": 35.0,
+        "heartbeats": 390024,
+        "seconds": 23.3,
         "result": "proved"
       }
     ],
@@ -1087,11 +1087,11 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 401821,
-          "seconds": 54.6,
+          "seconds": 24.2,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -1141,8 +1141,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 331409,
-        "seconds": 49.9,
+        "heartbeats": 331413,
+        "seconds": 31.2,
         "result": "proved"
       }
     ],
@@ -1159,7 +1159,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 20517,
-          "seconds": 6.8,
+          "seconds": 3.8,
           "result": "proved"
         }
       ],
@@ -1215,8 +1215,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 285086,
-        "seconds": 42.1,
+        "heartbeats": 285092,
+        "seconds": 30.1,
         "result": "proved"
       }
     ],
@@ -1233,7 +1233,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 40030,
-          "seconds": 7.5,
+          "seconds": 5.1,
           "result": "proved"
         }
       ],
@@ -1289,7 +1289,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 5637,
-        "seconds": 3.6,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -1306,7 +1306,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 40325,
-          "seconds": 8.3,
+          "seconds": 5.1,
           "result": "proved"
         }
       ],
@@ -1367,7 +1367,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1945,
-        "seconds": 3.1,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -1384,7 +1384,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 41704,
-          "seconds": 7.5,
+          "seconds": 5.4,
           "result": "proved"
         }
       ],
@@ -1419,7 +1419,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 10932,
-        "seconds": 3.4,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -1436,7 +1436,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 200,
-          "seconds": 3.3,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
@@ -1452,11 +1452,29 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 11200,
-          "seconds": 13.5,
+          "seconds": 2.9,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_unbuffered_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 209,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1490,8 +1508,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 321905,
-        "seconds": 30.8,
+        "heartbeats": 321906,
+        "seconds": 21.8,
         "result": "proved"
       }
     ],
@@ -1508,7 +1526,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 229,
-          "seconds": 2.6,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
@@ -1524,11 +1542,29 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 322691,
-          "seconds": 35.2,
+          "seconds": 21.1,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_more_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 238,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1562,8 +1598,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 42564,
-        "seconds": 7.4,
+        "heartbeats": 42634,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -1580,7 +1616,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 209,
-          "seconds": 23.5,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
@@ -1595,12 +1631,30 @@
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 76052,
-          "seconds": 7.8,
+          "heartbeats": 76271,
+          "seconds": 7.2,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_partial_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 219,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1633,8 +1687,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 29314,
-        "seconds": 5.2,
+        "heartbeats": 29348,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -1651,11 +1705,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 176,
-          "seconds": 2.6,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_char_fallback_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 30325,
+          "seconds": 4.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_char_fallback_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 185,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1689,8 +1777,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 47907,
-        "seconds": 8.1,
+        "heartbeats": 47974,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -1707,11 +1795,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 213,
-          "seconds": 2.6,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 50547,
+          "seconds": 6.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 222,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1745,8 +1867,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 12832,
-        "seconds": 4.6,
+        "heartbeats": 12883,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -1763,11 +1885,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 216,
-          "seconds": 2.7,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_peek_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 13644,
+          "seconds": 3.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_peek_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 225,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1802,8 +1958,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 9312,
-        "seconds": 4.0,
+        "heartbeats": 9330,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -1820,11 +1976,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 248,
-          "seconds": 3.0,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_peek_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 20380,
+          "seconds": 3.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_peek_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 258,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1854,8 +2044,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 43688,
-        "seconds": 6.5,
+        "heartbeats": 43771,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
@@ -1872,11 +2062,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 219,
-          "seconds": 3.3,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_write_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 45358,
+          "seconds": 4.8,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_write_buffer_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 228,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1909,8 +2133,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 51064,
-        "seconds": 7.0,
+        "heartbeats": 51182,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -1927,11 +2151,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 178,
-          "seconds": 2.5,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_skip_read_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 52536,
+          "seconds": 5.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_skip_read_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 187,
+            "seconds": 2.1,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -1962,8 +2220,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 8692,
-        "seconds": 3.1,
+        "heartbeats": 8708,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -1977,12 +2235,12 @@
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 9527,
-          "seconds": 10.3,
+          "heartbeats": 9552,
+          "seconds": 2.6,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -2013,12 +2271,28 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3759,
-        "seconds": 2.5,
+        "heartbeats": 3776,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_rebase_position_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 4054,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_seek_unbuffered",
@@ -2051,8 +2325,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 233831,
-        "seconds": 29.7,
+        "heartbeats": 233982,
+        "seconds": 21.5,
         "result": "proved"
       }
     ],
@@ -2069,11 +2343,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 257,
-          "seconds": 2.9,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_seek_unbuffered_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 240766,
+          "seconds": 26.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_seek_unbuffered_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 267,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -2108,8 +2416,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 798644,
-        "seconds": 70.7,
+        "heartbeats": 798876,
+        "seconds": 52.3,
         "result": "proved"
       }
     ],
@@ -2126,11 +2434,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 345,
-          "seconds": 2.5,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_seek_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 826808,
+          "seconds": 55.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_seek_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 355,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -2165,8 +2507,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 59696,
-        "seconds": 8.9,
+        "heartbeats": 59773,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -2183,11 +2525,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 345,
-          "seconds": 2.8,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_seek_skip_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 61714,
+          "seconds": 6.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_seek_skip_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 355,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -2236,7 +2612,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 373707,
-        "seconds": 48.1,
+        "seconds": 32.4,
         "result": "proved"
       }
     ],
@@ -2276,12 +2652,28 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1869812,
-        "seconds": 187.4,
+        "heartbeats": 1869925,
+        "seconds": 127.9,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true,
+    "seen": {
+      "theorem": "stream_get_size_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 1875644,
+          "seconds": 125.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "free_stream",
@@ -2321,7 +2713,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 61508,
-        "seconds": 7.5,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -2360,8 +2752,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 131521,
-        "seconds": 25.0,
+        "heartbeats": 131525,
+        "seconds": 23.3,
         "result": "proved"
       }
     ],
@@ -2378,11 +2770,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 343,
-          "seconds": 3.3,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_skip_bom_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 134011,
+          "seconds": 24.4,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_skip_bom_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 354,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -2419,8 +2845,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 196937,
-        "seconds": 23.4,
+        "heartbeats": 196938,
+        "seconds": 14.2,
         "result": "proved"
       }
     ],
@@ -2437,11 +2863,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 477,
-          "seconds": 2.6,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_read_complete_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 199041,
+          "seconds": 15.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_read_complete_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 487,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -2500,8 +2960,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5740,
-        "seconds": 3.1,
+        "heartbeats": 5745,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -2518,7 +2978,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 53632,
-          "seconds": 9.2,
+          "seconds": 6.6,
           "result": "proved"
         }
       ],
@@ -2582,8 +3042,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 61849,
-        "seconds": 10.5,
+        "heartbeats": 61854,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -2600,7 +3060,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 53738,
-          "seconds": 8.8,
+          "seconds": 6.9,
           "result": "proved"
         }
       ],
@@ -2638,12 +3098,28 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 885743,
-        "seconds": 107.6,
+        "heartbeats": 886000,
+        "seconds": 76.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_get_proto_list_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 908602,
+          "seconds": 77.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_print_proto_list",
@@ -2678,12 +3154,28 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 970768,
-        "seconds": 117.9,
+        "heartbeats": 971035,
+        "seconds": 83.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_print_proto_list_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 994623,
+          "seconds": 95.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "stream_has_proto",
@@ -2717,12 +3209,28 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 683555,
-        "seconds": 90.1,
+        "heartbeats": 683520,
+        "seconds": 77.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_has_proto_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 697102,
+          "seconds": 79.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "bstr_startswith0",
@@ -2749,7 +3257,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -2780,7 +3288,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 63,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -2807,8 +3315,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 18436,
-        "seconds": 3.3,
+        "heartbeats": 18445,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -2858,7 +3366,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 32322,
-        "seconds": 5.9,
+        "seconds": 4.8,
         "result": "proved"
       }
     ],
@@ -2899,8 +3407,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 392292,
-        "seconds": 23.6,
+        "heartbeats": 392351,
+        "seconds": 15.7,
         "result": "proved"
       }
     ],
@@ -2917,11 +3425,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 270,
-          "seconds": 2.6,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_aes_ctr_fill_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 393221,
+          "seconds": 15.4,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_aes_ctr_fill_buffer_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 280,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -2957,8 +3499,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 13980,
-        "seconds": 4.9,
+        "heartbeats": 14008,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -2975,11 +3517,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 373,
-          "seconds": 2.4,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_aes_ctr_seek_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 14393,
+          "seconds": 3.9,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_aes_ctr_seek_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 383,
+            "seconds": 2.2,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -3018,12 +3594,28 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 2041250,
-        "seconds": 211.4,
+        "heartbeats": 2041369,
+        "seconds": 146.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true,
+    "seen": {
+      "theorem": "stream_aes_ctr_get_size_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 2047807,
+          "seconds": 142.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "s_close",
@@ -3064,7 +3656,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 63407,
-        "seconds": 7.6,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3102,8 +3694,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2054614,
-        "seconds": 244.7,
+        "heartbeats": 2056150,
+        "seconds": 165.7,
         "result": "proved"
       }
     ],
@@ -3167,8 +3759,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 78096,
-        "seconds": 10.9,
+        "heartbeats": 78100,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -3185,7 +3777,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 46449,
-          "seconds": 8.3,
+          "seconds": 5.3,
           "result": "proved"
         }
       ],
@@ -3250,7 +3842,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1140,
-        "seconds": 2.5,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -3284,12 +3876,28 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 20980,
-        "seconds": 4.0,
+        "heartbeats": 21002,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_cb_fill_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 21379,
+          "seconds": 2.9,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "seek",
@@ -3315,12 +3923,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 84962,
-        "seconds": 9.3,
+        "heartbeats": 84982,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_cb_seek_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 85368,
+          "seconds": 6.9,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_size",
@@ -3346,12 +3970,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 95742,
-        "seconds": 10.8,
+        "heartbeats": 95768,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_cb_get_size_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 96226,
+          "seconds": 9.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "s_close",
@@ -3377,12 +4017,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 62046,
-        "seconds": 7.7,
+        "heartbeats": 62056,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_cb_s_close_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 62323,
+          "seconds": 7.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "open_cb",
@@ -3419,8 +4075,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 487425,
-        "seconds": 65.4,
+        "heartbeats": 488236,
+        "seconds": 52.4,
         "result": "proved"
       }
     ],
@@ -3461,8 +4117,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 82751,
-        "seconds": 11.7,
+        "heartbeats": 82832,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
@@ -3479,11 +4135,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 421,
-          "seconds": 2.5,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_concat_fill_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 84620,
+          "seconds": 8.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_concat_fill_buffer_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 432,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -3519,8 +4209,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 68461,
-        "seconds": 9.5,
+        "heartbeats": 68513,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
@@ -3537,11 +4227,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 373,
-          "seconds": 3.1,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_concat_seek_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 69833,
+          "seconds": 7.4,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_concat_seek_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 383,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -3566,8 +4290,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 36745,
-        "seconds": 4.8,
+        "heartbeats": 36748,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -3612,7 +4336,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 63452,
-        "seconds": 7.7,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3638,7 +4362,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107076,
-        "seconds": 8.8,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -3672,8 +4396,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 37528,
-        "seconds": 6.7,
+        "heartbeats": 37531,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3690,7 +4414,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 209,
-          "seconds": 2.9,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
@@ -3745,8 +4469,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 66248,
-        "seconds": 11.9,
+        "heartbeats": 66249,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -3763,7 +4487,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 40624,
-          "seconds": 7.6,
+          "seconds": 5.1,
           "result": "proved"
         }
       ],
@@ -3792,7 +4516,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1153,
-        "seconds": 2.5,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -3822,12 +4546,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1368311,
-        "seconds": 90.9,
+        "heartbeats": 1370754,
+        "seconds": 62.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_file_get_size_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 1377679,
+          "seconds": 65.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "fill_buffer",
@@ -3862,8 +4602,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 451120,
-        "seconds": 42.9,
+        "heartbeats": 451389,
+        "seconds": 29.9,
         "result": "proved"
       }
     ],
@@ -3878,11 +4618,11 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 456423,
-          "seconds": 42.1,
+          "seconds": 32.2,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -3912,12 +4652,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 42918,
-        "seconds": 7.6,
+        "heartbeats": 42922,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true,
+    "seen": {
+      "theorem": "stream_file_write_buffer_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 48482,
+          "seconds": 7.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "seek",
@@ -3943,12 +4699,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 57175,
-        "seconds": 7.4,
+        "heartbeats": 57186,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_file_seek_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 57524,
+          "seconds": 7.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "s_close",
@@ -3974,12 +4746,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 56543,
-        "seconds": 8.0,
+        "heartbeats": 56558,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_file_s_close_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 56829,
+          "seconds": 7.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "mp_file_url_to_filename",
@@ -4014,8 +4802,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 751441,
-        "seconds": 77.4,
+        "heartbeats": 752743,
+        "seconds": 46.6,
         "result": "proved"
       }
     ],
@@ -4054,8 +4842,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 932040,
-        "seconds": 85.1,
+        "heartbeats": 933729,
+        "seconds": 59.1,
         "result": "proved"
       }
     ],
@@ -4082,12 +4870,28 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 9588,
-        "seconds": 3.7,
+        "heartbeats": 9597,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "check_stream_network_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 9808,
+          "seconds": 3.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "open_f",
@@ -4137,8 +4941,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 774741,
-        "seconds": 67.7,
+        "heartbeats": 775630,
+        "seconds": 50.7,
         "result": "proved"
       }
     ],
@@ -4172,12 +4976,28 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 10547,
-        "seconds": 3.1,
+        "heartbeats": 10556,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_lavf_fill_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 10700,
+          "seconds": 2.3,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "write_buffer",
@@ -4205,11 +5025,27 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 104,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_lavf_write_buffer_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 119,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "seek",
@@ -4235,11 +5071,27 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 60,
-        "seconds": 2.6,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_lavf_seek_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 73,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_size",
@@ -4265,11 +5117,27 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 55,
-        "seconds": 2.6,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "stream_lavf_get_size_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 62,
+          "seconds": 2.0,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "close_f",
@@ -4296,11 +5164,27 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1006,
-        "seconds": 2.4,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "close_f_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1047,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "control",
@@ -4351,7 +5235,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 406414,
-        "seconds": 48.9,
+        "seconds": 33.6,
         "result": "proved"
       }
     ],
@@ -4381,12 +5265,28 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 19330,
-        "seconds": 3.7,
+        "heartbeats": 19338,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "interrupt_cb_seen",
+      "proved": "struct",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 19561,
+          "seconds": 4.2,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "mp_setup_av_network_options",
@@ -4456,7 +5356,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 317600,
-        "seconds": 47.2,
+        "seconds": 36.9,
         "result": "proved"
       }
     ],
@@ -4473,7 +5373,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 57171,
-          "seconds": 10.8,
+          "seconds": 7.5,
           "result": "proved"
         }
       ],
@@ -4509,12 +5409,28 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 195510,
-        "seconds": 22.6,
+        "heartbeats": 195518,
+        "seconds": 14.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "get_safe_protocols_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 200050,
+          "seconds": 15.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "get_unsafe_protocols",
@@ -4545,12 +5461,28 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 543012,
-        "seconds": 72.2,
+        "heartbeats": 543128,
+        "seconds": 56.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": true,
+    "seen": {
+      "theorem": "get_unsafe_protocols_seen",
+      "proved": "loop",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 553515,
+          "seconds": 58.8,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "normalize_url",
@@ -4583,8 +5515,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 883006,
-        "seconds": 106.0,
+        "heartbeats": 883482,
+        "seconds": 77.1,
         "result": "proved"
       }
     ],
@@ -4667,7 +5599,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 169901,
-        "seconds": 18.6,
+        "seconds": 15.1,
         "result": "proved"
       }
     ],
@@ -4684,7 +5616,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 65944,
-          "seconds": 12.4,
+          "seconds": 7.8,
           "result": "proved"
         }
       ],
@@ -4735,8 +5667,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 174062,
-        "seconds": 25.7,
+        "heartbeats": 174109,
+        "seconds": 20.0,
         "result": "proved"
       }
     ],
@@ -4767,7 +5699,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 89,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -4798,7 +5730,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 83,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -4852,8 +5784,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 558700,
-        "seconds": 53.9,
+        "heartbeats": 559112,
+        "seconds": 38.8,
         "result": "proved"
       }
     ],
@@ -4907,8 +5839,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 66617,
-        "seconds": 12.4,
+        "heartbeats": 66618,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -4925,7 +5857,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 40607,
-          "seconds": 7.1,
+          "seconds": 5.1,
           "result": "proved"
         }
       ],
@@ -4959,8 +5891,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 51633,
-        "seconds": 6.1,
+        "heartbeats": 51746,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -4988,7 +5920,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1129,
-        "seconds": 2.4,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -5016,7 +5948,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1143,
-        "seconds": 2.5,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -5044,7 +5976,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 49,
-        "seconds": 2.4,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -5083,8 +6015,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 68800,
-        "seconds": 10.0,
+        "heartbeats": 68844,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -5101,11 +6033,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 253,
-          "seconds": 3.2,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_slice_fill_buffer_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 71051,
+          "seconds": 6.6,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_slice_fill_buffer_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 263,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -5141,8 +6107,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 20940,
-        "seconds": 5.8,
+        "heartbeats": 20985,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -5159,11 +6125,45 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 373,
-          "seconds": 2.5,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "cached": true
+    },
+    "seen": {
+      "theorem": "stream_slice_seek_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 21407,
+          "seconds": 4.5,
+          "result": "proved"
+        }
+      ],
+      "cached": true,
+      "closed": {
+        "theorem": "stream_slice_seek_seen_closed",
+        "contracts": "IoHostSeen",
+        "ends": false,
+        "proved": "loop",
+        "open_reason": null,
+        "first_error": null,
+        "tries": [
+          {
+            "tier": 5,
+            "budget": 3000000,
+            "heartbeats": 383,
+            "seconds": 2.0,
+            "result": "proved"
+          }
+        ],
+        "cached": true
+      }
     }
   },
   {
@@ -5201,12 +6201,28 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 2551050,
-        "seconds": 248.6,
+        "heartbeats": 2551229,
+        "seconds": 186.9,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true,
+    "seen": {
+      "theorem": "stream_slice_get_size_seen",
+      "proved": "chain",
+      "open_reason": null,
+      "first_error": null,
+      "tries": [
+        {
+          "tier": 11,
+          "budget": 8000000,
+          "heartbeats": 2559793,
+          "seconds": 175.7,
+          "result": "proved"
+        }
+      ],
+      "cached": true
+    }
   },
   {
     "c": "s_close",
@@ -5247,7 +6263,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 63409,
-        "seconds": 7.3,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -5284,8 +6300,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2807785,
-        "seconds": 262.6,
+        "heartbeats": 2808052,
+        "seconds": 150.4,
         "result": "proved"
       }
     ],
@@ -5348,8 +6364,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 58951,
-        "seconds": 10.4,
+        "heartbeats": 58956,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -5366,7 +6382,7 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 61539,
-          "seconds": 10.4,
+          "seconds": 7.8,
           "result": "proved"
         }
       ],
@@ -5398,8 +6414,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1696998,
-        "seconds": 113.8,
+        "heartbeats": 1697504,
+        "seconds": 86.7,
         "result": "proved"
       }
     ],
@@ -5427,8 +6443,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30615,
-        "seconds": 4.3,
+        "heartbeats": 30617,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
@@ -5456,8 +6472,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 37208,
-        "seconds": 4.8,
+        "heartbeats": 37211,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
@@ -5493,8 +6509,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1271617,
-        "seconds": 76.0,
+        "heartbeats": 1273312,
+        "seconds": 62.5,
         "result": "proved"
       }
     ],
@@ -5532,7 +6548,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 46978,
-        "seconds": 10.7,
+        "seconds": 9.1,
         "result": "proved"
       }
     ],
@@ -5562,8 +6578,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 117499,
-        "seconds": 11.6,
+        "heartbeats": 117500,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -5598,8 +6614,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 615037,
-        "seconds": 49.3,
+        "heartbeats": 616078,
+        "seconds": 39.6,
         "result": "proved"
       }
     ],
@@ -5630,7 +6646,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 96,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5656,7 +6672,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5682,7 +6698,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 52,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5708,7 +6724,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 46,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5734,7 +6750,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 46,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -5760,7 +6776,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 46,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -5790,14 +6806,14 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 209,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "script step failed: failed to synthesize instance of type class"
       },
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 74533,
-        "seconds": 7.3,
+        "heartbeats": 74792,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -5828,7 +6844,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 90,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -5856,7 +6872,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5886,8 +6902,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 572642,
-        "seconds": 52.6,
+        "heartbeats": 573498,
+        "seconds": 39.3,
         "result": "proved"
       }
     ],
@@ -5915,7 +6931,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 62,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5945,7 +6961,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 120,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -5977,7 +6993,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 153,
-        "seconds": 2.1,
+        "seconds": 1.7,
         "result": "proved"
       }
     ],
@@ -6015,8 +7031,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2098289,
-        "seconds": 132.6,
+        "heartbeats": 2103625,
+        "seconds": 102.5,
         "result": "proved"
       }
     ],
@@ -6052,8 +7068,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 430746,
-        "seconds": 29.2,
+        "heartbeats": 430862,
+        "seconds": 21.7,
         "result": "proved"
       }
     ],
@@ -6091,8 +7107,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1894464,
-        "seconds": 121.2,
+        "heartbeats": 1899884,
+        "seconds": 86.7,
         "result": "proved"
       }
     ],
@@ -6160,7 +7176,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -6196,8 +7212,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 876310,
-        "seconds": 60.4,
+        "heartbeats": 876645,
+        "seconds": 48.2,
         "result": "proved"
       }
     ],
@@ -6228,7 +7244,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -6259,7 +7275,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 63,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -6289,8 +7305,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 88455,
-        "seconds": 12.8,
+        "heartbeats": 88459,
+        "seconds": 11.0,
         "result": "proved"
       }
     ],
@@ -6320,8 +7336,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 200958,
-        "seconds": 22.8,
+        "heartbeats": 201345,
+        "seconds": 20.9,
         "result": "proved"
       }
     ],
@@ -6358,8 +7374,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 459331,
-        "seconds": 61.7,
+        "heartbeats": 459307,
+        "seconds": 43.3,
         "result": "proved"
       }
     ],
@@ -6397,8 +7413,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2104097,
-        "seconds": 133.9,
+        "heartbeats": 2109436,
+        "seconds": 99.1,
         "result": "proved"
       }
     ],
@@ -6435,8 +7451,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2014044,
-        "seconds": 132.9,
+        "heartbeats": 2019510,
+        "seconds": 92.5,
         "result": "proved"
       }
     ],
@@ -6472,8 +7488,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 44167,
-        "seconds": 6.7,
+        "heartbeats": 44352,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
@@ -6505,7 +7521,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 4118,
-        "seconds": 2.8,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -6536,7 +7552,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 33992,
-        "seconds": 7.1,
+        "seconds": 6.1,
         "result": "proved"
       }
     ],

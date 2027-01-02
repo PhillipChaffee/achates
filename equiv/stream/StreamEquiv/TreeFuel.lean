@@ -110,10 +110,14 @@ partial def treeFuel : TacticM Unit := withMainContext do
       | exact Equiv.StreamGen.AllFillSeen.mono_le $hf _ (by simp [Equiv.StreamGen.FillFns.all]) _ _ _ _))
   if let .str `Equiv.StreamGen.PtrCall g := f then
     let mono := mkIdent (.str `Equiv.StreamGen.PtrCall (g ++ "_mono"))
+    let seen := mkIdent (.str `Equiv.StreamGen.PtrCall (g ++ "_mono_seen"))
     return ← evalTactic (← `(tactic| first
       | exact $mono (by assumption) _ _ _
       | exact $mono (by assumption) _ _ _ _
-      | exact $mono (by assumption) _ _ _ _ _))
+      | exact $mono (by assumption) _ _ _ _ _
+      | exact $seen (by assumption) _ _ _
+      | exact $seen (by assumption) _ _ _ _
+      | exact $seen (by assumption) _ _ _ _ _))
   -- A callee the context has the fact of.
   let g ← getMainGoal
   for d in ← getLCtx do

@@ -1,4 +1,5 @@
 import StreamEquiv.TreeWrap
+import Equiv.HostSeenMore
 
 /-!
 # A wrapper's read whose bytes are then changed
@@ -11,6 +12,20 @@ after the read (`Loose.cipher`), and the end of such a read
 
 namespace Equiv.StreamGen
 open Achates rmpv_stream
+
+theorem _root_.Stream.Sys.Bswap_h.av_bswap64.inward (fuel : Nat) (x : U64) :
+    Inward (Stream.Sys.Bswap_h.av_bswap64 fuel x) := by
+  obtain ⟨y, hy⟩ : ∃ y, Stream.Sys.Bswap_h.av_bswap64 fuel x = pure y := ⟨_, rfl⟩
+  exact hy ▸ .pure y
+
+/-- The cipher of `stream_aes_ctr.c` keeps what is known of the world outside
+where `av_aes_crypt` does. -/
+theorem apply_keystream_keeps_seen [Stream.Ext.av_aes_crypt] {S : Nat → Prop}
+    (h : ∀ a dst src n iv back, KeepsSeen S (Stream.Ext.av_aes_crypt.call a dst src n iv back))
+    (fuel : Nat) (p : Ptr) (pos : U64) (data : Ptr) (len : I32) :
+    KeepsSeen S (Stream.Stream.Stream_aes_ctr_c.apply_keystream fuel p pos data len) := by
+  unfold Stream.Stream.Stream_aes_ctr_c.apply_keystream
+  keeps_seen
 
 section
 variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 m m' : Mem}

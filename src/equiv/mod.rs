@@ -189,15 +189,46 @@ struct ClosedRow {
     found: Found,
 }
 
+impl ClosedRow {
+    fn found(&mut self) -> (&str, &mut Found) {
+        (&self.theorem, &mut self.found)
+    }
+}
+
 /// The theorem of a row's function for a world that goes on between calls.
 #[derive(Debug, Clone, Serialize)]
 struct SeenRow {
     theorem: String,
     #[serde(flatten)]
     found: Found,
+    /// Its closed theorem, as a row's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    closed: Option<ClosedRow>,
 }
 
 impl Row {
+    /// Where the row says what closes its theorem `open`.
+    fn closed_of(&mut self, open: &str) -> Option<&mut Option<ClosedRow>> {
+        if self.theorem.as_deref() == Some(open) {
+            return Some(&mut self.closed);
+        }
+        let seen = self.seen.as_mut().filter(|s| s.theorem == open)?;
+        Some(&mut seen.closed)
+    }
+
+    /// Everything the row says of a theorem: its own, the one for a world
+    /// that goes on, and what closes each.
+    fn founds(&mut self) -> Vec<(&str, &mut Found)> {
+        let mut out = Vec::new();
+        out.extend(self.theorem.as_deref().map(|t| (t, &mut self.found)));
+        out.extend(self.closed.as_mut().map(ClosedRow::found));
+        if let Some(s) = self.seen.as_mut() {
+            out.push((s.theorem.as_str(), &mut s.found));
+            out.extend(s.closed.as_mut().map(ClosedRow::found));
+        }
+        out
+    }
+
     /// The row of the C function `c` of `file`, whose `status.json` entry
     /// is `e`, before anything is known of its pair.
     fn new(c: &str, file: &str, e: &Value) -> Self {
@@ -383,8 +414,8 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     let tiers = search::tiers();
     let project = &sides.project;
     let closing = Closer::load(project)?;
-    let mut closed = closing.as_ref().map_or_else(Vec::new, |c| c.close(&goals));
     add_seen(&sides, &status, (&mut rows, &mut goals, &mut reach));
+    let mut closed = closing.as_ref().map_or_else(Vec::new, |c| c.close(&goals));
     if !opts.only.is_empty() {
         for c in closed {
             match c.goal {
@@ -411,8 +442,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     // The closed theorems' proofs import the open ones' modules, so they
     // are searched once those are written, and only where there is one.
     closed.retain(|c| {
-        rows.iter()
-            .any(|r| r.found.proved.is_some() && r.theorem.as_ref() == Some(&c.open))
+        outputs::found_of(&mut rows, &c.open).is_some_and(|found| found.proved.is_some())
     });
     let own: Vec<Goal> = closing
         .iter()
@@ -435,17 +465,14 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
 /// is known of its proof.
 fn add_closed(rows: &mut [Row], closed: &[Closed]) {
     for c in closed {
-        let Some(row) = rows
-            .iter_mut()
-            .find(|r| r.theorem.as_ref() == Some(&c.open))
-        else {
+        let Some(slot) = rows.iter_mut().find_map(|r| r.closed_of(&c.open)) else {
             continue;
         };
         let (theorem, why) = match &c.goal {
             Ok(g) => (g.name.clone(), None),
             Err(why) => (String::new(), Some(why.clone())),
         };
-        row.closed = Some(ClosedRow {
+        *slot = Some(ClosedRow {
             theorem,
             contracts: c.host,
             ends: c.ends,
@@ -471,10 +498,12 @@ fn add_seen(
         row.seen = Some(SeenRow {
             theorem: g.name.clone(),
             found: Found::default(),
+            closed: None,
         });
         goals.push(g);
         reach.push(r);
     }
+    goals.iter_mut().for_each(seen::settle);
 }
 
 /// What became of one theorem in a run.

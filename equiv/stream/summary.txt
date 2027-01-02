@@ -5,7 +5,8 @@ theorems for every `Adjacency` (the C side compares pointers the layout may make
 theorems with callees given their emitted definitions: 54
 theorems that assume contracts about callees: 95
 theorems that assume that functions of mpv's do what the port's do: 35, closed: 35
-theorems for a world that goes on between calls: 6, proved: 6
+theorems for a world that goes on between calls: 47, proved: 47
+of them, theorems over mpv's own functions: 20, proved: 20
     1  generated: C string and bstr and logger and scalar and unread talloc parent arguments and the outside world, C string argument or literal result
     1  generated: C string and bstr and scalar and unread logger arguments, allocated bstr or none result
     1  generated: C string and bstr and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result
@@ -119,8 +120,8 @@ proved at transport: 23
 proved at struct: 16
 proved at alloc: 5
 proved at chain: 34
-outcomes from the cache, not run again: 147
-tries this run: 4 (4 theorems with one, 0 with two)
+outcomes from the cache, not run again: 151
+tries this run: 0 (0 theorems with one, 0 with two)
 
 col_dup -> rmpv_stream.cookies.col_dup: generated, proved at loop, 1 try (loop), cached
 parse_line -> rmpv_stream.cookies.parse_line: generated, proved at loop, 1 try (loop), cached
@@ -153,7 +154,7 @@ match_proto -> rmpv_stream.stream.match_proto: generated, proved at loop, 1 try 
 check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1), cached
 ring_copy -> rmpv_stream.stream.ring_copy: generated, proved at chain, 1 try (chain), cached
 stream_resize_buffer -> rmpv_stream.stream.stream_resize_buffer: generated, proved at chain, 1 try (chain), cached
-  for a world that goes on between calls: stream_resize_buffer_seen, proved at chain, 1 try (chain)
+  for a world that goes on between calls: stream_resize_buffer_seen, proved at chain, 1 try (chain), cached
 stream_create_instance -> rmpv_stream.stream.stream_create_instance: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_strncasecmp
   over mpv's own functions, with the contracts of OpHost and where the C run ends: stream_create_instance_closed, proved at loop, 1 try (loop), cached
 stream_create_with_args -> rmpv_stream.stream.stream_create_with_args: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_strncasecmp
@@ -164,48 +165,78 @@ open_output_stream -> rmpv_stream.stream.open_output_stream: generated, proved a
   over mpv's own functions, with the contracts of OpHost and where the C run ends: open_output_stream_closed, proved at loop, 1 try (loop), cached
 stream_read_unbuffered -> rmpv_stream.stream.stream_read_unbuffered: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_unbuffered_closed, proved at loop, 1 try (loop), cached
-  for a world that goes on between calls: stream_read_unbuffered_seen, proved at chain, 1 try (chain)
+  for a world that goes on between calls: stream_read_unbuffered_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_unbuffered_seen_closed, proved at loop, 1 try (loop), cached
 stream_read_more -> rmpv_stream.stream.stream_read_more: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_more_closed, proved at loop, 1 try (loop), cached
-  for a world that goes on between calls: stream_read_more_seen, proved at chain, 1 try (chain)
+  for a world that goes on between calls: stream_read_more_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_more_seen_closed, proved at loop, 1 try (loop), cached
 stream_read_partial -> rmpv_stream.stream.stream_read_partial: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_partial_closed, proved at loop, 1 try (loop), cached
-  for a world that goes on between calls: stream_read_partial_seen, proved at chain, 1 try (chain)
+  for a world that goes on between calls: stream_read_partial_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_partial_seen_closed, proved at loop, 1 try (loop), cached
 stream_read_char_fallback -> rmpv_stream.stream.stream_read_char_fallback: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_char_fallback_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_read_char_fallback_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_char_fallback_seen_closed, proved at loop, 1 try (loop), cached
 stream_read -> rmpv_stream.stream.stream_read: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_read_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_seen_closed, proved at loop, 1 try (loop), cached
 stream_peek -> rmpv_stream.stream.stream_peek: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_peek_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_peek_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_peek_seen_closed, proved at loop, 1 try (loop), cached
 stream_read_peek -> rmpv_stream.stream.stream_read_peek: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_peek_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_read_peek_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_peek_seen_closed, proved at loop, 1 try (loop), cached
 stream_write_buffer -> rmpv_stream.stream.stream_write_buffer: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_write_buffer_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_write_buffer_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_write_buffer_seen_closed, proved at loop, 1 try (loop), cached
 stream_skip_read -> rmpv_stream.stream.stream_skip_read: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_skip_read_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_skip_read_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_skip_read_seen_closed, proved at loop, 1 try (loop), cached
 stream_drop_buffers -> rmpv_stream.stream.stream_drop_buffers: generated, proved at chain, 1 try (chain), cached
-  for a world that goes on between calls: stream_drop_buffers_seen, proved at chain, 1 try (chain)
+  for a world that goes on between calls: stream_drop_buffers_seen, proved at chain, 1 try (chain), cached
 stream_rebase_position -> rmpv_stream.stream.stream_rebase_position: generated, proved at chain, 1 try (chain), cached
+  for a world that goes on between calls: stream_rebase_position_seen, proved at chain, 1 try (chain), cached
 stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_seek_unbuffered_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_seek_unbuffered_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_seek_unbuffered_seen_closed, proved at loop, 1 try (loop), cached
 stream_seek -> rmpv_stream.stream.stream_seek: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_seek_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_seek_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_seek_seen_closed, proved at loop, 1 try (loop), cached
 stream_seek_skip -> rmpv_stream.stream.stream_seek_skip: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_seek_skip_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_seek_skip_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_seek_skip_seen_closed, proved at loop, 1 try (loop), cached
 stream_control -> rmpv_stream.stream.stream_control: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_av_log2, contract_av_opt_get, contract_av_opt_set, contract_avio_seek_time, contract_strncasecmp_misc, contract_mp_get_config_group_get_meta_cp, contract_mp_msg, contract_strcasecmp
-stream_get_size -> rmpv_stream.stream.stream_get_size: generated, proved at chain, 1 try (chain); assumes contract_fstat, contract_avio_size
+stream_get_size -> rmpv_stream.stream.stream_get_size: generated, proved at chain, 1 try (chain), cached; assumes contract_fstat, contract_avio_size
+  for a world that goes on between calls: stream_get_size_seen, proved at chain, 1 try (chain), cached
 free_stream -> rmpv_stream.stream.free_stream: generated, proved at chain, 1 try (chain), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_close_fn
 stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_skip_bom_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_skip_bom_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_skip_bom_seen_closed, proved at loop, 1 try (loop), cached
 stream_read_complete -> rmpv_stream.stream.stream_read_complete: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_read_complete_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_read_complete_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_read_complete_seen_closed, proved at loop, 1 try (loop), cached
 stream_read_file -> rmpv_stream.stream.stream_read_file: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_strncasecmp, contract_close_fn
   over mpv's own functions, with the contracts of OpHost and where the C run ends: stream_read_file_closed, proved at loop, 1 try (loop), cached
 stream_read_file2 -> rmpv_stream.stream.stream_read_file2: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_strncasecmp, contract_close_fn
   over mpv's own functions, with the contracts of OpHost and where the C run ends: stream_read_file2_closed, proved at loop, 1 try (loop), cached
 stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+  for a world that goes on between calls: stream_get_proto_list_seen, proved at loop, 1 try (loop), cached
 stream_print_proto_list -> rmpv_stream.stream.stream_print_proto_list: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_mp_msg
+  for a world that goes on between calls: stream_print_proto_list_seen, proved at loop, 1 try (loop), cached
 stream_has_proto -> rmpv_stream.stream.stream_has_proto: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+  for a world that goes on between calls: stream_has_proto_seen, proved at loop, 1 try (loop), cached
 bstr_startswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_startswith0: generated, proved at transport, 1 try (transport), cached
 bstr_startswith -> rmpv_stream.rmpv_misc.bstr.bstr_startswith: generated, proved at transport, 1 try (transport), cached
 stream_tell -> rmpv_stream.stream.stream_tell: generated, proved at struct, 1 try (struct), cached
@@ -213,9 +244,14 @@ priv_destructor -> -: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructo
 apply_keystream -> rmpv_stream.stream_aes_ctr.apply_keystream: generated, proved at loop, 1 try (loop), cached; assumes contract_av_aes_crypt
 fill_buffer -> rmpv_stream.stream_aes_ctr.fill_buffer: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_aes_ctr_fill_buffer_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_aes_ctr_fill_buffer_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_aes_ctr_fill_buffer_seen_closed, proved at loop, 1 try (loop), cached
 seek -> rmpv_stream.stream_aes_ctr.seek: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_aes_ctr_seek_closed, proved at loop, 1 try (loop), cached
-get_size -> rmpv_stream.stream_aes_ctr.get_size: generated, proved at chain, 1 try (chain); assumes contract_fstat, contract_avio_size
+  for a world that goes on between calls: stream_aes_ctr_seek_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_aes_ctr_seek_seen_closed, proved at loop, 1 try (loop), cached
+get_size -> rmpv_stream.stream_aes_ctr.get_size: generated, proved at chain, 1 try (chain), cached; assumes contract_fstat, contract_avio_size
+  for a world that goes on between calls: stream_aes_ctr_get_size_seen, proved at chain, 1 try (chain), cached
 s_close -> rmpv_stream.stream_aes_ctr.s_close: generated, proved at chain, 1 try (chain), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_close_fn
 parse_url -> rmpv_stream.stream_aes_ctr.parse_url: generated, proved at loop, 1 try (loop), cached; assumes contract_av_aes_alloc, contract_av_aes_init, contract_mp_msg
 open2 -> rmpv_stream.stream_aes_ctr.open2: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_av_aes_alloc, contract_av_aes_init, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_strncasecmp, contract_close_fn
@@ -224,14 +260,22 @@ av_bswap64 -> -: not matched: no `rmpv_stream.bswap.av_bswap64` in the Aeneas ou
 av_bswap32 -> -: not matched: no `rmpv_stream.bswap.av_bswap32` in the Aeneas output
 open_f -> rmpv_stream.stream_avdevice.open_f: generated, proved at loop, 1 try (loop), cached
 fill_buffer -> rmpv_stream.stream_cb.fill_buffer: generated, proved at chain, 1 try (chain), cached
+  for a world that goes on between calls: stream_cb_fill_buffer_seen, proved at chain, 1 try (chain), cached
 seek -> rmpv_stream.stream_cb.seek: generated, proved at struct, 1 try (struct), cached; assumes contract_seek_fn
+  for a world that goes on between calls: stream_cb_seek_seen, proved at struct, 1 try (struct), cached
 get_size -> rmpv_stream.stream_cb.get_size: generated, proved at struct, 1 try (struct), cached; assumes contract_size_fn
+  for a world that goes on between calls: stream_cb_get_size_seen, proved at struct, 1 try (struct), cached
 s_close -> rmpv_stream.stream_cb.s_close: generated, proved at struct, 1 try (struct), cached; assumes contract_close_fn
+  for a world that goes on between calls: stream_cb_s_close_seen, proved at struct, 1 try (struct), cached
 open_cb -> rmpv_stream.stream_cb.open_cb: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_cancel_new_mp_cancel_new_child, contract_mp_cancel_set_cb, contract_mp_cancel_set_parent_mp_cancel_new_child, contract_mp_msg, contract_mp_streamcb_lookup, contract_seek_fn
 fill_buffer -> rmpv_stream.stream_concat.fill_buffer: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_concat_fill_buffer_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_concat_fill_buffer_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_concat_fill_buffer_seen_closed, proved at loop, 1 try (loop), cached
 seek -> rmpv_stream.stream_concat.seek: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_concat_seek_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_concat_seek_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_concat_seek_seen_closed, proved at loop, 1 try (loop), cached
 get_size -> rmpv_stream.stream_concat.get_size: generated, proved at struct, 1 try (struct), cached
 s_close -> rmpv_stream.stream_concat.s_close: generated, proved at chain, 1 try (chain), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_close_fn
 combine_origin -> rmpv_stream.stream_concat.combine_origin: generated, proved at tier 1, 1 try (tier 1), cached
@@ -241,26 +285,39 @@ stream_concat_open -> rmpv_stream.stream_concat.stream_concat_open: generated, p
   over mpv's own functions, with the contracts of OpHost and where the C run ends: stream_concat_open_closed, proved at loop, 1 try (loop), cached
 s_open -> rmpv_stream.stream_edl.s_open: generated, proved at loop, 1 try (loop), cached
 get_size -> rmpv_stream.stream_file.get_size: generated, proved at struct, 1 try (struct), cached; assumes contract_fstat
+  for a world that goes on between calls: stream_file_get_size_seen, proved at struct, 1 try (struct), cached
 fill_buffer -> rmpv_stream.stream_file.fill_buffer: generated, proved at chain, 1 try (chain), cached
-  for a world that goes on between calls: stream_file_fill_buffer_seen, proved at chain, 1 try (chain)
-write_buffer -> rmpv_stream.stream_file.write_buffer: generated, proved at struct, 1 try (struct); assumes contract_write
+  for a world that goes on between calls: stream_file_fill_buffer_seen, proved at chain, 1 try (chain), cached
+write_buffer -> rmpv_stream.stream_file.write_buffer: generated, proved at struct, 1 try (struct), cached; assumes contract_write
+  for a world that goes on between calls: stream_file_write_buffer_seen, proved at struct, 1 try (struct), cached
 seek -> rmpv_stream.stream_file.seek: generated, proved at struct, 1 try (struct), cached; assumes contract_lseek_lseek_set
+  for a world that goes on between calls: stream_file_seek_seen, proved at struct, 1 try (struct), cached
 s_close -> rmpv_stream.stream_file.s_close: generated, proved at struct, 1 try (struct), cached; assumes contract_close
+  for a world that goes on between calls: stream_file_s_close_seen, proved at struct, 1 try (struct), cached
 mp_file_url_to_filename -> rmpv_stream.stream_file.mp_file_url_to_filename: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
 mp_file_get_path -> rmpv_stream.stream_file.mp_file_get_path: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp_misc
 check_stream_network -> rmpv_stream.stream_file.check_stream_network: generated, proved at loop, 1 try (loop), cached; assumes contract_fstatfs
+  for a world that goes on between calls: check_stream_network_seen, proved at loop, 1 try (loop), cached
 open_f -> rmpv_stream.stream_file.open_f: generated, proved at loop, 1 try (loop), cached; assumes contract___errno_location, contract_strncasecmp_misc, contract_fcntl_fcntl_getfd, contract_fcntl_fcntl_getfl, contract_fcntl_fcntl_setfl, contract_fstat, contract_fstatfs, contract_lseek_lseek_set, contract_lseek_lseek_end, contract_mp_cancel_new_mp_cancel_new, contract_mp_cancel_set_parent_mp_cancel_set_parent, contract_mp_msg, contract_mp_strerror_buf, contract_open, contract_strstr, contract_strtol
 fill_buffer -> rmpv_stream.stream_lavf.fill_buffer: generated, proved at chain, 1 try (chain), cached
+  for a world that goes on between calls: stream_lavf_fill_buffer_seen, proved at chain, 1 try (chain), cached
 write_buffer -> rmpv_stream.stream_lavf.write_buffer: generated, proved at loop, 1 try (loop), cached; assumes contract_avio_flush, contract_avio_write
+  for a world that goes on between calls: stream_lavf_write_buffer_seen, proved at loop, 1 try (loop), cached
 seek -> rmpv_stream.stream_lavf.seek: generated, proved at loop, 1 try (loop), cached; assumes contract_avio_seek
+  for a world that goes on between calls: stream_lavf_seek_seen, proved at loop, 1 try (loop), cached
 get_size -> rmpv_stream.stream_lavf.get_size: generated, proved at loop, 1 try (loop), cached; assumes contract_avio_size
+  for a world that goes on between calls: stream_lavf_get_size_seen, proved at loop, 1 try (loop), cached
 close_f -> rmpv_stream.stream_lavf.close_f: generated, proved at loop, 1 try (loop), cached; assumes contract_avio_close
+  for a world that goes on between calls: close_f_seen, proved at loop, 1 try (loop), cached
 control -> rmpv_stream.stream_lavf.control: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_av_log2, contract_av_opt_get, contract_av_opt_set, contract_avio_seek_time, contract_strncasecmp_misc, contract_mp_get_config_group_get_meta_cp, contract_mp_msg, contract_strcasecmp
 interrupt_cb -> rmpv_stream.stream_lavf.interrupt_cb: generated, proved at struct, 1 try (struct), cached; assumes contract_mp_cancel_test
+  for a world that goes on between calls: interrupt_cb_seen, proved at struct, 1 try (struct), cached
 mp_setup_av_network_options -> rmpv_stream.stream_lavf.mp_setup_av_network_options: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_av_dict_set, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_get_config_group_get_network_opts, contract_mp_get_config_group_get_stream_lavf_avopts, contract_mp_get_user_path, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_snprintf, contract_strncasecmp, contract_ta_talloc_asprintf_append, contract_ta_talloc_asprintf_append_buffer, contract_close_fn
   over mpv's own functions, with the contracts of OpHost and where the C run ends: mp_setup_av_network_options_closed, proved at loop, 1 try (loop), cached
 get_safe_protocols -> rmpv_stream.stream_lavf.get_safe_protocols: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+  for a world that goes on between calls: get_safe_protocols_seen, proved at loop, 1 try (loop), cached
 get_unsafe_protocols -> rmpv_stream.stream_lavf.get_unsafe_protocols: generated, proved at loop, 1 try (loop), cached; assumes contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols
+  for a world that goes on between calls: get_unsafe_protocols_seen, proved at loop, 1 try (loop), cached
 normalize_url -> rmpv_stream.stream_lavf.normalize_url: generated, proved at loop, 1 try (loop), cached
 open_f -> rmpv_stream.stream_lavf.open_f: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_av_dict_free, contract_av_dict_get, contract_av_dict_set, contract_av_opt_get, contract_avio_open2, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_get_config_group_get_network_opts, contract_mp_get_config_group_get_stream_lavf_avopts, contract_mp_get_user_path, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_snprintf, contract_strncasecmp, contract_ta_asprintf, contract_ta_talloc_asprintf_append, contract_ta_talloc_asprintf_append_buffer, contract_close_fn
   over mpv's own functions, with the contracts of OpHost and where the C run ends: stream_lavf_open_f_closed, proved at loop, 1 try (loop), cached
@@ -277,9 +334,14 @@ open_mpv -> rmpv_stream.stream_mpv.open_mpv: generated, proved at loop, 1 try (l
 open_s -> rmpv_stream.stream_null.open_s: generated, proved at loop, 1 try (loop), cached
 fill_buffer -> rmpv_stream.stream_slice.fill_buffer: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_slice_fill_buffer_closed, proved at loop, 1 try (loop), cached
+  for a world that goes on between calls: stream_slice_fill_buffer_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_slice_fill_buffer_seen_closed, proved at loop, 1 try (loop), cached
 seek -> rmpv_stream.stream_slice.seek: generated, proved at chain, 1 try (chain), cached
   over mpv's own functions, with the contracts of IoHost: stream_slice_seek_closed, proved at loop, 1 try (loop), cached
-get_size -> rmpv_stream.stream_slice.get_size: generated, proved at chain, 1 try (chain); assumes contract_fstat, contract_avio_size
+  for a world that goes on between calls: stream_slice_seek_seen, proved at chain, 1 try (chain), cached
+    over mpv's own functions, with the contracts of IoHostSeen: stream_slice_seek_seen_closed, proved at loop, 1 try (loop), cached
+get_size -> rmpv_stream.stream_slice.get_size: generated, proved at chain, 1 try (chain), cached; assumes contract_fstat, contract_avio_size
+  for a world that goes on between calls: stream_slice_get_size_seen, proved at chain, 1 try (chain), cached
 s_close -> rmpv_stream.stream_slice.s_close: generated, proved at chain, 1 try (chain), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_close_fn
 parse_slice_range -> rmpv_stream.stream_slice.parse_slice_range: generated, proved at loop, 1 try (loop), cached; assumes contract_m_option_parse, contract_mp_msg
 open2 -> rmpv_stream.stream_slice.open2: generated, proved at loop, 1 try (loop), cached; assumes contract_av_free, contract_close, contract_avio_close, contract_mp_get_lavf_demuxers, contract_mp_get_lavf_protocols, contract_m_option_parse, contract_mp_cancel_test, contract_mp_get_config_group_get_stream_opts, contract_mp_get_config_group_get_access_references, contract_mp_log_new, contract_mp_msg, contract_mp_msg_set_max_level, contract_strncasecmp, contract_close_fn

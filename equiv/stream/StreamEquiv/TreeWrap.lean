@@ -31,7 +31,7 @@ end Equiv.StreamGen
 
 namespace Equiv.TreeTactic
 open Lean Elab Tactic Meta
-open Equiv.SimTactic (goalArgs nextOp)
+open Equiv.SimTactic (goalArgs nextOp seenHyp)
 
 /-- `t`, where a term that does not elaborate is a failure of `t`, for `first`
 to go on to the next. -/
@@ -96,8 +96,12 @@ elab "inner_call" : tactic => do
   portNorm
   let some x ← withMainContext nextOp | throwError "inner_call: no operation"
   let some op := x.getAppFn.constName? | throwError "inner_call: no function{indentExpr x}"
-  let thm ← calleeThm op
   unless ← hasCallee op do throwError "inner_call: no theorem of {op}"
+  let seen ← seenHyp
+  let (thm, sees) ← match seen, ← seenThm op with
+    | some d, some thm => pure (thm, some (← instantiateMVars d.type).consumeMData.getAppFn)
+    | some _, none => throwError "inner_call: nothing says how the world is seen after {op}"
+    | none, _ => pure (← calleeThm op, none)
   let r := (← goalArgs)[5]!.consumeMData
   unless r.isAppOfArity ``Aeneas.Std.bind 4 do
     evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_self _).symm ?_))
@@ -111,6 +115,9 @@ elab "inner_call" : tactic => do
   let pat ← g.withContext <| pairPat δ
   let (h, holes, t) ← g.withContext do
     let (xs, _, t) ← forallMetaTelescope (← inferType (← mkConstWithFreshMVarLevels thm))
+    if let some s := sees then
+      for x in xs do
+        if (← x.mvarId!.getTag) == `sees then x.mvarId!.assign s
     return (mkAppN (← mkConstWithFreshMVarLevels thm) xs, xs, t.consumeMData)
   let gs ← g.withContext do
     let e ← ruleAt ``Equiv.StreamGen.Loose.inner hS
@@ -151,7 +158,11 @@ elab "inner_call" : tactic => do
       evalTactic (← `(tactic| (
         clear $hs $(mkIdent `hI)
         rintro $(mkIdent `M):ident $pat:rcasesPat x N' $hq $hs
-        dsimp only at $hq:ident $hs:ident
+        dsimp only at $hq:ident $hs:ident)))
+      if sees.isSome then
+        let h := mkIdent `h_sees
+        evalTactic (← `(tactic| (clear $h; obtain ⟨$hq, $h⟩ := $hq)))
+      evalTactic (← `(tactic| (
         first
           | (have hb : Bool := x; clear hb
              cases x <;> first
@@ -183,11 +194,13 @@ macro "inner_same" : tactic => `(tactic| first
 /-- The end of a function of a wrapper's backend. -/
 macro "inner_leaf" : tactic => `(tactic| (
   subst $(mkIdent `hP)
+  try refine Equiv.Sim.leaf_seen $(mkIdent `h_sees) ?_
   first
     | exact Equiv.Sim.leaf ⟨_, rfl, by tree_said, $(mkIdent `h_end) $(mkIdent `hS) (by inner_same) rfl rfl⟩
     | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_l⟩
        case h_l =>
          dsimp only
+         try refine ⟨?_, $(mkIdent `h_sees)⟩
          first
            | exact ($(mkIdent `hS)).read_end rfl (Equiv.BufFilled.none' $(mkIdent `h_buf)
                (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)

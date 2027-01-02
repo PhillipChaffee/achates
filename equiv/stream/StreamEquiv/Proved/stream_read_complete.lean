@@ -111,8 +111,8 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   refine Sim.call (hG.read.tree.tell hG.read.kept) (by tree_mono) ?_
   rintro t10 M7 y10 hy10 ⟨rfl, h10⟩
   subst h9 h10
-  obtain ⟨t9, rfl⟩ := ex_i64 t9
-  obtain ⟨t10, rfl⟩ := ex_i64 t10
+  obtain ⟨t9, rfl⟩ := Equiv.ex_i64 t9
+  obtain ⟨t10, rfl⟩ := Equiv.ex_i64 t10
   rw [i64_imI64] at hy10
   tree_math size hsize hsv
   port_ok hsize
@@ -243,12 +243,12 @@ theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
       Gather Stream.Statics.init wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) talloc_ctx q sz
         (s.2.2.2.2.1.val.take s.2.2.2.1.val.toNat) s.2.1 N' (some (imI32 s.2.2.1)) M)
     (fun s => (max_size.val + 1 - s.2.2.1.val).toNat)
-    (fun x M y => (y.2.2.2.2 = 3#i32 ∧ ∃ a, x.1 = some a ∧
+    (fun x M y => ((y.2.2.2.2 = 3#i32 ∧ ∃ a, x.1 = some a ∧
         Handed wd K d M5 (Ptr.obj b0 0) N (InBlocks [nl, c1, c2, c3, c4]) talloc_ctx a none M y.2.1) ∨
       (y.2.2.2.2 ≠ 3#i32 ∧ ∃ nb sz N' T, x = (none, imI32 T, Ptr.obj nb 0) ∧
         T = (if y.2.2.2.2 = 1#i32 then max_size else y.2.2.1) ∧ 0 ≤ T.val ∧ T.val ≤ y.2.2.2.1.val.length ∧ (T.val ≤ max_size.val ∨ T.val ≤ 999) ∧
         ∃ z, Gather Stream.Statics.init wd K d M5 N nl [c1, c2, c3, c4] (Ptr.obj b0 0) talloc_ctx (Ptr.obj nb 0) sz
-          (y.2.2.2.1.val.take T.val.toNat) y.2.1 N' z M))
+          (y.2.2.2.1.val.take T.val.toNat) y.2.1 N' z M)))
     ⟨.null, 0, N1, rfl, rfl, ⟨Int.le_refl _, Int.le_refl _, .inr rfl⟩, hb, hcap, hG⟩ ?_ ?_
   · clear hG hb hcap
     rintro _ M ⟨h3, s2, bs, tot, v, st⟩ ⟨q, sz, N', hx, rfl, hT, hb, hcap, hG⟩

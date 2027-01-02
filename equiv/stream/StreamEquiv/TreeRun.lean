@@ -401,8 +401,12 @@ macro_rules
     | tree_const
     | tree_num)
 
-/-- What a loop keeps: the state, and what else its rounds share. -/
-macro "tree_runs" : tactic => `(tactic| first
+/-- What a loop keeps: how the world is seen, the state, and what else its
+rounds share. -/
+syntax "tree_runs" : tactic
+macro_rules
+  | `(tactic| tree_runs) => `(tactic| first
+  | (refine ⟨$(mkIdent `h_sees), ?h_i⟩; case h_i => tree_runs)
   | exact ⟨_, _, _, $(mkIdent `hS)⟩
   | exact ($(mkIdent `hS)).runs rfl rfl rfl rfl
   | exact ($(mkIdent `hS)).runs rfl rfl (by assumption) rfl

@@ -1,3 +1,4 @@
+import Equiv.SeenNames
 import Equiv.SimStructs
 
 /-!
@@ -65,7 +66,7 @@ macro "sim_table_names "
   have h_copy : ∀ L : Aeneas.Std.alloc.vec.Vec Equiv.NameVec, $copy L (Aeneas.Std.alloc.vec.Vec.new _) 0#usize = .ok L :=
     fun L => Equiv.copy_names (g := fun w n => $copy L w n) L (fun w n => $copyEq L w n)
   refine Equiv.Sim.port_end ?_
-  refine Equiv.Sim.fill_loop_world (m := m) (qs := []) (σ := H × Aeneas.Std.alloc.vec.Vec Equiv.NameVec × Aeneas.Std.Usize)
+  seen_loop (fun x => x.1) Equiv.Sim.fill_loop_world (m := m) (qs := []) (σ := H × Aeneas.Std.alloc.vec.Vec Equiv.NameVec × Aeneas.Std.Usize)
     (rg := fun x => $loop inst x.1 $safe x.2.1 V x.2.2)
     (s := (h, Aeneas.Std.alloc.vec.Vec.new _, 0#usize))
     $total (fun b : Achates.Ptr × Achates.I32 × Achates.I32 => b.2.1) (fun b => b.1)
@@ -74,6 +75,7 @@ macro "sim_table_names "
     (fun x => V.val.length - x.2.2.val) ⟨hF, rfl, Nat.zero_le _, Nat.zero_le _⟩ ?_ ?_
   · clear hF hH
     rintro ⟨p, num, i⟩ M ⟨h1, v, n⟩ ⟨hF, hi, hn, hv⟩
+    seen_intro
     simp only [] at hF hi hn hv ⊢
     rw [$loopEq:ident]
     names_norm
@@ -82,7 +84,7 @@ macro "sim_table_names "
     names_norm
     sim_flat []
     sim_if (Equiv.size_end_iff hi (by omega) (k := V.val.length) (t := ($n : Achates.U64)) (by rw [h_size]; rfl)).trans (not_congr Equiv.usize_lt_len.symm)
-    · exact Equiv.Sim.leaf (Equiv.Round.done ⟨v, h1, rfl, hF, by omega⟩)
+    · seen_done ⟨v, h1, rfl, hF, by omega⟩
     have hlt : n.val < V.val.length := Equiv.usize_lt_len.mp hq
     obtain ⟨n1, hn1, hn1v⟩ := Equiv.usize_next V hlt
     obtain ⟨q, si, h_a, h_l, h_si, h_info⟩ := h_table.at_ hH.same hi hlt
@@ -113,7 +115,7 @@ macro "sim_table_names "
           sim_flat [hn1]
           refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
           names_norm
-          exact Equiv.Sim.leaf (Equiv.Round.yield (h1, v, n1) rfl ⟨hF, by rw [hi', hn1v], by names_omega, hv1⟩ (by names_omega))
+          seen_yield (h1, v, n1) ⟨hF, by rw [hi', hn1v], by names_omega, hv1⟩ (by names_omega)
         · names_norm
           exact h_go
       · names_norm
@@ -124,6 +126,7 @@ macro "sim_table_names "
       rcases h_g with ⟨h_g, rfl⟩ | h_g
       · names_norm
         names_member h_list
+        seen_rest
         sim_flat [h_g]
         cases h_l0 : si.protocols with
         | none =>
@@ -137,7 +140,7 @@ macro "sim_table_names "
           names_norm
           refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
           names_norm
-          exact Equiv.Sim.leaf (Equiv.Round.yield (h1, v, n1) rfl ⟨hF, by rw [hi', hn1v], by names_omega, hv1⟩ (by names_omega))
+          seen_yield (h1, v, n1) ⟨hF, by rw [hi', hn1v], by names_omega, hv1⟩ (by names_omega)
         | some L =>
           rw [h_l0] at h_names
           obtain ⟨h_row, h_len, h_short⟩ := h_names
@@ -151,14 +154,15 @@ macro "sim_table_names "
           names_norm
           refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
           names_norm
-          exact Equiv.Sim.leaf (Equiv.Round.yield (_, w, n1) rfl ⟨hF, by rw [hi', hn1v], by names_omega, Equiv.row_bound hv hw (by omega) hn1v⟩ (by names_omega))
+          seen_yield (_, w, n1) ⟨hF, by rw [hi', hn1v], by names_omega, Equiv.row_bound hv hw (by omega) hn1v⟩ (by names_omega)
       · repeat' (refine Or.elim h_g ?_ ?_ <;> clear h_g <;> intro h_g)
         all_goals (
           obtain ⟨h_g, rfl⟩ := h_g
           names_norm
           names_member h_get
           sim_flat [h_g, $run:ident]
-          refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono) (fun c M L h2 hH h_names => ?_)
+          names_ask [$calls,*] as c M L h2 h_names
+          seen_rest
           names_norm
           sim_flat [hn1]
           have h_len := h_names.1
@@ -172,14 +176,16 @@ macro "sim_table_names "
           names_norm
           refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
           names_norm
-          exact Equiv.Sim.leaf (Equiv.Round.yield (_, w, n1) rfl ⟨⟨⟨_, hH⟩, hF.count, hF.short, hF.noNul⟩, by rw [hi', hn1v], by names_omega, Equiv.row_bound hv hw (by omega) hn1v⟩ (by names_omega)))
+          seen_yield (_, w, n1) ⟨⟨⟨_, hH⟩, hF.count, hF.short, hF.noNul⟩, by rw [hi', hn1v], by names_omega, Equiv.row_bound hv hw (by omega) hn1v⟩ (by names_omega))
   · clear hF hH
     rintro ⟨p, num, _⟩ M v h hF hv
+    seen_intro
+    seen_rest
     simp only [] at hF hv ⊢
     names_norm
     obtain ⟨n0, hH⟩ := hF.held
     names_close hF (by omega)
-    exact Equiv.Sim.leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
+    seen_leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
 
 open Lean in
 set_option hygiene false in
@@ -236,17 +242,18 @@ macro "sim_table_find "
     rw [$loopEq:ident]
     exact if_pos rfl
   refine Equiv.Sim.port_end ?_
-  refine Equiv.Sim.loop_bind (σ := H × Aeneas.Std.Usize × Bool)
+  seen_loop (fun x => x.1) Equiv.Sim.value_loop (σ := H × Aeneas.Std.Usize × Bool)
     (rg := fun x => $loop inst x.1 $text V x.2.1 x.2.2)
-    (s := (h, 0#usize, false))
+    (s := (h, 0#usize, false)) (fun b : Option Bool × Achates.I32 => b.1.getD false)
+    (Equiv.NamesHeld m .null [] 0 false [])
     (fun (b : Option Bool × Achates.I32) M x => b.1 = none ∧ x.2.2 = false ∧
       Equiv.NamesHeld m .null [] 0 false [] M ∧
       Achates.SInt.toInt b.2 = (x.2.1.val : Int) ∧ x.2.1.val ≤ V.val.length)
     (fun x => V.val.length - x.2.1.val)
-    (fun b M r => ∃ h, r = .ok (b.1.getD false, h) ∧ Equiv.NamesHeld m .null [] 0 false [] M)
     ⟨rfl, rfl, hH, rfl, Nat.zero_le _⟩ ?_ ?_
   · clear hH
     rintro ⟨_, i⟩ M ⟨h1, n, _⟩ ⟨rfl, rfl, hH, hi, hn⟩
+    seen_intro
     simp only [] at hi hn ⊢
     rw [$loopEq:ident]
     names_norm
@@ -254,7 +261,7 @@ macro "sim_table_find "
     names_norm
     sim_flat []
     sim_if (Equiv.size_end_iff hi (by omega) (k := V.val.length) (t := ($n : Achates.U64)) (by rw [h_size]; rfl)).trans (not_congr Equiv.usize_lt_len.symm)
-    · exact Equiv.Sim.leaf (Equiv.Round.done ⟨h1, rfl, hH⟩)
+    · seen_done ⟨h1, rfl, hH⟩
     have hlt : n.val < V.val.length := Equiv.usize_lt_len.mp hq
     obtain ⟨n1, hn1, hn1v⟩ := Equiv.usize_next V hlt
     obtain ⟨q, si, h_a, h_l, h_si, h_info⟩ := h_table.at_ hH.same hi hlt
@@ -286,7 +293,7 @@ macro "sim_table_find "
         names_norm
         refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
         names_norm
-        exact Equiv.Sim.leaf (Equiv.Round.yield (h1, n1, false) rfl ⟨rfl, rfl, hH, by rw [hi', hn1v], by names_omega⟩ (by names_omega))
+        seen_yield (h1, n1, false) ⟨rfl, rfl, hH, by rw [hi', hn1v], by names_omega⟩ (by names_omega)
       | some L =>
         rw [h_l0] at h_names
         obtain ⟨h_row, h_len, h_short⟩ := h_names
@@ -302,17 +309,18 @@ macro "sim_table_find "
         · names_norm
           refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
           names_norm
-          exact Equiv.Sim.leaf (Equiv.Round.yield (_, n1, false) rfl ⟨rfl, rfl, hH, by rw [hi', hn1v], by names_omega⟩ (by names_omega))
+          seen_yield (_, n1, false) ⟨rfl, rfl, hH, by rw [hi', hn1v], by names_omega⟩ (by names_omega)
         · names_norm
           sim_flat [h_found]
-          exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, hH⟩)
+          seen_done ⟨_, rfl, hH⟩
     · repeat' (refine Or.elim h_g ?_ ?_ <;> clear h_g <;> intro h_g)
       all_goals (
         obtain ⟨h_g, rfl⟩ := h_g
         names_norm
         names_member h_get
         sim_flat [h_g, $run:ident]
-        refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono) (fun c M L h2 hH h_names => ?_)
+        names_ask [$calls,*] as c M L h2 h_names
+        seen_rest
         names_norm
         sim_flat []
         have h_len := h_names.1
@@ -327,17 +335,18 @@ macro "sim_table_find "
         · names_norm
           refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
           names_norm
-          exact Equiv.Sim.leaf (Equiv.Round.yield (_, n1, false) rfl ⟨rfl, rfl, hH, by rw [hi', hn1v], by names_omega⟩ (by names_omega))
+          seen_yield (_, n1, false) ⟨rfl, rfl, hH, by rw [hi', hn1v], by names_omega⟩ (by names_omega)
         · names_norm
           sim_flat [h_found]
-          exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, hH⟩))
+          seen_done ⟨_, rfl, hH⟩)
   · clear hH
-    rintro ⟨ret, _⟩ M ⟨h2, hr, hH⟩
-    rw [hr]
+    rintro ⟨ret, _⟩ M h2 hH
+    seen_intro
+    simp only []
     cases ret with
     | none =>
       names_norm
-      exact Equiv.Sim.leaf ⟨_, rfl, hH.unchanged, rfl⟩
+      seen_leaf ⟨_, rfl, hH.unchanged, rfl⟩
     | some x =>
       names_norm
-      exact Equiv.Sim.leaf ⟨_, rfl, hH.unchanged, rfl⟩))
+      seen_leaf ⟨_, rfl, hH.unchanged, rfl⟩))

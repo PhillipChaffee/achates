@@ -35,7 +35,7 @@ theorem stream_seek_skip (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
     Equiv.Equal (fun r m' y => y.1 = r ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_seek_skip ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_seek .AesCtrSeek fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_seek .BsSeek fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_seek .CbSeek fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_seek .ConcatSeek fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ ⟨c_seek .FileSeek fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ ⟨c_seek .LavfSeek fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ ⟨c_seek .SliceSeek fuel⟩ _ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s pos) m
       (rmpv_stream.stream.stream_seek_skip inst h v_s (Equiv.i64 pos)) := by
-  obtain ⟨pos, rfl⟩ := ex_i64 pos
+  obtain ⟨pos, rfl⟩ := Equiv.ex_i64 pos
   obtain ⟨b, r, pp, P, rfl, rfl, hS⟩ := h_s.held h_statics Nowhere
   refine Sim.equal ?_
   generalize hP : Ret _ = P0

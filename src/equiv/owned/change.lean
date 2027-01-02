@@ -40,14 +40,16 @@ have h_out : ∀ e o, BUF = .obj e o → e ∉ b :: ([c] ++ N1 ++ []) ∧ ¬ K e
   obtain ⟨g1, g2⟩ := h_buf_off e o he
   have hlt : e < _ := (he ▸ h_buf).lt
   exact ⟨fun hc => (hS.moved.own e hc).elim g1 fun g => by omega, g2⟩
-refine Sim.call (apply_keystream (fun a k => wd.keys a (some k)) M (.obj c 0) ⟨some iv1, w.aes, w.iv⟩ a key hkey hFa hk
+refine Sim.call (⟪(⟫apply_keystream (fun a k => wd.keys a (some k)) M (.obj c 0) ⟨some iv1, w.aes, w.iv⟩ a key hkey hFa hk
   (.obj c 16) (hA'.add 16 (by omega)) hIV _ BUF t1 (imI32 r1) hF.region h_buf' ?_ h_len
-  contract_av_aes_crypt) (by tree_mono) ?_
+  contract_av_aes_crypt⟪.1).keeps_seen h_sees
+    fun _ => apply_keystream_keeps_seen (contract_av_aes_crypt.2 _) _ _ _ _ _⟫) (by tree_mono) ?_
 · cases hb : BUF with
   | obj e o => exact .inl fun he => (h_out e o hb).1 (by rw [← he]; simp)
   | _ => trivial
-rintro - M' y - ⟨hu, hy, hR, hD⟩
+rintro - M' y - ⟨⟪⟨⟫hu, hy, hR, hD⟪⟩, h_sees⟫⟩
 subst hP
 refine Sim.leaf ⟨_, rfl, ?_⟩
-obtain ⟨e, o, he, -⟩ := id h_buf
+⟪refine ⟨?_, h_sees⟩
+⟫obtain ⟨e, o, he, -⟩ := id h_buf
 exact hS.read_changed (by rw [i32_imI32]) hF h_out ⟨e, o, he⟩ hu hy hR hD (by simp only [img]; omega) (by inner_same) (by inner_same)

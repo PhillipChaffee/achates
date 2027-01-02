@@ -415,7 +415,7 @@ impl Sides {
 
     /// The files of the library's modules `named` and of all they import,
     /// those of the selection's own library too.
-    fn library_files(&self, named: &[String]) -> Vec<std::path::PathBuf> {
+    pub(super) fn library_files(&self, named: &[String]) -> Vec<std::path::PathBuf> {
         let ((dir, lib), own) = (self.project.library(), self.project.proved_lib());
         let mut files = Vec::new();
         let mut roots = named.to_vec();

@@ -149,4 +149,11 @@ def nameSeen (sees : Expr) : TacticM Unit := withMainContext do
 elab "tested" : tactic => tested
 elab "carry " tac:tactic : tactic => carry (evalTactic tac)
 
+/-- Takes what is known of the world past steps of the C side's own, each by
+the equation of its run (`e : x.run M = .ok (a, M')`), in their order. -/
+elab "see" es:(ppSpace colGt ident)+ : tactic => do
+  let h := mkIdent `h_sees
+  for e in es do
+    evalTactic (← `(tactic| replace $h := Equiv.seen_carry $h ((by inward : Equiv.Inward _) _ _ _ $e)))
+
 end Equiv.SimTactic

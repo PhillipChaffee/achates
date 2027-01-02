@@ -10,21 +10,21 @@ tree_steps
 refine Sim.loop_both (rf := fun s : H × ROOT.stream_concat.Priv × Aeneas.Std.I32 =>
     PORT_loop inst s.1 s_buf NUM1 v_s.seekable s.2.1 s.2.2 false)
   (s := (h, ⟨st, sz, cur⟩, 0#i32))
-  (fun b M s => b = (none, ()) ∧
+  (fun b M s => ⟪sees M.world s.1 ∧ ⟫b = (none, ()) ∧
     ∃ P', Loose INIT wd K (d + 1) m (b0 :: P) Nowhere b0 q (.obj c 0) P' (withPriv v_s (.Concat s.2.1)) (numsOf v_s) M)
   (fun s => s.2.1.streams.val.length - s.2.1.cur.val.toNat)
-  (fun b M y => b.1 = some (imI32 y.2.2.2) ∧ Got BUF NUM1.val s_buf.val (imI32 y.2.2.2) M y.2.2.2 y.2.1.val ∧
+  (fun b M y => ⟪sees M.world y.1 ∧ ⟫b.1 = some (imI32 y.2.2.2) ∧ Got BUF NUM1.val s_buf.val (imI32 y.2.2.2) M y.2.2.2 y.2.1.val ∧
     ∃ P', Loose INIT wd K (d + 1) m (b0 :: P) (Span BUF y.2.2.2.val.toNat) b0 q (.obj c 0) P'
       (withPriv v_s (.Concat y.2.2.1)) (numsOf v_s) M)
-  ⟨rfl, P, by dsimp only; rw [withPriv_self hpv]; exact hS⟩ ?_ ?_
-· clear hS hpv
+  ⟨⟪h_sees, ⟫rfl, P, by dsimp only; rw [withPriv_self hpv]; exact hS⟩ ?_ ?_
+· clear hS hpv⟪ h_sees⟫
   have h_last : ∀ h b sk p r, PORT_loop inst h b NUM1 sk p r true = .ok (h, b, p, r) := by
     intro h b sk p r
     unfold PORT_loop
     rfl
-  rintro _ M ⟨h1, ⟨st, sz, cur⟩, res⟩ ⟨rfl, P', hS⟩
+  rintro _ M ⟨h1, ⟨st, sz, cur⟩, res⟩ ⟨⟪h_sees, ⟫rfl, P', hS⟩
   generalize hP : Round _ _ _ _ _ = P0
-  dsimp only at hS ⊢
+  dsimp only at hS⟪ h_sees⟫ ⊢
   have h_out := h_buf_off.moved hS.moved h_buf
   have h_wr := h_buf.moved hS.moved fun b o he => (h_buf_off b o he).1
   replace h_buf_off := h_out
@@ -48,10 +48,11 @@ refine Sim.loop_both (rf := fun s : H × ROOT.stream_concat.Priv × Aeneas.Std.I
   simp only [h_len, h_last, Aeneas.Std.lift]
   inner_run
   · subst hP
-    exact Sim.leaf ⟨_, rfl, rfl, hq, _, hS⟩
+    exact Sim.leaf ⟨_, rfl, ⟪h_sees, ⟫rfl, hq, _, hS⟩
   · rename_i hr0 _ hlast z hz hzv
     obtain ⟨M2, hst, hS2⟩ := hput z (by img_omega) (by img_omega)
-    refine Sim.step hst ?_
+⟪    see hst
+⟫    refine Sim.step hst ?_
     have hr : res1 = 0#i32 := by simpa using ‹_›
     subst hr
     replace hS := hS2.none (Span.zero _ (by decide))
@@ -63,12 +64,12 @@ refine Sim.loop_both (rf := fun s : H × ROOT.stream_concat.Priv × Aeneas.Std.I
     all_goals
       subst hP
       rename_i h3 _ _
-      exact Sim.leaf ⟨(_, _, _), rfl, ⟨rfl, _, hS⟩, by dsimp only; simp; img_omega⟩
+      exact Sim.leaf ⟨(_, _, _), rfl, ⟨⟪h_sees, ⟫rfl, _, hS⟩, by dsimp only; simp; img_omega⟩
   · subst hP
     simp only [if_true]
-    exact Sim.leaf ⟨_, rfl, rfl, hq, _, hS⟩
-· clear hS
-  rintro b M ⟨h1, mem, p, res⟩ - ⟨hb, hq, P', hS⟩
-  dsimp only at hb hq hS ⊢
+    exact Sim.leaf ⟨_, rfl, ⟪h_sees, ⟫rfl, hq, _, hS⟩
+· clear hS⟪ h_sees⟫
+  rintro b M ⟨h1, mem, p, res⟩ - ⟨⟪h_sees, ⟫hb, hq, P', hS⟩
+  dsimp only at hb hq hS⟪ h_sees⟫ ⊢
   rw [hb]
   inner_run

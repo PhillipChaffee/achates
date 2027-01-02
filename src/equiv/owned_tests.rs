@@ -239,7 +239,7 @@ fn a_statement_takes_the_stream_and_says_what_is_left_of_it() {
     assert!(f.contracts().iter().any(|c| c.contains("AllSeek")));
     let script = f.script();
     assert!(
-        script.contains("obtain ⟨pos, rfl⟩ := ex_i64 pos"),
+        script.contains("obtain ⟨pos, rfl⟩ := Equiv.ex_i64 pos"),
         "{script}"
     );
     assert!(
@@ -332,10 +332,11 @@ fn the_world_goes_on_where_the_proof_and_every_contract_allow_it() {
     };
     assert!(goes(Shape::Steps, taken("read")));
     assert!(goes(Shape::Retries, taken("read")));
-    assert!(!goes(Shape::Reads, taken("read")), "its proof has no marks");
-    assert!(!goes(Shape::Steps, taken("avioSeek")), "no such contract");
+    assert!(goes(Shape::Steps, taken("avioSeek")));
+    assert!(!goes(Shape::Copy, taken("read")), "its proof has no marks");
+    assert!(!goes(Shape::Steps, taken("open")), "no such contract");
     let seek = Value::Backend("seek".to_owned(), "V".to_owned());
-    assert!(!goes(Shape::Steps, seek), "only `fill_buffer` has one");
+    assert!(goes(Shape::Steps, seek));
     let alone = def("port.f", &[PORT], "Result stream_h.Stream", "");
     assert!(!form(&c, &alone, Shape::Steps).goes_on(), "it has no world");
 }

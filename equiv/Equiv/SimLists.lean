@@ -1,3 +1,4 @@
+import Equiv.SeenNames
 import Equiv.SimStructs
 
 /-!
@@ -33,10 +34,11 @@ macro "sim_known_names "
   snapshot h0 as h_walk
   unfold $port
   sim_flat []
-  refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono) (fun b_d M1 d h1 hH h_d => ?_)
+  names_ask [$calls,*] as b_d M1 d h1 h_d
   sim_norm
   sim_flat []
-  refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono) (fun b_p M2 v_p h2 hH h_p => ?_)
+  names_ask [$calls,*] as b_p M2 v_p h2 h_p
+  seen_rest
   sim_norm
   obtain ⟨V, hV, h_rows, h_ok⟩ : ∃ V, $table = .ok V ∧
       Equiv.RowsAt m $static V.val ∧ Equiv.RowsOk V.val := by
@@ -217,7 +219,7 @@ macro "sim_known_names "
       names_norm
       refine Equiv.Sim.names_free (xs := []) hH (fun M hH => ?_)
       names_norm
-      exact Equiv.Sim.leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
+      seen_leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
 
 open Lean in
 set_option hygiene false in
@@ -238,10 +240,11 @@ macro "sim_other_names "
   snapshot h0 as h_walk
   unfold $port
   sim_flat []
-  refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono) (fun b_s M1 s h1 hH h_s => ?_)
+  names_ask [$calls,*] as b_s M1 s h1 h_s
   names_norm
   sim_flat []
-  refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono) (fun b_p M2 v_p h2 hH h_p => ?_)
+  names_ask [$calls,*] as b_p M2 v_p h2 h_p
+  seen_rest
   names_norm
   have h_cmp : @$compare = @rmpv_misc.clib.strcmp := by with_unfolding_all rfl
   sim_flat [Equiv.to_vec_u8]
@@ -332,4 +335,4 @@ macro "sim_other_names "
     names_norm
     refine Equiv.Sim.names_free (xs := []) hH (fun M hH => ?_)
     names_norm
-    exact Equiv.Sim.leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
+    seen_leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))

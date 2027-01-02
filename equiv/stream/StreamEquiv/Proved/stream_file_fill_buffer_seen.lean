@@ -13,6 +13,7 @@ import Misc
 import MiscRec
 import Stream
 import StreamRec
+import StreamEquiv.Proved.stream_file_get_size_seen
 import StreamEquiv.Structs
 import StreamEquiv.TreeFile
 
@@ -168,7 +169,7 @@ theorem stream_file_fill_buffer_seen (H : Type) (inst : rmpv_stream.host.Host H)
       host_call
       rintro x M2 ⟨y, h2, t2⟩ - ⟨⟨hx, hlo, hR⟩, h_sees⟩
       dsimp only at hx hR ⊢
-      obtain ⟨x', rfl⟩ := ex_i64 x
+      obtain ⟨x', rfl⟩ := Equiv.ex_i64 x
       simp only [img, i32_imI32, i64_imI64] at hx hlo hR ⊢
       subst hx
       have h_kept := i64_kept hlo hR.1 (by simp only [img] at *; img_omega)
@@ -216,7 +217,7 @@ theorem stream_file_fill_buffer_seen (H : Type) (inst : rmpv_stream.host.Host H)
         rintro x M3 ⟨y1, h3, v3⟩ - ⟨⟨⟨hy1, hv3⟩, h_sees⟩, hS⟩
         dsimp only at hy1 hv3 ⊢
         subst hy1 hv3
-        obtain ⟨sz, rfl⟩ := ex_i64 x
+        obtain ⟨sz, rfl⟩ := Equiv.ex_i64 x
         rcases w1 with ⟨fd1, close1, poll1, regular1, appending1, orig1, cancel1⟩
         dsimp only at hfd
         by_cases h_sz : orig1 < sz

@@ -4,41 +4,65 @@
 use serde_json::Value;
 
 use super::{Reached, Sides, short_name};
-use crate::equiv::owned::Form;
+use crate::equiv::owned::{self, Form};
 use crate::equiv::prove::Goal;
 use crate::equiv::search::Reach;
-use crate::equiv::seen;
+use crate::equiv::seen::{self, Callee};
+use crate::equiv::sha256;
 
 impl Sides {
     /// The goal of the function of the `status.json` entry `e` for a world
-    /// that goes on between calls. A function has one where it reads into a
-    /// caller's buffer or a function that has one calls it, and where its
-    /// callees that take the world can have one.
+    /// that goes on between calls, where it and its callees that take the
+    /// world can have one.
     pub(in crate::equiv) fn seen_pair(&self, e: &Value) -> Option<(Goal, Reach)> {
         let lean_name = e.get("lean")?.as_str()?;
-        self.seen_read(lean_name)
-            .then(|| self.seen_goal(lean_name))?
+        if self.owned_shape(lean_name).is_none() {
+            return self.lifted(e);
+        }
+        self.goes_on(lean_name).then(|| self.seen_goal(lean_name))?
     }
 
-    /// Whether the C function `lean_name` is such a read or a callee of one.
-    fn seen_read(&self, lean_name: &str) -> bool {
-        self.goes_on(lean_name)
-            && (self.with_form(lean_name, |f, _| f.reads()) == Some(true)
-                || self.callers(lean_name).iter().any(|n| self.seen_read(n)))
-    }
-
-    /// The functions of this form that call the C function `lean_name`.
-    fn callers(&self, lean_name: &str) -> Vec<&str> {
-        let calls = |n: &&str| {
-            let c = self.c_defs.get(*n);
-            c.is_some_and(|c| self.called(c).iter().any(|d| d.name == lean_name))
+    /// The goal of a function of no form of block ownership, made from its
+    /// own goal ([`seen::lift`]).
+    fn lifted(&self, e: &Value) -> Option<(Goal, Reach)> {
+        let (own, reach) = self.pair(e).1?;
+        let sides = seen::Sides {
+            callee: &|thm| self.taken(thm),
+            state: &|thm| self.state_after(thm),
         };
-        self.emitted
-            .keys()
-            .map(String::as_str)
-            .filter(|n| self.owned_shape(n).is_some())
-            .filter(calls)
-            .collect()
+        let mut goal = seen::lift(&own, &sides)?;
+        let new = goal.imports.iter().filter(|i| !own.imports.contains(i));
+        for file in self.library_files(&new.cloned().collect::<Vec<_>>()) {
+            let text = crate::fsx::read_to_string(&file).unwrap_or_default();
+            goal.sources = sha256::hex(format!("{}\n{text}", goal.sources).as_bytes());
+        }
+        Some((goal, reach))
+    }
+
+    /// The `status.json` entry of the function with the theorem `thm`.
+    fn entry_of(&self, thm: &str) -> Option<&Value> {
+        let mut named = self.theorems.iter();
+        let (lean_name, _) = named.find(|(_, name)| *name == thm)?;
+        self.emitted.get(lean_name)
+    }
+
+    /// The state of the world that the port's function with the theorem `thm`
+    /// returns, as a part of its result.
+    fn state_after(&self, thm: &str) -> Option<String> {
+        let (_, _, rust) = self.names_of(self.entry_of(thm)?)?;
+        let mut returned = owned::parts(&self.r_defs.get(&rust)?.ret).into_iter();
+        returned.find(|(ty, _)| ty == "H").map(|(_, state)| state)
+    }
+
+    /// How a proof for a world that goes on takes the theorem `thm` of this
+    /// selection.
+    fn taken(&self, thm: &str) -> Option<Callee> {
+        let e = self.entry_of(thm)?;
+        if let Some((goal, _)) = self.seen_pair(e) {
+            return self.proved_module(&goal).map(|_| Callee::Seen(goal.name));
+        }
+        let (own, _) = self.pair(e).1?;
+        (!own.text.contains("host.Host H")).then_some(Callee::Inward)
     }
 
     /// Whether the C function `lean_name`, and each it calls that takes the

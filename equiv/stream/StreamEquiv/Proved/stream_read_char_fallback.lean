@@ -43,7 +43,8 @@ theorem stream_read_char_fallback (H : Type) (inst : rmpv_stream.host.Host H) (h
   · obtain ⟨M', nb, h1, h2, h3, h4, -⟩ := hl0.push (sz := 1) (al := 1) (by decide)
     exact ⟨_, _, h1, nb, rfl, h2, h3, h4⟩
   rintro _ M ⟨nb, rfl, hl, hw, ho⟩
-  refine Sim.assoc (Sim.step_ex (hl.undefine (by simp) hw) ?_)
+  refine Sim.assoc ?_
+  refine Sim.step_ex (hl.undefine (by simp) hw) ?_
   rintro M1 ⟨hl1, hm1⟩
   replace hw := hw.moved hm1 (by simp)
   refine Locals.pop (L := [nb]) hl1 ?_

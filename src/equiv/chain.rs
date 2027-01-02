@@ -31,6 +31,7 @@ use std::fmt::Write as _;
 
 use super::dispatch::Member;
 use super::links::{Linked, NAMES_BINDER};
+use super::seen;
 use super::structs::{self, Port, Record};
 
 /// The module of the steps that take a link of a chain apart, which a
@@ -527,7 +528,8 @@ impl Chain {
             .map_or("", |(h, _)| h);
         let groups = binder_groups(head);
         let names: Vec<&str> = groups.iter().filter_map(|g| bound(g)).collect();
-        self.args().split_whitespace().all(|a| names.contains(&a))
+        let args = seen::resolve(&self.args(), false);
+        args.split_whitespace().all(|a| names.contains(&a))
     }
 
     /// The names the steps take their world by, in order: the binders
@@ -535,7 +537,11 @@ impl Chain {
     fn args(&self) -> String {
         let p = &self.parts;
         let mut out: Vec<&str> = p.pre.iter().filter_map(|g| bound(g)).collect();
-        out.push("m");
+        out.push(if p.state.is_some() {
+            "⟪sees ⟫m"
+        } else {
+            "m"
+        });
         out.extend(p.mem.iter().filter_map(|g| bound(g)));
         out.extend(self.world.iter().filter_map(|g| bound(g)));
         out.join(" ")
@@ -545,22 +551,27 @@ impl Chain {
     fn binders(&self) -> String {
         let p = &self.parts;
         let mut out: Vec<&str> = p.pre.iter().map(String::as_str).collect();
-        out.push("(m : Achates.Mem)");
+        if p.state.is_some() {
+            out.push("⟪(sees : Nat → H → Prop) ⟫(m : Achates.Mem)");
+        } else {
+            out.push("(m : Achates.Mem)");
+        }
         out.extend(p.mem.iter().map(String::as_str));
         out.extend(self.world.iter().map(String::as_str));
         out.join(" ")
     }
 
     /// The world's state as the steps bind it, its name, and the
-    /// quantifier over it.
+    /// quantifier over it. What only the steps in a world that goes on take
+    /// is marked ([`seen`]).
     fn state(&self) -> (String, String, String) {
         self.parts.state.as_deref().and_then(bound).map_or_else(
             || (String::new(), String::new(), String::new()),
             |h| {
                 (
-                    format!(" {}", self.parts.state.clone().unwrap_or_default()),
-                    format!(" {h}"),
-                    format!("∀ {h} : H, "),
+                    format!(" ({h} : H)⟪ (h_sees : sees m.world {h})⟫"),
+                    format!(" {h}⟪ h_sees⟫"),
+                    format!("∀ {h} : H, ⟪sees m.world {h} → ⟫"),
                 )
             },
         )

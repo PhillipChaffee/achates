@@ -255,7 +255,11 @@ elab "host_call" : tactic => do
 
 /-- What comes after a call that read into the caller's buffer. -/
 macro "host_got" : tactic => `(tactic| (
-  rintro x M ⟨y, h1, t'⟩ - ⟨$(mkIdent `hx), $(mkIdent `hR)⟩
+  first
+    | (clear $(mkIdent `h_sees)
+       rintro x M ⟨y, h1, t'⟩ - ⟨⟨$(mkIdent `hx), $(mkIdent `hR)⟩, $(mkIdent `h_sees)⟩
+       dsimp only at $(mkIdent `h_sees):ident)
+    | rintro x M ⟨y, h1, t'⟩ - ⟨$(mkIdent `hx), $(mkIdent `hR)⟩
   dsimp only at $(mkIdent `hx):ident $(mkIdent `hR):ident
   obtain ⟨x', hx'⟩ := Equiv.ex_i32 x
   subst hx'
@@ -269,7 +273,11 @@ macro "host_got" : tactic => `(tactic| (
 /-- What comes after a call that returned a `long` and read into the
 caller's buffer, all of it or the part the port handed out. -/
 macro "host_got_long" : tactic => `(tactic| (
-  rintro x M ⟨y, h1, t'⟩ - ⟨$(mkIdent `hx), $(mkIdent `hlo), $(mkIdent `hR)⟩
+  first
+    | (clear $(mkIdent `h_sees)
+       rintro x M ⟨y, h1, t'⟩ - ⟨⟨$(mkIdent `hx), $(mkIdent `hlo), $(mkIdent `hR)⟩, $(mkIdent `h_sees)⟩
+       dsimp only at $(mkIdent `h_sees):ident)
+    | rintro x M ⟨y, h1, t'⟩ - ⟨$(mkIdent `hx), $(mkIdent `hlo), $(mkIdent `hR)⟩
   dsimp only at $(mkIdent `hx):ident $(mkIdent `hR):ident
   obtain ⟨x', hx'⟩ := Equiv.ex_i64 x
   subst hx'
@@ -297,6 +305,7 @@ macro "host_leaf" : tactic => `(tactic| (
   refine Equiv.Sim.leaf ⟨_, rfl, ?h_l⟩
   case h_l =>
     dsimp only
+    try refine ⟨?_, $(mkIdent `h_sees)⟩
     first
       | exact ($(mkIdent `hS)).read_end rfl $(mkIdent `hF) (Int.le_refl _) (fun _ _ h => h) (by inner_same) (by inner_same)
       | exact ($(mkIdent `hS)).read_end rfl (($(mkIdent `hF)).error (by simp only [img] at *; img_omega)

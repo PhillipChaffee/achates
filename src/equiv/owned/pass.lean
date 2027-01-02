@@ -13,6 +13,6 @@ unfold PORT
 simp only [hpv]
 try simp only [hiv]
 try priv_dsimp
-try rw [i64_max]
+try rw [Equiv.i64_max]
 BACK
 inner_run

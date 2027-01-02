@@ -41,21 +41,35 @@ theorem Sim.count_loop {β σ W : Type} {rg : σ → Aeneas.Std.Result (Aeneas.S
         (μ s)) (fun f => body f () b) M (rg s >>= rk))
     (hk : ∀ b M w, G M → Sim P (fun f => k f b) M (rk (i32 (num b), w))) :
     Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
-  Sim.loop_bind Inv μ (fun b M r => ∃ w, r = rk (i32 (num b), w) ∧ G M) hI hbody
-    fun b M' ⟨w, hr, hG⟩ => by
-      rw [hr]
-      exact hk b M' w hG
+  Sim.value_loop (fun b => i32 (num b)) G Inv μ hI hbody hk
+
+/-- `Sim.count_loop` in a world that goes on. -/
+theorem Sim.count_loop_seen {β σ W : Type} {rg : σ → Aeneas.Std.Result (Aeneas.Std.I32 × W)}
+    {rk : Aeneas.Std.I32 × W → Aeneas.Std.Result γ} {sees : Nat → W → Prop} (num : β → I32) (G : Mem → Prop)
+    (Inv : β → Mem → σ → Prop) (μ : σ → Nat) (state : σ → W)
+    {body : Nat → Unit → β → Achates.M (ForInStep β)} {k : Nat → β → Achates.M α} {b : β} {s : σ}
+    (hw : sees M.world (state s)) (hI : Inv b M s)
+    (hbody : ∀ b M s, Inv b M s → sees M.world (state s) →
+      Sim (Round (fun b M r => ∃ w, r = rk (i32 (num b), w) ∧ G M ∧ sees M.world w) (fun s => rg s >>= rk)
+        (fun b M s => Inv b M s ∧ sees M.world (state s)) μ (μ s)) (fun f => body f () b) M (rg s >>= rk))
+    (hk : ∀ b M w, G M → sees M.world w → Sim P (fun f => k f b) M (rk (i32 (num b), w))) :
+    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) M (rg s >>= rk) :=
+  Sim.value_loop_seen (fun b => i32 (num b)) G Inv μ state hw hI hbody hk
 
 open Lean in
 set_option hygiene false in
 /-- `sim_msg` for a function that holds lists (`NamesHeld`). -/
 macro "names_msg " con:ident &" text " txt:ident &" args " t:tacticSeq : tactic => `(tactic| (
   names_norm
-  refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono)
-    (by with_unfolding_all rfl) ?_
+  if_seen (
+    refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ h_sees ?_ ?_) (by sim_fuel_mono)
+      (by with_unfolding_all rfl) ?_)
+  else (
+    refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono)
+      (by with_unfolding_all rfl) ?_)
   · exact hH.cstr $txt
   · ($t)
-  rintro _ M h' - hU
+  if_seen (rintro _ M h' - ⟨hU, h_sees⟩) else (rintro _ M h' - hU)
   replace hH := hH.still hU
   names_norm))
 
@@ -76,12 +90,11 @@ macro "sim_shown_names " &"calls " "[" calls:ident,* "]" &"log " log:ident &"tex
   unfold $port $walk
   sim_flat []
   names_msg $log text $t1 args exact trivial
-  refine Equiv.Sim.names_call hH (by names_theorem [$calls,*]) (by sim_fuel_mono)
-    (fun b M l h1 hH h_names => ?_)
+  names_ask [$calls,*] as b M l h1 h_names
   names_norm
   sim_flat []
   have h_len := h_names.1
-  refine Equiv.Sim.count_loop (σ := H × Aeneas.Std.I32 × Aeneas.Std.Usize)
+  seen_loop (fun x => x.1) Equiv.Sim.count_loop (σ := H × Aeneas.Std.I32 × Aeneas.Std.Usize)
     (rg := fun x => $loop inst x.1 v_log (Aeneas.Std.alloc.vec.Vec.deref l) x.2.1 x.2.2)
     (s := (h1, 0#i32, 0#usize)) (fun b => b.1) (Equiv.NamesHeld m .null [] 0 false [(b, l.val)])
     (fun b' M' x => Equiv.NamesHeld m .null [] 0 false [(b, l.val)] M' ∧ x.2.1 = Equiv.i32 b'.1 ∧
@@ -90,6 +103,7 @@ macro "sim_shown_names " &"calls " "[" calls:ident,* "]" &"log " log:ident &"tex
     (fun x => l.val.length - x.2.2.val) ⟨hH, rfl, rfl, rfl, Nat.zero_le _⟩ ?_ ?_
   · clear hH
     rintro ⟨q, i⟩ M ⟨h2, n, k⟩ ⟨hH, hn, h_cnt, hi, hk⟩
+    seen_intro
     simp only [] at hn h_cnt hi hk ⊢
     subst hn
     rw [$loopEq:ident]
@@ -98,7 +112,7 @@ macro "sim_shown_names " &"calls " "[" calls:ident,* "]" &"log " log:ident &"tex
     names_reads
     sim_flat []
     sim_if (h_list.end_iff hk).trans (not_congr Equiv.usize_lt_slice.symm)
-    · exact Equiv.Sim.leaf (Equiv.Round.done ⟨h2, rfl, hH⟩)
+    · seen_done ⟨h2, rfl, hH⟩
     have hlt : k.val < l.val.length := Equiv.usize_lt_slice.mp hq
     obtain ⟨k1, hk1, hk1v⟩ := Equiv.usize_next l hlt
     refine Equiv.Sim.once ?_
@@ -112,16 +126,16 @@ macro "sim_shown_names " &"calls " "[" calls:ident,* "]" &"log " log:ident &"tex
     refine Equiv.Sim.next hi (by omega) (fun i' hi' => ?_)
     names_norm
     sim_flat [hk1]
-    exact Equiv.Sim.leaf (Equiv.Round.yield (_, _, k1) rfl
-      ⟨hH, rfl, by rw [hq', hk1v], by rw [hi', hk1v], by names_omega⟩ (by names_omega))
+    seen_yield (_, _, k1) ⟨hH, rfl, by rw [hq', hk1v], by rw [hi', hk1v], by names_omega⟩ (by names_omega)
   · clear hH
     intro x M h3 hH
+    seen_intro
     refine Equiv.Sim.port_end ?_
     sim_flat []
     names_norm
-    refine Equiv.Sim.names_free (xs := []) hH (fun M hH => ?_)
+    carry refine Equiv.Sim.names_free (xs := []) hH (fun M hH => ?_)
     names_norm
     names_msg $log text $t3 args exact ⟨⟨rfl, rfl⟩, trivial⟩
-    exact Equiv.Sim.leaf ⟨_, rfl, hH.unchanged⟩))
+    seen_leaf ⟨_, rfl, hH.unchanged⟩))
 
 end Equiv

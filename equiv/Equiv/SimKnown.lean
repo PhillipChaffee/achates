@@ -1,5 +1,6 @@
 import Equiv.SimListed
 import Equiv.Host
+import Equiv.SeenSteps
 
 /-!
 # A number the outside world gives, looked up in a local array
@@ -219,17 +220,21 @@ macro "sim_known " &"call " call:ident &" list " list:ident &" test " test:ident
   `(tactic| (
     refine Equiv.Sim.equal ?_
     sim_unfold
-    sim_begin
+    sim_begin_seen
     sim_norm
-    refine Equiv.Sim.step_ex (hS.undefine (j := 0) rfl) (fun M hS => ?_)
-    refine Equiv.Sim.step_ex (hS.store_table ($list).val (j := 1) rfl (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)) (fun M hS => ?_)
+    carry refine Equiv.Sim.step_ex (hS.undefine (j := 0) rfl) (fun M hS => ?_)
+    carry refine Equiv.Sim.step_ex (hS.store_table ($list).val (j := 1) rfl (by decide +kernel) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)) (fun M hS => ?_)
     have h_nums : ∀ x ∈ ($list).val, x ≠ 0#u32 := by decide +kernel
     have h_count : ($list).val.length < 2 ^ 31 := by decide +kernel
     replace hS : Equiv.St (Equiv.Still m 2) m.blocks.size [Equiv.rawS 120 8, Equiv.tableS ($list).val] M := hS
     sim_norm
     sim_port [$r:ident, $test:ident]
-    refine Equiv.Sim.call ($call _ h _ _ (hS.writable (j := 0) rfl)) (by sim_fuel_mono) ?_
-    rintro t M0 ⟨⟨ok, g⟩, h1⟩ - ⟨hU, ho, hf⟩
+    if_seen (
+      refine Equiv.Sim.call ($call _ h _ _ h_sees (hS.writable (j := 0) rfl)) (by sim_fuel_mono) ?_
+      rintro t M0 ⟨⟨ok, g⟩, h1⟩ - ⟨⟨hU, ho, hf⟩, h_sees⟩)
+    else (
+      refine Equiv.Sim.call ($call _ h _ _ (hS.writable (j := 0) rfl)) (by sim_fuel_mono) ?_
+      rintro t M0 ⟨⟨ok, g⟩, h1⟩ - ⟨hU, ho, hf⟩)
     replace hS := hS.call_filled (j := 0) rfl hU
     sim_norm
     sim_port []
@@ -285,7 +290,9 @@ macro "sim_known " &"call " call:ident &" list " list:ident &" test " test:ident
           sim_flat [if_neg (fun h => absurd ((Equiv.table_len _ n).1 h) (Nat.not_lt.mpr hnl))]
           exact Equiv.Sim.leaf (Equiv.Round.done ⟨rfl, .inl ⟨rfl, rfl⟩⟩)
       · rintro ⟨r, q⟩ M ⟨rfl, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩ <;> rw [h2] <;> simp only [] at h1 <;> subst h1 <;>
-          sim_norm <;> exact Equiv.Sim.leaf (hS.left rfl rfl fun _ hU => ⟨hU, rfl⟩)
-    · exact Equiv.Sim.leaf (hS.left rfl rfl fun _ hU => ⟨hU, rfl⟩)))
+          sim_norm <;> refine Equiv.Sim.leaf ?_ <;> seen_end <;> exact hS.left rfl rfl fun _ hU => ⟨hU, rfl⟩
+    · refine Equiv.Sim.leaf ?_
+      seen_end
+      exact hS.left rfl rfl fun _ hU => ⟨hU, rfl⟩))
 
 end Equiv
