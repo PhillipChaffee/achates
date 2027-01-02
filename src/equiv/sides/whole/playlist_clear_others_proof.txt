@@ -3,7 +3,7 @@ open Achates Equiv Equiv.Playlist in
 sim_unfold
 unfold @R@
 sim_norm
-have h_remove := @S0@
+have h_remove := @S0@ inferInstance
 rcases h_w.list_or h_pl with ⟨l, hl⟩ | hd
 swap
 · sim_dead add_dead hd _ _ _
