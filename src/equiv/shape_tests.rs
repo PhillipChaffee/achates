@@ -117,6 +117,32 @@ fn a_void_pointer_the_port_types_as_a_struct() {
     assert!(why.contains("argument `ptr<void>` ↔ `m.U`"), "{why}");
 }
 
+/// Of two structs of one type, the one C may write is given back; two that C
+/// may write cannot be told apart.
+#[test]
+fn of_two_structs_the_one_c_writes_is_given_back() {
+    let c = def(
+        "C.f",
+        &[("fuel", "Nat"), ("p", "Ptr"), ("q", "Ptr")],
+        "M Unit",
+    );
+    let port = def("R.f", &[("p", "m.S"), ("q", "m.S")], "Result m.S");
+    let given = |p: &str, q: &str| {
+        let proto = Proto {
+            params: vec![p.into(), q.into()],
+            ret: "void".into(),
+        };
+        statement("t", &c, &proto, &port, None, false, &structs()).map(|st| st.text)
+    };
+    let text = given("ptr<const struct s>", "ptr<struct s>").unwrap();
+    assert!(
+        text.contains("Equiv.UnchangedIn m m' [(q, 24)] ∧ Equiv.KGen.Rel_s m' q y"),
+        "{text}"
+    );
+    let why = given("ptr<struct s>", "ptr<struct s>").unwrap_err();
+    assert!(why.contains("ambiguous"), "{why}");
+}
+
 #[test]
 fn a_struct_pointer_read_and_given_back() {
     let c = def(

@@ -1082,7 +1082,8 @@ ptr<struct s> ↔ m.S; ptr<struct s> ↔ m.S back
 ptr<struct s> ↔ m.S; ptr<const struct s> ↔ m.S
   Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
 ptr<struct s> ↔ m.S; ptr<const struct s> ↔ m.S back
-  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
 ptr<struct s> ↔ m.S; ptr<struct mp_log> ↔ msg.MpLog
   Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
 ptr<struct s> ↔ m.S; ptr<ptr<char:i8>> ↔ Slice Std.U8, Std.Usize back
@@ -1151,7 +1152,8 @@ ptr<struct s> ↔ m.S back; ptr<struct s> ↔ m.S back
   (h_a_b : Equiv.KGen.Apart_s m b v_b a 24)
   Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24), (b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
 ptr<struct s> ↔ m.S back; ptr<const struct s> ↔ m.S
-  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+  (h_a_b : Equiv.KGen.Apart_s m b v_b a 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
 ptr<struct s> ↔ m.S back; ptr<const struct s> ↔ m.S back
   (h_a_b : Equiv.KGen.Apart_s m b v_b a 24)
   Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(a, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
@@ -1215,7 +1217,8 @@ ptr<const struct s> ↔ m.S; ptr<const struct bstr> ↔ Slice Std.U8
 ptr<const struct s> ↔ m.S; ptr<struct s> ↔ m.S
   Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
 ptr<const struct s> ↔ m.S; ptr<struct s> ↔ m.S back
-  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
 ptr<const struct s> ↔ m.S; ptr<const struct s> ↔ m.S
   Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
 ptr<const struct s> ↔ m.S; ptr<const struct s> ↔ m.S back
@@ -1278,7 +1281,8 @@ ptr<const struct s> ↔ m.S back; ptr<struct bstr> ↔ alloc.vec.Vec Std.U8 back
 ptr<const struct s> ↔ m.S back; ptr<const struct bstr> ↔ Slice Std.U8
   Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2)
 ptr<const struct s> ↔ m.S back; ptr<struct s> ↔ m.S
-  not: output through a pointer: which `m.S` parameter the port gives back is ambiguous
+  (h_b_a : Equiv.KGen.Apart_s m a v_a b 24)
+  Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' b y.2)
 ptr<const struct s> ↔ m.S back; ptr<struct s> ↔ m.S back
   (h_b_a : Equiv.KGen.Apart_s m a v_a b 24)
   Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(b, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' a y.2.1 ∧ Equiv.KGen.Rel_s m' b y.2.2)
