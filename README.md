@@ -64,6 +64,12 @@ Lean, `make check-stream` checks it against the compiled C, and
 is emitted, what is not and why is in
 [docs/pilot-stream.md](docs/pilot-stream.md).
 
+The third is mpv's `common/`: `pilot/common/` holds the emitted Lean of all
+197 functions, and `make check-common` checks it against the compiled C:
+169 functions agree on every input compared and 28 cannot be checked, most
+for want of a model of FFmpeg. The results are in
+[docs/check-report.md](docs/check-report.md#results-on-common).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The Lean under `pilot/` and `equiv/` that is

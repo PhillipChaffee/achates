@@ -168,6 +168,9 @@ CompCert-style, as the brief suggested (`lean/Achates/Memory.lean`):
   different blocks is `false`, except that a one-past-the-end pointer and
   a pointer into another block are equal if the layout says so
   (`Adjacency`, below).
+- An index outside an array that stays inside the struct around it is
+  accepted, though C gives it no meaning: the object is the whole struct.
+  `achates check` met this with `log->partial[-3]` in `common/msg.c`.
 - A pointer converted to an integer is `unsupported` unless it is `null` or
   an `addr`: the model gives objects no addresses.
 - Storing a NaN `double` or `float` is `unsupported`. Lean's `Float` holds

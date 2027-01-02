@@ -478,6 +478,92 @@ near `SIZE_MAX`; `bstr_split_tok` (21%) gets null out-pointers. The rest
 are mostly null `bstr`s passed to `memcmp` or pointer arithmetic, which C
 leaves undefined even with length 0.
 
+## Results on `common/`
+
+Run: `make check-common` with `--jobs 2`, seed 1, 2,000 inputs per function,
+at most 8 mutants per function, on a machine with other work. Wall time
+65 min 58 s. Result: `pilot/common/check.json`, summary in
+`pilot/common/check.txt`. Nothing disagrees.
+
+Achates emits all **197** functions of `common/`. 29 functions of headers
+are checked with them.
+
+| Status | Functions of `common/` | Header functions |
+| --- | ---: | ---: |
+| checked and sensitive | 150 | 17 |
+| checked, agreement not shown to be sensitive | 19 | 12 |
+| disagrees | 0 | 0 |
+| not checkable | 28 | 0 |
+
+**Inputs:** 450,000 run through the model for 225 functions; 285,178
+compared with the compiled C and equal; 29,525 aborts confirmed; 71,088
+undefined in the model; 64,205 unsupported. The rest are 4 inputs without
+end on both sides.
+
+**Mutants:** 1,104 compiled, 799 caught, 305 survived. 189 of the survivors
+have a statement removed, most often one that frees memory or writes a log
+message that the input's log drops; they were not looked at one by one.
+
+"Checked" says least where little was compared. Four functions have no
+result compared, only aborts or stops: `mp_recorder_create`, `add_stat`,
+`playlist_parse_file` and the header's `mp_cond_wait`. Five more have fewer
+than 50 inputs compared: `encode_lavc_add_packet` (6), `mp_msg_uninit` (17),
+`mp_msg_update_msglevels` (30), `mp_codec_to_av_codec_id` (45) and
+`encode_lavc_add_stream` (48).
+
+### Why 28 functions are not checkable
+
+- 21 always reach a function of FFmpeg with no model here, or stop at a
+  null pointer before it. In `av_common.c` and `av_log.c`:
+  `mp_codec_params_to_av`, `mp_set_avctx_codec_headers`, `mp_set_av_packet`,
+  `add_codecs`, `mp_add_lavc_decoders`, `mp_add_lavc_encoders`,
+  `mp_get_lavf_demuxers`, `mp_get_lavf_protocols`,
+  `mp_codec_from_av_codec_id`, `mp_codec_is_lossless`, `mp_free_av_packet`,
+  `mp_codec_info_from_av`, `mp_codec_info_from_avcodecpar`,
+  `avclass_item_name` and `check_library_versions`. In `common.c`:
+  `mp_strerror_buf`. In `encode_lavc.c`: `encode_lavc_printoptions`,
+  `find_codec_for`, `encode_lavc_stream_type_ok`,
+  `mp_encoder_init_codec_and_muxer` and `mp_encoder_encode`.
+- 2 need mpv's option tables (`mp_get_config_group`): `encode_lavc_init` and
+  `mp_encoder_update_log`.
+- 3 read a member that points to an object of FFmpeg, which the check makes
+  null: `mp_encoder_get_mux_timebase_unlocked`, `encoder_2pass_prepare` and
+  `mux_packet`.
+- `encoder_destroy` takes a `void *`, for which the check has no record to
+  make, and reads past the bytes it is given.
+- `mp_set_avopts` takes a `char **` that it passes on.
+
+### What the runs on `common/` found
+
+Faults of Achates, now fixed: `*p += f(p)` and `p->x = f(p)` used the left
+side as it was before the call; an object of a file taken in part had zeros
+in place of its value (`m_option_type_msglevels`). No function of `misc/` or
+`stream/` was affected.
+
+Faults of the check, now fixed:
+
+- `playlist_unshuffle`: `cmp_unshuffle` does not order the entries when some
+  have an `original_index` of -1 and others do not, and C then gives no
+  meaning to `qsort`. The model now stops unless the comparison orders the
+  elements. A proof about this function needs the same hypothesis.
+- `init_libav`: static storage was kept from one input to the next in C.
+  Each input now has a process of its own.
+- `write_term_msg`: 2 inputs, of which the first was looked at. Its `lev` is
+  -3, and `log->partial[-3]` lies over the members `root` and `prefix` of the
+  same object, so that the 7 bytes appended there leave the number 7 in
+  `prefix`. C gives this no meaning; the model does, as the access stays in
+  the object (see `docs/backend-report.md`). The function returned on both
+  sides, and then the harness read the 7 as the address of a string and
+  crashed. It now reports an address that is not mapped as a number, as the
+  model does. The levels `msg.h` names start at 0; the callers were not
+  looked at.
+- `playlist_get_first_in_next_playlist` and
+  `playlist_get_first_in_same_playlist`: 2 inputs each loop for ever in C as
+  well. In all four an entry's `pl_index` is not its place in the list, so
+  its neighbour is the entry itself. `playlist.h` rules that out
+  (`pl->entries[pl_index] == this`), so this is not a bug of mpv, but a
+  proof needs the invariant as a hypothesis.
+
 ## Every disagreement and failure, with its root cause
 
 The final run has no input on which the model and the compiled C give
