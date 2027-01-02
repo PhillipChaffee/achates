@@ -57,6 +57,10 @@ what "checked" does and does not mean.
 | printf format and arguments | the `const char *` just before `...` or a `va_list` parameter, when they reach `vsnprintf` | one of 54 formats (`src/check/format.rs`: every flag, width, precision and `*` form, every length modifier the model covers, and the formats `misc/` passes), then a value of each type it asks for; a `va_list` is made by `va_start` in a variadic helper in C and by the runtime's `VaList` in Lean | the strings among the arguments, as input buffers |
 | scanf format and targets | the same, when they reach `vsscanf` | one of 37 formats (integer, `%c`, `%s` and `%n` conversions with widths, suppression, length modifiers, literal text, the shapes mpv passes such as `%u:%u%n`), and for each conversion that assigns a heap object of its type with random bytes; the string read is number text half the time | each object's bytes |
 
+| record | pointer to a struct with pointers, a lock or an atomic among the members the selection names (`src/check/heap.rs`) | null, or a zeroed talloc object that owns what it points to; see "Graphs of records" | every record of the input, member by member, with its talloc parent |
+| array of records | pointer to a struct used as an array | as many records as the parameter beside it says; with no length beside it, a few, and a read past the last is undefined in the model and not compared | the records |
+| callback | a function pointer the function only keeps or hands on | null | nothing |
+
 Every input buffer that is not talloc-allocated is also reported after the
 call, byte by byte, so a write through any pointer into the inputs is
 compared. A pointer is never printed as an address: it is `null`,
@@ -67,9 +71,38 @@ the model always moves it.
 
 A function is not checkable when any of its parameters or its result has no
 shape. The reasons the check gives are listed in the results below; the
-common ones are unions, function pointers, `void *` used as something other
-than a talloc parent, pointers to pointers that are read, pointers used as
-arrays with no evident length, and structs with pointer members.
+common ones are unions, function pointers that are called, `void *` used as
+something other than a talloc parent, pointers to pointers that are read, and
+pointers to numbers used as arrays with no evident length.
+
+### Graphs of records
+
+A playlist points to its entries and each entry back to the playlist; a log
+points to its root. The check builds such graphs from one table, which it
+makes from the C types: for each record the function can reach, the members
+that some function of the selection names, and what each is (a number, a
+string, a record, a list and its length, a ring buffer, a lock, ...). A
+member with no value the check can make, such as an FFmpeg object, is null.
+The generator keeps the promises that mpv's records make to each other most
+of the time: an entry mostly points back to the playlist it is made in and
+mostly knows its place there. Now and then it does not, so that an
+`mp_assert` on it fires. Three members (`status_lines`, `blank_lines`,
+`module_indent`) stay below 41, because a loop runs that many times. An
+object is never given as two arguments of one call.
+
+After the call every record of the input is printed by its number: its
+members, its talloc parent, or `freed`. A record the call made is printed
+where a pointer leads to it. The harness keeps what the call frees until the
+end, so that a pointer to freed memory is known to be one on both sides, and
+runs each input in a process of its own, so that static storage is as it was
+at the start, as it is in the model.
+
+What a function writes to `stdout` and `stderr` is printed too, each write
+after the stream it went to (`src/check/terminal.rs`). A function that asks
+for the time, the thread, the environment, the working directory or random
+bytes gets fixed answers on both sides (`src/check/alone.rs`): the time does
+not move, there is one thread, no variable is set, the directory is `/`, and
+the random bytes are 3, 10, 17 and so on.
 
 ### What each Lean outcome means
 
@@ -79,7 +112,7 @@ arrays with no evident length, and structs with pointer members.
 | `ub` (undefined behaviour) | no | out of contract; counted per function |
 | `assert` or `abort` | yes, in a child process | the C must die from `SIGABRT`; counted as out of contract and as "aborts confirmed" |
 | `unsupported` (defined C the model does not cover) | no | counted per function; not compared |
-| `fuel` (a loop ran 100,000 rounds) | no | **failed check** |
+| `fuel` (a loop ran 100,000 rounds) | yes, in a child process, when at most 4 inputs of the function give it | the C must still run after 9 s; counted as "without end in both". Otherwise a **failed check** |
 | driver crash, stall (30 s without output), or memory over 4 GiB | no | **failed check** |
 
 The C harness also fails the input when the call crashes, runs past 10 s
@@ -191,8 +224,10 @@ definition *and* the model together.
 | `strncasecmp`, `strcasecmp` | C locale; glibc's result, the difference of the lower-cased bytes |
 | `memrchr` | GNU `memrchr` |
 | `strtoll` | glibc's `__isoc23_strtoll`, which the compiled C calls (`0b` prefix accepted); `errno` not modelled; a base outside 0 and 2 to 36 is `unsupported` |
-| `vsnprintf` (`AchatesCheck/Printf.lean`) | C11 7.21.6.1 in the C locale: `d i u o x X` with `hh h l ll j z t`, `c`, `s`, `f F`, `%%`; flags, width, precision and `*`. `%f` prints the exact decimal value rounded to the precision, a tie to even, as glibc does; infinities as glibc spells them. Arguments are read through the runtime's `VaList`, so a wrong type is undefined as for `va_arg`. Undefined as C says: invalid specifications, flags or lengths on conversions they do not apply to, `%s` of null, a buffer too small, overlap. `unsupported`: `e g a p n`, wide characters, `long double`, a NaN (glibc prints its sign, which Lean's `Float` does not keep), widths above 2^20 |
+| `vsnprintf` (`AchatesCheck/Printf.lean`) | C11 7.21.6.1 in the C locale: `d i u o x X` with `hh h l ll j z t`, `c`, `s`, `f F`, `%%`; flags, width, precision and `*`. `%f` prints the exact decimal value rounded to the precision, a tie to even, as glibc does; infinities as glibc spells them. Arguments are read through the runtime's `VaList`, so a wrong type is undefined as for `va_arg`. Undefined as C says: invalid specifications, flags or lengths on conversions they do not apply to, `%s` of null, a buffer too small, overlap. `unsupported`: `e g a p n`, wide characters, `long double`, a NaN (glibc prints its sign, which Lean's `Float` does not keep), widths above 2^12 and a size from 2^63 on, where glibc gives up room so that the end does not wrap |
 | `vsscanf` (`AchatesCheck/Scanf.lean`) | C11 7.21.6.2 in the C locale: white space, literal text, `%%`, `*`, widths, `d i u o x X` with every length modifier, `c`, `s`, `n`. Undefined as C says: a value the target cannot represent, a wrong target type, a target that overlaps the input, `%n` with `*` or a width. `unsupported`: the floating-point conversions and `[`, and every case where glibc does what C does not say: a lone `0x` (glibc reads 0), a negative number for an unsigned conversion (glibc negates it), `%Nc` cut short (glibc counts it), end of input after a suppressed conversion (glibc returns `EOF`), `%i` of `0b` (C23 binary, C17 zero) |
+
+| the calls `common/` makes (`AchatesCheck/Outside.lean`, `Terminal.lean`) | `pthread_mutex_*`, `pthread_cond_*` and their attributes for one thread: a lock is locked or not, and locking a locked one, which would never return, is `unsupported`; the talloc text helpers (`ta_asprintf`, `ta_talloc_strdup_append`, ...); `snprintf`, `strtol`, `strncpy`, `strnlen`, `lrint` and the like; FFmpeg's `av_reduce`, `av_gcd`, `av_log2`, and its dictionary functions on an empty dictionary; `fwrite`, `fprintf`, `vfprintf`, `fflush` on the two streams; the clock, the thread, `getenv`, `getcwd`, `av_random_bytes` as said above; `qsort`, with the emitted comparison function, `unsupported` unless the comparison orders the elements strictly, since C says nothing of the result then |
 
 `mp_log2` and `mp_round_next_power_of_2`, check models before, are now
 emitted: the `misc/` selection takes them from `common/common.c`
@@ -217,7 +252,9 @@ Any other external makes the function "not checkable: needs external X".
 
 ```sh
 make check-misc        # all of misc/, writes pilot/misc/check.json and check.txt
-make check-misc-fast   # six functions, 2,000 inputs, 8 mutants each; part of make ci
+make check-misc-fast   # a few functions, 2,000 inputs, 8 mutants each; part of make ci
+make check-stream      # stream/, writes pilot/stream/check.json and check.txt
+make check-common      # common/, writes pilot/common/check.json and check.txt
 ```
 
 `achates check --help` lists the options: `--count` (default 10,000),

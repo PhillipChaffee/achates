@@ -36,6 +36,13 @@ int same(int x) { return x; }
 int wrong(int x) { return x; }
 int stops(int x) { return x; }
 int undefined(int x) { return x; }
+int spins(int x)
+{
+    volatile int again = x;
+    while (again == 31)
+        ;
+    return x;
+}
 int beside(int x)
 {
     int a = 0, b = 0;
@@ -63,6 +70,7 @@ while read -r i x; do
       3) echo "$i ok ret=7 ‖ ok ret=$x" ;;
       *) echo "$i ok ret=$x" ;;
     esac ;;
+    *_spins) [ "$x" = 31 ] && echo "$i fuel" || echo "$i ok ret=$x" ;;
     *_beside) echo "$i ok ret=$x ‖ ok ret=0" ;;
     *_undefined) echo "$i ub overflow" ;;
     *_never) echo "$i assert x != x" ;;
@@ -175,6 +183,11 @@ fn a_function_gets_the_verdict_its_results_give() {
         ]
     );
 
+    let spins = of("spins");
+    assert!(spins.endless > 0, "{spins:?}");
+    assert_eq!(spins.compared + spins.endless, COUNT);
+    assert_eq!(spins.disagreements, 0);
+
     let undefined = of("undefined");
     assert_eq!(undefined.status, Status::NotCheckable);
     assert_eq!(
@@ -195,7 +208,7 @@ fn a_function_gets_the_verdict_its_results_give() {
         (Status::Disagrees, 1)
     );
     let first = endless.first.as_ref().unwrap();
-    assert_eq!((first.index, first.c.as_str()), (3, "not run"));
+    assert_eq!((first.index, first.c.as_str()), (3, "returned"));
 
     std::fs::remove_dir_all(dir).unwrap();
 }

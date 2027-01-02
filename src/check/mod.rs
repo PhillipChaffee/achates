@@ -386,11 +386,48 @@ impl Ctx<'_> {
         let lean = self.run_lean(t, &dir, &cases)?;
         res.inputs = cases.len();
         let (c_input, mut bad) = sort_cases(&mut res, t.row.res.adjacency, &cases, &lean);
+        self.run_endless(t, &dir, &cases, &lean, &mut res, &mut bad)?;
         if !c_input.is_empty() && !self.run_c(t, &dir, &c_input, &lean, &mut res, &mut bad)? {
             return Ok(res);
         }
         finish(&mut res, bad, &cases, &lean);
         Ok(res)
+    }
+
+    /// The inputs on which a loop of the model ran out of fuel: C must not
+    /// end either. The time that takes is spent on a few such inputs; with
+    /// more of them the check has failed.
+    fn run_endless(
+        &self,
+        t: &Target<'_>,
+        dir: &Path,
+        cases: &[String],
+        lean: &[String],
+        res: &mut FnResult,
+        bad: &mut BTreeMap<usize, String>,
+    ) -> Result<()> {
+        let endless: Vec<(usize, String)> = (0..)
+            .zip(cases.iter().zip(lean))
+            .filter(|(_, (_, l))| compare::class(l) == Class::OutOfFuel)
+            .map(|(i, (case, _))| (i, format!("A {case}")))
+            .collect();
+        if endless.is_empty() || endless.len() > ENDLESS {
+            return Ok(());
+        }
+        let Ok(bin) = self.compile(t, dir, None, false)? else {
+            return Ok(());
+        };
+        let c = c_runner(&bin).run(dir, &endless, Duration::from_hours(1), IDLE, false)?;
+        for (i, _) in endless {
+            let r = c.get(&i).map_or("no result", String::as_str);
+            if compare::is_timeout(r) {
+                bad.remove(&i);
+                res.endless += 1;
+            } else {
+                bad.insert(i, r.to_owned());
+            }
+        }
+        Ok(())
     }
 
     /// Builds the C harness, runs it on the inputs `c_input`, compares,
@@ -560,6 +597,9 @@ struct Trial<'a> {
     timeouts_count: bool,
 }
 
+/// On how many inputs of a function the check waits for C not to end.
+const ENDLESS: usize = 4;
+
 /// Whether the check noticed a mutant.
 enum Verdict {
     Caught,
@@ -642,7 +682,7 @@ fn sort_cases(
             Class::Undefined => res.undefined += 1,
             Class::Unsupported => res.unsupported += 1,
             // Running out of fuel is a failure of the check, not an input
-            // outside the contract: every case must finish.
+            // outside the contract, unless C does not end either.
             Class::OutOfFuel | Class::Broken => {
                 bad.insert(i, "not run".to_owned());
             }

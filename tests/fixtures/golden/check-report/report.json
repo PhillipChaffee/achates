@@ -9,7 +9,7 @@
     {
       "function": "beside",
       "file": "main.c",
-      "line": 18,
+      "line": 25,
       "origin": "MainFile",
       "lean": "Fix.Main_c.beside",
       "status": "checked-and-sensitive",
@@ -34,7 +34,7 @@
           {
             "function": "beside",
             "file": "DIR/main.c",
-            "line": 20,
+            "line": 27,
             "column": 13,
             "operator": "constant",
             "before": "0",
@@ -44,7 +44,7 @@
           {
             "function": "beside",
             "file": "DIR/main.c",
-            "line": 20,
+            "line": 27,
             "column": 20,
             "operator": "constant",
             "before": "0",
@@ -54,7 +54,7 @@
           {
             "function": "beside",
             "file": "DIR/main.c",
-            "line": 21,
+            "line": 28,
             "column": 15,
             "operator": "comparison",
             "before": "==",
@@ -64,7 +64,7 @@
           {
             "function": "beside",
             "file": "DIR/main.c",
-            "line": 21,
+            "line": 28,
             "column": 21,
             "operator": "arithmetic",
             "before": "+",
@@ -74,7 +74,7 @@
           {
             "function": "beside",
             "file": "DIR/main.c",
-            "line": 21,
+            "line": 28,
             "column": 23,
             "operator": "constant",
             "before": "1",
@@ -88,7 +88,7 @@
     {
       "function": "endless",
       "file": "main.c",
-      "line": 23,
+      "line": 30,
       "origin": "MainFile",
       "lean": "Fix.Main_c.endless",
       "status": "disagrees",
@@ -104,7 +104,7 @@
         "index": 3,
         "input": "58",
         "lean": "fuel",
-        "c": "not run"
+        "c": "returned"
       },
       "models": [],
       "mutants": null
@@ -171,7 +171,7 @@
     {
       "function": "never",
       "file": "main.c",
-      "line": 24,
+      "line": 31,
       "origin": "MainFile",
       "lean": "Fix.Main_c.never",
       "status": "checked-and-sensitive",
@@ -262,6 +262,35 @@
         "generated": 0,
         "compiled": 0,
         "caught": 0,
+        "caught_by_timeout": 0,
+        "timeouts_not_counted": 0,
+        "survivors": [],
+        "equivalent": []
+      }
+    },
+    {
+      "function": "spins",
+      "file": "main.c",
+      "line": 18,
+      "origin": "MainFile",
+      "lean": "Fix.Main_c.spins",
+      "status": "checked-and-sensitive",
+      "reasons": [],
+      "inputs": 50,
+      "compared": 46,
+      "aborts": 0,
+      "undefined": 0,
+      "unsupported": 0,
+      "disagreements": 0,
+      "layout_dependent": 0,
+      "endless": 4,
+      "first": null,
+      "models": [],
+      "mutants": {
+        "candidates": 2,
+        "generated": 2,
+        "compiled": 2,
+        "caught": 2,
         "caught_by_timeout": 0,
         "timeouts_not_counted": 0,
         "survivors": [],

@@ -124,6 +124,10 @@ pub(crate) struct FnResult {
     /// result of one of the two signs.
     #[serde(skip_serializing_if = "is_zero")]
     pub(crate) zero_dependent: usize,
+    /// Inputs on which a loop of the model ran out of fuel and the compiled
+    /// C was still running when its time was up.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub(crate) endless: usize,
     /// Why the model stopped on the inputs it gives no result: the most
     /// frequent messages, each with the number of inputs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -155,6 +159,7 @@ impl FnResult {
             disagreements: 0,
             layout_dependent: 0,
             zero_dependent: 0,
+            endless: 0,
             stops: Vec::new(),
             first: None,
             models: Vec::new(),
@@ -242,6 +247,9 @@ fn line(o: &mut String, f: &FnResult) {
                     ", {} with a result that depends on the sign of a zero",
                     f.zero_dependent
                 );
+            }
+            if f.endless > 0 {
+                let _ = write!(o, ", {} without end in both", f.endless);
             }
             if let Some(m) = &f.mutants {
                 let _ = write!(

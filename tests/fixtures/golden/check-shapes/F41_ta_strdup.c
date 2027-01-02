@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/prctl.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -168,6 +169,11 @@ static int ck_loc(const void *p)
             printf("in%d+%td", i, q - in->base);
             return 1;
         }
+    }
+    /* A number a write beside its member left where a pointer was. */
+    if (msync((void *)((uintptr_t)q & ~(uintptr_t)4095), 4096, MS_ASYNC)) {
+        printf("addr:%" PRIuPTR, (uintptr_t)q);
+        return 1;
     }
     return 0;
 }

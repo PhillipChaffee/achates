@@ -558,7 +558,7 @@ inherited by callers:
 | `external-makes` | `ta_asprintf` and `av_packet_alloc`, taken as parameters, write only the object they make | 0; 3 of `common/` |
 | `external-constant` | `avcodec_version`, `avfilter_version`, `avformat_version`, `avutil_version`, `swresample_version` and `swscale_version`, taken as parameters, each return one number for a whole run | 0; 1 of `common/` (`check_library_versions`) |
 | `block-numbering` | where two unsequenced operands both create objects, the orders differ only in block numbers, which the model never reads | 0 |
-| `signed-zeros` | the unit is compiled with `-fno-signed-zeros`, so the compiled C may differ in the sign of a zero | 1, 2 of `stream/`, 20 of `common/` |
+| `signed-zeros` | the unit is compiled with `-fno-signed-zeros`, so the compiled C may differ in the sign of a zero; carried by a definition that calculates with floating-point numbers, negates one, or compares two and returns, stores or chooses one | 1, 2 of `stream/`, 21 of `common/` |
 
 `signed-zeros` shows in one output of `common/`. `mp_format_time_fmt` has
 `time = time < 0 ? -time : time`, which GCC makes `fabs(time)` under that
