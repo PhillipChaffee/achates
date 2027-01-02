@@ -128,7 +128,14 @@ const STEPS: [(&str, &str); 3] = [
 
 /// The tactics for a whole function that go by what is in the context, as the
 /// one for structs does.
-const TACTICS: [&str; 3] = ["sim_known ", "sim_known_names ", "sim_other_names "];
+const TACTICS: [&str; 6] = [
+    "sim_known ",
+    "sim_known_names ",
+    "sim_other_names ",
+    "sim_table_names ",
+    "sim_table_find ",
+    "sim_shown_names ",
+];
 
 /// How the proof of a caller takes the theorem of a callee.
 #[derive(Debug, Clone, PartialEq, Eq)]

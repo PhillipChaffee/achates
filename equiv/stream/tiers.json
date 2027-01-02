@@ -2179,6 +2179,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_get_proto_list' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_get_proto_list_seen": {
+      "key": "4e7f764909163726a6713f122d2ecd1b4483cdb0df70f77fa016159e1678f20a",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 908602,
+          "seconds": 77.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_get_proto_list_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_get_size": {
       "key": "8a02e139e738269443f4c00abb39050ebb4def4a82b82e122c8165098b8877f4",
       "proved": 11,
@@ -2208,18 +2222,32 @@
       "axioms": "'Equiv.StreamGen.stream_get_size_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_has_proto": {
-      "key": "c2fcf62c2196317a72e3fcafc51a594e9a0e30680847308c13b55d2deda9f6cd",
+      "key": "5d70bc48f6f9e13871a1a95d12f80c72a920ecb3e0273be3126808699c003c62",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 683555,
-          "seconds": 90.1,
+          "heartbeats": 683520,
+          "seconds": 77.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_has_proto' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_has_proto_seen": {
+      "key": "1676330081b589fcb990a1f72337f89d2385d70d79f6b01820ac1457e1504209",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 697102,
+          "seconds": 79.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_has_proto_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_lavf_fill_buffer": {
       "key": "8fa5638be60d974b4230a78830f8129df60b775d5c222561fe5bff4dbb3bdf03",
@@ -2472,6 +2500,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_print_proto_list' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_print_proto_list_seen": {
+      "key": "7e940e0fa6f107e018ba911e5d6c31f2c83c63a2323d1b467ff820f3b9ea1385",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 994623,
+          "seconds": 95.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_print_proto_list_seen' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_read": {
       "key": "e46313728fcfba9d02af50cdf223d3b5aeeee9c9c711cb538781de831ebb54c9",

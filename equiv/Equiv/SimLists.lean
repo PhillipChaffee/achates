@@ -219,7 +219,7 @@ macro "sim_known_names "
       names_norm
       refine Equiv.Sim.names_free (xs := []) hH (fun M hH => ?_)
       names_norm
-      exact Equiv.Sim.leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
+      seen_leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
 
 open Lean in
 set_option hygiene false in
@@ -335,4 +335,4 @@ macro "sim_other_names "
     names_norm
     refine Equiv.Sim.names_free (xs := []) hH (fun M hH => ?_)
     names_norm
-    exact Equiv.Sim.leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
+    seen_leaf ⟨_, rfl, hH.names ⟨by names_omega, hF.short, hF.noNul⟩⟩))
