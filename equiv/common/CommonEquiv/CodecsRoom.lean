@@ -59,17 +59,17 @@ theorem held (h : ListAt S M t q n v) (hl : v.entries.val.length < allocBound) :
         blk.data.size % 2 ^ 64 / 24 := by
       rw [Equiv.Tree.toNat_ofNat64, Equiv.Tree.toNat_ofNat64]
       omega
-    have hge : SInt.toU 64 n ≥ UInt.ofNat 64 ((UInt.ofNat 64 blk.data.size : U64).toNat / 24) ↔
+    have hroom : SInt.toU 64 n ≥ UInt.ofNat 64 ((UInt.ofNat 64 blk.data.size : U64).toNat / 24) ↔
         blk.data.size % 2 ^ 64 / 24 ≤ v.entries.val.length := by
       rw [hn]
       show UInt.toNat _ ≤ UInt.toNat _ ↔ _
       rw [hsize, hlt]
     refine ⟨_, _, run_ta_get_size_obj hb hl' hk, udiv24 _, fun hc => ⟨a, rfl, ?_⟩, fun hc a' ha => ?_⟩
-    · rw [hge] at hc
+    · rw [hroom] at hc
       rw [blockOf_eq hb]
       omega
     · cases ha
-      rw [hge] at hc
+      rw [hroom] at hc
       rw [blockOf_eq hb]
       intro e
       rw [e, Nat.mod_eq_of_lt (by omega)] at hc

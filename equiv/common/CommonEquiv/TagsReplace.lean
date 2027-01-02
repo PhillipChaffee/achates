@@ -225,16 +225,17 @@ end
 
 /-! ## A string copied -/
 
-/-- `talloc_strdup` of a string of the port, under the struct. -/
-theorem new_str {M : Mem} {t c : Nat} {x : Str} (ht : TallocParent M (.obj t 0))
-    (hx : IsCStr M (.obj c 0) (Aeneas.Std.alloc.vec.Vec.deref x))
-    (hl : (Aeneas.Std.alloc.vec.Vec.deref x).length < allocBound) :
-    ∃ r M1 w y, (Talloc.ta_xstrdup (.obj t 0) (.obj c 0)).run M = .ok (r, M1) ∧ NewStr M M1 (some t) r y ∧
-      rmpv_common.rmpv_misc.bstr.bstr0 (Aeneas.Std.alloc.vec.Vec.deref x) = .ok w ∧
+/-- `talloc_strdup` of a string, under the struct. -/
+theorem new_str {M : Mem} {t : Nat} {p : Ptr} {x : Aeneas.Std.Slice Aeneas.Std.U8} (ht : TallocParent M (.obj t 0))
+    (hx : IsCStr M p x)
+    (hl : x.length < allocBound) :
+    ∃ r M1 w y, (Talloc.ta_xstrdup (.obj t 0) p).run M = .ok (r, M1) ∧ NewStr M M1 (some t) r y ∧
+      rmpv_common.rmpv_misc.bstr.bstr0 x = .ok w ∧
       rmpv_common.rmpv_misc.bstr.bstrdup0 w = .ok y := by
-  obtain ⟨w, h1, h2⟩ := Equiv.bstr0_ok (Aeneas.Std.alloc.vec.Vec.deref x)
+  obtain ⟨c, o, -, rfl, -⟩ := id hx
+  obtain ⟨w, h1, h2⟩ := Equiv.bstr0_ok x
   obtain ⟨y, h3, h4⟩ := Equiv.Regrow.bstrdup0_ok w
-  have h4' : y.val = Loop.cnt (Aeneas.Std.alloc.vec.Vec.deref x).val := by
+  have h4' : y.val = Loop.cnt x.val := by
     rw [h4, h2, Equiv.Regrow.cnt_self (Equiv.Regrow.cnt_no_nul _)]
   have hr := Equiv.Regrow.run_ta_xstrdup ht (Equiv.Read.region_cnt hx) (Equiv.Regrow.cnt_no_nul _)
     (Nat.lt_of_le_of_lt (Loop.cnt_length_le _) hl)
