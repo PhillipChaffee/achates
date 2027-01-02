@@ -57,6 +57,26 @@ theorem bstrdup_made (m : Mem) (p : Nat) (hp : TallocParent m (.obj p 0)) (str :
   refine Sim.tail (Sim.step hrun (Sim.leaf ?_))
   exact hS.hold_left rfl (to_vec_u8 s) fun M' hM => ⟨rfl, _, ⟨h1, h2, h3⟩, hM⟩
 
+/-- `bstrdup` under a freed block is undefined. -/
+theorem bstrdup_dead {γ : Type} {R : Agg → Mem → γ → Prop} (m : Mem) (p : Nat) (hp : ¬ Alive m p) (hlt : p < m.blocks.size) (str : Agg)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : IsBstr m str s) (r : Aeneas.Std.Result γ) :
+    Equal R (fun fuel => Common.Misc.Bstr_h.bstrdup fuel (.obj p 0) str) m r := by
+  obtain ⟨hv_size, q, hv_ptr, hv_len, hr⟩ := id h_str
+  obtain ⟨qb, qo, rfl⟩ := region_obj hr
+  refine Sim.equal ?_
+  sim_unfold
+  sim_begin_as Equiv.Begin.pristine
+  sim_steps
+  have hp' : ¬ TallocParent M (.obj p 0) := by
+    rintro (h | ⟨b, blk, h, hb, hl, -⟩)
+    · cases h
+    · cases h; exact hp ⟨blk, ((hS.still rfl).old p hlt).symm.trans hb, hl⟩
+  obtain ⟨s', hs'⟩ := run_ta_alloc_size_ub hp' (UInt.ofNat 64 s.length)
+  refine Sim.undef (x := Talloc.ta_xmemdup (.obj p 0) (.obj qb qo) (UInt.ofNat 64 s.length)) (e := .ub s') ?_ trivial
+  unfold Talloc.ta_xmemdup
+  rw [ite_eq_right (by simp)]
+  simp only [StateT.run_bind, hs', except_bind_error]
+
 /-! ## An array that moves -/
 
 /-- The array `q` under the block `t`, moved to a new block of `S` bytes. -/
@@ -247,6 +267,12 @@ theorem Loc.wr {b n c : Nat} (h : Loc M b n) (o : Nat) (bs : Array MByte) : Loc 
   rw [blockOf_eq hb', blockOf_eq hb] at this
   exact this.trans h4
 
+theorem Loc.add {b n k : Nat} (h : Loc M b n) (hk : k ≤ n) :
+    (Ptr.add (.obj b 0) 1 (k : Int)).run M = .ok (.obj b (k : Int), M) := by
+  obtain ⟨blk, hb, hl, -, -, hs⟩ := h
+  rw [run_add hb hl (by omega) (by push_cast; omega)]
+  simp
+
 /-- A struct stored in a local: the store, the same struct loaded, and its
 members. -/
 theorem Loc.put {b n o k : Nat} (h : Loc M b n) {ag : Agg} (hs : ag.bytes.size = k) (hk : o + k ≤ n) (h8 : o % 8 = 0) :
@@ -297,6 +323,48 @@ theorem Run.wr_loc (R : Run E X N m P H N' M w) {b : Nat} (hb : b ∈ E) (o : In
   have hi : i ∈ E := h3.resolve_right (by have := (Array.getElem?_eq_some_iff.mp g1).1; omega)
   exact ⟨hi, g3.trans ((R.loc i hi).2.2 blk0 g1 (g2 ▸ h2))⟩
 
+/-- The memory `M'` has the blocks of `M`, but for the local `b`. -/
+def Same (M M' : Mem) (b : Nat) : Prop := ∀ i, i < M.blocks.size → i ≠ b → M'.blocks[i]? = M.blocks[i]?
+
+/-- `Mem.alloca`, with a name for what it leaves. -/
+theorem Run.alloca (R : Run E X N m P H N' M w) (n : Nat) (hn : n < 67108864) : ∃ b M',
+    (Mem.alloca n 8).run M = .ok (.obj b 0, M') ∧ Run (b :: E) X N m P H N' M' w ∧ Loc M' b n ∧ Same M M' b ∧ M.blocks.size ≤ b :=
+  ⟨_, _, s_alloca_lt n 8 M hn, R.local n 8, .new n M, fun i hi _ => by
+    show (M.blocks.push _)[i]? = _
+    rw [Array.getElem?_push, ite_eq_right (by omega)], Nat.le_refl _⟩
+
+/-- `Loc.put` in a function that still runs. -/
+theorem Run.put (R : Run E X N m P H N' M w) {b n o k : Nat} (hb : b ∈ E) (h : Loc M b n) {ag : Agg} (hs : ag.bytes.size = k)
+    (hk : o + k ≤ n) (h8 : o % 8 = 0) : ∃ M', (Mem.storeAgg (.obj b (o : Int)) ag 8).run M = .ok ((), M') ∧
+      Run E X N m P H N' M' w ∧ Loc M' b n ∧ Same M M' b ∧
+      (Mem.loadAgg (.obj b (o : Int)) k 8).run M' = .ok (ag, M') ∧
+      (∀ (α : Type) [CVal α] (c : Nat) (x : α), Agg.get α ag c = .ok x → c + CVal.size α ≤ k →
+        CVal.align α ≤ 1 ∨ (c % CVal.align α = 0 ∧ 8 % CVal.align α = 0) →
+        FieldIs M' (.obj b 0) ((o + c : Nat) : Int) α x) ∧
+      ∀ (α : Type) [CVal α] (c : Nat) (x : α), c + CVal.size α ≤ o ∨ o + k ≤ c →
+        FieldIs M (.obj b 0) (c : Int) α x → FieldIs M' (.obj b 0) (c : Int) α x := by
+  obtain ⟨h1, h2, h3⟩ := h.put (o := o) hs hk h8
+  exact ⟨_, h1, R.wr_loc hb _ _, h.wr _ _, fun i _ hi => Tree.wr_other M _ _ hi, h2, h3, fun α _ c x hc hx => field_apart hs hx hc⟩
+
+theorem Loc.load {b n : Nat} (h : Loc M b n) : (Mem.loadAgg (.obj b 0) n 8).run M = .ok (⟨bytesAt M b 0 n⟩, M) := by
+  rw [run_loadAgg_if]
+  exact ite_eq_left (h.access (o := 0) (by omega) (.inr (by decide)) false)
+
+/-- A struct loaded from a block that is the same. -/
+theorem load_same {b k al : Nat} {o : Int} {ag : Agg} (h : (Mem.loadAgg (.obj b o) k al).run M = .ok (ag, M))
+    (hb : M'.blocks[b]? = M.blocks[b]?) : (Mem.loadAgg (.obj b o) k al).run M' = .ok (ag, M') := by
+  rw [run_loadAgg_if] at h ⊢
+  have hi : AccessOk M' b o k al false ↔ AccessOk M b o k al false := by unfold AccessOk; rw [hb]
+  rw [bytesAt_local hb]
+  by_cases hc : AccessOk M b o k al false
+  · rw [ite_eq_left hc] at h
+    rw [ite_eq_left (hi.mpr hc)]
+    cases h
+    rfl
+  · rw [ite_eq_right hc] at h; cases h
+
+theorem Loc.step {b c n : Nat} (h : Loc M b n) (hs : Same M M' c) (hne : b ≠ c) : Loc M' b n := h.same (hs b h.lt hne)
+
 /-- The blocks after the locals `ps` have ended. -/
 def popB (ps : List Ptr) (bs : Array Block) : Array Block :=
   ps.foldl (init := bs) fun bs p => match p with | .obj b _ => bs.modify b kill | _ => bs
@@ -340,14 +408,14 @@ theorem popped (ps : List Ptr) : ∀ bs : Array Block, (popB ps bs).size = bs.si
 
 /-- The function ends: its locals do. -/
 theorem Run.pop (R : Run E X N m P H N' M w) {ps : List Ptr} (h1 : ∀ i o, Ptr.obj i o ∈ ps → i ∈ E)
-    (h2 : ∀ b ∈ E, ∃ o, Ptr.obj b o ∈ ps) : ∃ M', (Mem.popFrame ps).run M = .ok ((), M') ∧ Run [] X N m P H N' M' w := by
+    (h2 : ∀ b ∈ E, Ptr.obj b 0 ∈ ps) : ∃ M', (Mem.popFrame ps).run M = .ok ((), M') ∧ Run [] X N m P H N' M' w := by
   obtain ⟨g1, g2, g3⟩ := popped ps M.blocks
   refine ⟨{ M with blocks := popB ps M.blocks }, s_popFrame ps M, R.other (Nat.le_of_eq g1.symm)
     (fun i _ h => g2 i fun o ho => h (h1 i o ho)) (fun i blk k1 k2 k3 => ?_) fun _ h => (by cases h)⟩
   have hi : i ∈ E := k3.resolve_right (by
     have h : i < (popB ps M.blocks).size := (Array.getElem?_eq_some_iff.mp k1).1
     omega)
-  rw [(g3 i blk k1).2 (h2 i hi)] at k2
+  rw [(g3 i blk k1).2 ⟨0, h2 i hi⟩] at k2
   cases k2
 
 /-- A step on the table. -/
@@ -430,6 +498,54 @@ theorem Table.made {s : Block → Prop} (T : Table N P H M w) (h : OneMade (fun 
     by_cases e : i = c
     · subst e; rw [Names.add_new] at hi; cases hi; exact hin
     · rw [Names.add_old e] at hi; exact T.within i r' hi
+
+theorem Run.mono (R : Run E X N m P H N' M w) {Y : Role → Prop} (h : ∀ r, X r → Y r) : Run E Y N m P H N' M w :=
+  ⟨R.mid.mono h, R.tab, R.loc, R.was⟩
+
+/-- Before a function writes a block of the table, what the caller's memory
+holds is as it was. -/
+theorem Run.bstr (R : Run E (fun _ => False) N m P H N' M w) {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr m v s) :
+    IsBstr M v s := by
+  obtain ⟨h1, p, h2, h3, h4⟩ := h
+  exact ⟨h1, p, h2, h3, region_frame h4 fun i hi => R.mid.same i hi fun _ _ => id⟩
+
+/-- A `struct bstr` in a local through a step on the table. -/
+theorem BstrF.step {L o : Nat} {r : Role} {s : Str} {Y : Role → Prop} {N2 : Names} (h : BstrF N M L o r s)
+    (hm : Mid [] Y N M N2 M') (hh : Heap N M) (hL : N.role L = none) (hr : ¬ Y r) : BstrF N2 M' L o r s := by
+  obtain ⟨c, h1, h2, h3, h4⟩ := h
+  have hLt : L < M.blocks.size := by
+    obtain ⟨blk, hb, -⟩ := Tree.fieldIs_blk.mp h1
+    exact (Array.getElem?_eq_some_iff.mp hb).1
+  have hb := hm.same L hLt fun r hr => by rw [hL] at hr; cases hr
+  have hc := hm.same c (hh.lt h3) fun r' hr' => by rw [h3] at hr'; cases hr'; exact hr
+  exact ⟨c, Tree.fieldIs_local hb h1, Tree.fieldIs_local hb h2, (hm.role c (hh.lt h3)).trans h3, region_at_block hc h4⟩
+
+/-- The same through a write in the local that is apart from it. -/
+theorem BstrF.put {L o : Nat} {r : Role} {s : Str} (h : BstrF N M L o r s) (hh : Heap N M) (hL : N.role L = none)
+    (hs : Same M M' L) (hf : ∀ (α : Type) [CVal α] (c : Nat) (x : α), (c = o ∨ c = o + 8) → CVal.size α = 8 →
+      FieldIs M (.obj L 0) (c : Int) α x → FieldIs M' (.obj L 0) (c : Int) α x) : BstrF N M' L o r s := by
+  obtain ⟨c, h1, h2, h3, h4⟩ := h
+  exact ⟨c, hf _ _ _ (.inl rfl) rfl h1, hf _ _ _ (.inr rfl) rfl h2, h3,
+    region_at_block (hs c (hh.lt h3) fun e => by rw [e, hL] at h3; cases h3) h4⟩
+
+/-- A string `bstrdup` made, for the entry `k` whose block it is under. -/
+theorem Run.dup (R : Run E (fun _ => False) N m P H N' M w) {k nb : Nat} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {y : Str}
+    (hk : N'.role (N'.ent k) = some (.ent k)) (hkl : k < w.entries.val.length) (hy : y.val = s.val) (hv : ViewOf v nb s.length)
+    (h : OneMade (fun _ => False) M M' nb (· = newB (N'.ent k) s.val)) :
+    ∃ N2, N2.ent = N'.ent ∧ N2.role (N'.ent k) = some (.ent k) ∧ Mid [] (fun _ => False) N' M N2 M' ∧
+      Run E (fun _ => False) N m P H N2 M' w ∧
+      ∀ (M2 : Mem) (L o : Nat), N2.role L = none → Same M' M2 L → FieldIs M2 (.obj L 0) (o : Int) Ptr (.obj nb 0) →
+        FieldIs M2 (.obj L 0) ((o + 8 : Nat) : Int) U64 (UInt.ofNat 64 s.length) → BstrF N2 M2 L o (.part k) y := by
+  have hlt := R.tab.heap.lt hk
+  obtain ⟨h1, h2, h3⟩ := R.tab.made (r := .part k) h (fun blk hb => by rw [hb]; exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl⟩) hlt
+    ⟨_, rfl, .inl rfl⟩ (fun q hq => by rw [hk] at hq; cases hq; exact .inr rfl) hkl
+  refine ⟨N'.add nb (.part k), rfl, (h1.role _ hlt).trans hk, h1, R.step h1 (fun _ _ _ _ h => h) h2, fun M2 L o hL hs f1 f2 => ?_⟩
+  obtain ⟨blk, hb, rfl⟩ := h.holds
+  refine ⟨nb, f1, by rw [hy]; simpa using f2, h3, ?_⟩
+  refine region_at_block (hs nb (Array.getElem?_eq_some_iff.mp hb).1 fun e => by rw [← e, h3] at hL; cases hL)
+    ⟨nb, 0, _, rfl, hb, rfl, Int.le_refl _, ?_, fun i hi => ?_⟩
+  · simp [newB, hy]
+  · simp [newB, hy, List.getElem?_eq_getElem (hy ▸ hi)]
 end
 
 end Equiv.Playlist

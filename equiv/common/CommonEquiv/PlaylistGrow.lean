@@ -106,7 +106,9 @@ theorem Regrown.mid (R : Regrown M b q S M1) (h : Heap N M) (hb : N.role b = som
 theorem Table.grow_par (T : Table N P H M w) {k : Nat} {e : Entry} (hk : w.entries.val[k]? = some (some e))
     (hf : FieldIs M (.obj (N.ent k) 0) (40 : Nat) Ptr q) (R : Regrown M (N.ent k) q S M1)
     (hS : 32 * e.params.val.length ≤ S) :
-    Mid [] (fun r => r = .ent k ∨ r = .par k) N M (N.add M.blocks.size (.par k))
+    (Mem.store (.obj (N.ent k) ((40 : Nat) : Int)) (Ptr.obj M.blocks.size 0)).run M1 =
+        .ok ((), wr M1 (N.ent k) (40 : Nat) (CVal.encode (Ptr.obj M.blocks.size 0))) ∧
+      Mid [] (fun r => r = .ent k ∨ r = .par k) N M (N.add M.blocks.size (.par k))
         (wr M1 (N.ent k) (40 : Nat) (CVal.encode (Ptr.obj M.blocks.size 0))) ∧
       Table (N.add M.blocks.size (.par k)) P H (wr M1 (N.ent k) (40 : Nat) (CVal.encode (Ptr.obj M.blocks.size 0))) w ∧
       FieldIs (wr M1 (N.ent k) (40 : Nat) (CVal.encode (Ptr.obj M.blocks.size 0))) (.obj (N.ent k) 0) (40 : Nat) Ptr
@@ -137,7 +139,8 @@ theorem Table.grow_par (T : Table N P H M w) {k : Nat} {e : Entry} (hk : w.entri
       have h' : StrF (N.add M.blocks.size (.par k)) M1 (N.ent k) o r s := h.keep (R := fun x => x = r)
         ⟨fun i x hi _ => hrole i x hi, fun i x hi e => .of_eq (R.other hq hi (e ▸ h1) (T.heap.lt hi))⟩ T.heap (.of_eq hb1) rfl
       exact h'.apart hs (by rw [hrole _ _ hr]; simpa using Ne.symm h2) h3
-  refine ⟨R.mid T.heap hr hq _ _, ?_, hnew, by rw [blockOf_eq hB2]; exact hsz⟩
+  refine ⟨store_field hown (Nat.le_trans (by decide) hroom) (.inr (by decide)) (plain_obj _), R.mid T.heap hr hq _ _, ?_, hnew,
+    by rw [blockOf_eq hB2]; exact hsz⟩
   refine T.upd (fun r => r = .ent k ∨ r = .par k) (hh1.wr _ _ _) (fun i r hi => ?_) hrole (fun _ _ => rfl) rfl (fun i r hi hx _ => ?_)
     (fun i hi => .of_eq ?_) (Nat.le_refl _) rfl (fun k' oe h => ?_) fun j ol h => .inl ⟨h, fun r hr => by
       rcases hr with rfl | rfl | rfl <;> simp, rfl⟩
@@ -273,6 +276,31 @@ theorem grow_calls (ho : Own M b) {es : U64} {E : Nat} (hes : es.toNat = E) (hE 
       rw [e] at h
       rcases hE with rfl | rfl <;> omega
 
+/-- A count as the index that C makes of it. -/
+theorem toU_len {n : I32} {k : Nat} (h : n.toInt = k) (hk : k < 2 ^ 31) : (SInt.toU 64 n).toNat = k := by
+  unfold SInt.toU
+  rw [h]
+  show (BitVec.ofInt 64 (k : Int)).toNat = k
+  rw [BitVec.ofInt_natCast, BitVec.toNat_ofNat]
+  omega
+
+/-- The place `i` of an array. -/
+theorem Alive.slot {a E i : Nat} (h : Alive M a) (hr : E * i ≤ (blockOf M a).data.size) {x : Int} (hx : x = i) :
+    (Ptr.add (.obj a 0) E x).run M = .ok (.obj a ((E * i : Nat) : Int), M) := by
+  obtain ⟨blk, hb, hl⟩ := h
+  rw [blockOf_eq hb] at hr
+  subst hx
+  rw [run_add hb hl (by rw [Int.zero_add]; positivity) (by rw [Int.zero_add, mul_comm]; exact_mod_cast hr)]
+  congr 3
+  push_cast
+  rw [Int.zero_add, mul_comm]
+
+theorem EntAt.par_alive {k a : Nat} {e : Entry} (h : EntAt N M k e) (hf : FieldIs M (.obj (N.ent k) 0) (40 : Nat) Ptr (.obj a 0)) :
+    Alive M a := by
+  rcases h.params with ⟨g, -⟩ | ⟨a', g, g1, g2, -⟩
+  · cases Tree.fieldIs_inj hf g
+  · cases Tree.fieldIs_inj hf g; exact g2
+
 /-- The parameters of an entry, as an array. -/
 theorem EntAt.arr {k : Nat} {e : Entry} (h : EntAt N M k e) (hh : Heap N M) :
     ∃ q, FieldIs M (.obj (N.ent k) 0) (40 : Nat) Ptr q ∧ ArrIn M (N.ent k) 32 e.params.val.length q := by
@@ -308,6 +336,10 @@ theorem Table.push_par (T : Table N P H M w) {k : Usize} {e e' : Entry} (hk : w.
     {n' : I32} (hn : n'.toInt = e'.params.val.length) :
     (Mem.storeAgg (.obj a ((32 * e.params.val.length : Nat) : Int)) ⟨bytesAt M L 0 32⟩ 8).run M =
       .ok ((), wr M a ((32 * e.params.val.length : Nat) : Int) (bytesAt M L 0 32)) ∧
+    (∀ (α : Type) [CVal α] (o : Nat) (v : α), FieldIs M (.obj (N.ent k.val) 0) (o : Int) α v →
+      FieldIs (wr M a ((32 * e.params.val.length : Nat) : Int) (bytesAt M L 0 32)) (.obj (N.ent k.val) 0) (o : Int) α v) ∧
+    (Mem.store (.obj (N.ent k.val) ((48 : Nat) : Int)) n').run (wr M a ((32 * e.params.val.length : Nat) : Int) (bytesAt M L 0 32)) =
+      .ok ((), wr (wr M a ((32 * e.params.val.length : Nat) : Int) (bytesAt M L 0 32)) (N.ent k.val) (48 : Nat) (CVal.encode n')) ∧
     Mid [] (fun r => r = .ent k.val ∨ r = .par k.val) N M N
       (wr (wr M a ((32 * e.params.val.length : Nat) : Int) (bytesAt M L 0 32)) (N.ent k.val) (48 : Nat) (CVal.encode n')) ∧
     Table N P H (wr (wr M a ((32 * e.params.val.length : Nat) : Int) (bytesAt M L 0 32)) (N.ent k.val) (48 : Nat) (CVal.encode n'))
@@ -390,7 +422,8 @@ theorem Table.push_par (T : Table N P H M w) {k : Usize} {e e' : Entry} (hk : w.
         region_at_block (wr_same ga _ _ d _ k3 (by simp)) k4⟩
       rw [Nat.add_assoc]
       exact hc _ (o + 8) _ k2 (by simp only [CVal.size]; omega) (.inr ⟨by decide, by simp only [CVal.align]; omega⟩)
-  refine ⟨hrun, (mid_wr ga _ _ (.inr rfl)).trans (mid_wr hrk _ _ (.inl rfl)) (fun i r h => T.heap.lt h) fun _ _ _ _ h => h, ?_⟩
+  refine ⟨hrun, fun α _ o v h => Tree.fieldIs_local (wr_same ga _ _ _ _ hrk (by simp)) h,
+    store_field ho1 (Nat.le_trans (by decide) hroom1) (.inr (by decide)) (plain_i32 n'), (mid_wr ga _ _ (.inr rfl)).trans (mid_wr hrk _ _ (.inl rfl)) (fun i r h => T.heap.lt h) fun _ _ _ _ h => h, ?_⟩
   refine hT1.wr_ent hk ?_ (by rw [he]; exact hpl)
   rw [he]
   have hnew := field_wr ho1 (k := 48) (Nat.le_trans (by decide) hroom1) (.inr (by decide)) (plain_i32 n')

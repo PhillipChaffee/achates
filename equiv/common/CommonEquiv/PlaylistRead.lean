@@ -199,6 +199,16 @@ theorem int_add (a b : Achates.I32) : (∃ c, SInt.add a b = .ok c ∧ c.toInt =
 theorem int_sub (a b : Achates.I32) : (∃ c, SInt.sub a b = .ok c ∧ c.toInt = a.toInt - b.toInt) ∨
     ∃ s, SInt.sub a b = .error (.ub s) := int_checked ..
 
+/-- One more, where an `int` holds it. -/
+theorem int_succ {a : Achates.I32} (h0 : 0 ≤ a.toInt) (h : a.toInt + 1 < 2 ^ 31) :
+    ∃ c, SInt.add a 1 = .ok c ∧ c.toInt = a.toInt + 1 := by
+  rcases int_add a 1 with h1 | ⟨s, h1⟩
+  · exact h1
+  · have h2 : (1 : Achates.I32).toInt = 1 := rfl
+    unfold SInt.add SInt.checked at h1
+    rw [h2, ite_eq_left (by constructor <;> (simp; omega))] at h1
+    cases h1
+
 theorem lifted_ub {α : Type} {x : Except Err α} {s : String} (h : x = .error (.ub s)) (M : Mem) :
     (liftM x : Achates.M α).run M = .error (.ub s) := by subst h; rfl
 
@@ -269,4 +279,5 @@ macro "sim_int " h:term " with " c:ident hc:ident hv:ident : tactic => `(tactic|
 macro "sim_once" : tactic => `(tactic| (refine Equiv.Sim.once ?_; sim_head))
 
 /-- The port's next step gives the value `h` says. -/
-macro "port_by " h:term : tactic => `(tactic| (rw [$h:term]; port_ok))
+macro "port_by " h:term : tactic => `(tactic|
+  refine Equiv.Sim.port ((congrArg (Aeneas.Std.bind · _) $h).trans (Aeneas.Std.bind_ok _ _)) ?_)
