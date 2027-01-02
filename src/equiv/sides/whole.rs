@@ -121,7 +121,7 @@ static WHOLES: [Whole; 39] = [
 const COMMON_ROOT: &str = "Common";
 
 /// Those of `common/`, whose port has types of its own.
-static COMMON: [Whole; 34] = [
+static COMMON: [Whole; 36] = [
     strs::DUP,
     gcd::GCD,
     gcd::LCM,
@@ -156,6 +156,8 @@ static COMMON: [Whole; 34] = [
     playlist::PATH,
     playlist::ADD_PARAMS,
     playlist::SET_PARAMS,
+    playlist::UNREF,
+    playlist::REMOVE,
 ];
 
 /// The goals for the selection of the C side `c_def`.

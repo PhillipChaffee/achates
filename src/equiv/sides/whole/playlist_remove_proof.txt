@@ -1,0 +1,136 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+have h_rel := @S0@
+have h_idx := @S1@
+have h_unref := @S2@
+rcases h_w.entry_or h_e with ⟨x, hx⟩ | hd
+swap
+· sim_norm
+  sim_dead load_dead (α := Ptr) hd _
+have hE := h_w.entry hx
+sim_norm
+sim_first hE.pl
+sim_same h_w.eq_lst (h_w.pl_lt hx) h_pl
+port_by is_in_ok hx
+sim_either
+swap
+· exact asserted (StaticStr.at @K0@ h_statics) (StaticStr.at @K1@ h_statics) (StaticStr.at @K2@ h_statics) (massert_no hc)
+refine Equiv.Sim.port (massert_yes hc) ?_
+rcases h_w.list_or h_pl with ⟨l, hl⟩ | hd
+swap
+· sim_dead add_dead hd _ _ _
+have hL := h_w.list hl
+sim_field hL.current
+sim_same h_w.eq_ent (h_w.current_lt hl) h_e
+port_by list_ref_ok hl
+port_by same_entry_ok l.current (some e)
+sim_norm
+refine Sim_rest (fun M y => Play N M y ∧ Mid [] (Out w pl.id.val e.id.val) N m N M ∧ y.entries = w.entries ∧
+  ∃ l' : Lst, y.lists.val[pl.id.val]? = some (some l') ∧ l'.entries = l.entries) ?_ ?_ ?_
+rotate_left
+· intro hc1 hK
+  refine Equiv.Sim.port (congrArg (Aeneas.Std.bind · _) (ite_eq_left (show decide (eid l.current = eid (some e)) = true from hc1))) ?_
+  sim_by hL.alive.add hL.room (k := 16) (by decide)
+  refine Equiv.Sim.port (Aeneas.Std.bind_assoc_eq _ _ _) ?_
+  refine Equiv.Sim.call (h_rel m h_statics N w h_w e h_e 1) (by sim_fuel_mono) ?_
+  rintro r M y hy ⟨hmM, rfl⟩
+  rw [hmM]
+  clear hmM
+  sim_head
+  have hr := h_w.role_lst h_pl
+  have hyb : ∀ c, y = some c → c.id.val < w.entries.val.length := get_rel_port h_w hy
+  have hL1 := hL.put_current (h_w.own_lst hl) hr y
+  have hT1 := h_w.put_lst hl hL1 hyb fun c => h_w.held hl
+  have hl1 := setL_get h_pl (some { l with current := y })
+  have hL2 := hL1.put_replaced (hT1.own_lst hl1) hr true
+  sim_by store_field (h_w.own_lst hl) (Nat.le_trans (by decide) hL.room) (by decide) (plain_entP N _)
+  sim_by hL1.alive.add hL1.room (k := 24) (by decide)
+  sim_by store_field (hT1.own_lst hl1) (Nat.le_trans (by decide) hL1.room) (by decide) (plain_bool _)
+  refine Equiv.Sim.port (Aeneas.Std.bind_assoc_eq _ _ _) ?_
+  port_by list_mut_ok hl
+  port_ok
+  have hT2 := hT1.put_lst hl1 hL2 hyb fun c => h_w.held hl
+  rw [setL_setL] at hT2
+  exact hK _ _ ⟨hT2, ((Mid.refl _ _ _).wr h_w.lt hr _ _ (.inl rfl)).wr h_w.lt hr _ _ (.inl rfl), rfl, _, setL_get h_pl _, rfl⟩
+· intro hc1
+  exact ⟨w, ite_eq_right (show ¬ decide (eid l.current = eid (some e)) = true from hc1), h_w, .refl _ _ _, rfl, l, hl, rfl⟩
+rintro M y ⟨hT, hM, hye, l', hl', hle⟩
+have hx' : y.entries.val[e.id.val]? = some (some x) := by rw [hye]; exact hx
+have hE := hT.entry hx'
+have hL := hT.list hl'
+port_by entry_ref_ok hx'
+port_by list_mut_ok hl'
+port_ok
+obtain ⟨c, hc1, hc2⟩ := hL.num
+sim_head
+by_cases hi : (Aeneas.Std.IScalar.hcast .Usize x.pl_index).val < l'.entries.val.length
+swap
+· obtain ⟨er, her⟩ := remove_at_no hi
+  refine Equiv.Sim.do_once (fun _ _ => False) ?_ fun _ _ h => h.elim
+  sim_once
+  sim_field hE.pl_index
+  sim_field hc1
+  sim_either
+  · exact absurd ((place_lt hc2).mp hc) hi
+  exact asserted (hM.static h_w.heap (StaticStr.at @K3@ h_statics)) (hM.static h_w.heap (StaticStr.at @K1@ h_statics)) (hM.static h_w.heap (StaticStr.at @K2@ h_statics)) (by rw [her]; exact Aeneas.Std.bind_fail _ _)
+obtain ⟨v, hv1, hv2⟩ := remove_at_ok hi
+port_by hv1
+obtain ⟨a, h1, h2, h3, h4⟩ := hT.take_out hl' hi hv2
+refine Equiv.Sim.do_once (fun _ M' => Mid [] (fun r => r = .lst pl.id.val ∨ r = .arr pl.id.val) N M N M' ∧
+  Playlist.Table N (owner y) noHole M' (setL y pl.id (some { l' with entries := v }))) ?_ ?_
+· sim_once
+  sim_field hE.pl_index
+  sim_field hc1
+  sim_either
+  swap
+  · exact absurd ((place_lt hc2).mpr hi) hc
+  sim_first h1
+  sim_by h2 _ (place_toInt hc2 hi)
+  sim_first h1
+  sim_by h2 _ (place_toInt hc2 hi)
+  sim_by h3
+  sim_field hc1
+  have hsub : ∃ n' : Achates.I32, SInt.sub c 1 = .ok n' ∧ n'.toInt = (l'.entries.val.length : Int) - 1 := by
+    rw [← hc2]
+    exact int_pred (by omega)
+  obtain ⟨n', hn1, hn2⟩ := hsub
+  obtain ⟨M1, g1, g2, g3, g4, g5⟩ := h4 _ n' (rest_bytes hc2 hi) hn2
+  sim_by g1
+  sim_by g2.alive.add g2.room (k := 8) (by decide)
+  obtain ⟨c', k1, k2⟩ := g2.num
+  obtain rfl := int_ext (k2.trans hc2.symm)
+  sim_by (FieldIs.rd k1).2
+  sim_by Equiv.run_lifted hn1 _
+  sim_by g3
+  exact Equiv.Sim.leaf ⟨_, rfl, g4, g5⟩
+rintro - M2 ⟨hM2, hT2⟩
+have hM2' := hM.trans hM2 h_w.lt fun _ r _ _ (h : r = _ ∨ r = _) => h.elim .inl (.inr ∘ .inl)
+have hx2 : (setL y pl.id (some { l' with entries := v })).entries.val[e.id.val]? = some (some x) := hx'
+sim_field (hT2.entry hx2).pl_index
+refine Equiv.Sim.call_eq (h_idx M2 N (owner y) _ hT2 pl (by simpa using (List.getElem?_eq_some_iff.mp hl').1) (ci32 x.pl_index) (SInt.ofInt 32 (-1))) (by sim_fuel_mono) rfl ?_
+rintro - M3 y3 hy3 ⟨N3, hM3, hT3⟩
+sim_head
+have hmv := update_indexes_port hy3
+obtain ⟨x3, hx3⟩ := hmv.at hx2
+have he3 : N3.ent e.id.val = N.ent e.id.val := hM3.ent _ (hT.role_ent (by rw [hye]; exact h_e))
+have hP3 : Play N3 M3 y3 := by
+  unfold Play
+  rw [hmv.owner]
+  exact hT3
+obtain ⟨v4, M4, M5, M6, M7, q1, q2, q3, q4, q5, q6, hM7, hT7⟩ := hP3.cut hx3
+rw [← he3]
+sim_by q1
+sim_by q2
+sim_by q3
+sim_by q4
+sim_by q5
+sim_by q6
+port_by entry_mut_ok hx3
+have hM3' := hM2'.trans hM3 h_w.lt (fun _ _ _ _ h => .inr (.inr (.inr (entries_cut hl hl' hle hv2 h))))
+have hM7' := hM3'.trans hM7 h_w.lt (fun _ _ _ _ h => .inr (.inr (.inl (.inl h))))
+refine Equiv.Sim.call_end (h_unref M7 (hM7'.ready h_w.heap h_statics) N3 _ hT7 e (by simpa using (List.getElem?_eq_some_iff.mp hx3).1)) (by sim_fuel_mono) rfl ?_
+rintro - M8 y8 - ⟨N8, hM8, hT8⟩
+exact Equiv.Sim.leaf ⟨_, rfl, N8, hM7'.trans hM8 h_w.lt (fun _ _ _ _ h => .inr (.inr (.inl h))), hT8⟩

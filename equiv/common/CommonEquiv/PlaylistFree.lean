@@ -139,6 +139,12 @@ theorem Moved.owner {w y : Playlists} (h : Moved w y) : Playlist.owner y = Playl
   · rw [h1]
   · rw [h1, h2]; rfl
 
+theorem Moved.at {w y : Playlists} (h : Moved w y) {k : Nat} {e : Entry} (he : w.entries.val[k]? = some (some e)) :
+    ∃ e', y.entries.val[k]? = some (some e') := by
+  rcases h.ent k with h1 | ⟨e, i, h1, h2⟩
+  · exact ⟨e, h1.trans he⟩
+  · exact ⟨_, h2⟩
+
 theorem indexes_loop_port {pl : PlaylistPtr} {en : Aeneas.Std.I32} : ∀ (k : Nat) {w y : Playlists} {n : Aeneas.Std.I32}, (en.val - n.val).toNat = k →
     playlist_update_indexes_loop w pl en n = .ok y → Moved w y := by
   intro k
@@ -170,6 +176,120 @@ theorem update_indexes_port {w y : Playlists} {pl : PlaylistPtr} {s e : Aeneas.S
   obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
   obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
   exact indexes_loop_port _ rfl h
+end
+
+/-- One less, where an `int` holds it. -/
+theorem int_pred {a : Achates.I32} (h : 0 < a.toInt) : ∃ c, SInt.sub a 1 = .ok c ∧ c.toInt = a.toInt - 1 := by
+  rcases int_sub a 1 with h1 | ⟨s, h1⟩
+  · exact h1
+  · have h2 : (1 : Achates.I32).toInt = 1 := rfl
+    have h3 : a.toInt < 2 ^ 31 := BitVec.toInt_lt (x := a.bv)
+    unfold SInt.sub SInt.checked at h1
+    rw [h2, ite_eq_left (by constructor <;> (simp; omega))] at h1
+    cases h1
+
+/-! ## One rest for the two ways of a test -/
+
+/-- A test of the C side whose branch without more steps is the rest `K`,
+which the other branch ends with too. The port's first part gives a value
+`y`, and `Q` says what the rest may take from it and the memory. -/
+theorem Sim_rest {α γ δ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {p : Prop} [Decidable p] {A K : Nat → Achates.M α} {m : Mem}
+    {rc : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ} (Q : Mem → δ → Prop)
+    (hK : ∀ M y, Q M y → Sim P K M (rk y)) (ht : p → (∀ M y, Q M y → Sim P K M (rk y)) → Sim P A m (Aeneas.Std.bind rc rk))
+    (he : ¬ p → ∃ y, rc = .ok y ∧ Q m y) : Sim P (fun f => if p then A f else K f) m (Aeneas.Std.bind rc rk) := by
+  refine Sim.ite (fun h => ht h hK) fun h => ?_
+  obtain ⟨y, rfl, hy⟩ := he h
+  rw [Aeneas.Std.bind_ok]
+  exact hK _ _ hy
+
+/-! ## A place that `pl_index` names -/
+
+theorem toU_neg {n : I32} (h : n.toInt < 0) : 2 ^ 31 ≤ (SInt.toU 64 n).toNat := by
+  have h1 : -2 ^ 31 ≤ n.bv.toInt := BitVec.le_toInt n.bv
+  have h2 : n.toInt = n.bv.toInt := rfl
+  have h3 : (SInt.toU 64 n).toNat = (BitVec.ofInt 64 n.toInt).toNat := rfl
+  rw [h3, BitVec.toNat_ofInt]
+  omega
+
+/-- C compares `(size_t)entry->pl_index` with the count, the port its cast to
+`usize`. Both say no to a negative one. -/
+theorem place_lt {x : Aeneas.Std.I32} {c : I32} {n : Nat} (hc : c.toInt = n) :
+    decide (SInt.toU 64 (ci32 x) < SInt.toU 64 c) = true ↔ (Aeneas.Std.IScalar.hcast .Usize x).val < n := by
+  have h0 : c.toInt < 2 ^ 31 := BitVec.toInt_lt (x := c.bv)
+  have h1 := toU_len hc (by omega)
+  rw [decide_eq_true_iff]
+  show (SInt.toU 64 (ci32 x)).toNat < (SInt.toU 64 c).toNat ↔ _
+  rw [h1]
+  by_cases hx : 0 ≤ x.val
+  · have h2 : (Aeneas.Std.IScalar.hcast .Usize x).val = x.val.toNat := (Equiv.hcast_usize_val x (by decide)).1 hx
+    have h3 : x.val < 2 ^ 31 := BitVec.toInt_lt (x := x.bv)
+    rw [toU_len (n := ci32 x) (k := x.val.toNat) (by rw [ci32_int]; omega) (by omega), h2]
+  · have h2 := (Equiv.hcast_usize_val x (by decide)).2 (by omega)
+    have h3 := toU_neg (n := ci32 x) (by rw [ci32_int]; omega)
+    constructor <;> intro h <;> omega
+
+theorem place_nat {x : Aeneas.Std.I32} {c : I32} {n : Nat} (hc : c.toInt = n) (h : (Aeneas.Std.IScalar.hcast .Usize x).val < n) :
+    (SInt.toU 64 (ci32 x)).toNat = (Aeneas.Std.IScalar.hcast .Usize x).val := by
+  have h0 : c.toInt < 2 ^ 31 := BitVec.toInt_lt (x := c.bv)
+  by_cases hx : 0 ≤ x.val
+  · have h2 : (Aeneas.Std.IScalar.hcast .Usize x).val = x.val.toNat := (Equiv.hcast_usize_val x (by decide)).1 hx
+    have h3 : x.val < 2 ^ 31 := BitVec.toInt_lt (x := x.bv)
+    rw [toU_len (n := ci32 x) (k := x.val.toNat) (by rw [ci32_int]; omega) (by omega), h2]
+  · have h2 := (Equiv.hcast_usize_val x (by decide)).2 (by omega)
+    omega
+
+theorem place_toInt {x : Aeneas.Std.I32} {c : I32} {n : Nat} (hc : c.toInt = n) (h : (Aeneas.Std.IScalar.hcast .Usize x).val < n) :
+    UInt.toInt (SInt.toU 64 (ci32 x)) = ((Aeneas.Std.IScalar.hcast .Usize x).val : Int) := congrArg Nat.cast (place_nat hc h)
+
+theorem rest_bytes {x : Aeneas.Std.I32} {c : I32} {n : Nat} (hc : c.toInt = n) (h : (Aeneas.Std.IScalar.hcast .Usize x).val < n) :
+    (((SInt.toU 64 c - SInt.toU 64 (ci32 x)) - SInt.toU 64 (1 : I32)) * (8 : U64)).toNat = 8 * (n - (Aeneas.Std.IScalar.hcast .Usize x).val - 1) := by
+  have h0 : c.toInt < 2 ^ 31 := BitVec.toInt_lt (x := c.bv)
+  have h1 := toU_len hc (by omega)
+  have h2 := place_nat hc h
+  have h3 : (SInt.toU 64 (1 : I32)).toNat = 1 := by decide
+  show (((SInt.toU 64 c).bv - (SInt.toU 64 (ci32 x)).bv - (SInt.toU 64 (1 : I32)).bv) * 8#64).toNat = _
+  have h1' : (SInt.toU 64 c).bv.toNat = n := h1
+  have h2' : (SInt.toU 64 (ci32 x)).bv.toNat = _ := h2
+  have h3' : (SInt.toU 64 (1 : I32)).bv.toNat = 1 := h3
+  rw [BitVec.toNat_mul, BitVec.toNat_sub, BitVec.toNat_sub, h1', h2', h3']
+  show _ * 8 % 2 ^ 64 = _
+  omega
+
+section
+variable {N : Names} {M : Mem} {w : Playlists} {P : Nat → Option Nat}
+/-- One entry taken out of the array of a list, and the count written. -/
+theorem Table.take_out (T : Table N P noHole M w) {j : Usize} {l : Lst} (hj : w.lists.val[j.val]? = some (some l)) {i : Nat}
+    (hi : i < l.entries.val.length) {v : Aeneas.Std.alloc.vec.Vec EntryPtr} (hv : v.val = l.entries.val.eraseIdx i) :
+    ∃ a, FieldIs M (.obj (N.lst j.val) 0) (0 : Nat) Ptr (.obj a 0) ∧
+      (∀ x : Int, x = i → (Ptr.add (.obj a 0) 8 x).run M = .ok (.obj a ((8 * i : Nat) : Int), M)) ∧
+      (Ptr.add (.obj a ((8 * i : Nat) : Int)) 8 1).run M = .ok (.obj a ((8 * (i + 1) : Nat) : Int), M) ∧
+      ∀ (n : U64) (n' : I32), n.toNat = 8 * (l.entries.val.length - i - 1) → n'.toInt = l.entries.val.length - 1 →
+        ∃ M1, (Libc.memmove (.obj a ((8 * i : Nat) : Int)) (.obj a ((8 * (i + 1) : Nat) : Int)) n).run M = .ok (.obj a ((8 * i : Nat) : Int), M1) ∧
+          LstAt N (fun _ => True) M1 j.val l ∧
+          (Mem.store (.obj (N.lst j.val) ((8 : Nat) : Int)) n').run M1 = .ok ((), wr M1 (N.lst j.val) (8 : Nat) (CVal.encode n')) ∧
+          Mid [] (fun r => r = .lst j.val ∨ r = .arr j.val) N M N (wr M1 (N.lst j.val) (8 : Nat) (CVal.encode n')) ∧
+          Table N P noHole (wr M1 (N.lst j.val) (8 : Nat) (CVal.encode n')) (setL w j (some { l with entries := v })) := by
+  have hL := T.list hj
+  rcases hL.entries with ⟨-, h0⟩ | ⟨a, hf, ga, gal, gsz, gc⟩
+  · rw [h0] at hi; cases hi
+  have hadd : ∀ (o : Nat) (x : Int) (o' : Nat), (o' : Int) = o + x * 8 → o' ≤ (blockOf M a).data.size →
+      (Ptr.add (.obj a (o : Int)) 8 x).run M = .ok (.obj a (o' : Int), M) := by
+    intro o x o' h1 h2
+    obtain ⟨blk, hb, hl⟩ := gal
+    rw [blockOf_eq hb] at h2
+    rw [run_add hb hl (by omega) (by omega)]
+    congr 3
+    omega
+  have hlen : v.val.length = l.entries.val.length - 1 := by rw [hv, List.length_eraseIdx_of_lt hi]
+  refine ⟨a, hf, fun x hx => hadd 0 x _ (by omega) (by omega), hadd _ _ _ (by push_cast; omega) (by omega), fun n n' h1 h2 => ?_⟩
+  obtain ⟨M1, g1, g2, g3, g4, g5, -, -⟩ := T.move_arr hj hf (s := i + 1) (d := i) (c := l.entries.val.length - i - 1) (by omega) (by omega) h1
+    (es := v) (n' := n') (by omega) (by omega) (fun e he => T.held hj (List.mem_of_mem_eraseIdx (hv ▸ he))) (K := fun _ => False) (fun k e hk _ => by
+      rw [hv, List.getElem?_eraseIdx] at hk
+      split at hk
+      · exact .inr ⟨.inl ‹_›, hk, fun h => h⟩
+      · have hlt := (List.getElem?_eq_some_iff.mp hk).1
+        exact .inl ⟨k - i, by omega, by omega, by rw [← hk]; congr 1; omega, fun h => h⟩)
+  exact ⟨M1, g1, g2, g3, g4, g5.holes fun i k h => by unfold Holes at h; split at h <;> exact h⟩
 end
 
 /-! ## Another talloc parent -/
@@ -406,6 +526,165 @@ theorem Table.free_ent (T : Table N P H M w) (hk : w.entries.val[k.val]? = some 
   · rename_i e0
     refine .inl ⟨h, fun r hr => ?_, rfl⟩
     rcases hr with rfl | rfl | rfl <;> simp [ofEnt, Ne.symm e0]
+
+/-- The port's place of a freed entry, which was in no list. -/
+theorem owner_free (hk : w.entries.val[k.val]? = some (some e)) (hp : e.pl = none) : owner (setE w k none) = owner w := by
+  funext i
+  unfold owner
+  rw [setE_entries, List.getElem?_set]
+  split
+  · rename_i h
+    subst h
+    rw [ite_eq_left (List.getElem?_eq_some_iff.mp hk).1, hk]
+    simp [hp]
+  · rfl
+
+theorem Play.free (T : Play N M w) (hk : w.entries.val[k.val]? = some (some e)) (hp : e.pl = none) :
+    ∃ M', (Talloc.ta_free (.obj (N.ent k.val) 0)).run M = .ok ((), M') ∧ Mid [] (ofEnt k.val) N M N M' ∧ Play N M' (setE w k none) := by
+  obtain ⟨M', h1, h2, h3⟩ := T.free_ent hk
+  refine ⟨M', h1, h2, ?_⟩
+  unfold Play
+  rw [owner_free hk hp]
+  exact h3
 end
+
+/-- The roles of the blocks that change when entry `k` leaves list `j`. -/
+def Out (w : Playlists) (j k : Nat) (r : Role) : Prop := r = .lst j ∨ r = .arr j ∨ ofEnt k r ∨ Entries w j r
+
+section
+variable {N : Names} {M : Mem} {w : Playlists} {k : Aeneas.Std.Usize} {e : Entry}
+
+/-- The entry after `playlist_remove` has cut it off its list. -/
+def cutOff (e : Entry) : Entry := { e with pl := none, pl_index := (-1)#i32, removed := true }
+
+theorem setE_setE (w : Playlists) (k : Usize) (a b : Option Entry) : setE (setE w k a) k b = setE w k b := by
+  have h : (setE (setE w k a) k b).entries = (setE w k b).entries := Aeneas.Std.alloc.vec.Vec.ext _ _ (by simp)
+  show Playlists.mk _ _ = Playlists.mk _ _
+  exact congrArg (Playlists.mk · w.lists) h
+
+theorem setE_get (h : k.val < w.entries.val.length) (oe : Option Entry) : (setE w k oe).entries.val[k.val]? = some oe := by
+  rw [setE_entries, List.getElem?_set_self h]
+
+theorem setL_get {j : Usize} (h : j.val < w.lists.val.length) (ol : Option Lst) : (setL w j ol).lists.val[j.val]? = some ol := by
+  rw [setL_lists, List.getElem?_set_self h]
+
+theorem setL_setL (w : Playlists) (j : Usize) (a b : Option Lst) : setL (setL w j a) j b = setL w j b := by
+  have h : (setL (setL w j a) j b).lists = (setL w j b).lists := Aeneas.Std.alloc.vec.Vec.ext _ _ (by simp)
+  show Playlists.mk _ _ = Playlists.mk _ _
+  exact congrArg (Playlists.mk w.entries ·) h
+
+/-- The four steps that cut an entry off its list: no list, no place, no
+talloc parent, and the mark that it was removed. -/
+theorem Play.cut (T : Play N M w) (hk : w.entries.val[k.val]? = some (some e)) :
+    ∃ v M1 M2 M3 M4, (Mem.store (.obj (N.ent k.val) 0) Ptr.null).run M = .ok ((), M1) ∧
+      (Ptr.add (.obj (N.ent k.val) 0) 1 8).run M1 = .ok (.obj (N.ent k.val) ((8 : Nat) : Int), M1) ∧
+      (Mem.store (.obj (N.ent k.val) ((8 : Nat) : Int)) (SInt.ofInt 32 (-1))).run M1 = .ok ((), M2) ∧
+      (Talloc.ta_set_parent (.obj (N.ent k.val) 0) .null).run M2 = .ok ((), M3) ∧
+      (Ptr.add (.obj (N.ent k.val) 0) 1 68).run M3 = .ok (.obj (N.ent k.val) ((68 : Nat) : Int), M3) ∧
+      (Mem.storeBits (.obj (N.ent k.val) ((68 : Nat) : Int)) 2 1 1).run M3 = .ok (v, M4) ∧
+      Mid [] (fun r => r = .ent k.val) N M N M4 ∧ Play N M4 (setE w k (some (cutOff e))) := by
+  have hlt := (List.getElem?_eq_some_iff.mp hk).1
+  have hr := (T.ent _ _ hk).1
+  have E0 := T.entry hk
+  have E1 := E0.put_pl (T.own_ent hk) hr none
+  have T1 := T.wr_ent hk E1 (by simp)
+  have k1 := setE_get hlt (some { e with pl := none })
+  have E2 := E1.put_index (T1.own_ent k1) hr (SInt.ofInt 32 (-1))
+  have T2 := T1.wr_ent k1 E2 (by simp)
+  have k2 := setE_get (w := setE w k (some { e with pl := none })) (by simpa using hlt) (some { e with pl := none, pl_index := i32 (SInt.ofInt 32 (-1)) })
+  obtain ⟨m3, T3⟩ := T2.adopt k2 (j := none) (by simp)
+  have E3 := T3.entry k2
+  obtain ⟨v, M4, h4, x, hx, E4⟩ := E3.put_removed (T3.own_ent k2) hr
+  subst hx
+  have T4 := T3.wr_ent k2 E4 (by simp)
+  refine ⟨v, _, _, _, _, store_field (T.own_ent hk) (Nat.le_trans (by decide) E0.room) (by decide) plain_null, E1.alive.add E1.room (by decide),
+    store_field (T1.own_ent k1) (Nat.le_trans (by decide) E1.room) (by decide) (plain_i32 _),
+    run_ta_set_parent_obj (T2.own_ent k2).parent (.inl rfl), E3.alive.add E3.room (by decide), h4, ?_, ?_⟩
+  · have hl : ∀ {i r}, N.role i = some r → i < M.blocks.size := fun h => T.lt _ _ h
+    have q := (mid_wr (X := fun r => r = .ent k.val) (M := M) hr (0 : Nat) (CVal.encode (N.lstP none)) rfl).wr T.lt hr (8 : Nat) (CVal.encode (SInt.ofInt 32 (-1))) rfl
+    exact (q.trans m3 T.lt fun _ _ _ _ h => h).wr T.lt hr _ _ rfl
+  · rw [setE_setE, setE_setE] at T4
+    unfold Play
+    have ho : owner (setE w k (some (cutOff e))) = putP (owner w) k.val none := by
+      funext i
+      unfold owner putP
+      rw [setE_entries, List.getElem?_set]
+      split
+      · rename_i h
+        rw [ite_eq_left h.symm]; rfl
+      · rename_i h
+        rw [ite_eq_right (Ne.symm h)]
+    rw [ho]
+    exact T4
+end
+
+section
+open rmpv_common.playlist
+theorem list_ref_inv {w : Playlists} {p : PlaylistPtr} {l : Lst} (h : list_ref w p = .ok l) : w.lists.val[p.id.val]? = some (some l) := by
+  cases hx : w.lists.val[p.id.val]? with
+  | none =>
+    obtain ⟨e, he⟩ := vec_index_no (v := w.lists) (i := p.id) (fun h => by rw [List.getElem?_eq_getElem h] at hx; cases hx)
+    unfold list_ref at h
+    rw [he] at h
+    simp at h
+  | some o =>
+    cases o with
+    | none =>
+      unfold list_ref at h
+      rw [vec_at _ _ hx, Aeneas.Std.bind_ok] at h
+      simp at h
+    | some x =>
+      rw [list_ref_ok hx] at h
+      cases Aeneas.Std.Result.ok_injective h
+      rfl
+
+theorem from_index_port {N : Names} {P : Nat → Option Nat} {H : Nat → Nat → Prop} {M : Mem} {w : Playlists} (T : Table N P H M w) {pl : PlaylistPtr}
+    {i : Aeneas.Std.I32} {y : Option EntryPtr} (h : playlist_entry_from_index w pl i = .ok y) :
+    ∀ c, y = some c → c.id.val < w.entries.val.length := by
+  rintro c rfl
+  unfold playlist_entry_from_index at h
+  split at h
+  swap
+  · cases Aeneas.Std.Result.ok_injective h
+  obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
+  split at h
+  swap
+  · cases Aeneas.Std.Result.ok_injective h
+  obtain ⟨l, h1, h⟩ := Equiv.bind_eq_ok h
+  obtain ⟨j, -, h⟩ := Equiv.bind_eq_ok h
+  obtain ⟨c', h2, h⟩ := Equiv.bind_eq_ok h
+  cases Aeneas.Std.Result.ok_injective h
+  have hl := list_ref_inv h1
+  by_cases hj : j.val < l.entries.val.length
+  · rw [vec_at _ _ (List.getElem?_eq_getElem hj)] at h2
+    cases Aeneas.Std.Result.ok_injective h2
+    exact T.held hl (List.getElem_mem hj)
+  · obtain ⟨e, he⟩ := vec_index_no hj
+    rw [he] at h2
+    simp at h2
+
+/-- The entry that `playlist_entry_get_rel` gives is one of the table. -/
+theorem get_rel_port {N : Names} {P : Nat → Option Nat} {H : Nat → Nat → Prop} {M : Mem} {w : Playlists} (T : Table N P H M w) {e : EntryPtr}
+    {d : Aeneas.Std.I32} {y : Option EntryPtr} (h : playlist_entry_get_rel w e d = .ok y) :
+    ∀ c, y = some c → c.id.val < w.entries.val.length := by
+  rintro c rfl
+  unfold playlist_entry_get_rel at h
+  obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
+  obtain ⟨x, -, h⟩ := Equiv.bind_eq_ok h
+  split at h
+  · cases Aeneas.Std.Result.ok_injective h
+  · obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
+    exact from_index_port T h _ rfl
+
+end
+
+theorem entries_cut {w y : Playlists} {j : Usize} {l l' : Lst} {v : Aeneas.Std.alloc.vec.Vec EntryPtr} {i : Nat} {r : Role}
+    (hl : w.lists.val[j.val]? = some (some l)) (hl' : y.lists.val[j.val]? = some (some l')) (he : l'.entries = l.entries)
+    (hv : v.val = l'.entries.val.eraseIdx i) (h : Entries (setL y j (some { l' with entries := v })) j.val r) : Entries w j.val r := by
+  have hlt := (List.getElem?_eq_some_iff.mp hl').1
+  obtain ⟨l2, h1, p, h2, h3⟩ := h
+  rw [setL_get hlt] at h1
+  cases h1
+  exact ⟨l, hl, p, by rw [← he]; exact List.mem_of_mem_eraseIdx (hv ▸ h2), h3⟩
 
 end Equiv.Playlist

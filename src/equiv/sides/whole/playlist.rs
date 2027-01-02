@@ -32,6 +32,18 @@ const WALK: (&str, &str) = (
     "common/CommonEquiv/PlaylistWalk.lean",
 );
 
+/// An entry taken out of its list, and freed.
+const FREE: (&str, &str) = (
+    "CommonEquiv.PlaylistFree",
+    "common/CommonEquiv/PlaylistFree.lean",
+);
+/// The static objects after a change of the table, for the assertions of a
+/// callee.
+const STATICS: (&str, &str) = (
+    "CommonEquiv.PlaylistStatics",
+    "common/CommonEquiv/PlaylistStatics.lean",
+);
+
 /// What a theorem asks of the memory.
 const HELD: &str = "the memory holds the port's table (`Playlist.Play`): each live number is a live talloc \
      block with the same members, each freed one is a dead block, and each entry is under the list \
@@ -363,5 +375,50 @@ pub(super) const SET_PARAMS: Whole = Whole {
       (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) p n) m
       (@R@ w pl ps)",
     tactic: include_str!("playlist_set_params_proof.txt"),
+    ..tags::SET
+};
+
+/// One reference less, and the entry freed with the last.
+pub(super) const UNREF: Whole = Whole {
+    ops: "let Ptr.add Mem.load SInt.sub Mem.store Ptr.add Mem.load if< Mem.load let if!= set else \
+          Libc.«__assert_fail» set Talloc.ta_free pure",
+    c: &["Ptr"],
+    rust: &["playlist.Playlists", "playlist.EntryPtr"],
+    modules: &[FREE, STRINGS],
+    shape: "entry pointer argument, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+    ],
+    statement: "(m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (e : @RR@.playlist.EntryPtr) (h_e : e.id.val < w.entries.val.length) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.ofEnt e.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.ent e.id.val) 0)) m
+      (@R@ w e)",
+    tactic: include_str!("playlist_unref_proof.txt"),
+    ..tags::SET
+};
+
+/// An entry taken out of the list, and freed unless it is reserved.
+pub(super) const REMOVE: Whole = Whole {
+    ops: "let let let if!= Mem.load Ptr.eq set let if set else Libc.«__assert_fail» set Ptr.add \
+          Mem.load Ptr.eq if Ptr.add call Mem.store Ptr.add let Mem.store loop once Ptr.add \
+          Mem.load let Ptr.add Mem.load let if< set else Libc.«__assert_fail» set Mem.load Ptr.add \
+          Mem.load Ptr.add Ptr.add Ptr.add Mem.load Libc.memmove Ptr.add Mem.load SInt.sub \
+          Mem.store break-if!= Ptr.add Mem.load call let Mem.store Ptr.add let Mem.store \
+          Talloc.ta_set_parent Ptr.add let Mem.storeBits call pure",
+    c: &["Ptr", "Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr", "playlist.EntryPtr"],
+    modules: &[STATICS, STRINGS],
+    adjacency: true,
+    shape: "list pointer and entry pointer arguments, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+    ],
+    statement: "[Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (e : @RR@.playlist.EntryPtr) (h_e : e.id.val < w.entries.val.length) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Out w pl.id.val e.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) (.obj (N.ent e.id.val) 0)) m
+      (@R@ w pl e)",
+    tactic: include_str!("playlist_remove_proof.txt"),
     ..tags::SET
 };
