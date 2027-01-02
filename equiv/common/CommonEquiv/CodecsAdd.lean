@@ -4,7 +4,7 @@ import CommonEquiv.CodecsRoom
 # An entry put into a list of decoders
 
 `mp_add_decoder` builds the entry in a local: a copy of each string and its
-pointer (`copied`). It then makes room (`Equiv/CommonCodecs`, `grown`),
+pointer (`copied`). It then makes room (`CommonEquiv/CodecsRoom`, `grown`),
 copies the local into the array and counts it (`entered`). `Filling` is the
 state between, `filled` is what the caller gets.
 -/
