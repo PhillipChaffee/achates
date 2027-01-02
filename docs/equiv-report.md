@@ -8,6 +8,7 @@ it without a person, and count.
 ```sh
 make equiv         # regenerate the statements, search, build (about 20 min from an empty cache, 20 s with nothing changed)
 make equiv-stream  # the same for mpv's stream/ into equiv/stream (about 175 min of tries from an empty cache at --jobs 1); run make equiv first
+make equiv-common  # the same for mpv's common/ into equiv/common; run make equiv first
 make equiv-build   # only check the committed proofs and their axioms (about 15 min when every module changed)
 ```
 
@@ -20,6 +21,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/Equiv/Structs.lean` | Generated: the relations of `misc/`'s structs in memory and as values returned (`struct mp_rand_state` against `MpRandState`) |
 | `equiv/Equiv/Strings.lean`, `equiv/Equiv/Strings/` | Generated: one `StaticStr` theorem for each string literal a call of `__assert_fail` passes, in parts of at most 8 (`Part<k>.lean`) that `Strings.lean` imports |
 | `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/`, its struct relations in `StreamEquiv/Structs.lean`, its strings in `StreamEquiv/Strings.lean`, and in `StreamEquiv/Stated/` the contracts a theorem states for the callees it calls through a pointer, as definitions in a module of its own |
+| `equiv/common/` | Generated: the same files for `common/`. [equiv-common.md](equiv-common.md) has its results, per function, and the plan for the rest |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
