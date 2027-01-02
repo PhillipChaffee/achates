@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::*;
 use crate::equiv::chain::tests::{NAMES, classes, dispatcher, heads, host_record, linked, two};
 use crate::equiv::chain::{Link, close, dispatcher_text, preconditions};
+use crate::equiv::seen::resolve;
 
 const HANDLE: Handle = Handle {
     stem: "av",
@@ -102,7 +103,7 @@ fn the_predicate_lists_the_objects_bytes() {
 
 #[test]
 fn the_step_takes_the_worlds_contract_for_the_inner_call() {
-    let aux = chain().aux("f", "B\n");
+    let aux = resolve(&chain().aux("f", "B\n"), false);
     let step = format!(
         "theorem f.chain_av (H : Type) (inst : k.host.Host H) {NAMES} (m : Achates.Mem) \
          [k.Ext.fstat] (contract_fstat : Y) (s : Achates.Ptr) (v_s : k.m.Host) \
@@ -120,6 +121,9 @@ fn the_step_takes_the_worlds_contract_for_the_inner_call() {
          equiv_struct [f.cyc, C.av_size, k.Rel_host, k.Apart_host, k.fn_GetSizeFn]\n"
     );
     assert!(aux.contains(&step), "{step}\n--- in ---\n{aux}");
+    let goes_on = resolve(&chain().aux("f", "B\n"), true);
+    let inner = "have h_inner := fun (h : H) (h_sees : sees m.world h) => contract_fstat m h q k h_sees hk\n";
+    assert!(goes_on.contains(inner), "{goes_on}");
     // The leaf's step rules the backend out, and the induction has its case.
     for part in [
         "(h_s_not_ae : v_s.get_size = .AeGetSize → False) \

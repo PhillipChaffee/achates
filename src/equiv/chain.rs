@@ -537,10 +537,11 @@ impl Chain {
     fn args(&self) -> String {
         let p = &self.parts;
         let mut out: Vec<&str> = p.pre.iter().filter_map(|g| bound(g)).collect();
-        if p.state.is_some() {
-            out.push("⟪sees⟫");
-        }
-        out.push("m");
+        out.push(if p.state.is_some() {
+            "⟪sees ⟫m"
+        } else {
+            "m"
+        });
         out.extend(p.mem.iter().filter_map(|g| bound(g)));
         out.extend(self.world.iter().filter_map(|g| bound(g)));
         out.join(" ")
@@ -551,9 +552,10 @@ impl Chain {
         let p = &self.parts;
         let mut out: Vec<&str> = p.pre.iter().map(String::as_str).collect();
         if p.state.is_some() {
-            out.push("⟪(sees : Nat → H → Prop)⟫");
+            out.push("⟪(sees : Nat → H → Prop) ⟫(m : Achates.Mem)");
+        } else {
+            out.push("(m : Achates.Mem)");
         }
-        out.push("(m : Achates.Mem)");
         out.extend(p.mem.iter().map(String::as_str));
         out.extend(self.world.iter().map(String::as_str));
         out.join(" ")

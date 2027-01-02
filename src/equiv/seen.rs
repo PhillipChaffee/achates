@@ -367,4 +367,106 @@ mod tests {
         assert_eq!(result("A", Some("After m'"), None), "A ∧ After m'");
         assert_eq!(result("A ∧ B", None, None), "A ∧ B");
     }
+
+    /// A function that calls `own.step` and the functions of `p` and `q`,
+    /// proved by `script`.
+    fn a_goal(script: Option<&str>) -> Goal {
+        Goal {
+            name: "own".to_owned(),
+            text: "theorem own (h : H) (m : Achates.Mem) (contract_read : Equiv.Host.read A.call inst.read) \
+                   (down : P) :\n    \
+                   Equiv.Equal (fun r m' y => Kept m m' ∧ y.1 = (i32 r)) (c) m\n      (port) := by\n  TACTIC\n"
+                .to_owned(),
+            unfold: Vec::new(),
+            sources: String::new(),
+            script: script.map(str::to_owned),
+            transport: None,
+            imports: vec![
+                "Lib.Proved.p".to_owned(),
+                "Lib.Proved.q".to_owned(),
+                "Equiv.HostWrite".to_owned(),
+            ],
+            prelude: None,
+            aux: None,
+        }
+    }
+
+    fn lifted(own: &Goal) -> Option<Goal> {
+        let sides = Sides {
+            callee: &|thm| match thm {
+                "p" => Some(Callee::Seen("p_seen".to_owned())),
+                "q" => Some(Callee::Inward),
+                _ => None,
+            },
+            state: &|thm| (thm != "q").then(|| "y.2".to_owned()),
+        };
+        lift(own, &sides)
+    }
+
+    #[test]
+    fn the_theorem_beside_a_functions_own_says_the_world_is_seen_after_too() {
+        let g = lifted(&a_goal(None)).expect("a goal");
+        assert_eq!(g.name, "own_seen");
+        assert_eq!(
+            g.text,
+            "theorem own_seen (h : H) (sees : Nat → H → Prop) (m : Achates.Mem) (h_sees : sees m.world h) \
+             (contract_read : Equiv.Host.Seen.read sees A.call inst.read) (down : P) :\n    \
+             Equiv.Equal (fun r m' y => (Kept m m' ∧ y.1 = (i32 r)) ∧ sees m'.world y.2) (c) m\n      (port) := by\n  \
+             TACTIC\n"
+        );
+        assert_eq!(
+            g.imports,
+            [
+                "Lib.Proved.p_seen",
+                "Lib.Proved.q",
+                "Equiv.HostWrite",
+                "Equiv.HostWriteSeen",
+                "Equiv.CalleeSeen"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_proof_takes_each_callee_as_a_world_that_goes_on_allows() {
+        let script = "sim_known [own.step, down_own]\nhave h_p := @Gen.p\nhave h_q := @Gen.q\n\
+                      have h_k (h : H) (m : Achates.Mem) : Equiv.Equal (fun r m' y => R r) (k) := by\n  tier [k]\n";
+        let g = lifted(&a_goal(Some(script))).expect("a goal");
+        assert_eq!(
+            g.script.as_deref(),
+            Some(
+                "sim_known [own_seen.step, down_own]\nhave h_p := @Gen.p_seen\n\
+                 have h_q := @Gen.q\ngoes_on_callee h_q h_sees\n\
+                 have h_k (h : H) (m : Achates.Mem) (h_sees : sees m.world h) : \
+                 Equiv.Equal (fun r m' y => (R r) ∧ sees m'.world y.2) (k) := by\n  tier [k]\n"
+            )
+        );
+    }
+
+    #[test]
+    fn a_function_has_such_a_theorem_only_where_its_proof_can() {
+        assert!(
+            lifted(&a_goal(Some("sim_begin\n"))).is_none(),
+            "no marks, no tactic that goes by the context"
+        );
+        assert!(lifted(&a_goal(Some("sim_begin⟪_seen⟫\n"))).is_some());
+        assert!(
+            lifted(&a_goal(Some("sim_known [f]\nhave h_x := @Gen.x\n"))).is_none(),
+            "the callee `x` has no theorem to take"
+        );
+        let mut open = a_goal(None);
+        open.text = open.text.replace("Host.read", "Host.openPath");
+        assert!(lifted(&open).is_none(), "`openPath` has no like");
+        let mut alone = a_goal(None);
+        alone.text = alone.text.replace(" (h : H)", "");
+        assert!(lifted(&alone).is_none(), "it does not take the world");
+    }
+
+    #[test]
+    fn a_functions_own_proof_keeps_no_mark() {
+        let mut g = a_goal(Some("sim_begin⟪_seen⟫\n"));
+        g.aux = Some("lemma⟪ x⟫\n".to_owned());
+        settle(&mut g);
+        assert_eq!(g.script.as_deref(), Some("sim_begin\n"));
+        assert_eq!(g.aux.as_deref(), Some("lemma\n"));
+    }
 }

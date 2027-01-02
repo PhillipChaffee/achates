@@ -140,7 +140,7 @@ impl Chain {
             let _ = write!(hyps, " (h_{a}_own : {own} m {a} v_{a})");
         }
         let mut script = format!(
-            "have h_inner := fun (h : H)⟪ (h_sees : sees m.world h)⟫ => {} m h q k⟪ h_sees⟫ hk\n  \
+            "have h_inner := fun ⟪(⟫h : H⟪) (h_sees : sees m.world h)⟫ => {} m h q k⟪ h_sees⟫ hk\n  \
              keep_rels\n  keep_apart",
             h.contract
         );

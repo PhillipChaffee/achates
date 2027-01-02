@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
+use crate::equiv::seen::resolve;
 use crate::equiv::structs::Member as Field;
 
 /// A port with a host struct `m.Host`, two backends that keep an inner
@@ -376,9 +377,9 @@ fn a_chain_takes_the_world_but_not_the_cycles_own_binders() {
     let ch = chain();
     assert_eq!(ch.world, ["[k.Ext.fstat]", "(contract_fstat : Y)"]);
     assert_eq!(ch.head, "@C.f ⟨(CYC fuel).1⟩ ⟨C.g fuel⟩ ⟨(CYC fuel).2⟩");
-    assert_eq!(ch.args(), "H inst names m contract_fstat");
+    assert_eq!(resolve(&ch.args(), false), "H inst names m contract_fstat");
     assert_eq!(
-        ch.binders(),
+        resolve(&ch.binders(), false),
         format!(
             "(H : Type) (inst : k.host.Host H) {NAMES} (m : Achates.Mem) [k.Ext.fstat] (contract_fstat : Y)"
         )
@@ -407,7 +408,7 @@ fn a_chain_takes_the_world_but_not_the_cycles_own_binders() {
 
 #[test]
 fn the_closure_runs_each_link_one_call_lower() {
-    let aux = chain().aux("f", "B\n");
+    let aux = resolve(&chain().aux("f", "B\n"), false);
     let cyc = "open Achates in\n\
         /-- The C functions of `f`'s cycle, each with its own parameters of the\n\
         cycle given by this closure one call lower: the C program's recursion, `n`\n\
@@ -449,7 +450,7 @@ fn the_closure_runs_each_link_one_call_lower() {
 
 #[test]
 fn the_leaf_step_is_the_dispatchers_own_proof_with_the_wrappers_ruled_out() {
-    let aux = chain().aux("f", "B\n");
+    let aux = resolve(&chain().aux("f", "B\n"), false);
     let leaf = format!(
         "B\n/-- The step of `f.chain` at a `struct host` that wraps none: as `f`'s own\n\
          theorem was proved, with the wrapping backends ruled out. -/\n\
@@ -470,7 +471,7 @@ fn the_leaf_step_is_the_dispatchers_own_proof_with_the_wrappers_ruled_out() {
 
 #[test]
 fn a_link_step_takes_the_inner_call_as_a_hypothesis() {
-    let aux = chain().aux("f", "B\n");
+    let aux = resolve(&chain().aux("f", "B\n"), false);
     let step = format!(
         "theorem f.chain_sl (H : Type) (inst : k.host.Host H) {NAMES} (m : Achates.Mem) \
          [k.Ext.fstat] (contract_fstat : Y) (s : Achates.Ptr) (v_s : k.m.Host) (q i : Achates.Ptr) \
@@ -513,7 +514,7 @@ fn a_link_step_takes_the_inner_call_as_a_hypothesis() {
 
 #[test]
 fn the_induction_gives_each_constructor_its_step() {
-    let aux = chain().aux("f", "B\n");
+    let aux = resolve(&chain().aux("f", "B\n"), false);
     let induction = format!(
         "B\n/-- `f` on the `struct host` at `s` and each one it wraps, at any fuel no\n\
          less than their number: by induction over the chain. -/\n\
@@ -544,9 +545,27 @@ fn the_induction_gives_each_constructor_its_step() {
 #[test]
 fn the_dispatchers_theorem_is_the_chain_at_its_length() {
     assert_eq!(
-        chain().dispatcher_script("f"),
+        resolve(&chain().dispatcher_script("f"), false),
         "exact ⟨rs.length, fun fuel hf => Equiv.agree_of_equal_const\n  \
          (f.chain H inst names m contract_fstat s v_s rs h_s_chain h_s h_s_own fuel hf h)⟩"
+    );
+}
+
+#[test]
+fn a_chain_in_a_world_that_goes_on_relates_it_at_every_step() {
+    let aux = resolve(&chain().aux("f", "B\n"), true);
+    for part in [
+        "(sees : Nat → H → Prop) (m : Achates.Mem) [k.Ext.fstat]",
+        "(fuel : Nat) (h : H) (h_sees : sees m.world h) :\n",
+        "(h_inner : ∀ h : H, sees m.world h → Equiv.Equal",
+        "∀ fuel, rs.length ≤ fuel → ∀ h : H, sees m.world h → \n",
+        "intro h_s h_s_own fuel hf h h_sees\n",
+        "exact f.chain_leaf H inst names sees m contract_fstat _ _ h_s hb hn0 hn1 h_s_own fuel h h_sees\n",
+    ] {
+        assert!(aux.contains(part), "{part}\n--- in ---\n{aux}");
+    }
+    assert!(
+        resolve(&chain().dispatcher_script("f"), true).ends_with("h_s h_s_own fuel hf h h_sees)⟩")
     );
 }
 
@@ -555,7 +574,7 @@ fn a_wrappers_theorem_is_its_own_case_of_the_chain() {
     let ch = chain();
     let ae = ch.cycle.links.get(1).unwrap().clone();
     assert_eq!(
-        ch.link_script("g", &ae).unwrap(),
+        resolve(&ch.link_script("g", &ae).unwrap(), false),
         "cases h_s_chain with\n\
          | leaf _ _ hn1 => exact (hn1 h_s_get_size).elim\n\
          | sl hg => exact nomatch h_s_get_size.symm.trans hg\n\

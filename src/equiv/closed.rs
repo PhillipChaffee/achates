@@ -780,6 +780,36 @@ mod tests {
     }
 
     #[test]
+    fn a_reader_in_a_world_that_goes_on_takes_how_it_is_seen() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
+        let project = Project::sample(&dir);
+        let g = goal(
+            "theorem f (inst : Host H) (h : H) (sees : Nat → H → Prop) (m : Mem) (h_sees : sees m.world h) \
+             (wd : World) (K : Nat → Prop) (d : Nat) [Stream.Ext.read] (contract_read : A x) \
+             (c_fill : FillFns) (h_fill : AllFillSeen sees Stream.Statics.init wd K d inst c_fill) :\n    \
+             Equiv.Equal (fun r m' y => P r) (fun fuel => @g ⟨c_fill.bs fuel⟩ fuel) m\n    (port inst) := by\n  TACTIC\n",
+        );
+        let c = closer(&project).close(&[g]).remove(0);
+        assert_eq!((c.host, c.ends), ("IoHostSeen", false));
+        let g = c.goal.expect("a closed theorem");
+        assert!(
+            g.text.contains(
+                "(h_sees : sees m.world h) (wd : World) (K : Nat → Prop) (d : Nat) [Stream.Ext.read] \
+                 [Stream.Ext.poll] [Stream.Ext.lseek] (h_host : IoHostSeen sees wd inst) :\n"
+            ),
+            "{}",
+            g.text
+        );
+        assert_eq!(
+            g.script.as_deref(),
+            Some(
+                "exact f inst h sees m h_sees wd K d (by host_fact h_host.read) ioFill \
+                 ((io_all_seen _ h_host K d).fill)"
+            )
+        );
+    }
+
+    #[test]
     fn an_opener_takes_that_the_run_ends() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("equiv");
         let project = Project::sample(&dir);
