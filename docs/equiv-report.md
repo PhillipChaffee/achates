@@ -479,7 +479,8 @@ time, and none at the end.
   at a call, mpv's `stream_read` and the port's return the same count and
   leave the same bytes in the caller's buffer, and both are at the same place
   in the file after it. `stream_reads_of_a_file` says it of a caller that
-  reads again and again with any lengths. What is assumed: the stream is one
+  reads again and again with any lengths, and `stream_seek_of_a_file` is the
+  same of `stream_seek`. What is assumed: the stream is one
   that the port holds (`Tree`), made of mpv's own backends and not encrypted,
   and the caller's buffer is long enough and apart from the stream. The
   bytes may come from a descriptor, from FFmpeg or from a client.

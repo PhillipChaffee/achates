@@ -4,6 +4,7 @@ import StreamEquiv.Proved.stream_file_fill_buffer_seen
 import StreamEquiv.Proved.stream_read_partial
 import StreamEquiv.Proved.stream_read_partial_seen
 import StreamEquiv.Proved.stream_read_seen_closed
+import StreamEquiv.Proved.stream_seek_seen_closed
 
 /-!
 # What the theorems for a world that goes on say
@@ -167,6 +168,19 @@ theorem stream_read_of_a_file (data : List Aeneas.Std.U8) (piece stop : Nat) (re
   exact @stream_read_seen_closed Nat _ m.world sees m rfl _ K d h_statics s v N h_s mem total t h_buf h_off h_room
     (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (file_host data piece stop rest names cbs)
 
+/-- mpv's `stream_seek` and the port's over the same file, whose reads and seeks move one place in it: both answer
+alike, both are at the same place in the file after it, and the port's stream is C's again, so a `stream_read` may
+follow. -/
+theorem stream_seek_of_a_file (data : List Aeneas.Std.U8) (piece stop : Nat) (rest : rmpv_stream.host.Host Nat)
+    (names : Ptr → Aeneas.Std.U64 → Prop) (cbs : Aeneas.Std.U64 → Host.Callbacks) (K : Nat → Prop) (d : Nat) (m : Mem)
+    (h_statics : KeptIn Stream.Statics.init K m) (s : Ptr) (v : rmpv_stream.stream_h.Stream) (N : List Nat)
+    (h_s : Tree ⟨names, cbs, fun _ _ => False⟩ K d m s v N) (pos : Achates.I64) :
+    Equal (fun r m' y => (y.1 = r ∧ m'.world = y.2.1) ∧ After ⟨names, cbs, fun _ _ => False⟩ K d m s N Nowhere m' y.2.2)
+      (cSeek data piece stop s pos) m
+      (rmpv_stream.stream.stream_seek (fileHost data piece stop rest) m.world v (i64 pos)) := by
+  exact @stream_seek_seen_closed Nat _ m.world sees m rfl _ K d h_statics s v N h_s pos
+    (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (_ : _) (file_host data piece stop rest names cbs)
+
 /-! ## Read after read -/
 
 /-- A caller of mpv's that reads again and again into the same buffer, `n` bytes at most at each `stream_read` for the
@@ -311,6 +325,10 @@ theorem stream_reads_of_a_file (data : List Aeneas.Std.U8) (piece stop : Nat) (r
       · rw [h3]; rfl
     · exact .inr (.inl ⟨e, by simp only [Bind.bind, Except.bind, h1], h2⟩)
     · exact .inr (.inr ⟨e, by simp only [Bind.bind, Except.bind, h1], h2, f, by change Aeneas.Std.bind (portReads _ ns _ v1 t1) _ = _; rw [h3]; exact Aeneas.Std.bind_fail _ _⟩)
+
+/-- info: 'Equiv.StreamGen.stream_seek_of_a_file' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms stream_seek_of_a_file
 
 /-- info: 'Equiv.StreamGen.stream_reads_of_a_file' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

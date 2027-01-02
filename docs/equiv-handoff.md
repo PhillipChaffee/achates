@@ -254,7 +254,7 @@ theorem for it, and those that have one: REPEAT.
 `stream_read_complete` and `stream_get_size` has a second theorem, `<name>_seen`, and the 20 closed theorems of them that are on a
 stream have one too, `<name>_seen_closed`. `StreamEquiv/WorldGoesOn.lean` states them over a file of any bytes that gives at most
 `piece` of them at a call: `stream_read_of_a_file` for one `stream_read`, `stream_reads_of_a_file` for a caller that reads again and
-again.
+again, `stream_seek_of_a_file` for `stream_seek`.
 
 **How it is lifted.**
 

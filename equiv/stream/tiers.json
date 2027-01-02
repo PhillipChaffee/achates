@@ -1270,28 +1270,28 @@
       "axioms": "'Equiv.StreamGen.parse_line' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_slice_range": {
-      "key": "3fa29da82d3b21a42becdfb66561db8ee68686be9bf08d527b1e8125e606e14b",
+      "key": "b56e1e4e143354122824e83f44780670af06c7609451b03a91ad142368f72f89",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2807785,
-          "seconds": 262.6,
+          "heartbeats": 2808052,
+          "seconds": 150.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.parse_slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_url": {
-      "key": "2f44433fc5186d9d835b6e1f82cbe1d931c0e417210bb7ba342c401863e963c4",
+      "key": "c002d0478917bea28a3adbe257a02f3add104f81f80320092beb2f86b45f2dc3",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2054614,
-          "seconds": 244.7,
+          "heartbeats": 2056150,
+          "seconds": 165.7,
           "result": "proved"
         }
       ],
@@ -3356,14 +3356,14 @@
       "axioms": "'Equiv.StreamGen.stream_slice_fill_buffer_seen_closed' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_get_size": {
-      "key": "47856f216d4838d8b5a347d3fc1b9b5c45096460c5ae3a4f0e300c971aede58d",
+      "key": "ac3a91bd9c7bc781d3e135c97d65f2a33e9f3adb63da504a0d556a7749690e9a",
       "proved": 11,
       "tries": [
         {
           "tier": 11,
           "budget": 8000000,
-          "heartbeats": 2551050,
-          "seconds": 248.6,
+          "heartbeats": 2551229,
+          "seconds": 186.9,
           "result": "proved"
         }
       ],
