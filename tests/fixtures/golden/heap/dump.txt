@@ -1119,3 +1119,205 @@ struct list
   field log : ptr<struct _IO_FILE>
 global in_use : ptr<struct list> static
 
+function box_sum(b: ptr<const struct box>) -> int:i32
+  linkage external, defined in main file, at heap.c:248:5, 9 lines
+compound
+  decl
+    local s#1 : unsigned int:u32
+      init:
+        conditional ?: : unsigned int:u32
+          binary == : int:i32
+            implicit-cast IntegralCast : unsigned int:u32
+              implicit-cast LValueToRValue : enum shade
+                member ->shade : const enum shade lvalue
+                  implicit-cast LValueToRValue : ptr<const struct box>
+                    var param b (#0) : ptr<const struct box> lvalue
+            implicit-cast IntegralCast : unsigned int:u32
+              enum-constant GREY = 5 : int:i32
+          int 1000 : unsigned int:u32
+          int 0 : unsigned int:u32
+  for
+    init:
+      decl
+        local n#2 : int:i32
+          init:
+            int 0 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local n#2 : int:i32 lvalue
+        int 3 : int:i32
+    inc:
+      unary post++ : int:i32
+        var local n#2 : int:i32 lvalue
+    body:
+      compound-assign += : unsigned int:u32
+        computed-as unsigned int:u32 -> unsigned int:u32
+        var local s#1 : unsigned int:u32 lvalue
+        binary * : unsigned int:u32
+          cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : int:i32
+              index : const int:i32 lvalue
+                implicit-cast ArrayToPointerDecay : ptr<const int:i32>
+                  member ->sides : array<const int:i32; 3> lvalue
+                    implicit-cast LValueToRValue : ptr<const struct box>
+                      var param b (#0) : ptr<const struct box> lvalue
+                implicit-cast LValueToRValue : int:i32
+                  var local n#2 : int:i32 lvalue
+          binary + : unsigned int:u32
+            implicit-cast IntegralCast : unsigned int:u32
+              implicit-cast LValueToRValue : int:i32
+                var local n#2 : int:i32 lvalue
+            int 1 : unsigned int:u32
+  for
+    init:
+      decl
+        local n#3 : int:i32
+          init:
+            int 0 : int:i32
+    cond:
+      binary < : int:i32
+        implicit-cast LValueToRValue : int:i32
+          var local n#3 : int:i32 lvalue
+        implicit-cast LValueToRValue : int:i32
+          member ->spots_len : const int:i32 lvalue
+            implicit-cast LValueToRValue : ptr<const struct box>
+              var param b (#0) : ptr<const struct box> lvalue
+    inc:
+      unary post++ : int:i32
+        var local n#3 : int:i32 lvalue
+    body:
+      compound-assign += : unsigned int:u32
+        computed-as unsigned int:u32 -> unsigned int:u32
+        var local s#1 : unsigned int:u32 lvalue
+        binary + : unsigned int:u32
+          cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : int:i32
+              member .x : int:i32 lvalue
+                index : struct point lvalue
+                  implicit-cast LValueToRValue : ptr<struct point>
+                    member ->spots : const ptr<struct point> lvalue
+                      implicit-cast LValueToRValue : ptr<const struct box>
+                        var param b (#0) : ptr<const struct box> lvalue
+                  implicit-cast LValueToRValue : int:i32
+                    var local n#3 : int:i32 lvalue
+          binary * : unsigned int:u32
+            int 3 : unsigned int:u32
+            cast IntegralCast : unsigned int:u32
+              implicit-cast LValueToRValue : int:i32
+                member .y : int:i32 lvalue
+                  index : struct point lvalue
+                    implicit-cast LValueToRValue : ptr<struct point>
+                      member ->spots : const ptr<struct point> lvalue
+                        implicit-cast LValueToRValue : ptr<const struct box>
+                          var param b (#0) : ptr<const struct box> lvalue
+                    implicit-cast LValueToRValue : int:i32
+                      var local n#3 : int:i32 lvalue
+  return
+    cast IntegralCast : int:i32
+      binary % : unsigned int:u32
+        implicit-cast LValueToRValue : unsigned int:u32
+          var local s#1 : unsigned int:u32 lvalue
+        implicit-cast IntegralCast : unsigned int:u32
+          int 100000 : int:i32
+struct box
+  field shade : enum shade
+  field sides : array<int:i32; 3>
+  field spots : ptr<struct point>
+  field spots_len : int:i32
+  field other_len : int:i32
+struct point
+  field x : int:i32
+  field y : int:i32
+enum shade : unsigned int:u32
+  DARK = 0
+  GREY = 5
+  LIGHT = 6
+
+function box_paint(b: ptr<struct box>, other: int:i32) -> enum shade
+  linkage external, defined in main file, at heap.c:258:12, 8 lines
+compound
+  decl
+    local old#1 : enum shade
+      init:
+        implicit-cast LValueToRValue : enum shade
+          member ->shade : enum shade lvalue
+            implicit-cast LValueToRValue : ptr<struct box>
+              var param b (#0) : ptr<struct box> lvalue
+  assign = : enum shade
+    member ->shade : enum shade lvalue
+      implicit-cast LValueToRValue : ptr<struct box>
+        var param b (#0) : ptr<struct box> lvalue
+    implicit-cast IntegralCast : enum shade
+      conditional ?: : int:i32
+        binary == : int:i32
+          implicit-cast IntegralCast : unsigned int:u32
+            implicit-cast LValueToRValue : enum shade
+              var local old#1 : enum shade lvalue
+          implicit-cast IntegralCast : unsigned int:u32
+            enum-constant DARK = 0 : int:i32
+        enum-constant LIGHT = 6 : int:i32
+        enum-constant DARK = 0 : int:i32
+  assign = : int:i32
+    index : int:i32 lvalue
+      implicit-cast ArrayToPointerDecay : ptr<int:i32>
+        member ->sides : array<int:i32; 3> lvalue
+          implicit-cast LValueToRValue : ptr<struct box>
+            var param b (#0) : ptr<struct box> lvalue
+      int 1 : int:i32
+    implicit-cast LValueToRValue : int:i32
+      var param other (#1) : int:i32 lvalue
+  assign = : int:i32
+    member ->other_len : int:i32 lvalue
+      implicit-cast LValueToRValue : ptr<struct box>
+        var param b (#0) : ptr<struct box> lvalue
+    int 7 : int:i32
+  return
+    implicit-cast LValueToRValue : enum shade
+      var local old#1 : enum shade lvalue
+struct box
+  field shade : enum shade
+  field sides : array<int:i32; 3>
+  field spots : ptr<struct point>
+  field spots_len : int:i32
+  field other_len : int:i32
+enum shade : unsigned int:u32
+  DARK = 0
+  GREY = 5
+  LIGHT = 6
+
+function take_both(a: ptr<union (typedef pthread_mutex_t)>, b: ptr<union (typedef pthread_mutex_t)>) -> int:i32
+  linkage external, defined in main file, at heap.c:268:5, 9 lines
+compound
+  call direct pthread_mutex_lock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_lock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+      var param a (#0) : ptr<union (typedef pthread_mutex_t)> lvalue
+  if
+    cond:
+      binary == : int:i32
+        implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+          var param a (#0) : ptr<union (typedef pthread_mutex_t)> lvalue
+        implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+          var param b (#1) : ptr<union (typedef pthread_mutex_t)> lvalue
+    then:
+      return
+        int 0 : int:i32
+  call direct pthread_mutex_lock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_lock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+      var param b (#1) : ptr<union (typedef pthread_mutex_t)> lvalue
+  call direct pthread_mutex_unlock : int:i32
+    implicit-cast FunctionToPointerDecay : ptr<fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32>
+      function pthread_mutex_unlock : fn(ptr<union (typedef pthread_mutex_t)>) -> int:i32
+    implicit-cast LValueToRValue : ptr<union (typedef pthread_mutex_t)>
+      var param a (#0) : ptr<union (typedef pthread_mutex_t)> lvalue
+  return
+    int 1 : int:i32
+union (typedef pthread_mutex_t)
+  field __data : struct __pthread_mutex_s
+  field __size : array<char:i8; 40>
+  field __align : long:i64
+

@@ -301,5 +301,47 @@
     "externals": [],
     "models": [],
     "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "box_sum",
+    "line": 248,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.box_sum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "box_paint",
+    "line": 258,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.box_paint",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "heap.c",
+    "function": "take_both",
+    "line": 268,
+    "origin": "MainFile",
+    "lean": "Fix.Heap_c.take_both",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "pthread_mutex_lock",
+      "pthread_mutex_unlock"
+    ],
+    "models": [],
+    "adjacency": true
   }
 ]

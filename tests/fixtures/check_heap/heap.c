@@ -233,3 +233,44 @@ bool list_use(struct list *l)
     in_use = l;
     return true;
 }
+
+/* Members of other types, and a list whose length is named after it. */
+enum shade { DARK, GREY = 5, LIGHT };
+
+struct box {
+    enum shade shade;
+    int sides[3];
+    struct point *spots;
+    int spots_len;
+    int other_len;
+};
+
+int box_sum(const struct box *b)
+{
+    unsigned s = b->shade == GREY ? 1000u : 0u;
+    for (int n = 0; n < 3; n++)
+        s += (unsigned)b->sides[n] * (n + 1u);
+    for (int n = 0; n < b->spots_len; n++)
+        s += (unsigned)b->spots[n].x + 3u * (unsigned)b->spots[n].y;
+    return (int)(s % 100000);
+}
+
+enum shade box_paint(struct box *b, int other)
+{
+    enum shade old = b->shade;
+    b->shade = old == DARK ? LIGHT : DARK;
+    b->sides[1] = other;
+    b->other_len = 7;
+    return old;
+}
+
+/* Two locks, of one type. */
+int take_both(pthread_mutex_t *a, pthread_mutex_t *b)
+{
+    pthread_mutex_lock(a);
+    if (a == b)
+        return 0;
+    pthread_mutex_lock(b);
+    pthread_mutex_unlock(a);
+    return 1;
+}

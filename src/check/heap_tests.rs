@@ -11,6 +11,7 @@
 
 use std::path::Path;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result};
 
@@ -68,6 +69,9 @@ fn functions_on_records_that_point_to_each_other_agree_and_catch_their_mutants()
         ("try_once", 2),
         ("home_dir", 2),
         ("tally_up", 2),
+        ("box_sum", 2),
+        ("box_paint", 2),
+        ("take_both", 2),
     ] {
         let f = result(r, name);
         assert_eq!(
@@ -135,6 +139,9 @@ fn elements_that_compare_equal_are_not_sorted() {
 /// Runs the check of `name` with `from` replaced by `to` in the emitted
 /// fixture, and returns the two results of the first disagreement.
 fn planted(name: &'static str, from: &'static str, to: &'static str) -> (String, String) {
+    // Two tests may plant in the same function at the same time.
+    static RUNS: AtomicUsize = AtomicUsize::new(0);
+    let tag = format!("heap-{name}-{}", RUNS.fetch_add(1, Ordering::Relaxed));
     let tamper = move |dir: &Path| -> Result<()> {
         let path = dir.join("Fix/Heap_c.lean");
         let text = std::fs::read_to_string(&path).context("reading the emitted fixture")?;
@@ -146,7 +153,7 @@ fn planted(name: &'static str, from: &'static str, to: &'static str) -> (String,
         anyhow::ensure!(fixed != body, "the definition of `{name}` changed shape");
         std::fs::write(&path, format!("{before}{fixed}")).context("writing the corrupted fixture")
     };
-    let r = match run(&format!("heap-{name}"), HEAP, &[name], 300, Some(&tamper)) {
+    let r = match run(&tag, HEAP, &[name], 300, Some(&tamper)) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };

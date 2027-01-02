@@ -17,15 +17,18 @@ heap.c:198 name_thread: emitted
 heap.c:204 home_dir: emitted
 heap.c:219 tally_up: emitted
 heap.c:229 list_use: emitted
+heap.c:248 box_sum: emitted
+heap.c:258 box_paint: emitted
+heap.c:268 take_both: emitted
 
 Selected functions, emitted of total, per file:
-    19 / 19   heap.c
-    19 / 19   total
+    22 / 22   heap.c
+    22 / 22   total
 
 Header functions, emitted of total, per file:
      0 / 0    total
 
-Emitted without taking any selection function as a parameter: 19
+Emitted without taking any selection function as a parameter: 22
 
 Reasons a function was not emitted, by number of functions:
 
@@ -44,8 +47,8 @@ Modelled functions, by number of emitted functions that depend on them:
      1  ta_zalloc_size
 
 Functions taken as parameters, by number of emitted functions that depend on them:
-     2  pthread_mutex_lock
-     2  pthread_mutex_unlock
+     3  pthread_mutex_lock
+     3  pthread_mutex_unlock
      2  pthread_self
      1  clock_gettime
      1  fflush
@@ -58,6 +61,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  qsort
      1  ta_asprintf
 
-Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 2
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 3
   heap.c:53 list_remove
   heap.c:69 list_drop
+  heap.c:268 take_both

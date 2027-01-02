@@ -448,4 +448,75 @@ def list_use (fuel : Nat) (l : Ptr) : M Bool := do
   Mem.store Statics.g_Heap_c_in_use l_v
   return ((1 : I32) != 0)
 
+/-- C function `box_sum`, heap.c:248.
+-/
+def box_sum (fuel : Nat) (b : Ptr) : M I32 := do
+  let mut b_v : Ptr := b
+  let t1 : U32 ← Mem.load U32 b_v
+  let mut s_1 : U32 := (if (t1 == (SInt.toU 32 (5 : I32))) then (1000 : U32) else (0 : U32))
+  let mut n_2 : I32 := (0 : I32)
+  for _ in Fuel.mk fuel do
+    if !(decide (n_2 < (3 : I32))) then break
+    for _ in Once.mk do
+      let t2 : Ptr ← Ptr.add b_v 1 4
+      let t3 : Ptr ← Ptr.add t2 4 (SInt.toInt n_2)
+      let t4 : I32 ← Mem.load I32 t3
+      let t5 : U32 := (s_1 + ((SInt.toU 32 t4) * ((SInt.toU 32 n_2) + (1 : U32))))
+      s_1 := t5
+    let t6 : I32 := n_2
+    let t7 : I32 ← SInt.add t6 1
+    n_2 := t7
+  let mut n_3 : I32 := (0 : I32)
+  for _ in Fuel.mk fuel do
+    let t8 : Ptr ← Ptr.add b_v 1 24
+    let t9 : I32 ← Mem.load I32 t8
+    if !(decide (n_3 < t9)) then break
+    for _ in Once.mk do
+      let t10 : Ptr ← Ptr.add b_v 1 16
+      let t11 : Ptr ← Mem.load Ptr t10
+      let t12 : Ptr ← Ptr.add t11 8 (SInt.toInt n_3)
+      let t13 : I32 ← Mem.load I32 t12
+      let t14 : Ptr ← Ptr.add b_v 1 16
+      let t15 : Ptr ← Mem.load Ptr t14
+      let t16 : Ptr ← Ptr.add t15 8 (SInt.toInt n_3)
+      let t17 : Ptr ← Ptr.add t16 1 4
+      let t18 : I32 ← Mem.load I32 t17
+      let t19 : U32 := (s_1 + ((SInt.toU 32 t13) + ((3 : U32) * (SInt.toU 32 t18))))
+      s_1 := t19
+    let t20 : I32 := n_3
+    let t21 : I32 ← SInt.add t20 1
+    n_3 := t21
+  let t22 : U32 ← UInt.rem s_1 (SInt.toU 32 (100000 : I32))
+  return (UInt.toS 32 t22)
+
+/-- C function `box_paint`, heap.c:258.
+-/
+def box_paint (fuel : Nat) (b : Ptr) (other : I32) : M U32 := do
+  let mut b_v : Ptr := b
+  let mut other_v : I32 := other
+  let t1 : U32 ← Mem.load U32 b_v
+  let mut old_1 : U32 := t1
+  let t2 : U32 := (SInt.toU 32 (if (old_1 == (SInt.toU 32 (0 : I32))) then (6 : I32) else (0 : I32)))
+  Mem.store b_v t2
+  let t3 : Ptr ← Ptr.add b_v 1 4
+  let t4 : Ptr ← Ptr.add t3 4 (SInt.toInt (1 : I32))
+  Mem.store t4 other_v
+  let t5 : Ptr ← Ptr.add b_v 1 28
+  let t6 : I32 := (7 : I32)
+  Mem.store t5 t6
+  return old_1
+
+/-- C function `take_both`, heap.c:268.
+-/
+def take_both [Adjacency] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (a : Ptr) (b : Ptr) : M I32 := do
+  let mut a_v : Ptr := a
+  let mut b_v : Ptr := b
+  let t1 : I32 ← Ext.pthread_mutex_lock.call a_v
+  let t2 : Bool ← Ptr.eq a_v b_v
+  if t2 then
+    return (0 : I32)
+  let t3 : I32 ← Ext.pthread_mutex_lock.call b_v
+  let t4 : I32 ← Ext.pthread_mutex_unlock.call a_v
+  return (1 : I32)
+
 end Fix.Heap_c

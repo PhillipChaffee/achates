@@ -19,6 +19,9 @@ import Check.F15_name_thread
 import Check.F16_home_dir
 import Check.F17_tally_up
 import Check.F18_list_use
+import Check.F19_box_sum
+import Check.F20_box_paint
+import Check.F21_take_both
 
 /-! Written by `achates check`; do not edit. -/
 
@@ -45,6 +48,9 @@ def pick (name : String) : Option (List (H String)) :=
   | "F16_home_dir" => some [Check.F16_home_dir.run]
   | "F17_tally_up" => some [Check.F17_tally_up.run]
   | "F18_list_use" => some [Check.F18_list_use.run]
+  | "F19_box_sum" => some [Check.F19_box_sum.run]
+  | "F20_box_paint" => some [Check.F20_box_paint.run]
+  | "F21_take_both" => some [@Check.F21_take_both.run never, @Check.F21_take_both.run always]
   | _ => none
 
 def main (args : List String) : IO UInt32 := do
