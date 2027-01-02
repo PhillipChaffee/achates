@@ -166,9 +166,12 @@ struct Hoisted {
 ///
 /// A callee's theorem in a script is about the caller's outside world
 /// (`world::shared_world`). Moved out, it binds that world itself, and the
-/// script applies it to the caller's.
+/// script applies it to the caller's. In a world that goes on it takes how that
+/// world is seen too, which [`seen::ASKS`] gives it in a script that has it.
 fn hoist(lines: &[&str], main: &Main<'_>, callees: &mut Vec<Hoisted>) -> Vec<String> {
     let indent = |l: &str| l.len() - l.trim_start().len();
+    let asks = lines.iter().any(|l| l.trim() == seen::ASKS);
+    let world = if asks { " H inst" } else { " H inst sees" };
     let mut out = Vec::new();
     let mut i = 0;
     while let Some(line) = lines.get(i) {
@@ -208,7 +211,7 @@ fn hoist(lines: &[&str], main: &Main<'_>, callees: &mut Vec<Hoisted>) -> Vec<Str
         let body = hoist(&block, main, callees);
         let (bound, applied) = match main.world {
             Some(w) if seen::in_callers_world(statement) => {
-                (format!("{w}{} ", seen::RELATION), " H inst sees")
+                (format!("{w}{} ", seen::RELATION), world)
             }
             Some(w) if world::in_callers_world(statement) => (format!("{w} "), " H inst"),
             _ => (String::new(), ""),
@@ -768,6 +771,19 @@ mod tests {
              /-- doc -/\ntheorem f (H : Type) (inst : k.Host H) (h : H) : True := by\n  \
              have h_g := @f.callee_g H inst\n  have h_k := @f.callee_k\n  \
              have h_s := @f.callee_s H inst sees\n  run [f]\n"
+        );
+        // A script that has the contracts ask gives each callee the relation so.
+        let asks = Goal {
+            script: goal
+                .script
+                .as_ref()
+                .map(|s| s.replace("run [f]", "contracts_ask\nrun [f]")),
+            ..goal
+        };
+        let text = proof(&asks, &own, "");
+        assert!(
+            text.ends_with("  have h_s := @f.callee_s H inst\n  contracts_ask\n  run [f]\n"),
+            "{text}"
         );
     }
 

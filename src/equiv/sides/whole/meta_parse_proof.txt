@@ -225,7 +225,7 @@ sim_by⟪_w⟫ (hS.field_at h_s_log).2
 sim_by⟪_w⟫ hS.loadAgg (j := 1) rfl
 sim_by⟪_w⟫ (Equiv.Tree.FieldIs.runs hfq).1
 sim_by⟪_w⟫ (Equiv.Tree.FieldIs.runs hfq).2
-refine Equiv.Sim.call⟪_w⟫ (@B8@ h1 _ ⟪(by world) ⟫(hS.statics h_statics) _ _ v_s.log _ _ (hS.bstr hpk) _ _ hcp 0 _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_
+refine Equiv.Sim.call⟪_w⟫ (@B8@ h1 _ (hS.statics h_statics) _ _ v_s.log _ _ (hS.bstr hpk) _ _ hcp 0 _ @Equiv.Host.mpMsg@ _ @Equiv.Contract.strcasecmp@) (by sim_fuel_mono) ?_
 rintro cs M6 ⟨c, h2⟩ ⟪h_w ⟫- ⟨hU, hcs⟩
 replace hC := hC.same (hS.made_same hU)
 replace hA := hA.same (hS.made_same hU _ hA.1)

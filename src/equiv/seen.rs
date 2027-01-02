@@ -203,7 +203,7 @@ const WORLD_LAST_IN: &str = "Equiv.SeenLast";
 
 /// The tactic that starts a script whose steps name the rules themselves, and
 /// the module that has it.
-const ASKS: &str = "contracts_ask";
+pub(super) const ASKS: &str = "contracts_ask";
 const ASKED: &str = "Equiv.SimWorld";
 
 /// The modules of steps that state a contract's rule for every world, each
