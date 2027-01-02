@@ -271,107 +271,73 @@ times in it, so two runs with the same seed and inputs give the same file.
 
 ## Results on `misc/`
 
-Run: `make check-misc`, seed 1, 10,000 inputs per function, at most 24
-mutants per function, 4 jobs on 4 cores, 15 GiB of memory. Wall time
-25 min 54 s (1,554 s in the check itself, of which 32 s building the Lean
-driver; it was 27 min 3 s and 1,623 s before `Adjacency`, with the driver
-already built). Result: `pilot/misc/check.json`, summary in
+Run: `make check-misc` with `--jobs 3`, seed 1, 10,000 inputs per function,
+at most 24 mutants per function, on 4 cores with other work. Wall time
+25 min 54 s (1,554 s in the check itself, of which 114 s building the Lean
+driver). Result: `pilot/misc/check.json`, summary in
 `pilot/misc/check.txt`. `make check-misc` exits with status 2 because
 `add_indent` disagrees (below), as it did before.
 
 ### Counts by status
 
-Of the **141** functions of `misc/`, all of which Achates emits:
+The selection is the 141 functions of `misc/` and 6 of `common/` that they
+call. Achates emits all of them. "Before" is the report that was committed
+until then; some of the change since is from work on `stream/`, not on
+`common/`.
 
-| Status | Functions | Before variadics and the finer order analysis |
-| --- | ---: | ---: |
-| checked and sensitive | 61 | 54 |
-| checked, agreement not shown to be sensitive | 1 (`canonicalize`) | 0 |
-| disagrees | 1 (`add_indent`: out of fuel, see below) | 1 |
-| not checkable | 78 | 80 |
-| not emitted | 0 | 6 |
+| Status | Functions | Before (of 141) | Header functions |
+| --- | ---: | ---: | ---: |
+| checked and sensitive | 122 | 61 | 19 |
+| checked, agreement not shown to be sensitive | 6 | 1 | 13 |
+| disagrees | 1 (`add_indent`: out of fuel, see below) | 1 | 0 |
+| not checkable | 18 | 78 | 1 |
+| not emitted | 0 | 0 | 0 |
 
-Of the six newly emitted functions, four are checked and sensitive:
-`bstr_xappend_asprintf` (9,098 compared; 16 of 24 mutants caught),
-`bstr_xappend_vasprintf` (9,026; 15 of 24), `bstr_sscanf` (8,848; 1 of 3)
-and `mp_match_lang` (10,000; 22 of 24). `node_array_add` and
-`node_map_badd` are not checkable: their `struct mpv_node *` holds a union
-(`u`), which the check cannot build or report. Four more functions became
-checkable: `canonicalize` (its `lang_compare` is supplied by its emitted
-definition), `bstr_find_in_list0` (a string list), `eat_c` and `eat_ws` (a
-cursor).
+**Inputs:** 1,700,000 run through the model for 170 functions; 1,188,152
+compared with the compiled C and equal; 174,906 failed assertions or aborts
+in the model confirmed as `SIGABRT` in C; 102,976 undefined in the model
+(not run in C); 228,684 unsupported by the model (not run in C); 1,467
+failed checks, all `fuel` in `add_indent`; 5 inputs without end on both
+sides, all of `equal_mpv_node`; 208 inputs whose result depends on the
+layout.
 
-Of the **33** header functions they reach: 18 checked and sensitive, 4
-checked but not shown sensitive (`bstrdup0` and `bstrto0` have no mutation
-point in their own text and call only modelled talloc functions;
-`bstr_eatstart0` and `bstr_find0` each have one mutant, a callee's, that
-survived), 0 disagree, 11 not checkable.
+**17 of the 170 functions have no result compared**, only aborts that both
+sides agree on: `node_array_add`, `node_map_add`, `node_map_badd` and the
+five `node_map_add_*` functions, `thread_pool_add`, `mp_thread_pool_queue`,
+`mp_thread_pool_run`, `mp_save_to_file`, `mp_waiter_wakeup` and, in a
+header, `mp_cond_signal`, `mp_cond_wait`, `mp_cond_timedwait` and
+`mp_cond_timedwait_until`. Most are marked sensitive, since a planted bug in
+the assertion is caught. That says nothing about what they return. Others
+have few results: `mp_dispatch_queue_process` 5, `queue_dtor` 10,
+`mp_dispatch_unlock` 13, `lang_compare` 23.
 
-**Inputs:** 850,000 run through the model for 85 functions; 788,994 compared
-with the compiled C and equal; 7,476 failed assertions or aborts in the
-model confirmed as `SIGABRT` in C; 44,295 undefined in the model (not run in
-C); 7,768 unsupported by the model (not run in C); 1,467 failed checks, all
-`fuel` in `add_indent`; 0 inputs whose result depends on the layout.
+The 5 inputs without end are two nodes of the format `MPV_FORMAT_NODE`.
+`equal_mpv_value` then compares `&a->u`, which is the node itself, for ever.
+`client.h` does not list that format among those a node may have, so this is
+outside the contract and not a bug of mpv. A proof needs it as a hypothesis.
 
-**What `Adjacency` changed.** Before it, comparing a pointer one past the
-end of an object with a pointer into another was `unsupported`. That was
-596 inputs: 300 of `bstr_equals` and 296 of `bstr_equals0`, each two
-empty `bstr`s whose `start`s are the ends of two different zero-byte
-buffers (the generator gives an empty `bstr` a buffer of exactly its
-length, so its `start` is one past the end). They are now compared, and
-equal: `bstr_equals` then calls `bstrcmp`, which returns 0 for two empty
-strings, so the result is `true` under either answer and the driver prints
-one result. Compared went from 788,398 to 788,994 and unsupported from
-8,364 to 7,768; nothing else changed. No input of `misc/` has a result
-that depends on the answer. Mutants are unchanged (949 generated, 892
-compiled, 719 caught, 173 survived; `bstr_equals` 5 of 5,
-`bstr_equals0` 6 of 6): the rule that a mutant counts as caught only when
-the C disagrees with every answer never applied, since every Lean line had
-one result. The fixture `follows` (`tests/fixtures/check.c`) is where it
-applies: there every input has two results, and mutants that only change
-which pointer is compared survive.
-
-Why the newly emitted functions' inputs are out of contract or unsupported,
-from the model's reasons: for `bstr_xappend_asprintf` and
-`bstr_xappend_vasprintf`, a null `bstr *` (about 830 and 900 inputs), `%s`
-of a null string (about 40), `%f` of a NaN (21 to 29: glibc prints its
-sign, which Lean's `Float` does not keep) and a `*` width above 2^20; for
-`bstr_sscanf`, a null `bstr` (406 inputs: `bstrdup0` gives null, and
-`vsscanf` of null is undefined) and values that do not fit their target
-(about 360, undefined in C), and as unsupported a negative number for an
-unsigned conversion (148), `%i` of `0b` (47) and a lone `0x` (34).
+`mp_waiter_wait` fills the waiter with the byte 0xCA at its end. The model
+refused to read a `_Bool` that holds 202, and the harness printed 1 for it.
+Both now show such a byte as it is.
 
 ### Why functions are not checkable
 
-A function can have several reasons. By number of functions (of the 89
-not-checkable selected and header functions):
+- 8 take a `char **` or an array that they read or pass on with no evident
+  length: `bstr_in_list0`, `json_skip_whitespace`, `read_str`, `read_sub`,
+  `json_parse`, `json_write`, `json_write_pretty` and
+  `mp_guess_lang_from_filename`.
+- 2 take bytes without an evident length: `mp_hash_to_bstr` and
+  `write_json_str`.
+- 8 reach a function with no model on every input that is defined:
+  `bstrtod` (`strtod`), `mp_dispatch_run` and `mp_rendezvous`
+  (`pthread_cond_wait`), `mp_mkostemps` (`errno`), `mp_path_isdir` and
+  `mp_mkdirp` (`stat`), `add_thread` (`pthread_create`) and
+  `mp_cancel_wait` (`mp_time_ns_add`).
+- `bsearch`, which glibc defines in a header: the harness does not compile.
 
-| Functions | Reason |
-| ---: | --- |
-| 30 | needs external `pthread_mutex_lock` (and 30 `pthread_mutex_unlock`, 20 `pthread_cond_broadcast`, 19 `pthread_cond_destroy`, 18 `pthread_mutex_destroy`, 10 `pthread_cond_wait`, 9 `pthread_join`, ...) |
-| 26 | a `void *` parameter that is not only handed to talloc as a parent |
-| 20 | a pointer to `struct mpv_node`, whose member `u` is a union (now including `node_array_add` and `node_map_badd`) |
-| 13 | a pointer to `struct mp_dispatch_queue`, which has pointer members |
-| 12 | a function pointer parameter |
-| 7 | `char **` that the function passes on (or writes through as more than a cursor) |
-| 9 | a pointer to `struct mp_cancel`, whose `lock` is a `pthread_mutex_t` (a union) |
-| 8 | needs `cancel_destroy` (a function of the selection that is not checkable itself) |
-| 8, 7, 7 | needs `close`, `write`, `__errno_location` (errno) |
-| 7 | needs `thread_pool_dtor` |
-| 5 each | needs `clock_gettime`, `pthread_create`, `pthread_self`, `stat`, ... |
-| 3 | needs `strtod` |
-| 1 or 2 | file system and process calls (`open`, `getcwd`, `getenv`, `mkdir`, `realpath`, `rename`, `unlink`, `fdopen`, `fwrite`, ...), libavutil hashing and random bytes, `mp_msg`, `strncpy`, pointers to bytes without an evident length (`write_json_str`, `mp_hash_to_bstr`), pointers used as arrays without an evident length (2) |
-
-Needing `vsnprintf` or `vsscanf` no longer makes a function not checkable:
-the check has models of both. The functions that call
-`bstr_xappend_asprintf` (`json.c`'s writers, `mp_hash_to_bstr`) are not
-checkable for their other parameters.
-
-The full list, with every reason, is in `pilot/misc/check.txt`. The
-threading half of `misc/` (`dispatch.c`, `thread_pool.c`, `thread_tools.c`,
-`rendezvous.c`, `jsonrpc.c` and the like) is out of reach until there are
-models of mutexes and condition variables, which the back end deliberately
-does not assume away.
+There is a model of a mutex for one thread: locking a locked mutex and
+waiting for another thread are `unsupported`. Nothing here checks what
+happens between threads.
 
 ### Per function
 
@@ -404,10 +370,11 @@ Mutants: caught / compiled (generated, set aside as equivalent).
 | `bstr_decode_utf8` | misc/bstr.c:295 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 22 / 24 (24, 0) | 2 |
 | `bstr_split_utf8` | misc/bstr.c:303 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 13 / 24 (24, 0) | 11 |
 | `bstr_validate_utf8` | misc/bstr.c:314 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 20 / 24 (24, 0) | 4 |
+| `bstr_sanitize_utf8_latin1` | misc/bstr.c:339 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 21 / 22 (24, 0) | 1 |
 | `resize_append` | misc/bstr.c:361 | sensitive | 10000 | 5619 | 2111 | 835 | 1435 | 29.5% | 7 / 16 (16, 0) | 9 |
 | `bstr_xappend` | misc/bstr.c:374 | sensitive | 10000 | 9218 | 0 | 782 | 0 | 7.8% | 10 / 24 (24, 0) | 14 |
 | `bstr_xappend_asprintf` | misc/bstr.c:384 | sensitive | 10000 | 9098 | 0 | 866 | 36 | 8.7% | 16 / 24 (24, 0) | 8 |
-| `bstr_xappend_vasprintf` | misc/bstr.c:393 | sensitive | 10000 | 9026 | 0 | 940 | 34 | 9.4% | 15 / 24 (24, 0) | 9 |
+| `bstr_xappend_vasprintf` | misc/bstr.c:393 | sensitive | 10000 | 9025 | 0 | 940 | 35 | 9.4% | 15 / 24 (24, 0) | 9 |
 | `bstr_case_startswith` | misc/bstr.c:415 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 15 / 24 (24, 0) | 9 |
 | `bstr_case_endswith` | misc/bstr.c:421 | sensitive | 10000 | 9581 | 0 | 419 | 0 | 4.2% | 8 / 12 (12, 0) | 4 |
 | `h_to_i` | misc/bstr.c:427 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 17 / 17 (17, 0) | 0 |
@@ -424,9 +391,12 @@ Mutants: caught / compiled (generated, set aside as equivalent).
 | `mp_isspace` | misc/ctype.h:8 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 11 / 11 (11, 0) | 0 |
 | `mp_tolower` | misc/ctype.h:16 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 5 / 5 (5, 0) | 0 |
 | `mp_isupper` | misc/ctype.h:10 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 3 / 3 (3, 0) | 0 |
+| `ta_oom_p` | ta/ta.h:161 | sensitive | 10000 | 9574 | 426 | 0 | 0 | 4.3% | 1 / 1 (1, 0) | 0 |
 | `mp_charset_is_utf8` | misc/charset_conv.c:41 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 6 / 6 (6, 0) | 0 |
 | `mp_charset_is_utf16` | misc/charset_conv.c:47 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 1 / 1 (1, 0) | 0 |
 | `ms_bom_guess` | misc/charset_conv.c:57 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 2 / 4 (4, 0) | 2 |
+| `mp_charset_guess` | misc/charset_conv.c:101 | sensitive | 10000 | 58 | 0 | 219 | 9723 | 2.2% | 7 / 23 (24, 1) | 16 |
+| `mp_iconv_to_utf8` | misc/charset_conv.c:150 | not shown sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 0 / 0 (24, 24) | 0 |
 | `bstr_startswith0` | misc/bstr.h:245 | sensitive | 10000 | 9761 | 0 | 239 | 0 | 2.4% | 1 / 2 (2, 0) | 1 |
 | `ucdLookup` | misc/codepoint_width.c:617 | sensitive | 10000 | 6733 | 0 | 3267 | 0 | 32.7% | 13 / 14 (14, 0) | 1 |
 | `ucdGraphemeJoins` | misc/codepoint_width.c:625 | sensitive | 10000 | 748 | 0 | 9252 | 0 | 92.5% | 5 / 5 (5, 0) | 0 |
@@ -435,17 +405,56 @@ Mutants: caught / compiled (generated, set aside as equivalent).
 | `is_valid_partial_sequence` | misc/codepoint_width.c:664 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 19 / 24 (24, 0) | 5 |
 | `term_disp_width` | misc/codepoint_width.c:680 | sensitive | 10000 | 9743 | 0 | 257 | 0 | 2.6% | 21 / 24 (24, 0) | 3 |
 | `bstr_eatstart0` | misc/bstr.h:290 | not shown sensitive | 10000 | 8951 | 0 | 1049 | 0 | 10.5% | 0 / 1 (1, 0) | 1 |
+| `queue_dtor` | misc/dispatch.c:63 | sensitive | 10000 | 10 | 9586 | 404 | 0 | 99.9% | 4 / 6 (6, 0) | 2 |
+| `mp_dispatch_create` | misc/dispatch.c:83 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 2 / 4 (4, 0) | 2 |
+| `mp_dispatch_set_wakeup_fn` | misc/dispatch.c:102 | sensitive | 10000 | 9602 | 0 | 398 | 0 | 4.0% | 1 / 2 (2, 0) | 1 |
+| `mp_dispatch_set_onlock_fn` | misc/dispatch.c:118 | sensitive | 10000 | 9628 | 0 | 372 | 0 | 3.7% | 1 / 2 (2, 0) | 1 |
+| `mp_dispatch_append` | misc/dispatch.c:126 | sensitive | 10000 | 9164 | 0 | 836 | 0 | 8.4% | 11 / 14 (14, 0) | 3 |
+| `mp_dispatch_enqueue` | misc/dispatch.c:168 | sensitive | 10000 | 9572 | 0 | 428 | 0 | 4.3% | 6 / 15 (15, 0) | 9 |
+| `mp_dispatch_enqueue_autofree` | misc/dispatch.c:184 | sensitive | 10000 | 424 | 0 | 9576 | 0 | 95.8% | 6 / 15 (15, 0) | 9 |
+| `mp_dispatch_enqueue_notify` | misc/dispatch.c:197 | sensitive | 10000 | 9557 | 0 | 443 | 0 | 4.4% | 11 / 15 (15, 0) | 4 |
+| `mp_dispatch_cancel_fn` | misc/dispatch.c:218 | sensitive | 10000 | 9479 | 0 | 521 | 0 | 5.2% | 9 / 10 (10, 0) | 1 |
+| `mp_dispatch_queue_process` | misc/dispatch.c:272 | sensitive | 10000 | 5 | 2169 | 443 | 7383 | 26.1% | 7 / 24 (24, 0) | 17 |
+| `mp_dispatch_interrupt` | misc/dispatch.c:331 | sensitive | 10000 | 9561 | 0 | 439 | 0 | 4.4% | 2 / 4 (4, 0) | 2 |
+| `mp_dispatch_adjust_timeout` | misc/dispatch.c:347 | sensitive | 10000 | 9594 | 0 | 406 | 0 | 4.1% | 3 / 6 (6, 0) | 3 |
+| `mp_dispatch_lock` | misc/dispatch.c:364 | sensitive | 10000 | 1124 | 1294 | 406 | 7176 | 17.0% | 11 / 21 (21, 0) | 10 |
+| `mp_dispatch_unlock` | misc/dispatch.c:402 | sensitive | 10000 | 13 | 9598 | 389 | 0 | 99.9% | 9 / 11 (11, 0) | 2 |
+| `mp_cond_broadcast` | osdep/threads-posix.h:165 | not shown sensitive | 10000 | 9584 | 416 | 0 | 0 | 4.2% | 0 / 0 (1, 0) | 0 |
+| `mp_cond_destroy` | osdep/threads-posix.h:159 | not shown sensitive | 10000 | 9630 | 370 | 0 | 0 | 3.7% | 0 / 0 (1, 0) | 0 |
+| `mp_cond_init` | osdep/threads-posix.h:138 | not shown sensitive | 10000 | 9617 | 383 | 0 | 0 | 3.8% | 0 / 0 (7, 0) | 0 |
+| `mp_cond_timedwait_until` | osdep/threads-posix.h:204 | not shown sensitive | 10000 | 0 | 440 | 115 | 9445 | 5.5% | 0 / 0 (24, 0) | 0 |
+| `mp_cond_timedwait` | osdep/threads-posix.h:183 | not shown sensitive | 10000 | 0 | 406 | 0 | 9594 | 4.1% | 0 / 0 (24, 0) | 0 |
+| `mp_cond_wait` | osdep/threads-posix.h:177 | not shown sensitive | 10000 | 0 | 423 | 0 | 9577 | 4.2% | 0 / 0 (1, 0) | 0 |
+| `mp_mutex_init` | osdep/threads-posix.h:112 | not shown sensitive | 10000 | 9610 | 0 | 390 | 0 | 3.9% | 0 / 0 (8, 0) | 0 |
+| `mp_save_to_file` | misc/io_utils.c:61 | sensitive | 10000 | 0 | 198 | 0 | 9802 | 2.0% | 1 / 23 (24, 0) | 22 |
 | `ta_oom_s` | ta/ta.h:174 | sensitive | 10000 | 9778 | 222 | 0 | 0 | 2.2% | 1 / 1 (1, 0) | 0 |
 | `eat_c` | misc/json.c:59 | sensitive | 10000 | 8936 | 0 | 1064 | 0 | 10.6% | 4 / 4 (4, 0) | 0 |
 | `eat_ws` | misc/json.c:68 | sensitive | 10000 | 8973 | 0 | 1027 | 0 | 10.3% | 10 / 11 (11, 0) | 1 |
+| `read_id` | misc/json.c:83 | sensitive | 10000 | 8783 | 0 | 1217 | 0 | 12.2% | 15 / 17 (18, 0) | 2 |
 | `add_indent` | misc/json.c:285 | **disagrees** | 10000 | 7875 | 0 | 658 | 0 | 6.6% | not run | - |
+| `json_append` | misc/json.c:294 | sensitive | 10000 | 8910 | 307 | 783 | 0 | 10.9% | 11 / 24 (24, 0) | 13 |
+| `json_append_str` | misc/json.c:341 | sensitive | 10000 | 7377 | 318 | 2305 | 0 | 26.2% | 11 / 24 (24, 0) | 13 |
 | `mp_isalnum` | misc/ctype.h:14 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 5 / 5 (5, 0) | 0 |
 | `mp_isalpha` | misc/ctype.h:13 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 7 / 7 (7, 0) | 0 |
 | `mp_isdigit` | misc/ctype.h:12 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 3 / 3 (3, 0) | 0 |
 | `mp_islower` | misc/ctype.h:11 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 3 / 3 (3, 0) | 0 |
+| `lang_compare` | misc/language.c:241 | not shown sensitive | 10000 | 23 | 0 | 9977 | 0 | 99.8% | 0 / 0 (0, 0) | 0 |
 | `canonicalize` | misc/language.c:247 | not shown sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 0 / 1 (1, 0) | 1 |
 | `mp_match_lang` | misc/language.c:254 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 22 / 24 (24, 0) | 2 |
 | `mp_natural_sort_cmp` | misc/natural_sort.c:26 | sensitive | 10000 | 9583 | 0 | 417 | 0 | 4.2% | 20 / 21 (24, 0) | 1 |
+| `node_init` | misc/node.c:12 | sensitive | 10000 | 173 | 9817 | 10 | 0 | 98.3% | 16 / 23 (23, 0) | 7 |
+| `node_array_add` | misc/node.c:36 | sensitive | 10000 | 0 | 9529 | 471 | 0 | 100.0% | 2 / 24 (24, 0) | 22 |
+| `node_map_add` | misc/node.c:48 | sensitive | 10000 | 0 | 9592 | 408 | 0 | 100.0% | 2 / 10 (10, 0) | 8 |
+| `node_map_badd` | misc/node.c:54 | sensitive | 10000 | 0 | 9614 | 386 | 0 | 100.0% | 3 / 24 (24, 0) | 21 |
+| `node_map_add_string` | misc/node.c:70 | sensitive | 10000 | 0 | 9602 | 398 | 0 | 100.0% | 1 / 4 (4, 0) | 3 |
+| `node_map_add_bstr` | misc/node.c:79 | sensitive | 10000 | 0 | 9622 | 378 | 0 | 100.0% | 1 / 4 (4, 0) | 3 |
+| `node_map_add_int64` | misc/node.c:88 | sensitive | 10000 | 0 | 9603 | 397 | 0 | 100.0% | 1 / 2 (2, 0) | 1 |
+| `node_map_add_double` | misc/node.c:93 | sensitive | 10000 | 0 | 9574 | 426 | 0 | 100.0% | 1 / 2 (2, 0) | 1 |
+| `node_map_add_flag` | misc/node.c:98 | sensitive | 10000 | 0 | 9637 | 363 | 0 | 100.0% | 1 / 2 (2, 0) | 1 |
+| `node_map_get` | misc/node.c:103 | sensitive | 10000 | 9299 | 0 | 701 | 0 | 7.0% | 1 / 4 (4, 0) | 3 |
+| `node_map_bget` | misc/node.c:108 | sensitive | 10000 | 9301 | 0 | 699 | 0 | 7.0% | 1 / 4 (4, 0) | 3 |
+| `equal_mpv_value` | misc/node.c:123 | sensitive | 10000 | 4043 | 3032 | 2925 | 0 | 59.6% | 6 / 17 (18, 0) | 11 |
+| `equal_mpv_node` | misc/node.c:166 | sensitive | 10000 | 9116 | 37 | 842 | 0 | 8.8% | 5 / 17 (18, 0) | 12 |
 | `bstr_equals0` | misc/bstr.h:275 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 6 / 6 (6, 0) | 0 |
 | `bstr_equals` | misc/bstr.h:267 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 5 / 5 (5, 0) | 0 |
 | `bstrto0` | misc/bstr.h:45 | not shown sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 0 / 0 (0, 0) | 0 |
@@ -457,17 +466,50 @@ Mutants: caught / compiled (generated, set aside as equivalent).
 | `mp_strip_ext` | misc/path_utils.c:113 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 10 / 14 (15, 0) | 4 |
 | `mp_get_ext` | misc/path_utils.c:120 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 8 / 12 (13, 0) | 4 |
 | `mp_path_is_absolute` | misc/path_utils.c:125 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 2 / 2 (9, 7) | 0 |
+| `mp_path_join_bstr` | misc/path_utils.c:142 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 8 / 8 (21, 13) | 0 |
+| `mp_path_join` | misc/path_utils.c:163 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 6 / 6 (12, 6) | 0 |
+| `mp_getcwd` | misc/path_utils.c:168 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 1 / 19 (24, 5) | 18 |
+| `mp_normalize_path` | misc/path_utils.c:190 | sensitive | 10000 | 9997 | 0 | 0 | 3 | 0.0% | 8 / 14 (24, 7) | 6 |
+| `mp_path_exists` | misc/path_utils.c:276 | not shown sensitive | 10000 | 192 | 0 | 0 | 9808 | 0.0% | 0 / 3 (3, 0) | 3 |
 | `mp_is_url` | misc/path_utils.c:289 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 15 / 15 (15, 0) | 0 |
 | `mp_split_proto` | misc/path_utils.c:309 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 16 / 17 (17, 0) | 1 |
 | `bstr_find0` | misc/bstr.h:285 | not shown sensitive | 10000 | 9844 | 0 | 156 | 0 | 1.6% | 0 / 1 (1, 0) | 1 |
 | `rotl_u64` | misc/random.c:31 | sensitive | 10000 | 4494 | 0 | 5506 | 0 | 55.1% | 4 / 4 (4, 0) | 0 |
 | `splitmix64` | misc/random.c:36 | sensitive | 10000 | 9164 | 0 | 836 | 0 | 8.4% | 12 / 12 (12, 0) | 0 |
+| `mp_rand_seed` | misc/random.c:44 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 16 / 22 (24, 2) | 6 |
 | `mp_rand_next` | misc/random.c:67 | sensitive | 10000 | 9181 | 0 | 819 | 0 | 8.2% | 23 / 23 (24, 0) | 0 |
 | `mp_rand_next_double` | misc/random.c:85 | sensitive | 10000 | 9158 | 0 | 842 | 0 | 8.4% | 24 / 24 (24, 0) | 0 |
-| `mp_rand_in_range32` | misc/random.c:92 | sensitive | 10000 | 4437 | 5143 | 420 | 0 | 55.6% | 24 / 24 (24, 0) | 0 |
+| `mp_rand_in_range32` | misc/random.c:92 | sensitive | 10000 | 4439 | 5142 | 419 | 0 | 55.6% | 24 / 24 (24, 0) | 0 |
+| `worker_thread` | misc/thread_pool.c:51 | sensitive | 10000 | 4883 | 0 | 380 | 4737 | 3.8% | 4 / 24 (24, 0) | 20 |
+| `thread_pool_dtor` | misc/thread_pool.c:115 | sensitive | 10000 | 1885 | 7687 | 428 | 0 | 81.2% | 9 / 19 (20, 0) | 10 |
+| `mp_thread_pool_create` | misc/thread_pool.c:153 | sensitive | 10000 | 734 | 8508 | 0 | 758 | 85.1% | 16 / 24 (24, 0) | 8 |
+| `thread_pool_add` | misc/thread_pool.c:181 | sensitive | 10000 | 0 | 10000 | 0 | 0 | 100.0% | 1 / 19 (19, 0) | 18 |
+| `mp_thread_pool_queue` | misc/thread_pool.c:213 | sensitive | 10000 | 0 | 10000 | 0 | 0 | 100.0% | 1 / 16 (16, 0) | 15 |
+| `mp_thread_pool_run` | misc/thread_pool.c:219 | sensitive | 10000 | 0 | 10000 | 0 | 0 | 100.0% | 1 / 16 (16, 0) | 15 |
+| `mp_cond_signal` | osdep/threads-posix.h:171 | not shown sensitive | 10000 | 0 | 420 | 0 | 9580 | 4.2% | 0 / 0 (1, 0) | 0 |
+| `mp_thread_set_name` | osdep/threads-posix.h:221 | not shown sensitive | 10000 | 9805 | 0 | 195 | 0 | 1.9% | 0 / 0 (9, 0) | 0 |
+| `mp_waiter_wait` | misc/thread_tools.c:35 | sensitive | 10000 | 4801 | 0 | 450 | 4749 | 4.5% | 2 / 7 (7, 0) | 5 |
+| `mp_waiter_wakeup` | misc/thread_tools.c:60 | sensitive | 10000 | 0 | 4823 | 408 | 4769 | 52.3% | 1 / 6 (6, 0) | 5 |
+| `mp_waiter_poll` | misc/thread_tools.c:70 | sensitive | 10000 | 9579 | 0 | 421 | 0 | 4.2% | 1 / 2 (2, 0) | 1 |
+| `cancel_destroy` | misc/thread_tools.c:101 | sensitive | 10000 | 1725 | 0 | 455 | 7820 | 4.5% | 1 / 20 (21, 1) | 19 |
+| `mp_cancel_new` | misc/thread_tools.c:123 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 3 / 5 (5, 0) | 2 |
+| `trigger_locked` | misc/thread_tools.c:136 | sensitive | 10000 | 1765 | 0 | 411 | 7824 | 4.1% | 1 / 13 (14, 1) | 12 |
+| `mp_cancel_trigger` | misc/thread_tools.c:157 | sensitive | 10000 | 1789 | 0 | 437 | 7774 | 4.4% | 3 / 13 (14, 1) | 10 |
+| `mp_cancel_reset` | misc/thread_tools.c:164 | sensitive | 10000 | 1728 | 0 | 392 | 7880 | 3.9% | 2 / 19 (20, 1) | 17 |
+| `mp_cancel_test` | misc/thread_tools.c:187 | not shown sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 0 / 0 (0, 0) | 0 |
+| `retrigger_locked` | misc/thread_tools.c:207 | not shown sensitive | 10000 | 6096 | 0 | 0 | 3904 | 0.0% | 0 / 11 (12, 1) | 11 |
+| `mp_cancel_set_cb` | misc/thread_tools.c:213 | sensitive | 10000 | 5713 | 0 | 419 | 3868 | 4.2% | 2 / 6 (6, 0) | 4 |
+| `mp_cancel_set_parent` | misc/thread_tools.c:222 | sensitive | 10000 | 5103 | 0 | 448 | 4449 | 4.5% | 6 / 10 (10, 0) | 4 |
+| `mp_cancel_get_fd` | misc/thread_tools.c:243 | sensitive | 10000 | 7831 | 0 | 455 | 1714 | 4.5% | 5 / 9 (9, 0) | 4 |
+| `mp_append_utf8_bstr` | common/common.c:228 | sensitive | 10000 | 7480 | 0 | 2520 | 0 | 25.2% | 1 / 2 (3, 0) | 1 |
+| `mp_parse_escape` | common/common.c:242 | sensitive | 10000 | 9121 | 0 | 879 | 0 | 8.8% | 11 / 24 (24, 0) | 13 |
+| `mp_append_escaped_string_noalloc` | common/common.c:299 | sensitive | 10000 | 8017 | 0 | 1983 | 0 | 19.8% | 21 / 24 (24, 0) | 3 |
+| `mp_append_escaped_string` | common/common.c:337 | sensitive | 10000 | 8082 | 0 | 1918 | 0 | 19.2% | 22 / 24 (24, 0) | 2 |
+| `mp_log2` | common/common.c:400 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 3 / 3 (10, 7) | 0 |
+| `mp_round_next_power_of_2` | common/common.c:418 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 12 / 13 (20, 7) | 1 |
 
-The high out-of-contract shares have one cause each, read from the model's
-reasons: `ucdGraphemeJoins` (92.5%) indexes `s_joinRules[state]` with any `int`
+For the functions checked before the models for `common/`, the high
+out-of-contract shares have one cause each, read from the model's reasons: `ucdGraphemeJoins` (92.5%) indexes `s_joinRules[state]` with any `int`
 `state`, while its caller passes only the 0 to 3 its own tables give;
 `ucdLookup` (32.7%) indexes its first table with `cp >> 11` for code points
 above U+10FFFF, which its callers never pass;
@@ -599,6 +641,11 @@ comment; all change what the runtime does.
 
 ## Sensitivity
 
+This section reads the mutants of the run before the models for `common/`
+(85 functions, 892 mutants compiled, 719 caught). The run above has 1,713
+compiled, 1,078 caught and 635 survivors; the new survivors were not looked
+at one by one.
+
 | | Mutants |
 | --- | ---: |
 | candidates (every change the operators can make in the checked functions and their same-file callees) | 1,159 |
@@ -676,9 +723,9 @@ line, column and text.
 | `cmp-byte-difference` (`memcmp`, `strcmp`, `strncmp` return the byte difference; C fixes only the sign) | yes: 24 checked functions carry it; `bstrcmp` and `bstrcmp0` return `memcmp`'s result directly, with results such as 135 and -160 on 10,000 inputs each | **confirmed** for glibc on x86-64 as compiled here. The model was kept exact for this platform rather than the comparison relaxed to signs, because the Rust side will be compared against this C, not against every C |
 | `talloc-model` | yes: `resize_append`, `bstr_xappend`, `bstr_decode_hex`, `add_indent`, `bstr_xappend_asprintf`, `bstr_xappend_vasprintf`, `bstr_sscanf`, `mp_match_lang`, `bstrdup0` and `bstrto0` carry it, the last ones through the runtime's `ta_xstrndup` | consistent on every compared input (allocation, reallocation, parent ownership; destructors were not reached) |
 | `alloc-succeeds` | yes | **refuted** for requests of terabytes (row 1 above); the model now covers only requests below 2^26 bytes and calls larger ones `unsupported` |
-| `signed-zeros` (`-fno-signed-zeros`) | yes: `mp_rand_next_double`, 9,158 compared | consistent; no zero results of either sign arose, so the relaxation was not needed |
-| `sequential-atomics` | no | the 11 functions are not checkable (mutexes, threads) |
-| `external-order` | no | the 3 functions are not checkable |
+| `signed-zeros` (`-fno-signed-zeros`) | yes: `mp_rand_next_double`, 9,158 compared | consistent; no zero results of either sign arose there. In `common/` 564 inputs of 5 functions have a result that depends on the sign of a zero, and C agreed with one of the two each time |
+| `sequential-atomics` | only with one thread | the functions that rely on it are now run, each alone in its process, so that nothing tests the order between threads |
+| `external-order` | yes: `worker_thread`, `mp_dispatch_lock` and `mp_dispatch_unlock`, and 32 checked functions of `common/` | consistent, with the outside calls that have a model |
 | `external-reads` (`strncasecmp`, `strcasecmp`, `memrchr` write nothing) | yes: `mp_match_lang`, the one function that relies on it, 10,000 compared, with the check's models of the three | consistent; the models write nothing, and the compiled C agreed on every input |
 | `block-numbering` | no | no function of `misc/` relies on it |
 | glibc's C23 `strtoll` (`0b` accepted; `docs/research/c2rust.md`) | yes: 9 of `bstrtoll`'s inputs start with `0b` or `0B`, a binary digit, and base 0 or 2 | **confirmed**: the C23 model agrees on all; with the C17 model (`AchatesCheck.Models.strtollC17`) put in its place by hand, the check reports 9 disagreements, the first `"\t 0B0012..."` base 0, where C17 reads 0 and C23 reads 1 |
@@ -703,7 +750,7 @@ It does **not** mean:
 
 - that the two agree on all inputs: only on these, from one generator, with
   its gaps (lengths up to 129 bytes, number text up to 29 bytes, talloc
-  room up to 40 bytes, one input object per pointer, never aliasing between
+  room up to 40 bytes, one input object per pointer, and, records apart, never aliasing between
   parameters);
 - anything about inputs the model calls undefined or unsupported: those are
   not run in C at all, and for some functions they are most inputs;
@@ -714,8 +761,8 @@ It does **not** mean:
 - for a function that takes `printf` or `scanf` arguments, anything about
   formats outside the check's two tables (54 and 37 formats), or about the
   conversions its models call `unsupported` (`%e`, `%g`, `%p`, `%lf`, ...);
-- anything about the 78 not-checkable functions, which include all of the
-  threading code.
+- anything about the functions that are not checkable, or about what
+  happens between threads.
 
 A survivor in the table above is a place where a bug could hide from this
 check; an unexplained one is a place nobody has shown it cannot.
@@ -725,10 +772,9 @@ check; an unexplained one is a place nobody has shown it cannot.
 1. Observe a talloc buffer's size and the byte after a `bstr`'s length, so
    that the capacity and terminator survivors become catchable (or are
    shown equivalent for callers).
-2. Models of `pthread_mutex_*` and `pthread_cond_*` for one thread (lock
-   and unlock as no-ops that check the protocol), which alone would bring
-   about 30 functions into reach; then structs with pointer members, built
-   from the same shapes.
+2. Models of what FFmpeg's tables and objects give (`av_codec_iterate`,
+   `avcodec_parameters_alloc`, `av_packet_unref`), which would bring most of
+   the 28 functions of `common/` that are not checkable into reach.
 3. Inputs with aliasing between pointer parameters, and lengths beyond 129
    bytes for functions with fixed buffers (`bstrtoll`'s 51 bytes).
 4. A cheaper loop model in the runtime, so that `add_indent`-style inputs
@@ -737,8 +783,8 @@ check; an unexplained one is a place nobody has shown it cannot.
    of a blanket limit.
 5. Make the 113 unexamined callee survivors and the unexplained own ones
    either caught (targeted inputs) or argued equivalent.
-6. Inputs for `struct mpv_node` trees (a union tagged by `format`), which
-   would bring `node_array_add`, `node_map_badd` and the JSON writers into
-   reach; and the floating-point conversions of `vsscanf` (`%lf`, as mpv's
-   own callers of `bstr_sscanf` use), which need a correctly rounded
-   decimal-to-binary conversion and glibc's handling of partial input.
+6. Inputs on which `node_array_add` and the `node_map_add*` functions
+   return, as all of theirs abort or stop; and the floating-point
+   conversions of `vsscanf` (`%lf`, as mpv's own callers of `bstr_sscanf`
+   use), which need a correctly rounded decimal-to-binary conversion and
+   glibc's handling of partial input.
