@@ -484,8 +484,8 @@ fn goes_on(text: &str, state: &str) -> Option<String> {
     let mut out = parts.next()?.to_owned();
     for part in parts {
         out.push_str(SAYS);
-        let mut named = RETURNS.iter();
-        let run = named.find_map(|(own, seen)| Some((*seen, part.strip_prefix(own)?)));
+        let mut ways = RETURNS.iter();
+        let run = ways.find_map(|(own, seen)| Some((*seen, part.strip_prefix(own)?)));
         let Some((names, rest)) = run else {
             out.push_str(part);
             continue;
@@ -521,7 +521,6 @@ fn worldless(text: &str) -> bool {
 /// the rules themselves (`ruled`), a theorem proved here for a callee that
 /// takes no world stays as it is, with its proof.
 fn proof(text: &str, own: &Goal, sides: &Sides<'_>, ruled: bool) -> Option<String> {
-    let state = (sides.state)(&own.name)?;
     let mut out = String::with_capacity(text.len());
     let mut aside: Option<usize> = None;
     let mut rest = text;
@@ -539,45 +538,52 @@ fn proof(text: &str, own: &Goal, sides: &Sides<'_>, ruled: bool) -> Option<Strin
             continue;
         }
         let stated = out.lines().next_back().unwrap_or_default();
-        if let Some(seen) = applied(line, stated, sides) {
-            out.push_str(&seen);
-            continue;
-        }
-        let Some((hyp, rest)) = line
-            .trim_start()
-            .strip_prefix("have h_")
-            .and_then(|l| l.split_once(' '))
-        else {
-            out.push_str(&said(line, own, &state)?);
-            continue;
+        let line = match applied(line, stated, sides) {
+            Some(seen) => seen,
+            None => proof_line(line, own, sides, ruled)?,
         };
-        if let Some(theorem) = rest.strip_prefix(":= @") {
-            let (space, name) = theorem.trim_end().rsplit_once('.')?;
-            let callee = (sides.callee)(name);
-            if ruled && !matches!(callee, Some(Callee::Seen(_))) {
-                out.push_str(line);
-                continue;
-            }
-            let _ = match callee? {
-                Callee::Seen(name) => writeln!(out, "{indent}have h_{hyp} := @{space}.{name}"),
-                Callee::Inward => writeln!(
-                    out,
-                    "{line}{indent}goes_on_callee h_{hyp} h_sees",
-                    line = with_end(line)
-                ),
-            };
-        } else if rest.contains(SAYS) {
-            // A callee's theorem, proved here for this proof.
-            let stated = rest.contains(STATE).then(|| {
-                let begun = line.replacen(MEMORY, &format!("{MEMORY}{START}"), 1);
-                said(&left(&begun, line), own, &(sides.state)(hyp)?)
-            });
-            out.push_str(&stated.flatten()?);
-        } else {
-            out.push_str(&said(line, own, &state)?);
-        }
+        out.push_str(&line);
     }
     Some(out)
+}
+
+/// One line of such a proof.
+fn proof_line(line: &str, own: &Goal, sides: &Sides<'_>, ruled: bool) -> Option<String> {
+    let state = (sides.state)(&own.name)?;
+    let hypothesis = line
+        .trim_start()
+        .strip_prefix("have h_")
+        .and_then(|l| l.split_once(' '));
+    let Some((hyp, rest)) = hypothesis else {
+        return said(line, own, &state);
+    };
+    if let Some(theorem) = rest.strip_prefix(":= @") {
+        return taken(line, hyp, theorem, sides, ruled);
+    }
+    if !rest.contains(SAYS) {
+        return said(line, own, &state);
+    }
+    // A callee's theorem, proved here for this proof.
+    rest.contains(STATE).then_some(())?;
+    let begun = line.replacen(MEMORY, &format!("{MEMORY}{START}"), 1);
+    said(&left(&begun, line), own, &(sides.state)(hyp)?)
+}
+
+/// `line`, which takes `theorem` of a callee as `h_<hyp>`.
+fn taken(line: &str, hyp: &str, theorem: &str, sides: &Sides<'_>, ruled: bool) -> Option<String> {
+    let (space, name) = theorem.trim_end().rsplit_once('.')?;
+    let callee = (sides.callee)(name);
+    if ruled && !matches!(callee, Some(Callee::Seen(_))) {
+        return Some(line.to_owned());
+    }
+    let indent: String = line.chars().take_while(|c| *c == ' ').collect();
+    Some(match callee? {
+        Callee::Seen(name) => format!("{indent}have h_{hyp} := @{space}.{name}\n"),
+        Callee::Inward => format!(
+            "{line}{indent}goes_on_callee h_{hyp} h_sees\n",
+            line = with_end(line)
+        ),
+    })
 }
 
 /// `line`, where it is the proof of a callee's theorem by the theorem itself
