@@ -16,9 +16,9 @@ headers that they call.
 | Functions | 109 | 17 |
 | Emitted | 109 | 17 |
 | Not emitted | 0 | 0 |
-| Checked against compiled C, and the check notices planted bugs | 61 | 12 |
-| Checked, not shown sensitive (no bug could be planted, or none was noticed) | 18 | 5 |
-| Emitted but not checkable | 30 | 0 |
+| Checked against compiled C, and the check notices planted bugs | 62 | 12 |
+| Checked, not shown sensitive (no bug could be planted, or none was noticed) | 19 | 5 |
+| Emitted but not checkable | 28 | 0 |
 | Disagreements with compiled C | 0 | 0 |
 
 One function, `mp_parse_content_disposition`, was not emitted until the urls
@@ -180,13 +180,13 @@ no model of, so the check drives them up to that call.
 Makefile names beside `stream/` (`--with`), so what `stream/` calls there
 (`bstr_*`, `mp_split_proto`, `mp_round_next_power_of_2`,
 `mp_tags_set_bstr`) is the emitted definition, not a model. Seed 1, 2,000 inputs per function, up to 8
-planted bugs per function, `--jobs 2`, 906 seconds on four shared cores,
-of which 435 build the Lean driver (one module at a time).
+planted bugs per function, `--jobs 2`, 1,285 seconds on four shared cores,
+of which 488 build the Lean driver (one module at a time).
 
-- 144 functions run: 288,000 inputs, 181,667 compared with compiled C,
-  4,558 aborts confirmed, 41,502 undefined in the model, 60,273
+- 145 functions run: 290,000 inputs, 184,199 compared with compiled C,
+  4,574 aborts confirmed, 44,789 undefined in the model, 56,438
   unsupported, 0 disagreements.
-- 573 planted bugs compiled, 343 caught, 230 survived; 13 set aside as
+- 581 planted bugs compiled, 344 caught, 237 survived; 15 set aside as
   equivalent (the preprocessed text did not change).
 
 `make check-stream-fast`, part of `make ci`, runs 17 functions and the 6
@@ -199,16 +199,16 @@ The functions emitted since objects outside the selection got blocks and
 
 | Function | Compared | Unsupported | Planted bugs caught | Where the check stops |
 | --- | ---: | ---: | ---: | --- |
-| `stream_create_instance` | 356 | 1,170 | 0 of 8 | `mp_get_config_group`, past the protocol match and `talloc_zero` |
+| `stream_create_instance` | 787 | 836 | 1 of 8 | `mp_get_config_group`, past the protocol match and `talloc_zero` |
 | `mp_parse_icy_metadata` | 1,895 | 105 | 0 of 8 | `mp_tags_set_bstr`, `mp_get_config_group` |
 | `parse_slice_range` | 422 | 34 | 1 of 8 | `m_option_parse` |
-| `mp_setup_av_network_options` | not checkable | | | it takes an `AVDictionary **` |
+| `mp_setup_av_network_options` | not checkable | 2,000 | | `mp_get_config_group` |
 
-The planted bugs of `stream_create_instance` all sit past
-`mp_get_config_group`, which every input that gets there stops on.
+Seven of the eight planted bugs of `stream_create_instance` survive; an
+input that gets to `mp_get_config_group` stops there.
 Callers that took `stream_create_instance` as a parameter before now get
 its definition: `stream_slice.c`'s `open2` was not checkable and is now
-checked and sensitive (503 compared, 3 of 8 caught); `stream_create`,
+checked and sensitive (440 compared, 3 of 8 caught); `stream_create`,
 `open_output_stream`, `stream_read_file`, `stream_read_file2` and
 `stream_memory_open` confirm aborts with the compiled C and stop at
 `mp_get_config_group` otherwise.
@@ -244,11 +244,11 @@ stops as `unsupported`.
 
 | Reason | Functions |
 | --- | --- |
-| A parameter the check has no shape for: a pointer to a pointer it reads, a function pointer, bytes without a length | `parse_line`, `mp_icy_process`, `stream_create_with_args`, `stream_concat_open`, `apply_keystream`, `mp_setup_av_network_options` |
+| A parameter the check has no shape for: a pointer to a pointer it reads, a function pointer, bytes without a length | `parse_line`, `mp_icy_process`, `stream_create_with_args`, `stream_concat_open`, `apply_keystream` |
+| mpv's option tables (`mp_get_config_group`) | `mp_setup_av_network_options` |
 | `mp_msg` on a real log | `load_cookies_from`, `stream_print_proto_list` |
-| libavformat or libavutil (`mp_get_lavf_demuxers`, `avio_*`, `av_dict_*`, `av_free`) | `stream_get_proto_list`, `get_safe_protocols`, `get_unsafe_protocols`, `priv_destructor` (aes), and `fill_buffer`, `write_buffer`, `seek`, `get_size`, `open_f` of `stream_lavf.c` |
-| POSIX I/O (`open`, `read`, `write`, `lseek`, `fstat`, `fstatfs`) and `pthread_mutex_lock` | `get_size`, `fill_buffer`, `write_buffer`, `seek`, `check_stream_network`, `open_f` of `stream_file.c` |
-| `getenv` | `open2` of `stream_env.c` |
+| libavformat or libavutil (`mp_get_lavf_demuxers`, `avio_*`, `av_dict_*`, `av_free`) | `stream_get_proto_list`, `get_safe_protocols`, `get_unsafe_protocols`, `priv_destructor` (aes), and `fill_buffer`, `write_buffer`, `seek`, `get_size` of `stream_lavf.c` |
+| POSIX I/O (`open`, `read`, `write`, `lseek`, `fstat`, `fstatfs`) | `get_size`, `fill_buffer`, `write_buffer`, `seek`, `check_stream_network`, `open_f` of `stream_file.c` |
 | A client's callbacks: `stream_cb.c` calls `read_fn`, `seek_fn`, `close_fn` of a `mpv_stream_cb_info` the client gives; the check gives null, and the call is undefined | `fill_buffer`, `seek`, `s_close` of `stream_cb.c` |
 | `mp_streamcb_lookup` (the client registry) | `open_cb` |
 | Every generated input is undefined in the model (arithmetic on a null pointer) | `mp_parse_content_disposition` |
@@ -263,7 +263,8 @@ inputs do not reach them (an aes key must be 32, 48 or 64 hex digits).
 
 ### The surviving planted bugs
 
-All 202 were read. By cause:
+The 202 of an earlier run were read; the run above has 237, and the new ones
+were not. By cause:
 
 - 86 sit past an outside function without a model or a function not
   emitted, which every input reaching them stops on.
