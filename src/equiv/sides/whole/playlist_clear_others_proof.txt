@@ -1,0 +1,95 @@
+refine Equiv.Sim.equal ?_
+open Achates Equiv Equiv.Playlist in
+sim_unfold
+unfold @R@
+sim_norm
+have h_remove := @S0@
+rcases h_w.list_or h_pl with ⟨l, hl⟩ | hd
+swap
+· sim_dead add_dead hd _ _ _
+have hL := h_w.list hl
+have hsmall := hL.small
+obtain ⟨c, hc1, hc2⟩ := hL.num
+sim_field hc1
+sim_int int_sub c 1 with n0 hn0 hnv
+port_by list_ref_ok hl
+have hlen : (Aeneas.Std.alloc.vec.Vec.len l.entries).val = l.entries.val.length := Aeneas.Std.alloc.vec.Vec.len_val _
+refine Equiv.Sim.loop_both (rf := fun z : @RR@.playlist.Playlists × Aeneas.Std.Usize => @R@_loop z.1 pl z.2)
+  (s := (w, Aeneas.Std.alloc.vec.Vec.len l.entries))
+  (fun (b : Achates.I32) M z => b.toInt = (z.2.val : Int) - 1 ∧ ∃ N' k, Mid [] (Whole w pl.id.val) N m N' M ∧ Play N' M z.1 ∧
+    Fewer w z.1 pl.id.val k ∧ z.2.val + k ≤ l.entries.val.length) (fun z => z.2.val)
+  (fun _ M y => ∃ N' k, Mid [] (Whole w pl.id.val) N m N' M ∧ Play N' M y ∧ Fewer w y pl.id.val k)
+  ⟨by rw [hnv, hc2, hlen]; rfl, N, 0, .refl _ _ _, h_w, .refl _ _, Nat.le_of_eq hlen⟩ ?_ ?_
+· rintro b M ⟨w1, n⟩ ⟨hb, N1, k, hM, hT, hF, hk⟩
+  dsimp only at hb hT hF hk ⊢
+  rw [@R@_loop]
+  sim_either
+  · rw [Bool.not_eq_true', ← Bool.not_eq_true, ge_zero] at hc
+    have hn : ¬ 0 < n.val := by omega
+    port_else hn
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, N1, k, hM, hT, hF⟩)
+  rw [Bool.not_eq_true', Bool.not_eq_false, ge_zero] at hc
+  have hn : 0 < n.val := by omega
+  port_then hn
+  obtain ⟨n1, hn1, hn2⟩ := usize_sub_one hn
+  port_by hn1
+  obtain ⟨l1, hl1, hle, hsub⟩ := hF.lst l hl
+  have hi : n1.val < l1.entries.val.length := by omega
+  sim_once
+  have hj : N1.lst pl.id.val = N.lst pl.id.val := hM.lst _ (h_w.role_lst h_pl)
+  have hL1 := hT.list hl1
+  obtain ⟨a, h1, -, h2, h3⟩ := hL1.cell hi
+  rw [← hj]
+  have hbn : b.toInt = (n1.val : Int) := by omega
+  have hp := List.getElem_mem hi
+  sim_cell hbn
+  sim_field hL1.current
+  sim_same ne_of_eq (hT.eq_ent_l (hT.current_lt hl1) (hT.held hl1 hp))
+  rw [show @RR@.playlist.remove_unless_current w1 pl n1 = (if decide (some (l1.entries.val[n1.val]'hi).id.val = eid l1.current) = true then .ok w1 else @RR@.playlist.playlist_remove w1 pl (l1.entries.val[n1.val]'hi)) from
+    remove_unless_ok hl1 hi]
+  sim_either
+  swap
+  · rw [Bool.not_eq_true', Bool.not_eq_false] at hc
+    refine Equiv.Sim.port (congrArg (Aeneas.Std.bind · _) (ite_eq_left hc)) ?_
+    port_ok
+    sim_int int_sub b 1 with b1 hb1 hbv
+    refine Equiv.Sim.leaf (Equiv.Round.yield (s := (w1, n1)) rfl ⟨?_, N1, k, hM, hT, hF, ?_⟩ ?_)
+    · show b1.toInt = (n1.val : Int) - 1
+      rw [hbv, hbn]; rfl
+    · show n1.val + k ≤ _
+      omega
+    · show n1.val < n.val
+      omega
+  rw [Bool.not_eq_true'] at hc
+  refine Equiv.Sim.port (congrArg (Aeneas.Std.bind · _) (ite_eq_right (by rw [hc]; simp))) ?_
+  sim_cell hbn
+  refine Equiv.Sim.call (h_remove M (hM.ready h_w.heap h_statics) N1 w1 hT pl (by rw [hF.lists]; exact h_pl) _ (hT.held hl1 hp)) (by sim_fuel_mono) ?_
+  rintro - M' y hy ⟨N2, hM2, hT2⟩
+  sim_head
+  sim_int int_sub b 1 with b1 hb1 hbv
+  refine Equiv.Sim.leaf (Equiv.Round.yield (s := (y, n1)) rfl ⟨?_, N2, k + 1, hM.trans hM2 h_w.lt fun _ _ _ _ h => hF.out hl hl1 hp h, hT2, hF.trans (remove_port hy), ?_⟩ ?_)
+  · show b1.toInt = (n1.val : Int) - 1
+    rw [hbv, hbn]; rfl
+  · show n1.val + (k + 1) ≤ _
+    omega
+  · show n1.val < n.val
+    omega
+· rintro b M y - ⟨N1, k, hM, hT, hF⟩
+  obtain ⟨l1, hl1, -, -⟩ := hF.lst l hl
+  have hj : N1.lst pl.id.val = N.lst pl.id.val := hM.lst _ (h_w.role_lst h_pl)
+  have hr := hT.role_lst (hF.lists ▸ h_pl)
+  have hlt : pl.id.val < y.lists.val.length := hF.lists ▸ h_pl
+  have hL := hT.list hl1
+  rw [← hj]
+  port_by list_mut_ok hl1
+  have T2 := hT.put_lst hl1 (hL.put_completed (hT.own_lst hl1) hr false) (fun c h => hT.current_lt hl1 c h) fun c => hT.held hl1
+  sim_by hL.alive.add hL.room (k := 25) (by decide)
+  sim_by store_field (v := false) (hT.own_lst hl1) (Nat.le_trans (by decide) hL.room) (by decide) (plain_bool _)
+  have k2 := setL_get hlt (some { l1 with playlist_completed := false })
+  have L2 := T2.list k2
+  have T3 := T2.put_lst k2 (L2.put_started (T2.own_lst k2) hr false) (fun c h => T2.current_lt k2 c h) fun c => T2.held k2
+  sim_by L2.alive.add L2.room (k := 26) (by decide)
+  sim_by store_field (v := false) (T2.own_lst k2) (Nat.le_trans (by decide) L2.room) (by decide) (plain_bool _)
+  rw [setL_setL] at T3
+  have hM3 := (hM.wr h_w.lt hr (25 : Nat) (CVal.encode false) (.inl (.inl rfl))).wr h_w.lt hr (26 : Nat) (CVal.encode false) (.inl (.inl rfl))
+  exact Equiv.Sim.leaf ⟨_, rfl, N1, hM3, T3⟩

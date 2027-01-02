@@ -44,6 +44,12 @@ const STATICS: (&str, &str) = (
     "common/CommonEquiv/PlaylistStatics.lean",
 );
 
+/// What a removal leaves, for the functions that remove in a loop.
+const CLEAR: (&str, &str) = (
+    "CommonEquiv.PlaylistClear",
+    "common/CommonEquiv/PlaylistClear.lean",
+);
+
 /// What a theorem asks of the memory.
 const HELD: &str = "the memory holds the port's table (`Playlist.Play`): each live number is a live talloc \
      block with the same members, each freed one is a dead block, and each entry is under the list \
@@ -420,5 +426,50 @@ pub(super) const REMOVE: Whole = Whole {
       (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) (.obj (N.ent e.id.val) 0)) m
       (@R@ w pl e)",
     tactic: include_str!("playlist_remove_proof.txt"),
+    ..tags::SET
+};
+
+/// Each entry removed from the end on, and the marks and the directory of the list reset.
+pub(super) const CLEAR_LIST: Whole = Whole {
+    ops: "let Ptr.add Mem.load SInt.sub let loop break-if≥ once Mem.load Ptr.add Mem.load call let \
+          SInt.sub set Ptr.add Mem.load let if!= set else Libc.«__assert_fail» set Ptr.add let \
+          Mem.store Ptr.add let Mem.store Ptr.add let Mem.store loop once Ptr.add Mem.load \
+          Talloc.ta_free Ptr.add let Mem.store break-if!= pure",
+    c: &["Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr"],
+    modules: &[CLEAR, STRINGS],
+    adjacency: true,
+    shape: "list pointer argument, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+    ],
+    statement: "[Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Whole w pl.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
+      (@R@ w pl)",
+    tactic: include_str!("playlist_clear_list_proof.txt"),
+    ..tags::SET
+};
+
+/// Each entry but the current one removed from the end on, and two marks of the list reset.
+pub(super) const CLEAR_OTHERS: Whole = Whole {
+    ops: "let Ptr.add Mem.load SInt.sub let loop break-if≥ once Mem.load Ptr.add Mem.load Ptr.add \
+          Mem.load Ptr.ne if Mem.load Ptr.add Mem.load call let SInt.sub set Ptr.add let Mem.store \
+          Ptr.add let Mem.store pure",
+    c: &["Ptr"],
+    rust: &["playlist.Playlists", "playlist.PlaylistPtr"],
+    modules: &[CLEAR, STRINGS],
+    adjacency: true,
+    shape: "list pointer argument, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+    ],
+    statement: "[Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Whole w pl.id.val) N m m' y)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
+      (@R@ w pl)",
+    tactic: include_str!("playlist_clear_others_proof.txt"),
     ..tags::SET
 };
