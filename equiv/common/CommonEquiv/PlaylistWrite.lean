@@ -1,0 +1,57 @@
+import CommonEquiv.PlaylistRead
+import Common.Common.Playlist_c
+
+/-!
+# Writes of a table of playlists, on both sides
+
+* `Done X`: what a call that writes guarantees: the memory holds the port's
+  new table, and only blocks of a role in `X` have changed.
+* `Listed w j`: the entries that list `j` of the table `w` holds, which are
+  the roles a walk of the list writes.
+* `Play.hold`: an entry of the table and its block, to write a member.
+-/
+
+open Achates Equiv.Tags
+set_option linter.unusedVariables false
+namespace Equiv.Playlist
+open rmpv_common.playlist (Playlists)
+open Aeneas.Std (Usize)
+
+/-- After a call the memory holds the table `w`, each number that was has the
+block it had, and only blocks whose role is in `X` have changed. -/
+def Done (X : Role → Prop) (N : Names) (m M : Mem) (w : Playlists) : Prop :=
+  ∃ N', After X N m N' M ∧ Play N' M w
+
+/-- The role of an entry that list `j` of the table holds. -/
+def Listed (w : Playlists) (j : Nat) (r : Role) : Prop :=
+  ∃ l, w.lists.val[j]? = some (some l) ∧ ∃ p ∈ l.entries.val, r = .ent p.id.val
+
+section
+variable {N : Names} {m M : Mem} {w w' : Playlists} {k : Usize} {e e' : Entry} {X : Role → Prop}
+
+theorem Play.own_ent (T : Play N M w) (hk : w.entries.val[k.val]? = some (some e)) : Own M (N.ent k.val) :=
+  (T.entry hk).own T.heap (T.ent _ _ hk).1
+
+theorem Play.own_lst (T : Play N M w) {l : Lst} (hk : w.lists.val[k.val]? = some (some l)) : Own M (N.lst k.val) :=
+  (T.list hk).own T.heap (T.lst _ _ hk).1
+
+theorem Play.lt (T : Play N M w) : ∀ i r, N.role i = some r → i < M.blocks.size := fun _ _ h => T.heap.lt h
+
+/-- The entries of a list are numbers of the table. -/
+theorem Play.held (T : Play N M w) {j : Nat} {l : Lst} (hl : w.lists.val[j]? = some (some l)) {p : EntryPtr}
+    (hp : p ∈ l.entries.val) : p.id.val < w.entries.val.length := (T.lst _ _ hl).2.2.2 p hp
+
+/-- A list of the table holds fewer entries than an `int` can count. -/
+theorem LstAt.small {H : Nat → Prop} {j : Nat} {l : Lst} (h : LstAt N H M j l) : l.entries.val.length < 2 ^ 31 := by
+  obtain ⟨n, -, hn⟩ := h.num
+  have h1 : n.bv.toInt < 2 ^ 31 := BitVec.toInt_lt
+  have h2 : n.toInt = n.bv.toInt := rfl
+  omega
+end
+
+end Equiv.Playlist
+
+/-- The next step stores the value in a member of a block the table holds:
+`h` says the block is one to write, and `hr` how big it is. -/
+macro "sim_store " h:term ", " hr:term ", " hv:term : tactic => `(tactic|
+  sim_by (Equiv.Playlist.store_field $h (Nat.le_trans (by decide) $hr) (by decide) $hv))
