@@ -141,7 +141,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -223,7 +223,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -1163,7 +1163,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -1237,7 +1237,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -1310,7 +1310,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -1388,7 +1388,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -1440,7 +1440,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_unbuffered_seen",
@@ -1473,7 +1473,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -1530,7 +1530,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_more_seen",
@@ -1563,7 +1563,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -1620,7 +1620,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_partial_seen",
@@ -1653,7 +1653,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -1709,7 +1709,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_char_fallback_seen",
@@ -1742,7 +1742,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -1799,7 +1799,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_seen",
@@ -1832,7 +1832,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -1889,7 +1889,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_peek_seen",
@@ -1922,7 +1922,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -1980,7 +1980,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_peek_seen",
@@ -2013,7 +2013,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2066,7 +2066,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_write_buffer_seen",
@@ -2099,7 +2099,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2138,7 +2138,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_skip_read_closed",
       "contracts": "IoHost",
@@ -2155,7 +2155,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_skip_read_seen",
@@ -2188,7 +2188,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2330,7 +2330,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_seek_unbuffered_closed",
       "contracts": "IoHost",
@@ -2347,7 +2347,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_seek_unbuffered_seen",
@@ -2380,7 +2380,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2417,11 +2417,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 798876,
-        "seconds": 56.6,
+        "seconds": 52.3,
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_seek_closed",
       "contracts": "IoHost",
@@ -2438,7 +2438,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_seek_seen",
@@ -2450,11 +2450,11 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 826808,
-          "seconds": 52.5,
+          "seconds": 55.1,
           "result": "proved"
         }
       ],
-      "cached": false,
+      "cached": true,
       "closed": {
         "theorem": "stream_seek_seen_closed",
         "contracts": "IoHostSeen",
@@ -2471,7 +2471,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2512,7 +2512,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_seek_skip_closed",
       "contracts": "IoHost",
@@ -2525,11 +2525,11 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 345,
-          "seconds": 2.0,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_seek_skip_seen",
@@ -2541,11 +2541,11 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 61714,
-          "seconds": 6.6,
+          "seconds": 6.7,
           "result": "proved"
         }
       ],
-      "cached": false,
+      "cached": true,
       "closed": {
         "theorem": "stream_seek_skip_seen_closed",
         "contracts": "IoHostSeen",
@@ -2562,7 +2562,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2753,7 +2753,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 131525,
-        "seconds": 19.3,
+        "seconds": 23.3,
         "result": "proved"
       }
     ],
@@ -2770,11 +2770,11 @@
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 343,
-          "seconds": 2.0,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_skip_bom_seen",
@@ -2786,11 +2786,11 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 134011,
-          "seconds": 19.3,
+          "seconds": 24.4,
           "result": "proved"
         }
       ],
-      "cached": false,
+      "cached": true,
       "closed": {
         "theorem": "stream_skip_bom_seen_closed",
         "contracts": "IoHostSeen",
@@ -2803,11 +2803,11 @@
             "tier": 5,
             "budget": 3000000,
             "heartbeats": 354,
-            "seconds": 2.1,
+            "seconds": 2.0,
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2850,7 +2850,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_read_complete_closed",
       "contracts": "IoHost",
@@ -2867,7 +2867,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_read_complete_seen",
@@ -2900,7 +2900,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -2982,7 +2982,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -3043,7 +3043,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 61854,
-        "seconds": 8.8,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -3064,7 +3064,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -3429,7 +3429,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_aes_ctr_fill_buffer_seen",
@@ -3462,7 +3462,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -3504,7 +3504,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_aes_ctr_seek_closed",
       "contracts": "IoHost",
@@ -3521,7 +3521,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_aes_ctr_seek_seen",
@@ -3533,7 +3533,7 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 14393,
-          "seconds": 3.8,
+          "seconds": 3.9,
           "result": "proved"
         }
       ],
@@ -3550,11 +3550,11 @@
             "tier": 5,
             "budget": 3000000,
             "heartbeats": 383,
-            "seconds": 2.0,
+            "seconds": 2.2,
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -3781,7 +3781,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -4118,7 +4118,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 82832,
-        "seconds": 7.8,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
@@ -4139,7 +4139,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_concat_fill_buffer_seen",
@@ -4151,7 +4151,7 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 84620,
-          "seconds": 8.2,
+          "seconds": 8.1,
           "result": "proved"
         }
       ],
@@ -4172,7 +4172,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -4210,11 +4210,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 68513,
-        "seconds": 6.6,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_concat_seek_closed",
       "contracts": "IoHost",
@@ -4231,7 +4231,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_concat_seek_seen",
@@ -4243,7 +4243,7 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 69833,
-          "seconds": 7.3,
+          "seconds": 7.4,
           "result": "proved"
         }
       ],
@@ -4264,7 +4264,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -4418,7 +4418,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -4491,7 +4491,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -4607,7 +4607,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "seen": {
       "theorem": "stream_file_fill_buffer_seen",
       "proved": "chain",
@@ -5377,7 +5377,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -5620,7 +5620,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -5861,7 +5861,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
@@ -6020,7 +6020,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_slice_fill_buffer_closed",
       "contracts": "IoHost",
@@ -6037,7 +6037,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_slice_fill_buffer_seen",
@@ -6070,7 +6070,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -6112,7 +6112,7 @@
         "result": "proved"
       }
     ],
-    "cached": false,
+    "cached": true,
     "closed": {
       "theorem": "stream_slice_seek_closed",
       "contracts": "IoHost",
@@ -6129,7 +6129,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     },
     "seen": {
       "theorem": "stream_slice_seek_seen",
@@ -6141,7 +6141,7 @@
           "tier": 11,
           "budget": 8000000,
           "heartbeats": 21407,
-          "seconds": 4.2,
+          "seconds": 4.5,
           "result": "proved"
         }
       ],
@@ -6162,7 +6162,7 @@
             "result": "proved"
           }
         ],
-        "cached": false
+        "cached": true
       }
     }
   },
@@ -6365,7 +6365,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 58956,
-        "seconds": 8.1,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -6386,7 +6386,7 @@
           "result": "proved"
         }
       ],
-      "cached": false
+      "cached": true
     }
   },
   {
