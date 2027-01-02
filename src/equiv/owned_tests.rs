@@ -239,7 +239,7 @@ fn a_statement_takes_the_stream_and_says_what_is_left_of_it() {
     assert!(f.contracts().iter().any(|c| c.contains("AllSeek")));
     let script = f.script();
     assert!(
-        script.contains("obtain ⟨pos, rfl⟩ := ex_i64 pos"),
+        script.contains("obtain ⟨pos, rfl⟩ := Equiv.ex_i64 pos"),
         "{script}"
     );
     assert!(

@@ -409,7 +409,7 @@ pub(crate) fn handed<'a>(c: &'a Def, f: &str) -> Option<&'a str> {
 fn image(t: &str) -> Option<(&'static str, &'static str, &'static str)> {
     match t {
         "I32" => Some(("Equiv.i32", "ex_i32", "i32_imI32")),
-        "I64" => Some(("Equiv.i64", "ex_i64", "i64_imI64")),
+        "I64" => Some(("Equiv.i64", "Equiv.ex_i64", "i64_imI64")),
         _ => None,
     }
 }

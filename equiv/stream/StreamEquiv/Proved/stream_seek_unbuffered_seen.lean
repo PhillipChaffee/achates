@@ -15,6 +15,7 @@ import Stream
 import StreamRec
 import StreamEquiv.Proved.stream_drop_buffers
 import StreamEquiv.Proved.stream_drop_buffers_seen
+import StreamEquiv.Proved.stream_get_size_seen
 import StreamEquiv.Structs
 import StreamEquiv.TreeSize
 
@@ -35,7 +36,7 @@ theorem stream_seek_unbuffered_seen (H : Type) (inst : rmpv_stream.host.Host H) 
     Equiv.Equal (fun r m' y => (y.1 = r ∧ sees m'.world y.2.1) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_seek_unbuffered ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_seek .AesCtrSeek fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_seek .BsSeek fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_seek .CbSeek fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_seek .ConcatSeek fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ ⟨c_seek .FileSeek fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ ⟨c_seek .LavfSeek fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ ⟨c_seek .SliceSeek fuel⟩ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s newpos) m
       (rmpv_stream.stream.stream_seek_unbuffered inst h v_s (Equiv.i64 newpos)) := by
-  obtain ⟨newpos, rfl⟩ := ex_i64 newpos
+  obtain ⟨newpos, rfl⟩ := Equiv.ex_i64 newpos
   obtain ⟨b, r, pp, P, rfl, rfl, hS⟩ := h_s.held h_statics Nowhere
   refine Sim.equal ?_
   generalize hP : Ret _ = P0

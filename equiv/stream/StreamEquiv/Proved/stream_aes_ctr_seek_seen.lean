@@ -35,7 +35,7 @@ theorem stream_aes_ctr_seek_seen (H : Type) (inst : rmpv_stream.host.Host H) (h 
     Equiv.Equal (fun r m' y => (y.1 = Equiv.i32 r ∧ sees m'.world y.2.1) ∧ After wd K (d + 1) m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_aes_ctr_c.seek ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_get_size .AesCtrGetSize fuel⟩ ⟨c_seek .AesCtrSeek fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_get_size .BsGetSize fuel⟩ ⟨c_seek .BsSeek fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_get_size .CbGetSize fuel⟩ ⟨c_seek .CbSeek fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_get_size .ConcatGetSize fuel⟩ ⟨c_seek .ConcatSeek fuel⟩ ⟨c_fill_buffer.file fuel⟩ ⟨c_get_size .FileGetSize fuel⟩ ⟨c_seek .FileSeek fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ ⟨c_get_size .LavfGetSize fuel⟩ ⟨c_seek .LavfSeek fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ ⟨c_get_size .SliceGetSize fuel⟩ ⟨c_seek .SliceSeek fuel⟩ _ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s newpos) m
       (rmpv_stream.stream_aes_ctr.seek inst h v_s (Equiv.i64 newpos)) := by
-  obtain ⟨newpos, rfl⟩ := ex_i64 newpos
+  obtain ⟨newpos, rfl⟩ := Equiv.ex_i64 newpos
   first
     | strict obtain ⟨b, pp, P, rfl, rfl, hS⟩ := h_s.loose h_statics Nowhere
     | strict obtain ⟨b, r, pp, P, rfl, rfl, hS, h_end⟩ := h_s.loose h_statics
@@ -51,7 +51,7 @@ theorem stream_aes_ctr_seek_seen (H : Type) (inst : rmpv_stream.host.Host H) (h 
   simp only [hpv]
   try simp only [hiv]
   try priv_dsimp
-  try rw [i64_max]
+  try rw [Equiv.i64_max]
   rw [i64_imI64]
   inner_run
 

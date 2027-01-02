@@ -35,7 +35,7 @@ theorem stream_skip_read_seen (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     Equiv.Equal (fun r m' y => (y.1 = r ∧ sees m'.world y.2.1) ∧ After wd K d m s N Nowhere m' y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_skip_read ⟨c_fill_buffer.aesCtr fuel⟩ ⟨c_fill_buffer.bs fuel⟩ ⟨c_fill_buffer.cb fuel⟩ ⟨c_fill_buffer.concat fuel⟩ ⟨c_fill_buffer.file fuel⟩ _ ⟨c_fill_buffer.lavf fuel⟩ _ ⟨c_fill_buffer.slice fuel⟩ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s len) m
       (rmpv_stream.stream.stream_skip_read inst h v_s (Equiv.i64 len)) := by
-  obtain ⟨len, rfl⟩ := ex_i64 len
+  obtain ⟨len, rfl⟩ := Equiv.ex_i64 len
   obtain ⟨b0, r, pp, P, rfl, rfl, hS⟩ := h_s.held h_statics Nowhere
   refine Sim.equal ?_
   generalize hP : Ret _ = P0

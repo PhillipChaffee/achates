@@ -51,7 +51,7 @@ theorem stream_slice_fill_buffer_seen (H : Type) (inst : rmpv_stream.host.Host H
   simp only [hpv]
   try simp only [hiv]
   try priv_dsimp
-  try rw [i64_max]
+  try rw [Equiv.i64_max]
   rw [i32_imI32]
   inner_run
 
