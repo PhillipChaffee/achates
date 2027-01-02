@@ -50,6 +50,12 @@ const CLEAR: (&str, &str) = (
     "common/CommonEquiv/PlaylistClear.lean",
 );
 
+/// The random numbers, and two entries that change places.
+const SHUFFLE: (&str, &str) = (
+    "CommonEquiv.PlaylistShuffle",
+    "common/CommonEquiv/PlaylistShuffle.lean",
+);
+
 /// The entries of a list handed to another.
 const TRANSFER: (&str, &str) = (
     "CommonEquiv.PlaylistTransfer",
@@ -555,5 +561,31 @@ pub(super) const APPEND_LIST: Whole = Whole {
       (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0) (.obj (N.lst src.id.val) 0)) m
       (@R@ w pl src)",
     tactic: include_str!("playlist_append_list_proof.txt"),
+    ..tags::SET
+};
+
+/// The entries of the list put in a random order, each with the place it had.
+pub(super) const RANDOM_ORDER: Whole = Whole {
+    ops: "Mem.alloca do let let loop Ptr.add Mem.load break-if< once Mem.load Ptr.add Mem.load \
+          Ptr.add Mem.store let SInt.add set Ext.mp_rand_seed.call Mem.storeAgg let loop Ptr.add \
+          Mem.load SInt.sub break-if< once Ptr.add Mem.load call let loop once Mem.load Ptr.add \
+          Mem.load let Mem.load Ptr.add Mem.load Ptr.add Mem.load Mem.store Mem.load Ptr.add \
+          Mem.store break-if!= let SInt.add set call pure Mem.popFrame pure",
+    c: &["Ptr"],
+    rust: &["rmpv_misc.host.Host H", "H", "playlist.Playlists", "playlist.PlaylistPtr"],
+    modules: &[SHUFFLE, STRINGS],
+    named_only: true,
+    shape: "list pointer argument and the outside world, no result, table given back",
+    preconditions: &[
+        HELD,
+        NUMBERS,
+        "the system has random bytes",
+        "the call of the port comes back: nothing bounds how many random numbers it refuses",
+    ],
+    statement: "(H : Type) (inst : @RR@.rmpv_misc.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (N : Equiv.Playlist.Names) (w : @RR@.playlist.Playlists) (h_w : Equiv.Playlist.Play N m w) (pl : @RR@.playlist.PlaylistPtr) (h_pl : pl.id.val < w.lists.val.length) (h_random : ∃ v h', inst.av_random_bytes h = .ok (some v, h')) (h_ends : @R@ inst h w pl ≠ .div) :
+    Equiv.Equal (fun _ m' y => Equiv.Playlist.Done (Equiv.Playlist.Shuffled w pl.id.val) N m m' y.2)
+      (fun fuel => @C@ fuel (.obj (N.lst pl.id.val) 0)) m
+      (@R@ inst h w pl)",
+    tactic: include_str!("playlist_shuffle_proof.txt"),
     ..tags::SET
 };
