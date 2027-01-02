@@ -1,0 +1,9 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+unfold @R@
+refine Equiv.Sim.call (@S0@ m @P1@ s_key h_key) (by sim_fuel_mono) ?_
+rintro r M1 y - ⟨hU, hB⟩
+refine Equiv.Sim.tail ?_
+refine Equiv.Sim.call_end (@S1@ M1 ρ @P0@ v_t (h_t.still hU) h_t_small _ _ hB _ @Equiv.Contract.strncasecmp@) (by sim_fuel_mono) rfl ?_
+rintro p M2 y2 - ⟨hU2, h⟩
+exact Equiv.Sim.leaf ⟨_, rfl, Equiv.unchanged_trans hU hU2, h⟩

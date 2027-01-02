@@ -70,7 +70,7 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 39] = [
+static WHOLES: [Whole; 39] = [
     av::PRINT_UNSET,
     av::SET_AVDICT,
     avio::CLOSE,
@@ -112,6 +112,28 @@ const WHOLES: [Whole; 39] = [
     wraps::CONCAT,
 ];
 
+/// The root of the C side of `common/`.
+const COMMON_ROOT: &str = "Common";
+
+/// Those of `common/`, whose port has types of its own.
+static COMMON: [Whole; 7] = [
+    tags::REMOVE,
+    tags::REMOVE_STR,
+    tags::GET,
+    tags::GET_STR,
+    tags::MERGE,
+    tags::SET_COMMON,
+    tags::SET_STR,
+];
+
+/// The goals for the selection of the C side `c_def`.
+fn wholes(c_def: &Def) -> std::slice::Iter<'static, Whole> {
+    match c_def.name.split('.').next() {
+        Some(COMMON_ROOT) => COMMON.iter(),
+        _ => WHOLES.iter(),
+    }
+}
+
 /// The names a text takes from the two sides: `@C@` and `@R@` the two
 /// functions, `@CR@` and `@RR@` their root namespaces, `@NS@` the namespace
 /// of the generated theorems, `@P0@`, `@P1@` .. the C side's parameters,
@@ -128,7 +150,8 @@ const WHOLES: [Whole; 39] = [
 /// the first function it calls calls), `@T0@`, `@T1@` .. the C side's string
 /// literals, in the order of their first use, `@K0@` .. the facts that they
 /// are strings, and `@I@` the C side's instance binders, for a hypothesis
-/// about a function that takes them ([`left_free`]).
+/// about a function that takes them ([`left_free`]). `@TAGS@` is the namespace of
+/// the relations with the port's `MpTags` ([`tags::relations`]).
 struct Marks(Vec<(String, String)>);
 
 impl Marks {
@@ -204,7 +227,7 @@ impl Whole {
 /// The terms the statement of the goal that may take the C side `c_def`
 /// gives functions it calls ([`Whole::given`]), if one may take it.
 pub(super) fn given(c_def: &Def) -> Option<&'static [Terms]> {
-    WHOLES.iter().find(|w| w.takes(c_def)).map(|w| w.given)
+    wholes(c_def).find(|w| w.takes(c_def)).map(|w| w.given)
 }
 
 /// Whether those are the `open` functions, of which the statement says all
@@ -223,7 +246,7 @@ pub(super) fn opens(n: &str) -> bool {
 /// leaves free, where one may take it: those only the functions need that
 /// its statement names, which has a hypothesis about each.
 pub(super) fn left_free(c_def: &Def, lib: &Library) -> Option<BTreeSet<String>> {
-    let w = WHOLES.iter().find(|w| w.takes(c_def))?;
+    let w = wholes(c_def).find(|w| w.takes(c_def))?;
     let given: Vec<&str> = lib
         .defs
         .keys()
@@ -270,7 +293,7 @@ fn without_strings(body: &str) -> String {
 
 /// The goal that takes the two functions, if one does.
 fn whole(c_def: &Def, r_def: &Def) -> Option<&'static Whole> {
-    let mut wholes = WHOLES.iter();
+    let mut wholes = wholes(c_def);
     wholes.find(|w| w.rust.iter().copied().eq(types(r_def)) && w.takes(c_def))
 }
 
@@ -338,6 +361,8 @@ impl Sides {
         let binder = |b: &String| format!("[{}.{b}]", self.own.root);
         let classes: Vec<String> = classes.iter().map(binder).collect();
         marks.push(("I".to_owned(), classes.join(" ")));
+        let tags = tags::relations(&self.own.root);
+        marks.push(("TAGS".to_owned(), tags.to_owned()));
         for (i, n) in literals(&c_def.body).iter().enumerate() {
             marks.push((format!("T{i}"), format!("{}.{n}", self.own.root)));
             let is_text = n.replace("str_", "cstr_");

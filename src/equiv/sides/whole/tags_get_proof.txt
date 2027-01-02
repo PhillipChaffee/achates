@@ -1,0 +1,69 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin
+have h_len := h_t.1
+have h_map := h_t.2
+have h_ksz : @P1@.bytes.size = 16 := h_key.1
+sim_steps
+rw [@TAGS@.get_eq]
+refine Equiv.Sim.loop_bind
+  (fun b M n => b.1 = none ∧ b.2.toInt = n.val ∧ n.val ≤ v_t.keys.val.length ∧
+    Equiv.St (Equiv.Still m 1) m.blocks.size [Equiv.aggS @P1@] M)
+  (fun n => v_t.keys.val.length - n.val)
+  (fun b M r => ∃ y, r = .ok y ∧ Equiv.St (Equiv.Still m 1) m.blocks.size [Equiv.aggS @P1@] M ∧
+    ((b.1 = none ∧ y = none) ∨ ∃ p s, b.1 = some p ∧ y = some s ∧ Equiv.IsCStr m p s))
+  ⟨rfl, rfl, Nat.zero_le _, hS⟩ ?_ ?_
+· rintro ⟨r0, n0⟩ M n ⟨rfl, hn, hle, hS⟩
+  dsimp only at hn ⊢
+  have hM := @TAGS@.TagsAt.old h_map hS
+  have h_num := @TAGS@.read_count h_map hM
+  refine Equiv.Sim.step h_num.1 ?_
+  sim_norm
+  refine Equiv.Sim.step h_num.2 ?_
+  sim_norm
+  refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+  · have hlt := (Equiv.Tags.count_test h_t_small hn).mp hc
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨none, @TAGS@.get_last (by omega), hS, .inl ⟨rfl, rfl⟩⟩)
+  have hlt : n.val < v_t.keys.val.length := by
+    by_contra h
+    exact hc ((Equiv.Tags.count_test h_t_small hn).mpr h)
+  obtain ⟨n1, hn1, heq⟩ := @TAGS@.get_round (key := s_key) hlt h_len h_t_small
+  refine Equiv.Sim.port heq ?_
+  refine Equiv.Sim.once ?_
+  sim_head
+  sim_by hS.loadAgg (j := 0) rfl
+  obtain ⟨b, c, h1, h2, h3, h4, -⟩ := @TAGS@.read_elem (s := false) (i := n.val) h_map hM ((Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem hlt)))
+  sim_by h1
+  rw [hn]
+  sim_by h2
+  sim_by h3
+  refine Equiv.Sim.call (@S0@ _ _ _ (hS.bstr h_key) _ _ (hS.cstr h4) _ @Equiv.Contract.strncasecmp@) (by sim_fuel_mono) ?_
+  rintro r M1 y - ⟨hU, rfl⟩
+  replace hS := hS.call hU
+  replace hM := @TAGS@.TagsAt.old h_map hS
+  sim_head
+  refine Equiv.Sim.ite_bind (fun hc => ?_) (fun hc => ?_)
+  · refine Equiv.Sim.port (ite_eq_left ((Equiv.Tags.i32_zero _).mp hc)) ?_
+    sim_head
+    sim_by @TAGS@.read_values h_map hM
+    obtain ⟨b, c, h1, h2, h3, h4, -⟩ := @TAGS@.read_elem (s := true) (i := n.val) h_map hM ((Equiv.Tags.lists_get _ _ _ _).trans (congrArg _ (List.getElem?_eq_getElem (h_len ▸ hlt))))
+    sim_by h1
+    sim_by h2
+    sim_by h3
+    exact Equiv.Sim.leaf (Equiv.Round.done ⟨_, rfl, hS, .inr ⟨_, _, rfl, rfl, h4⟩⟩)
+  · refine Equiv.Sim.port (ite_eq_right (fun h => hc ((Equiv.Tags.i32_zero _).mpr h))) ?_
+    sim_head
+    obtain ⟨n2, h1, h2⟩ := Equiv.Tags.count_succ hn (Nat.lt_trans hlt h_t_small)
+    sim_by Equiv.run_lifted h1 _
+    exact Equiv.Sim.leaf (Equiv.Round.yield n1 rfl ⟨rfl, h2.trans (by rw [hn1]), by omega, hS⟩ (by omega))
+· rintro ⟨r0, n0⟩ M ⟨y, hy, hS, h⟩
+  refine Equiv.Sim.port hy ?_
+  rcases h with ⟨h1, rfl⟩ | ⟨p, s, h1, rfl, h2⟩
+  · dsimp only at h1
+    subst h1
+    sim_head
+    exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, rfl⟩)
+  · dsimp only at h1
+    subst h1
+    sim_head
+    exact Equiv.Sim.leaf (hS.left rfl rfl fun M' hU => ⟨hU, Equiv.Region.still hU h2⟩)
