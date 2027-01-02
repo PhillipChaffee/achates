@@ -34,6 +34,7 @@ mod made;
 mod meta;
 mod net;
 mod open;
+mod rect;
 mod steps;
 mod tags;
 mod wraps;
@@ -117,7 +118,10 @@ static WHOLES: [Whole; 39] = [
 const COMMON_ROOT: &str = "Common";
 
 /// Those of `common/`, whose port has types of its own.
-static COMMON: [Whole; 13] = [
+static COMMON: [Whole; 16] = [
+    rect::INTERSECTION,
+    rect::ROTATE,
+    rect::SUBTRACT,
     codecs::ADD,
     codecs::ADD_NEW,
     codecs::APPEND,

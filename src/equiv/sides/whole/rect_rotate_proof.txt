@@ -1,0 +1,120 @@
+refine Equiv.Sim.equal ?_
+obtain ⟨b, o, rfl, hC⟩ := h_@P0@.cells
+rw [Equiv.Rect.rotate_eq]
+sim_unfold
+obtain ⟨M, h1, hT⟩ := Equiv.Rect.Turn.start hC
+sim_by h1
+refine Equiv.Sim.lift (fun _ => Equiv.srem_undef) (fun r1 hr => ?_)
+refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.Rect.i32_rem (by decide) hr)).trans (Equiv.result_bind_ok _ _)) ?_
+sim_head
+refine Equiv.Sim.cut (Q := fun _ M r => ∃ v g, r = .ok v ∧ Equiv.Rect.Turn m b o (Equiv.Rect.full v) g M) ?_ ?_
+rotate_left
+· rintro - M1 ⟨v, g, hv, hT⟩
+  refine Equiv.Sim.port hv ?_
+  obtain ⟨M2, h1, h2, h3⟩ := hT.done
+  sim_by h1
+  exact Equiv.Sim.leaf ⟨v, rfl, h2, h3⟩
+apply Equiv.Rect.meet (Q := fun z M r => ∃ v g, r = Equiv.Rect.turned (Equiv.i32 @P1@) (Equiv.i32 @P2@) v (Equiv.i32 z) ∧ Equiv.Rect.Turn m b o (Equiv.Rect.full v) g M)
+case ht =>
+  intro hc hk
+  rw [decide_eq_true_eq] at hc
+  have hc' : Equiv.i32 r1 ≥ 180#i32 := (iff_of_eq (Equiv.img_sge32 (Equiv.i32 r1) 180#i32)).mp hc
+  refine Equiv.Sim.port (ite_eq_left hc') ?_
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.1 _ _) (fun r2 hr2 => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.i32_sub hr2)).trans (Equiv.result_bind_ok _ _)) ?_
+  sim_head
+  refine Equiv.Sim.do_once (fun _ M' => Equiv.Rect.Turn m b o (Equiv.Rect.full { v_@P0@ with x0 := v_@P0@.x1, x1 := v_@P0@.x0 }) (fun _ => none) M') ?_ ?_
+  · refine Equiv.Sim.once ?_
+    sim_head
+    repeat turn_read hT
+    turn_store (hT.rect.put8 _) Equiv.Rect.Turn.put hT
+    turn_store (hT.rect.put0 _) Equiv.Rect.Turn.put hT
+    exact Equiv.Sim.leaf ⟨_, rfl, { hT with rect := hT.rect.at { v_@P0@ with x0 := v_@P0@.x1, x1 := v_@P0@.x0 } ⟨rfl, rfl, rfl, rfl⟩ }⟩
+  rintro - M1 hT
+  refine Equiv.Sim.do_once (fun _ M' => Equiv.Rect.Turn m b o (Equiv.Rect.full (Equiv.Rect.halfway v_@P0@)) (fun _ => none) M') ?_ ?_
+  · refine Equiv.Sim.once ?_
+    sim_head
+    repeat turn_read hT
+    turn_store (hT.rect.put12 _) Equiv.Rect.Turn.put hT
+    repeat turn_read hT
+    turn_store (hT.rect.put4 _) Equiv.Rect.Turn.put hT
+    exact Equiv.Sim.leaf ⟨_, rfl, { hT with rect := hT.rect.at (Equiv.Rect.halfway v_@P0@) ⟨rfl, rfl, rfl, rfl⟩ }⟩
+  rintro - M1 hT
+  sim_head
+  rest_is (hk r2 _ _ ⟨_, _, rfl, hT⟩)
+case he =>
+  intro hc hk
+  rw [decide_eq_true_eq] at hc
+  have hc' : ¬ Equiv.i32 r1 ≥ 180#i32 := fun h => hc ((iff_of_eq (Equiv.img_sge32 (Equiv.i32 r1) 180#i32)).mpr h)
+  refine Equiv.Sim.port (ite_eq_right hc') ?_
+  sim_head
+  exact hk r1 _ _ ⟨_, _, rfl, hT⟩
+clear hT hC h1 hr r1 M
+rintro z M - ⟨v, g, rfl, hT⟩
+beta_reduce
+apply Equiv.Rect.meet (β := Unit) (Q := fun _ M r => ∃ v g, r = Equiv.Rect.flipX (Equiv.i32 @P1@) (Equiv.i32 @P2@) v ∧ Equiv.Rect.Turn m b o (Equiv.Rect.full v) g M)
+case ht =>
+  intro hc hk
+  obtain ⟨u⟩ : Nonempty Unit := ⟨()⟩
+  refine Equiv.Sim.port (congrArg (Equiv.Rect.flipX _ _) (ite_eq_left ((Equiv.i32_eq_test _ _).mp hc))) ?_
+  obtain ⟨M1, h1, hS⟩ := Equiv.Rect.undefined_again hT.room
+  replace hT := hT.note hS
+  clear hS
+  sim_by h1
+  repeat turn_read hT
+  turn_store (hT.copy.put0 _) Equiv.Rect.Turn.note hT
+  repeat turn_read hT
+  turn_store (hT.copy.put4 _) Equiv.Rect.Turn.note hT
+  repeat turn_read hT
+  turn_store (hT.copy.put8 _) Equiv.Rect.Turn.note hT
+  repeat turn_read hT
+  turn_store (hT.copy.put12 _) Equiv.Rect.Turn.note hT
+  have hq := hT.copy.at (Equiv.Rect.quarter v) ⟨rfl, rfl, rfl, rfl⟩
+  sim_by Equiv.Rect.read_all hq.whole
+  turn_store (Equiv.Rect.write_all hq) Equiv.Rect.Turn.put hT
+  rest_is (hk u _ _ ⟨_, _, rfl, hT⟩)
+case he =>
+  intro hc hk
+  refine Equiv.Sim.port (congrArg (Equiv.Rect.flipX _ _) (ite_eq_right fun e => hc ((Equiv.i32_eq_test _ _).mpr e))) ?_
+  exact hk () _ _ ⟨_, _, rfl, hT⟩
+clear hT M v g z
+rintro - M - ⟨v, g, rfl, hT⟩
+repeat turn_read hT
+apply Equiv.Rect.meet (β := Unit) (Q := fun _ M r => ∃ v g, r = Equiv.Rect.flipY (Equiv.i32 @P2@) v v.x0 v.x1 ∧ Equiv.Rect.Turn m b o (Equiv.Rect.full v) g M)
+case ht =>
+  intro hc hk
+  obtain ⟨u⟩ : Nonempty Unit := ⟨()⟩
+  rw [decide_eq_true_eq] at hc
+  refine Equiv.Sim.port (ite_eq_left ((iff_of_eq (Equiv.img_slt32 v.x1 v.x0)).mp hc)) ?_
+  repeat turn_read hT
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.1 _ _) (fun i hi => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.i32_sub hi)).trans (Equiv.result_bind_ok _ _)) ?_
+  turn_store (hT.rect.put0 _) Equiv.Rect.Turn.put hT
+  repeat turn_read hT
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.1 _ _) (fun i1 hi1 => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.i32_sub hi1)).trans (Equiv.result_bind_ok _ _)) ?_
+  turn_store (hT.rect.put8 _) Equiv.Rect.Turn.put hT
+  rest_is (hk u _ _ ⟨{ v with x0 := Equiv.i32 i, x1 := Equiv.i32 i1 }, _, rfl, { hT with rect := hT.rect.at _ ⟨rfl, rfl, rfl, rfl⟩ }⟩)
+case he =>
+  intro hc hk
+  rw [decide_eq_true_eq] at hc
+  refine Equiv.Sim.port (ite_eq_right fun e => hc ((iff_of_eq (Equiv.img_slt32 v.x1 v.x0)).mpr e)) ?_
+  exact hk () _ _ ⟨_, _, rfl, hT⟩
+clear hT M v g
+rintro - M - ⟨v, g, rfl, hT⟩
+repeat turn_read hT
+refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
+· rw [decide_eq_true_eq] at hc
+  refine Equiv.Sim.port (ite_eq_left ((iff_of_eq (Equiv.img_slt32 v.y1 v.y0)).mp hc)) ?_
+  repeat turn_read hT
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.1 _ _) (fun i hi => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.i32_sub hi)).trans (Equiv.result_bind_ok _ _)) ?_
+  turn_store (hT.rect.put4 _) Equiv.Rect.Turn.put hT
+  repeat turn_read hT
+  refine Equiv.Sim.lift (fun _ => Equiv.op_err.2.1 _ _) (fun i1 hi1 => ?_)
+  refine Equiv.Sim.port ((congrArg (· >>= _) (Equiv.i32_sub hi1)).trans (Equiv.result_bind_ok _ _)) ?_
+  turn_store (hT.rect.put12 _) Equiv.Rect.Turn.put hT
+  exact Equiv.Sim.leaf ⟨{ v with y0 := Equiv.i32 i, y1 := Equiv.i32 i1 }, _, rfl, { hT with rect := hT.rect.at _ ⟨rfl, rfl, rfl, rfl⟩ }⟩
+· rw [decide_eq_true_eq] at hc
+  refine Equiv.Sim.port (ite_eq_right fun e => hc ((iff_of_eq (Equiv.img_slt32 v.y1 v.y0)).mpr e)) ?_
+  exact Equiv.Sim.leaf ⟨_, _, rfl, hT⟩
