@@ -354,3 +354,24 @@ fn a_script_has_the_steps_of_its_own_theorem_only() {
         assert!(!s.contains(['⟪', '⟫']), "{s}");
     }
 }
+
+/// The part of a result that is a tuple itself is one part, so the state of
+/// the world that comes after it is the second.
+#[test]
+fn a_tuple_in_a_result_is_one_part_of_it() {
+    let named = |ret: &str| -> Vec<(String, String)> { parts(ret) };
+    let pair = |ty: &str, y: &str| (ty.to_owned(), y.to_owned());
+    assert_eq!(
+        named("Result ((Std.I32 × Std.I64 × Std.I64) × H × stream_h.Stream)"),
+        [
+            pair("Std.I32 × Std.I64 × Std.I64", "y.1"),
+            pair("H", "y.2.1"),
+            pair("stream_h.Stream", "y.2.2"),
+        ]
+    );
+    assert_eq!(
+        named("Result (H × (Option (Std.I32 × Std.I64)))"),
+        [pair("H", "y.1"), pair("Option (Std.I32 × Std.I64)", "y.2"),]
+    );
+    assert_eq!(named("Result H"), [pair("H", "y")]);
+}

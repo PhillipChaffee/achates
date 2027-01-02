@@ -414,17 +414,45 @@ fn image(t: &str) -> Option<(&'static str, &'static str, &'static str)> {
     }
 }
 
+/// `ty` without the one pair of parentheses that is around all of it.
+fn bare(ty: &str) -> &str {
+    let ty = ty.trim();
+    let inner = ty.strip_prefix('(').and_then(|t| t.strip_suffix(')'));
+    inner
+        .filter(|t| tuple(t).iter().all(|part| balanced(part)))
+        .unwrap_or(ty)
+}
+
+/// Whether each parenthesis of `text` is closed after it is opened.
+fn balanced(text: &str) -> bool {
+    let mut open = 0_i32;
+    text.chars().all(|c| {
+        open += i32::from(c == '(') - i32::from(c == ')');
+        open >= 0
+    }) && open == 0
+}
+
+/// The members of the tuple type `ty`. One that is a tuple itself is one.
+fn tuple(ty: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in ty.split(" × ") {
+        match out.last_mut() {
+            Some(open) if !balanced(open) => {
+                open.push_str(" × ");
+                open.push_str(part);
+            }
+            _ => out.push(part.to_owned()),
+        }
+    }
+    out
+}
+
 /// The parts of the tuple a Rust function returns, each with the projection
 /// that takes it from the result `y`.
 pub(super) fn parts(ret: &str) -> Vec<(String, String)> {
-    let inner = ret
-        .trim()
-        .strip_prefix("Result ")
-        .unwrap_or(ret)
-        .trim()
-        .trim_start_matches('(')
-        .trim_end_matches(')');
-    let all: Vec<&str> = inner.split(" × ").collect();
+    let ret = ret.trim();
+    let inner = bare(ret.strip_prefix("Result ").unwrap_or(ret));
+    let all = tuple(inner);
     let last = all.len().saturating_sub(1);
     all.iter()
         .enumerate()
@@ -434,7 +462,7 @@ pub(super) fn parts(ret: &str) -> Vec<(String, String)> {
             if i < last {
                 y.push_str(".1");
             }
-            (t.trim_matches(|c| c == '(' || c == ')').to_owned(), y)
+            (bare(t).to_owned(), y)
         })
         .collect()
 }

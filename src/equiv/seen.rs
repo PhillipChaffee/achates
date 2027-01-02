@@ -195,6 +195,12 @@ const RETURNS: [(&str, &str); 4] = [
 /// The module of what such a proof uses of its callees' theorems.
 const CALLEES: &str = "Equiv.CalleeSeen";
 
+/// How what a theorem says of a stream's blocks after a call starts.
+const BLOCKS: &str = "∧ After";
+/// The rule that puts the world after them, and its module.
+const WORLD_LAST: &str = "Equiv.Equal.seen_last";
+const WORLD_LAST_IN: &str = "Equiv.SeenLast";
+
 /// The tactic that starts a script whose steps name the rules themselves, and
 /// the module that has it.
 const ASKS: &str = "contracts_ask";
@@ -203,9 +209,10 @@ const ASKED: &str = "Equiv.SimWorld";
 /// The modules of steps that state a contract's rule for every world, each
 /// with the one that states it for a world that goes on, which the theorem
 /// for such a world imports beside it.
-const STEPS: [(&str, &str); 8] = [
+const STEPS: [(&str, &str); 9] = [
     ("Equiv.CookieLine", "Equiv.CookieLineSeen"),
     ("Equiv.HostWrite", "Equiv.HostWriteSeen"),
+    ("StreamEquiv.ConcatOpen", "Equiv.SimInto"),
     ("StreamEquiv.CreateHeap", "Equiv.SeenNames"),
     ("StreamEquiv.FileSteps", "Equiv.SimInto"),
     ("StreamEquiv.FileSteps", "StreamEquiv.StillSeen"),
@@ -247,8 +254,14 @@ const FREES_SEEN: &str = "Equiv.ClosingSeen";
 /// Hypotheses about methods of the port's world alone that the modules for
 /// these functions name, with the methods (see [`answered`]).
 const ANSWERS: [(&str, &[(&str, usize)]); 2] = [
-    (": Equiv.Doubles inst)", &[("double_gt_zero", 1), ("double_micros", 1)]),
-    (": Equiv.Host.AvioAnswers inst ", &[("avio_has_av_class", 1), ("avio_seekable", 1)]),
+    (
+        ": Equiv.Doubles inst)",
+        &[("double_gt_zero", 1), ("double_micros", 1)],
+    ),
+    (
+        ": Equiv.Host.AvioAnswers inst ",
+        &[("avio_has_av_class", 1), ("avio_seekable", 1)],
+    ),
 ];
 
 /// How the proof of a caller takes the theorem of a callee.
@@ -310,25 +323,39 @@ pub(super) fn lift(own: &Goal, sides: &Sides<'_>) -> Option<Goal> {
     if frees {
         imports.push(FREES_SEEN.to_owned());
     }
-    if OPENS.iter().any(|c| own.text.contains(&format!("{HOST}{c} "))) {
+    if OPENS
+        .iter()
+        .any(|c| own.text.contains(&format!("{HOST}{c} ")))
+    {
         imports.push(OPENS_SEEN.to_owned());
     }
-    let behind = BEHIND.iter().filter(|(all, _)| own.text.contains(&format!("{all} ")));
+    let behind = BEHIND
+        .iter()
+        .filter(|(all, _)| own.text.contains(&format!("{all} ")));
     for (_, module) in behind {
         if !imports.iter().any(|i| i == module) {
             imports.push((*module).to_owned());
         }
+    }
+    let (script, prelude, aux) = (
+        lifted(&own.script)?,
+        lifted(&own.prelude)?,
+        lifted(&own.aux)?,
+    );
+    let texts = [&script, &prelude, &aux];
+    if texts.into_iter().flatten().any(|t| t.contains(WORLD_LAST)) {
+        imports.push(WORLD_LAST_IN.to_owned());
     }
     Some(Goal {
         name: name(&own.name),
         text,
         unfold: own.unfold.clone(),
         sources: own.sources.clone(),
-        script: lifted(&own.script)?,
+        script,
         transport: None,
         imports,
-        prelude: lifted(&own.prelude)?,
-        aux: lifted(&own.aux)?,
+        prelude,
+        aux,
     })
 }
 
@@ -355,7 +382,10 @@ fn answered(text: &str) -> Vec<(String, usize)> {
         .map(|(f, n)| ((*f).to_owned(), *n))
         .collect();
     let hypotheses = text.split(" (h_").skip(1);
-    for said in hypotheses.filter_map(|h| h.split_once("∃ ")).map(|(_, s)| s) {
+    for said in hypotheses
+        .filter_map(|h| h.split_once("∃ "))
+        .map(|(_, s)| s)
+    {
         for call in said.split("inst.").skip(1) {
             let Some((call, _)) = call.split_once(" = .ok ") else {
                 continue;
@@ -383,8 +413,15 @@ fn left(text: &str, own: &str) -> String {
     }
     for (f, n) in answered(own) {
         let args: String = (1..=n).fold(String::new(), |all, i| format!("{all} a{i}"));
-        let all = if n == 0 { String::new() } else { format!("∀{args}, ") };
-        let _ = write!(out, " (answers_{f} : {all}Equiv.Host.Seen.answers sees fun h => inst.{f} h{args})");
+        let all = if n == 0 {
+            String::new()
+        } else {
+            format!("∀{args}, ")
+        };
+        let _ = write!(
+            out,
+            " (answers_{f} : {all}Equiv.Host.Seen.answers sees fun h => inst.{f} h{args})"
+        );
     }
     RUNS.iter().fold(text.to_owned(), |text, runs| {
         text.replacen(runs, &format!("{out}{runs}"), 1)
@@ -408,10 +445,14 @@ fn said(text: &str, own: &Goal, state: &str) -> Option<String> {
 /// `text` by the name beside `own`'s, with the contracts for a world that
 /// goes on.
 fn takes(text: &str, own: &Goal) -> Option<String> {
-    let out = BEHIND.iter().fold(renamed(text, &own.name), |text, (all, _)| {
-        text.replace(&format!("{all} "), &format!("{all}Seen sees "))
-    });
-    let out = seen_by(&out, HOST, &|c| CONTRACTS.contains(&c) || OPENS.contains(&c))?;
+    let out = BEHIND
+        .iter()
+        .fold(renamed(text, &own.name), |text, (all, _)| {
+            text.replace(&format!("{all} "), &format!("{all}Seen sees "))
+        });
+    let out = seen_by(&out, HOST, &|c| {
+        CONTRACTS.contains(&c) || OPENS.contains(&c)
+    })?;
     seen_by(&out, LIBRARY, &|c| QUIET.contains(&c))
 }
 
@@ -428,7 +469,11 @@ fn seen_by(text: &str, kind: &str, known: &dyn Fn(&str) -> bool) -> Option<Strin
             continue;
         }
         known(contract).then_some(())?;
-        let _ = write!(out, "{kind}Seen.{contract} sees{}", part.strip_prefix(contract)?);
+        let _ = write!(
+            out,
+            "{kind}Seen.{contract} sees{}",
+            part.strip_prefix(contract)?
+        );
     }
     Some(out)
 }
@@ -464,11 +509,9 @@ fn worldless(text: &str) -> bool {
     let indent = |line: &str| line.len().saturating_sub(line.trim_start().len());
     let out = indent(text);
     let inner = text.lines().skip(1).take_while(|l| indent(l) > out);
-    let ends = text
-        .lines()
-        .take(1)
-        .chain(inner)
-        .scan(false, |done, line| (!std::mem::replace(done, line.contains(PROOF))).then_some(line));
+    let ends = text.lines().take(1).chain(inner).scan(false, |done, line| {
+        (!std::mem::replace(done, line.contains(PROOF))).then_some(line)
+    });
     let stated: String = ends.collect();
     stated.trim_start().starts_with("have h_") && stated.contains(SAYS) && !stated.contains(STATE)
 }
@@ -495,7 +538,8 @@ fn proof(text: &str, own: &Goal, sides: &Sides<'_>, ruled: bool) -> Option<Strin
             out.push_str(&renamed(line, &own.name));
             continue;
         }
-        if let Some(seen) = applied(line, sides) {
+        let stated = out.lines().next_back().unwrap_or_default();
+        if let Some(seen) = applied(line, stated, sides) {
             out.push_str(&seen);
             continue;
         }
@@ -537,13 +581,23 @@ fn proof(text: &str, own: &Goal, sides: &Sides<'_>, ruled: bool) -> Option<Strin
 }
 
 /// `line`, where it is the proof of a callee's theorem by the theorem itself
-/// and that has one for a world that goes on, with the latter.
-fn applied(line: &str, sides: &Sides<'_>) -> Option<String> {
+/// and that has one for a world that goes on, with the latter. `stated` is the
+/// line before it, which states the theorem. What a theorem says of a
+/// stream's blocks comes after the world there (see [`result`]), and before
+/// it in `stated`.
+fn applied(line: &str, stated: &str, sides: &Sides<'_>) -> Option<String> {
     let (before, rest) = line.split_once("apply ")?;
     let (theorem, rest) = rest.split_once(" <;> assumption")?;
     let (space, name) = theorem.rsplit_once('.')?;
+    let last = if stated.contains(BLOCKS) {
+        format!("refine {WORLD_LAST} ?_\n{before}")
+    } else {
+        String::new()
+    };
     match (sides.callee)(name)? {
-        Callee::Seen(name) => Some(format!("{before}apply {space}.{name} <;> assumption{rest}")),
+        Callee::Seen(name) => Some(format!(
+            "{before}{last}apply {space}.{name} <;> assumption{rest}"
+        )),
         Callee::Inward => None,
     }
 }
@@ -702,6 +756,60 @@ mod tests {
         );
     }
 
+    /// A theorem about a function that frees streams and asks the port's
+    /// world for more than the C side asks its own.
+    #[test]
+    fn a_theorem_takes_of_each_method_only_the_port_asks_that_the_world_stays() {
+        let mut own = a_goal(None);
+        own.text = own.text.replace(
+            "(down : P)",
+            "(h_free : ∀ h1 v1, ∃ h2, inst.talloc_free h1 v1 = .ok h2) \
+             (h_seek : ∀ h1 a b, ∃ r h2, inst.avio_has_read_seek h1 a b = .ok (r, h2)) \
+             (h_read : ∀ h1 a, ∃ r h2, inst.read h1 a = .ok (r, h2))",
+        );
+        let g = lifted(&own).expect("a goal");
+        assert!(
+            g.text.contains(
+                " (contract_talloc_free : Equiv.Host.Seen.tallocFree sees inst.talloc_free) \
+                 (answers_avio_has_read_seek : ∀ a1 a2, Equiv.Host.Seen.answers sees \
+                 fun h => inst.avio_has_read_seek h a1 a2) :\n    Equiv.Equal ("
+            ),
+            "`read` has a contract, which says it: {}",
+            g.text
+        );
+        assert!(g.imports.contains(&"Equiv.ClosingSeen".to_owned()));
+    }
+
+    /// A callee's theorem that says more of the blocks says it after the
+    /// world, and its caller's proof before it.
+    #[test]
+    fn what_a_callee_says_of_the_blocks_comes_before_the_world() {
+        let script = |says: &str| {
+            format!(
+                "sim_known [f]\nhave h_k (h : H) (m : Achates.Mem) : Equiv.Equal (fun r m' y => {says}) (k) := by\n  \
+                 apply L.p <;> assumption\n"
+            )
+        };
+        let end = |says: &str| {
+            let g = lifted(&a_goal(Some(&script(says)))).expect("a goal");
+            let blocks = g.imports.contains(&WORLD_LAST_IN.to_owned());
+            let script = g.script.unwrap_or_default();
+            let (_, proof) = script.split_once(":= by\n").expect("a proof");
+            (proof.to_owned(), blocks)
+        };
+        assert_eq!(
+            end("R r"),
+            ("  apply L.p_seen <;> assumption\n".to_owned(), false)
+        );
+        assert_eq!(
+            end("R r ∧ After m m' K"),
+            (
+                "  refine Equiv.Equal.seen_last ?_\n  apply L.p_seen <;> assumption\n".to_owned(),
+                true
+            )
+        );
+    }
+
     #[test]
     fn a_function_has_such_a_theorem_only_where_its_proof_can() {
         assert!(
@@ -714,8 +822,8 @@ mod tests {
             "the callee `x` has no theorem to take"
         );
         let mut open = a_goal(None);
-        open.text = open.text.replace("Host.read", "Host.openPath");
-        assert!(lifted(&open).is_none(), "`openPath` has no like");
+        open.text = open.text.replace("Host.read", "Host.readAll");
+        assert!(lifted(&open).is_none(), "`readAll` has no like");
         let mut alone = a_goal(None);
         alone.text = alone.text.replace(" (h : H)", "");
         assert!(lifted(&alone).is_none(), "it does not take the world");

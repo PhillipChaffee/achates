@@ -22,7 +22,8 @@ revert hS
 generalize m.blocks.size = q at hqn ⊢
 intro hS
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
-⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 10 80 { c with priv := .obj q 0 } (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M1 hS => ?_
+⟪seen_here
+⟫⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 10 80 { c with priv := .obj q 0 } (Equiv.CStr.decode_encode_obj _ _) rfl rfl rfl (by decide)) fun M1 hS => ?_
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
 ⟪step_w ⟫refine Equiv.Sim.step_ex (hS.ptr hL 0 8 { c with priv := .obj q 0, fill := .fn "Stream.Stream_concat_c.fill_buffer" } (by decide +kernel) rfl rfl rfl (by decide)) fun M2 hS => ?_
 join_by hS.st.obj_add (j := 0) rfl (by decide) (by decide)
@@ -253,7 +254,7 @@ tree_join_c (fun J r => ∀ (M' : Achates.Mem) (h' : H) (sk' : Bool) (sz' : Aene
         · rw [ite_eq_right h3]
       rw [he, Aeneas.Std.bind_ok]
       exact hJ M2 h2 sk sz _ hS hy1⟪ (by world)⟫
-⟪try seen_now; ⟫clear hS e1 e2 hy1 y1⟪; try clear⟫ M2 h2 x
+clear hS e1 e2 hy1 y1⟪; try clear⟫ M2 h2 x
 intro M2 h2 sk2 sz2 y2 hS hy⟪ h_w⟫
 unfold scanNext
 dsimp -zeta -zetaHave only

@@ -13,6 +13,7 @@ use crate::equiv::chain::Host;
 use crate::equiv::dispatch::Member;
 use crate::equiv::lean;
 use crate::equiv::links::Linked;
+use crate::equiv::seen::resolve;
 use crate::equiv::structs::Member as Field;
 
 /// A port with a host struct `m.Host` and two backends that keep others:
@@ -369,7 +370,8 @@ const LEAF: &str = "/-- doc -/\ntheorem f_close (H : Type) (inst : k.host.Host H
 #[test]
 fn each_variants_step_runs_what_its_function_does() {
     let steps = steps(LEAF).expect("the steps take the leaf's theorem");
-    let aux = steps.aux("t", "BUDGET\n");
+    let marked = steps.aux("t", "BUDGET\n");
+    let aux = resolve(&marked, false);
     holds(
         &aux,
         &[
@@ -410,7 +412,16 @@ fn each_variants_step_runs_what_its_function_does() {
         &aux,
         &["BUDGET\n/-- `frees` on one struct at one call more"],
     );
-    let script = steps.free_script("t", "s");
+    // What it says of a world that goes on between calls.
+    holds(
+        &resolve(&marked, true),
+        &[
+            "(h_keeps : Equiv.Host.Seen.tallocFree sees inst.give_back)",
+            "Equiv.Agree (fun _ m' y_ => Equiv.Freed M m' rs ∧ sees m'.world y_)",
+            "Equiv.wraps_agree_w (t.tree names) (t.member H inst names h_free sees h_keeps contract_av_free) h\n",
+        ],
+    );
+    let script = resolve(&steps.free_script("t", "s"), false);
     holds(
         &script,
         &[
@@ -422,7 +433,7 @@ fn each_variants_step_runs_what_its_function_does() {
     let c = closing();
     let (l, k) = c.keeper("C.a").unwrap();
     holds(
-        &steps.keeper_script("t", l, k, "s"),
+        &resolve(&steps.keeper_script("t", l, k, "s"), false),
         &[
             "Equiv.closeAt_agree",
             "(t.kid_sl H (Equiv.frees inst) h v_s w hw)) fun _ m' y hy =>",
@@ -430,7 +441,7 @@ fn each_variants_step_runs_what_its_function_does() {
     );
     let (l, k) = c.keeper("C.b").unwrap();
     holds(
-        &steps.keeper_script("t", l, k, "s"),
+        &resolve(&steps.keeper_script("t", l, k, "s"), false),
         &[
             "t.taken_co H (Equiv.frees inst) h v_s w hw\n",
             "(t.kids_co H (Equiv.frees inst)) rfl) fun _ m' y hy =>",
